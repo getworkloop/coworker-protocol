@@ -1,0 +1,15 @@
+{
+  "report": "~/code/getworkloop/coworker-protocol/tmp/rapid/post-226/native.sample.txt",
+  "trusted_tree_accounting": true,
+  "errors": [],
+  "category_exclusive_sample_counts": {
+    "EVALUATOR_DISPATCH": 1131,
+    "MEMORY_MANAGEMENT": 322,
+    "COMPILER_MACRO": 33,
+    "LOOKUP": 56,
+    "UNKNOWN_ACTIVE_CANDIDATE": 4
+  },
+  "excluded_tag": "IDLE_BLOCKING_EXCLUDED",
+  "units": "sample tree counts",
+  "note": "Tags are heuristic. Inspect all thread roots in the raw report. Counts do not measure CPU time or benchmark latency."
+}

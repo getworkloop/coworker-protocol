@@ -1,0 +1,23 @@
+# Attribution only · fixed before comparison
+
+December 13, 2026. M4 Max AC under the canonical lock. Main is reserved by the manager. The Studio stays free. A full clean #230 reference refresh is required. Downgrade no failed gate. Halt on a failed identity, isolation, power, output or baseline validation. A lost clean target or relative flag is evidence to record separately. Historical binaries are diagnostic controls only. No primary timing for a candidate, no caller rerun and no acceptance retry.
+
+## Five executables
+
+F is the unchanged frozen #213 native. H is the matched #229 native. M is a fresh clean #230 native. D is the saved core discovery native and V is the independently built verification native. Confirm F and H against their original records, suites, M4 token and toolchain. Check M against remote main, the #230 clean tree, canonical driver, suite, focus data and complete outputs. H and M must have the same runtime. D and V must have separate recorded builds of the identical source tree and runtime on H. Verify all inputs and digests before use. Preserve the historical record for V versus F and all caller flags. This study leaves both withheld decisions in force.
+
+## One diagnostic matrix
+
+Use only the tracked areas/rbel/benchmark-0-micro.rbel.md document, including all 65 siblings. Each public focus case has one timed operation per fresh process after its checked expectation. Positive values mean slower right arm. Inspect the five and 25 character concatenations and two-list map independently. Do not add percentages or compare an old timing with a new timing as a pair.
+
+- Direct comparisons are FM (cumulative), FH (historical), HM (same runtime rebuilt), HD, HV (independent bundle deltas on the matched base), DV (same tree rebuilt). No F versus withheld-core rerun.
+- At each of 117 and 149 absolute executable path bytes use two equal-length paths and separate inodes. First use identical-copy controls on all five executables. Each control gets ten alternating ungrouped A/A pairs. Use the median absolute percentage difference per case, binary and length. Show the reference noise floor of max(2%, twice A/A rounded upwards to 0.01 percentage point) for context. Keep the comparable first five as well. These floors are evidence about resolution and cannot waive a material flag.
+- Use canonical _Trial with group size one. For each contrast and length record ten initial pairs (the first five are the usual screen and five more balance order) and ten wholly fresh repeats with A and B exchanged between slots. Alternate AB and BA every pair. Each full stage has five of each. Never pool placements for a decision. Analyze the whole fixed set once, including all flags on every sibling. No adaptive reruns or trimming.
+- Balance across time by taking FM, FH, DV, HV, HD, HM with alternating 117 and 149, then the reverse list at complementary lengths. Reverse the entire comparison order for the repeat. Calibrate F, M, D, H, V with the same mirrored, complementary pattern. This gives 100 identical-copy and 240 comparison pairs, 680 full-document processes and 44,200 workload readings.
+- Preserve raw A, B, order, absolute operation times, paired changes, process and operation counts, order-specific medians, sign counts, individual ranges, input hashes and runner summaries. Compute median paired percentages and median paired added ns separately. Flag every repeat above 10%. A material-v1 signal also needs at least 500 ns per operation on that unrounded repeat. Separately check strict targets and real caller evidence. Never excuse credible harm by noise.
+
+## Interpretation
+
+Look for direction, size, both orders, placements, calibration, independent builds and first versus repeat agreement. A material signal on clean M against F puts cumulative drift first. Compare FH and HM and narrow earlier runtime history only as far as the evidence permits. A directionally consistent smaller shift may contribute without reproducing a crossing. An isolated crossing, inconsistent build or order dependence is insufficient to claim stable attribution. A stable core-specific effect needs corroboration on both independent builds against H, consistent orders and both lengths, above the calibration and same-tree differences. Only then consider a separate constructor and quotation arm omitting generic rest changes. The bundle cannot identify a single cause. Otherwise retire this recovery attempt. Stop after the matrix or a documented prerequisite blocker.
+
+Live Bel, native/Wasm, all correctness, caller, strict target, PTY, regression, CI and certification requirements remain unchanged. No follow-up experiment in this assignment.

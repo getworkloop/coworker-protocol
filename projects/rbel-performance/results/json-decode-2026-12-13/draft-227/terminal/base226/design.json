@@ -1,0 +1,14 @@
+{
+  "baseline": "0894e64784a8951dc9c5096879be98a4f31fe994",
+  "candidate": "6916a219160eec2412504462a5e911dad016d35b",
+  "counts": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  },
+  "directory_length": 8,
+  "driver": "e6fd83b01094c7c594f496c9027851cd1701de23a058676539e49839a148474e",
+  "policy": "Original unmodified terminal workflow. Five A/A pairs and five A/B, then swap executable locations for ten alternating pairs. The two interactive moves missed their targets. Record all sibling phases, including their millisecond rounding.",
+  "candidate_native": "dd1f331e71bda3cf75595fb8478700842320e85f74be3c8c33f1a9f772677c34",
+  "baseline_native": "64e09b054a3db8d3a17d437a466da7bf5ec58a872bf02babc04a2bb82ba50e68"
+}

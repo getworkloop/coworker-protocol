@@ -1,0 +1,40 @@
+{
+  "drivers": {
+    "A": "e6fd83b01094c7c594f496c9027851cd1701de23a058676539e49839a148474e",
+    "B": "91c42c81493c2ab1e9c45715692401f243f107fd0942b00b350ec2a4a5812faa"
+  },
+  "through_ctrl_d": "6cf52fc21343b236d8efb7956392b4e5df4fb0f5f09570ea0b87a5a4cc1d20a2",
+  "host": {
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "system": "Darwin",
+    "machine": "arm64",
+    "build": "native-pgo",
+    "reference": "8c711272516d1203c3f21618cc3baaa9947efa647e5051bc0942a05ce9db2178"
+  },
+  "refs": {
+    "frozen": {
+      "commit": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+      "tree": "08f9a3fe711b4e0a3a38f6b5e1a5bdb6a878f93a",
+      "native": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "tests": "b8d19d7476b5c68f6dda597c5445304719470d1d8254ab60164dfaa862216a77",
+      "suite": "158acfcf0c7a21dce23487e8fcccc1c0ffba75745f5c0ccbb41db3e0e2015a17",
+      "baseline": "aaa62441c81c8c958f4af9c6fb4cfcc51969ff18334e9a9ac921b4f924248d79",
+      "tests_source": "~/code/getworkloop/coworker-protocol/tmp/rapid/verify213/tests",
+      "native_source": "~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/base213/native",
+      "suite_cases": 130
+    },
+    "latest": {
+      "commit": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+      "tree": "b3a20ed8cff2811f7ed6e5c550108a44dca8ed51",
+      "native": "3018d32a38f642545872e8585542ae5082a28ceb3768b49d64d3f5665cfacb21",
+      "tests": "3bddcdcb11d6464bbfaeff8a20efa38a97b4f6a250cf6cd93a954fbc94001fd7",
+      "suite": "216cae48370ee4ec9d55d7629576a4fc94f20f31b451b753e9c1c1807c4c79f5",
+      "baseline": "78c47c682b355e0f39fe664a5c706fa98fd1b5dc9304ee9d18d716ea1096e00f",
+      "tests_source": "~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/m4-main/tests",
+      "native_source": "~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/m4-main/native",
+      "suite_cases": 130
+    }
+  },
+  "transcript_source": "49957464510fb65d00514a00ed7d841958cc5ba64840bc87bdc17b7f6ba0538c"
+}

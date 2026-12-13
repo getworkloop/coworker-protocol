@@ -1,0 +1,212 @@
+{
+  "repeat-append-prefix-512": {
+    "call_count": 128,
+    "main_ms": 3.858752,
+    "material": false,
+    "paired_delta_ns": -40512.0,
+    "paired_delta_ns_per_call": -316.5,
+    "paired_delta_pct": -1.0410733702548207,
+    "slower_pairs": 3,
+    "trial_ms": 3.8590079999999998
+  },
+  "repeat-bel-append-eight": {
+    "call_count": 8000,
+    "main_ms": 6.572,
+    "material": false,
+    "paired_delta_ns": -332000.0,
+    "paired_delta_ns_per_call": -41.5,
+    "paired_delta_pct": -5.0708575147476775,
+    "slower_pairs": 1,
+    "trial_ms": 6.26
+  },
+  "repeat-bel-catch-throw": {
+    "call_count": 8000,
+    "main_ms": 1.26,
+    "material": false,
+    "paired_delta_ns": 52000.0,
+    "paired_delta_ns_per_call": 6.5,
+    "paired_delta_pct": 4.210305823209049,
+    "slower_pairs": 8,
+    "trial_ms": 1.2920000000000003
+  },
+  "repeat-bel-compare-integers": {
+    "call_count": 1000,
+    "main_ms": 0.898,
+    "material": false,
+    "paired_delta_ns": -46500.0,
+    "paired_delta_ns_per_call": -46.5,
+    "paired_delta_pct": -5.239246706917222,
+    "slower_pairs": 0,
+    "trial_ms": 0.8535
+  },
+  "repeat-bel-compare-ratios": {
+    "call_count": 1000,
+    "main_ms": 1.536,
+    "material": false,
+    "paired_delta_ns": -28000.0,
+    "paired_delta_ns_per_call": -28.0,
+    "paired_delta_pct": -1.8756145780734308,
+    "slower_pairs": 1,
+    "trial_ms": 1.473
+  },
+  "repeat-bel-list-traversal-16": {
+    "call_count": 1000,
+    "main_ms": 5.958,
+    "material": false,
+    "paired_delta_ns": -4875500.000000001,
+    "paired_delta_ns_per_call": -4875.5,
+    "paired_delta_pct": -81.93308608925365,
+    "slower_pairs": 0,
+    "trial_ms": 1.071
+  },
+  "repeat-bel-list-traversal-32": {
+    "call_count": 1000,
+    "main_ms": 11.403,
+    "material": false,
+    "paired_delta_ns": -10317500.0,
+    "paired_delta_ns_per_call": -10317.5,
+    "paired_delta_pct": -90.36674826062193,
+    "slower_pairs": 0,
+    "trial_ms": 1.0939999999999999
+  },
+  "repeat-bel-list-traversal-8": {
+    "call_count": 1000,
+    "main_ms": 3.2565000000000004,
+    "material": false,
+    "paired_delta_ns": -2205500.0,
+    "paired_delta_ns_per_call": -2205.5,
+    "paired_delta_pct": -67.83696330606747,
+    "slower_pairs": 0,
+    "trial_ms": 1.045
+  },
+  "repeat-bel-nof-rand-ten": {
+    "call_count": 128,
+    "main_ms": 9.045055999999999,
+    "material": false,
+    "paired_delta_ns": -1721792.0,
+    "paired_delta_ns_per_call": -13451.5,
+    "paired_delta_pct": -19.339405091275058,
+    "slower_pairs": 0,
+    "trial_ms": 7.288895999999999
+  },
+  "repeat-bel-two-parameter-call": {
+    "call_count": 8000,
+    "main_ms": 4.4719999999999995,
+    "material": false,
+    "paired_delta_ns": 64000.00000000001,
+    "paired_delta_ns_per_call": 8.0,
+    "paired_delta_pct": 1.4468249322209612,
+    "slower_pairs": 8,
+    "trial_ms": 4.58
+  },
+  "repeat-bootstrap-reduce-join-two": {
+    "call_count": 8000,
+    "main_ms": 1.824,
+    "material": false,
+    "paired_delta_ns": 80000.0,
+    "paired_delta_ns_per_call": 10.0,
+    "paired_delta_pct": 4.360796534164323,
+    "slower_pairs": 8,
+    "trial_ms": 1.892
+  },
+  "repeat-launch-apply-or": {
+    "call_count": 8000,
+    "main_ms": 1.256,
+    "material": false,
+    "paired_delta_ns": 32000.000000000004,
+    "paired_delta_ns_per_call": 4.0,
+    "paired_delta_pct": 2.531746985538597,
+    "slower_pairs": 8,
+    "trial_ms": 1.3
+  },
+  "repeat-launch-cons-list": {
+    "call_count": 8000,
+    "main_ms": 4.676,
+    "material": false,
+    "paired_delta_ns": -179999.99999999997,
+    "paired_delta_ns_per_call": -22.5,
+    "paired_delta_pct": -3.8822115384615383,
+    "slower_pairs": 0,
+    "trial_ms": 4.476
+  },
+  "repeat-len-eight-symbols-dynamic": {
+    "call_count": 128,
+    "main_ms": 8.542848,
+    "material": false,
+    "paired_delta_ns": -5476608.0,
+    "paired_delta_ns_per_call": -42786.0,
+    "paired_delta_pct": -64.459800193512,
+    "slower_pairs": 0,
+    "trial_ms": 3.022528
+  },
+  "repeat-loaded-sequential-writes": {
+    "call_count": 128,
+    "main_ms": 24.761855999999998,
+    "material": false,
+    "paired_delta_ns": -6562944.0,
+    "paired_delta_ns_per_call": -51273.0,
+    "paired_delta_pct": -26.364073030132634,
+    "slower_pairs": 0,
+    "trial_ms": 18.353152
+  },
+  "repeat-populated-scope-caller": {
+    "call_count": 8000,
+    "main_ms": 1.204,
+    "material": true,
+    "paired_delta_ns": 119999.99999999999,
+    "paired_delta_ns_per_call": 14.999999999999998,
+    "paired_delta_pct": 10.149294617175729,
+    "slower_pairs": 8,
+    "trial_ms": 1.316
+  },
+  "repeat-public-get-first-id": {
+    "call_count": 8000,
+    "main_ms": 2.532,
+    "material": false,
+    "paired_delta_ns": -380000.0,
+    "paired_delta_ns_per_call": -47.5,
+    "paired_delta_pct": -14.984873815778998,
+    "slower_pairs": 0,
+    "trial_ms": 2.1519999999999997
+  },
+  "repeat-public-get-last-id": {
+    "call_count": 8000,
+    "main_ms": 2.896,
+    "material": false,
+    "paired_delta_ns": -396000.0,
+    "paired_delta_ns_per_call": -49.5,
+    "paired_delta_pct": -13.619501854795972,
+    "slower_pairs": 1,
+    "trial_ms": 2.512
+  },
+  "repeat-runtime-append-eight": {
+    "call_count": 8000,
+    "main_ms": 5.356,
+    "material": false,
+    "paired_delta_ns": 179999.99999999997,
+    "paired_delta_ns_per_call": 22.5,
+    "paired_delta_pct": 3.3779068458611916,
+    "slower_pairs": 7,
+    "trial_ms": 5.512
+  },
+  "repeat-scope-overflow-miss-prepared": {
+    "call_count": 8000,
+    "main_ms": 0.328,
+    "material": false,
+    "paired_delta_ns": -256000.00000000003,
+    "paired_delta_ns_per_call": -32.0,
+    "paired_delta_pct": -78.79711751662971,
+    "slower_pairs": 0,
+    "trial_ms": 0.07200000000000001
+  },
+  "repeat-vm-captured-rest-two": {
+    "call_count": 8000,
+    "main_ms": 0.904,
+    "material": false,
+    "paired_delta_ns": -292000.0,
+    "paired_delta_ns_per_call": -36.5,
+    "paired_delta_pct": -32.723250201126305,
+    "slower_pairs": 0,
+    "trial_ms": 0.6040000000000001
+  }
+}

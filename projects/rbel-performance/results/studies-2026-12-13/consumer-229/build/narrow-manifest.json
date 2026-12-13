@@ -1,0 +1,29 @@
+{
+  "clean": "3a2ce6ac94d556429a289a827a9477403f4b796b692017a9f462a641c1615e85",
+  "commit": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+  "environment": {
+    "build": "standard --standard",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "reference": "df37a3688f2112070f50a7fd948e97c4153cff2c60486b83732e8a1b2bd523a0",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "files": {
+    "coworkers/rbel-bootstrap/activation.rs": "73d7e2bb4df3039339c1e2adff7c49f3cba72cebbd8877fb2619f58703ea32e7",
+    "coworkers/rbel-bootstrap/aot.rs": "35e7bf0a962f8cfcacc2962177f5cf807b45b0aeb55b86f2b8f08ba7500a2cde",
+    "coworkers/rbel-bootstrap/base.rs": "8ad852c91a36f69318c4544077ea9f18a646ace8f230d8344cacffc875474b84",
+    "coworkers/rbel-bootstrap/benchmark.rs": "38489174a8ae5cdda467733c498f717c3ef47c8d8b7dbf301f6ee766bfb9beb6",
+    "coworkers/rbel-bootstrap/bootstrap.rs": "b0978eb3c0138527519965f575ebbf04736b8559f9c8e2f532cbc79b2330ca76",
+    "coworkers/rbel-bootstrap/call_group.rs": "353391be5faee250c1eabcd5f0823d8e2bcf11208578992214c159fab1470d1e",
+    "coworkers/rbel-bootstrap/closure_regions.rs": "973eb33899dd3b51ba39866c7b00d6f3607de5e1935dae23600d3b2eb63cc6af",
+    "coworkers/rbel-bootstrap/consumer.rs": "e21a48be03ee1ee91d3bff7bd3c31babd442debe303cff3bf84ad59f95134dc2",
+    "coworkers/rbel-bootstrap/direct_scope.rs": "c69fdc28c9c687e6685d503e30206156b4fe58f1425600fad1b8b25fdd701d7c",
+    "coworkers/rbel-bootstrap/eval.rs": "75bb414d7a02d7008842b6f58531c1dc3e214d93867e7cbb9db21086b90919f4",
+    "coworkers/rbel-bootstrap/handoff.rs": "973cabf0c49c997a320b7cf2cb5d76f8a4d6a7e9df7f2e660fd795cfc1a77e83",
+    "coworkers/rbel-bootstrap/library.rs": "9b8c3d652df85267051602f1c2ccbde0e6ac8bfe12aba8f8ee94793ff7ab4d0c"
+  },
+  "patch": "33bcdd285fa475ba03464e82e4c8f23f415c761e9134ed40e50b869415ee4967",
+  "probe": "2267b032b4b60730cc66da5e38e0466542b305a841aee7b3216dc27bd541c6c6",
+  "tree": "b3a20ed8cff2811f7ed6e5c550108a44dca8ed51"
+}

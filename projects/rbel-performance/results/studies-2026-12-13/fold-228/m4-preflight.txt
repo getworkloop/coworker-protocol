@@ -1,0 +1,17 @@
+Sun Dec 13 14:01:00 UTC 2026
+a93c68afc54ed10d060f0623a3da503f1a52e52d ddd1d4c386c867a7b14c2773b87c4bc670a36b41 Separate Rust diagnostics and automate RBel caller and drift checks (#228)
+## main...origin/main
+Apple M4 Max
+14
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+ 9:01  up 2 days, 15:42, 3 users, load averages: 5.61 4.83 5.68
+[process list omitted]
+Processes: 748 total, 3 running, 745 sleeping, 6356 threads 
+2026/12/13 09:01:01
+Load Avg: 5.61, 4.83, 5.68 
+CPU usage: 16.11% user, 13.60% sys, 70.27% idle 
+SharedLibs: 929M resident, 147M data, 133M linkedit.

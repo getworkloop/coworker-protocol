@@ -1,0 +1,25 @@
+Sun Dec 13 18:35:28 UTC 2026
+Apple M2 Max
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+13:35  up 2 days,  2:09, 3 users, load averages: 1.75 1.75 1.73
+/dev/disk3s1   1.8Ti   968Gi   818Gi    55%     13M  8.6G    0%   /System/Volumes/Data
+/nix/var/nix/profiles/default/bin/nix
+/etc/profiles/per-user/randallb/bin/direnv
+/opt/homebrew/bin/python3
+/run/current-system/sw/bin/git
+Studio exclusive lock available
+No competing build, benchmark or profiler detected
+CPU usage: 4.22% user, 3.3% sys, 92.73% idle 
+## main...origin/main
+b14a23608bce4d9eccb792e9cd27119f84e3c12c 9376304226b74c25e7f278b342a4f200b7d8f6d5 Add diagnostic RBel caller capture and offline replay before verification (#230)
+5734425753307917cade84d2f8687b710020bd8b
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5

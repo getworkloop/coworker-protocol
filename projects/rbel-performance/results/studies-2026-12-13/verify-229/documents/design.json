@@ -1,0 +1,336 @@
+{
+  "checks": {
+    "candidate": {
+      "commit": "0d910f6afa33165160ae4a871ea24192225e3012",
+      "tree": "6d2826e1bb01b3af59ff08964ce0608f202d3a07"
+    },
+    "frozen": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+    "hashes": {
+      "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/early/native": "2bbcb7a647e740ef80b39d15e72cc1039ca63ac3b6fbd23abbdf8cfa27419de5",
+      "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/early/tests": "33dabf808716d755d22d9ab9146857bd94fb7c7a02ba7e16ca6c37f1ab7ded74",
+      "~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/base213/native": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/base213/suite.txt": "158acfcf0c7a21dce23487e8fcccc1c0ffba75745f5c0ccbb41db3e0e2015a17",
+      "~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/m4-main/native": "3018d32a38f642545872e8585542ae5082a28ceb3768b49d64d3f5665cfacb21",
+      "~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/m4-main/suite.txt": "216cae48370ee4ec9d55d7629576a4fc94f20f31b451b753e9c1c1807c4c79f5",
+      "~/code/getworkloop/coworker-protocol/projects/rbel-performance/results/json-decode-2026-12-13/draft-227/decision.json": "f87bbe05d595164c92ed5237800f778ca2addb341d31a418abcfe5b239e1a654",
+      "~/code/getworkloop/coworker-protocol/projects/rbel-performance/results/json-decode-2026-12-13/draft-227/repeats.tsv": "578be84e8d0c92d45d19d57b2a3858283ac4ed4dc59d5e3be95fe7eef7037d58",
+      "projects/cwp-launch/repro-dungeon-repl.py": "e6fd83b01094c7c594f496c9027851cd1701de23a058676539e49839a148474e",
+      "projects/rbel-performance/experiment.py": "61698880ec9949cf2df56300acde883c61bf5ef72118f9250d35c99985046bc8",
+      "projects/rbel-performance/pipeline/__init__.py": "5d31f99c8a3b1e51d9bf7aa57b1831c6dd917ab913f395c4ad22baf11a65c00e",
+      "projects/rbel-performance/pipeline/accept.py": "b6c3b01b7cef4aa1ea29db73f942a4fdd0a737afb793eb590f309583e691526c",
+      "projects/rbel-performance/pipeline/analyze_sample.py": "b4e2b7af0c3c90953cbaa47dc18cc901451fc825f20709276a06649f80e756ca",
+      "projects/rbel-performance/pipeline/callers.py": "5cce4c59743b8c7b1f50873ef35c8315d7d69861deae00bca0ec57772ad72299",
+      "projects/rbel-performance/pipeline/checks.py": "6aa8196763900f66832ec2c9710046035515a80d583333fa7790aab87270e7ae",
+      "projects/rbel-performance/pipeline/ci.py": "dc87259f5b088d9c36199f7aad47103ec7ace397f2b6d27cabf0c7a48d5f1feb",
+      "projects/rbel-performance/pipeline/common.py": "5077c6792372a01c83d5c38f85c4b45d5e56d1e1c02b892af434a97d21d643aa",
+      "projects/rbel-performance/pipeline/drift.py": "0f6a4994099cbc0fbc3977cf1c5fb62471f012fd7cfa6c2de46eb3ddff6060ac",
+      "projects/rbel-performance/pipeline/pairs.py": "9e32ae605de71722be31b7c622d33c08f5d3a6c32ff0b451cea1dece0e5a0893",
+      "projects/rbel-performance/pipeline/reassess.py": "d1958e1e18df3660fee7a91a0cb93ab08202873ec27ee1f15fe65b85bcc236e8",
+      "projects/rbel-performance/pipeline/refresh.py": "345a8773f6068f91c22c985f1b56672940e4f7ed73b4cb169671027ebfa10d44",
+      "projects/rbel-performance/pipeline/regressions.py": "01112cb76c460cc14f8ec6a4aa360b9a8ddef2f433f9ccfe43f6c3c79fcefdd0",
+      "projects/rbel-performance/pipeline/suite.py": "72479595f38808853b1f3ec3d4a7a9e197e96cb0198d191bd27efc3905fba0cc",
+      "projects/rbel-performance/pipeline/test_accept.py": "71fb6d9df7c2591de51116581898d1fe24d1c0bf8387fd765781687adcd32da9",
+      "projects/rbel-performance/pipeline/test_analyze_sample.py": "923750ed55014708aab7c45d295c7ac4d5534ef3f7253c44c9a930b7c1574616",
+      "projects/rbel-performance/pipeline/test_bench.py": "00e97371802b157b39c7e0f946fa94a9b7de7f3568d45c4646792c4a7ec273b0",
+      "projects/rbel-performance/pipeline/test_callers.py": "a65ee92157158c95d346ae41e0037af8d76354015b38eb85119c4de833d49ed9",
+      "projects/rbel-performance/pipeline/test_checks.py": "2c409792c27fc7da7a8fb71e3878a1ddd5d5011817cc4d58c9f69843a27c8034",
+      "projects/rbel-performance/pipeline/test_drift.py": "c9d7af362586c2909b4f9b787165a2a86e39eb5694452c6896299550bba164e1",
+      "projects/rbel-performance/pipeline/test_pairs.py": "68ad889b48f4eaecfeb6e52ff91140b3ca7ba665763ad3f44d92b4cbea711f19",
+      "projects/rbel-performance/pipeline/test_regressions.py": "1f30e0df126d39bd7edc1d4d0ad785f4beeb954302c423f9fbd867c41d482719",
+      "projects/rbel-performance/pipeline/test_runner.py": "4e92932eeff9c8695a919492907121131b9d4176c2314f0e76fef5d8def1af96",
+      "projects/rbel-performance/pipeline/test_suite.py": "5d950b56e7fe317031dec5b01ea7268738d2c0c3458ffa814bcb9e4fed410080"
+    },
+    "main": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+    "toolchain": {
+      "build": "native-pgo",
+      "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+      "machine": "arm64",
+      "reference": "8c711272516d1203c3f21618cc3baaa9947efa647e5051bc0942a05ce9db2178",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+      "system": "Darwin"
+    }
+  },
+  "policy": "material-v1",
+  "size": 1,
+  "specs": [
+    {
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "n": 8,
+      "name": "0-micro",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    {
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "n": 8,
+      "name": "0-micro",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    {
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "n": 40,
+      "name": "0-micro",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    {
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "n": 40,
+      "name": "0-micro",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    {
+      "doc": "areas/rbel/benchmark-read-text-one.rbel.md",
+      "n": 8,
+      "name": "read-text-one",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "f83bf868cb134de83faf3476e4d989affdbd7feea23d418116ad0bc1f4365a1f"
+    },
+    {
+      "doc": "areas/rbel/benchmark-read-text-one.rbel.md",
+      "n": 8,
+      "name": "read-text-one",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "f83bf868cb134de83faf3476e4d989affdbd7feea23d418116ad0bc1f4365a1f"
+    },
+    {
+      "doc": "areas/rbel/benchmark-read-text-one.rbel.md",
+      "n": 40,
+      "name": "read-text-one",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "f83bf868cb134de83faf3476e4d989affdbd7feea23d418116ad0bc1f4365a1f"
+    },
+    {
+      "doc": "areas/rbel/benchmark-read-text-one.rbel.md",
+      "n": 40,
+      "name": "read-text-one",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "f83bf868cb134de83faf3476e4d989affdbd7feea23d418116ad0bc1f4365a1f"
+    },
+    {
+      "doc": "areas/rbel/benchmark-0-nano.rbel.md",
+      "n": 8,
+      "name": "0-nano",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    },
+    {
+      "doc": "areas/rbel/benchmark-0-nano.rbel.md",
+      "n": 8,
+      "name": "0-nano",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    },
+    {
+      "doc": "areas/rbel/benchmark-0-nano.rbel.md",
+      "n": 40,
+      "name": "0-nano",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    },
+    {
+      "doc": "areas/rbel/benchmark-0-nano.rbel.md",
+      "n": 40,
+      "name": "0-nano",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    },
+    {
+      "doc": "areas/rbel/benchmark-slow.rbel.md",
+      "n": 8,
+      "name": "slow",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "2836a8875a1d349092936bb1c40b4945d589e01d3cf1443c6d035c68eb974aea"
+    },
+    {
+      "doc": "areas/rbel/benchmark-slow.rbel.md",
+      "n": 8,
+      "name": "slow",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "2836a8875a1d349092936bb1c40b4945d589e01d3cf1443c6d035c68eb974aea"
+    },
+    {
+      "doc": "areas/rbel/benchmark-slow.rbel.md",
+      "n": 40,
+      "name": "slow",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "2836a8875a1d349092936bb1c40b4945d589e01d3cf1443c6d035c68eb974aea"
+    },
+    {
+      "doc": "areas/rbel/benchmark-slow.rbel.md",
+      "n": 40,
+      "name": "slow",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "2836a8875a1d349092936bb1c40b4945d589e01d3cf1443c6d035c68eb974aea"
+    },
+    {
+      "doc": "areas/rbel/benchmark-text.rbel.md",
+      "n": 8,
+      "name": "text",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "c4dcc7626be7c09f2db147b0f1e08cfae571206e2acbffd6ec978673bf1adff9"
+    },
+    {
+      "doc": "areas/rbel/benchmark-text.rbel.md",
+      "n": 8,
+      "name": "text",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "c4dcc7626be7c09f2db147b0f1e08cfae571206e2acbffd6ec978673bf1adff9"
+    },
+    {
+      "doc": "areas/rbel/benchmark-text.rbel.md",
+      "n": 40,
+      "name": "text",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "c4dcc7626be7c09f2db147b0f1e08cfae571206e2acbffd6ec978673bf1adff9"
+    },
+    {
+      "doc": "areas/rbel/benchmark-text.rbel.md",
+      "n": 40,
+      "name": "text",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "c4dcc7626be7c09f2db147b0f1e08cfae571206e2acbffd6ec978673bf1adff9"
+    },
+    {
+      "doc": "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "n": 8,
+      "name": "json-decode-micro",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5"
+    },
+    {
+      "doc": "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "n": 8,
+      "name": "json-decode-micro",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5"
+    },
+    {
+      "doc": "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "n": 40,
+      "name": "json-decode-micro",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "frozen",
+      "sha": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5"
+    },
+    {
+      "doc": "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "n": 40,
+      "name": "json-decode-micro",
+      "paths": [
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/slots-verify/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "reference": "main",
+      "sha": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5"
+    }
+  ],
+  "stages": [
+    [
+      "noise",
+      5
+    ],
+    [
+      "screen",
+      5
+    ],
+    [
+      "repeat",
+      10
+    ]
+  ],
+  "swap": "repeat"
+}

@@ -1,0 +1,14 @@
+Sun Dec 13 14:37:29 UTC 2026
+a93c68afc54ed10d060f0623a3da503f1a52e52d ddd1d4c386c867a7b14c2773b87c4bc670a36b41 Separate Rust diagnostics and automate RBel caller and drift checks (#228)
+## main...origin/main
+Apple M2 Max
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+ 9:37  up 1 day, 22:11, 3 users, load averages: 1.67 1.90 1.97
+Processes: 966 total, 3 running, 963 sleeping, 4654 threads 
+2026/12/13 09:37:29
+Load Avg: 1.67, 1.90, 1.97 
+CPU usage: 4.17% user, 8.97% sys, 86.84% idle 
+SharedLibs: 1417M resident, 279M data, 398M linkedit.

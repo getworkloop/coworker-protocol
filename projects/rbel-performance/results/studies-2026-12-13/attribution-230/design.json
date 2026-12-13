@@ -1,0 +1,532 @@
+{
+  "design": [
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 1,
+      "count": 10,
+      "edge": "FF",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 2,
+      "count": 10,
+      "edge": "MM",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 3,
+      "count": 10,
+      "edge": "DD",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 4,
+      "count": 10,
+      "edge": "HH",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 5,
+      "count": 10,
+      "edge": "VV",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 6,
+      "count": 10,
+      "edge": "VV",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 7,
+      "count": 10,
+      "edge": "HH",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 8,
+      "count": 10,
+      "edge": "DD",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 9,
+      "count": 10,
+      "edge": "MM",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 10,
+      "count": 10,
+      "edge": "FF",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "noise"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 11,
+      "count": 10,
+      "edge": "FM",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 12,
+      "count": 10,
+      "edge": "FH",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 13,
+      "count": 10,
+      "edge": "DV",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 14,
+      "count": 10,
+      "edge": "HV",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 15,
+      "count": 10,
+      "edge": "HD",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 16,
+      "count": 10,
+      "edge": "HM",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 17,
+      "count": 10,
+      "edge": "HM",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 18,
+      "count": 10,
+      "edge": "HD",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 19,
+      "count": 10,
+      "edge": "HV",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 20,
+      "count": 10,
+      "edge": "DV",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native"
+      ],
+      "block": 21,
+      "count": 10,
+      "edge": "FH",
+      "group_size": 1,
+      "n": 117,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native"
+      ],
+      "block": 22,
+      "count": 10,
+      "edge": "FM",
+      "group_size": 1,
+      "n": 149,
+      "reverse": false,
+      "stage": "initial"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native"
+      ],
+      "block": 23,
+      "count": 10,
+      "edge": "FM",
+      "group_size": 1,
+      "n": 149,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native"
+      ],
+      "block": 24,
+      "count": 10,
+      "edge": "FH",
+      "group_size": 1,
+      "n": 117,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native"
+      ],
+      "block": 25,
+      "count": 10,
+      "edge": "DV",
+      "group_size": 1,
+      "n": 149,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native"
+      ],
+      "block": 26,
+      "count": 10,
+      "edge": "HV",
+      "group_size": 1,
+      "n": 117,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native"
+      ],
+      "block": 27,
+      "count": 10,
+      "edge": "HD",
+      "group_size": 1,
+      "n": 149,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native"
+      ],
+      "block": 28,
+      "count": 10,
+      "edge": "HM",
+      "group_size": 1,
+      "n": 117,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native"
+      ],
+      "block": 29,
+      "count": 10,
+      "edge": "HM",
+      "group_size": 1,
+      "n": 149,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native"
+      ],
+      "block": 30,
+      "count": 10,
+      "edge": "HD",
+      "group_size": 1,
+      "n": 117,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native"
+      ],
+      "block": 31,
+      "count": 10,
+      "edge": "HV",
+      "group_size": 1,
+      "n": 149,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native"
+      ],
+      "block": 32,
+      "count": 10,
+      "edge": "DV",
+      "group_size": 1,
+      "n": 117,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxa/native"
+      ],
+      "block": 33,
+      "count": 10,
+      "edge": "FH",
+      "group_size": 1,
+      "n": 149,
+      "reverse": true,
+      "stage": "repeat"
+    },
+    {
+      "assignment": [
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxb/native",
+        "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/slots/xxxxxxxxxxxa/native"
+      ],
+      "block": 34,
+      "count": 10,
+      "edge": "FM",
+      "group_size": 1,
+      "n": 117,
+      "reverse": true,
+      "stage": "repeat"
+    }
+  ],
+  "document": "areas/rbel/benchmark-0-micro.rbel.md",
+  "focus": [
+    "bel-string-concatenation-5",
+    "bel-string-concatenation-25",
+    "bel-map-two-lists"
+  ],
+  "hashes": {
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/PLAN.md": "84fe696c0e93112cfaff2e834c27163ac5115d88d43ba0be8d067d27ffec5129",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/audit.json": "b23d73479dae034aa5d578d5c06d3545452a14f5eddbb6ce466cbdeaf94a42a1",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/baseline.py": "d4300fc9f3ef354e0596a5ffe7a512c7773ad7a9b5024c60db75db04322c4721",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/evidence.py": "4ca1e896fd0d34ad3960b2f53f1d65f4a22629602844ea713cc440c9bcea35e7",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/identity.json": "dcc58b28cc2e6826897637b9685b9145b3c241493722274776bf22d428ddc5b0",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/matrix.py": "24c28667e77609b2e62cc2e757327b8777e95a761324aadbaa9e6934b60fe74c",
+    "areas/rbel/benchmark-0-micro.rbel.md": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d",
+    "projects/cwp-launch/repro-dungeon-repl.py": "e6fd83b01094c7c594f496c9027851cd1701de23a058676539e49839a148474e",
+    "projects/rbel-performance/experiment.py": "59b3708ad782c5f2fff59b4add59939a6a1486f03d3d01a10781a91488d880aa",
+    "projects/rbel-performance/pipeline/pairs.py": "9e32ae605de71722be31b7c622d33c08f5d3a6c32ff0b451cea1dece0e5a0893",
+    "projects/rbel-performance/pipeline/regressions.py": "01112cb76c460cc14f8ec6a4aa360b9a8ddef2f433f9ccfe43f6c3c79fcefdd0"
+  },
+  "samples": [
+    "append-prefix-512",
+    "bel-add-fractions",
+    "bel-add-integers",
+    "bel-append-eight",
+    "bel-compare-integers",
+    "bel-compare-ratios",
+    "bel-dedup-characters",
+    "bel-find-closure-predicate",
+    "bel-format-fraction",
+    "bel-format-integer",
+    "bel-keep-rem-predicate-dynamic",
+    "bel-list-traversal-16",
+    "bel-list-traversal-32",
+    "bel-list-traversal-8",
+    "bel-map-two-lists",
+    "bel-nof-rand-ten",
+    "bel-pcase-number",
+    "bel-put-comparator-dynamic",
+    "bel-put-eight",
+    "bel-put-eight-dynamic",
+    "bel-read-bracket-shorthand",
+    "bel-read-decimal",
+    "bel-reader-checked-example",
+    "bel-set-generalized-place",
+    "bel-sort-by-length",
+    "bel-sort-integers",
+    "bel-string-concatenation-25",
+    "bel-string-concatenation-5",
+    "bel-tokenize-words",
+    "bootstrap-map-car-two",
+    "bootstrap-nested-arguments",
+    "captured-list-push-8",
+    "captured-list-set-8",
+    "dungeon-checkpoint-range",
+    "dungeon-format-multiline-narration",
+    "dungeon-prs-roller-request-id",
+    "dungeon-record-version-lte-checkpoint",
+    "exact-complex-multiply",
+    "exact-component-pop-control",
+    "exact-decimal-add",
+    "exact-decimal-compare",
+    "exact-decimal-expansion-power-100",
+    "exact-decimal-expansion-power-8",
+    "exact-decimal-first-component-thousandth",
+    "exact-integer-first-component-1000",
+    "exact-large-integer-cancellation",
+    "exact-mixed-integer-decimal-add",
+    "exact-nonterminating-fraction",
+    "increment-seven-dynamic",
+    "increment-thirty-one-dynamic",
+    "integer-roundtrip-1000",
+    "integer-roundtrip-999",
+    "integer-roundtrip-negative-large",
+    "launch-cons-list",
+    "launch-destructure",
+    "len-eight-symbols-dynamic",
+    "loaded-sequential-writes",
+    "loaded-two-writes-dynamic",
+    "loaded-two-writes-withs-dynamic",
+    "loaded-writer-dynamic",
+    "nontail-copy-8",
+    "private-and-transformer-two",
+    "public-get-last-default",
+    "public-get-last-id",
+    "pure-loaded-withs-dynamic"
+  ]
+}

@@ -1,0 +1,182 @@
+direnv: loading ~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/clean-main/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+2026-12-13T18:10:56.963737+00:00 Matrix begins Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:10:56  up 2 days 19:51,  3 users,  load average: 7.69, 11.05, 8.92
+2026-12-13T18:10:57.602535+00:00 Block 1 FF 117 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:10:57  up 2 days 19:51,  3 users,  load average: 7.69, 11.05, 8.92
+2026-12-13T18:11:07.281960+00:00 Retained 01-FF-117-noise 1300 readings
+2026-12-13T18:11:07.398832+00:00 Block 2 MM 149 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:11:07  up 2 days 19:51,  3 users,  load average: 7.42, 10.88, 8.89
+2026-12-13T18:11:14.863098+00:00 Retained 02-MM-149-noise 1300 readings
+2026-12-13T18:11:14.979676+00:00 Block 3 DD 117 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:11:14  up 2 days 19:51,  3 users,  load average: 7.95, 10.93, 8.92
+2026-12-13T18:11:22.382591+00:00 Retained 03-DD-117-noise 1300 readings
+2026-12-13T18:11:22.501846+00:00 Block 4 HH 149 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:11:22  up 2 days 19:52,  3 users,  load average: 8.04, 10.85, 8.91
+2026-12-13T18:11:30.065930+00:00 Retained 04-HH-149-noise 1300 readings
+2026-12-13T18:11:30.187522+00:00 Block 5 VV 117 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:11:30  up 2 days 19:52,  3 users,  load average: 8.36, 10.87, 8.93
+2026-12-13T18:11:37.542742+00:00 Retained 05-VV-117-noise 1300 readings
+2026-12-13T18:11:37.662930+00:00 Block 6 VV 149 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:11:37  up 2 days 19:52,  3 users,  load average: 8.00, 10.71, 8.90
+2026-12-13T18:11:44.996374+00:00 Retained 06-VV-149-noise 1300 readings
+2026-12-13T18:11:45.115339+00:00 Block 7 HH 117 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:11:45  up 2 days 19:52,  3 users,  load average: 8.00, 10.66, 8.89
+2026-12-13T18:11:52.777567+00:00 Retained 07-HH-117-noise 1300 readings
+2026-12-13T18:11:52.901467+00:00 Block 8 DD 149 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:11:52  up 2 days 19:52,  3 users,  load average: 7.54, 10.48, 8.84
+2026-12-13T18:12:00.293481+00:00 Retained 08-DD-149-noise 1300 readings
+2026-12-13T18:12:00.420129+00:00 Block 9 MM 117 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:12:00  up 2 days 19:52,  3 users,  load average: 7.42, 10.40, 8.83
+2026-12-13T18:12:08.350212+00:00 Retained 09-MM-117-noise 1300 readings
+2026-12-13T18:12:08.469083+00:00 Block 10 FF 149 noise Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:12:08  up 2 days 19:52,  3 users,  load average: 7.51, 10.32, 8.82
+2026-12-13T18:12:18.384862+00:00 Retained 10-FF-149-noise 1300 readings
+2026-12-13T18:12:18.508254+00:00 Block 11 FM 117 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:12:18  up 2 days 19:52,  3 users,  load average: 7.19, 10.16, 8.78
+2026-12-13T18:12:27.384382+00:00 Retained 11-FM-117-initial 1300 readings
+2026-12-13T18:12:27.507489+00:00 Block 12 FH 149 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:12:27  up 2 days 19:53,  3 users,  load average: 7.00, 10.03, 8.74
+2026-12-13T18:12:36.329393+00:00 Retained 12-FH-149-initial 1300 readings
+2026-12-13T18:12:36.455823+00:00 Block 13 DV 117 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:12:36  up 2 days 19:53,  3 users,  load average: 8.06, 10.14, 8.80
+2026-12-13T18:12:43.841706+00:00 Retained 13-DV-117-initial 1300 readings
+2026-12-13T18:12:43.965037+00:00 Block 14 HV 149 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:12:43  up 2 days 19:53,  3 users,  load average: 7.89, 10.07, 8.78
+2026-12-13T18:12:51.531620+00:00 Retained 14-HV-149-initial 1300 readings
+2026-12-13T18:12:51.653761+00:00 Block 15 HD 117 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:12:51  up 2 days 19:53,  3 users,  load average: 7.76, 9.97, 8.76
+2026-12-13T18:12:59.122038+00:00 Retained 15-HD-117-initial 1300 readings
+2026-12-13T18:12:59.241783+00:00 Block 16 HM 149 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:12:59  up 2 days 19:53,  3 users,  load average: 7.54, 9.89, 8.74
+2026-12-13T18:13:06.876356+00:00 Retained 16-HM-149-initial 1300 readings
+2026-12-13T18:13:06.994963+00:00 Block 17 HM 117 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:13:06  up 2 days 19:53,  3 users,  load average: 9.05, 10.12, 8.84
+2026-12-13T18:13:14.713708+00:00 Retained 17-HM-117-initial 1300 readings
+2026-12-13T18:13:14.832907+00:00 Block 18 HD 149 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:13:14  up 2 days 19:53,  3 users,  load average: 9.21, 10.14, 8.85
+2026-12-13T18:13:22.337198+00:00 Retained 18-HD-149-initial 1300 readings
+2026-12-13T18:13:22.457256+00:00 Block 19 HV 117 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:13:22  up 2 days 19:54,  3 users,  load average: 9.04, 10.07, 8.84
+2026-12-13T18:13:29.956291+00:00 Retained 19-HV-117-initial 1300 readings
+2026-12-13T18:13:30.077402+00:00 Block 20 DV 149 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:13:30  up 2 days 19:54,  3 users,  load average: 8.56, 9.95, 8.80
+2026-12-13T18:13:37.597187+00:00 Retained 20-DV-149-initial 1300 readings
+2026-12-13T18:13:37.715359+00:00 Block 21 FH 117 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:13:37  up 2 days 19:54,  3 users,  load average: 8.16, 9.82, 8.77
+2026-12-13T18:13:46.446644+00:00 Retained 21-FH-117-initial 1300 readings
+2026-12-13T18:13:46.568090+00:00 Block 22 FM 149 initial Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:13:46  up 2 days 19:54,  3 users,  load average: 8.05, 9.74, 8.75
+2026-12-13T18:13:55.290071+00:00 Retained 22-FM-149-initial 1300 readings
+2026-12-13T18:13:55.409396+00:00 Block 23 FM 149 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:13:55  up 2 days 19:54,  3 users,  load average: 8.53, 9.81, 8.79
+2026-12-13T18:14:04.100592+00:00 Retained 23-FM-149-repeat 1300 readings
+2026-12-13T18:14:04.220110+00:00 Block 24 FH 117 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:14:04  up 2 days 19:54,  3 users,  load average: 8.00, 9.66, 8.74
+2026-12-13T18:14:12.946135+00:00 Retained 24-FH-117-repeat 1300 readings
+2026-12-13T18:14:13.067393+00:00 Block 25 DV 149 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:14:13  up 2 days 19:54,  3 users,  load average: 8.59, 9.73, 8.78
+2026-12-13T18:14:20.589781+00:00 Retained 25-DV-149-repeat 1300 readings
+2026-12-13T18:14:20.716176+00:00 Block 26 HV 117 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:14:20  up 2 days 19:55,  3 users,  load average: 8.54, 9.70, 8.77
+2026-12-13T18:14:28.181231+00:00 Retained 26-HV-117-repeat 1300 readings
+2026-12-13T18:14:28.300643+00:00 Block 27 HD 149 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:14:28  up 2 days 19:55,  3 users,  load average: 8.52, 9.66, 8.77
+2026-12-13T18:14:35.884713+00:00 Retained 27-HD-149-repeat 1300 readings
+2026-12-13T18:14:36.004250+00:00 Block 28 HM 117 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:14:36  up 2 days 19:55,  3 users,  load average: 8.48, 9.63, 8.76
+2026-12-13T18:14:43.589083+00:00 Retained 28-HM-117-repeat 1300 readings
+2026-12-13T18:14:43.709136+00:00 Block 29 HM 149 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:14:43  up 2 days 19:55,  3 users,  load average: 8.98, 9.71, 8.80
+2026-12-13T18:14:51.316325+00:00 Retained 29-HM-149-repeat 1300 readings
+2026-12-13T18:14:51.441558+00:00 Block 30 HD 117 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:14:51  up 2 days 19:55,  3 users,  load average: 8.44, 9.57, 8.76
+2026-12-13T18:14:58.986596+00:00 Retained 30-HD-117-repeat 1300 readings
+2026-12-13T18:14:59.115249+00:00 Block 31 HV 149 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:14:59  up 2 days 19:55,  3 users,  load average: 8.81, 9.63, 8.79
+2026-12-13T18:15:06.626759+00:00 Retained 31-HV-149-repeat 1300 readings
+2026-12-13T18:15:06.747406+00:00 Block 32 DV 117 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:15:06  up 2 days 19:55,  3 users,  load average: 8.61, 9.56, 8.77
+2026-12-13T18:15:14.170959+00:00 Retained 32-DV-117-repeat 1300 readings
+2026-12-13T18:15:14.291213+00:00 Block 33 FH 149 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:15:14  up 2 days 19:55,  3 users,  load average: 8.56, 9.53, 8.77
+2026-12-13T18:15:23.024930+00:00 Retained 33-FH-149-repeat 1300 readings
+2026-12-13T18:15:23.147401+00:00 Block 34 FM 117 repeat Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:15:23  up 2 days 19:56,  3 users,  load average: 9.11, 9.61, 8.80
+2026-12-13T18:15:31.868671+00:00 Retained 34-FM-117-repeat 1300 readings
+2026-12-13T18:15:32.247033+00:00 Matrix complete Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded 13:15:32  up 2 days 19:56,  3 users,  load average: 8.55, 9.48, 8.76
+2026-12-13T18:15:32.818862+00:00 Matrix lock released

@@ -4,9 +4,11 @@
 
 Make RBel fast enough to use interactively and to run small protocol rules repeatedly. A loaded evaluator should finish a small, in-memory Bel operation within 1 ms on the reference machine.
 
+Use the [worker rotation and handoff guide](worker-rotation.md) to decide when to bring in a fresh perspective, transfer ownership, or keep a worker on the current problem.
+
 ## Active Targets
 
-See the [performance roadmap](roadmap.md) for the milestones, benchmark IDs and acceptance checks for each family.
+See the [three-phase performance roadmap](roadmap.md) for the milestones, benchmark IDs and acceptance checks for each family. The original suite remains the regression reference throughout. Track [new latency, memory and throughput targets](benchmark-design.md) separately. Use a clean merged revision to confirm each phase.
 
 Follow the current workload assignments and timing boundaries in the [benchmark tier documentation](../../areas/rbel/benchmark.rbel.md):
 
@@ -22,6 +24,8 @@ Use five-sample medians on the same machine. Buffers are reporting allowances; e
 ## JSON performance direction
 
 Make JSON processing fast generally, including decoding and encoding, with decoding first. Work up from smaller objects to progressively more complex inputs. For now, the goal is to decode the representative 1,785-byte response with its schema in 1 ms; the earlier 100 ms target is an intermediate milestone. Measure complete decoding over five runs in an initialized evaluator, with input and schema prepared before timing. Include decoding with and without schemas, and address encoding after the decoding work. Continue until progress requires a decision about Bel semantics or the host boundary, or another substantive blocker prevents reliable work.
+
+After the 1 ms decode, target a 1 ms encode and a 2 ms round trip. Finish the other interactive goals, then aim for 100 µs each way and 200 µs together. The large-input goal is 100 MB/s per direction with bounded memory and JSON logic expressed in Bel. Report the current host-assisted encoder separately. Review any proposed change to the host boundary before adopting it.
 
 Start from a clean accepted baseline. The experimental commit `444310f` is evidence, not an accepted improvement. Another team will test the larger workflow; a live Hello Assistant exchange is not required.
 

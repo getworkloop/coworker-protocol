@@ -1,0 +1,12 @@
+{
+  "files": {
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/PLAN.md": "84fe696c0e93112cfaff2e834c27163ac5115d88d43ba0be8d067d27ffec5129",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/checked-pty.json": "0a20c4660b2be70a50b24fc67ebca614d29e35543a4a3f8f949b5d7bdc869978",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/exact/checks.json": "df66935b799876a6b3252389ed2d9d9d18384e118f76dc557f51d377c3d5a58b",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/identity.json": "dcc58b28cc2e6826897637b9685b9145b3c241493722274776bf22d428ddc5b0",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/strict-suite.tsv": "39885f1d12cdd8d6e52f22a09f4c66c21cfc62751b68422ae13a23d2b0e3d48c",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/visible.json": "be9b7cc7e7752d84aa3b22862e0f31f22fd513d7146bf8ca9b59735641ff3ad8",
+    "~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/warm.tsv": "b9331e7bb7b0c1c5175f4c3fe72f74b79d861e8640fdc60e9a7a5ca80587bf50"
+  },
+  "verified": true
+}

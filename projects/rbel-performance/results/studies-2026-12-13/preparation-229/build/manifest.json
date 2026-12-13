@@ -1,0 +1,26 @@
+{
+  "clean": "f6c36011ec76135312bf7be5f3e8952ab067164a228dbfc3d77168173fcf18e9",
+  "commit": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+  "environment": {
+    "build": "standard --standard",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "reference": "df37a3688f2112070f50a7fd948e97c4153cff2c60486b83732e8a1b2bd523a0",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "files": {
+    "coworkers/rbel-bootstrap/activation.rs": "413e4f00791c08d0bacbf7ff5e07c62b3618d98e2e12d8e79ae8800dacb7c3ba",
+    "coworkers/rbel-bootstrap/base.rs": "325a8f152c23ec7db89fb6e0ac4ea9c7741bb6709087d9e3ccaf00a1bd4299a1",
+    "coworkers/rbel-bootstrap/benchmark.rs": "3de15bca9cee2aa4fa14b89ceefc899effa63844ceb2eee76875fca2b2cb26ab",
+    "coworkers/rbel-bootstrap/bootstrap.rs": "b0978eb3c0138527519965f575ebbf04736b8559f9c8e2f532cbc79b2330ca76",
+    "coworkers/rbel-bootstrap/call_group.rs": "8245c9cfe9192e4526c794639370b920d38f0d597a0bf39f5e2d1af3233968dc",
+    "coworkers/rbel-bootstrap/closure_regions.rs": "027ce9e97996c64e53b409fd4881ad2d511d0c5e0f1e557ccdcdca09d4dbffed",
+    "coworkers/rbel-bootstrap/consumer.rs": "81322103d6e299aae3fddc2bff34dae64a26b5d64503cb223a64fc5074f2ba38",
+    "coworkers/rbel-bootstrap/eval.rs": "b76766e43e4d9a840fdeb90bd2c6aa08fd20541a14523c93a26738e217ade4c3",
+    "coworkers/rbel-bootstrap/library.rs": "fa0ce666574cef1e16bcfa2e4eb8c68e9bc60ae49a595afbed75c796afae6c2b"
+  },
+  "patch": "d032fd97e968bd5481032e3ab9a974179fd148b78a1a75ab4ccadf6f46c83272",
+  "probe": "a75450c8cf54e4e740dd6face5586c816f66b722a83c45a27090a71e68371509",
+  "tree": "b3a20ed8cff2811f7ed6e5c550108a44dca8ed51"
+}

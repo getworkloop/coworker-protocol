@@ -1,0 +1,117 @@
+{
+  "arms": {
+    "core": {
+      "archive_sha256": "5a33a6a5a0bd3f22af1a87739af1c54427a18bdd78022a2963e1d79238bcbb5b",
+      "changed": [
+        "coworkers/rbel-bootstrap/aot.rs",
+        "coworkers/rbel-bootstrap/base.rs",
+        "coworkers/rbel-bootstrap/compile_bel.py",
+        "coworkers/rbel-bootstrap/counted.rs",
+        "coworkers/rbel-bootstrap/eval.rs",
+        "coworkers/rbel-bootstrap/library.rs",
+        "coworkers/rbel-bootstrap/rest_calls.rs",
+        "coworkers/rbel-bootstrap/source_constructor.rs"
+      ],
+      "patches": [
+        "guard-shape-v1.patch",
+        "guard-mark-v1.patch",
+        "guard-shape-tests-v1.patch",
+        "splice-next-v1.patch",
+        "splice-next-owners-v1.patch",
+        "splice-next-recheck-v1.patch",
+        "rest-calls-v1.patch",
+        "rest-calls-tests-v1.patch",
+        "quote-retain-v1.patch",
+        "quote-retain-counted-v1.patch",
+        "quote-retain-tests-v2.patch"
+      ],
+      "runtime": "fcd48b497bd21fdb6b75ff51c3a7513ab6223f3f",
+      "tree": "6d2826e1bb01b3af59ff08964ce0608f202d3a07"
+    },
+    "fixed": {
+      "archive_sha256": "77133858983df2586830a756a20bed9db702abe0cd8d83c178208bc51607fa8b",
+      "changed": [
+        "coworkers/rbel-bootstrap/aot.rs",
+        "coworkers/rbel-bootstrap/compile_bel.py"
+      ],
+      "patches": [
+        "guard-shape-v1.patch",
+        "guard-mark-v1.patch",
+        "guard-shape-tests-v1.patch"
+      ],
+      "runtime": "02ab282ce842f1f354baa64a159411a36546f12d",
+      "tree": "f199b442ced822d64e26d37e4c88bcca8c274bb4"
+    },
+    "joined": {
+      "archive_sha256": "977b112cc6823a05934a7d680467edf9f24801a51f16e2ddfd47faee84af15c4",
+      "changed": [
+        "coworkers/rbel-bootstrap/activation.rs",
+        "coworkers/rbel-bootstrap/aot.rs",
+        "coworkers/rbel-bootstrap/base.rs",
+        "coworkers/rbel-bootstrap/binding_controls.rs",
+        "coworkers/rbel-bootstrap/compile_bel.py",
+        "coworkers/rbel-bootstrap/counted.rs",
+        "coworkers/rbel-bootstrap/direct_scope.rs",
+        "coworkers/rbel-bootstrap/eval.rs",
+        "coworkers/rbel-bootstrap/handoff.rs",
+        "coworkers/rbel-bootstrap/library.rs",
+        "coworkers/rbel-bootstrap/local_assignment.rs",
+        "coworkers/rbel-bootstrap/predicate_loop.rs",
+        "coworkers/rbel-bootstrap/rest_calls.rs",
+        "coworkers/rbel-bootstrap/source_constructor.rs",
+        "coworkers/rbel-bootstrap/startup_image.rs",
+        "coworkers/rbel-bootstrap/test_compile_bel.py"
+      ],
+      "patches": [
+        "guard-shape-v1.patch",
+        "guard-mark-v1.patch",
+        "guard-shape-tests-v1.patch",
+        "proofs225-next.patch",
+        "proofs225-next-tests.patch",
+        "proofs225-four.patch",
+        "proofs225-four-tests.patch",
+        "query225-fit.patch",
+        "query225-fit-tests.patch",
+        "query225-both-after-fit.patch",
+        "scope-link-v1.patch",
+        "scope-link-tests-v1.patch",
+        "sites225.patch",
+        "sites225-tests-v2.patch",
+        "sites225-borrow.patch",
+        "sites225-borrow-tests.patch",
+        "sites225-peer-tests.patch",
+        "query225-cold-after-both.patch",
+        "query225-cold-tests.patch",
+        "literal225-borrow.patch",
+        "literal225-borrow-tests.patch",
+        "splice-next-v1.patch",
+        "splice-next-owners-v1.patch",
+        "splice-next-recheck-v1.patch",
+        "rest-calls-after-query-v1.patch",
+        "rest-calls-tests-v1.patch",
+        "quote-retain-v1.patch",
+        "quote-retain-counted-v1.patch",
+        "quote-retain-tests-v2.patch",
+        "cursor226-scan.patch",
+        "cursor226-tests.patch",
+        "paths225-owner.patch",
+        "paths225-owner-tests.patch",
+        "paths225-query-cold.patch",
+        "paths225-shape.patch",
+        "paths225-shape-tests.patch",
+        "links225.patch",
+        "links225-tests.patch",
+        "query225-late-tests-v2.patch"
+      ],
+      "runtime": "6cf9c40fff1921d53bd43765cd21635bc40ca896",
+      "tree": "757e8ec863b939daa5bb78720bcb30fdeacf8af8"
+    }
+  },
+  "draft": "6916a219160eec2412504462a5e911dad016d35b",
+  "frozen": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "main": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+  "original": "0894e64784a8951dc9c5096879be98a4f31fe994",
+  "patches": 40,
+  "plan": "57ecea69b8c1c0141aa5e7f3203320bb86ab1d5a2e44fcff1ad40f96642a4c78",
+  "runtime": "5734425753307917cade84d2f8687b710020bd8b"
+}

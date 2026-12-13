@@ -1,0 +1,5 @@
+scope	normalizer	windows	forms	allocated	write_borrows	operand_lists	operand_pairs	machine_pairs	execute	exec_node	exec_field	lookups	macros	captures	scheduled	consumed	ordinary	fast	inline	other	excluded_ids	shared	unmatched	eligible_ordinary	local_qualified	maybe_arg_pairs	maybe_local_forms	root_or_recursive	indeterminate_owners	boot_fallback	dispatch_gaps
+union	1	8	3327	48344	244	764	1419	572	419	75	344	391	117	42	324	956	258	586	53	186	31	142	197	42	32	64	32	24	199	3321	3665
+stable	1	8	3327	48344	244	764	1419	572	419	75	344	391	117	42	324	956	258	586	53	186	31	142	197	42	32	64	32	24	199	3321	3665
+fields	1	7	763	17294	244	237	415	150	0	0	0	26	56	21	115	220	81	256	6	70	0	106	70	0	0	0	0	7	78	1511	1302
+node	1	1	2564	31050	0	527	1004	422	419	75	344	365	61	21	209	736	177	330	47	116	31	36	127	42	32	64	32	17	121	1810	2363

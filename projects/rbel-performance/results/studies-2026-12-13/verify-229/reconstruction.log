@@ -1,0 +1,8 @@
+[codex/rbel-core-verification 96ec956] Validate finite shapes of generated guards
+ 2 files changed, 83 insertions(+), 11 deletions(-)
+fixed 96ec9564a431fd153e5fbaf829699188a554503e f199b442ced822d64e26d37e4c88bcca8c274bb4
+[codex/rbel-core-verification 0d910f6] Reuse guarded source constructors and rest calls
+ 7 files changed, 920 insertions(+), 7 deletions(-)
+ create mode 100644 coworkers/rbel-bootstrap/rest_calls.rs
+ create mode 100644 coworkers/rbel-bootstrap/source_constructor.rs
+core 0d910f6afa33165160ae4a871ea24192225e3012 6d2826e1bb01b3af59ff08964ce0608f202d3a07

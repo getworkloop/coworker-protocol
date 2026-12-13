@@ -1,0 +1,124 @@
+{
+  "base": "ca404a115e25f514a502b73cf5f392ef013c8d5b",
+  "baseline_native_sha256": "d4bb04a15d14c079e9056c51666bee5573611f718fe88dd7d0ad382591070ca5",
+  "caller_review": "Against ca404a11 public-get-first-id slowed 17.45% or 146 ns per lookup on repeat. Against frozen 31fdaf43 it slowed 10.03% or 83 ns. Ten fresh paired replays of 8,000 first-row lookups improved by 1.93% or 5 ns per call against main and 16.64% or 52 ns per call against the frozen build. The loaded sequential-write caller, with 128 repetitions including both lookups, gained 0.77% and 20.71% respectively. The prepared scope miss was unchanged on repeat and decode-one gained 1.21%. None of the 13 callers on either reference showed material harm or a new target miss. The largest caller slowdown was 3.40%. Exact production frequencies are unknown. Raw replays and counts are under tmp/rapid/verify219-callers-base218 and tmp/rapid/verify219-callers-base213.",
+  "ci_sha256": "d2772a21b8ed4ffd4541b1b9d53407e03991e51d0e5d5d42e36e48ef1ec3ee71",
+  "commit": "cd03200726b390ef9a19c57475c8b7d7956d59d1",
+  "confirmation": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.181564,
+        "median": 0.167688,
+        "min": 0.166816666
+      },
+      "candidate": {
+        "max": 0.148450208,
+        "median": 0.141808729,
+        "min": 0.14023725
+      },
+      "gain_pct": 15.960776845190372,
+      "group_size": 1,
+      "groups": 10,
+      "losses": 0,
+      "saving_seconds": 0.0267188335,
+      "ties": 0,
+      "variation_pct": 15.960776845190372,
+      "wins": 10
+    }
+  },
+  "document": "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+  "frozen_commit": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "frozen_findings": [
+    {
+      "added_ns": 83.0,
+      "document": "areas/rbel/benchmark-0-nano.rbel.md",
+      "key": "public-get-first-id",
+      "material": false,
+      "slowdown_pct": 10.029057519933433
+    }
+  ],
+  "frozen_native_sha256": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+  "frozen_regressions": [
+    "public-get-first-id"
+  ],
+  "frozen_suite_sha256": "158acfcf0c7a21dce23487e8fcccc1c0ffba75745f5c0ccbb41db3e0e2015a17",
+  "group_size": 1,
+  "local_sha256": "1e8b7bbebf1e21d51041049b3a7e6be5053f8425f840586dddf774b758725652",
+  "native_checks": {
+    "ci": 6,
+    "cli": 35,
+    "disabled": 4,
+    "examples": 29,
+    "focused": 87,
+    "pty": 11
+  },
+  "native_sha256": "e6a7ea1164597c356936046c15e3d543a17b376be91f5fc63d36a084f294674b",
+  "noise_pct": {
+    "codex-thread-start-decode": 0.7585303800713646
+  },
+  "policy": "material-v1",
+  "pr": 219,
+  "primaries": [
+    "codex-thread-start-decode"
+  ],
+  "recheck": [
+    {
+      "added_ns": 146.0,
+      "document": "areas/rbel/benchmark-0-nano.rbel.md",
+      "key": "public-get-first-id",
+      "material": false,
+      "slowdown_pct": 17.446043165467625
+    }
+  ],
+  "screening": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.178339625,
+        "median": 0.168838791,
+        "min": 0.168266417
+      },
+      "candidate": {
+        "max": 0.146659208,
+        "median": 0.141513792,
+        "min": 0.140573625
+      },
+      "gain_pct": 15.898968716972204,
+      "group_size": 1,
+      "groups": 5,
+      "losses": 0,
+      "saving_seconds": 0.026752625,
+      "ties": 0,
+      "variation_pct": 15.898968716972204,
+      "wins": 5
+    }
+  },
+  "stage_seconds": {
+    "Comparison and rechecks": 7.529,
+    "Correctness and five benchmark samples": 215.426,
+    "Native build": 148.453,
+    "Native checks": 28.219,
+    "Primary measurements": 65.685,
+    "Secondary measurements": 27.196,
+    "Test build and focused Rust checks": 162.435,
+    "Wasm build and checks": 126.502
+  },
+  "suite_sha256": "3f687266cc4bb5c63ab4ccb88c211ffd132f6d514de70fa1f909de9d7673c61a",
+  "thresholds": {
+    "codex-thread-start-decode": 2.0
+  },
+  "toolchain": {
+    "build": "native-pgo",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "tree": "aa11cf642018863aca3eee1a5d60f6f5198fd61c",
+  "wasm_checks": {
+    "arithmetic": 18,
+    "cli": 65,
+    "dispatch": 35,
+    "json": 12
+  },
+  "wasm_sha256": "66772c4262d30e9491b11f4effe135bef565c98eebfacedc612a817a24b72e45"
+}

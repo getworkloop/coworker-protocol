@@ -1,0 +1,333 @@
+{
+  "clean": "3a2ce6ac94d556429a289a827a9477403f4b796b692017a9f462a641c1615e85",
+  "commit": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+  "environment": {
+    "build": "standard --standard",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "reference": "df37a3688f2112070f50a7fd948e97c4153cff2c60486b83732e8a1b2bd523a0",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "focus_seconds": {
+    "areas/rbel/benchmark-json-decode-micro.rbel.md": {
+      "json-decode-empty-object": {
+        "max": 0.000192561,
+        "median": 0.000186074,
+        "min": 0.000184216
+      },
+      "json-decode-empty-object-schema": {
+        "max": 0.000766429,
+        "median": 0.000758783,
+        "min": 0.000747954
+      },
+      "json-decode-one-field": {
+        "max": 0.002179271,
+        "median": 0.002138554,
+        "min": 0.002097279
+      },
+      "json-decode-one-field-object-schema": {
+        "max": 0.002498796,
+        "median": 0.002474833,
+        "min": 0.002444567
+      },
+      "json-decode-one-field-property-schema": {
+        "max": 0.003189021,
+        "median": 0.003171171,
+        "min": 0.003126383
+      },
+      "json-decode-string-1": {
+        "max": 0.000589754,
+        "median": 0.000582271,
+        "min": 0.000574996
+      },
+      "json-decode-string-8": {
+        "max": 0.00060265,
+        "median": 0.000586867,
+        "min": 0.000576575
+      },
+      "json-decode-true": {
+        "max": 0.000581508,
+        "median": 0.00053305,
+        "min": 0.000513371
+      },
+      "json-decode-true-boolean-schema": {
+        "max": 0.000879,
+        "median": 0.000853133,
+        "min": 0.000834696
+      }
+    },
+    "areas/rbel/benchmark-json-decode.rbel.md": {
+      "json-decode-notification": {
+        "max": 0.003526125,
+        "median": 0.003316833,
+        "min": 0.003305625
+      }
+    },
+    "projects/rbel-performance/benchmarks/thread-start-plain.rbel.md": {
+      "codex-thread-start-decode-plain": {
+        "max": 0.042297042,
+        "median": 0.042154708,
+        "min": 0.042061833
+      }
+    },
+    "projects/rbel-performance/benchmarks/thread-start.rbel.md": {
+      "codex-thread-start-decode": {
+        "max": 0.042657875,
+        "median": 0.042437375,
+        "min": 0.042343084
+      }
+    }
+  },
+  "noise": {
+    "micro": {
+      "json-decode-empty-object": {
+        "baseline": {
+          "max": 0.000199141,
+          "median": 0.000188325,
+          "min": 0.000183757
+        },
+        "candidate": {
+          "max": 0.000192049,
+          "median": 0.000188782,
+          "min": 0.000184058
+        },
+        "gain_pct": -0.045891124656491436,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 3,
+        "saving_seconds": -8.5e-08,
+        "ties": 0,
+        "variation_pct": 2.331628213019761,
+        "wins": 2
+      },
+      "json-decode-empty-object-schema": {
+        "baseline": {
+          "max": 0.000762617,
+          "median": 0.000758275,
+          "min": 0.000755317
+        },
+        "candidate": {
+          "max": 0.000767896,
+          "median": 0.000759129,
+          "min": 0.000742383
+        },
+        "gain_pct": 0.45737244252357345,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 2,
+        "saving_seconds": 3.488e-06,
+        "ties": 0,
+        "variation_pct": 1.3396195311727275,
+        "wins": 3
+      },
+      "json-decode-one-field": {
+        "baseline": {
+          "max": 0.002162408,
+          "median": 0.002133925,
+          "min": 0.002106404
+        },
+        "candidate": {
+          "max": 0.002154942,
+          "median": 0.002134692,
+          "min": 0.002108179
+        },
+        "gain_pct": -0.649031448263699,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 3,
+        "saving_seconds": -1.3837e-05,
+        "ties": 0,
+        "variation_pct": 0.9848987194957648,
+        "wins": 2
+      },
+      "json-decode-one-field-object-schema": {
+        "baseline": {
+          "max": 0.002492908,
+          "median": 0.002473429,
+          "min": 0.002453229
+        },
+        "candidate": {
+          "max": 0.002506879,
+          "median": 0.0024709,
+          "min": 0.002442521
+        },
+        "gain_pct": 0.10224671902852275,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 2,
+        "saving_seconds": 2.529e-06,
+        "ties": 0,
+        "variation_pct": 0.8368154787017437,
+        "wins": 3
+      },
+      "json-decode-one-field-property-schema": {
+        "baseline": {
+          "max": 0.003187762,
+          "median": 0.003154821,
+          "min": 0.003123654
+        },
+        "candidate": {
+          "max": 0.003187975,
+          "median": 0.003146958,
+          "min": 0.003126071
+        },
+        "gain_pct": -0.7460493383710232,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 3,
+        "saving_seconds": -2.3304e-05,
+        "ties": 0,
+        "variation_pct": 1.0817544734100266,
+        "wins": 2
+      },
+      "json-decode-string-1": {
+        "baseline": {
+          "max": 0.000582842,
+          "median": 0.000582046,
+          "min": 0.0005744
+        },
+        "candidate": {
+          "max": 0.000601521,
+          "median": 0.000580571,
+          "min": 0.000574546
+        },
+        "gain_pct": 0.25745548165629695,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 2,
+        "saving_seconds": 1.5e-06,
+        "ties": 0,
+        "variation_pct": 1.0743384401114207,
+        "wins": 3
+      },
+      "json-decode-string-8": {
+        "baseline": {
+          "max": 0.000589075,
+          "median": 0.000586433,
+          "min": 0.000578767
+        },
+        "candidate": {
+          "max": 0.000595142,
+          "median": 0.000586275,
+          "min": 0.000579333
+        },
+        "gain_pct": 0.47532147858931373,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 2,
+        "saving_seconds": 2.8e-06,
+        "ties": 0,
+        "variation_pct": 1.1765888121869257,
+        "wins": 3
+      },
+      "json-decode-true": {
+        "baseline": {
+          "max": 0.000535671,
+          "median": 0.000529833,
+          "min": 0.000514333
+        },
+        "candidate": {
+          "max": 0.000584337,
+          "median": 0.000535992,
+          "min": 0.000515242
+        },
+        "gain_pct": -1.471624266144814,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 4,
+        "saving_seconds": -7.708e-06,
+        "ties": 0,
+        "variation_pct": 1.7796173511276194,
+        "wins": 1
+      },
+      "json-decode-true-boolean-schema": {
+        "baseline": {
+          "max": 0.000857238,
+          "median": 0.000846796,
+          "min": 0.000830004
+        },
+        "candidate": {
+          "max": 0.000855358,
+          "median": 0.000844954,
+          "min": 0.000833846
+        },
+        "gain_pct": -0.22946192005150512,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 3,
+        "saving_seconds": -1.946e-06,
+        "ties": 0,
+        "variation_pct": 1.0111053902002372,
+        "wins": 2
+      }
+    },
+    "notification": {
+      "json-decode-notification": {
+        "baseline": {
+          "max": 0.0033015,
+          "median": 0.003298917,
+          "min": 0.003240916
+        },
+        "candidate": {
+          "max": 0.003321459,
+          "median": 0.003310667,
+          "min": 0.003289792
+        },
+        "gain_pct": -0.3054369226109344,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 4,
+        "saving_seconds": -1.0084e-05,
+        "ties": 0,
+        "variation_pct": 0.3521215284224925,
+        "wins": 1
+      }
+    },
+    "plain": {
+      "codex-thread-start-decode-plain": {
+        "baseline": {
+          "max": 0.042214917,
+          "median": 0.042174958,
+          "min": 0.042070417
+        },
+        "candidate": {
+          "max": 0.042298167,
+          "median": 0.04216525,
+          "min": 0.042117416
+        },
+        "gain_pct": -0.0004927168280349811,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 3,
+        "saving_seconds": -2.08e-07,
+        "ties": 0,
+        "variation_pct": 0.13643641328581763,
+        "wins": 2
+      }
+    },
+    "schema": {
+      "codex-thread-start-decode": {
+        "baseline": {
+          "max": 0.042573833,
+          "median": 0.042425042,
+          "min": 0.042383041
+        },
+        "candidate": {
+          "max": 0.042799125,
+          "median": 0.042722125,
+          "min": 0.042314459
+        },
+        "gain_pct": -0.34831723984072566,
+        "group_size": 1,
+        "groups": 5,
+        "losses": 4,
+        "saving_seconds": -0.000148292,
+        "ties": 0,
+        "variation_pct": 0.34831723984072566,
+        "wins": 1
+      }
+    }
+  },
+  "tree": "b3a20ed8cff2811f7ed6e5c550108a44dca8ed51"
+}

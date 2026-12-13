@@ -1,0 +1,40 @@
+scope	origin	previous	phase	probes	count
+outer	internal	boot-eval	gap	future probes only	2386
+outer	internal	boot-resume	gap	future probes only	1510
+group	internal	boot-eval	group	future probes only	1470
+group	new-group	entry	group	future probes only	1340
+other	internal	boot-eval	library-code	future probes only	1169
+other	internal	boot-resume	library-code	future probes only	1081
+other	new-other	entry	library-code	future probes only	865
+group	internal	boot-resume	group	future probes only	743
+outer	same-plan	delivered	gap	future probes only	734
+other	internal	boot-resume	gap	future probes only	430
+other	internal	boot-eval	gap	future probes only	306
+other	new-other	entry	prepare	future probes only	274
+other	new-other	entry	fast	future probes only	244
+group	internal	boot-resume	public-code	future probes only	230
+group	same-plan	delivered	group	future probes only	151
+other	internal	boot-resume	public-code	future probes only	138
+group	new-group	entry	prepare	future probes only	115
+group	new-group	entry	public-code	future probes only	115
+group	internal	boot-resume	public-code	resume	115
+other	new-other	entry	public-code	future probes only	102
+outer	same-plan	delivered	gap	literal closure	98
+outer	same-plan	delivered	gap	location	87
+other	internal	boot-resume	prefix-code	future probes only	81
+other	internal	boot-eval	prefix-code	future probes only	81
+other	new-other	entry	prefix-code	future probes only	54
+outer	same-plan	delivered	gap	literal primitive	51
+other	new-other	entry	gap	future probes only	48
+other	same-plan	delivered	library-code	future probes only	38
+outer	same-plan	delivered	gap	prefix	18
+outer	same-plan	delivered	gap	source adapter	18
+outer	internal	boot-eval	gap	setup	18
+outer	same-plan	delivered	gap	apply	18
+other	internal	boot	library-code	future probes only	12
+other	internal	boot-eval	activation	future probes only	11
+other	new-other	entry	activation	future probes only	7
+other	internal	boot-eval	public-code	future probes only	6
+other	internal	boot-resume	activation	future probes only	4
+outer	root	entry	gap	future probes only	1
+other	internal	boot-resume	public-code	resume	1

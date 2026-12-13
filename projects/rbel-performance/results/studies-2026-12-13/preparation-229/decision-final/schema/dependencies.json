@@ -1,0 +1,514 @@
+[
+  {
+    "distinct": {
+      "changes": 1,
+      "ctx": 1,
+      "deps": 1,
+      "extra": 1,
+      "guards": 1,
+      "history": 1,
+      "install": 1,
+      "owner": 1,
+      "pairwrites": 15,
+      "params": 1,
+      "payload": 1,
+      "rev": 1,
+      "syntax": 1,
+      "tx": 59,
+      "writes": 1
+    },
+    "edges": [
+      [
+        "forms",
+        "s\"do\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"id\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"err\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"id\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"set\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"withs\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"std/field\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"and\"",
+        "a529371848208"
+      ],
+      [
+        "forms",
+        "s\"no\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"no\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"err\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"let\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"=\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"map\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"=\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"map\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"=\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"std/json/check-required\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"let\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"std/field\"",
+        "nil"
+      ],
+      [
+        "binding",
+        "s\"std/field\"",
+        "std/json/reader/default-field"
+      ],
+      [
+        "binding",
+        "s\"std/json/check-required\"",
+        "std/json/reader/default-check-required"
+      ],
+      [
+        "binding",
+        "s\"std/field\"",
+        "std/json/reader/default-field"
+      ]
+    ],
+    "example": {
+      "guards": "[0, 0, 0, 3602, 0, 0]",
+      "history": "0",
+      "mode": "context [1, 0, 0, 3, 0]",
+      "owner": "42",
+      "params": "9558",
+      "rev": "24014",
+      "syntax": "10015",
+      "writes": "0"
+    },
+    "instances": 59,
+    "layout": [
+      "extra [\"node\", \"schema\", \"conversion\"] [] [1, 3]",
+      "extra [] [] [49]"
+    ],
+    "payload": "opaque 533 []",
+    "tag": "node-projection"
+  },
+  {
+    "distinct": {
+      "changes": 1,
+      "ctx": 1,
+      "deps": 1,
+      "extra": 1,
+      "guards": 1,
+      "history": 1,
+      "install": 1,
+      "owner": 1,
+      "pairwrites": 16,
+      "params": 1,
+      "payload": 1,
+      "rev": 1,
+      "syntax": 1,
+      "tx": 16,
+      "writes": 1
+    },
+    "edges": [
+      [
+        "forms",
+        "s\"do\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"id\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"quote\"",
+        "a529374142544"
+      ],
+      [
+        "forms",
+        "s\"err\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"id\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"set\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"withs\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"std/field\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"and\"",
+        "a529371848208"
+      ],
+      [
+        "forms",
+        "s\"no\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"=\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"no\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"and\"",
+        "a529371848208"
+      ],
+      [
+        "forms",
+        "s\"=\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"=\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"or\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"rbel/integer/compact?\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"int\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"err\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"let\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"=\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"map\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"=\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"map\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"=\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"std/json/check-required\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"let\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"std/field\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"quote\"",
+        "a529374142544"
+      ],
+      [
+        "binding",
+        "s\"std/field\"",
+        "std/json/reader/default-field"
+      ],
+      [
+        "binding",
+        "s\"no\"",
+        "no"
+      ],
+      [
+        "binding",
+        "s\"=\"",
+        "="
+      ],
+      [
+        "binding",
+        "s\"no\"",
+        "no"
+      ],
+      [
+        "binding",
+        "s\"=\"",
+        "="
+      ],
+      [
+        "binding",
+        "s\"=\"",
+        "="
+      ],
+      [
+        "binding",
+        "s\"rbel/integer/compact?\"",
+        "rbel/integer/compact?"
+      ],
+      [
+        "binding",
+        "s\"int\"",
+        "rbel/integer/public-int"
+      ],
+      [
+        "binding",
+        "s\"=\"",
+        "="
+      ],
+      [
+        "binding",
+        "s\"map\"",
+        "map"
+      ],
+      [
+        "binding",
+        "s\"=\"",
+        "="
+      ],
+      [
+        "binding",
+        "s\"map\"",
+        "map"
+      ],
+      [
+        "binding",
+        "s\"=\"",
+        "="
+      ],
+      [
+        "binding",
+        "s\"std/json/check-required\"",
+        "std/json/reader/default-check-required"
+      ],
+      [
+        "binding",
+        "s\"std/field\"",
+        "std/json/reader/default-field"
+      ]
+    ],
+    "example": {
+      "guards": "[0, 0, 0, 3602, 0, 0]",
+      "history": "0",
+      "mode": "context [0, 0, 0, 3, 0]",
+      "owner": "42",
+      "params": "9558",
+      "rev": "24014",
+      "syntax": "10015",
+      "writes": "0"
+    },
+    "instances": 16,
+    "layout": [
+      "extra [\"node\", \"schema\", \"conversion\"] [] [3, 3]",
+      "extra [] [] [51]"
+    ],
+    "payload": "opaque 533 []",
+    "tag": "node-other"
+  },
+  {
+    "distinct": {
+      "changes": 1,
+      "ctx": 1,
+      "deps": 1,
+      "extra": 1,
+      "guards": 1,
+      "history": 1,
+      "install": 1,
+      "owner": 1,
+      "pairwrites": 16,
+      "params": 1,
+      "payload": 1,
+      "rev": 1,
+      "syntax": 1,
+      "tx": 60,
+      "writes": 1
+    },
+    "edges": [
+      [
+        "forms",
+        "s\"let\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"get\"",
+        "nil"
+      ],
+      [
+        "forms",
+        "s\"cadr\"",
+        "nil"
+      ]
+    ],
+    "example": {
+      "guards": "[0, 0, 0, 3602, 0, 0]",
+      "history": "0",
+      "mode": "context [1, 0, 0, 2, 0]",
+      "owner": "49",
+      "params": "10041",
+      "rev": "24014",
+      "syntax": "10069",
+      "writes": "0"
+    },
+    "instances": 60,
+    "layout": [
+      "extra [\"record\", \"key\", \"default\"] [] [2, 3]",
+      "extra [] [] [8]"
+    ],
+    "payload": "opaque 533 []",
+    "tag": "field-projection"
+  },
+  {
+    "distinct": {
+      "changes": 22,
+      "ctx": 2,
+      "deps": 1,
+      "extra": 1,
+      "guards": 1,
+      "history": 1,
+      "install": 1,
+      "owner": 1,
+      "pairwrites": 23,
+      "params": 1,
+      "payload": 1,
+      "rev": 15,
+      "syntax": 1,
+      "tx": 23,
+      "writes": 1
+    },
+    "edges": [
+      [
+        "forms",
+        "s\"in\"",
+        "nil"
+      ],
+      [
+        "binding",
+        "s\"in\"",
+        "in"
+      ]
+    ],
+    "example": {
+      "guards": "[0, 0, 0, 3602, 0, 0]",
+      "history": "0",
+      "mode": "context [0, 0, 0, 1, 0]",
+      "owner": "72",
+      "params": "1165",
+      "rev": "20948",
+      "syntax": "1191",
+      "writes": "0"
+    },
+    "instances": 23,
+    "layout": [
+      "extra [\"character\"] [] [1, 1]",
+      "extra [] [] [9]"
+    ],
+    "payload": "opaque 533 []",
+    "tag": "space-other"
+  }
+]

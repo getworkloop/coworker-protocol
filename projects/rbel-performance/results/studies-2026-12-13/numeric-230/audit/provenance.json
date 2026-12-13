@@ -1,0 +1,35 @@
+{
+  "changed": [
+    "projects/rbel-performance/experiment.py",
+    "projects/rbel-performance/pipeline/README.md",
+    "projects/rbel-performance/pipeline/caller_precheck.py",
+    "projects/rbel-performance/pipeline/test_caller_precheck.py"
+  ],
+  "clean": "003014a17dc4c1517e1d12ed1cf75aa4712d581704ecaf7b0a75dc2605e9b9e3",
+  "commit": "b14a23608bce4d9eccb792e9cd27119f84e3c12c",
+  "common_runtime": "5734425753307917cade84d2f8687b710020bd8b",
+  "docs": {
+    "areas/rbel/benchmark-json-decode-micro.rbel.md": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5",
+    "areas/rbel/benchmark-json-decode.rbel.md": "0c8661fd5c78a2495e45f2f007d6c1b53babf4dd8b521e5e4c8c67ba5f762c66",
+    "projects/rbel-performance/benchmarks/thread-start-plain.rbel.md": "6a177d7a77d4015133fc6dedc79bdc54e5e02199d2620a5d31275cb78633ab7f",
+    "projects/rbel-performance/benchmarks/thread-start.rbel.md": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432",
+    "projects/rbel-performance/results/json-pending/numeric-suffix.rbel.md": "60b0eadfcba2cb308480addda8146bd030331c2fc73a072353c755cb0b3a98af"
+  },
+  "environment": {
+    "build": "standard --standard",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "reference": "df37a3688f2112070f50a7fd948e97c4153cff2c60486b83732e8a1b2bd523a0",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "historical_clean": "3a2ce6ac94d556429a289a827a9477403f4b796b692017a9f462a641c1615e85",
+  "public": "5f4227f0aecfd49e4834aaf98369b1d715f4d0d57e03122c110052c384b0374c",
+  "retained": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+  "semantic": 21,
+  "tail_lengths": [
+    1140,
+    1117,
+    1094
+  ]
+}

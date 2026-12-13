@@ -1,0 +1,17 @@
+{
+  "repeat-branch-fallback": {
+    "change_ns": -112000.0,
+    "change_pct": -6.829268292682927,
+    "material": false
+  },
+  "repeat-branch-lookup": {
+    "change_ns": 24000.0,
+    "change_pct": 7.164179104477612,
+    "material": false
+  },
+  "repeat-branch-return": {
+    "change_ns": -136000.0,
+    "change_pct": -7.391304347826087,
+    "material": false
+  }
+}

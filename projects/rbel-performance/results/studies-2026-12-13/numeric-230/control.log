@@ -1,0 +1,50 @@
+direnv: loading /private/tmp/rbel-numeric-230.XjeqhYz6/clean/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+2026-12-13T18:35:30.436597+00:00 clean build
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+13:35:30  up 2 days  2:08,  3 users,  load average: 1.77, 1.75, 1.73
+Running coworkers/rbel-bootstrap/build.sh /private/tmp/rbel-numeric-230.XjeqhYz6/build/clean/native --standard
+Built clean 003014a17dc4c1517e1d12ed1cf75aa4712d581704ecaf7b0a75dc2605e9b9e3
+2026-12-13T18:36:50.154109+00:00 clean checked results
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+13:36:50  up 2 days  2:10,  3 users,  load average: 1.94, 1.82, 1.76
+native schema exact twice
+native plain exact twice
+native micro exact twice
+native notification exact twice
+2026-12-13T18:36:54.641391+00:00 Five controls followed by five A/A pairs
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+13:36:54  up 2 days  2:10,  3 users,  load average: 2.10, 1.85, 1.77
+Five checked samples projects/rbel-performance/benchmarks/thread-start.rbel.md
+schema {'median': 0.042824875, 'min': 0.042578792, 'max': 0.043108875}
+Five checked samples projects/rbel-performance/benchmarks/thread-start-plain.rbel.md
+plain {'median': 0.042662875, 'min': 0.042360584, 'max': 0.043449958}
+Five checked samples areas/rbel/benchmark-json-decode-micro.rbel.md
+micro {'median': 0.002167704, 'min': 0.002146504, 'max': 0.002180775}
+Five checked samples areas/rbel/benchmark-json-decode.rbel.md
+notification {'median': 0.003344083, 'min': 0.003308708, 'max': 0.003357417}
+Five checked samples projects/rbel-performance/results/json-pending/numeric-suffix.rbel.md
+suffix {'median': 0.004205541, 'min': 0.004149041, 'max': 0.004216625}
+10% of fresh full median, ms 4.2824875
+A/A % absolute schema 0.33351708866291774
+A/A % absolute plain 0.55232327938903
+A/A % absolute micro 0.4864655985180347
+A/A % absolute notification 0.8863628715512972
+A/A % absolute suffix 1.2748215249865018
+2026-12-13T18:38:03.522334+00:00 Control complete
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+13:38:03  up 2 days  2:11,  3 users,  load average: 1.92, 1.84, 1.77
+Studio lock released after clean reference

@@ -1,0 +1,92 @@
+[
+  {
+    "hashes": {
+      "control.jsonl": "499b3079ba15ca6400db02c9e30670c6cd8b7a421fb5cb3ce39701327f553542",
+      "design.json": "ae35a0f706c39b8f4833f8c7a6fc2f690386e17a826ff4166d8c34647105907d",
+      "inputs.json": "6aca1bdc7ea65a77d21e6e39ec0eceeb77ad7084ec2edd202a9f4b40a3d81c34",
+      "repeat-totals.json": "b76786faccf0684e2bad8ea3350c67fb396b6fc0b5a5b7347e3ccc196b66ff1f",
+      "repeat.jsonl": "90ae6c03a0795f74f7db5323089ffd1a7a7602a91ce68547e596e59fa6fbf4e4"
+    },
+    "inputs": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "root": "projects/rbel-performance/results/json-continuations-224/verified-224/micro-locations/base213/8/"
+  },
+  {
+    "hashes": {
+      "control.jsonl": "82554c5e076d033e3b8ff673069865a8803bdf70f89bf773ebe0f39aaa2b6f32",
+      "design.json": "1c9fbc6585661a26ff60c306279fb09c637e0deb5fd7f03c5a6d4f7ad5237b27",
+      "inputs.json": "6aca1bdc7ea65a77d21e6e39ec0eceeb77ad7084ec2edd202a9f4b40a3d81c34",
+      "repeat-totals.json": "3e7c64b60bddf4767f49f3054d8a466b1c488d134f6fcbba9a6ca3b8fc94e73f",
+      "repeat.jsonl": "8b6ec6dcda21d0f497353eac22084b8a39bb9978f2e5a48180d2435507064599"
+    },
+    "inputs": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "5a74a591f7a7a6c8adf43f297be6e7a8e1663645f7180869dfc4fcaded7b2f75",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "root": "projects/rbel-performance/results/json-continuations-224/verified-224/micro-locations/base213/40/"
+  },
+  {
+    "hashes": {
+      "control.jsonl": "a136ae2037d55e5f533da770c382b6261f067d4434d0b5fd83712f6fca5411b4",
+      "design.json": "1878741c64c612e594e195a2190834a3c66528ffcf0b16dd5b9204ffbeab30fe",
+      "inputs.json": "f582a9723bb92dbcd3b93fc7fa50a3125f518b89f26f6ad4804016e5801c9aa5",
+      "repeat-totals.json": "55c81312a2044d2695ff1f073c1f0121c32d480bb8ba8b7744a056c53d1ad2c9",
+      "repeat.jsonl": "8b8b340810370ddc536135c503b6e1f953cbe4204ed9974ea4c2f8760404035a"
+    },
+    "inputs": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "root": "projects/rbel-performance/results/json-segments-225/verified-225/micro-locations/base213/8/"
+  },
+  {
+    "hashes": {
+      "control.jsonl": "243f9e32db3c0bad094affd00fdfde368a2e969738277ddcb88ea434dd165947",
+      "design.json": "ec116648475599dd57ea974ff71ac55f9979854f0cbb365dca21ca55c92628cf",
+      "inputs.json": "f582a9723bb92dbcd3b93fc7fa50a3125f518b89f26f6ad4804016e5801c9aa5",
+      "repeat-totals.json": "6fa545ad163090c36911d564c2774e8c89730785f6b5736df6fc0154750482d0",
+      "repeat.jsonl": "0605150736e2e87c67deac2d33c4266ec00c5a4b5d7d5b74cf41df81d4e32ac3"
+    },
+    "inputs": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "root": "projects/rbel-performance/results/json-segments-225/verified-225/micro-locations/base213/40/"
+  },
+  {
+    "hashes": {
+      "control.jsonl": "d66c0ca46fab0152db8d33e12ef797a01f98545f33da660fa2a970ae0e849cb6",
+      "design.json": "fe2eb708bc3c6f7ca600766d80b7d8581dc417cc7360ff36c5232a718a603701",
+      "inputs.json": "58b876f89fb0ef9a8ef788fffe80813e1fd614117050ad7a675250ff97298176",
+      "repeat-totals.json": "8aee9eb1712962c9d2696205a95bba5a64771e8abb6033cebdee289971848c45",
+      "repeat.jsonl": "4c4f343700da8f632bd13ebd4cea5a4c0d6b8624fee696ea14abaca71a39edb1"
+    },
+    "inputs": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "54beffe69c1be9ba5c3328e9f258bf5719b8f54c7c23117316cd87e36a8155ac",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "root": "projects/rbel-performance/results/json-forwarding-226/verified-226/micro-locations/base213/8/"
+  },
+  {
+    "hashes": {
+      "control.jsonl": "21c859cf9b386e651bd0a5293d84ed5e05b9a098d829901d91826727a6cab3ce",
+      "design.json": "9d31ee40d15d3ff20bc7a84fd9085758fb2c9f067d6eb4f3ce72b466ed22d85f",
+      "inputs.json": "58b876f89fb0ef9a8ef788fffe80813e1fd614117050ad7a675250ff97298176",
+      "repeat-totals.json": "3200e0f44324b8b8898b353931e42854ac8bcaab3a2a6b7879ba0187e74ced2d",
+      "repeat.jsonl": "bbe1cbe5e743964bd51527f538c669ce881987fbd82f62656868fd579b6592d2"
+    },
+    "inputs": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "54beffe69c1be9ba5c3328e9f258bf5719b8f54c7c23117316cd87e36a8155ac",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "root": "projects/rbel-performance/results/json-forwarding-226/verified-226/micro-locations/base213/40/"
+  }
+]

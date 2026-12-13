@@ -1,0 +1,4 @@
+REST_CALLS codex-thread-start-decode disabled=true steps=120043 pairs=177317 prim=262 writes=3066 fresh/fold/final=[0, 0, 0]
+REST_CALLS codex-thread-start-decode disabled=false steps=112956 pairs=172091 prim=262 writes=3066 fresh/fold/final=[664, 839, 460]
+REST_CALLS json-decode-one-field disabled=true steps=6573 pairs=10366 prim=19 writes=7 fresh/fold/final=[0, 0, 0]
+REST_CALLS json-decode-one-field disabled=false steps=6050 pairs=10050 prim=19 writes=7 fresh/fold/final=[87, 47, 32]

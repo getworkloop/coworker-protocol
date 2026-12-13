@@ -1,0 +1,122 @@
+{
+  "repeat-bel-continuation-dynamic-abort": {
+    "baseline": {
+      "max": 1.71e-07,
+      "median": 1.615e-07,
+      "min": 1.56e-07
+    },
+    "candidate": {
+      "max": 1.75e-07,
+      "median": 1.615e-07,
+      "min": 1.57e-07
+    },
+    "gain_pct": -0.9453865138125945,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 6,
+    "saving_seconds": -1.5e-09,
+    "ties": 1,
+    "variation_pct": 1.5446400988569664,
+    "wins": 3
+  },
+  "repeat-bel-dedup-characters": {
+    "baseline": {
+      "max": 4.873e-06,
+      "median": 4.2315e-06,
+      "min": 4.107e-06
+    },
+    "candidate": {
+      "max": 4.551e-06,
+      "median": 4.002e-06,
+      "min": 3.91e-06
+    },
+    "gain_pct": 5.944335220541829,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 1,
+    "saving_seconds": 2.535e-07,
+    "ties": 0,
+    "variation_pct": 5.944335220541829,
+    "wins": 9
+  },
+  "repeat-bel-string-concatenation-25": {
+    "baseline": {
+      "max": 3.8909e-05,
+      "median": 3.4422000000000003e-05,
+      "min": 3.3828e-05
+    },
+    "candidate": {
+      "max": 4.0187e-05,
+      "median": 3.49665e-05,
+      "min": 3.392e-05
+    },
+    "gain_pct": -1.0782373642761405,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 8,
+    "saving_seconds": -3.675e-07,
+    "ties": 0,
+    "variation_pct": 2.384654066151644,
+    "wins": 2
+  },
+  "repeat-public-get-last-default": {
+    "baseline": {
+      "max": 4.76e-07,
+      "median": 4.53e-07,
+      "min": 4.44e-07
+    },
+    "candidate": {
+      "max": 5.17e-07,
+      "median": 4.565e-07,
+      "min": 4.4e-07
+    },
+    "gain_pct": 0.425531914893617,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 4,
+    "saving_seconds": 2e-09,
+    "ties": 1,
+    "variation_pct": 2.342491498120637,
+    "wins": 5
+  },
+  "repeat-vm-captured-fixed-one": {
+    "baseline": {
+      "max": 2.8e-08,
+      "median": 2.7e-08,
+      "min": 2.6e-08
+    },
+    "candidate": {
+      "max": 2.9e-08,
+      "median": 2.7e-08,
+      "min": 2.6e-08
+    },
+    "gain_pct": 0.0,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 4,
+    "saving_seconds": 0.0,
+    "ties": 4,
+    "variation_pct": 3.6375661375661377,
+    "wins": 2
+  },
+  "repeat-vm-uncaptured-rest-two": {
+    "baseline": {
+      "max": 6.2e-08,
+      "median": 5.1e-08,
+      "min": 5e-08
+    },
+    "candidate": {
+      "max": 6.1e-08,
+      "median": 5.2e-08,
+      "min": 4.9e-08
+    },
+    "gain_pct": 0.0,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 4,
+    "saving_seconds": 0.0,
+    "ties": 2,
+    "variation_pct": 3.9607843137254903,
+    "wins": 4
+  }
+}

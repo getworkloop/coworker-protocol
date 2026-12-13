@@ -1,0 +1,61 @@
+{
+  "base": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+  "original_plan": "6916a219160eec2412504462a5e911dad016d35b",
+  "digests": {
+    "guard-shape-v1.patch": "67f0ba3e54666a58ec05ac80ca1a30d3ea85c90497686d6823e2207329c630c8",
+    "guard-mark-v1.patch": "cbeeeb16e68aa8da8a783fa6a97aec5cabdb4034d927bf122d934d96cd347a9e",
+    "guard-shape-tests-v1.patch": "d4a9e25597eb7ce51eebed7f49730fff28c5d44d438c66d1dd4bc782ba9226f5",
+    "splice-next-v1.patch": "f225feea0a864542f6ac9d5b1f19860f96a8a0e3f42f8c46b7612c225b7c8f9e",
+    "splice-next-owners-v1.patch": "f93e9a3bcc8b244740383bcc65dab8d189898d04b274846f28143e826f43c6bc",
+    "splice-next-recheck-v1.patch": "71bff2be247887c1e6f869d70d650c5a6fc860ad9f43aecf71d7710c251218ce",
+    "rest-calls-v1.patch": "aeb47390d85b75f28a2dfdbf314257032b6d0dd08cc686f57b638d9862576fcc",
+    "rest-calls-tests-v1.patch": "8816e9704a11d44a13448db7a45dcdf212f5d99dbc415dc4a3f34659509af771",
+    "quote-retain-v1.patch": "a190255b89346a1b971c14eb1eea68a531105f9b51225fafa33463c606fcb943",
+    "quote-retain-counted-v1.patch": "a23394e4f7710cb01457216393be4572789097fef2d2535cd24e8fd57da33778",
+    "quote-retain-tests-v2.patch": "dd764d15a11f86baeaec9e3a5e34ed9fea3752b43cdd1acd98b09e40f217324a"
+  },
+  "fixed": {
+    "archive_sha256": "77133858983df2586830a756a20bed9db702abe0cd8d83c178208bc51607fa8b",
+    "changed": [
+      "coworkers/rbel-bootstrap/aot.rs",
+      "coworkers/rbel-bootstrap/compile_bel.py"
+    ],
+    "patches": [
+      "guard-shape-v1.patch",
+      "guard-mark-v1.patch",
+      "guard-shape-tests-v1.patch"
+    ],
+    "runtime": "02ab282ce842f1f354baa64a159411a36546f12d",
+    "tree": "f199b442ced822d64e26d37e4c88bcca8c274bb4",
+    "commit": "96ec9564a431fd153e5fbaf829699188a554503e"
+  },
+  "core": {
+    "archive_sha256": "5a33a6a5a0bd3f22af1a87739af1c54427a18bdd78022a2963e1d79238bcbb5b",
+    "changed": [
+      "coworkers/rbel-bootstrap/aot.rs",
+      "coworkers/rbel-bootstrap/base.rs",
+      "coworkers/rbel-bootstrap/compile_bel.py",
+      "coworkers/rbel-bootstrap/counted.rs",
+      "coworkers/rbel-bootstrap/eval.rs",
+      "coworkers/rbel-bootstrap/library.rs",
+      "coworkers/rbel-bootstrap/rest_calls.rs",
+      "coworkers/rbel-bootstrap/source_constructor.rs"
+    ],
+    "patches": [
+      "guard-shape-v1.patch",
+      "guard-mark-v1.patch",
+      "guard-shape-tests-v1.patch",
+      "splice-next-v1.patch",
+      "splice-next-owners-v1.patch",
+      "splice-next-recheck-v1.patch",
+      "rest-calls-v1.patch",
+      "rest-calls-tests-v1.patch",
+      "quote-retain-v1.patch",
+      "quote-retain-counted-v1.patch",
+      "quote-retain-tests-v2.patch"
+    ],
+    "runtime": "fcd48b497bd21fdb6b75ff51c3a7513ab6223f3f",
+    "tree": "6d2826e1bb01b3af59ff08964ce0608f202d3a07",
+    "commit": "0d910f6afa33165160ae4a871ea24192225e3012"
+  }
+}

@@ -1,0 +1,102 @@
+{
+  "repeat-end-test-one": {
+    "baseline": {
+      "max": 1.66e-07,
+      "median": 1.5100000000000002e-07,
+      "min": 1.43e-07
+    },
+    "candidate": {
+      "max": 1.92e-07,
+      "median": 1.585e-07,
+      "min": 1.51e-07
+    },
+    "gain_pct": -8.01524864024864,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 10,
+    "saving_seconds": -1.15e-08,
+    "ties": 0,
+    "variation_pct": 8.01524864024864,
+    "wins": 0
+  },
+  "repeat-public-map-eight": {
+    "baseline": {
+      "max": 1.6042e-05,
+      "median": 1.55965e-05,
+      "min": 1.5373e-05
+    },
+    "candidate": {
+      "max": 1.7873e-05,
+      "median": 1.6961e-05,
+      "min": 1.6626e-05
+    },
+    "gain_pct": -8.205274250042072,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 10,
+    "saving_seconds": -1.2785e-06,
+    "ties": 0,
+    "variation_pct": 8.205274250042072,
+    "wins": 0
+  },
+  "repeat-public-map-one": {
+    "baseline": {
+      "max": 3.183e-06,
+      "median": 2.9970000000000003e-06,
+      "min": 2.9e-06
+    },
+    "candidate": {
+      "max": 3.669e-06,
+      "median": 3.2775e-06,
+      "min": 3.208e-06
+    },
+    "gain_pct": -9.530466367086545,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 10,
+    "saving_seconds": -2.79e-07,
+    "ties": 0,
+    "variation_pct": 9.530466367086545,
+    "wins": 0
+  },
+  "repeat-runtime-map-eight": {
+    "baseline": {
+      "max": 6.469e-06,
+      "median": 6.166e-06,
+      "min": 6.006e-06
+    },
+    "candidate": {
+      "max": 4.552e-06,
+      "median": 4.338499999999999e-06,
+      "min": 4.191e-06
+    },
+    "gain_pct": 29.278459545699743,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 0,
+    "saving_seconds": 1.8295e-06,
+    "ties": 0,
+    "variation_pct": 29.278459545699743,
+    "wins": 10
+  },
+  "repeat-runtime-map-one": {
+    "baseline": {
+      "max": 1.154e-06,
+      "median": 1.042e-06,
+      "min": 1.027e-06
+    },
+    "candidate": {
+      "max": 9.18e-07,
+      "median": 7.875e-07,
+      "min": 7.81e-07
+    },
+    "gain_pct": 24.56535378698159,
+    "group_size": 1,
+    "groups": 10,
+    "losses": 0,
+    "saving_seconds": 2.55e-07,
+    "ties": 0,
+    "variation_pct": 24.56535378698159,
+    "wins": 10
+  }
+}

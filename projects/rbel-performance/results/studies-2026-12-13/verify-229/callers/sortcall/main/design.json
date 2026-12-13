@@ -1,0 +1,16 @@
+{
+  "baseline": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+  "calls": {
+    "repeat-bel-sort-integers": 8000,
+    "repeat-capture-and-branch": 1000,
+    "repeat-capture-and-rest": 1000,
+    "repeat-map-two-lists": 1000
+  },
+  "candidate": "0d910f6afa33165160ae4a871ea24192225e3012",
+  "document": "a67e85e4486995aaed196e2ff783c24086a0f369d29586ec3332d6eb373cdaff",
+  "stages": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  }
+}

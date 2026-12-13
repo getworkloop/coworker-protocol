@@ -1,0 +1,21 @@
+{
+  "cases": [
+    [
+      "schema",
+      "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+      "codex-thread-start-decode"
+    ],
+    [
+      "plain",
+      "projects/rbel-performance/benchmarks/thread-start-plain.rbel.md",
+      "codex-thread-start-decode-plain"
+    ],
+    [
+      "micro",
+      "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "json-decode-one-field"
+    ]
+  ],
+  "policy": "Diagnostic only. A/A 5, AB/BA 5 then 10 swapped. Positive overhead is slower. Compare each category to 10% of the fresh full median. A decline excludes all writer and sequence work. A continuation must be newly created and consumed immediately by another committing segment. Count its wait binding inside restore once, follow and first register reload once. Exclude the whole writer. No projection across machines.",
+  "threshold_ms": 4.2810417
+}

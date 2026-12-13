@@ -1,0 +1,21 @@
+direnv: loading ~/.codex/worktrees/rbel-core-verification/coworker-protocol/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+2026-12-13T16:39:08.113232+00:00 Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+2026-12-13T16:39:08.122471+00:00 Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+2026-12-13T16:39:08.128873+00:00 11:39:08  up 2 days 18:19,  3 users,  load average: 7.49, 9.85, 10.98
+2026-12-13T16:39:10.645449+00:00 main passed both exact values twice in each mode. Named calls [{'benchmark-concatenate': 1, 'benchmark-reverse-onto': 12}, {'benchmark-concatenate': 1, 'benchmark-reverse-onto': 52}, {'benchmark-concatenate': 1, 'benchmark-reverse-onto': 12}, {'benchmark-concatenate': 1, 'benchmark-reverse-onto': 52}]
+2026-12-13T16:39:12.789847+00:00 frozen passed both exact values twice in each mode. Named calls [{'benchmark-concatenate': 1, 'benchmark-reverse-onto': 12}, {'benchmark-concatenate': 1, 'benchmark-reverse-onto': 52}, {'benchmark-concatenate': 1, 'benchmark-reverse-onto': 12}, {'benchmark-concatenate': 1, 'benchmark-reverse-onto': 52}]
+2026-12-13T16:39:15.149415+00:00 core passed both exact values twice in each mode. Named calls [{'benchmark-concatenate': 1, 'benchmark-reverse-onto': 12}, {'benchmark-concatenate': 1, 'benchmark-reverse-onto': 52}, {'benchmark-concatenate': 1, 'benchmark-reverse-onto': 12}, {'benchmark-concatenate': 1, 'benchmark-reverse-onto': 52}]
+Running env RBEL_AOT_DISABLE=1 ~/.codex/worktrees/rbel-core-verification/coworker-protocol/tmp/verify-229/early/tests trailing_optionals_preserve_order_identity_and_fallback trailing_optionals_leave_pending_threads_in_control trailing_optionals_observe_live_defaults_and_argument_count leading_type_handoff_preserves_errors_and_predicate_effects
+2026-12-13T16:39:50.605716+00:00 Disabled tests 4
+2026-12-13T16:39:53.416752+00:00 Compiler tests passed ['Ran 17 tests in 2.688s', '', 'OK']
+2026-12-13T16:39:53.646612+00:00 Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+2026-12-13T16:39:53.655647+00:00 Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+2026-12-13T16:39:53.661307+00:00 11:39:53  up 2 days 18:20,  3 users,  load average: 6.95, 9.35, 10.73

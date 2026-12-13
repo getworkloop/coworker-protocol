@@ -1,0 +1,10 @@
+{"order": "AB", "A": {"codex-thread-start-decode": 0.043768958}, "B": {"codex-thread-start-decode": 0.043337917}}
+{"order": "BA", "B": {"codex-thread-start-decode": 0.043066}, "A": {"codex-thread-start-decode": 0.043414}}
+{"order": "AB", "A": {"codex-thread-start-decode": 0.042895292}, "B": {"codex-thread-start-decode": 0.042494625}}
+{"order": "BA", "B": {"codex-thread-start-decode": 0.043388333}, "A": {"codex-thread-start-decode": 0.043674625}}
+{"order": "AB", "A": {"codex-thread-start-decode": 0.043538625}, "B": {"codex-thread-start-decode": 0.043321459}}
+{"order": "BA", "B": {"codex-thread-start-decode": 0.04437375}, "A": {"codex-thread-start-decode": 0.043613542}}
+{"order": "AB", "A": {"codex-thread-start-decode": 0.042610709}, "B": {"codex-thread-start-decode": 0.043269083}}
+{"order": "BA", "B": {"codex-thread-start-decode": 0.04243525}, "A": {"codex-thread-start-decode": 0.043743875}}
+{"order": "AB", "A": {"codex-thread-start-decode": 0.043548417}, "B": {"codex-thread-start-decode": 0.042423708}}
+{"order": "BA", "B": {"codex-thread-start-decode": 0.043396583}, "A": {"codex-thread-start-decode": 0.043464375}}

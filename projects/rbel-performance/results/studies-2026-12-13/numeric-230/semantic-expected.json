@@ -1,0 +1,107 @@
+[
+  [
+    "tail-0",
+    "(id (cadr (std/json/reader/number probe/number-0)) (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr probe/number-0)))))))))))",
+    "t"
+  ],
+  [
+    "tail-128",
+    "(id (cadr (std/json/reader/number probe/number-128)) (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr probe/number-128)))))))))))",
+    "t"
+  ],
+  [
+    "tail-512",
+    "(id (cadr (std/json/reader/number probe/number-512)) (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr probe/number-512)))))))))))",
+    "t"
+  ],
+  [
+    "tail-1094",
+    "(id (cadr (std/json/reader/number probe/number-1094)) (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr probe/number-1094)))))))))))",
+    "t"
+  ],
+  [
+    "tail-1117",
+    "(id (cadr (std/json/reader/number probe/number-1117)) (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr probe/number-1117)))))))))))",
+    "t"
+  ],
+  [
+    "tail-1140",
+    "(id (cadr (std/json/reader/number probe/number-1140)) (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr (cdr probe/number-1140)))))))))))",
+    "t"
+  ],
+  [
+    "fraction",
+    "(std/json/reader/number \"-1.25]\")",
+    "(-5/4 \"]\")"
+  ],
+  [
+    "neg-exp",
+    "(std/json/reader/number \"6.25e-2}\")",
+    "(1/16 \"}\")"
+  ],
+  [
+    "pos-exp",
+    "(std/json/reader/number \"1.2E+2\")",
+    "(120 nil)"
+  ],
+  [
+    "zero",
+    "(std/json/reader/number \"-0.00e+2,\")",
+    "(0 \",\")"
+  ],
+  [
+    "bad-0",
+    "(ccc (fn (escape) (dyn lock t (dyn err (fn (msg) (escape msg)) (std/json/reader/number \"01,\")))))",
+    "invalid-json-number"
+  ],
+  [
+    "bad-1",
+    "(ccc (fn (escape) (dyn lock t (dyn err (fn (msg) (escape msg)) (std/json/reader/number \"1.,\")))))",
+    "invalid-json-number"
+  ],
+  [
+    "bad-2",
+    "(ccc (fn (escape) (dyn lock t (dyn err (fn (msg) (escape msg)) (std/json/reader/number \"1e-,\")))))",
+    "invalid-json-number"
+  ],
+  [
+    "bad-3",
+    "(ccc (fn (escape) (dyn lock t (dyn err (fn (msg) (escape msg)) (std/json/reader/number \"-,\")))))",
+    "invalid-json-number"
+  ],
+  [
+    "keep",
+    "(keep (fn (x) (id x (quote b))) (quote (a b c b)))",
+    "(b b)"
+  ],
+  [
+    "all",
+    "(all (fn (x) (id x (quote a))) (quote (a b c)))",
+    "nil"
+  ],
+  [
+    "split-rebind",
+    "(dyn snoc (fn (xs x) (list x x)) (split (fn (x) (id x \\b)) \"abc\"))",
+    "(\"aa\" \"bc\")"
+  ],
+  [
+    "digit-rebind",
+    "(dyn std/json/reader/digit? (fn (x) (id x \\1)) (std/json/reader/skip-digits \"1123,\"))",
+    "\"23,\""
+  ],
+  [
+    "split-escape",
+    "(let log nil (list (catch (split (fn (x) (do (set log (join x log)) (if (id x \\b) (throw (quote stop))))) \"abc\")) log))",
+    "(stop \"ba\")"
+  ],
+  [
+    "live-tail",
+    "(let s \"abc\" (do (split (fn (c) (id c \\b)) s) (xar (cdr s) \\z) (split (fn (c) (id c \\b)) s)))",
+    "(\"azc\" nil)"
+  ],
+  [
+    "while-false",
+    "(let n 0 (do (while (do (set n (+ n 1)) nil) (set n 99)) n))",
+    "1"
+  ]
+]

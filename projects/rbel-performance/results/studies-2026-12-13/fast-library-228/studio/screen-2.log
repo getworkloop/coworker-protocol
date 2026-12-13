@@ -1,0 +1,41 @@
+2026-12-13T14:37:31.369769+00:00 Preflight outputs
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:37:31  up 1 day 22:10,  3 users,  load average: 1.67, 1.90, 1.97
+native schema exact twice
+native plain exact twice
+native micro exact twice
+schema original recorded events 1566 Counter({'1': 984, '0': 582})
+plain original recorded events 1542 Counter({'1': 967, '0': 575})
+micro original recorded events 1010 Counter({'1': 620, '0': 390})
+2026-12-13T14:37:39.689662+00:00 Complete equality with recording enabled, excluded from pairs
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:37:39  up 1 day 22:10,  3 users,  load average: 1.72, 1.90, 1.97
+schema successful clean check
+schema successful checked recording 1566 events. Same order, outcome, target, reason and route? True
+plain successful clean check
+plain successful checked recording 1542 events. Same order, outcome, target, reason and route? True
+micro successful clean check
+micro successful checked recording 1010 events. Same order, outcome, target, reason and route? True
+2026-12-13T14:37:48.759796+00:00 Paired overhead. Reverse paths=False
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:37:48  up 1 day 22:11,  3 users,  load average: 1.83, 1.92, 1.98
+schema observer delta ms 0.012125 pct 0.027385889773205305 shape (declines, gross nil ms, successful ms) [[582.0, 2.744535, 8.114211], [582.0, 2.793858, 8.27816], [582.0, 2.827954, 8.277989], [582.0, 2.817816, 8.290987], [582.0, 2.814091, 8.118044]]
+plain observer delta ms 0.408042 pct 0.9421001008543645 shape (declines, gross nil ms, successful ms) [[575.0, 2.656292, 8.079457], [575.0, 2.670786, 8.169165], [575.0, 2.736535, 8.127155], [575.0, 2.748205, 8.260955], [575.0, 2.630916, 8.013989]]
+micro observer delta ms 0.016463000000000002 pct 0.7511592710428854 shape (declines, gross nil ms, successful ms) [[39.0, 0.1746679, 0.3036943], [39.0, 0.1781814, 0.3101137], [39.0, 0.1775207, 0.30956209999999995], [39.0, 0.1756254, 0.3067448], [39.0, 0.1771419, 0.3099052]]
+2026-12-13T14:38:32.349875+00:00 Complete
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:38:32  up 1 day 22:11,  3 users,  load average: 1.74, 1.89, 1.96
+Reacquired and released free lock after pairs
+Studio released

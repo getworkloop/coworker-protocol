@@ -1,0 +1,17 @@
+{
+  "baseline": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "calls": {
+    "repeat-end-test-one": 8000,
+    "repeat-public-map-eight": 1000,
+    "repeat-public-map-one": 1000,
+    "repeat-runtime-map-eight": 1000,
+    "repeat-runtime-map-one": 1000
+  },
+  "candidate": "0d910f6afa33165160ae4a871ea24192225e3012",
+  "document": "46b57a96be08771222d4e95f29481be5c4afa6aa01552216af8ef9c94004a272",
+  "stages": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  }
+}

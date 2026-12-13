@@ -1,0 +1,25 @@
+{
+  "commit": "a93c68afc54ed10d060f0623a3da503f1a52e52d",
+  "environment": {
+    "build": "standard --standard",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "reference": "df37a3688f2112070f50a7fd948e97c4153cff2c60486b83732e8a1b2bd523a0",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "files": {
+    "coworkers/rbel-bootstrap/benchmark.rs": "5569de7a36f39bb611efaf9cc049e0eac82e54c748703f808b1c5774e8bd06e1",
+    "coworkers/rbel-bootstrap/bootstrap.rs": "1d4cb35b16f76efb8200cb6bd40fa33229c17b8b21cc58c3c4d0af7b32c04d93",
+    "coworkers/rbel-bootstrap/call_group.rs": "a0c09dbb42364c9ef92be1c5c60ae4370401ccc9230f40bf8b97d7bd4f5dff26",
+    "coworkers/rbel-bootstrap/fold_meter.rs": "41b1529c2392b2ddeadc7cd6711fd0709976a4e6d430096dd51c15c9e0f62871",
+    "coworkers/rbel-bootstrap/group_scope.rs": "5044c8de23b77fd4bdb3d36886d97dfc2694a1ca3db03cddb1fb65e7addeaaf0"
+  },
+  "hashes": {
+    "clean": "99124a2400036e2c899f8d613dc9f7e6e668bdb42dc9153446519ffe88de5ea4",
+    "probe": "fc5f220feb172d8411e2161070d8fcf14b05c5d360bcb522c517939855b3551a"
+  },
+  "mode": "diagnostic ONLY",
+  "patch": "c025d73130e34e4e8e55a11f32aa9d6cdb178630c1c32544233cb1f328a0e61a",
+  "tree": "ddd1d4c386c867a7b14c2773b87c4bc670a36b41"
+}

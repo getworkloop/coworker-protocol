@@ -1,0 +1,21 @@
+{
+  "base": "0894e64784a8951dc9c5096879be98a4f31fe994",
+  "checks": [
+    {
+      "conclusion": "SUCCESS",
+      "name": "GitHub Terraform configuration"
+    },
+    {
+      "conclusion": "SUCCESS",
+      "name": "Native tests and compiler fingerprint"
+    },
+    {
+      "conclusion": "SUCCESS",
+      "name": "Bel reference behavior"
+    }
+  ],
+  "head": "6916a219160eec2412504462a5e911dad016d35b",
+  "isDraft": true,
+  "state": "OPEN",
+  "url": "https://github.com/getworkloop/coworker-protocol/pull/227"
+}

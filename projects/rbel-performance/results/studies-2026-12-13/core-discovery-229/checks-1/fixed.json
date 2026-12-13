@@ -1,0 +1,106 @@
+{
+  "named": [
+    {
+      "benchmark-concatenate": 1,
+      "benchmark-reverse-onto": 12
+    },
+    {
+      "benchmark-concatenate": 1,
+      "benchmark-reverse-onto": 52
+    },
+    {
+      "benchmark-concatenate": 1,
+      "benchmark-reverse-onto": 12
+    },
+    {
+      "benchmark-concatenate": 1,
+      "benchmark-reverse-onto": 52
+    }
+  ],
+  "operations": [
+    {
+      "bel-string-concatenation-25": {
+        "applylit": 0,
+        "char_pairs": 50,
+        "closure_dispatch": 56,
+        "concatenate_site": 0,
+        "constructor_enter": 0,
+        "constructor_hit": 0,
+        "fast_bridge": 0,
+        "fast_site_success": 0,
+        "machine_calls": 206,
+        "machine_steps": 878,
+        "pair_allocated": 50,
+        "pair_read_live": 1389,
+        "pair_read_restored": 1050,
+        "primitive_dispatch": 153,
+        "primitive_join": 50,
+        "quote_reuse": 0,
+        "rest_hit": 0,
+        "reverse_site": 0
+      },
+      "bel-string-concatenation-5": {
+        "applylit": 0,
+        "char_pairs": 10,
+        "closure_dispatch": 16,
+        "concatenate_site": 0,
+        "constructor_enter": 0,
+        "constructor_hit": 0,
+        "fast_bridge": 0,
+        "fast_site_success": 0,
+        "machine_calls": 46,
+        "machine_steps": 198,
+        "pair_allocated": 10,
+        "pair_read_live": 349,
+        "pair_read_restored": 210,
+        "primitive_dispatch": 33,
+        "primitive_join": 10,
+        "quote_reuse": 0,
+        "rest_hit": 0,
+        "reverse_site": 0
+      }
+    },
+    {
+      "bel-string-concatenation-25": {
+        "applylit": 0,
+        "char_pairs": 50,
+        "closure_dispatch": 56,
+        "concatenate_site": 0,
+        "constructor_enter": 0,
+        "constructor_hit": 0,
+        "fast_bridge": 0,
+        "fast_site_success": 0,
+        "machine_calls": 206,
+        "machine_steps": 878,
+        "pair_allocated": 50,
+        "pair_read_live": 1389,
+        "pair_read_restored": 1050,
+        "primitive_dispatch": 153,
+        "primitive_join": 50,
+        "quote_reuse": 0,
+        "rest_hit": 0,
+        "reverse_site": 0
+      },
+      "bel-string-concatenation-5": {
+        "applylit": 0,
+        "char_pairs": 10,
+        "closure_dispatch": 16,
+        "concatenate_site": 0,
+        "constructor_enter": 0,
+        "constructor_hit": 0,
+        "fast_bridge": 0,
+        "fast_site_success": 0,
+        "machine_calls": 46,
+        "machine_steps": 198,
+        "pair_allocated": 10,
+        "pair_read_live": 349,
+        "pair_read_restored": 210,
+        "primitive_dispatch": 33,
+        "primitive_join": 10,
+        "quote_reuse": 0,
+        "rest_hit": 0,
+        "reverse_site": 0
+      }
+    }
+  ]
+}

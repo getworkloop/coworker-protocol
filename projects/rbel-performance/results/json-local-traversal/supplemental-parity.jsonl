@@ -1,0 +1,3 @@
+{"expression": "(withs (rows (list (list \"ab\" 'first) (list \"ab\" 'ignored) (list \"cd\" 'last)) index nil history nil) (let visits (each row rows (if (no (get (car row) index)) (do (set index (cons row index)) (set history (cons index history))))) (list (id (car rows) (cadr index)) (id (car visits) (cdr history)) (cadr visits) (id (caddr visits) history) (id (car history) index) (id (cadr history) (cdr index)))))", "output": "(t t nil t t t)"}
+{"expression": "(let out nil (list (onerr 'caught (each row '((a) bad) (if row (set out (join (car row) out))))) out))", "output": "(caught (a))"}
+{"expression": "(let out nil (list (catch (each item '(a nil) (if t (set out (if item (join item out) (throw 'stop)))))) out))", "output": "(stop (a))"}

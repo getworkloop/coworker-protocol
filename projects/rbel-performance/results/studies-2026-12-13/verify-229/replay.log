@@ -1,0 +1,4 @@
+direnv: loading ~/.codex/worktrees/rbel-core-verification/coworker-protocol/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+8880 deltas 1332 stage summaries 0 possible target losses {'blocked': {'0-micro-frozen-08': ['areas/rbel/benchmark-0-micro.rbel.md / bel-string-concatenation-5'], '0-micro-frozen-40': ['areas/rbel/benchmark-0-micro.rbel.md / bel-map-two-lists']}, 'complete': 24}

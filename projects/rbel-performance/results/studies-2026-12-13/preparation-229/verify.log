@@ -1,0 +1,36 @@
+direnv: loading /private/tmp/rbel-preparation-229.PrVh5bov/clean/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+2026-12-13T17:10:17.993272+00:00 verify
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+12:10:18  up 2 days  0:43,  3 users,  load average: 2.11, 2.33, 2.14
+native schema exact twice
+native plain exact twice
+native micro exact twice
+native notification exact twice
+clock-proof schema proof True calls 1 records 37946 keys None extra 254 1076
+clock-proof plain proof True calls 1 records 37874 keys None extra 254 1080
+clock-proof micro proof True calls 10 records 7370 keys None extra 90 10
+clock-proof notification proof True calls 1 records 1967 keys None extra 13 43
+detail-proof schema proof True calls 1 records 37946 keys 8678 extra 254 1076
+detail-proof plain proof True calls 1 records 37874 keys 8671 extra 254 1080
+detail-proof micro proof True calls 10 records 7370 keys 660 extra 90 10
+detail-proof notification proof True calls 1 records 1967 keys 391 extra 13 43
+census-a schema proof False calls 1 records 37944 keys 8678 extra 254 1076
+census-a plain proof False calls 1 records 37872 keys 8671 extra 254 1080
+census-a micro proof False calls 10 records 7350 keys 660 extra 90 10
+census-a notification proof False calls 1 records 1965 keys 391 extra 13 43
+census-b schema proof False calls 1 records 37944 keys 8678 extra 254 1076
+census-b plain proof False calls 1 records 37872 keys 8671 extra 254 1080
+census-b micro proof False calls 10 records 7350 keys 660 extra 90 10
+census-b notification proof False calls 1 records 1965 keys 391 extra 13 43
+2026-12-13T17:10:42.133143+00:00 Complete
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+12:10:42  up 2 days  0:44,  3 users,  load average: 1.80, 2.24, 2.12
+Studio lock released

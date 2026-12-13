@@ -1,0 +1,27 @@
+Sun Dec 13 15:03:03 UTC 2026
+b6f76fd2c2b6ac91516026a56b79107ad4d33901 b3a20ed8cff2811f7ed6e5c550108a44dca8ed51 Keep RBel selector frames out of macOS idle sample counts (#229)
+## main...origin/main
+Apple M4 Max
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+10:03  up 2 days, 16:44, 3 users, load averages: 4.82 3.47 3.99
+82336   0.0 ~/.cache/coworker-protocol/rbel/0c7f236a3f0bf86781a56828ebe2bf47fd94a24bba5e2e7eb1b8236adb8a3f53
+21261   0.0 /tmp/rbel-repl-observability-final
+44100   0.0 /tmp/rbel-repl-observability-final
+50036   0.0 /tmp/rbel-json-measure
+47453   0.0 /tmp/rbel-repl-observability-final
+Processes: 691 total, 6 running, 685 sleeping, 6106 threads 
+2026/12/13 10:03:04
+Load Avg: 4.82, 3.47, 3.99 
+CPU usage: 6.14% user, 12.1% sys, 81.83% idle 
+SharedLibs: 955M resident, 156M data, 141M linkedit.
+rustc 1.100.0 (0ef1bc386 2026-11-09)
+binary: rustc
+commit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a
+commit-date: 2026-11-09
+host: aarch64-apple-darwin
+release: 1.100.0
+LLVM version: 23.1.5

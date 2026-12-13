@@ -1,0 +1,102 @@
+{
+  "repeat-end-test-one": {
+    "baseline": {
+      "max": 1.6e-07,
+      "median": 1.48e-07,
+      "min": 1.41e-07
+    },
+    "candidate": {
+      "max": 1.88e-07,
+      "median": 1.53e-07,
+      "min": 1.52e-07
+    },
+    "gain_pct": -4.794520547945205,
+    "group_size": 1,
+    "groups": 5,
+    "losses": 5,
+    "saving_seconds": -7e-09,
+    "ties": 0,
+    "variation_pct": 4.794520547945205,
+    "wins": 0
+  },
+  "repeat-public-map-eight": {
+    "baseline": {
+      "max": 1.6095e-05,
+      "median": 1.5563e-05,
+      "min": 1.5525e-05
+    },
+    "candidate": {
+      "max": 1.6895e-05,
+      "median": 1.6801e-05,
+      "min": 1.6744e-05
+    },
+    "gain_pct": -7.773419918986691,
+    "group_size": 1,
+    "groups": 5,
+    "losses": 5,
+    "saving_seconds": -1.209e-06,
+    "ties": 0,
+    "variation_pct": 7.773419918986691,
+    "wins": 0
+  },
+  "repeat-public-map-one": {
+    "baseline": {
+      "max": 3.211e-06,
+      "median": 3.053e-06,
+      "min": 2.985e-06
+    },
+    "candidate": {
+      "max": 3.321e-06,
+      "median": 3.178e-06,
+      "min": 3.136e-06
+    },
+    "gain_pct": -3.425724073497353,
+    "group_size": 1,
+    "groups": 5,
+    "losses": 5,
+    "saving_seconds": -1.1e-07,
+    "ties": 0,
+    "variation_pct": 3.425724073497353,
+    "wins": 0
+  },
+  "repeat-runtime-map-eight": {
+    "baseline": {
+      "max": 6.161e-06,
+      "median": 6.082e-06,
+      "min": 6.017e-06
+    },
+    "candidate": {
+      "max": 4.678e-06,
+      "median": 4.389e-06,
+      "min": 4.263e-06
+    },
+    "gain_pct": 28.271142251914615,
+    "group_size": 1,
+    "groups": 5,
+    "losses": 0,
+    "saving_seconds": 1.735e-06,
+    "ties": 0,
+    "variation_pct": 28.271142251914615,
+    "wins": 5
+  },
+  "repeat-runtime-map-one": {
+    "baseline": {
+      "max": 1.05e-06,
+      "median": 1.044e-06,
+      "min": 1.011e-06
+    },
+    "candidate": {
+      "max": 9.12e-07,
+      "median": 8e-07,
+      "min": 7.68e-07
+    },
+    "gain_pct": 23.754789272030653,
+    "group_size": 1,
+    "groups": 5,
+    "losses": 0,
+    "saving_seconds": 2.48e-07,
+    "ties": 0,
+    "variation_pct": 23.754789272030653,
+    "wins": 5
+  }
+}

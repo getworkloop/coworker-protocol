@@ -1,0 +1,13 @@
+direnv: loading ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/clean-main/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+Running coworkers/rbel-bootstrap/build.sh ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/m4-main/tests --test
+Running coworkers/rbel-bootstrap/build.sh ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/m4-main/native
+Running coworkers/rbel-bootstrap/bench.sh --prebuilt ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/m4-main/tests ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/m4-main/native
+Five checked samples areas/rbel/benchmark-json-decode-micro.rbel.md
+Five checked samples areas/rbel/benchmark-json-decode.rbel.md
+Five checked samples projects/rbel-performance/benchmarks/thread-start.rbel.md
+Five checked samples projects/rbel-performance/benchmarks/thread-start-plain.rbel.md
+Five checked samples projects/rbel-performance/benchmarks/decode-scaling.rbel.md
+Five checked samples projects/rbel-performance/benchmarks/string-costs.rbel.md
+Baseline b6f76fd2c2b6ac91516026a56b79107ad4d33901 ready in ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/m4-main

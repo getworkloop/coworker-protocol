@@ -1,0 +1,11 @@
+{
+  "blocked": {
+    "0-micro-frozen-08": [
+      "areas/rbel/benchmark-0-micro.rbel.md / bel-string-concatenation-5"
+    ],
+    "0-micro-frozen-40": [
+      "areas/rbel/benchmark-0-micro.rbel.md / bel-map-two-lists"
+    ]
+  },
+  "complete": 24
+}

@@ -1,0 +1,135 @@
+{
+  "scope": "Diagnostic only. No verification, retry or acceptance decision.",
+  "reports": [
+    {
+      "family": "callers",
+      "reference": "main",
+      "cases": 21,
+      "replay_sha256": "6e10dd8c96645e013e5a9ef5ff60e66256049b1f046978b57048dc1fe807c335"
+    },
+    {
+      "family": "callers",
+      "reference": "frozen",
+      "cases": 21,
+      "replay_sha256": "938b1296b5458253daa98bf60e636cb298a5947939b28dcb4b80d845a096685b"
+    },
+    {
+      "family": "somecall",
+      "reference": "main",
+      "cases": 5,
+      "replay_sha256": "d397c001d253555fe6c9302a6a5ed33ab0a6455a868a6de6cb86dc96d6ce4a10"
+    },
+    {
+      "family": "somecall",
+      "reference": "frozen",
+      "cases": 5,
+      "replay_sha256": "0b82c83b82eb7ce6f07b81a22fda7db782759deef90ca50cd1249e08a6297481"
+    },
+    {
+      "family": "sortcall",
+      "reference": "main",
+      "cases": 4,
+      "replay_sha256": "4a409bef392ed96a90983863c3a5a91bdc4edb5acb5041856254d3d01f95ab0d"
+    },
+    {
+      "family": "sortcall",
+      "reference": "frozen",
+      "cases": 4,
+      "replay_sha256": "dbd8a736b6b2973c0693c3236b88542e4b429209b85d9c58ef8c5f5f5b284023"
+    },
+    {
+      "family": "textcall",
+      "reference": "main",
+      "cases": 6,
+      "replay_sha256": "e5389907f87cd342baaba86a8728d3b0fca91d0fc5517588b96ccf618fa8f8c5"
+    },
+    {
+      "family": "textcall",
+      "reference": "frozen",
+      "cases": 6,
+      "replay_sha256": "94eb5c746e283661a7351ce2aa69777a1fdeeb939f6bd45098a2603192c55ad7"
+    }
+  ],
+  "stages": 24,
+  "stage_case_totals": 216,
+  "raw_pair_rows": 160,
+  "case_pairs": 1440,
+  "seconds_readings": 2880,
+  "repeat_signals_and_concatenation": [
+    {
+      "family": "callers",
+      "reference": "main",
+      "case": "repeat-scope-overflow-miss-prepared",
+      "consumer": "stress / component",
+      "call_count": 8000,
+      "main_ms": 0.052000000000000005,
+      "material": true,
+      "paired_delta_ns": 16000.000000000002,
+      "paired_delta_ns_per_call": 2.0,
+      "paired_delta_pct": 33.333333333333336,
+      "slower_pairs": 9,
+      "trial_ms": 0.068
+    },
+    {
+      "family": "callers",
+      "reference": "frozen",
+      "case": "repeat-populated-scope-caller",
+      "consumer": "stress / component",
+      "call_count": 8000,
+      "main_ms": 1.204,
+      "material": true,
+      "paired_delta_ns": 119999.99999999999,
+      "paired_delta_ns_per_call": 14.999999999999998,
+      "paired_delta_pct": 10.149294617175729,
+      "slower_pairs": 8,
+      "trial_ms": 1.316
+    },
+    {
+      "family": "textcall",
+      "reference": "main",
+      "case": "repeat-bel-string-concatenation-25",
+      "consumer": "stress / component",
+      "call_count": 128,
+      "main_ms": 4.406016,
+      "material": false,
+      "paired_delta_ns": 47040.0,
+      "paired_delta_ns_per_call": 367.5,
+      "paired_delta_pct": 1.0782373642761405,
+      "slower_pairs": 8,
+      "trial_ms": 4.475712
+    },
+    {
+      "family": "textcall",
+      "reference": "frozen",
+      "case": "repeat-bel-string-concatenation-25",
+      "consumer": "stress / component",
+      "call_count": 128,
+      "main_ms": 4.282176000000001,
+      "material": false,
+      "paired_delta_ns": 174464.0,
+      "paired_delta_ns_per_call": 1363.0,
+      "paired_delta_pct": 4.110841331281326,
+      "slower_pairs": 10,
+      "trial_ms": 4.480512000000001
+    }
+  ],
+  "rejected": {
+    "missing family": "Different family set",
+    "missing reference": "Different reference set for callers",
+    "missing stage": "[Errno 2] No such file or directory: '<private-copy>/callers/callers/main/control/inputs.json'",
+    "missing replay": "[Errno 2] No such file or directory: '<private-copy>/callers/callers/main/replay.json'",
+    "reference hash": "Reference record changed",
+    "mixed candidate": "Design mismatch in <private-copy>/callers/callers/main",
+    "wrong calls": "Design mismatch in <private-copy>/callers/callers/main",
+    "mixed stage document": "Changed inputs in <private-copy>/callers/callers/main/repeat",
+    "wrong A/A target": "Changed inputs in <private-copy>/callers/callers/main/control",
+    "mixed raw pairs": "Raw samples disagree with <private-copy>/callers/callers/main/control",
+    "truncated pairs": "Expected 10 pairs in <private-copy>/callers/callers/main/repeat/pairs.jsonl",
+    "wrong order": "Incorrect pair order in <private-copy>/callers/callers/main/control/pairs.jsonl at pair 1",
+    "wrong ns per call": "Caller totals disagree with <private-copy>/callers/callers/main/repeat-totals.json",
+    "stale raw hash": "Replay mismatch in <private-copy>/callers/callers/main",
+    "swapped complete main and frozen folders": "Design mismatch in <private-copy>/callers/callers/main",
+    "coordinated raw rewrite and updated replay hash": "Caller bundle changed since the independent snapshot"
+  },
+  "source_snapshot_unchanged": true
+}

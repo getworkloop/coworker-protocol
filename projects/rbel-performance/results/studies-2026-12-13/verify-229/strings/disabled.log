@@ -1,0 +1,9 @@
+
+running 4 tests
+test eval::base::aot::compiled_plain_closure_binding_tests::trailing_optionals_preserve_order_identity_and_fallback ... ok
+test eval::base::aot::compiled_plain_closure_binding_tests::trailing_optionals_leave_pending_threads_in_control ... ok
+test eval::base::aot::compiled_plain_closure_binding_tests::trailing_optionals_observe_live_defaults_and_argument_count ... ok
+test eval::base::aot::literal_dispatch_probe_tests::leading_type_handoff_preserves_errors_and_predicate_effects ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 815 filtered out; finished in 35.44s
+

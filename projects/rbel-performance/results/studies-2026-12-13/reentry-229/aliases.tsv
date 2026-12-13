@@ -1,0 +1,15 @@
+lab	names	positions
+schema	caddr / srden	412
+schema	cadr / srnum	145
+schema	i< / udrop	9
+schema	bel / bootstrap-evaluator	1
+plain	caddr / srden	410
+plain	cadr / srnum	145
+plain	i< / udrop	9
+plain	bel / bootstrap-evaluator	1
+micro	caddr / srden	130
+micro	cadr / srnum	40
+micro	bel / bootstrap-evaluator	10
+notification	caddr / srden	23
+notification	cadr / srnum	4
+notification	bel / bootstrap-evaluator	1

@@ -1,0 +1,35 @@
+2026-12-13T14:36:39.324561+00:00 Preflight outputs
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:36:39  up 1 day 22:09,  3 users,  load average: 2.26, 2.03, 2.02
+native schema exact twice
+native plain exact twice
+native micro exact twice
+schema original recorded events 1566 Counter({'1': 984, '0': 582})
+plain original recorded events 1542 Counter({'1': 967, '0': 575})
+micro original recorded events 1010 Counter({'1': 620, '0': 390})
+2026-12-13T14:36:47.924785+00:00 Complete equality with recording enabled, excluded from pairs
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:36:47  up 1 day 22:10,  3 users,  load average: 2.15, 2.01, 2.01
+schema successful clean check
+schema successful checked recording 1566 events. Same order, outcome, target, reason and route? True
+plain successful clean check
+plain successful checked recording 1542 events. Same order, outcome, target, reason and route? True
+micro successful clean check
+micro successful checked recording 1010 events. Same order, outcome, target, reason and route? True
+2026-12-13T14:36:57.010027+00:00 Paired overhead. Reverse paths=False
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:36:57  up 1 day 22:10,  3 users,  load average: 1.97, 1.97, 2.00
+Traceback (most recent call last):
+  File "/private/tmp/rbel-fast-228.JHHeW3ES/clean/../stage.py", line 92, in <module>
+    t=_Trial(clean,probe,Path(doc),out/name)
+      ^^^^^^
+NameError: name '_Trial' is not defined

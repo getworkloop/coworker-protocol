@@ -1,0 +1,28 @@
+{
+  "clean": "10c566aef6b9b4ddb3b62a96c6b87231f94998c3d7537f130486cc9fa5c42320",
+  "commit": "a93c68afc54ed10d060f0623a3da503f1a52e52d",
+  "environment": {
+    "build": "standard --standard",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "reference": "df37a3688f2112070f50a7fd948e97c4153cff2c60486b83732e8a1b2bd523a0",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "files": {
+    "coworkers/rbel-bootstrap/activation.rs": "35bf9172a598082ee9db75354eca5ec23846fb19813b2fef2183a1b6cbce4ada",
+    "coworkers/rbel-bootstrap/aot.rs": "caac416162e4f6b572002c6bf369cabe3e65b6b3097f91d4312827b8a990453c",
+    "coworkers/rbel-bootstrap/base.rs": "5a659c68ede60b3a32e0e057fcab0b2e0c75119ef2708fffc37089fd9e034839",
+    "coworkers/rbel-bootstrap/benchmark.rs": "feb5af611e8aa2222e39eb839d9f354c5bd63c2c2bd29c19ae4652441e9208c7",
+    "coworkers/rbel-bootstrap/bootstrap.rs": "930e24464537c4ea12bde610bbca0a0f2998d91bcfeb1d37037bfe2f9dbc21d0",
+    "coworkers/rbel-bootstrap/call_group.rs": "745d2afbdd514977128a050aad6c8920953ddcba1f6f6e53cede10e91a5fa787",
+    "coworkers/rbel-bootstrap/closure_regions.rs": "d0d3f6f4b87f4d496b187bc640488427553085952ab3796328b69003e9d062f6",
+    "coworkers/rbel-bootstrap/dependency_limits.rs": "274d8a205b25f0805eb844cb4e1b29a9875aa070279f0c4caec2f89cd768f483",
+    "coworkers/rbel-bootstrap/fast_meter.rs": "a66fc23bf7ea821535fecbdc03b6a66680959870e21a9b9c6b3865195c1e825d",
+    "coworkers/rbel-bootstrap/library.rs": "4f46e9ee94ac4ae7580f9ad56c0fdc39b3146be1dd35039a804add35ed51a93d",
+    "coworkers/rbel-bootstrap/supplied.rs": "f600badd04678225a9572722e55c4a7b7f3ee10a9be4d8d0efae40d03b5a8b64"
+  },
+  "patch": "08b72966c6edf6fa906c6017686016e57b4513cc17c22e10f8d3600c2b684bef",
+  "probe": "08605029295189fe580d0115a20bc204c013f6c94fcd17937dbd8eabb64d9737",
+  "tree": "ddd1d4c386c867a7b14c2773b87c4bc670a36b41"
+}

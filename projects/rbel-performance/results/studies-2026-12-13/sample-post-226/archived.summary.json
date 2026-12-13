@@ -1,0 +1,16 @@
+{
+  "report": "~/code/getworkloop/coworker-protocol/tmp/rapid/post-226/native.sample.txt",
+  "trusted_tree_accounting": true,
+  "errors": [],
+  "category_exclusive_sample_counts": {
+    "IDLE_BLOCKING_EXCLUDED": 205,
+    "LOOKUP": 49,
+    "MEMORY_MANAGEMENT": 283,
+    "EVALUATOR_DISPATCH": 973,
+    "COMPILER_MACRO": 32,
+    "UNKNOWN_ACTIVE_CANDIDATE": 4
+  },
+  "excluded_tag": "IDLE_BLOCKING_EXCLUDED",
+  "units": "sample tree counts; not CPU milliseconds or benchmark latency",
+  "note": "All thread roots retained. Tags are heuristic; unknown frames remain visible. Raw report authoritative."
+}

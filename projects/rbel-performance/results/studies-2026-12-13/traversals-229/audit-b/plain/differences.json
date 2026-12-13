@@ -1,0 +1,27 @@
+[
+  [
+    "codex-thread-start-decode-plain-69051.tsv",
+    [
+      {
+        "argc": 2,
+        "bind": 49325,
+        "callee": "std/json/reader/default-node-value",
+        "captured": false,
+        "end_signal": "local",
+        "enter": 49314,
+        "first": 70649,
+        "forms": 2561,
+        "number": 1589,
+        "op": 0,
+        "pairs": 30998,
+        "prev_same": true,
+        "ready": ".leaf-ready",
+        "ret": 70640,
+        "route": "ordinary",
+        "shared": true,
+        "vm": 1,
+        "writes": 0
+      }
+    ]
+  ]
+]

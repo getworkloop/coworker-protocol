@@ -1,0 +1,96 @@
+#[cfg(all(test, rbel_startup_images))]
+mod extra_expansion_tests {
+    use super::*;
+
+    fn parse(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+    fn run(e: &mut Evaluator, text: &str) -> Value {
+        e.runtime_call("bootstrap-evaluator", vec![parse(text)]).unwrap()
+    }
+    fn hot(e: &Evaluator, expression: &Value) -> bool {
+        let Value::Pair(site) = expression else { return false };
+        site.host_expansion.borrow().as_ref().is_some_and(|entry| entry.revision == e.expansion_revision)
+    }
+    fn handler(e: &Evaluator, key: &str) -> Value {
+        cdr(&live_association(&symbol(key), e.globals["forms"].clone()).unwrap()).unwrap()
+    }
+    fn probe(key: &str, first: &str, path: &str, change: &str, last: &str, want: &str) {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut writer = Evaluator::for_stdin_document().unwrap();
+        let callable = if key=="vref" { e.globals[key].clone() } else { handler(&e, key) };
+        let Value::Closure(closure) = callable else { panic!("missing closure") };
+        let yes = literal_at(closure.body.clone(), path).unwrap();
+        e.runtime_call("xar", vec![parse("(a)"), symbol("b")]).unwrap();
+        assert!(!hot(&e,&closure.body));
+        run(&mut e, first);
+        let warm = hot(&e, &closure.body);
+        writer.runtime_call("xar", vec![yes,parse(change)]).unwrap();
+        let value = run(&mut e, last);
+        eprintln!("EDIT site={key} warm={warm} edited={}", named(&value, "edited"));
+        crate::assert_value(&value,want);
+    }
+    #[test]
+    fn and_edit() { probe("and", "(if (and) t nil)", "dd", "(mev stack (cons 'edited results) machine)", "(and)", "t"); }
+    #[test]
+    fn quote_edit() { probe("quote", "(if 'original t nil)", "dd", "(mev s (cons 'edited r) m)", "'original", "original"); }
+    #[test]
+    fn pending_symbol() { probe("vref", "(list id t (if t t))", "ddd", "(mev stack (cons 'edited results) machine)", "(list id t (if t t))", "((lit prim id) t t)"); }
+
+    fn census(e: &Evaluator, v: &Value, path: &str, result:&mut Vec<String>, depth:usize) {
+        if depth==0 {return}
+        let Value::Pair(cell) = v else {return};
+        if hot(e, v) { result.push(path.to_string()); }
+        let pair=cell.borrow();
+        census(e,&pair.0,&format!("{path}a"),result,depth-1);
+        census(e,&pair.1,&format!("{path}d"),result,depth-1);
+    }
+    #[test]
+    fn sites() {
+        let forms = [
+            "(if (and) t nil)", "(if 'original t nil)", "(list id t (if t t))",
+            "(if (car '(a)) t nil)", "(if (id 'a 'a) t nil)", "(idfn (car '(a)))",
+            "(if (no nil) t nil)", "(if (or nil t) t nil)", "(if (and t t) t nil)",
+            "(if (if t t nil) t nil)", "(if (id t nil) t nil)", "(if (and (no nil) t) t nil)",
+            "(if (idfn t) t nil)", "(if (cdr nil) t nil)", "(list 'a 'b)",
+            "(if (and t nil t) t nil)", "(if (and t t t) t nil)",
+            "(list (car '(x)) 'y)", "(list 'x (car '(y)))",
+            "(join 'x (cdr '(y z)))", "(list (car '(x)) id t)", "(list id t (car '(x)))",
+            "(list (join (car '(a)) 'b))", "(list (cdr '(a b)) (car '(a b)))",
+            "(if (id (car '(a)) 'a) t nil)", "(if (id (car '(a)) t) t nil)",
+            "(if (id (car '(a)) id) t nil)", "(if (id (car '(a)) (cdr '(b))) t nil)",
+            "(if (and (no nil) (id 'f 'f)) t nil)", "(if (and 'a 'b) t nil)",
+            "(if (and nil (idfn t)) t nil)", "(if (idfn 'x) t nil)",
+            "(if (idfn (car '(a))) t nil)", "(if (idfn nil) t nil)",
+            "(if (no (car '(a))) t nil)", "(if (no 'x) t nil)",
+            "(if (= 'x 'y) t nil)", "(if (id id id) t nil)", "(if (id (id t t) id) t nil)",
+            "(if (car (join 'x nil)) t nil)", "(if (atom 'x) t nil)",
+            "(if (char \\x) t nil)", "(if (in \\b \\a \\b) t nil)",
+            "(if (and (if t 'a 'b) t) t nil)", "(if (if (and t nil) t nil) t nil)",
+            "(if (and t (idfn t)) t nil)", "(list id id (id t nil))",
+            "(if (idfn (id 'x 'x)) t nil)", "(if id t nil)",
+        ];
+        for (stage,warm) in [("cold",""),("primitive","(car '(warm))"),("future","(and t t)"),("call","(idfn (car '(warm)))"),("all","(and t (idfn (car '(warm))))")] {
+        for text in forms {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            e.runtime_call("xar", vec![parse("(a)"), symbol("b")]).unwrap();
+            if !warm.is_empty() {run(&mut e,warm);}
+            run(&mut e,text);
+            let mut result=vec![];
+            if e.primitive_resolution.0==e.expansion_revision {
+                for key in e.primitive_resolution.1.keys() {result.push(format!("prim:{key}"));}
+            }
+            for (name, v) in e.globals.iter() {
+                if let Value::Closure(closure) = v {
+                    census(&e,&closure.body,&format!("{name}/"),&mut result,24);
+                }
+            }
+            for name in ["if", "quote", "and"] {
+                if let Value::Closure(closure)=handler(&e,name) {
+                    census(&e,&closure.body,&format!("form-{name}/"),&mut result,24);
+                }
+            }
+            result.sort();
+            eprintln!("CENSUS {stage}:{text}\t{}", result.join(" "));
+        }
+        }
+    }
+}

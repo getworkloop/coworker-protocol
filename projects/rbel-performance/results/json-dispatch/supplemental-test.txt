@@ -1,0 +1,6 @@
+Clean build via ./coworkers/rbel-bootstrap/build.sh ../tests --test
+c26157cb8fad42d97c3d7794a4c3b87b2715126b46108f40c21c655a9e6d0ece  ../tests
+RBEL_AOT_DISABLE=1 ../tests --exact eval::library::closure_regions::tests::literal_parameters_and_apply_rest_identity_stay_public
+
+running 1 test
+test eval::library::closure_regions::tests::literal_parameters_and_apply_rest_identity_stay_public has been running for over 60 seconds

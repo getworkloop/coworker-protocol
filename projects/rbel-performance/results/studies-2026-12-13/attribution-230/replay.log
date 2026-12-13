@@ -1,0 +1,5 @@
+direnv: loading ~/.codex/worktrees/rbel-attribution-230/coworker-protocol/tmp/attribution-230/clean-main/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+{'blocks': 34, 'cases': 65, 'pairs': 340, 'readings': 44200, 'repeat': {'total': 780, 'above10': 5, 'material': [('FM', 149, 'bel-add-fractions', 29.375852669675417, 16521.0), ('HM', 149, 'bel-add-fractions', 33.20553985705193, 18812.5)], 'losses': []}}
+Verified all input hashes, summaries, slots, order, verification flags, floors and raw rows

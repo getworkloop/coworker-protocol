@@ -1,0 +1,18 @@
+study	clean_pr	trace_pr	clean_schema_ms	screen_ms	metric	ms
+call groups	228	228	42.810417	4.2810417	direct_waits	0.330296
+library declines	228	228	42.822125	4.2822125	inclusive_declines	2.814091
+first consumers	229	229	42.437375	4.2437375	gross	1.154238
+first consumers	229	229	42.437375	4.2437375	modeled_half_net	0.415468
+plan reuse	229	229	42.747917	4.2747917	all_and_decline	3.720930
+plan reuse	229	229	42.747917	4.2747917	joint_gross	0.578242
+plan reuse	229	229	42.747917	4.2747917	proc_net	0.350812
+traversal	229	229	43.461500	4.3461500	union_ms	14.771165
+traversal	229	229	43.461500	4.3461500	structural	2.673773
+traversal	229	229	43.461500	4.3461500	structural_net_stress	2.615568
+numeric loops	230	229	42.824875	4.2824875	three_conversions	8.055416
+numeric loops	230	229	42.824875	4.2824875	modeled_half_net	1.135485
+numeric loops	230	229	42.824875	4.2824875	modeled_erase_net	2.342236
+evaluator reentry	229	229	43.672792	4.3672792	detailed_narrow_clocks	1.368901
+evaluator reentry	229	229	43.672792	4.3672792	detailed_direct_ceiling	2.580269
+evaluator reentry	229	229	43.672792	4.3672792	detailed_broad_ceiling	3.761812
+evaluator reentry	229	229	43.672792	4.3672792	model_net	0.005711

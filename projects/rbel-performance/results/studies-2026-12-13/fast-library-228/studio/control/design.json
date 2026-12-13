@@ -1,0 +1,21 @@
+{
+  "cases": [
+    [
+      "schema",
+      "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+      "codex-thread-start-decode"
+    ],
+    [
+      "plain",
+      "projects/rbel-performance/benchmarks/thread-start-plain.rbel.md",
+      "codex-thread-start-decode-plain"
+    ],
+    [
+      "micro",
+      "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "json-decode-one-field"
+    ]
+  ],
+  "screen": "5 AA, 5 AB/BA, ten more with locations exchanged only if ambiguous. Raw nil call time first, partition by reason and exclude nested execution, all guards and potential effects. Discovery only.",
+  "threshold_ms": 4.2822125
+}

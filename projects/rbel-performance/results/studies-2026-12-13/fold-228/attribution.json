@@ -1,0 +1,3299 @@
+{
+  "discovery": "M2 Max standard only",
+  "micro": {
+    "control_ms": {
+      "max": 2.1927209999999997,
+      "median": 2.1742,
+      "min": 2.143679
+    },
+    "noise": {
+      "abs_pct": {
+        "max": 3.2028973523326534,
+        "median": 0.2407818414095484,
+        "min": 0.038076699558932524
+      },
+      "base_ms": {
+        "max": 2.225204,
+        "median": 2.200821,
+        "min": 2.184004
+      },
+      "delta_ms": {
+        "max": 0.03805399999999981,
+        "median": -0.0008379999999998944,
+        "min": -0.0712710000000003
+      },
+      "delta_pct": {
+        "max": 1.7257595945321986,
+        "median": -0.038076699558932524,
+        "min": -3.2028973523326534
+      },
+      "probe_ms": {
+        "max": 2.243112,
+        "median": 2.192308,
+        "min": 2.153933
+      }
+    },
+    "repeat": {
+      "abs_pct": {
+        "max": 4.95017074047449,
+        "median": 1.6150947560000122,
+        "min": 0.34088968346542387
+      },
+      "all_except_selected_writer_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "all_except_selected_writer_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "attempts": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "base_ms": {
+        "max": 2.2256,
+        "median": 2.2031875000000003,
+        "min": 2.160787
+      },
+      "clock_floor_est_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "clock_floor_est_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_rest_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_rest_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_select_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_select_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_sequence_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_sequence_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_wait": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_writer_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_writer_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "decline": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "decline_using_earlier_stack": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "decline_wait": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "delta_ms": {
+        "max": 0.07013399999999992,
+        "median": -0.02656650000000016,
+        "min": -0.11017100000000024
+      },
+      "delta_pct": {
+        "max": 3.2457618451055064,
+        "median": -1.2111581627763113,
+        "min": -4.95017074047449
+      },
+      "direct": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "direct_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "direct_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_after_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_after_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_first_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_first_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "elapsed_ns": {
+        "max": 2230920.9,
+        "median": 2181302.0999999996,
+        "min": 2115429.2
+      },
+      "elapsed_pct_control": {
+        "max": 102.60881703615122,
+        "median": 100.32665348174041,
+        "min": 97.2969000091988
+      },
+      "events": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "fold_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "fold_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "group_other_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "group_other_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "groups": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "immediate_expanded_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "immediate_expanded_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "inner_next": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "inner_next_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "inner_next_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "observer_empty_median_ns": {
+        "max": 42,
+        "median": 0.0,
+        "min": 0
+      },
+      "observer_min_tick_ns": {
+        "max": 41,
+        "median": 41.0,
+        "min": 41
+      },
+      "older": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "outside_ns": {
+        "max": 2230920.9,
+        "median": 2181302.0999999996,
+        "min": 2115429.2
+      },
+      "outside_pct_control": {
+        "max": 102.60881703615122,
+        "median": 100.32665348174041,
+        "min": 97.2969000091988
+      },
+      "probe_ms": {
+        "max": 2.230921,
+        "median": 2.1813019999999996,
+        "min": 2.115429
+      },
+      "reconstruct_all_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reconstruct_all_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reconstruct_other_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reconstruct_other_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_all_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_all_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      }
+    },
+    "screen": {
+      "abs_pct": {
+        "max": 9.023679471802373,
+        "median": 1.1948349737005295,
+        "min": 0.7322010869565136
+      },
+      "all_except_selected_writer_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "all_except_selected_writer_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "attempts": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "base_ms": {
+        "max": 2.2079999999999997,
+        "median": 2.1970750000000003,
+        "min": 2.185054
+      },
+      "clock_floor_est_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "clock_floor_est_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_rest_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_rest_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_select_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_select_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_sequence_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_sequence_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_wait": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_writer_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit_writer_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "decline": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "decline_using_earlier_stack": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "decline_wait": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "delta_ms": {
+        "max": 0.19839200000000012,
+        "median": -0.01742900000000036,
+        "min": -0.040142000000000344
+      },
+      "delta_pct": {
+        "max": 9.023679471802373,
+        "median": -0.7976461908950699,
+        "min": -1.8270655303073557
+      },
+      "direct": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "direct_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "direct_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_after_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_after_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_first_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_first_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "discard_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "elapsed_ns": {
+        "max": 2396962.5,
+        "median": 2168308.3,
+        "min": 2156933.3
+      },
+      "elapsed_pct_control": {
+        "max": 110.24572256462147,
+        "median": 99.72901756968079,
+        "min": 99.20583662956489
+      },
+      "events": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "fold_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "fold_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "group_other_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "group_other_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "groups": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "immediate_expanded_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "immediate_expanded_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "inner_next": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "inner_next_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "inner_next_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "observer_empty_median_ns": {
+        "max": 42,
+        "median": 0,
+        "min": 0
+      },
+      "observer_min_tick_ns": {
+        "max": 41,
+        "median": 41,
+        "min": 41
+      },
+      "older": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "outside_ns": {
+        "max": 2396962.5,
+        "median": 2168308.3,
+        "min": 2156933.3
+      },
+      "outside_pct_control": {
+        "max": 110.24572256462147,
+        "median": 99.72901756968079,
+        "min": 99.20583662956489
+      },
+      "probe_ms": {
+        "max": 2.396963,
+        "median": 2.1683079999999997,
+        "min": 2.156933
+      },
+      "reconstruct_all_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reconstruct_all_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reconstruct_other_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "reconstruct_other_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_all_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "writer_all_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      }
+    }
+  },
+  "pin": "a93c68afc54ed10d060f0623a3da503f1a52e52d",
+  "plain": {
+    "control_ms": {
+      "max": 43.135583,
+      "median": 42.971000000000004,
+      "min": 42.822916
+    },
+    "noise": {
+      "abs_pct": {
+        "max": 1.489936336125595,
+        "median": 0.19853316214528174,
+        "min": 0.02459141212925912
+      },
+      "base_ms": {
+        "max": 44.160209,
+        "median": 43.239792,
+        "min": 42.356249999999996
+      },
+      "delta_ms": {
+        "max": 0.08433300000000088,
+        "median": -0.030625999999998044,
+        "min": -0.6579590000000053
+      },
+      "delta_pct": {
+        "max": 0.19853316214528174,
+        "median": -0.07082827780484707,
+        "min": -1.489936336125595
+      },
+      "probe_ms": {
+        "max": 43.50225,
+        "median": 43.189083000000004,
+        "min": 42.345833999999996
+      }
+    },
+    "repeat": {
+      "abs_pct": {
+        "max": 2.797202299127299,
+        "median": 1.656440399730049,
+        "min": 0.16777396717598358
+      },
+      "all_except_selected_writer_ns": {
+        "max": 3296091.0,
+        "median": 3276963.5,
+        "min": 3172249.0
+      },
+      "all_except_selected_writer_pct_control": {
+        "max": 7.670501035582137,
+        "median": 7.6259884573316885,
+        "min": 7.3823020176398035
+      },
+      "attempts": {
+        "max": 110.0,
+        "median": 110.0,
+        "min": 110.0
+      },
+      "base_ms": {
+        "max": 44.278709,
+        "median": 43.3378125,
+        "min": 42.486042000000005
+      },
+      "clock_floor_est_ns": {
+        "max": 38622.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "clock_floor_est_pct_control": {
+        "max": 0.08987922086988899,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit": {
+        "max": 91.0,
+        "median": 91.0,
+        "min": 91.0
+      },
+      "commit_bindings": {
+        "max": 708.0,
+        "median": 708.0,
+        "min": 708.0
+      },
+      "commit_follow": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "commit_follow_ns": {
+        "max": 103463.0,
+        "median": 101937.5,
+        "min": 98001.0
+      },
+      "commit_follow_pct_control": {
+        "max": 0.24077401037909288,
+        "median": 0.23722394172814223,
+        "min": 0.22806311233157245
+      },
+      "commit_inner": {
+        "max": 23.0,
+        "median": 23.0,
+        "min": 23.0
+      },
+      "commit_inner_ns": {
+        "max": 31460.0,
+        "median": 30605.0,
+        "min": 29376.0
+      },
+      "commit_inner_pct_control": {
+        "max": 0.07321216634474413,
+        "median": 0.07122245235158595,
+        "min": 0.0683623839333504
+      },
+      "commit_read": {
+        "max": 114.0,
+        "median": 114.0,
+        "min": 114.0
+      },
+      "commit_read_ns": {
+        "max": 29879.0,
+        "median": 28149.0,
+        "min": 24835.0
+      },
+      "commit_read_pct_control": {
+        "max": 0.06953294082055339,
+        "median": 0.06550696981685322,
+        "min": 0.05779479183635475
+      },
+      "commit_rest_ns": {
+        "max": 292874.0,
+        "median": 283625.5,
+        "min": 280039.0
+      },
+      "commit_rest_pct_control": {
+        "max": 0.6815619836634009,
+        "median": 0.6600393288496893,
+        "min": 0.6516930022573364
+      },
+      "commit_restore": {
+        "max": 91.0,
+        "median": 91.0,
+        "min": 91.0
+      },
+      "commit_restore_ns": {
+        "max": 1437368.0,
+        "median": 1408352.0,
+        "min": 1379044.0
+      },
+      "commit_restore_pct_control": {
+        "max": 3.344972190547113,
+        "median": 3.2774475809266717,
+        "min": 3.209243443252426
+      },
+      "commit_select": {
+        "max": 114.0,
+        "median": 114.0,
+        "min": 114.0
+      },
+      "commit_select_mean_ns_event": {
+        "max": 42602.71929824561,
+        "median": 41471.495614035084,
+        "min": 40564.29824561404
+      },
+      "commit_select_ns": {
+        "max": 4856710.0,
+        "median": 4727750.5,
+        "min": 4624330.0
+      },
+      "commit_select_pct_control": {
+        "max": 11.302296897907892,
+        "median": 11.002188685392474,
+        "min": 10.761513578925321
+      },
+      "commit_sequence": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "commit_sequence_ns": {
+        "max": 373500.0,
+        "median": 354437.5,
+        "min": 350666.0
+      },
+      "commit_sequence_pct_control": {
+        "max": 0.8691908496427824,
+        "median": 0.8248295361988318,
+        "min": 0.8160526866956784
+      },
+      "commit_subsequent": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "commit_wait": {
+        "max": 192.0,
+        "median": 192.0,
+        "min": 192.0
+      },
+      "commit_wait_ns": {
+        "max": 498833.0,
+        "median": 487411.0,
+        "min": 477545.0
+      },
+      "commit_wait_pct_control": {
+        "max": 1.160859649531079,
+        "median": 1.1342789323031812,
+        "min": 1.1113192618277443
+      },
+      "commit_write_count": {
+        "max": 2817.0,
+        "median": 2817.0,
+        "min": 2817.0
+      },
+      "commit_writer": {
+        "max": 88.0,
+        "median": 88.0,
+        "min": 88.0
+      },
+      "commit_writer_ns": {
+        "max": 5310251.0,
+        "median": 5245331.0,
+        "min": 5132498.0
+      },
+      "commit_writer_pct_control": {
+        "max": 12.357755230271579,
+        "median": 12.206676595843708,
+        "min": 11.944097181820297
+      },
+      "decline": {
+        "max": 19.0,
+        "median": 19.0,
+        "min": 19.0
+      },
+      "decline_bindings": {
+        "max": 21.0,
+        "median": 21.0,
+        "min": 21.0
+      },
+      "decline_external": {
+        "max": 7.0,
+        "median": 7.0,
+        "min": 7.0
+      },
+      "decline_follow": {
+        "max": 8.0,
+        "median": 8.0,
+        "min": 8.0
+      },
+      "decline_follow_ns": {
+        "max": 10292.0,
+        "median": 9500.0,
+        "min": 9167.0
+      },
+      "decline_follow_pct_control": {
+        "max": 0.023951036745712223,
+        "median": 0.02210793325731307,
+        "min": 0.021332992017872518
+      },
+      "decline_inner": {
+        "max": 16.0,
+        "median": 16.0,
+        "min": 16.0
+      },
+      "decline_inner_ns": {
+        "max": 31375.0,
+        "median": 20750.5,
+        "min": 19792.0
+      },
+      "decline_inner_pct_control": {
+        "max": 0.07301435852086291,
+        "median": 0.04828954411114472,
+        "min": 0.04605897000302529
+      },
+      "decline_read": {
+        "max": 35.0,
+        "median": 35.0,
+        "min": 35.0
+      },
+      "decline_read_ns": {
+        "max": 9461.0,
+        "median": 9271.5,
+        "min": 8377.0
+      },
+      "decline_read_pct_control": {
+        "max": 0.02201717437341463,
+        "median": 0.021576179283702965,
+        "min": 0.01949454283121175
+      },
+      "decline_restore": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_restore_ns": {
+        "max": 39501.0,
+        "median": 37354.5,
+        "min": 36708.0
+      },
+      "decline_restore_pct_control": {
+        "max": 0.09192478648390776,
+        "median": 0.08692955714318959,
+        "min": 0.08542505410625771
+      },
+      "decline_select": {
+        "max": 35.0,
+        "median": 35.0,
+        "min": 35.0
+      },
+      "decline_select_ns": {
+        "max": 1128499.0,
+        "median": 1113897.0,
+        "min": 1077087.0
+      },
+      "decline_select_pct_control": {
+        "max": 2.6261874287310047,
+        "median": 2.59220637173908,
+        "min": 2.5065439482441647
+      },
+      "decline_subsequent": {
+        "max": 8.0,
+        "median": 8.0,
+        "min": 8.0
+      },
+      "decline_using_earlier_stack": {
+        "max": 17.0,
+        "median": 17.0,
+        "min": 17.0
+      },
+      "decline_wait": {
+        "max": 5.0,
+        "median": 5.0,
+        "min": 5.0
+      },
+      "decline_wait_ns": {
+        "max": 12502.0,
+        "median": 11916.0,
+        "min": 11751.0
+      },
+      "decline_wait_pct_control": {
+        "max": 0.029094040166624,
+        "median": 0.027730329757278165,
+        "min": 0.027346349863861676
+      },
+      "decline_write_count": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_writer": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_writer_ns": {
+        "max": 144917.0,
+        "median": 116999.5,
+        "min": 115625.0
+      },
+      "decline_writer_pct_control": {
+        "max": 0.33724372251053036,
+        "median": 0.2722754881198948,
+        "min": 0.269076819250192
+      },
+      "delta_ms": {
+        "max": 0.7431239999999946,
+        "median": -0.2658755000000035,
+        "min": -1.2174590000000052
+      },
+      "delta_pct": {
+        "max": 1.7491015049130594,
+        "median": -0.6163099929382998,
+        "min": -2.797202299127299
+      },
+      "direct": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "direct_follow_ns": {
+        "max": 103463.0,
+        "median": 101937.5,
+        "min": 98001.0
+      },
+      "direct_follow_pct_control": {
+        "max": 0.24077401037909288,
+        "median": 0.23722394172814223,
+        "min": 0.22806311233157245
+      },
+      "direct_mean_ns_event": {
+        "max": 4253.125,
+        "median": 4156.16875,
+        "min": 4051.6125
+      },
+      "direct_ns": {
+        "max": 340250.0,
+        "median": 332493.5,
+        "min": 324129.0
+      },
+      "direct_pct_control": {
+        "max": 0.7918130832421866,
+        "median": 0.7737625375253078,
+        "min": 0.7542970840799609
+      },
+      "direct_read_ns": {
+        "max": 18461.0,
+        "median": 16562.0,
+        "min": 14211.0
+      },
+      "direct_read_pct_control": {
+        "max": 0.042961532196132274,
+        "median": 0.03854227269553885,
+        "min": 0.03307114100207116
+      },
+      "direct_wait_ns": {
+        "max": 219543.0,
+        "median": 213680.0,
+        "min": 209538.0
+      },
+      "direct_wait_pct_control": {
+        "max": 0.5109096832747667,
+        "median": 0.4972655977287007,
+        "min": 0.48762653882851226
+      },
+      "discard_after_ns": {
+        "max": 484041.0,
+        "median": 470751.0,
+        "min": 453290.0
+      },
+      "discard_after_pct_control": {
+        "max": 1.126436433874008,
+        "median": 1.0955085988224615,
+        "min": 1.0548742174955201
+      },
+      "discard_first_ns": {
+        "max": 815375.0,
+        "median": 800333.5,
+        "min": 770752.0
+      },
+      "discard_first_pct_control": {
+        "max": 1.897500639966489,
+        "median": 1.8624968001675548,
+        "min": 1.7936561867305858
+      },
+      "discard_mean_ns_event": {
+        "max": 68208.26315789473,
+        "median": 66997.81578947368,
+        "min": 64653.52631578947
+      },
+      "discard_ns": {
+        "max": 1295957.0,
+        "median": 1272958.5,
+        "min": 1228417.0
+      },
+      "discard_pct_control": {
+        "max": 3.015887458983966,
+        "median": 2.96236647971888,
+        "min": 2.858711689278816
+      },
+      "dispatch_flag": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "dispatch_flag_ns": {
+        "max": 158458.0,
+        "median": 148375.0,
+        "min": 147419.0
+      },
+      "dispatch_flag_pct_control": {
+        "max": 0.36875567243024365,
+        "median": 0.34529101021619235,
+        "min": 0.3430662539852459
+      },
+      "elapsed_ns": {
+        "max": 43789292.0,
+        "median": 43178270.5,
+        "min": 42106833.0
+      },
+      "elapsed_pct_control": {
+        "max": 101.90428893905192,
+        "median": 100.48234972423262,
+        "min": 97.98895301482395
+      },
+      "events": {
+        "max": 942.0,
+        "median": 942.0,
+        "min": 942.0
+      },
+      "failed_selection": {
+        "max": 10.0,
+        "median": 10.0,
+        "min": 10.0
+      },
+      "failed_selection_ns": {
+        "max": 444874.0,
+        "median": 432667.5,
+        "min": 416958.0
+      },
+      "failed_selection_pct_control": {
+        "max": 1.03528891578041,
+        "median": 1.0068825486956319,
+        "min": 0.9703241721160782
+      },
+      "fold_ns": {
+        "max": 13974711.0,
+        "median": 13735313.0,
+        "min": 13401794.0
+      },
+      "fold_pct_control": {
+        "max": 32.52126085034093,
+        "median": 31.964145586558377,
+        "min": 31.187996555816714
+      },
+      "group_other_ns": {
+        "max": 136830.0,
+        "median": 134312.0,
+        "min": 130286.0
+      },
+      "group_other_pct_control": {
+        "max": 0.31842405343138397,
+        "median": 0.31256428754276144,
+        "min": 0.303195178143399
+      },
+      "groups": {
+        "max": 22.0,
+        "median": 22.0,
+        "min": 22.0
+      },
+      "groups_committing": {
+        "max": 11.0,
+        "median": 11.0,
+        "min": 11.0
+      },
+      "groups_without_attempt": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "immediate_expanded_ns": {
+        "max": 448919.0,
+        "median": 437768.5,
+        "min": 427508.0
+      },
+      "immediate_expanded_pct_control": {
+        "max": 1.044702241046287,
+        "median": 1.0187533452793744,
+        "min": 0.9948756137860417
+      },
+      "inner_next": {
+        "max": 23.0,
+        "median": 23.0,
+        "min": 23.0
+      },
+      "inner_next_follow_ns": {
+        "max": 31460.0,
+        "median": 30605.0,
+        "min": 29376.0
+      },
+      "inner_next_follow_pct_control": {
+        "max": 0.07321216634474413,
+        "median": 0.07122245235158595,
+        "min": 0.0683623839333504
+      },
+      "inner_next_mean_ns_event": {
+        "max": 4724.739130434783,
+        "median": 4579.717391304348,
+        "min": 4494.739130434783
+      },
+      "inner_next_ns": {
+        "max": 108669.0,
+        "median": 105333.5,
+        "min": 103379.0
+      },
+      "inner_next_pct_control": {
+        "max": 0.25288915780410043,
+        "median": 0.24512694607991437,
+        "min": 0.24057852970608085
+      },
+      "inner_next_read_ns": {
+        "max": 6916.0,
+        "median": 6669.0,
+        "min": 6291.0
+      },
+      "inner_next_read_pct_control": {
+        "max": 0.016094575411323916,
+        "median": 0.015519769146633777,
+        "min": 0.014640106118079635
+      },
+      "inner_next_wait_ns": {
+        "max": 71208.0,
+        "median": 67648.5,
+        "min": 66664.0
+      },
+      "inner_next_wait_pct_control": {
+        "max": 0.16571175909334201,
+        "median": 0.1574282655744572,
+        "min": 0.1551371855437388
+      },
+      "observer_empty_median_ns": {
+        "max": 41,
+        "median": 0.0,
+        "min": 0
+      },
+      "observer_min_tick_ns": {
+        "max": 41,
+        "median": 41.0,
+        "min": 41
+      },
+      "older": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "outside_ns": {
+        "max": 29814581.0,
+        "median": 29384250.5,
+        "min": 28705039.0
+      },
+      "outside_pct_control": {
+        "max": 69.38302808871099,
+        "median": 68.38158409159666,
+        "min": 66.80095645900724
+      },
+      "probe_ms": {
+        "max": 43.789292,
+        "median": 43.178270499999996,
+        "min": 42.106833
+      },
+      "reconstruct_all_mean_ns_event": {
+        "max": 17595.659340659342,
+        "median": 17244.04945054945,
+        "min": 16830.69230769231
+      },
+      "reconstruct_all_ns": {
+        "max": 1601205.0,
+        "median": 1569208.5,
+        "min": 1531593.0
+      },
+      "reconstruct_all_pct_control": {
+        "max": 3.7262456075027344,
+        "median": 3.6517849247166696,
+        "min": 3.564247981196621
+      },
+      "reconstruct_other_ns": {
+        "max": 1260955.0,
+        "median": 1239497.0,
+        "min": 1207464.0
+      },
+      "reconstruct_other_pct_control": {
+        "max": 2.934432524260548,
+        "median": 2.8844965209094506,
+        "min": 2.8099508971166602
+      },
+      "stopped_after_return": {
+        "max": 6.0,
+        "median": 6.0,
+        "min": 6.0
+      },
+      "stopped_after_return_ns": {
+        "max": 702583.0,
+        "median": 689040.5,
+        "min": 659251.0
+      },
+      "stopped_after_return_pct_control": {
+        "max": 1.6350166391287146,
+        "median": 1.6035011984826975,
+        "min": 1.5341765376649368
+      },
+      "writer_all_ns": {
+        "max": 5827206.0,
+        "median": 5724435.5,
+        "min": 5600457.0
+      },
+      "writer_all_pct_control": {
+        "max": 13.560787507854133,
+        "median": 13.321625049451956,
+        "min": 13.033108375415978
+      }
+    },
+    "screen": {
+      "abs_pct": {
+        "max": 3.6515256686724586,
+        "median": 1.0144495347799645,
+        "min": 0.43677174527377494
+      },
+      "all_except_selected_writer_ns": {
+        "max": 3302540.0,
+        "median": 3244589.0,
+        "min": 3198222.0
+      },
+      "all_except_selected_writer_pct_control": {
+        "max": 7.685508831537549,
+        "median": 7.55064811151707,
+        "min": 7.4427451071652975
+      },
+      "attempts": {
+        "max": 110.0,
+        "median": 110.0,
+        "min": 110.0
+      },
+      "base_ms": {
+        "max": 44.075165999999996,
+        "median": 43.41375,
+        "min": 42.589
+      },
+      "clock_floor_est_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "clock_floor_est_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit": {
+        "max": 91.0,
+        "median": 91.0,
+        "min": 91.0
+      },
+      "commit_bindings": {
+        "max": 708.0,
+        "median": 708.0,
+        "min": 708.0
+      },
+      "commit_follow": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "commit_follow_ns": {
+        "max": 108914.0,
+        "median": 101713.0,
+        "min": 99084.0
+      },
+      "commit_follow_pct_control": {
+        "max": 0.2534593097670522,
+        "median": 0.23670149635800888,
+        "min": 0.23058341672290614
+      },
+      "commit_inner": {
+        "max": 23.0,
+        "median": 23.0,
+        "min": 23.0
+      },
+      "commit_inner_ns": {
+        "max": 30668.0,
+        "median": 30002.0,
+        "min": 29336.0
+      },
+      "commit_inner_pct_control": {
+        "max": 0.07136906285634498,
+        "median": 0.06981918037746387,
+        "min": 0.06826929789858277
+      },
+      "commit_read": {
+        "max": 114.0,
+        "median": 114.0,
+        "min": 114.0
+      },
+      "commit_read_ns": {
+        "max": 27794.0,
+        "median": 27466.0,
+        "min": 25667.0
+      },
+      "commit_read_pct_control": {
+        "max": 0.06468083125829048,
+        "median": 0.06391752577319587,
+        "min": 0.05973098135952154
+      },
+      "commit_rest_ns": {
+        "max": 292251.0,
+        "median": 283783.0,
+        "min": 276740.0
+      },
+      "commit_rest_pct_control": {
+        "max": 0.680112168671895,
+        "median": 0.6604058551115869,
+        "min": 0.6440157315398757
+      },
+      "commit_restore": {
+        "max": 91.0,
+        "median": 91.0,
+        "min": 91.0
+      },
+      "commit_restore_ns": {
+        "max": 1405292.0,
+        "median": 1401587.0,
+        "min": 1382217.0
+      },
+      "commit_restore_pct_control": {
+        "max": 3.2703264992669476,
+        "median": 3.2617044052965953,
+        "min": 3.2166274929603684
+      },
+      "commit_select": {
+        "max": 114.0,
+        "median": 114.0,
+        "min": 114.0
+      },
+      "commit_select_mean_ns_event": {
+        "max": 41628.28070175439,
+        "median": 41209.412280701756,
+        "min": 40773.728070175435
+      },
+      "commit_select_ns": {
+        "max": 4745624.0,
+        "median": 4697873.0,
+        "min": 4648205.0
+      },
+      "commit_select_pct_control": {
+        "max": 11.043783016452956,
+        "median": 10.932659235298225,
+        "min": 10.817074305927253
+      },
+      "commit_sequence": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "commit_sequence_ns": {
+        "max": 367583.0,
+        "median": 366583.0,
+        "min": 353667.0
+      },
+      "commit_sequence_pct_control": {
+        "max": 0.85542109794978,
+        "median": 0.8530939470805893,
+        "min": 0.8230364664541202
+      },
+      "commit_subsequent": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "commit_wait": {
+        "max": 192.0,
+        "median": 192.0,
+        "min": 192.0
+      },
+      "commit_wait_ns": {
+        "max": 490006.0,
+        "median": 483998.0,
+        "min": 476625.0
+      },
+      "commit_wait_pct_control": {
+        "max": 1.1403178888087315,
+        "median": 1.1263363663866328,
+        "min": 1.1091782830280887
+      },
+      "commit_write_count": {
+        "max": 2817.0,
+        "median": 2817.0,
+        "min": 2817.0
+      },
+      "commit_writer": {
+        "max": 88.0,
+        "median": 88.0,
+        "min": 88.0
+      },
+      "commit_writer_ns": {
+        "max": 5262541.0,
+        "median": 5202040.0,
+        "min": 5173447.0
+      },
+      "commit_writer_pct_control": {
+        "max": 12.246726862302483,
+        "median": 12.105931907565568,
+        "min": 12.039391682762794
+      },
+      "decline": {
+        "max": 19.0,
+        "median": 19.0,
+        "min": 19.0
+      },
+      "decline_bindings": {
+        "max": 21.0,
+        "median": 21.0,
+        "min": 21.0
+      },
+      "decline_external": {
+        "max": 7.0,
+        "median": 7.0,
+        "min": 7.0
+      },
+      "decline_follow": {
+        "max": 8.0,
+        "median": 8.0,
+        "min": 8.0
+      },
+      "decline_follow_ns": {
+        "max": 9749.0,
+        "median": 9624.0,
+        "min": 9248.0
+      },
+      "decline_follow_pct_control": {
+        "max": 0.022687393823741592,
+        "median": 0.02239649996509274,
+        "min": 0.021521491238276978
+      },
+      "decline_inner": {
+        "max": 16.0,
+        "median": 16.0,
+        "min": 16.0
+      },
+      "decline_inner_ns": {
+        "max": 21210.0,
+        "median": 20460.0,
+        "min": 20167.0
+      },
+      "decline_inner_pct_control": {
+        "max": 0.04935886993553792,
+        "median": 0.04761350678364478,
+        "min": 0.04693165157897186
+      },
+      "decline_read": {
+        "max": 35.0,
+        "median": 35.0,
+        "min": 35.0
+      },
+      "decline_read_ns": {
+        "max": 9417.0,
+        "median": 8998.0,
+        "min": 8462.0
+      },
+      "decline_read_pct_control": {
+        "max": 0.021914779735170233,
+        "median": 0.020939703520979264,
+        "min": 0.01969235065509297
+      },
+      "decline_restore": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_restore_ns": {
+        "max": 38458.0,
+        "median": 37333.0,
+        "min": 35959.0
+      },
+      "decline_restore_pct_control": {
+        "max": 0.08949756812734169,
+        "median": 0.08687952339950199,
+        "min": 0.08368201810523376
+      },
+      "decline_select": {
+        "max": 35.0,
+        "median": 35.0,
+        "min": 35.0
+      },
+      "decline_select_ns": {
+        "max": 1149249.0,
+        "median": 1111335.0,
+        "min": 1081375.0
+      },
+      "decline_select_pct_control": {
+        "max": 2.6744758092667147,
+        "median": 2.586244211212213,
+        "min": 2.516522771171255
+      },
+      "decline_subsequent": {
+        "max": 8.0,
+        "median": 8.0,
+        "min": 8.0
+      },
+      "decline_using_earlier_stack": {
+        "max": 17.0,
+        "median": 17.0,
+        "min": 17.0
+      },
+      "decline_wait": {
+        "max": 5.0,
+        "median": 5.0,
+        "min": 5.0
+      },
+      "decline_wait_ns": {
+        "max": 12584.0,
+        "median": 11957.0,
+        "min": 11835.0
+      },
+      "decline_wait_pct_control": {
+        "max": 0.029284866537897653,
+        "median": 0.02782574294291499,
+        "min": 0.027541830536873705
+      },
+      "decline_write_count": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_writer": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_writer_ns": {
+        "max": 125458.0,
+        "median": 119416.0,
+        "min": 116292.0
+      },
+      "decline_writer_pct_control": {
+        "max": 0.29195969374694564,
+        "median": 0.2778990481952945,
+        "min": 0.2706290288799423
+      },
+      "delta_ms": {
+        "max": 0.3766250000000042,
+        "median": -0.4414170000000013,
+        "min": -1.609415999999996
+      },
+      "delta_pct": {
+        "max": 0.8843245908568039,
+        "median": -1.0144495347799645,
+        "min": -3.6515256686724586
+      },
+      "direct": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "direct_follow_ns": {
+        "max": 108914.0,
+        "median": 101713.0,
+        "min": 99084.0
+      },
+      "direct_follow_pct_control": {
+        "max": 0.2534593097670522,
+        "median": 0.23670149635800888,
+        "min": 0.23058341672290614
+      },
+      "direct_mean_ns_event": {
+        "max": 4237.4875,
+        "median": 4127.1625,
+        "min": 4057.875
+      },
+      "direct_ns": {
+        "max": 338999.0,
+        "median": 330173.0,
+        "min": 324630.0
+      },
+      "direct_pct_control": {
+        "max": 0.7889018175048288,
+        "median": 0.7683623839333504,
+        "min": 0.7554629866654256
+      },
+      "direct_read_ns": {
+        "max": 16502.0,
+        "median": 16176.0,
+        "min": 14710.0
+      },
+      "direct_read_pct_control": {
+        "max": 0.0384026436433874,
+        "median": 0.03764399246003118,
+        "min": 0.0342323892857974
+      },
+      "direct_wait_ns": {
+        "max": 215171.0,
+        "median": 211125.0,
+        "min": 209755.0
+      },
+      "direct_wait_pct_control": {
+        "max": 0.5007353796746643,
+        "median": 0.4913197272579181,
+        "min": 0.48813153056712666
+      },
+      "discard_after_ns": {
+        "max": 476375.0,
+        "median": 472249.0,
+        "min": 458208.0
+      },
+      "discard_after_pct_control": {
+        "max": 1.108596495310791,
+        "median": 1.0989946708245095,
+        "min": 1.0663191454702008
+      },
+      "discard_first_ns": {
+        "max": 836958.0,
+        "median": 794833.0,
+        "min": 775710.0
+      },
+      "discard_first_pct_control": {
+        "max": 1.947727537176235,
+        "median": 1.8496963068115706,
+        "min": 1.805194200740034
+      },
+      "discard_mean_ns_event": {
+        "max": 68975.8947368421,
+        "median": 66688.52631578948,
+        "min": 65094.47368421053
+      },
+      "discard_ns": {
+        "max": 1310542.0,
+        "median": 1267082.0,
+        "min": 1236795.0
+      },
+      "discard_pct_control": {
+        "max": 3.0498289544111143,
+        "median": 2.94869097763608,
+        "min": 2.878208559260897
+      },
+      "dispatch_flag": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "dispatch_flag_ns": {
+        "max": 164416.0,
+        "median": 151625.0,
+        "min": 146667.0
+      },
+      "dispatch_flag_pct_control": {
+        "max": 0.38262083730888274,
+        "median": 0.35285425054106256,
+        "min": 0.34131623653161436
+      },
+      "elapsed_ns": {
+        "max": 43159166.0,
+        "median": 42965625.0,
+        "min": 42465750.0
+      },
+      "elapsed_pct_control": {
+        "max": 100.43789067045216,
+        "median": 99.9874915640781,
+        "min": 98.82420702334133
+      },
+      "events": {
+        "max": 942.0,
+        "median": 942.0,
+        "min": 942.0
+      },
+      "failed_selection": {
+        "max": 10.0,
+        "median": 10.0,
+        "min": 10.0
+      },
+      "failed_selection_ns": {
+        "max": 439668.0,
+        "median": 430542.0,
+        "min": 422209.0
+      },
+      "failed_selection_pct_control": {
+        "max": 1.0231737683554025,
+        "median": 1.0019361895231669,
+        "min": 0.9825440413301995
+      },
+      "fold_ns": {
+        "max": 13759833.0,
+        "median": 13685294.0,
+        "min": 13492957.0
+      },
+      "fold_pct_control": {
+        "max": 32.02120732587094,
+        "median": 31.84774382723232,
+        "min": 31.40014661050476
+      },
+      "group_other_ns": {
+        "max": 138335.0,
+        "median": 134545.0,
+        "min": 129169.0
+      },
+      "group_other_pct_control": {
+        "max": 0.32192641548951617,
+        "median": 0.31310651369528286,
+        "min": 0.30059575062251287
+      },
+      "groups": {
+        "max": 22.0,
+        "median": 22.0,
+        "min": 22.0
+      },
+      "groups_committing": {
+        "max": 11.0,
+        "median": 11.0,
+        "min": 11.0
+      },
+      "groups_without_attempt": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "immediate_expanded_ns": {
+        "max": 444504.0,
+        "median": 434138.0,
+        "min": 427552.0
+      },
+      "immediate_expanded_pct_control": {
+        "max": 1.0344278699588094,
+        "median": 1.0103046240487772,
+        "min": 0.9949780084242862
+      },
+      "inner_next": {
+        "max": 23.0,
+        "median": 23.0,
+        "min": 23.0
+      },
+      "inner_next_follow_ns": {
+        "max": 30668.0,
+        "median": 30002.0,
+        "min": 29336.0
+      },
+      "inner_next_follow_pct_control": {
+        "max": 0.07136906285634498,
+        "median": 0.06981918037746387,
+        "min": 0.06826929789858277
+      },
+      "inner_next_mean_ns_event": {
+        "max": 4587.173913043478,
+        "median": 4520.217391304348,
+        "min": 4415.0
+      },
+      "inner_next_ns": {
+        "max": 105505.0,
+        "median": 103965.0,
+        "min": 101545.0
+      },
+      "inner_next_pct_control": {
+        "max": 0.2455260524539806,
+        "median": 0.24194224011542667,
+        "min": 0.23631053501198482
+      },
+      "inner_next_read_ns": {
+        "max": 6958.0,
+        "median": 6583.0,
+        "min": 6293.0
+      },
+      "inner_next_read_pct_control": {
+        "max": 0.016192315747829932,
+        "median": 0.015319634171883364,
+        "min": 0.014644760419818017
+      },
+      "inner_next_wait_ns": {
+        "max": 67915.0,
+        "median": 67418.0,
+        "min": 65916.0
+      },
+      "inner_next_wait_pct_control": {
+        "max": 0.15804845128109654,
+        "median": 0.1568918572991087,
+        "min": 0.15339647669358406
+      },
+      "observer_empty_median_ns": {
+        "max": 0,
+        "median": 0,
+        "min": 0
+      },
+      "observer_min_tick_ns": {
+        "max": 41,
+        "median": 41,
+        "min": 41
+      },
+      "older": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "outside_ns": {
+        "max": 29399333.0,
+        "median": 29280331.0,
+        "min": 28972793.0
+      },
+      "outside_pct_control": {
+        "max": 68.41668334458123,
+        "median": 68.13974773684578,
+        "min": 67.42406041283657
+      },
+      "probe_ms": {
+        "max": 43.159166,
+        "median": 42.965625,
+        "min": 42.46575
+      },
+      "reconstruct_all_mean_ns_event": {
+        "max": 17277.417582417584,
+        "median": 17157.604395604394,
+        "min": 16974.21978021978
+      },
+      "reconstruct_all_ns": {
+        "max": 1572245.0,
+        "median": 1561342.0,
+        "min": 1544654.0
+      },
+      "reconstruct_all_pct_control": {
+        "max": 3.658851318330967,
+        "median": 3.6334783924041796,
+        "min": 3.5946428986991226
+      },
+      "reconstruct_other_ns": {
+        "max": 1233246.0,
+        "median": 1231628.0,
+        "min": 1212013.0
+      },
+      "reconstruct_other_pct_control": {
+        "max": 2.8699495008261384,
+        "median": 2.8661841707197877,
+        "min": 2.820537106420609
+      },
+      "stopped_after_return": {
+        "max": 6.0,
+        "median": 6.0,
+        "min": 6.0
+      },
+      "stopped_after_return_ns": {
+        "max": 709042.0,
+        "median": 684915.0,
+        "min": 664834.0
+      },
+      "stopped_after_return_pct_control": {
+        "max": 1.6500477065928185,
+        "median": 1.5939005375718507,
+        "min": 1.5471690209676294
+      },
+      "writer_all_ns": {
+        "max": 5747875.0,
+        "median": 5695081.0,
+        "min": 5646530.0
+      },
+      "writer_all_pct_control": {
+        "max": 13.376172302250355,
+        "median": 13.253312699262294,
+        "min": 13.140327197412208
+      }
+    }
+  },
+  "schema": {
+    "control_ms": {
+      "max": 43.277667,
+      "median": 42.810417,
+      "min": 42.792125
+    },
+    "noise": {
+      "abs_pct": {
+        "max": 1.424181402609215,
+        "median": 0.3298820758104514,
+        "min": 0.04699180382219539
+      },
+      "base_ms": {
+        "max": 43.513125,
+        "median": 43.407167,
+        "min": 43.252917000000004
+      },
+      "delta_ms": {
+        "max": 0.020375000000001364,
+        "median": -0.1435419999999965,
+        "min": -0.6159999999999997
+      },
+      "delta_pct": {
+        "max": 0.04699180382219539,
+        "median": -0.3298820758104514,
+        "min": -1.424181402609215
+      },
+      "probe_ms": {
+        "max": 43.379,
+        "median": 43.358209,
+        "min": 42.636917000000004
+      }
+    },
+    "repeat": {
+      "abs_pct": {
+        "max": 2.991561675777464,
+        "median": 0.9594340229319986,
+        "min": 0.15597141337013865
+      },
+      "all_except_selected_writer_ns": {
+        "max": 3285051.0,
+        "median": 3252144.0,
+        "min": 3167823.0
+      },
+      "all_except_selected_writer_pct_control": {
+        "max": 7.673485170677034,
+        "median": 7.596618365104923,
+        "min": 7.399654621444122
+      },
+      "attempts": {
+        "max": 110.0,
+        "median": 110.0,
+        "min": 110.0
+      },
+      "base_ms": {
+        "max": 43.768958,
+        "median": 43.543521,
+        "min": 42.610709
+      },
+      "clock_floor_est_ns": {
+        "max": 39564.0,
+        "median": 19311.0,
+        "min": 0.0
+      },
+      "clock_floor_est_pct_control": {
+        "max": 0.09241675922007488,
+        "median": 0.045108180095512734,
+        "min": 0.0
+      },
+      "commit": {
+        "max": 91.0,
+        "median": 91.0,
+        "min": 91.0
+      },
+      "commit_bindings": {
+        "max": 708.0,
+        "median": 708.0,
+        "min": 708.0
+      },
+      "commit_follow": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "commit_follow_ns": {
+        "max": 107915.0,
+        "median": 101102.0,
+        "min": 98582.0
+      },
+      "commit_follow_pct_control": {
+        "max": 0.25207649811026134,
+        "median": 0.23616214717086265,
+        "min": 0.2302757293861445
+      },
+      "commit_inner": {
+        "max": 23.0,
+        "median": 23.0,
+        "min": 23.0
+      },
+      "commit_inner_ns": {
+        "max": 31546.0,
+        "median": 30479.5,
+        "min": 29708.0
+      },
+      "commit_inner_pct_control": {
+        "max": 0.07368767279234864,
+        "median": 0.0711964566941733,
+        "min": 0.06939432521762168
+      },
+      "commit_read": {
+        "max": 114.0,
+        "median": 114.0,
+        "min": 114.0
+      },
+      "commit_read_ns": {
+        "max": 28543.0,
+        "median": 27276.0,
+        "min": 25364.0
+      },
+      "commit_read_pct_control": {
+        "max": 0.0666730249322262,
+        "median": 0.063713464879354,
+        "min": 0.059247262179202786
+      },
+      "commit_rest_ns": {
+        "max": 291248.0,
+        "median": 285929.5,
+        "min": 279876.0
+      },
+      "commit_rest_pct_control": {
+        "max": 0.6803203995887263,
+        "median": 0.6678970214188757,
+        "min": 0.653756771395149
+      },
+      "commit_restore": {
+        "max": 91.0,
+        "median": 91.0,
+        "min": 91.0
+      },
+      "commit_restore_ns": {
+        "max": 1421834.0,
+        "median": 1403664.0,
+        "min": 1364579.0
+      },
+      "commit_restore_pct_control": {
+        "max": 3.321233708141642,
+        "median": 3.278790767209766,
+        "min": 3.187492894544802
+      },
+      "commit_select": {
+        "max": 114.0,
+        "median": 114.0,
+        "min": 114.0
+      },
+      "commit_select_mean_ns_event": {
+        "max": 42203.9649122807,
+        "median": 41228.596491228076,
+        "min": 40534.728070175435
+      },
+      "commit_select_ns": {
+        "max": 4811252.0,
+        "median": 4700060.0,
+        "min": 4620959.0
+      },
+      "commit_select_pct_control": {
+        "max": 11.238507674428867,
+        "median": 10.978776497318398,
+        "min": 10.794006047640227
+      },
+      "commit_sequence": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "commit_sequence_ns": {
+        "max": 372917.0,
+        "median": 365062.5,
+        "min": 349499.0
+      },
+      "commit_sequence_pct_control": {
+        "max": 0.8710893892951335,
+        "median": 0.852742219259392,
+        "min": 0.8163877497385741
+      },
+      "commit_subsequent": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "commit_wait": {
+        "max": 192.0,
+        "median": 192.0,
+        "min": 192.0
+      },
+      "commit_wait_ns": {
+        "max": 490829.0,
+        "median": 483816.5,
+        "min": 470285.0
+      },
+      "commit_wait_pct_control": {
+        "max": 1.1465176804981834,
+        "median": 1.1301373214841612,
+        "min": 1.0985293602722908
+      },
+      "commit_write_count": {
+        "max": 2817.0,
+        "median": 2817.0,
+        "min": 2817.0
+      },
+      "commit_writer": {
+        "max": 88.0,
+        "median": 88.0,
+        "min": 88.0
+      },
+      "commit_writer_ns": {
+        "max": 5297753.0,
+        "median": 5205331.5,
+        "min": 5129797.0
+      },
+      "commit_writer_pct_control": {
+        "max": 12.374915665969803,
+        "median": 12.159030125775228,
+        "min": 11.982590592378486
+      },
+      "decline": {
+        "max": 19.0,
+        "median": 19.0,
+        "min": 19.0
+      },
+      "decline_bindings": {
+        "max": 21.0,
+        "median": 21.0,
+        "min": 21.0
+      },
+      "decline_external": {
+        "max": 7.0,
+        "median": 7.0,
+        "min": 7.0
+      },
+      "decline_follow": {
+        "max": 8.0,
+        "median": 8.0,
+        "min": 8.0
+      },
+      "decline_follow_ns": {
+        "max": 9834.0,
+        "median": 9668.5,
+        "min": 9375.0
+      },
+      "decline_follow_pct_control": {
+        "max": 0.022971044640840568,
+        "median": 0.022584456488709277,
+        "min": 0.02189887568719548
+      },
+      "decline_inner": {
+        "max": 16.0,
+        "median": 16.0,
+        "min": 16.0
+      },
+      "decline_inner_ns": {
+        "max": 21749.0,
+        "median": 20855.5,
+        "min": 19749.0
+      },
+      "decline_inner_pct_control": {
+        "max": 0.05080305571422021,
+        "median": 0.0487159468687259,
+        "min": 0.04613129556761851
+      },
+      "decline_read": {
+        "max": 35.0,
+        "median": 35.0,
+        "min": 35.0
+      },
+      "decline_read_ns": {
+        "max": 9666.0,
+        "median": 9083.0,
+        "min": 8540.0
+      },
+      "decline_read_pct_control": {
+        "max": 0.022578616788526025,
+        "median": 0.02121679870579163,
+        "min": 0.019948415825989267
+      },
+      "decline_restore": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_restore_ns": {
+        "max": 40123.0,
+        "median": 37937.5,
+        "min": 36667.0
+      },
+      "decline_restore_pct_control": {
+        "max": 0.09372251618105004,
+        "median": 0.08861745028085104,
+        "min": 0.08564971464772231
+      },
+      "decline_select": {
+        "max": 35.0,
+        "median": 35.0,
+        "min": 35.0
+      },
+      "decline_select_ns": {
+        "max": 1128498.0,
+        "median": 1095312.5,
+        "min": 1072331.0
+      },
+      "decline_select_pct_control": {
+        "max": 2.6360359909598636,
+        "median": 2.5585186427873383,
+        "min": 2.504836614882775
+      },
+      "decline_subsequent": {
+        "max": 8.0,
+        "median": 8.0,
+        "min": 8.0
+      },
+      "decline_using_earlier_stack": {
+        "max": 17.0,
+        "median": 17.0,
+        "min": 17.0
+      },
+      "decline_wait": {
+        "max": 5.0,
+        "median": 5.0,
+        "min": 5.0
+      },
+      "decline_wait_ns": {
+        "max": 13084.0,
+        "median": 12291.5,
+        "min": 11917.0
+      },
+      "decline_wait_pct_control": {
+        "max": 0.030562654879068334,
+        "median": 0.02871146992097741,
+        "min": 0.027836682833526243
+      },
+      "decline_write_count": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_writer": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_writer_ns": {
+        "max": 130458.0,
+        "median": 117125.0,
+        "min": 115959.0
+      },
+      "decline_writer_pct_control": {
+        "max": 0.30473424260268245,
+        "median": 0.2735899535853622,
+        "min": 0.27086631741989337
+      },
+      "delta_ms": {
+        "max": 0.7602080000000058,
+        "median": -0.3171459999999975,
+        "min": -1.3086249999999993
+      },
+      "delta_pct": {
+        "max": 1.7430549438062284,
+        "median": -0.7285479042286929,
+        "min": -2.991561675777464
+      },
+      "direct": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "direct_follow_ns": {
+        "max": 107915.0,
+        "median": 101102.0,
+        "min": 98582.0
+      },
+      "direct_follow_pct_control": {
+        "max": 0.25207649811026134,
+        "median": 0.23616214717086265,
+        "min": 0.2302757293861445
+      },
+      "direct_mean_ns_event": {
+        "max": 4207.3625,
+        "median": 4128.700000000001,
+        "min": 4018.65
+      },
+      "direct_ns": {
+        "max": 336589.0,
+        "median": 330296.0,
+        "min": 321492.0
+      },
+      "direct_pct_control": {
+        "max": 0.7862315379922602,
+        "median": 0.7715318446909779,
+        "min": 0.7509667565256372
+      },
+      "direct_read_ns": {
+        "max": 16963.0,
+        "median": 16150.5,
+        "min": 14493.0
+      },
+      "direct_read_pct_control": {
+        "max": 0.03962353368340234,
+        "median": 0.037725631123845395,
+        "min": 0.03385390990234923
+      },
+      "direct_wait_ns": {
+        "max": 216415.0,
+        "median": 212107.5,
+        "min": 206868.0
+      },
+      "direct_wait_pct_control": {
+        "max": 0.5055194860634037,
+        "median": 0.49545768264766027,
+        "min": 0.48321883900360046
+      },
+      "discard_after_ns": {
+        "max": 478708.0,
+        "median": 465918.5,
+        "min": 453919.0
+      },
+      "discard_after_pct_control": {
+        "max": 1.1182044781297038,
+        "median": 1.0883297399322225,
+        "min": 1.060300346992649
+      },
+      "discard_first_ns": {
+        "max": 814208.0,
+        "median": 788186.5,
+        "min": 773084.0
+      },
+      "discard_first_pct_control": {
+        "max": 1.9018922427221394,
+        "median": 1.8411091393947414,
+        "min": 1.8058315105877152
+      },
+      "discard_mean_ns_event": {
+        "max": 68002.15789473684,
+        "median": 65917.76315789475,
+        "min": 64579.10526315789
+      },
+      "discard_ns": {
+        "max": 1292041.0,
+        "median": 1252437.5,
+        "min": 1227003.0
+      },
+      "discard_pct_control": {
+        "max": 3.018052825787705,
+        "median": 2.9255437993047346,
+        "min": 2.8661318575803643
+      },
+      "dispatch_flag": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "dispatch_flag_ns": {
+        "max": 160626.0,
+        "median": 149021.5,
+        "min": 147833.0
+      },
+      "dispatch_flag_pct_control": {
+        "max": 0.3752030726540225,
+        "median": 0.34809635234340275,
+        "min": 0.3453201588762847
+      },
+      "elapsed_ns": {
+        "max": 44373750.0,
+        "median": 43295271.0,
+        "min": 42423708.0
+      },
+      "elapsed_pct_control": {
+        "max": 103.65175840263365,
+        "median": 101.13256079706021,
+        "min": 99.0966941527339
+      },
+      "events": {
+        "max": 942.0,
+        "median": 942.0,
+        "min": 942.0
+      },
+      "failed_selection": {
+        "max": 10.0,
+        "median": 10.0,
+        "min": 10.0
+      },
+      "failed_selection_ns": {
+        "max": 441042.0,
+        "median": 427355.0,
+        "min": 417585.0
+      },
+      "failed_selection_pct_control": {
+        "max": 1.0302212192887539,
+        "median": 0.9982500287254852,
+        "min": 0.9754284804093359
+      },
+      "fold_ns": {
+        "max": 13849793.0,
+        "median": 13657273.0,
+        "min": 13391081.0
+      },
+      "fold_pct_control": {
+        "max": 32.351455488041616,
+        "median": 31.90175185632973,
+        "min": 31.279959267857635
+      },
+      "group_other_ns": {
+        "max": 135459.0,
+        "median": 132850.5,
+        "min": 130417.0
+      },
+      "group_other_pct_control": {
+        "max": 0.31641597884926,
+        "median": 0.31032283567805474,
+        "min": 0.3046384715196771
+      },
+      "groups": {
+        "max": 22.0,
+        "median": 22.0,
+        "min": 22.0
+      },
+      "groups_committing": {
+        "max": 11.0,
+        "median": 11.0,
+        "min": 11.0
+      },
+      "groups_without_attempt": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "immediate_expanded_ns": {
+        "max": 440880.0,
+        "median": 435539.5,
+        "min": 424619.0
+      },
+      "immediate_expanded_pct_control": {
+        "max": 1.0298428067168792,
+        "median": 1.017368039185416,
+        "min": 0.991859060844934
+      },
+      "inner_next": {
+        "max": 23.0,
+        "median": 23.0,
+        "min": 23.0
+      },
+      "inner_next_follow_ns": {
+        "max": 31546.0,
+        "median": 30479.5,
+        "min": 29708.0
+      },
+      "inner_next_follow_pct_control": {
+        "max": 0.07368767279234864,
+        "median": 0.0711964566941733,
+        "min": 0.06939432521762168
+      },
+      "inner_next_mean_ns_event": {
+        "max": 4666.521739130435,
+        "median": 4546.173913043478,
+        "min": 4423.913043478261
+      },
+      "inner_next_ns": {
+        "max": 107330.0,
+        "median": 104562.0,
+        "min": 101750.0
+      },
+      "inner_next_pct_control": {
+        "max": 0.2507100082673803,
+        "median": 0.24424429222448357,
+        "min": 0.2376757974583616
+      },
+      "inner_next_read_ns": {
+        "max": 6999.0,
+        "median": 6645.0,
+        "min": 6330.0
+      },
+      "inner_next_read_pct_control": {
+        "max": 0.016348824633032655,
+        "median": 0.015521923087084156,
+        "min": 0.014786120863994388
+      },
+      "inner_next_wait_ns": {
+        "max": 69083.0,
+        "median": 66896.5,
+        "min": 65499.0
+      },
+      "inner_next_wait_pct_control": {
+        "max": 0.16136960310384268,
+        "median": 0.15626220132357038,
+        "min": 0.15299780892113243
+      },
+      "observer_empty_median_ns": {
+        "max": 42,
+        "median": 20.5,
+        "min": 0
+      },
+      "observer_min_tick_ns": {
+        "max": 41,
+        "median": 41.0,
+        "min": 41
+      },
+      "older": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "outside_ns": {
+        "max": 30722205.0,
+        "median": 29558250.5,
+        "min": 29022582.0
+      },
+      "outside_pct_control": {
+        "max": 71.76338646736377,
+        "median": 69.04452834458492,
+        "min": 67.79327096953996
+      },
+      "probe_ms": {
+        "max": 44.37375,
+        "median": 43.295271,
+        "min": 42.423708
+      },
+      "reconstruct_all_mean_ns_event": {
+        "max": 17429.472527472528,
+        "median": 17187.928571428572,
+        "min": 16706.472527472528
+      },
+      "reconstruct_all_ns": {
+        "max": 1586082.0,
+        "median": 1564101.5,
+        "min": 1520289.0
+      },
+      "reconstruct_all_pct_control": {
+        "max": 3.7048973384211603,
+        "median": 3.6535535264699712,
+        "min": 3.5512127807584775
+      },
+      "reconstruct_other_ns": {
+        "max": 1251423.0,
+        "median": 1231749.0,
+        "min": 1198797.0
+      },
+      "reconstruct_other_pct_control": {
+        "max": 2.923174048970371,
+        "median": 2.87721794440825,
+        "min": 2.80024602423284
+      },
+      "stopped_after_return": {
+        "max": 6.0,
+        "median": 6.0,
+        "min": 6.0
+      },
+      "stopped_after_return_ns": {
+        "max": 696584.0,
+        "median": 677228.5,
+        "min": 660210.0
+      },
+      "stopped_after_return_pct_control": {
+        "max": 1.6271366849802,
+        "median": 1.5819245582214254,
+        "min": 1.542171383193955
+      },
+      "writer_all_ns": {
+        "max": 5784544.0,
+        "median": 5687289.0,
+        "min": 5598249.0
+      },
+      "writer_all_pct_control": {
+        "max": 13.512001062731999,
+        "median": 13.284825046203125,
+        "min": 13.076838284476416
+      }
+    },
+    "screen": {
+      "abs_pct": {
+        "max": 2.423387014748263,
+        "median": 0.8692260645380281,
+        "min": 0.2149885409716868
+      },
+      "all_except_selected_writer_ns": {
+        "max": 3275541.0,
+        "median": 3224251.0,
+        "min": 3214467.0
+      },
+      "all_except_selected_writer_pct_control": {
+        "max": 7.651270951179943,
+        "median": 7.531463662220342,
+        "min": 7.5086094115831665
+      },
+      "attempts": {
+        "max": 110.0,
+        "median": 110.0,
+        "min": 110.0
+      },
+      "base_ms": {
+        "max": 44.2425,
+        "median": 43.399083999999995,
+        "min": 42.715125
+      },
+      "clock_floor_est_ns": {
+        "max": 38622.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "clock_floor_est_pct_control": {
+        "max": 0.09021636019102547,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "commit": {
+        "max": 91.0,
+        "median": 91.0,
+        "min": 91.0
+      },
+      "commit_bindings": {
+        "max": 708.0,
+        "median": 708.0,
+        "min": 708.0
+      },
+      "commit_follow": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "commit_follow_ns": {
+        "max": 108742.0,
+        "median": 101624.0,
+        "min": 99953.0
+      },
+      "commit_follow_pct_control": {
+        "max": 0.25400827093088113,
+        "median": 0.2373814765691257,
+        "min": 0.23347822096663998
+      },
+      "commit_inner": {
+        "max": 23.0,
+        "median": 23.0,
+        "min": 23.0
+      },
+      "commit_inner_ns": {
+        "max": 31415.0,
+        "median": 30707.0,
+        "min": 29503.0
+      },
+      "commit_inner_pct_control": {
+        "max": 0.07338167250274624,
+        "median": 0.07172786941084923,
+        "min": 0.06891546980259501
+      },
+      "commit_read": {
+        "max": 114.0,
+        "median": 114.0,
+        "min": 114.0
+      },
+      "commit_read_ns": {
+        "max": 27916.0,
+        "median": 27668.0,
+        "min": 25167.0
+      },
+      "commit_read_pct_control": {
+        "max": 0.06520842812626655,
+        "median": 0.06462912986808794,
+        "min": 0.05878709380476252
+      },
+      "commit_rest_ns": {
+        "max": 291418.0,
+        "median": 283890.0,
+        "min": 278289.0
+      },
+      "commit_rest_pct_control": {
+        "max": 0.6807174992011874,
+        "median": 0.6631329940093786,
+        "min": 0.6500497297188206
+      },
+      "commit_restore": {
+        "max": 91.0,
+        "median": 91.0,
+        "min": 91.0
+      },
+      "commit_restore_ns": {
+        "max": 1408455.0,
+        "median": 1406743.0,
+        "min": 1386085.0
+      },
+      "commit_restore_pct_control": {
+        "max": 3.28998196864095,
+        "median": 3.285982941955459,
+        "min": 3.23772833140121
+      },
+      "commit_select": {
+        "max": 114.0,
+        "median": 114.0,
+        "min": 114.0
+      },
+      "commit_select_mean_ns_event": {
+        "max": 41371.728070175435,
+        "median": 41137.12280701754,
+        "min": 40637.070175438595
+      },
+      "commit_select_ns": {
+        "max": 4716377.0,
+        "median": 4689632.0,
+        "min": 4632626.0
+      },
+      "commit_select_pct_control": {
+        "max": 11.016891052474447,
+        "median": 10.954417939914016,
+        "min": 10.821258760455429
+      },
+      "commit_sequence": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "commit_sequence_ns": {
+        "max": 366542.0,
+        "median": 358458.0,
+        "min": 352583.0
+      },
+      "commit_sequence_pct_control": {
+        "max": 0.8561981538278406,
+        "median": 0.8373148993152765,
+        "min": 0.8235916038846339
+      },
+      "commit_subsequent": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "commit_wait": {
+        "max": 192.0,
+        "median": 192.0,
+        "min": 192.0
+      },
+      "commit_wait_ns": {
+        "max": 488710.0,
+        "median": 484121.0,
+        "min": 476453.0
+      },
+      "commit_wait_pct_control": {
+        "max": 1.1415679506228589,
+        "median": 1.1308485969664812,
+        "min": 1.1129370685644104
+      },
+      "commit_write_count": {
+        "max": 2817.0,
+        "median": 2817.0,
+        "min": 2817.0
+      },
+      "commit_writer": {
+        "max": 88.0,
+        "median": 88.0,
+        "min": 88.0
+      },
+      "commit_writer_ns": {
+        "max": 5265786.0,
+        "median": 5223838.0,
+        "min": 5156535.0
+      },
+      "commit_writer_pct_control": {
+        "max": 12.300244587666596,
+        "median": 12.202259090351772,
+        "min": 12.045047353778404
+      },
+      "decline": {
+        "max": 19.0,
+        "median": 19.0,
+        "min": 19.0
+      },
+      "decline_bindings": {
+        "max": 21.0,
+        "median": 21.0,
+        "min": 21.0
+      },
+      "decline_external": {
+        "max": 7.0,
+        "median": 7.0,
+        "min": 7.0
+      },
+      "decline_follow": {
+        "max": 8.0,
+        "median": 8.0,
+        "min": 8.0
+      },
+      "decline_follow_ns": {
+        "max": 9584.0,
+        "median": 9542.0,
+        "min": 9334.0
+      },
+      "decline_follow_pct_control": {
+        "max": 0.022387074622515355,
+        "median": 0.02228896765943672,
+        "min": 0.021803104604190143
+      },
+      "decline_inner": {
+        "max": 16.0,
+        "median": 16.0,
+        "min": 16.0
+      },
+      "decline_inner_ns": {
+        "max": 20709.0,
+        "median": 20624.0,
+        "min": 20249.0
+      },
+      "decline_inner_pct_control": {
+        "max": 0.048373740437987325,
+        "median": 0.04817519063175675,
+        "min": 0.047299235604268935
+      },
+      "decline_read": {
+        "max": 35.0,
+        "median": 35.0,
+        "min": 35.0
+      },
+      "decline_read_ns": {
+        "max": 9291.0,
+        "median": 8834.0,
+        "min": 8501.0
+      },
+      "decline_read_pct_control": {
+        "max": 0.021702661761038206,
+        "median": 0.020635164567539718,
+        "min": 0.019857316503130534
+      },
+      "decline_restore": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_restore_ns": {
+        "max": 42166.0,
+        "median": 40125.0,
+        "min": 37083.0
+      },
+      "decline_restore_pct_control": {
+        "max": 0.09849471917080369,
+        "median": 0.09372718794119665,
+        "min": 0.08662144075821546
+      },
+      "decline_select": {
+        "max": 35.0,
+        "median": 35.0,
+        "min": 35.0
+      },
+      "decline_select_ns": {
+        "max": 1126916.0,
+        "median": 1105084.0,
+        "min": 1072248.0
+      },
+      "decline_select_pct_control": {
+        "max": 2.632340628683902,
+        "median": 2.5813436949235977,
+        "min": 2.504642736836691
+      },
+      "decline_subsequent": {
+        "max": 8.0,
+        "median": 8.0,
+        "min": 8.0
+      },
+      "decline_using_earlier_stack": {
+        "max": 17.0,
+        "median": 17.0,
+        "min": 17.0
+      },
+      "decline_wait": {
+        "max": 5.0,
+        "median": 5.0,
+        "min": 5.0
+      },
+      "decline_wait_ns": {
+        "max": 13458.0,
+        "median": 12706.0,
+        "min": 11916.0
+      },
+      "decline_wait_pct_control": {
+        "max": 0.03143627402648285,
+        "median": 0.029679692211360614,
+        "min": 0.02783434695345294
+      },
+      "decline_write_count": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_writer": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "decline_writer_ns": {
+        "max": 126376.0,
+        "median": 121666.0,
+        "min": 116708.0
+      },
+      "decline_writer_pct_control": {
+        "max": 0.29519918014346835,
+        "median": 0.28419718499822133,
+        "min": 0.2726158915947957
+      },
+      "delta_ms": {
+        "max": 0.37129099999999937,
+        "median": -0.2607089999999985,
+        "min": -1.0721670000000003
+      },
+      "delta_pct": {
+        "max": 0.8692260645380281,
+        "median": -0.600724660455964,
+        "min": -2.423387014748263
+      },
+      "direct": {
+        "max": 80.0,
+        "median": 80.0,
+        "min": 80.0
+      },
+      "direct_follow_ns": {
+        "max": 108742.0,
+        "median": 101624.0,
+        "min": 99953.0
+      },
+      "direct_follow_pct_control": {
+        "max": 0.25400827093088113,
+        "median": 0.2373814765691257,
+        "min": 0.23347822096663998
+      },
+      "direct_mean_ns_event": {
+        "max": 4265.475,
+        "median": 4124.925,
+        "min": 4042.7375
+      },
+      "direct_ns": {
+        "max": 341238.0,
+        "median": 329994.0,
+        "min": 323419.0
+      },
+      "direct_pct_control": {
+        "max": 0.7970910444530358,
+        "median": 0.770826408908841,
+        "min": 0.755467997426888
+      },
+      "direct_read_ns": {
+        "max": 16707.0,
+        "median": 16167.0,
+        "min": 14249.0
+      },
+      "direct_read_pct_control": {
+        "max": 0.039025548384637315,
+        "median": 0.03776417314505486,
+        "min": 0.03328395516446383
+      },
+      "direct_wait_ns": {
+        "max": 215789.0,
+        "median": 213874.0,
+        "min": 209083.0
+      },
+      "direct_wait_pct_control": {
+        "max": 0.5040572251375174,
+        "median": 0.4995840147971462,
+        "min": 0.48839281336596185
+      },
+      "discard_after_ns": {
+        "max": 477793.0,
+        "median": 467168.0,
+        "min": 455582.0
+      },
+      "discard_after_pct_control": {
+        "max": 1.1160671478626336,
+        "median": 1.091248422083812,
+        "min": 1.0641849155545484
+      },
+      "discard_first_ns": {
+        "max": 822458.0,
+        "median": 795250.0,
+        "min": 772460.0
+      },
+      "discard_first_pct_control": {
+        "max": 1.9211632533268714,
+        "median": 1.8576086282925017,
+        "min": 1.8043739214219754
+      },
+      "discard_mean_ns_event": {
+        "max": 67780.73684210527,
+        "median": 66443.05263157895,
+        "min": 64633.78947368421
+      },
+      "discard_ns": {
+        "max": 1287834.0,
+        "median": 1262418.0,
+        "min": 1228042.0
+      },
+      "discard_pct_control": {
+        "max": 3.008225778319328,
+        "median": 2.9488570503763136,
+        "min": 2.868558836976524
+      },
+      "dispatch_flag": {
+        "max": 3.0,
+        "median": 3.0,
+        "min": 3.0
+      },
+      "dispatch_flag_ns": {
+        "max": 162250.0,
+        "median": 157293.0,
+        "min": 147293.0
+      },
+      "dispatch_flag_pct_control": {
+        "max": 0.3789965418930631,
+        "median": 0.3674175843697108,
+        "min": 0.3440587836367023
+      },
+      "elapsed_ns": {
+        "max": 43284875.0,
+        "median": 43170333.0,
+        "min": 43086416.0
+      },
+      "elapsed_pct_control": {
+        "max": 101.10827698781817,
+        "median": 100.84072061246215,
+        "min": 100.64470056435096
+      },
+      "events": {
+        "max": 942.0,
+        "median": 942.0,
+        "min": 942.0
+      },
+      "failed_selection": {
+        "max": 10.0,
+        "median": 10.0,
+        "min": 10.0
+      },
+      "failed_selection_ns": {
+        "max": 436542.0,
+        "median": 429873.0,
+        "min": 418208.0
+      },
+      "failed_selection_pct_control": {
+        "max": 1.0197097589589001,
+        "median": 1.0041317747500567,
+        "min": 0.9768837336950024
+      },
+      "fold_ns": {
+        "max": 13675833.0,
+        "median": 13641542.0,
+        "min": 13479919.0
+      },
+      "fold_pct_control": {
+        "max": 31.9451057904902,
+        "median": 31.86500612689664,
+        "min": 31.487474181809535
+      },
+      "group_other_ns": {
+        "max": 135791.0,
+        "median": 132169.0,
+        "min": 130240.0
+      },
+      "group_other_pct_control": {
+        "max": 0.31719149103359584,
+        "median": 0.3087309334081002,
+        "min": 0.3042250207467028
+      },
+      "groups": {
+        "max": 22.0,
+        "median": 22.0,
+        "min": 22.0
+      },
+      "groups_committing": {
+        "max": 11.0,
+        "median": 11.0,
+        "min": 11.0
+      },
+      "groups_without_attempt": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "immediate_expanded_ns": {
+        "max": 448112.0,
+        "median": 434630.0,
+        "min": 427416.0
+      },
+      "immediate_expanded_pct_control": {
+        "max": 1.0467358914069909,
+        "median": 1.015243556258749,
+        "min": 0.9983925174099566
+      },
+      "inner_next": {
+        "max": 23.0,
+        "median": 23.0,
+        "min": 23.0
+      },
+      "inner_next_follow_ns": {
+        "max": 31415.0,
+        "median": 30707.0,
+        "min": 29503.0
+      },
+      "inner_next_follow_pct_control": {
+        "max": 0.07338167250274624,
+        "median": 0.07172786941084923,
+        "min": 0.06891546980259501
+      },
+      "inner_next_mean_ns_event": {
+        "max": 4646.695652173913,
+        "median": 4527.260869565217,
+        "min": 4453.173913043478
+      },
+      "inner_next_ns": {
+        "max": 106874.0,
+        "median": 104127.0,
+        "min": 102423.0
+      },
+      "inner_next_pct_control": {
+        "max": 0.24964484695395517,
+        "median": 0.24322818439259772,
+        "min": 0.23924784474769306
+      },
+      "inner_next_read_ns": {
+        "max": 6794.0,
+        "median": 6626.0,
+        "min": 6458.0
+      },
+      "inner_next_read_pct_control": {
+        "max": 0.015869969218005982,
+        "median": 0.01547754136569144,
+        "min": 0.015085113513376896
+      },
+      "inner_next_wait_ns": {
+        "max": 68750.0,
+        "median": 67085.0,
+        "min": 66294.0
+      },
+      "inner_next_wait_pct_control": {
+        "max": 0.16059175503943351,
+        "median": 0.15670251471738758,
+        "min": 0.15485483357940663
+      },
+      "observer_empty_median_ns": {
+        "max": 41,
+        "median": 0,
+        "min": 0
+      },
+      "observer_min_tick_ns": {
+        "max": 41,
+        "median": 41,
+        "min": 41
+      },
+      "older": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_ns": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "older_pct_control": {
+        "max": 0.0,
+        "median": 0.0,
+        "min": 0.0
+      },
+      "outside_ns": {
+        "max": 29658456.0,
+        "median": 29586292.0,
+        "min": 29452123.0
+      },
+      "outside_pct_control": {
+        "max": 69.27859637527007,
+        "median": 69.11002992566038,
+        "min": 68.79662723210568
+      },
+      "probe_ms": {
+        "max": 43.284875,
+        "median": 43.170333,
+        "min": 43.086416
+      },
+      "reconstruct_all_mean_ns_event": {
+        "max": 17324.483516483517,
+        "median": 17187.67032967033,
+        "min": 16944.186813186814
+      },
+      "reconstruct_all_ns": {
+        "max": 1576528.0,
+        "median": 1564078.0,
+        "min": 1541921.0
+      },
+      "reconstruct_all_pct_control": {
+        "max": 3.682580340200844,
+        "median": 3.6534986332882484,
+        "min": 3.6017425385041215
+      },
+      "reconstruct_other_ns": {
+        "max": 1237036.0,
+        "median": 1233575.0,
+        "min": 1218502.0
+      },
+      "reconstruct_other_pct_control": {
+        "max": 2.8895677423557915,
+        "median": 2.8814832614220975,
+        "min": 2.8462745410772334
+      },
+      "stopped_after_return": {
+        "max": 6.0,
+        "median": 6.0,
+        "min": 6.0
+      },
+      "stopped_after_return_ns": {
+        "max": 702626.0,
+        "median": 684666.0,
+        "min": 660751.0
+      },
+      "stopped_after_return_pct_control": {
+        "max": 1.6412500723830838,
+        "median": 1.5992976662666005,
+        "min": 1.5434350943136106
+      },
+      "writer_all_ns": {
+        "max": 5737869.0,
+        "median": 5712046.0,
+        "min": 5632826.0
+      },
+      "writer_all_pct_control": {
+        "max": 13.40297386031068,
+        "median": 13.342654429177832,
+        "min": 13.157606009770939
+      }
+    }
+  },
+  "threshold_ms": 4.2810417
+}

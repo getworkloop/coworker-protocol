@@ -1,0 +1,41 @@
+2026-12-13T14:12:17.999019+00:00 Hook and expectation validation
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:12:18  up 1 day 21:45,  3 users,  load average: 3.74, 2.73, 2.40
+native schema exact twice
+native plain exact twice
+native micro exact twice
+native schema exact twice
+native plain exact twice
+native micro exact twice
+2026-12-13T14:12:31.129084+00:00 Standard build fresh control
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:12:31  up 1 day 21:45,  3 users,  load average: 3.40, 2.69, 2.39
+Five checked samples projects/rbel-performance/benchmarks/thread-start.rbel.md
+schema codex-thread-start-decode {'median': 0.042810417, 'min': 0.042792125, 'max': 0.043277667}
+Five checked samples projects/rbel-performance/benchmarks/thread-start-plain.rbel.md
+plain codex-thread-start-decode-plain {'median': 0.042971, 'min': 0.042822916, 'max': 0.043135583}
+Five checked samples areas/rbel/benchmark-json-decode-micro.rbel.md
+micro json-decode-one-field {'median': 0.0021742, 'min': 0.002143679, 'max': 0.002192721}
+2026-12-13T14:13:11.856243+00:00 schema noise A ms 43.407167 B ms 43.358209 overhead % -0.3298820758104595
+2026-12-13T14:13:31.350744+00:00 schema screen A ms 43.399083999999995 B ms 43.170333 overhead % -0.6007246604559672
+2026-12-13T14:14:10.145248+00:00 schema repeat A ms 43.543521 B ms 43.295271 overhead % -0.7285479042286986
+2026-12-13T14:14:29.710272+00:00 plain noise A ms 43.239792 B ms 43.189083000000004 overhead % -0.07082827780485161
+2026-12-13T14:14:49.390668+00:00 plain screen A ms 43.41375 B ms 42.965625 overhead % -1.0144495347799614
+2026-12-13T14:15:28.318126+00:00 plain repeat A ms 43.337812500000005 B ms 43.1782705 overhead % -0.6163099929382917
+2026-12-13T14:15:32.049993+00:00 micro noise A ms 2.200821 B ms 2.192308 overhead % -0.038076699558937326
+2026-12-13T14:15:35.765710+00:00 micro screen A ms 2.1970750000000003 B ms 2.1683079999999997 overhead % -0.7976461908950534
+2026-12-13T14:15:42.952230+00:00 micro repeat A ms 2.2031875000000003 B ms 2.181302 overhead % -1.211158162776304
+2026-12-13T14:15:43.257786+00:00 Complete
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+09:15:43  up 1 day 21:49,  3 users,  load average: 2.98, 2.47, 2.34
+Reacquired free host lock after completion
+Studio released

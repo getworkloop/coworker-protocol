@@ -1,0 +1,7 @@
+schema successful clean check
+schema successful checked recording 942 events. Same ordered event outcomes and depth as unwrapped example? True
+plain successful clean check
+plain successful checked recording 942 events. Same ordered event outcomes and depth as unwrapped example? True
+micro successful clean check
+micro successful checked recording 0 events. Same ordered event outcomes and depth as unwrapped example? True
+Result checks complete. Studio released.

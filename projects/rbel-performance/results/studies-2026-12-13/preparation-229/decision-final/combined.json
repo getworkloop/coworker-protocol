@@ -1,0 +1,2036 @@
+{
+  "micro": {
+    "screen5": {
+      "all-construction": {
+        "high": 0.0101741,
+        "low": 0.009616,
+        "median": 0.0096948
+      },
+      "all-lower": {
+        "high": 0.0291483,
+        "low": 0.028418899999999997,
+        "median": 0.028479099999999997
+      },
+      "all-validation": {
+        "high": 0.0257577,
+        "low": 0.0243869,
+        "median": 0.025192399999999997
+      },
+      "all_and_decline": {
+        "high": 0.0646397,
+        "low": 0.06250059999999999,
+        "median": 0.0638194
+      },
+      "all_plus_guards": {
+        "high": 0.0900183,
+        "low": 0.0880291,
+        "median": 0.08870589999999999
+      },
+      "all_repeated_guards": {
+        "high": 0.0081786,
+        "low": 0.0078166,
+        "median": 0.0079456
+      },
+      "all_static": {
+        "high": 0.0646397,
+        "low": 0.06250059999999999,
+        "median": 0.0638194
+      },
+      "cold": {
+        "high": 0.0323667,
+        "low": 0.0308035,
+        "median": 0.030974799999999997
+      },
+      "duplicate_live": {
+        "high": 0.0081786,
+        "low": 0.0078166,
+        "median": 0.0079456
+      },
+      "eligible:region-signature": {
+        "high": 0.0012499,
+        "low": 0.0011541,
+        "median": 0.0011916
+      },
+      "empty_or_same": {
+        "high": 0.0035918,
+        "low": 0.0034709999999999997,
+        "median": 0.0035373
+      },
+      "extra_link_root": {
+        "high": 0.07427500000000001,
+        "low": 0.0728571,
+        "median": 0.0735607
+      },
+      "field-all": {
+        "high": 0.0020667,
+        "low": 0.0019914,
+        "median": 0.0020079
+      },
+      "generous": {
+        "high": 0.0362543,
+        "low": 0.0353357,
+        "median": 0.0359188
+      },
+      "guarded": {
+        "high": 0.0012499,
+        "low": 0.0011541,
+        "median": 0.0011916
+      },
+      "guarded-construction": {
+        "high": 0.0002751,
+        "low": 0.0002417,
+        "median": 0.0002542
+      },
+      "guarded-validation": {
+        "high": 0.000975,
+        "low": 0.0009041,
+        "median": 0.0009498999999999998
+      },
+      "guarded_field": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "guarded_node": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "guarded_proc": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "lookup-live": {
+        "high": 0.0022960999999999997,
+        "low": 0.0022209,
+        "median": 0.0022367
+      },
+      "matching_static": {
+        "high": 0.0143174,
+        "low": 0.013783099999999998,
+        "median": 0.013999999999999999
+      },
+      "negative": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "node-all": {
+        "high": 0.011312699999999998,
+        "low": 0.0106658,
+        "median": 0.0110163
+      },
+      "other": {
+        "high": 2.0483508,
+        "low": 1.9959908,
+        "median": 2.0113694
+      },
+      "repeat_static": {
+        "high": 0.0283087,
+        "low": 0.0271571,
+        "median": 0.0280694
+      },
+      "repeated-construction": {
+        "high": 0.0039669,
+        "low": 0.0037830999999999997,
+        "median": 0.0038120000000000003
+      },
+      "repeated-lower": {
+        "high": 0.013937,
+        "low": 0.013187299999999999,
+        "median": 0.013367299999999999
+      },
+      "repeated-validation": {
+        "high": 0.011099,
+        "low": 0.010078899999999998,
+        "median": 0.0104048
+      },
+      "repeated_all_validation": {
+        "high": 0.05368729999999999,
+        "low": 0.0526856,
+        "median": 0.0529559
+      },
+      "returned_only": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "root-link": {
+        "high": 0.0103565,
+        "low": 0.0096353,
+        "median": 0.0099288
+      },
+      "same_input": {
+        "high": 0.0035918,
+        "low": 0.0034709999999999997,
+        "median": 0.0035373
+      },
+      "same_tx": {
+        "high": 0.0023708999999999996,
+        "low": 0.0022835,
+        "median": 0.0023206
+      },
+      "two_primaries": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "unchanged": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "unlimited_eligible": {
+        "high": 0.0012499,
+        "low": 0.0011541,
+        "median": 0.0011916
+      },
+      "validation": {
+        "high": 0.0255285,
+        "low": 0.0248865,
+        "median": 0.0253557
+      }
+    },
+    "swapped": {
+      "all-construction": {
+        "high": 0.0106572,
+        "low": 0.0097077,
+        "median": 0.0098668
+      },
+      "all-lower": {
+        "high": 0.0295211,
+        "low": 0.0286871,
+        "median": 0.02900035
+      },
+      "all-validation": {
+        "high": 0.0256288,
+        "low": 0.0248287,
+        "median": 0.025266399999999998
+      },
+      "all_and_decline": {
+        "high": 0.065486,
+        "low": 0.0637909,
+        "median": 0.06415014999999999
+      },
+      "all_plus_guards": {
+        "high": 0.0912184,
+        "low": 0.08928309999999999,
+        "median": 0.08999194999999999
+      },
+      "all_repeated_guards": {
+        "high": 0.008353900000000001,
+        "low": 0.0079466,
+        "median": 0.0081415
+      },
+      "all_static": {
+        "high": 0.065486,
+        "low": 0.0637909,
+        "median": 0.06415014999999999
+      },
+      "cold": {
+        "high": 0.032233200000000004,
+        "low": 0.0309624,
+        "median": 0.03137505
+      },
+      "duplicate_live": {
+        "high": 0.008353900000000001,
+        "low": 0.0079466,
+        "median": 0.0081415
+      },
+      "eligible:region-signature": {
+        "high": 0.0012416,
+        "low": 0.0011665999999999998,
+        "median": 0.0011958
+      },
+      "empty_or_same": {
+        "high": 0.0036872999999999997,
+        "low": 0.003492,
+        "median": 0.00355635
+      },
+      "extra_link_root": {
+        "high": 0.0751516,
+        "low": 0.0734659,
+        "median": 0.07421649999999999
+      },
+      "field-all": {
+        "high": 0.002079,
+        "low": 0.0019916,
+        "median": 0.00203735
+      },
+      "generous": {
+        "high": 0.036927699999999994,
+        "low": 0.035562899999999995,
+        "median": 0.03609
+      },
+      "guarded": {
+        "high": 0.0012416,
+        "low": 0.0011665999999999998,
+        "median": 0.0011958
+      },
+      "guarded-construction": {
+        "high": 0.0002916,
+        "low": 0.00024579999999999996,
+        "median": 0.0002604
+      },
+      "guarded-validation": {
+        "high": 0.0009750999999999999,
+        "low": 0.0009165999999999998,
+        "median": 0.0009374499999999998
+      },
+      "guarded_field": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "guarded_node": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "guarded_proc": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "lookup-live": {
+        "high": 0.0024254999999999997,
+        "low": 0.0021834,
+        "median": 0.0022766999999999996
+      },
+      "matching_static": {
+        "high": 0.014465999999999998,
+        "low": 0.0138754,
+        "median": 0.014112949999999999
+      },
+      "negative": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "node-all": {
+        "high": 0.0115661,
+        "low": 0.010683999999999999,
+        "median": 0.011018649999999998
+      },
+      "other": {
+        "high": 2.0828882,
+        "low": 2.00533,
+        "median": 2.0411277
+      },
+      "repeat_static": {
+        "high": 0.028810999999999996,
+        "low": 0.027545599999999996,
+        "median": 0.02797405
+      },
+      "repeated-construction": {
+        "high": 0.0042159,
+        "low": 0.0037746999999999998,
+        "median": 0.0038518500000000004
+      },
+      "repeated-lower": {
+        "high": 0.014083199999999999,
+        "low": 0.0133123,
+        "median": 0.013641799999999999
+      },
+      "repeated-validation": {
+        "high": 0.0105713,
+        "low": 0.010257899999999999,
+        "median": 0.0104169
+      },
+      "repeated_all_validation": {
+        "high": 0.0545434,
+        "low": 0.0530903,
+        "median": 0.05377144999999999
+      },
+      "returned_only": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "root-link": {
+        "high": 0.010157999999999999,
+        "low": 0.0096656,
+        "median": 0.01001155
+      },
+      "same_input": {
+        "high": 0.0036872999999999997,
+        "low": 0.003492,
+        "median": 0.00355635
+      },
+      "same_tx": {
+        "high": 0.0024167,
+        "low": 0.0022754,
+        "median": 0.0023438499999999998
+      },
+      "two_primaries": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "unchanged": {
+        "high": 0.0,
+        "low": 0.0,
+        "median": 0.0
+      },
+      "unlimited_eligible": {
+        "high": 0.0012416,
+        "low": 0.0011665999999999998,
+        "median": 0.0011958
+      },
+      "validation": {
+        "high": 0.026103300000000003,
+        "low": 0.0254137,
+        "median": 0.0257393
+      }
+    }
+  },
+  "notification": {
+    "screen5": {
+      "all-construction": {
+        "high": 0.025207,
+        "low": 0.023708,
+        "median": 0.024666
+      },
+      "all-lower": {
+        "high": 0.102212,
+        "low": 0.099158,
+        "median": 0.100117
+      },
+      "all-validation": {
+        "high": 0.055915,
+        "low": 0.054870999999999996,
+        "median": 0.055458
+      },
+      "all_and_decline": {
+        "high": 0.20654399999999998,
+        "low": 0.20208099999999998,
+        "median": 0.204948
+      },
+      "all_plus_guards": {
+        "high": 0.265501,
+        "low": 0.25212,
+        "median": 0.256411
+      },
+      "all_repeated_guards": {
+        "high": 0.040375999999999995,
+        "low": 0.03183,
+        "median": 0.033583
+      },
+      "all_static": {
+        "high": 0.18287699999999998,
+        "low": 0.178122,
+        "median": 0.180948
+      },
+      "cold": {
+        "high": 0.016916,
+        "low": 0.016208,
+        "median": 0.016583999999999998
+      },
+      "duplicate_live": {
+        "high": 0.040375999999999995,
+        "low": 0.03183,
+        "median": 0.033583
+      },
+      "eligible:field-projection": {
+        "high": 0.0015429999999999999,
+        "low": 0.001377,
+        "median": 0.0015409999999999998
+      },
+      "eligible:helper-key": {
+        "high": 0.000959,
+        "low": 0.0007909999999999999,
+        "median": 0.0008349999999999999
+      },
+      "eligible:member-entry": {
+        "high": 4.2e-05,
+        "low": 0.0,
+        "median": 4.2e-05
+      },
+      "eligible:member-shape": {
+        "high": 8.4e-05,
+        "low": 4.2e-05,
+        "median": 8.3e-05
+      },
+      "eligible:node-other": {
+        "high": 0.009334,
+        "low": 0.008874,
+        "median": 0.009042
+      },
+      "eligible:node-projection": {
+        "high": 0.008668,
+        "low": 0.0065829999999999994,
+        "median": 0.006709
+      },
+      "eligible:region-signature": {
+        "high": 0.0020009999999999997,
+        "low": 0.00179,
+        "median": 0.001918
+      },
+      "empty_or_same": {
+        "high": 0.028419999999999997,
+        "low": 0.025793999999999997,
+        "median": 0.026581
+      },
+      "extra_link_root": {
+        "high": 0.224454,
+        "low": 0.21970299999999998,
+        "median": 0.22161599999999998
+      },
+      "field-all": {
+        "high": 0.006669,
+        "low": 0.0064589999999999995,
+        "median": 0.0064979999999999994
+      },
+      "generous": {
+        "high": 0.148588,
+        "low": 0.13599,
+        "median": 0.13833299999999998
+      },
+      "guarded": {
+        "high": 0.022337,
+        "low": 0.019919,
+        "median": 0.02008
+      },
+      "guarded-construction": {
+        "high": 0.001666,
+        "low": 0.001416,
+        "median": 0.001419
+      },
+      "guarded-lower": {
+        "high": 0.018212,
+        "low": 0.015916,
+        "median": 0.016166
+      },
+      "guarded-validation": {
+        "high": 0.002626,
+        "low": 0.002459,
+        "median": 0.002542
+      },
+      "guarded_field": {
+        "high": 0.0015429999999999999,
+        "low": 0.001377,
+        "median": 0.0015409999999999998
+      },
+      "guarded_node": {
+        "high": 0.018002,
+        "low": 0.015583,
+        "median": 0.015747999999999998
+      },
+      "guarded_proc": {
+        "high": 0.019379,
+        "low": 0.017085,
+        "median": 0.017289
+      },
+      "lookup-live": {
+        "high": 0.009335999999999999,
+        "low": 0.009089999999999999,
+        "median": 0.00921
+      },
+      "matching_static": {
+        "high": 0.07883799999999999,
+        "low": 0.07553499999999999,
+        "median": 0.076792
+      },
+      "negative": {
+        "high": 0.024,
+        "low": 0.023583,
+        "median": 0.023916
+      },
+      "node-all": {
+        "high": 0.037294,
+        "low": 0.034124999999999996,
+        "median": 0.034955
+      },
+      "other": {
+        "high": 3.120506,
+        "low": 3.052213,
+        "median": 3.0838829999999997
+      },
+      "repeat_static": {
+        "high": 0.10821599999999999,
+        "low": 0.10415999999999999,
+        "median": 0.105831
+      },
+      "repeated-construction": {
+        "high": 0.016541,
+        "low": 0.015628,
+        "median": 0.016336
+      },
+      "repeated-lower": {
+        "high": 0.061797,
+        "low": 0.058449999999999995,
+        "median": 0.059331999999999996
+      },
+      "repeated-validation": {
+        "high": 0.030163,
+        "low": 0.029869,
+        "median": 0.030081999999999998
+      },
+      "repeated_all_validation": {
+        "high": 0.19083999999999998,
+        "low": 0.17815799999999998,
+        "median": 0.18128999999999998
+      },
+      "returned_only": {
+        "high": 0.010045,
+        "low": 0.008043,
+        "median": 0.008251999999999999
+      },
+      "root-link": {
+        "high": 0.022373,
+        "low": 0.016456,
+        "median": 0.016582
+      },
+      "same_input": {
+        "high": 0.028419999999999997,
+        "low": 0.025793999999999997,
+        "median": 0.026581
+      },
+      "same_tx": {
+        "high": 0.006,
+        "low": 0.00546,
+        "median": 0.005541
+      },
+      "two_primaries": {
+        "high": 0.019379,
+        "low": 0.017085,
+        "median": 0.017289
+      },
+      "unchanged": {
+        "high": 0.001084,
+        "low": 0.000877,
+        "median": 0.000917
+      },
+      "unlimited_eligible": {
+        "high": 0.022337,
+        "low": 0.019919,
+        "median": 0.02008
+      },
+      "validation": {
+        "high": 0.058956999999999996,
+        "low": 0.050039,
+        "median": 0.053454999999999996
+      }
+    },
+    "swapped": {
+      "all-construction": {
+        "high": 0.025169999999999998,
+        "low": 0.023297,
+        "median": 0.0237515
+      },
+      "all-lower": {
+        "high": 0.108874,
+        "low": 0.100254,
+        "median": 0.10172899999999999
+      },
+      "all-validation": {
+        "high": 0.057498999999999995,
+        "low": 0.054749,
+        "median": 0.055411
+      },
+      "all_and_decline": {
+        "high": 0.211587,
+        "low": 0.20366399999999998,
+        "median": 0.204959
+      },
+      "all_plus_guards": {
+        "high": 0.27066,
+        "low": 0.255248,
+        "median": 0.25698299999999996
+      },
+      "all_repeated_guards": {
+        "high": 0.040875999999999996,
+        "low": 0.031083999999999997,
+        "median": 0.0327085
+      },
+      "all_static": {
+        "high": 0.187379,
+        "low": 0.179706,
+        "median": 0.181251
+      },
+      "cold": {
+        "high": 0.017166999999999998,
+        "low": 0.016167,
+        "median": 0.016396
+      },
+      "duplicate_live": {
+        "high": 0.040875999999999996,
+        "low": 0.031083999999999997,
+        "median": 0.0327085
+      },
+      "eligible:field-projection": {
+        "high": 0.005417,
+        "low": 0.0014579999999999999,
+        "median": 0.001501
+      },
+      "eligible:helper-key": {
+        "high": 0.0008749999999999999,
+        "low": 0.0007909999999999999,
+        "median": 0.000833
+      },
+      "eligible:member-entry": {
+        "high": 4.2e-05,
+        "low": 0.0,
+        "median": 4.2e-05
+      },
+      "eligible:member-shape": {
+        "high": 0.000125,
+        "low": 8.3e-05,
+        "median": 8.3e-05
+      },
+      "eligible:node-other": {
+        "high": 0.01379,
+        "low": 0.009,
+        "median": 0.0091875
+      },
+      "eligible:node-projection": {
+        "high": 0.011956999999999999,
+        "low": 0.006624,
+        "median": 0.0067504999999999996
+      },
+      "eligible:region-signature": {
+        "high": 0.002043,
+        "low": 0.001874,
+        "median": 0.0019154999999999999
+      },
+      "empty_or_same": {
+        "high": 0.034579,
+        "low": 0.025955,
+        "median": 0.0263335
+      },
+      "extra_link_root": {
+        "high": 0.228462,
+        "low": 0.220419,
+        "median": 0.222072
+      },
+      "field-all": {
+        "high": 0.010291999999999999,
+        "low": 0.006542,
+        "median": 0.006790999999999999
+      },
+      "generous": {
+        "high": 0.152331,
+        "low": 0.137413,
+        "median": 0.1404185
+      },
+      "guarded": {
+        "high": 0.028662,
+        "low": 0.019998,
+        "median": 0.020479999999999998
+      },
+      "guarded-construction": {
+        "high": 0.0015429999999999999,
+        "low": 0.001414,
+        "median": 0.0015005
+      },
+      "guarded-lower": {
+        "high": 0.024706,
+        "low": 0.016,
+        "median": 0.0163535
+      },
+      "guarded-validation": {
+        "high": 0.002709,
+        "low": 0.002498,
+        "median": 0.0025835
+      },
+      "guarded_field": {
+        "high": 0.005417,
+        "low": 0.0014579999999999999,
+        "median": 0.001501
+      },
+      "guarded_node": {
+        "high": 0.021502999999999998,
+        "low": 0.015626,
+        "median": 0.0160835
+      },
+      "guarded_proc": {
+        "high": 0.025831,
+        "low": 0.017124999999999998,
+        "median": 0.0175625
+      },
+      "lookup-live": {
+        "high": 0.00934,
+        "low": 0.008877,
+        "median": 0.009165
+      },
+      "matching_static": {
+        "high": 0.084285,
+        "low": 0.07596,
+        "median": 0.077352
+      },
+      "negative": {
+        "high": 0.024416,
+        "low": 0.023249,
+        "median": 0.023979
+      },
+      "node-all": {
+        "high": 0.04067,
+        "low": 0.03496,
+        "median": 0.035689
+      },
+      "other": {
+        "high": 3.159712,
+        "low": 3.032872,
+        "median": 3.0838395
+      },
+      "repeat_static": {
+        "high": 0.113123,
+        "low": 0.104957,
+        "median": 0.10739399999999999
+      },
+      "repeated-construction": {
+        "high": 0.01663,
+        "low": 0.015295,
+        "median": 0.0156245
+      },
+      "repeated-lower": {
+        "high": 0.06779099999999999,
+        "low": 0.059378,
+        "median": 0.06052249999999999
+      },
+      "repeated-validation": {
+        "high": 0.032372,
+        "low": 0.029918999999999998,
+        "median": 0.030313999999999997
+      },
+      "repeated_all_validation": {
+        "high": 0.19549899999999998,
+        "low": 0.180332,
+        "median": 0.1828785
+      },
+      "returned_only": {
+        "high": 0.013456,
+        "low": 0.008125,
+        "median": 0.0083325
+      },
+      "root-link": {
+        "high": 0.017273,
+        "low": 0.015878,
+        "median": 0.016777
+      },
+      "same_input": {
+        "high": 0.034579,
+        "low": 0.025955,
+        "median": 0.0263335
+      },
+      "same_tx": {
+        "high": 0.005627,
+        "low": 0.005376,
+        "median": 0.0055405
+      },
+      "two_primaries": {
+        "high": 0.025831,
+        "low": 0.017124999999999998,
+        "median": 0.0175625
+      },
+      "unchanged": {
+        "high": 0.0009989999999999999,
+        "low": 0.0009159999999999999,
+        "median": 0.000958
+      },
+      "unlimited_eligible": {
+        "high": 0.028662,
+        "low": 0.019998,
+        "median": 0.020479999999999998
+      },
+      "validation": {
+        "high": 0.059794,
+        "low": 0.04954,
+        "median": 0.051666
+      }
+    }
+  },
+  "plain": {
+    "screen5": {
+      "all-construction": {
+        "high": 0.440775,
+        "low": 0.430649,
+        "median": 0.436259
+      },
+      "all-lower": {
+        "high": 1.9083009999999998,
+        "low": 1.8850339999999999,
+        "median": 1.893222
+      },
+      "all-validation": {
+        "high": 0.8227089999999999,
+        "low": 0.8061499999999999,
+        "median": 0.811167
+      },
+      "all_and_decline": {
+        "high": 3.7189419999999997,
+        "low": 3.6920379999999997,
+        "median": 3.701787
+      },
+      "all_plus_guards": {
+        "high": 4.555102,
+        "low": 4.522466,
+        "median": 4.531861999999999
+      },
+      "all_repeated_guards": {
+        "high": 1.19854,
+        "low": 1.179412,
+        "median": 1.188199
+      },
+      "all_static": {
+        "high": 3.159696,
+        "low": 3.124046,
+        "median": 3.1465799999999997
+      },
+      "cold": {
+        "high": 0.016042,
+        "low": 0.014790999999999999,
+        "median": 0.015458
+      },
+      "duplicate_live": {
+        "high": 0.7611169999999999,
+        "low": 0.752201,
+        "median": 0.757882
+      },
+      "eligible:field-projection": {
+        "high": 0.07241,
+        "low": 0.069997,
+        "median": 0.071744
+      },
+      "eligible:helper-key": {
+        "high": 0.018997,
+        "low": 0.018380999999999998,
+        "median": 0.018833
+      },
+      "eligible:member-entry": {
+        "high": 0.000625,
+        "low": 0.00033299999999999996,
+        "median": 0.000376
+      },
+      "eligible:member-shape": {
+        "high": 0.001834,
+        "low": 0.001624,
+        "median": 0.001709
+      },
+      "eligible:node-other": {
+        "high": 0.12321,
+        "low": 0.12017699999999999,
+        "median": 0.121124
+      },
+      "eligible:node-projection": {
+        "high": 0.34965999999999997,
+        "low": 0.346348,
+        "median": 0.347113
+      },
+      "eligible:region-signature": {
+        "high": 0.020465999999999998,
+        "low": 0.020208,
+        "median": 0.020333
+      },
+      "empty_or_same": {
+        "high": 0.7375729999999999,
+        "low": 0.7258249999999999,
+        "median": 0.729282
+      },
+      "extra_link_root": {
+        "high": 3.94778,
+        "low": 3.9243889999999997,
+        "median": 3.930938
+      },
+      "field-all": {
+        "high": 0.09367199999999999,
+        "low": 0.09128599999999999,
+        "median": 0.09361799999999999
+      },
+      "generous": {
+        "high": 4.086767,
+        "low": 4.060744,
+        "median": 4.060956
+      },
+      "guarded": {
+        "high": 0.583035,
+        "low": 0.57882,
+        "median": 0.581438
+      },
+      "guarded-construction": {
+        "high": 0.030824999999999998,
+        "low": 0.029967999999999998,
+        "median": 0.030451
+      },
+      "guarded-lower": {
+        "high": 0.492965,
+        "low": 0.48840999999999996,
+        "median": 0.49187699999999995
+      },
+      "guarded-validation": {
+        "high": 0.060333,
+        "low": 0.059425,
+        "median": 0.059623999999999996
+      },
+      "guarded_field": {
+        "high": 0.07241,
+        "low": 0.069997,
+        "median": 0.071744
+      },
+      "guarded_node": {
+        "high": 0.469844,
+        "low": 0.467491,
+        "median": 0.469558
+      },
+      "guarded_proc": {
+        "high": 0.541602,
+        "low": 0.537488,
+        "median": 0.540762
+      },
+      "lookup-live": {
+        "high": 0.18042899999999998,
+        "low": 0.176834,
+        "median": 0.17965399999999998
+      },
+      "matching_static": {
+        "high": 2.8035229999999998,
+        "low": 2.7722089999999997,
+        "median": 2.784661
+      },
+      "negative": {
+        "high": 0.569665,
+        "low": 0.555207,
+        "median": 0.558252
+      },
+      "node-all": {
+        "high": 0.488504,
+        "low": 0.485944,
+        "median": 0.487932
+      },
+      "other": {
+        "high": 38.202617,
+        "low": 38.060393,
+        "median": 38.143366
+      },
+      "repeat_static": {
+        "high": 2.893612,
+        "low": 2.8622039999999997,
+        "median": 2.874749
+      },
+      "repeated-construction": {
+        "high": 0.40440099999999995,
+        "low": 0.394773,
+        "median": 0.399839
+      },
+      "repeated-lower": {
+        "high": 1.830593,
+        "low": 1.811324,
+        "median": 1.8205209999999998
+      },
+      "repeated-validation": {
+        "high": 0.66318,
+        "low": 0.654567,
+        "median": 0.65591
+      },
+      "repeated_all_validation": {
+        "high": 4.2890179999999996,
+        "low": 4.258039,
+        "median": 4.261787
+      },
+      "returned_only": {
+        "high": 0.356284,
+        "low": 0.35153599999999996,
+        "median": 0.35331399999999996
+      },
+      "root-link": {
+        "high": 0.23246,
+        "low": 0.22883799999999999,
+        "median": 0.230678
+      },
+      "same_input": {
+        "high": 0.8392459999999999,
+        "low": 0.8276709999999999,
+        "median": 0.831334
+      },
+      "same_tx": {
+        "high": 0.081324,
+        "low": 0.079636,
+        "median": 0.081042
+      },
+      "two_primaries": {
+        "high": 0.541602,
+        "low": 0.537488,
+        "median": 0.540762
+      },
+      "unchanged": {
+        "high": 0.021245999999999998,
+        "low": 0.02034,
+        "median": 0.02104
+      },
+      "unlimited_eligible": {
+        "high": 0.599942,
+        "low": 0.595448,
+        "median": 0.598604
+      },
+      "validation": {
+        "high": 0.83616,
+        "low": 0.823614,
+        "median": 0.830075
+      }
+    },
+    "swapped": {
+      "all-construction": {
+        "high": 0.44869499999999995,
+        "low": 0.428836,
+        "median": 0.4369075
+      },
+      "all-lower": {
+        "high": 1.957477,
+        "low": 1.888294,
+        "median": 1.9152765
+      },
+      "all-validation": {
+        "high": 0.847503,
+        "low": 0.801877,
+        "median": 0.8193765
+      },
+      "all_and_decline": {
+        "high": 3.851089,
+        "low": 3.678115,
+        "median": 3.7297104999999995
+      },
+      "all_plus_guards": {
+        "high": 4.705018,
+        "low": 4.510892,
+        "median": 4.572214
+      },
+      "all_repeated_guards": {
+        "high": 1.215345,
+        "low": 1.188203,
+        "median": 1.198668
+      },
+      "all_static": {
+        "high": 3.253675,
+        "low": 3.1246989999999997,
+        "median": 3.1701924999999997
+      },
+      "cold": {
+        "high": 0.024041,
+        "low": 0.014832,
+        "median": 0.015104
+      },
+      "duplicate_live": {
+        "high": 0.7789729999999999,
+        "low": 0.75751,
+        "median": 0.762636
+      },
+      "eligible:field-projection": {
+        "high": 0.07516099999999999,
+        "low": 0.06941,
+        "median": 0.07101949999999999
+      },
+      "eligible:helper-key": {
+        "high": 0.019542999999999998,
+        "low": 0.01796,
+        "median": 0.0186505
+      },
+      "eligible:member-entry": {
+        "high": 0.000542,
+        "low": 0.00029099999999999997,
+        "median": 0.0004175
+      },
+      "eligible:member-shape": {
+        "high": 0.001874,
+        "low": 0.0015819999999999999,
+        "median": 0.0017074999999999998
+      },
+      "eligible:node-other": {
+        "high": 0.125826,
+        "low": 0.120168,
+        "median": 0.12283
+      },
+      "eligible:node-projection": {
+        "high": 0.361549,
+        "low": 0.346213,
+        "median": 0.35132699999999994
+      },
+      "eligible:region-signature": {
+        "high": 0.021294999999999998,
+        "low": 0.020003,
+        "median": 0.020462
+      },
+      "empty_or_same": {
+        "high": 0.7537769999999999,
+        "low": 0.7241339999999999,
+        "median": 0.7380924999999999
+      },
+      "extra_link_root": {
+        "high": 4.097996,
+        "low": 3.92013,
+        "median": 3.9736629999999997
+      },
+      "field-all": {
+        "high": 0.096037,
+        "low": 0.090656,
+        "median": 0.09285099999999999
+      },
+      "generous": {
+        "high": 4.191348,
+        "low": 4.051782,
+        "median": 4.100448
+      },
+      "guarded": {
+        "high": 0.598775,
+        "low": 0.5782229999999999,
+        "median": 0.587995
+      },
+      "guarded-construction": {
+        "high": 0.031786999999999996,
+        "low": 0.028166999999999998,
+        "median": 0.030327999999999997
+      },
+      "guarded-lower": {
+        "high": 0.506416,
+        "low": 0.488656,
+        "median": 0.4981285
+      },
+      "guarded-validation": {
+        "high": 0.061697999999999996,
+        "low": 0.059292,
+        "median": 0.059858499999999995
+      },
+      "guarded_field": {
+        "high": 0.07516099999999999,
+        "low": 0.06941,
+        "median": 0.07101949999999999
+      },
+      "guarded_node": {
+        "high": 0.483409,
+        "low": 0.466381,
+        "median": 0.47579099999999996
+      },
+      "guarded_proc": {
+        "high": 0.557329,
+        "low": 0.537009,
+        "median": 0.546624
+      },
+      "lookup-live": {
+        "high": 0.187332,
+        "low": 0.174707,
+        "median": 0.180106
+      },
+      "matching_static": {
+        "high": 2.884417,
+        "low": 2.7729589999999997,
+        "median": 2.8149809999999995
+      },
+      "negative": {
+        "high": 0.597414,
+        "low": 0.553416,
+        "median": 0.5633355
+      },
+      "node-all": {
+        "high": 0.5028239999999999,
+        "low": 0.484546,
+        "median": 0.4945615
+      },
+      "other": {
+        "high": 39.651115,
+        "low": 38.037997,
+        "median": 38.3673615
+      },
+      "repeat_static": {
+        "high": 2.976003,
+        "low": 2.8635789999999997,
+        "median": 2.9053154999999995
+      },
+      "repeated-construction": {
+        "high": 0.41040499999999996,
+        "low": 0.392798,
+        "median": 0.3999665
+      },
+      "repeated-lower": {
+        "high": 1.879724,
+        "low": 1.814965,
+        "median": 1.8423439999999998
+      },
+      "repeated-validation": {
+        "high": 0.685874,
+        "low": 0.6502979999999999,
+        "median": 0.6638355
+      },
+      "repeated_all_validation": {
+        "high": 4.427346,
+        "low": 4.249772,
+        "median": 4.2990224999999995
+      },
+      "returned_only": {
+        "high": 0.371372,
+        "low": 0.349581,
+        "median": 0.35703149999999995
+      },
+      "root-link": {
+        "high": 0.24785,
+        "low": 0.238956,
+        "median": 0.243647
+      },
+      "same_input": {
+        "high": 0.857853,
+        "low": 0.826599,
+        "median": 0.841286
+      },
+      "same_tx": {
+        "high": 0.08549999999999999,
+        "low": 0.07954,
+        "median": 0.0817795
+      },
+      "two_primaries": {
+        "high": 0.557329,
+        "low": 0.537009,
+        "median": 0.546624
+      },
+      "unchanged": {
+        "high": 0.021835,
+        "low": 0.020000999999999998,
+        "median": 0.020774499999999998
+      },
+      "unlimited_eligible": {
+        "high": 0.616151,
+        "low": 0.595291,
+        "median": 0.605472
+      },
+      "validation": {
+        "high": 0.8539289999999999,
+        "low": 0.8297589999999999,
+        "median": 0.835849
+      }
+    }
+  },
+  "schema": {
+    "screen5": {
+      "all-construction": {
+        "high": 0.439631,
+        "low": 0.431261,
+        "median": 0.43187899999999996
+      },
+      "all-lower": {
+        "high": 1.90115,
+        "low": 1.88147,
+        "median": 1.8901089999999998
+      },
+      "all-validation": {
+        "high": 0.8305579999999999,
+        "low": 0.806126,
+        "median": 0.815398
+      },
+      "all_and_decline": {
+        "high": 3.723206,
+        "low": 3.6820359999999996,
+        "median": 3.699429
+      },
+      "all_plus_guards": {
+        "high": 4.556366,
+        "low": 4.513796999999999,
+        "median": 4.552834
+      },
+      "all_repeated_guards": {
+        "high": 1.226801,
+        "low": 1.172335,
+        "median": 1.190189
+      },
+      "all_static": {
+        "high": 3.159751,
+        "low": 3.124243,
+        "median": 3.1428849999999997
+      },
+      "cold": {
+        "high": 0.09974999999999999,
+        "low": 0.09733399999999999,
+        "median": 0.09854099999999999
+      },
+      "duplicate_live": {
+        "high": 0.793592,
+        "low": 0.741752,
+        "median": 0.755413
+      },
+      "eligible:field-projection": {
+        "high": 0.071876,
+        "low": 0.069048,
+        "median": 0.070584
+      },
+      "eligible:helper-key": {
+        "high": 0.023291,
+        "low": 0.018167,
+        "median": 0.018449
+      },
+      "eligible:member-entry": {
+        "high": 0.000503,
+        "low": 0.000251,
+        "median": 0.000374
+      },
+      "eligible:member-shape": {
+        "high": 0.001834,
+        "low": 0.001668,
+        "median": 0.001749
+      },
+      "eligible:node-other": {
+        "high": 0.12342499999999999,
+        "low": 0.122667,
+        "median": 0.123289
+      },
+      "eligible:node-projection": {
+        "high": 0.35112299999999996,
+        "low": 0.338914,
+        "median": 0.340291
+      },
+      "eligible:region-signature": {
+        "high": 0.020755,
+        "low": 0.019873,
+        "median": 0.020541
+      },
+      "empty_or_same": {
+        "high": 0.742248,
+        "low": 0.721568,
+        "median": 0.722552
+      },
+      "extra_link_root": {
+        "high": 3.9547689999999998,
+        "low": 3.913134,
+        "median": 3.9338379999999997
+      },
+      "field-all": {
+        "high": 0.093924,
+        "low": 0.09075799999999999,
+        "median": 0.092376
+      },
+      "field_exits": {
+        "high": 0.020922,
+        "low": 0.020207,
+        "median": 0.020586
+      },
+      "field_gross": {
+        "high": 0.071876,
+        "low": 0.069048,
+        "median": 0.070584
+      },
+      "field_guards": {
+        "high": 0.040810831193316154,
+        "low": 0.03815335138663991,
+        "median": 0.0388197188918284
+      },
+      "field_half": {
+        "high": -0.030063572964077488,
+        "low": -0.03208905377330035,
+        "median": -0.03127452318725571
+      },
+      "field_invalidate": {
+        "high": 6.135826771653543e-05,
+        "low": 5.450393700787401e-05,
+        "median": 5.9066929133858265e-05
+      },
+      "field_lookup": {
+        "high": 0.0068651979553903345,
+        "low": 0.00664517936802974,
+        "median": 0.006772864312267657
+      },
+      "field_net": {
+        "high": 0.005874427035922512,
+        "low": 0.0029863225121810207,
+        "median": 0.0038039462266996524
+      },
+      "generous": {
+        "high": 4.083284,
+        "low": 4.046023,
+        "median": 4.0724849999999995
+      },
+      "guarded": {
+        "high": 0.5910759999999999,
+        "low": 0.573024,
+        "median": 0.575649
+      },
+      "guarded-construction": {
+        "high": 0.034297999999999995,
+        "low": 0.029248999999999997,
+        "median": 0.030484999999999998
+      },
+      "guarded-lower": {
+        "high": 0.496737,
+        "low": 0.48325999999999997,
+        "median": 0.48603199999999996
+      },
+      "guarded-validation": {
+        "high": 0.060041,
+        "low": 0.059132,
+        "median": 0.059334
+      },
+      "guarded_field": {
+        "high": 0.071876,
+        "low": 0.069048,
+        "median": 0.070584
+      },
+      "guarded_node": {
+        "high": 0.474323,
+        "low": 0.462262,
+        "median": 0.462958
+      },
+      "guarded_proc": {
+        "high": 0.544907,
+        "low": 0.53131,
+        "median": 0.534744
+      },
+      "joint_exits": {
+        "high": 0.0752061081081081,
+        "low": 0.07263597297297297,
+        "median": 0.07399832432432432
+      },
+      "joint_gross": {
+        "high": 0.5910759999999999,
+        "low": 0.573024,
+        "median": 0.575649
+      },
+      "joint_guards": {
+        "high": 0.21782053101314416,
+        "low": 0.20450291924761102,
+        "median": 0.20770809780030558
+      },
+      "joint_half": {
+        "high": -0.7783366224547642,
+        "low": -0.8517841873589933,
+        "median": -0.8245678746502998
+      },
+      "joint_invalidate": {
+        "high": 0.5078010236220472,
+        "low": 0.4510745826771653,
+        "median": 0.488837905511811
+      },
+      "joint_lookup": {
+        "high": 0.3455310910780669,
+        "low": 0.33445737360594796,
+        "median": 0.3408838624535316
+      },
+      "joint_net": {
+        "high": -0.4827986224547642,
+        "low": -0.5639596873589932,
+        "median": -0.5380558746502998
+      },
+      "lookup-live": {
+        "high": 0.180355,
+        "low": 0.17443599999999998,
+        "median": 0.17838099999999998
+      },
+      "matching_static": {
+        "high": 2.797492,
+        "low": 2.7629829999999997,
+        "median": 2.784141
+      },
+      "negative": {
+        "high": 0.5634549999999999,
+        "low": 0.553044,
+        "median": 0.557793
+      },
+      "node-all": {
+        "high": 0.492577,
+        "low": 0.48063999999999996,
+        "median": 0.481498
+      },
+      "node_exits": {
+        "high": 0.007916432432432433,
+        "low": 0.007645891891891891,
+        "median": 0.007789297297297296
+      },
+      "node_gross": {
+        "high": 0.474323,
+        "low": 0.462262,
+        "median": 0.462958
+      },
+      "node_guards": {
+        "high": 0.08700711597524725,
+        "low": 0.08421681632722877,
+        "median": 0.0844709034483545
+      },
+      "node_half": {
+        "high": 0.14083632262719267,
+        "low": 0.1327838782297999,
+        "median": 0.13527045089363043
+      },
+      "node_invalidate": {
+        "high": 0.00012271653543307086,
+        "low": 0.00010900787401574802,
+        "median": 0.00011813385826771653
+      },
+      "node_lookup": {
+        "high": 0.003922970260223048,
+        "low": 0.0037972453531598515,
+        "median": 0.003870208178438662
+      },
+      "node_net": {
+        "high": 0.3779978226271926,
+        "low": 0.3642628782297999,
+        "median": 0.3666849508936305
+      },
+      "other": {
+        "high": 38.497492,
+        "low": 38.176911,
+        "median": 38.260211999999996
+      },
+      "proc_exits": {
+        "high": 0.030534810810810813,
+        "low": 0.029491297297297294,
+        "median": 0.03004443243243243
+      },
+      "proc_gross": {
+        "high": 0.544907,
+        "low": 0.53131,
+        "median": 0.534744
+      },
+      "proc_guards": {
+        "high": 0.1278179471685634,
+        "low": 0.12237016771386867,
+        "median": 0.1232906223401829
+      },
+      "proc_half": {
+        "high": 0.0897702920254458,
+        "low": 0.07930305358300045,
+        "median": 0.08360426069484574
+      },
+      "proc_invalidate": {
+        "high": 0.013866968503937007,
+        "low": 0.012317889763779526,
+        "median": 0.013349125984251968
+      },
+      "proc_lookup": {
+        "high": 0.016930713754646838,
+        "low": 0.01638811152416357,
+        "median": 0.016703003717472117
+      },
+      "proc_net": {
+        "high": 0.36222379202544575,
+        "low": 0.3466750535830004,
+        "median": 0.35006426069484575
+      },
+      "repeat_static": {
+        "high": 2.888916,
+        "low": 2.853945,
+        "median": 2.875644
+      },
+      "repeated-construction": {
+        "high": 0.40287399999999995,
+        "low": 0.394011,
+        "median": 0.395297
+      },
+      "repeated-lower": {
+        "high": 1.8234009999999998,
+        "low": 1.805804,
+        "median": 1.8132359999999998
+      },
+      "repeated-validation": {
+        "high": 0.675049,
+        "low": 0.653044,
+        "median": 0.658314
+      },
+      "repeated_all_validation": {
+        "high": 4.286734,
+        "low": 4.2426829999999995,
+        "median": 4.2825359999999995
+      },
+      "returned_only": {
+        "high": 0.35837199999999997,
+        "low": 0.34946,
+        "median": 0.352948
+      },
+      "root-link": {
+        "high": 0.23440899999999998,
+        "low": 0.22961099999999998,
+        "median": 0.231563
+      },
+      "same_input": {
+        "high": 0.844401,
+        "low": 0.823649,
+        "median": 0.82858
+      },
+      "same_tx": {
+        "high": 0.087169,
+        "low": 0.079621,
+        "median": 0.08134
+      },
+      "two_primaries": {
+        "high": 0.544907,
+        "low": 0.53131,
+        "median": 0.534744
+      },
+      "unchanged": {
+        "high": 0.025414,
+        "low": 0.020173,
+        "median": 0.020534
+      },
+      "unlimited_eligible": {
+        "high": 0.607907,
+        "low": 0.589565,
+        "median": 0.592361
+      },
+      "validation": {
+        "high": 0.870798,
+        "low": 0.815754,
+        "median": 0.8305669999999999
+      }
+    },
+    "swapped": {
+      "all-construction": {
+        "high": 0.45281,
+        "low": 0.43085599999999996,
+        "median": 0.433905
+      },
+      "all-lower": {
+        "high": 1.95516,
+        "low": 1.887602,
+        "median": 1.9023909999999997
+      },
+      "all-validation": {
+        "high": 0.8495079999999999,
+        "low": 0.814464,
+        "median": 0.8191375
+      },
+      "all_and_decline": {
+        "high": 3.83073,
+        "low": 3.698772,
+        "median": 3.72093
+      },
+      "all_plus_guards": {
+        "high": 4.6963029999999995,
+        "low": 4.519098,
+        "median": 4.561178999999999
+      },
+      "all_repeated_guards": {
+        "high": 1.2380719999999998,
+        "low": 1.174613,
+        "median": 1.2015045
+      },
+      "all_static": {
+        "high": 3.257478,
+        "low": 3.144441,
+        "median": 3.155481
+      },
+      "cold": {
+        "high": 0.103291,
+        "low": 0.09595899999999999,
+        "median": 0.09877049999999998
+      },
+      "duplicate_live": {
+        "high": 0.7895289999999999,
+        "low": 0.744949,
+        "median": 0.7654619999999999
+      },
+      "eligible:field-projection": {
+        "high": 0.072542,
+        "low": 0.069287,
+        "median": 0.071294
+      },
+      "eligible:helper-key": {
+        "high": 0.019244999999999998,
+        "low": 0.018084,
+        "median": 0.018541000000000002
+      },
+      "eligible:member-entry": {
+        "high": 0.000457,
+        "low": 0.00029099999999999997,
+        "median": 0.000376
+      },
+      "eligible:member-shape": {
+        "high": 0.001916,
+        "low": 0.001627,
+        "median": 0.0016864999999999998
+      },
+      "eligible:node-other": {
+        "high": 0.128003,
+        "low": 0.120955,
+        "median": 0.12221099999999999
+      },
+      "eligible:node-projection": {
+        "high": 0.361434,
+        "low": 0.33841699999999997,
+        "median": 0.3426315
+      },
+      "eligible:region-signature": {
+        "high": 0.020493,
+        "low": 0.02009,
+        "median": 0.0202275
+      },
+      "empty_or_same": {
+        "high": 0.7442289999999999,
+        "low": 0.7224889999999999,
+        "median": 0.726841
+      },
+      "extra_link_root": {
+        "high": 4.065821,
+        "low": 3.9328849999999997,
+        "median": 3.960712
+      },
+      "field-all": {
+        "high": 0.094208,
+        "low": 0.090699,
+        "median": 0.0926515
+      },
+      "field_exits": {
+        "high": 0.020784,
+        "low": 0.02025,
+        "median": 0.020524
+      },
+      "field_gross": {
+        "high": 0.072542,
+        "low": 0.069287,
+        "median": 0.071294
+      },
+      "field_guards": {
+        "high": 0.04091580556442478,
+        "low": 0.03832666055070282,
+        "median": 0.039692743830820804
+      },
+      "field_half": {
+        "high": -0.0301621372945485,
+        "low": -0.03348659379291759,
+        "median": -0.031430053118284666
+      },
+      "field_invalidate": {
+        "high": 6.908661417322834e-05,
+        "low": 5.11496062992126e-05,
+        "median": 5.658267716535433e-05
+      },
+      "field_lookup": {
+        "high": 0.007215620817843866,
+        "low": 0.006731827137546468,
+        "median": 0.006903577602230483
+      },
+      "field_net": {
+        "high": 0.005629995119093127,
+        "low": 0.0014919062070824038,
+        "median": 0.0043838086939541054
+      },
+      "generous": {
+        "high": 4.225722,
+        "low": 4.051232,
+        "median": 4.0875895
+      },
+      "guarded": {
+        "high": 0.59407,
+        "low": 0.571858,
+        "median": 0.5782425
+      },
+      "guarded-construction": {
+        "high": 0.030795,
+        "low": 0.028301999999999997,
+        "median": 0.029765
+      },
+      "guarded-lower": {
+        "high": 0.506088,
+        "low": 0.48353799999999997,
+        "median": 0.488688
+      },
+      "guarded-validation": {
+        "high": 0.059743,
+        "low": 0.058367999999999996,
+        "median": 0.05894
+      },
+      "guarded_field": {
+        "high": 0.072542,
+        "low": 0.069287,
+        "median": 0.071294
+      },
+      "guarded_node": {
+        "high": 0.48264199999999996,
+        "low": 0.46024499999999996,
+        "median": 0.4656265
+      },
+      "guarded_proc": {
+        "high": 0.553775,
+        "low": 0.530202,
+        "median": 0.5372835
+      },
+      "joint_exits": {
+        "high": 0.07471005405405405,
+        "low": 0.07279054054054053,
+        "median": 0.07377545945945946
+      },
+      "joint_gross": {
+        "high": 0.59407,
+        "low": 0.571858,
+        "median": 0.5782425
+      },
+      "joint_guards": {
+        "high": 0.2186433970986232,
+        "low": 0.20516461261127708,
+        "median": 0.2122771466862043
+      },
+      "joint_half": {
+        "high": -0.7490902359069083,
+        "low": -0.9152007629890873,
+        "median": -0.8166500138353339
+      },
+      "joint_invalidate": {
+        "high": 0.5717608188976377,
+        "low": 0.42331414173228343,
+        "median": 0.46827823622047243
+      },
+      "joint_lookup": {
+        "high": 0.36316816356877324,
+        "low": 0.33881842750929364,
+        "median": 0.34746277044609664
+      },
+      "joint_net": {
+        "high": -0.4561732359069083,
+        "low": -0.6254572629890872,
+        "median": -0.5295357638353337
+      },
+      "lookup-live": {
+        "high": 0.185863,
+        "low": 0.175738,
+        "median": 0.1789605
+      },
+      "matching_static": {
+        "high": 2.8949789999999997,
+        "low": 2.785701,
+        "median": 2.7963414999999996
+      },
+      "negative": {
+        "high": 0.583707,
+        "low": 0.552538,
+        "median": 0.5633554999999999
+      },
+      "node-all": {
+        "high": 0.500269,
+        "low": 0.47870399999999996,
+        "median": 0.4842085
+      },
+      "node_exits": {
+        "high": 0.007864216216216215,
+        "low": 0.0076621621621621614,
+        "median": 0.0077658378378378376
+      },
+      "node_gross": {
+        "high": 0.48264199999999996,
+        "low": 0.46024499999999996,
+        "median": 0.4656265
+      },
+      "node_guards": {
+        "high": 0.08850839800898579,
+        "low": 0.08371225062908141,
+        "median": 0.08613494257303808
+      },
+      "node_half": {
+        "high": 0.14319398757001814,
+        "low": 0.13016897388319193,
+        "median": 0.13527891097758438
+      },
+      "node_invalidate": {
+        "high": 0.00013817322834645669,
+        "low": 0.0001022992125984252,
+        "median": 0.00011316535433070866
+      },
+      "node_lookup": {
+        "high": 0.004123211895910781,
+        "low": 0.0038467583643122675,
+        "median": 0.0039449014869888475
+      },
+      "node_net": {
+        "high": 0.3845149875700181,
+        "low": 0.36029147388319194,
+        "median": 0.36781691097758434
+      },
+      "other": {
+        "high": 39.239075,
+        "low": 38.429507,
+        "median": 38.579615000000004
+      },
+      "proc_exits": {
+        "high": 0.0303334054054054,
+        "low": 0.029554054054054053,
+        "median": 0.029953945945945946
+      },
+      "proc_gross": {
+        "high": 0.553775,
+        "low": 0.530202,
+        "median": 0.5372835
+      },
+      "proc_guards": {
+        "high": 0.12901835619882773,
+        "low": 0.12203891117978424,
+        "median": 0.1257242739868178
+      },
+      "proc_half": {
+        "high": 0.09234443496772521,
+        "low": 0.07712927202073332,
+        "median": 0.08243197754173978
+      },
+      "proc_invalidate": {
+        "high": 0.015613574803149606,
+        "low": 0.011559811023622047,
+        "median": 0.012787685039370078
+      },
+      "proc_lookup": {
+        "high": 0.017794914498141263,
+        "low": 0.016601799256505574,
+        "median": 0.017025364312267657
+      },
+      "proc_net": {
+        "high": 0.36923193496772516,
+        "low": 0.34223027202073325,
+        "median": 0.3508122275417398
+      },
+      "repeat_static": {
+        "high": 2.98765,
+        "low": 2.876619,
+        "median": 2.886286
+      },
+      "repeated-construction": {
+        "high": 0.415857,
+        "low": 0.394072,
+        "median": 0.3971175
+      },
+      "repeated-lower": {
+        "high": 1.879454,
+        "low": 1.810868,
+        "median": 1.8259935
+      },
+      "repeated-validation": {
+        "high": 0.6923389999999999,
+        "low": 0.659385,
+        "median": 0.6630149999999999
+      },
+      "repeated_all_validation": {
+        "high": 4.426475,
+        "low": 4.251276,
+        "median": 4.292125
+      },
+      "returned_only": {
+        "high": 0.37443699999999996,
+        "low": 0.349996,
+        "median": 0.35510549999999996
+      },
+      "root-link": {
+        "high": 0.24537099999999998,
+        "low": 0.23324199999999998,
+        "median": 0.237227
+      },
+      "same_input": {
+        "high": 0.8538819999999999,
+        "low": 0.825329,
+        "median": 0.8312185
+      },
+      "same_tx": {
+        "high": 0.08258499999999999,
+        "low": 0.080208,
+        "median": 0.081283
+      },
+      "two_primaries": {
+        "high": 0.553775,
+        "low": 0.530202,
+        "median": 0.5372835
+      },
+      "unchanged": {
+        "high": 0.021450999999999998,
+        "low": 0.020166999999999997,
+        "median": 0.020540999999999997
+      },
+      "unlimited_eligible": {
+        "high": 0.610904,
+        "low": 0.588733,
+        "median": 0.5951275
+      },
+      "validation": {
+        "high": 0.8655729999999999,
+        "low": 0.820326,
+        "median": 0.8386975
+      }
+    }
+  }
+}

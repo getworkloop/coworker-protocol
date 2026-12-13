@@ -1,0 +1,548 @@
+{
+  "control-warm-A": {
+    "raw_record_sha256": "7f659537d2711a5f77c1c094a2e26b95ad5bfbbaec4cd99285e2860c6e4bfa2e",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 1.034,
+      "load_prepared_adventure": 1.663,
+      "examine_bell": 0.046,
+      "leave_crypt": 0.05
+    }
+  },
+  "control-warm-B": {
+    "raw_record_sha256": "bec20d0de518af4a9819daefc940e41fc61a9e1ba0055d87f70068c7648ef772",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 1.048,
+      "load_prepared_adventure": 1.665,
+      "examine_bell": 0.05,
+      "leave_crypt": 0.052
+    }
+  },
+  "control-0-A": {
+    "raw_record_sha256": "7d7613229e368b178fa62434445518af3fd07bc17555e02ece0b2f8a127ba522",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.958,
+      "load_prepared_adventure": 1.677,
+      "examine_bell": 0.053,
+      "leave_crypt": 0.053
+    }
+  },
+  "control-0-B": {
+    "raw_record_sha256": "0b845be27863106c910facc6e5216779e699c1edb5041319b3305a0cbef31c69",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.844,
+      "load_prepared_adventure": 1.672,
+      "examine_bell": 0.051,
+      "leave_crypt": 0.053
+    }
+  },
+  "control-1-A": {
+    "raw_record_sha256": "c9e8630c2a0893bf83275cc227381534a2f611a30ad982af9e9b5582168c08a7",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.96,
+      "load_prepared_adventure": 1.695,
+      "examine_bell": 0.045,
+      "leave_crypt": 0.053
+    }
+  },
+  "control-1-B": {
+    "raw_record_sha256": "5649f05fad9b60b5ce7b03adf5ad944522b119aa5cb78804847b61cd9f4399f6",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.827,
+      "load_prepared_adventure": 1.696,
+      "examine_bell": 0.049,
+      "leave_crypt": 0.053
+    }
+  },
+  "control-2-A": {
+    "raw_record_sha256": "d5d57feaee2ba3a02dc2d81c7cbdd78a7f7222627e708f36496fbef050b31f62",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.864,
+      "load_prepared_adventure": 1.685,
+      "examine_bell": 0.051,
+      "leave_crypt": 0.055
+    }
+  },
+  "control-2-B": {
+    "raw_record_sha256": "4226067f555b41cefdf878df5297b34d3c2b8ffaabfc5367496880ec3baf38f7",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.853,
+      "load_prepared_adventure": 1.706,
+      "examine_bell": 0.047,
+      "leave_crypt": 0.052
+    }
+  },
+  "control-3-A": {
+    "raw_record_sha256": "1dec92ca9c34d19cb0e3a08f1a123ba0f712a44475c54557046cb537721d291a",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.876,
+      "load_prepared_adventure": 1.686,
+      "examine_bell": 0.046,
+      "leave_crypt": 0.053
+    }
+  },
+  "control-3-B": {
+    "raw_record_sha256": "96f59e1ee24cd44774e95acef14e05d9819f096b31e695f398a67b8144c1af05",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 1.117,
+      "load_prepared_adventure": 1.706,
+      "examine_bell": 0.048,
+      "leave_crypt": 0.053
+    }
+  },
+  "control-4-A": {
+    "raw_record_sha256": "2828a0f8a8a4f725d34afcfc54ca6a1ff6ac373c58f41f7a8690167413beb2e9",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.852,
+      "load_prepared_adventure": 1.68,
+      "examine_bell": 0.048,
+      "leave_crypt": 0.055
+    }
+  },
+  "control-4-B": {
+    "raw_record_sha256": "49b4c05289c441dfeba174d1014523a8f9f6179fd16d4fcc3092c11e53bcde31",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.975,
+      "load_prepared_adventure": 1.664,
+      "examine_bell": 0.048,
+      "leave_crypt": 0.055
+    }
+  },
+  "screen-0-A": {
+    "raw_record_sha256": "82d80d8bbf9ed530b308d7987aa8051c793aac35588db26fc8dd052048479ad3",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.896,
+      "load_prepared_adventure": 1.688,
+      "examine_bell": 0.051,
+      "leave_crypt": 0.054
+    }
+  },
+  "screen-0-B": {
+    "raw_record_sha256": "f78d7260811bce992c340e2f6c78eb0dc47b5554aa9261a66e42eaa09c9e7b70",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.915,
+      "load_prepared_adventure": 0.753,
+      "examine_bell": 0.019,
+      "leave_crypt": 0.021
+    }
+  },
+  "screen-1-A": {
+    "raw_record_sha256": "f7d79a85c2636f158ee665c2ac3d0bd6b95b146350522664c46c54d7cfcbf0f0",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.801,
+      "load_prepared_adventure": 1.638,
+      "examine_bell": 0.046,
+      "leave_crypt": 0.051
+    }
+  },
+  "screen-1-B": {
+    "raw_record_sha256": "7452ec7c455e291c1450567061e3aff78ce5c522f449cf5ae25a41c6a0ed3459",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.824,
+      "load_prepared_adventure": 0.748,
+      "examine_bell": 0.02,
+      "leave_crypt": 0.021
+    }
+  },
+  "screen-2-A": {
+    "raw_record_sha256": "e788b3cd576f9806b806b70da2bc4362c334549b047a81f6b8f2231b4a31f70f",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.843,
+      "load_prepared_adventure": 1.631,
+      "examine_bell": 0.045,
+      "leave_crypt": 0.051
+    }
+  },
+  "screen-2-B": {
+    "raw_record_sha256": "f1998b5573e1ed87b8605e06c806ebfd1be158c598a62310cd03ab0b6b3c8dfa",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.811,
+      "load_prepared_adventure": 0.755,
+      "examine_bell": 0.019,
+      "leave_crypt": 0.021
+    }
+  },
+  "screen-3-A": {
+    "raw_record_sha256": "8d28fdfa442dc2e7b8ec58ccb2cd25ee7a03dcd02e11b1b68e586599cd674442",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.819,
+      "load_prepared_adventure": 1.63,
+      "examine_bell": 0.046,
+      "leave_crypt": 0.05
+    }
+  },
+  "screen-3-B": {
+    "raw_record_sha256": "ada5932850e7cec6d85c21f2a61a61dd00a77d1c944ceb6969df4372610ebede",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.829,
+      "load_prepared_adventure": 0.754,
+      "examine_bell": 0.018,
+      "leave_crypt": 0.02
+    }
+  },
+  "screen-4-A": {
+    "raw_record_sha256": "b9671a064a20ae3fcdad1ec9d1f446fda1ac97425b1d1df4fe4f3c1bbe133b9d",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.819,
+      "load_prepared_adventure": 1.635,
+      "examine_bell": 0.047,
+      "leave_crypt": 0.051
+    }
+  },
+  "screen-4-B": {
+    "raw_record_sha256": "64f5df05f86b5772e509d1179b6233925d1da172fe69e5018084b3bdcab7312c",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.81,
+      "load_prepared_adventure": 0.742,
+      "examine_bell": 0.02,
+      "leave_crypt": 0.023
+    }
+  },
+  "repeat-0-A": {
+    "raw_record_sha256": "b4ed3905bcc5ce52b2abb3189f014fdda286019c061b80e4d5f7356fd0bd3520",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.88,
+      "load_prepared_adventure": 1.626,
+      "examine_bell": 0.046,
+      "leave_crypt": 0.052
+    }
+  },
+  "repeat-0-B": {
+    "raw_record_sha256": "a041d94939d21b3a87dfc271cc2bf62c35a6c92c553768e98b7af522c043fee4",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.876,
+      "load_prepared_adventure": 0.761,
+      "examine_bell": 0.019,
+      "leave_crypt": 0.02
+    }
+  },
+  "repeat-1-A": {
+    "raw_record_sha256": "30091434b8e31088b2509100e49a1523324839682558e69137b623eee3c1a165",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.837,
+      "load_prepared_adventure": 1.621,
+      "examine_bell": 0.047,
+      "leave_crypt": 0.053
+    }
+  },
+  "repeat-1-B": {
+    "raw_record_sha256": "20b2f9f03d0dadb1c7154d03fda4145fcf2996fe267fa6446203da5b12effa21",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.821,
+      "load_prepared_adventure": 0.745,
+      "examine_bell": 0.019,
+      "leave_crypt": 0.022
+    }
+  },
+  "repeat-2-A": {
+    "raw_record_sha256": "d10e613a45efadd7b95b5d97916acd8b298a101a1947d7ef34d083f39b62ffc7",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.797,
+      "load_prepared_adventure": 1.639,
+      "examine_bell": 0.048,
+      "leave_crypt": 0.054
+    }
+  },
+  "repeat-2-B": {
+    "raw_record_sha256": "3965f44b4d2367c8d7a686113dfc53b3c0d03cad43a876872a89c40b6ca26c15",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.831,
+      "load_prepared_adventure": 0.742,
+      "examine_bell": 0.019,
+      "leave_crypt": 0.021
+    }
+  },
+  "repeat-3-A": {
+    "raw_record_sha256": "1aa90c2bf3a2bae4cb1894547b48dfb5bac3f26f492dc27ffa64ced2b686de91",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.81,
+      "load_prepared_adventure": 1.634,
+      "examine_bell": 0.047,
+      "leave_crypt": 0.055
+    }
+  },
+  "repeat-3-B": {
+    "raw_record_sha256": "d1c4d54a9ea699841271f29d6822ec35da70d7e12b6997bfea0e80c4538a6ce8",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.826,
+      "load_prepared_adventure": 0.738,
+      "examine_bell": 0.019,
+      "leave_crypt": 0.021
+    }
+  },
+  "repeat-4-A": {
+    "raw_record_sha256": "397379816c2e9e51c986b9028f6ef3de4af65f7ee5b8e986ee075bc8991a4671",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.829,
+      "load_prepared_adventure": 1.626,
+      "examine_bell": 0.045,
+      "leave_crypt": 0.05
+    }
+  },
+  "repeat-4-B": {
+    "raw_record_sha256": "3a98e5bd9f4c16822978f51f44befa355afd11f9d746e7aec37478d86bf9ed71",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.818,
+      "load_prepared_adventure": 0.747,
+      "examine_bell": 0.018,
+      "leave_crypt": 0.02
+    }
+  },
+  "repeat-5-A": {
+    "raw_record_sha256": "55bbf4d170e6aeb9b4497944d9efe6c57ac51f04fb18df6281e63efc0bda73da",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.827,
+      "load_prepared_adventure": 1.628,
+      "examine_bell": 0.045,
+      "leave_crypt": 0.05
+    }
+  },
+  "repeat-5-B": {
+    "raw_record_sha256": "57aae7540b30565cdd3b10b87004e1d1f4efabc1d44a9ca8c82fc0a63cf2c301",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.806,
+      "load_prepared_adventure": 0.753,
+      "examine_bell": 0.019,
+      "leave_crypt": 0.021
+    }
+  },
+  "repeat-6-A": {
+    "raw_record_sha256": "82f2800b66c5a81540efbe2a0c372649179f0db54868319c1ca0900959693163",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.822,
+      "load_prepared_adventure": 1.621,
+      "examine_bell": 0.049,
+      "leave_crypt": 0.056
+    }
+  },
+  "repeat-6-B": {
+    "raw_record_sha256": "a7ade71a3a02b23e0252b1aaf5e8c5f7f2896e4cbae4b0865e02c177f09afe47",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.836,
+      "load_prepared_adventure": 0.732,
+      "examine_bell": 0.018,
+      "leave_crypt": 0.019
+    }
+  },
+  "repeat-7-A": {
+    "raw_record_sha256": "a92950f7b9602bdc050af3a3666e5c77e17455dc01c592cf572728ee644649c4",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.804,
+      "load_prepared_adventure": 1.615,
+      "examine_bell": 0.046,
+      "leave_crypt": 0.052
+    }
+  },
+  "repeat-7-B": {
+    "raw_record_sha256": "5e771cb1f7abd956acc440f86898bc409c030c1c4a4ca78dd0abed33422d101c",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.833,
+      "load_prepared_adventure": 0.727,
+      "examine_bell": 0.018,
+      "leave_crypt": 0.02
+    }
+  },
+  "repeat-8-A": {
+    "raw_record_sha256": "f2e986b1e7b44729f83c0dcd6ac5041dc8dd2f926117dc528fdc2257d6a41dd1",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.826,
+      "load_prepared_adventure": 1.601,
+      "examine_bell": 0.044,
+      "leave_crypt": 0.052
+    }
+  },
+  "repeat-8-B": {
+    "raw_record_sha256": "a3a3d8415138abad369360c49beb0232b5b97ae86353c3bbaeae96043ec7500c",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.817,
+      "load_prepared_adventure": 0.742,
+      "examine_bell": 0.018,
+      "leave_crypt": 0.019
+    }
+  },
+  "repeat-9-A": {
+    "raw_record_sha256": "a954d2b1aec7755dc8843b02bd09eb7d9c8cc0b3f134b8de92cf78ea5d5c9db3",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.817,
+      "load_prepared_adventure": 1.603,
+      "examine_bell": 0.045,
+      "leave_crypt": 0.05
+    }
+  },
+  "repeat-9-B": {
+    "raw_record_sha256": "7d670b89a8ac81ac65b7697eeff072757d16e4f840d842c7d3ce2bf5176dd671",
+    "shutdown": "PTY EOF did not exit within 10 seconds; terminated after measurements",
+    "launcher_preamble_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "launcher_preamble": false,
+    "fetch": false,
+    "elapsed": {
+      "startup": 0.822,
+      "load_prepared_adventure": 0.745,
+      "examine_bell": 0.018,
+      "leave_crypt": 0.021
+    }
+  }
+}

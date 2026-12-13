@@ -1,0 +1,9 @@
+Supplemental disabled-AOT alias test on exact PR #209 commit 0cc0fd05bcf08e6883cb6911a90921155ad43d37
+Inconclusive at the 25-minute limit. The test emitted no assertion failure and no success marker. Do not count as passed.
+Fresh detached clone, clean before and after. Pinned nix develop --no-write-lock-file on Apple M2 Max.
+The source checksums match the original local Git commit. The test build hash was verified again before the deadline.
+The runner selected one exact test by its fully qualified name, using RBEL_AOT_DISABLE=1 and subprocess.run(..., timeout=1500).
+A chat interruption detached the initial SSH session. The original process continued. No test was restarted.
+At test age 18m12s and again at 24m39s, the exact alias test was in state R and its Python supervisor was in state S.
+At test age 25m16s both had exited. The last saved test output was the 60-second notice. No exit code or explicit timeout line survived.
+The observed stop time is consistent with the configured deadline. The evidence cannot distinguish a timeout from another exit in that final interval.

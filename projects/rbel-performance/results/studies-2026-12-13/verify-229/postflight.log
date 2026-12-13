@@ -1,0 +1,26 @@
+direnv: loading ~/.codex/worktrees/rbel-core-verification/coworker-protocol/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+2026-12-13T16:44:26.607964+00:00 Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+2026-12-13T16:44:26.617801+00:00 Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+2026-12-13T16:44:26.623793+00:00 11:44:26  up 2 days 18:25,  3 users,  load average: 8.27, 8.50, 9.93
+2026-12-13T16:44:26.892949+00:00 Replayed all targeted checks, source trees, binary and runner hashes, host identity and prior failure inputs.
+main correctness {'seconds': 90.64} strict targets 115
+examine_bell {'median': 20.0, 'low': 19.0, 'high': 22.0, 'status': 'meets target', 'unit': 'ms', 'tier': '20ms'}
+leave_crypt {'median': 21.0, 'low': 21.0, 'high': 23.0, 'status': 'uses buffer', 'unit': 'ms', 'tier': '20ms'}
+frozen correctness {'seconds': 96.58} strict targets 107
+examine_bell {'median': 48.0, 'low': 47.0, 'high': 50.0, 'status': 'exceeds buffer', 'unit': 'ms', 'tier': '20ms'}
+leave_crypt {'median': 52.0, 'low': 51.0, 'high': 55.0, 'status': 'exceeds buffer', 'unit': 'ms', 'tier': '20ms'}
+2026-12-13T16:44:26.965265+00:00 Checked 216 caller stage rows, both references. Repeat loop flags follow.
+{'family': 'callers', 'reference': 'main', 'case': 'repeat-scope-overflow-miss-prepared', 'stage': 'repeat', 'calls': 8000, 'ref_us': 0.0065, 'core_us': 0.0085, 'paired_pct': 33.333333, 'paired_ns': 2.0, 'batch_change_us': 16.0, 'slower': 9, 'abs_pct': 33.333333, 'batch_flag': True, 'op_flag': False}
+{'family': 'callers', 'reference': 'frozen', 'case': 'repeat-populated-scope-caller', 'stage': 'repeat', 'calls': 8000, 'ref_us': 0.1505, 'core_us': 0.1645, 'paired_pct': 10.149295, 'paired_ns': 15.0, 'batch_change_us': 120.0, 'slower': 8, 'abs_pct': 10.149295, 'batch_flag': True, 'op_flag': False}
+2026-12-13T16:44:27.187581+00:00 Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+2026-12-13T16:44:27.196390+00:00 Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+2026-12-13T16:44:27.201744+00:00 11:44:27  up 2 days 18:25,  3 users,  load average: 8.27, 8.50, 9.93
+Measurement lock released. No timing slots left.

@@ -1,0 +1,15 @@
+direnv: loading ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/clean-main/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+2026-12-13T15:31:24.412433+00:00 M4 Max after measurements
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+10:31:24  up 2 days 17:12,  3 users,  load average: 4.49, 5.63, 6.99
+concat True 12 contrasts completed
+decode True 6 contrasts completed
+Verified original patch digests, draft tree, original archived binaries and frozen files. No timing slots live.
+Checked main HEAD b6f76fd2c2b6ac91516026a56b79107ad4d33901
+Measurement lock released

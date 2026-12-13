@@ -1,0 +1,6 @@
+direnv: loading ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/fold-228/clean-main/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+native schema exact twice
+native plain exact twice
+native micro exact twice

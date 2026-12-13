@@ -1,0 +1,13 @@
+trial	arm	reference	length	stage	A_ms	B_ms	added_us	change_pct	slower
+arch225-verify3-file	arch225-verify3	base213	40	control	1.906458	1.926334	-0.916	-0.04805	2
+arch225-verify3-file	arch225-verify3	base213	40	screen	1.912083	1.841417	-96.499	-4.48671	1
+arch225-verify3-file	arch225-verify3	base213	40	repeat	1.921917	1.823438	-96.708	-5.02573	2
+arch225-verify3-file	arch225-verify3	base213	8	control	1.912959	1.9465	3.541	0.18511	3
+arch225-verify3-file	arch225-verify3	base213	8	screen	1.919625	1.813417	-100.208	-5.24764	0
+arch225-verify3-file	arch225-verify3	base213	8	repeat	1.945688	1.817188	-121.979	-6.30651	1
+arch225-verify3-file	arch225-verify3	base225	40	control	1.834125	1.967833	-32.542	-1.77425	2
+arch225-verify3-file	arch225-verify3	base225	40	screen	1.808958	1.840792	28.083	1.2628	4
+arch225-verify3-file	arch225-verify3	base225	40	repeat	1.823959	1.819771	-22.5415	-1.24247	3
+arch225-verify3-file	arch225-verify3	base225	8	control	1.807792	1.826958	18.417	1.01876	4
+arch225-verify3-file	arch225-verify3	base225	8	screen	1.808667	1.800625	-16.5	-0.91227	2
+arch225-verify3-file	arch225-verify3	base225	8	repeat	1.859895	1.875896	0.271	0.01699	5

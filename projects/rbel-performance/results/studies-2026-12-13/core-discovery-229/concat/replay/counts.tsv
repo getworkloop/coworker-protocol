@@ -1,0 +1,11 @@
+arm	key	benchmark-concatenate	benchmark-reverse-onto	reads	applylit	char_pairs	closure_dispatch	concatenate_site	constructor_enter	constructor_hit	fast_bridge	fast_site_success	machine_calls	machine_steps	pair_allocated	pair_read_live	pair_read_restored	primitive_dispatch	primitive_join	quote_reuse	rest_hit	reverse_site
+core	bel-string-concatenation-5	1	12	559	0	10	16	0	0	0	0	0	46	198	10	349	210	33	10	0	0	0
+core	bel-string-concatenation-25	1	52	2439	0	50	56	0	0	0	0	0	206	878	50	1389	1050	153	50	0	0	0
+fixed	bel-string-concatenation-5	1	12	559	0	10	16	0	0	0	0	0	46	198	10	349	210	33	10	0	0	0
+fixed	bel-string-concatenation-25	1	52	2439	0	50	56	0	0	0	0	0	206	878	50	1389	1050	153	50	0	0	0
+frozen	bel-string-concatenation-5	1	12	511	0	10	16	0	0	0	0	0	46	198	10	301	210	33	10	0	0	0
+frozen	bel-string-concatenation-25	1	52	2231	0	50	56	0	0	0	0	0	206	878	50	1181	1050	153	50	0	0	0
+joined	bel-string-concatenation-5	1	12	488	0	10	16	0	0	0	0	0	46	198	10	278	210	33	10	0	0	0
+joined	bel-string-concatenation-25	1	52	2128	0	50	56	0	0	0	0	0	206	878	50	1078	1050	153	50	0	0	0
+main	bel-string-concatenation-5	1	12	559	0	10	16	0	0	0	0	0	46	198	10	349	210	33	10	0	0	0
+main	bel-string-concatenation-25	1	52	2439	0	50	56	0	0	0	0	0	206	878	50	1389	1050	153	50	0	0	0

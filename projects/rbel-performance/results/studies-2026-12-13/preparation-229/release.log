@@ -1,0 +1,25 @@
+## main...origin/main
+## codex/rbel-preparation-229
+ M coworkers/rbel-bootstrap/activation.rs
+ M coworkers/rbel-bootstrap/base.rs
+ M coworkers/rbel-bootstrap/benchmark.rs
+ M coworkers/rbel-bootstrap/bootstrap.rs
+ M coworkers/rbel-bootstrap/call_group.rs
+ M coworkers/rbel-bootstrap/closure_regions.rs
+ M coworkers/rbel-bootstrap/eval.rs
+ M coworkers/rbel-bootstrap/library.rs
+?? coworkers/rbel-bootstrap/consumer.rs
+Sun Dec 13 17:17:43 UTC 2026
+Apple M2 Max
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+12:17  up 2 days, 51 mins, 3 users, load averages: 2.62 2.10 2.05
+/dev/disk3s1   1.8Ti   968Gi   818Gi    55%     13M  8.6G    0%   /System/Volumes/Data
+/nix/var/nix/profiles/default/bin/nix
+/etc/profiles/per-user/randallb/bin/direnv
+/opt/homebrew/bin/python3
+/run/current-system/sw/bin/git
+CPU usage: 5.40% user, 9.77% sys, 84.82% idle 
+No competing build or benchmark detected

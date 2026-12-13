@@ -1,0 +1,30 @@
+{
+  "clean": "3a2ce6ac94d556429a289a827a9477403f4b796b692017a9f462a641c1615e85",
+  "commit": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+  "environment": {
+    "build": "standard --standard",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "reference": "df37a3688f2112070f50a7fd948e97c4153cff2c60486b83732e8a1b2bd523a0",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "files": {
+    "coworkers/rbel-bootstrap/activation.rs": "a06c7ca01d00df95a2c7c86f574010c01dc340edc8613c518e456513591f309a",
+    "coworkers/rbel-bootstrap/aot.rs": "9554810b8c44c9102c414df4f477f0fedf561bcf991d2fe416abb01ce2b990dc",
+    "coworkers/rbel-bootstrap/base.rs": "c0efc2a3751dd63aa2f13027e23e285af8e65433d7890decc47f3302919b1758",
+    "coworkers/rbel-bootstrap/benchmark.rs": "38489174a8ae5cdda467733c498f717c3ef47c8d8b7dbf301f6ee766bfb9beb6",
+    "coworkers/rbel-bootstrap/bootstrap.rs": "b0978eb3c0138527519965f575ebbf04736b8559f9c8e2f532cbc79b2330ca76",
+    "coworkers/rbel-bootstrap/call_group.rs": "8e16c1f2f1bacadf1ea26e24c23f25aec309335c979c4c3eb48c1e6abccb86fb",
+    "coworkers/rbel-bootstrap/closure_regions.rs": "14eefa092f1ba7eb39d318a50a9bb3badabc8bc462cce0904ffc92d1c6678f30",
+    "coworkers/rbel-bootstrap/consumer.rs": "a5ac574cfdab4c2ee58c5ebb109c746374547b3704c807393ceaa9d749aa1ad3",
+    "coworkers/rbel-bootstrap/direct_scope.rs": "83111e8608f8b2ba58bfa4b9795daf199673a0560d086dcc410e30aecd4687ec",
+    "coworkers/rbel-bootstrap/eval.rs": "75bb414d7a02d7008842b6f58531c1dc3e214d93867e7cbb9db21086b90919f4",
+    "coworkers/rbel-bootstrap/group_scope.rs": "155fbb62547ce7780541fa285f7dfa548ed492d5fae8c3ecf2362f41c847d4ab",
+    "coworkers/rbel-bootstrap/handoff.rs": "39077172c5594f07a96aa61d2aa01031ea034cc59d595306c8cb14d954b7bcaa",
+    "coworkers/rbel-bootstrap/library.rs": "8c8b73b0a939858a6bc38d114c2122dfb96ee607626a0e04f106787ef69170fe"
+  },
+  "patch": "53bf2ee15ed1652ce43e3b3eb6131ef03c9df8116fd9478f6cf5aa17cda2b048",
+  "probe": "e2c35428d7b869752bcda37ca39cd9d9f72f63e04518d7a10479ec350f867ec9",
+  "tree": "b3a20ed8cff2811f7ed6e5c550108a44dca8ed51"
+}

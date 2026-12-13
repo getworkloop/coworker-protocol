@@ -1,0 +1,6 @@
+IMM226 json-decode-notification reference=true writes=113 pairs=11394 calls operands=[0, 0]
+IMM226 json-decode-one-field reference=true writes=7 pairs=8491 calls operands=[0, 0]
+IMM226 codex-thread-start-decode reference=true writes=3066 pairs=145423 calls operands=[0, 0]
+IMM226 json-decode-notification reference=false writes=113 pairs=11112 calls operands=[14, 28]
+IMM226 json-decode-one-field reference=false writes=7 pairs=8267 calls operands=[13, 26]
+IMM226 codex-thread-start-decode reference=false writes=3066 pairs=143954 calls operands=[85, 174]

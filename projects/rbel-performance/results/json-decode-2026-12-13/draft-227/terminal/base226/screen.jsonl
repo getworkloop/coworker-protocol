@@ -1,0 +1,5 @@
+{"order": "AB", "A": {"startup": 0.91, "load_prepared_adventure": 0.795, "examine_bell": 0.019, "leave_crypt": 0.021}, "B": {"startup": 0.915, "load_prepared_adventure": 0.76, "examine_bell": 0.019, "leave_crypt": 0.021}}
+{"order": "BA", "B": {"startup": 0.865, "load_prepared_adventure": 0.762, "examine_bell": 0.019, "leave_crypt": 0.021}, "A": {"startup": 0.828, "load_prepared_adventure": 0.817, "examine_bell": 0.021, "leave_crypt": 0.022}}
+{"order": "AB", "A": {"startup": 0.823, "load_prepared_adventure": 0.853, "examine_bell": 0.021, "leave_crypt": 0.022}, "B": {"startup": 0.821, "load_prepared_adventure": 0.758, "examine_bell": 0.02, "leave_crypt": 0.021}}
+{"order": "BA", "B": {"startup": 0.887, "load_prepared_adventure": 0.757, "examine_bell": 0.019, "leave_crypt": 0.02}, "A": {"startup": 0.831, "load_prepared_adventure": 0.789, "examine_bell": 0.021, "leave_crypt": 0.021}}
+{"order": "AB", "A": {"startup": 0.832, "load_prepared_adventure": 0.795, "examine_bell": 0.02, "leave_crypt": 0.021}, "B": {"startup": 0.843, "load_prepared_adventure": 0.745, "examine_bell": 0.02, "leave_crypt": 0.022}}

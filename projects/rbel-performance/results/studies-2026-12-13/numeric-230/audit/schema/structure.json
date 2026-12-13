@@ -1,0 +1,234 @@
+{
+  "attempts": 193,
+  "batch": 1,
+  "eligible": 40,
+  "potential_args": 40,
+  "potential_consumers": 40,
+  "screen_phases": [
+    "apply",
+    "arg-list",
+    "body",
+    "branch",
+    "closure-bind",
+    "complete",
+    "dispatch-gap",
+    "handoff",
+    "leaf",
+    "literal",
+    "local",
+    "local-bind",
+    "operation",
+    "ordinary",
+    "schedule",
+    "scope"
+  ],
+  "subsets": {
+    "all-total": {
+      "anchors": 315,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 30,
+      "macro": 0,
+      "operand_cells": 9,
+      "pairs": 447
+    },
+    "compiled-library": {
+      "anchors": 18,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 0,
+      "macro": 0,
+      "operand_cells": 0,
+      "pairs": 2511
+    },
+    "core-inside": {
+      "anchors": 7395,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 1416,
+      "macro": 0,
+      "operand_cells": 588,
+      "pairs": 6330
+    },
+    "core-outside": {
+      "anchors": 2991,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 598,
+      "macro": 0,
+      "operand_cells": 297,
+      "pairs": 2141
+    },
+    "envelope": {
+      "anchors": 17904,
+      "borrows": 1,
+      "capture": 52,
+      "forms": 2014,
+      "macro": 146,
+      "operand_cells": 885,
+      "pairs": 26382
+    },
+    "envelope-inside": {
+      "anchors": 12753,
+      "borrows": 0,
+      "capture": 48,
+      "forms": 1416,
+      "macro": 132,
+      "operand_cells": 588,
+      "pairs": 20010
+    },
+    "envelope-outside": {
+      "anchors": 5151,
+      "borrows": 1,
+      "capture": 4,
+      "forms": 598,
+      "macro": 14,
+      "operand_cells": 297,
+      "pairs": 6372
+    },
+    "from-text-total": {
+      "anchors": 1938,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 267,
+      "macro": 0,
+      "operand_cells": 72,
+      "pairs": 3168
+    },
+    "helper": {
+      "anchors": 2016,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 0,
+      "macro": 0,
+      "operand_cells": 0,
+      "pairs": 1980
+    },
+    "in-group-only": {
+      "anchors": 2355,
+      "borrows": 2820,
+      "capture": 0,
+      "forms": 0,
+      "macro": 0,
+      "operand_cells": 0,
+      "pairs": 24860
+    },
+    "integer-spelling": {
+      "anchors": 12999,
+      "borrows": 0,
+      "capture": 42,
+      "forms": 1464,
+      "macro": 111,
+      "operand_cells": 576,
+      "pairs": 24858
+    },
+    "loop-total": {
+      "anchors": 7407,
+      "borrows": 0,
+      "capture": 24,
+      "forms": 729,
+      "macro": 78,
+      "operand_cells": 354,
+      "pairs": 13836
+    },
+    "narrow": {
+      "anchors": 40,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 0,
+      "macro": 0,
+      "operand_cells": 0,
+      "pairs": 0
+    },
+    "narrow-inside": {
+      "anchors": 0,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 0,
+      "macro": 0,
+      "operand_cells": 0,
+      "pairs": 0
+    },
+    "narrow-outside": {
+      "anchors": 40,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 0,
+      "macro": 0,
+      "operand_cells": 0,
+      "pairs": 0
+    },
+    "outside": {
+      "anchors": 5151,
+      "borrows": 1,
+      "capture": 4,
+      "forms": 598,
+      "macro": 14,
+      "operand_cells": 297,
+      "pairs": 6372
+    },
+    "residual-fallback": {
+      "anchors": 768,
+      "borrows": 4,
+      "capture": 0,
+      "forms": 0,
+      "macro": 0,
+      "operand_cells": 0,
+      "pairs": 20172
+    },
+    "split-total": {
+      "anchors": 5217,
+      "borrows": 0,
+      "capture": 24,
+      "forms": 657,
+      "macro": 54,
+      "operand_cells": 225,
+      "pairs": 8259
+    },
+    "structural": {
+      "anchors": 14401,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 2014,
+      "macro": 0,
+      "operand_cells": 885,
+      "pairs": 13113
+    },
+    "structural-inside": {
+      "anchors": 10227,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 1416,
+      "macro": 0,
+      "operand_cells": 588,
+      "pairs": 9645
+    },
+    "structural-outside": {
+      "anchors": 4174,
+      "borrows": 0,
+      "capture": 0,
+      "forms": 598,
+      "macro": 0,
+      "operand_cells": 297,
+      "pairs": 3468
+    },
+    "three-conversions": {
+      "anchors": 16797,
+      "borrows": 0,
+      "capture": 60,
+      "forms": 1926,
+      "macro": 144,
+      "operand_cells": 747,
+      "pairs": 42807
+    },
+    "unresolved": {
+      "anchors": 617,
+      "borrows": 1,
+      "capture": 0,
+      "forms": 0,
+      "macro": 0,
+      "operand_cells": 0,
+      "pairs": 9867
+    }
+  }
+}

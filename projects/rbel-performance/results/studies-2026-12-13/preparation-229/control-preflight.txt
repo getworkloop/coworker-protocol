@@ -1,0 +1,18 @@
+Sun Dec 13 17:03:22 UTC 2026
+Apple M2 Max
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+12:03  up 2 days, 37 mins, 3 users, load averages: 2.49 2.40 2.03
+/dev/disk3s1   1.8Ti   967Gi   818Gi    55%     13M  8.6G    0%   /System/Volumes/Data
+/nix/var/nix/profiles/default/bin/nix
+/etc/profiles/per-user/randallb/bin/direnv
+/opt/homebrew/bin/python3
+/run/current-system/sw/bin/git
+CPU usage: 4.56% user, 8.92% sys, 86.51% idle 
+No competing build or benchmark detected
+## main...origin/main
+b6f76fd2c2b6ac91516026a56b79107ad4d33901
+b3a20ed8cff2811f7ed6e5c550108a44dca8ed51
+5734425753307917cade84d2f8687b710020bd8b

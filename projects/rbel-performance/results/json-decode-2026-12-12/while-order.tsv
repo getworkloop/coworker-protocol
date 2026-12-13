@@ -1,0 +1,13 @@
+trial	items	peer	reference_writes	reference_result	fast_writes	fast_result
+reattach1	()	2	0	(t)	0	(t)
+reattach1	(a)	2	2	nil	2	nil
+reattach1	(a b)	2	4	(t)	2	nil
+reattach1	(a b)	4	4	nil	2	(t)
+each3	()	2	0	(t)	0	(t)
+each3	(a)	2	2	nil	2	nil
+each3	(a b)	2	4	(t)	2	nil
+each3	(a b)	4	4	nil	2	(t)
+whileorder1	()	2	0	(t)	0	(t)
+whileorder1	(a)	2	2	nil	2	nil
+whileorder1	(a b)	2	4	(t)	4	(t)
+whileorder1	(a b)	4	4	nil	4	nil

@@ -1,0 +1,26 @@
+{
+  "cases": [
+    [
+      "schema",
+      "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+      "codex-thread-start-decode"
+    ],
+    [
+      "plain",
+      "projects/rbel-performance/benchmarks/thread-start-plain.rbel.md",
+      "codex-thread-start-decode-plain"
+    ],
+    [
+      "micro",
+      "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "json-decode-one-field"
+    ],
+    [
+      "notification",
+      "areas/rbel/benchmark-json-decode.rbel.md",
+      "json-decode-notification"
+    ]
+  ],
+  "screen": "5 fresh controls and 5 verified AA pairs per input. 5 AB/BA clean vs recorder then 10 swapped. Distinguish costs of successful callees through first use, retain exits, guards and useful work. Narrow if observer exceeds the signal. Coherent sequence must plausibly save >=10% after costs. Diagnostic only.",
+  "threshold_ms": 4.2437375
+}

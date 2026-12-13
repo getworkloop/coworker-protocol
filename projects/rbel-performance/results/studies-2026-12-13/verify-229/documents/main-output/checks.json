@@ -1,0 +1,33 @@
+{
+  "bytes": 1785,
+  "input_sha256": "5f4227f0aecfd49e4834aaf98369b1d715f4d0d57e03122c110052c384b0374c",
+  "native_sha256": "3018d32a38f642545872e8585542ae5082a28ceb3768b49d64d3f5665cfacb21",
+  "codex-thread-start-decode": {
+    "expression": "(std/json/decode bench/codex-response codex-app-server/response-schema)",
+    "expected": "((\"id\" \"xxxxxxxxxxxx\") (\"result\" ((\"thread\" ((\"id\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"environments\" (((\"environmentId\" \"xxxxx\") (\"cwd\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"runtimeWorkspaceRoots\" (\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"))))) (\"extra\" nil) (\"sessionId\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"forkedFromId\" nil) (\"attachedToThreadId\" nil) (\"parentThreadId\" nil) (\"preview\" \"\") (\"ephemeral\" nil) (\"section\" nil) (\"sectionEnteredAt\" nil) (\"projectId\" nil) (\"historyMode\" \"xxxxxxxxx\") (\"modelProvider\" \"xxxxxx\") (\"model\" \"xxxxxxxxxxxxx\") (\"reasoningEffort\" \"xxxx\") (\"createdAt\" (lit num foreign integer (foreign-integer \"1796998502\"))) (\"updatedAt\" (lit num foreign integer (foreign-integer \"1796998502\"))) (\"recencyAt\" (lit num foreign integer (foreign-integer \"1796998502\"))) (\"status\" ((\"type\" \"xxxx\"))) (\"path\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"cwd\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"cliVersion\" \"xxxxxxx\") (\"originator\" \"xxxxxxxxxx\") (\"source\" \"xxxxxx\") (\"canAcceptDirectInput\" t) (\"threadSource\" nil) (\"agentNickname\" nil) (\"agentRole\" nil) (\"gitInfo\" nil) (\"name\" nil) (\"daybreakEnabled\" nil) (\"daybreakProgramPropagationEnrolled\" nil) (\"turns\" ()))) (\"model\" \"xxxxxxxxxxxxx\") (\"modelProvider\" \"xxxxxx\") (\"serviceTier\" \"xxxxxxx\") (\"disabledPluginIds\" ()) (\"cwd\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"runtimeWorkspaceRoots\" (\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\")) (\"instructionSources\" ()) (\"approvalPolicy\" \"xxxxxxxxxx\") (\"approvalsReviewer\" \"xxxx\") (\"sandbox\" ((\"type\" \"xxxxxxxxxxxxxx\") (\"writableRoots\" ()) (\"networkAccess\" nil) (\"excludeTmpdirEnvVar\" nil) (\"excludeSlashTmp\" nil))) (\"activePermissionProfile\" ((\"id\" \"xxxxxxxxxx\") (\"extends\" nil))) (\"reasoningEffort\" \"xxxx\") (\"multiAgentMode\" \"xxxxxxxxxxxxxxxxxxx\"))))",
+    "file": "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+    "sha256": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432",
+    "out": "t\nt\n"
+  },
+  "codex-thread-start-decode-plain": {
+    "expression": "(std/json/decode bench/codex-response)",
+    "expected": "((\"id\" \"xxxxxxxxxxxx\") (\"result\" ((\"thread\" ((\"id\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"environments\" (((\"environmentId\" \"xxxxx\") (\"cwd\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"runtimeWorkspaceRoots\" (\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"))))) (\"extra\" nil) (\"sessionId\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"forkedFromId\" nil) (\"attachedToThreadId\" nil) (\"parentThreadId\" nil) (\"preview\" \"\") (\"ephemeral\" nil) (\"section\" nil) (\"sectionEnteredAt\" nil) (\"projectId\" nil) (\"historyMode\" \"xxxxxxxxx\") (\"modelProvider\" \"xxxxxx\") (\"model\" \"xxxxxxxxxxxxx\") (\"reasoningEffort\" \"xxxx\") (\"createdAt\" (lit num foreign integer (foreign-integer \"1796998502\"))) (\"updatedAt\" (lit num foreign integer (foreign-integer \"1796998502\"))) (\"recencyAt\" (lit num foreign integer (foreign-integer \"1796998502\"))) (\"status\" ((\"type\" \"xxxx\"))) (\"path\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"cwd\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"cliVersion\" \"xxxxxxx\") (\"originator\" \"xxxxxxxxxx\") (\"source\" \"xxxxxx\") (\"canAcceptDirectInput\" t) (\"threadSource\" nil) (\"agentNickname\" nil) (\"agentRole\" nil) (\"gitInfo\" nil) (\"name\" nil) (\"daybreakEnabled\" nil) (\"daybreakProgramPropagationEnrolled\" nil) (\"turns\" ()))) (\"model\" \"xxxxxxxxxxxxx\") (\"modelProvider\" \"xxxxxx\") (\"serviceTier\" \"xxxxxxx\") (\"disabledPluginIds\" ()) (\"cwd\" \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\") (\"runtimeWorkspaceRoots\" (\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\")) (\"instructionSources\" ()) (\"approvalPolicy\" \"xxxxxxxxxx\") (\"approvalsReviewer\" \"xxxx\") (\"sandbox\" ((\"type\" \"xxxxxxxxxxxxxx\") (\"writableRoots\" ()) (\"networkAccess\" nil) (\"excludeTmpdirEnvVar\" nil) (\"excludeSlashTmp\" nil))) (\"activePermissionProfile\" ((\"id\" \"xxxxxxxxxx\") (\"extends\" nil))) (\"reasoningEffort\" \"xxxx\") (\"multiAgentMode\" \"xxxxxxxxxxxxxxxxxxx\"))))",
+    "file": "projects/rbel-performance/benchmarks/thread-start-plain.rbel.md",
+    "sha256": "6a177d7a77d4015133fc6dedc79bdc54e5e02199d2620a5d31275cb78633ab7f",
+    "out": "t\nt\n"
+  },
+  "json-decode-one-field": {
+    "expression": "(std/json/decode bench/json-one-field)",
+    "expected": "((\"a\" t))",
+    "file": "areas/rbel/benchmark-json-decode-micro.rbel.md",
+    "sha256": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5",
+    "out": "t\nt\n"
+  },
+  "json-decode-notification": {
+    "expression": "(std/json/decode \"{\\\"method\\\":\\\"thread/started\\\",\\\"params\\\":{\\\"threadId\\\":\\\"fixture-thread\\\"}}\")",
+    "expected": "((\"method\" \"thread/started\") (\"params\" ((\"threadId\" \"fixture-thread\"))))",
+    "file": "areas/rbel/benchmark-json-decode.rbel.md",
+    "sha256": "0c8661fd5c78a2495e45f2f007d6c1b53babf4dd8b521e5e4c8c67ba5f762c66",
+    "out": "t\nt\n"
+  }
+}

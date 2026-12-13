@@ -1,0 +1,1189 @@
+{
+  "accepted": "56ce59ec23308267c8e51d9c62b440ccb628daf1",
+  "additional": [],
+  "cases": {
+    "areas/rbel/benchmark-json-decode-micro.rbel.md": {
+      "json-decode-empty-object": {
+        "accepted": {
+          "change_pct": -1.8170039727449403,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000128123
+        },
+        "clean": {
+          "max": 0.0001271,
+          "median": 0.000125795,
+          "min": 0.000125006
+        },
+        "previous": {
+          "change_pct": -10.347506307282238,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000140314
+        }
+      },
+      "json-decode-empty-object-schema": {
+        "accepted": {
+          "change_pct": 0.12475095598305992,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000491379
+        },
+        "clean": {
+          "max": 0.000499817,
+          "median": 0.000491992,
+          "min": 0.000485904
+        },
+        "previous": {
+          "change_pct": -12.655717681646218,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000563279
+        }
+      },
+      "json-decode-one-field": {
+        "accepted": {
+          "change_pct": -0.4117598791246725,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001413688
+        },
+        "clean": {
+          "max": 0.001510967,
+          "median": 0.001407867,
+          "min": 0.001395904
+        },
+        "previous": {
+          "change_pct": -16.52736447607376,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001686621
+        }
+      },
+      "json-decode-one-field-object-schema": {
+        "accepted": {
+          "change_pct": 1.0097216545836356,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001629558
+        },
+        "clean": {
+          "max": 0.001671625,
+          "median": 0.001646012,
+          "min": 0.001607071
+        },
+        "previous": {
+          "change_pct": -15.09949173541357,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001938754
+        }
+      },
+      "json-decode-one-field-property-schema": {
+        "accepted": {
+          "change_pct": 1.3800182975747772,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002077871
+        },
+        "clean": {
+          "max": 0.002119721,
+          "median": 0.002106546,
+          "min": 0.002059537
+        },
+        "previous": {
+          "change_pct": -16.334128734200544,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002517808
+        }
+      },
+      "json-decode-string-1": {
+        "accepted": {
+          "change_pct": -1.4728796268569602,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000394058
+        },
+        "clean": {
+          "max": 0.000390296,
+          "median": 0.000388254,
+          "min": 0.000386742
+        },
+        "previous": {
+          "change_pct": -11.837997034426538,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000440387
+        }
+      },
+      "json-decode-string-8": {
+        "accepted": {
+          "change_pct": -0.4053592980562105,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000392738
+        },
+        "clean": {
+          "max": 0.000397367,
+          "median": 0.000391146,
+          "min": 0.000388412
+        },
+        "previous": {
+          "change_pct": -14.479492578235174,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000457371
+        }
+      },
+      "json-decode-true": {
+        "accepted": {
+          "change_pct": -2.033169297278318,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000364554
+        },
+        "clean": {
+          "max": 0.000363125,
+          "median": 0.000357142,
+          "min": 0.000353971
+        },
+        "previous": {
+          "change_pct": -14.857126509671913,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000419462
+        }
+      },
+      "json-decode-true-boolean-schema": {
+        "accepted": {
+          "change_pct": -0.1714770555856601,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000561008
+        },
+        "clean": {
+          "max": 0.000563012,
+          "median": 0.000560046,
+          "min": 0.000554033
+        },
+        "previous": {
+          "change_pct": -11.811834509603846,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000635058
+        }
+      }
+    },
+    "areas/rbel/benchmark-json-decode.rbel.md": {
+      "json-decode-notification": {
+        "accepted": {
+          "change_pct": 1.4343811826775115,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.0022745
+        },
+        "clean": {
+          "max": 0.002824083,
+          "median": 0.002307125,
+          "min": 0.002232
+        },
+        "previous": {
+          "change_pct": -11.502685078634446,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002607
+        }
+      }
+    },
+    "projects/rbel-performance/benchmarks/decode-scaling.rbel.md": {
+      "decode-deeper": {
+        "accepted": {
+          "change_pct": -1.0316678153109902,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003077541
+        },
+        "clean": {
+          "max": 0.003963958,
+          "median": 0.003045791,
+          "min": 0.003034583
+        },
+        "previous": {
+          "change_pct": -18.580786580679653,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003740875
+        }
+      },
+      "decode-deeper-schema": {
+        "accepted": {
+          "change_pct": 3.9382264829239064,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003338
+        },
+        "clean": {
+          "max": 0.004208666,
+          "median": 0.003469458,
+          "min": 0.003253083
+        },
+        "previous": {
+          "change_pct": -14.12321951108429,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.004040042
+        }
+      },
+      "decode-empty-array": {
+        "accepted": {
+          "change_pct": 2.314583333333333,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000144
+        },
+        "clean": {
+          "max": 0.000156666,
+          "median": 0.000147333,
+          "min": 0.000135584
+        },
+        "previous": {
+          "change_pct": -11.732777368392675,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000166917
+        }
+      },
+      "decode-empty-array-schema": {
+        "accepted": {
+          "change_pct": 3.3498101080923166,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000427875
+        },
+        "clean": {
+          "max": 0.000449166,
+          "median": 0.000442208,
+          "min": 0.000414042
+        },
+        "previous": {
+          "change_pct": -4.85034965034965,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00046475
+        }
+      },
+      "decode-empty-object": {
+        "accepted": {
+          "change_pct": 2.3671862643445865,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000170709
+        },
+        "clean": {
+          "max": 0.000337125,
+          "median": 0.00017475,
+          "min": 0.000168583
+        },
+        "previous": {
+          "change_pct": -0.23805853842333316,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000175167
+        }
+      },
+      "decode-empty-object-schema": {
+        "accepted": {
+          "change_pct": 2.8236857715671624,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000532708
+        },
+        "clean": {
+          "max": 0.000634167,
+          "median": 0.00054775,
+          "min": 0.000511875
+        },
+        "previous": {
+          "change_pct": -3.0101814962372733,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00056475
+        }
+      },
+      "decode-false": {
+        "accepted": {
+          "change_pct": 0.09850986954189538,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000296417
+        },
+        "clean": {
+          "max": 0.000479583,
+          "median": 0.000296709,
+          "min": 0.000294083
+        },
+        "previous": {
+          "change_pct": -13.778714130039956,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000344125
+        }
+      },
+      "decode-false-schema": {
+        "accepted": {
+          "change_pct": -1.542342494061841,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000570042
+        },
+        "clean": {
+          "max": 0.000577125,
+          "median": 0.00056125,
+          "min": 0.0005565
+        },
+        "previous": {
+          "change_pct": -12.029780564263323,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000638
+        }
+      },
+      "decode-nested": {
+        "accepted": {
+          "change_pct": -1.2681295142873683,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002349208
+        },
+        "clean": {
+          "max": 0.0032605,
+          "median": 0.002319417,
+          "min": 0.002295208
+        },
+        "previous": {
+          "change_pct": -14.69074610660305,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002718834
+        }
+      },
+      "decode-nested-schema": {
+        "accepted": {
+          "change_pct": -0.8147678041598484,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002541583
+        },
+        "clean": {
+          "max": 0.002982375,
+          "median": 0.002520875,
+          "min": 0.002490667
+        },
+        "previous": {
+          "change_pct": -17.32691986675889,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003049209
+        }
+      },
+      "decode-null": {
+        "accepted": {
+          "change_pct": -0.20908814152423583,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000298917
+        },
+        "clean": {
+          "max": 0.000442333,
+          "median": 0.000298292,
+          "min": 0.000296459
+        },
+        "previous": {
+          "change_pct": -13.181967675932745,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000343583
+        }
+      },
+      "decode-null-schema": {
+        "accepted": {
+          "change_pct": -0.9407020780819767,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000566917
+        },
+        "clean": {
+          "max": 0.00072275,
+          "median": 0.000561584,
+          "min": 0.000559417
+        },
+        "previous": {
+          "change_pct": -12.610931725345264,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000642625
+        }
+      },
+      "decode-objects": {
+        "accepted": {
+          "change_pct": -0.7770556654422153,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003539
+        },
+        "clean": {
+          "max": 0.003896417,
+          "median": 0.0035115,
+          "min": 0.003423333
+        },
+        "previous": {
+          "change_pct": -20.17429578225212,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.004398959
+        }
+      },
+      "decode-objects-schema": {
+        "accepted": {
+          "change_pct": -0.28088937019865307,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003693625
+        },
+        "clean": {
+          "max": 0.003764,
+          "median": 0.00368325,
+          "min": 0.003607167
+        },
+        "previous": {
+          "change_pct": -19.794952063152778,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.004592292
+        }
+      },
+      "decode-one": {
+        "accepted": {
+          "change_pct": -0.9657964264923201,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002791375
+        },
+        "clean": {
+          "max": 0.003473375,
+          "median": 0.002764416,
+          "min": 0.002753792
+        },
+        "previous": {
+          "change_pct": -9.93797602052219,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003069458
+        }
+      },
+      "decode-one-schema": {
+        "accepted": {
+          "change_pct": -0.25610882525820805,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00297725
+        },
+        "clean": {
+          "max": 0.003639292,
+          "median": 0.002969625,
+          "min": 0.00295575
+        },
+        "previous": {
+          "change_pct": -18.4999182151808,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003643708
+        }
+      },
+      "decode-quote": {
+        "accepted": {
+          "change_pct": -0.13986013986013987,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001161875
+        },
+        "clean": {
+          "max": 0.001172125,
+          "median": 0.00116025,
+          "min": 0.001149208
+        },
+        "previous": {
+          "change_pct": -12.099542485789332,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001319959
+        }
+      },
+      "decode-quote-schema": {
+        "accepted": {
+          "change_pct": 0.21216412573989932,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001355083
+        },
+        "clean": {
+          "max": 0.001396125,
+          "median": 0.001357958,
+          "min": 0.001352209
+        },
+        "previous": {
+          "change_pct": -14.263562465472338,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001583875
+        }
+      },
+      "decode-string-0": {
+        "accepted": {
+          "change_pct": -0.440024554941682,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00040725
+        },
+        "clean": {
+          "max": 0.00050725,
+          "median": 0.000405458,
+          "min": 0.000402
+        },
+        "previous": {
+          "change_pct": -14.572978667368975,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000474625
+        }
+      },
+      "decode-string-0-schema": {
+        "accepted": {
+          "change_pct": -0.7735126757631757,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000711042
+        },
+        "clean": {
+          "max": 0.0008625,
+          "median": 0.000705542,
+          "min": 0.000694375
+        },
+        "previous": {
+          "change_pct": -18.516875992493144,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000865875
+        }
+      },
+      "decode-string-1": {
+        "accepted": {
+          "change_pct": 1.1145632734238748,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000396209
+        },
+        "clean": {
+          "max": 0.00047725,
+          "median": 0.000400625,
+          "min": 0.000392834
+        },
+        "previous": {
+          "change_pct": -15.746582544689801,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.0004755
+        }
+      },
+      "decode-string-1-schema": {
+        "accepted": {
+          "change_pct": -0.2928507978706408,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000625916
+        },
+        "clean": {
+          "max": 0.000748541,
+          "median": 0.000624083,
+          "min": 0.000614375
+        },
+        "previous": {
+          "change_pct": -14.596920971604517,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00073075
+        }
+      },
+      "decode-string-8": {
+        "accepted": {
+          "change_pct": -0.4828204572815974,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000397042
+        },
+        "clean": {
+          "max": 0.000421,
+          "median": 0.000395125,
+          "min": 0.000392583
+        },
+        "previous": {
+          "change_pct": -12.34871071358853,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000450792
+        }
+      },
+      "decode-string-8-schema": {
+        "accepted": {
+          "change_pct": -0.6415141066427905,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000629916
+        },
+        "clean": {
+          "max": 0.000631625,
+          "median": 0.000625875,
+          "min": 0.000623625
+        },
+        "previous": {
+          "change_pct": -13.563205373962138,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000724084
+        }
+      },
+      "decode-three-digits": {
+        "accepted": {
+          "change_pct": -0.2829615944902189,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002754084
+        },
+        "clean": {
+          "max": 0.003291959,
+          "median": 0.002746291,
+          "min": 0.002725416
+        },
+        "previous": {
+          "change_pct": -10.058436171672588,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003053417
+        }
+      },
+      "decode-three-digits-schema": {
+        "accepted": {
+          "change_pct": -0.31578587323495916,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002982084
+        },
+        "clean": {
+          "max": 0.003540375,
+          "median": 0.002972667,
+          "min": 0.002966542
+        },
+        "previous": {
+          "change_pct": -10.461837349397591,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00332
+        }
+      },
+      "decode-true": {
+        "accepted": {
+          "change_pct": 2.761565760218916,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000374208
+        },
+        "clean": {
+          "max": 0.000609917,
+          "median": 0.000384542,
+          "min": 0.000360417
+        },
+        "previous": {
+          "change_pct": -7.264865542712586,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000414667
+        }
+      },
+      "decode-true-schema": {
+        "accepted": {
+          "change_pct": -2.1401924209699588,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000570416
+        },
+        "clean": {
+          "max": 0.000613417,
+          "median": 0.000558208,
+          "min": 0.000540125
+        },
+        "previous": {
+          "change_pct": -9.833091847135199,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000619083
+        }
+      },
+      "decode-unicode": {
+        "accepted": {
+          "change_pct": -0.19122457669252874,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000392209
+        },
+        "clean": {
+          "max": 0.000403417,
+          "median": 0.000391459,
+          "min": 0.000389041
+        },
+        "previous": {
+          "change_pct": -15.860505104782375,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00046525
+        }
+      },
+      "decode-unicode-schema": {
+        "accepted": {
+          "change_pct": -0.3087210473313192,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000620625
+        },
+        "clean": {
+          "max": 0.000627125,
+          "median": 0.000618709,
+          "min": 0.000613417
+        },
+        "previous": {
+          "change_pct": -18.29085496870745,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000757209
+        }
+      },
+      "decode-width-1": {
+        "accepted": {
+          "change_pct": 0.474267813496299,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001440958
+        },
+        "clean": {
+          "max": 0.002057833,
+          "median": 0.001447792,
+          "min": 0.001419333
+        },
+        "previous": {
+          "change_pct": -13.834726975152508,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00168025
+        }
+      },
+      "decode-width-1-properties": {
+        "accepted": {
+          "change_pct": -0.4018878265518562,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002083666
+        },
+        "clean": {
+          "max": 0.002128458,
+          "median": 0.002075292,
+          "min": 0.00205775
+        },
+        "previous": {
+          "change_pct": -24.021386709311216,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002731416
+        }
+      },
+      "decode-width-1-schema": {
+        "accepted": {
+          "change_pct": -0.3288337838637754,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001621792
+        },
+        "clean": {
+          "max": 0.001673917,
+          "median": 0.001616459,
+          "min": 0.001610459
+        },
+        "previous": {
+          "change_pct": -18.90334880220745,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00199325
+        }
+      },
+      "decode-width-2": {
+        "accepted": {
+          "change_pct": -0.8797064634490545,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.0017715
+        },
+        "clean": {
+          "max": 0.00176975,
+          "median": 0.001755916,
+          "min": 0.001752125
+        },
+        "previous": {
+          "change_pct": -23.792502576900123,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002304125
+        }
+      },
+      "decode-width-2-properties": {
+        "accepted": {
+          "change_pct": -4.53777366344446,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002963083
+        },
+        "clean": {
+          "max": 0.003080708,
+          "median": 0.002828625,
+          "min": 0.002825125
+        },
+        "previous": {
+          "change_pct": -15.981419006221586,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003366666
+        }
+      },
+      "decode-width-2-schema": {
+        "accepted": {
+          "change_pct": -0.6811111090173495,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002122708
+        },
+        "clean": {
+          "max": 0.002156,
+          "median": 0.00210825,
+          "min": 0.00208925
+        },
+        "previous": {
+          "change_pct": -17.516250267023167,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002555958
+        }
+      },
+      "decode-width-4": {
+        "accepted": {
+          "change_pct": -0.5792374311101114,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00222275
+        },
+        "clean": {
+          "max": 0.002236292,
+          "median": 0.002209875,
+          "min": 0.002191292
+        },
+        "previous": {
+          "change_pct": -20.4604270040967,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002778334
+        }
+      },
+      "decode-width-4-properties": {
+        "accepted": {
+          "change_pct": 0.4116957658442768,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.004159625
+        },
+        "clean": {
+          "max": 0.004246708,
+          "median": 0.00417675,
+          "min": 0.004086917
+        },
+        "previous": {
+          "change_pct": -16.299691891485683,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.004990125
+        }
+      },
+      "decode-width-4-schema": {
+        "accepted": {
+          "change_pct": -1.4686309274982101,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.002913666
+        },
+        "clean": {
+          "max": 0.003134959,
+          "median": 0.002870875,
+          "min": 0.002852916
+        },
+        "previous": {
+          "change_pct": -20.08420613104144,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003592375
+        }
+      },
+      "decode-width-8": {
+        "accepted": {
+          "change_pct": -0.4724117238077688,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003131167
+        },
+        "clean": {
+          "max": 0.00485525,
+          "median": 0.003116375,
+          "min": 0.003086666
+        },
+        "previous": {
+          "change_pct": -16.269626646698462,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.003721917
+        }
+      },
+      "decode-width-8-properties": {
+        "accepted": {
+          "change_pct": -1.1627857395649894,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.006801167
+        },
+        "clean": {
+          "max": 0.008964917,
+          "median": 0.006722084,
+          "min": 0.006637292
+        },
+        "previous": {
+          "change_pct": -18.0537659078181,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.008203042
+        }
+      },
+      "decode-width-8-schema": {
+        "accepted": {
+          "change_pct": -0.6092057761732852,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.004432
+        },
+        "clean": {
+          "max": 0.005648459,
+          "median": 0.004405,
+          "min": 0.00439325
+        },
+        "previous": {
+          "change_pct": -21.435148862111642,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.005606833
+        }
+      },
+      "decode-zero": {
+        "accepted": {
+          "change_pct": -0.5271407115581572,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000916833
+        },
+        "clean": {
+          "max": 0.001130834,
+          "median": 0.000912,
+          "min": 0.000899166
+        },
+        "previous": {
+          "change_pct": -11.610091956518367,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001031792
+        }
+      },
+      "decode-zero-schema": {
+        "accepted": {
+          "change_pct": -1.484531660871678,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001156459
+        },
+        "clean": {
+          "max": 0.001287125,
+          "median": 0.001139291,
+          "min": 0.001131667
+        },
+        "previous": {
+          "change_pct": -14.121096768114576,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.001326625
+        }
+      }
+    },
+    "projects/rbel-performance/benchmarks/string-costs.rbel.md": {
+      "control-check": {
+        "accepted": {
+          "change_pct": -3.306859205776173,
+          "flagged": false,
+          "lost_target": false,
+          "median": 6.925e-06
+        },
+        "clean": {
+          "max": 6.821e-06,
+          "median": 6.696e-06,
+          "min": 6.658e-06
+        },
+        "previous": {
+          "change_pct": -4.683274021352313,
+          "flagged": false,
+          "lost_target": false,
+          "median": 7.025e-06
+        }
+      },
+      "control-prefix": {
+        "accepted": {
+          "change_pct": 0.6322930800542741,
+          "flagged": false,
+          "lost_target": false,
+          "median": 3.685e-05
+        },
+        "clean": {
+          "max": 3.7308e-05,
+          "median": 3.7083e-05,
+          "min": 3.6675e-05
+        },
+        "previous": {
+          "change_pct": -5.521019108280255,
+          "flagged": false,
+          "lost_target": false,
+          "median": 3.925e-05
+        }
+      },
+      "decode-one": {
+        "accepted": {
+          "change_pct": 1.464171652197382,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000400158
+        },
+        "clean": {
+          "max": 0.000407108,
+          "median": 0.000406017,
+          "min": 0.000396158
+        },
+        "previous": {
+          "change_pct": -10.203029967930997,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.00045215
+        }
+      },
+      "read-empty": {
+        "accepted": {
+          "change_pct": -0.5149452167998066,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000177883
+        },
+        "clean": {
+          "max": 0.000179417,
+          "median": 0.000176967,
+          "min": 0.000174225
+        },
+        "previous": {
+          "change_pct": -8.255915227173755,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.000192892
+        }
+      },
+      "read-one": {
+        "accepted": {
+          "change_pct": 0.8216273522395972,
+          "flagged": false,
+          "lost_target": false,
+          "median": 9.4325e-05
+        },
+        "clean": {
+          "max": 9.6292e-05,
+          "median": 9.51e-05,
+          "min": 9.4792e-05
+        },
+        "previous": {
+          "change_pct": -8.204633204633204,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.0001036
+        }
+      }
+    },
+    "projects/rbel-performance/benchmarks/thread-start-plain.rbel.md": {
+      "codex-thread-start-decode-plain": {
+        "accepted": {
+          "change_pct": -0.6784712507505801,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.038511875
+        },
+        "clean": {
+          "max": 0.043723791,
+          "median": 0.038250583,
+          "min": 0.03793725
+        },
+        "previous": {
+          "change_pct": -18.35630154346927,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.046850625
+        }
+      }
+    },
+    "projects/rbel-performance/benchmarks/thread-start.rbel.md": {
+      "codex-thread-start-decode": {
+        "accepted": {
+          "change_pct": 0.9644281444381614,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.038684375
+        },
+        "clean": {
+          "max": 0.040129417,
+          "median": 0.039057458,
+          "min": 0.038326375
+        },
+        "previous": {
+          "change_pct": -17.016731119217155,
+          "flagged": false,
+          "lost_target": false,
+          "median": 0.047066666
+        }
+      }
+    }
+  },
+  "clean": "5a6a409d6f8260f34880e630ec2b98c9e29b64db",
+  "previous": "def60fb29ff2bc1619bc176a73989346b754afc2",
+  "primaries": [
+    "codex-thread-start-decode"
+  ],
+  "repeat_all": false,
+  "selected": {
+    "accepted": [],
+    "previous": []
+  },
+  "suite_sha256": "b22b7ec9d4d029780cd1110bf393541eb6894e5acfdbc36d7e536c433dfc920a",
+  "tree": "ab1bfcaefd70a6b8c51524a50da8d4007575c464"
+}

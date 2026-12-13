@@ -1,0 +1,374 @@
+{
+  "checksums": {
+    "areas/rbel/benchmark-0-micro.rbel.md": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d",
+    "areas/rbel/benchmark-json-decode-micro.rbel.md": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5",
+    "projects/rbel-performance/benchmarks/thread-start.rbel.md": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+  },
+  "commit": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+  "decision": "Use material-v1 for each entire document. A repeat >10% and >=500 ns on same grouped pairs blocks, as does any new target loss or demonstrated caller harm. Evaluate current and frozen separately. Keep all flags. Do not advance on ambiguous attribution. No optimization search. Confirm joined behaves as a positive control. Explore full only if core viable.",
+  "grouping": "Regression contrasts main-core and frozen-core have groups of three, as do full and one-field against core. Secondary attribution controls use one pair per group, like the previous isolated comparisons. Retain all groups and within-pair deltas.",
+  "inputs": {
+    "durations": {
+      "core": 173.736,
+      "fixed": 173.627,
+      "joined": 179.684
+    },
+    "environment": {
+      "build": "native-pgo",
+      "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+      "machine": "arm64",
+      "reference": "8c711272516d1203c3f21618cc3baaa9947efa647e5051bc0942a05ce9db2178",
+      "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+      "system": "Darwin"
+    },
+    "hashes": {
+      "core": "afd77bc20ae5b439194b8af95371394af6362d36cbd116b98fd5948076d61270",
+      "fixed": "7f72c835a5845faa1f559fda664460d8416eabda3e586f5954291ffa8ecf03b0",
+      "frozen": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "joined": "c66f5595589b912a527025932d4bf406bb9fa59e37ac8f8842299330cc3d0a19",
+      "main": "3018d32a38f642545872e8585542ae5082a28ceb3768b49d64d3f5665cfacb21"
+    },
+    "sources": {
+      "arms": {
+        "core": {
+          "archive_sha256": "5a33a6a5a0bd3f22af1a87739af1c54427a18bdd78022a2963e1d79238bcbb5b",
+          "changed": [
+            "coworkers/rbel-bootstrap/aot.rs",
+            "coworkers/rbel-bootstrap/base.rs",
+            "coworkers/rbel-bootstrap/compile_bel.py",
+            "coworkers/rbel-bootstrap/counted.rs",
+            "coworkers/rbel-bootstrap/eval.rs",
+            "coworkers/rbel-bootstrap/library.rs",
+            "coworkers/rbel-bootstrap/rest_calls.rs",
+            "coworkers/rbel-bootstrap/source_constructor.rs"
+          ],
+          "patches": [
+            "guard-shape-v1.patch",
+            "guard-mark-v1.patch",
+            "guard-shape-tests-v1.patch",
+            "splice-next-v1.patch",
+            "splice-next-owners-v1.patch",
+            "splice-next-recheck-v1.patch",
+            "rest-calls-v1.patch",
+            "rest-calls-tests-v1.patch",
+            "quote-retain-v1.patch",
+            "quote-retain-counted-v1.patch",
+            "quote-retain-tests-v2.patch"
+          ],
+          "runtime": "fcd48b497bd21fdb6b75ff51c3a7513ab6223f3f",
+          "tree": "6d2826e1bb01b3af59ff08964ce0608f202d3a07"
+        },
+        "fixed": {
+          "archive_sha256": "77133858983df2586830a756a20bed9db702abe0cd8d83c178208bc51607fa8b",
+          "changed": [
+            "coworkers/rbel-bootstrap/aot.rs",
+            "coworkers/rbel-bootstrap/compile_bel.py"
+          ],
+          "patches": [
+            "guard-shape-v1.patch",
+            "guard-mark-v1.patch",
+            "guard-shape-tests-v1.patch"
+          ],
+          "runtime": "02ab282ce842f1f354baa64a159411a36546f12d",
+          "tree": "f199b442ced822d64e26d37e4c88bcca8c274bb4"
+        },
+        "joined": {
+          "archive_sha256": "977b112cc6823a05934a7d680467edf9f24801a51f16e2ddfd47faee84af15c4",
+          "changed": [
+            "coworkers/rbel-bootstrap/activation.rs",
+            "coworkers/rbel-bootstrap/aot.rs",
+            "coworkers/rbel-bootstrap/base.rs",
+            "coworkers/rbel-bootstrap/binding_controls.rs",
+            "coworkers/rbel-bootstrap/compile_bel.py",
+            "coworkers/rbel-bootstrap/counted.rs",
+            "coworkers/rbel-bootstrap/direct_scope.rs",
+            "coworkers/rbel-bootstrap/eval.rs",
+            "coworkers/rbel-bootstrap/handoff.rs",
+            "coworkers/rbel-bootstrap/library.rs",
+            "coworkers/rbel-bootstrap/local_assignment.rs",
+            "coworkers/rbel-bootstrap/predicate_loop.rs",
+            "coworkers/rbel-bootstrap/rest_calls.rs",
+            "coworkers/rbel-bootstrap/source_constructor.rs",
+            "coworkers/rbel-bootstrap/startup_image.rs",
+            "coworkers/rbel-bootstrap/test_compile_bel.py"
+          ],
+          "patches": [
+            "guard-shape-v1.patch",
+            "guard-mark-v1.patch",
+            "guard-shape-tests-v1.patch",
+            "proofs225-next.patch",
+            "proofs225-next-tests.patch",
+            "proofs225-four.patch",
+            "proofs225-four-tests.patch",
+            "query225-fit.patch",
+            "query225-fit-tests.patch",
+            "query225-both-after-fit.patch",
+            "scope-link-v1.patch",
+            "scope-link-tests-v1.patch",
+            "sites225.patch",
+            "sites225-tests-v2.patch",
+            "sites225-borrow.patch",
+            "sites225-borrow-tests.patch",
+            "sites225-peer-tests.patch",
+            "query225-cold-after-both.patch",
+            "query225-cold-tests.patch",
+            "literal225-borrow.patch",
+            "literal225-borrow-tests.patch",
+            "splice-next-v1.patch",
+            "splice-next-owners-v1.patch",
+            "splice-next-recheck-v1.patch",
+            "rest-calls-after-query-v1.patch",
+            "rest-calls-tests-v1.patch",
+            "quote-retain-v1.patch",
+            "quote-retain-counted-v1.patch",
+            "quote-retain-tests-v2.patch",
+            "cursor226-scan.patch",
+            "cursor226-tests.patch",
+            "paths225-owner.patch",
+            "paths225-owner-tests.patch",
+            "paths225-query-cold.patch",
+            "paths225-shape.patch",
+            "paths225-shape-tests.patch",
+            "links225.patch",
+            "links225-tests.patch",
+            "query225-late-tests-v2.patch"
+          ],
+          "runtime": "6cf9c40fff1921d53bd43765cd21635bc40ca896",
+          "tree": "757e8ec863b939daa5bb78720bcb30fdeacf8af8"
+        }
+      },
+      "draft": "6916a219160eec2412504462a5e911dad016d35b",
+      "frozen": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+      "main": "b6f76fd2c2b6ac91516026a56b79107ad4d33901",
+      "original": "0894e64784a8951dc9c5096879be98a4f31fe994",
+      "patches": 40,
+      "plan": "57ecea69b8c1c0141aa5e7f3203320bb86ab1d5a2e44fcff1ad40f96642a4c78",
+      "runtime": "5734425753307917cade84d2f8687b710020bd8b"
+    }
+  },
+  "order": "AB, BA alternating across successive fresh pairs in each cohort, using checked warm eval per process. Swap equal-length slots for repeat. Positive delta denotes slower. Retain both placements.",
+  "primary": "Current main vs core, original checked schema, only after concatenation. Predeclare floor max(2%, twice median absolute paired A/A variation rounded up to 0.01%), >=4/5 wins then >=8/10 fresh swapped. If primary gain fails stop. Separate fixed/main and core/fixed attribution and one-field controls if primary survives. 10% is a discovery guide. No acceptance implied.",
+  "runner": {
+    "projects/rbel-performance/experiment.py": "61698880ec9949cf2df56300acde883c61bf5ef72118f9250d35c99985046bc8",
+    "projects/rbel-performance/pipeline/pairs.py": "9e32ae605de71722be31b7c622d33c08f5d3a6c32ff0b451cea1dece0e5a0893",
+    "projects/rbel-performance/pipeline/regressions.py": "01112cb76c460cc14f8ec6a4aa360b9a8ddef2f433f9ccfe43f6c3c79fcefdd0"
+  },
+  "specs": [
+    {
+      "a": "main",
+      "b": "joined",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 1,
+      "length": 8,
+      "mode": "concat"
+    },
+    {
+      "a": "main",
+      "b": "fixed",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 1,
+      "length": 8,
+      "mode": "concat"
+    },
+    {
+      "a": "fixed",
+      "b": "core",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 1,
+      "length": 8,
+      "mode": "concat"
+    },
+    {
+      "a": "core",
+      "b": "joined",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 1,
+      "length": 8,
+      "mode": "concat"
+    },
+    {
+      "a": "main",
+      "b": "core",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 3,
+      "length": 8,
+      "mode": "concat"
+    },
+    {
+      "a": "frozen",
+      "b": "core",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 3,
+      "length": 8,
+      "mode": "concat"
+    },
+    {
+      "a": "core",
+      "b": "joined",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 1,
+      "length": 40,
+      "mode": "concat"
+    },
+    {
+      "a": "fixed",
+      "b": "core",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 1,
+      "length": 40,
+      "mode": "concat"
+    },
+    {
+      "a": "main",
+      "b": "fixed",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 1,
+      "length": 40,
+      "mode": "concat"
+    },
+    {
+      "a": "main",
+      "b": "joined",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 1,
+      "length": 40,
+      "mode": "concat"
+    },
+    {
+      "a": "frozen",
+      "b": "core",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 3,
+      "length": 40,
+      "mode": "concat"
+    },
+    {
+      "a": "main",
+      "b": "core",
+      "doc": "areas/rbel/benchmark-0-micro.rbel.md",
+      "focus": [
+        "bel-string-concatenation-5",
+        "bel-string-concatenation-25"
+      ],
+      "group": 3,
+      "length": 40,
+      "mode": "concat"
+    },
+    {
+      "a": "main",
+      "b": "core",
+      "doc": "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+      "focus": [
+        "codex-thread-start-decode"
+      ],
+      "group": 3,
+      "length": 8,
+      "mode": "schema"
+    },
+    {
+      "a": "main",
+      "b": "fixed",
+      "doc": "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+      "focus": [
+        "codex-thread-start-decode"
+      ],
+      "group": 1,
+      "length": 8,
+      "mode": "schema"
+    },
+    {
+      "a": "fixed",
+      "b": "core",
+      "doc": "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+      "focus": [
+        "codex-thread-start-decode"
+      ],
+      "group": 3,
+      "length": 8,
+      "mode": "schema"
+    },
+    {
+      "a": "main",
+      "b": "core",
+      "doc": "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "focus": [
+        "json-decode-one-field"
+      ],
+      "group": 3,
+      "length": 8,
+      "mode": "micro"
+    },
+    {
+      "a": "main",
+      "b": "fixed",
+      "doc": "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "focus": [
+        "json-decode-one-field"
+      ],
+      "group": 1,
+      "length": 8,
+      "mode": "micro"
+    },
+    {
+      "a": "fixed",
+      "b": "core",
+      "doc": "areas/rbel/benchmark-json-decode-micro.rbel.md",
+      "focus": [
+        "json-decode-one-field"
+      ],
+      "group": 3,
+      "length": 8,
+      "mode": "micro"
+    }
+  ],
+  "stages": {
+    "noise": 5,
+    "repeat": 10,
+    "screen": 5
+  },
+  "tree": "b3a20ed8cff2811f7ed6e5c550108a44dca8ed51"
+}

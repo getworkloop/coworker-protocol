@@ -1,0 +1,212 @@
+{
+  "repeat-append-prefix-512": {
+    "call_count": 128,
+    "main_ms": 3.734016,
+    "material": false,
+    "paired_delta_ns": 20096.0,
+    "paired_delta_ns_per_call": 157.0,
+    "paired_delta_pct": 0.5381873028931853,
+    "slower_pairs": 4,
+    "trial_ms": 3.754112
+  },
+  "repeat-bel-append-eight": {
+    "call_count": 8000,
+    "main_ms": 6.3759999999999994,
+    "material": false,
+    "paired_delta_ns": -216000.0,
+    "paired_delta_ns_per_call": -27.0,
+    "paired_delta_pct": -3.3877038895859473,
+    "slower_pairs": 1,
+    "trial_ms": 6.16
+  },
+  "repeat-bel-catch-throw": {
+    "call_count": 8000,
+    "main_ms": 1.32,
+    "material": false,
+    "paired_delta_ns": 24000.0,
+    "paired_delta_ns_per_call": 3.0,
+    "paired_delta_pct": 1.829268292682927,
+    "slower_pairs": 5,
+    "trial_ms": 1.3359999999999999
+  },
+  "repeat-bel-compare-integers": {
+    "call_count": 1000,
+    "main_ms": 0.891,
+    "material": false,
+    "paired_delta_ns": -10000.0,
+    "paired_delta_ns_per_call": -10.0,
+    "paired_delta_pct": -1.1428571428571428,
+    "slower_pairs": 2,
+    "trial_ms": 0.865
+  },
+  "repeat-bel-compare-ratios": {
+    "call_count": 1000,
+    "main_ms": 1.48,
+    "material": false,
+    "paired_delta_ns": -13000.0,
+    "paired_delta_ns_per_call": -13.0,
+    "paired_delta_pct": -0.8807588075880759,
+    "slower_pairs": 2,
+    "trial_ms": 1.463
+  },
+  "repeat-bel-list-traversal-16": {
+    "call_count": 1000,
+    "main_ms": 5.769,
+    "material": false,
+    "paired_delta_ns": -4700000.0,
+    "paired_delta_ns_per_call": -4700.0,
+    "paired_delta_pct": -81.51245861648371,
+    "slower_pairs": 0,
+    "trial_ms": 1.0610000000000002
+  },
+  "repeat-bel-list-traversal-32": {
+    "call_count": 1000,
+    "main_ms": 10.917000000000002,
+    "material": false,
+    "paired_delta_ns": -9849000.0,
+    "paired_delta_ns_per_call": -9849.0,
+    "paired_delta_pct": -90.1660516605166,
+    "slower_pairs": 0,
+    "trial_ms": 1.0690000000000002
+  },
+  "repeat-bel-list-traversal-8": {
+    "call_count": 1000,
+    "main_ms": 3.1310000000000002,
+    "material": false,
+    "paired_delta_ns": -2085000.0,
+    "paired_delta_ns_per_call": -2085.0,
+    "paired_delta_pct": -66.72,
+    "slower_pairs": 0,
+    "trial_ms": 1.0399999999999998
+  },
+  "repeat-bel-nof-rand-ten": {
+    "call_count": 128,
+    "main_ms": 8.78144,
+    "material": false,
+    "paired_delta_ns": -1525504.0,
+    "paired_delta_ns_per_call": -11918.0,
+    "paired_delta_pct": -17.28373576970488,
+    "slower_pairs": 0,
+    "trial_ms": 7.125120000000001
+  },
+  "repeat-bel-two-parameter-call": {
+    "call_count": 8000,
+    "main_ms": 4.36,
+    "material": false,
+    "paired_delta_ns": 224000.0,
+    "paired_delta_ns_per_call": 28.0,
+    "paired_delta_pct": 5.137614678899083,
+    "slower_pairs": 5,
+    "trial_ms": 4.52
+  },
+  "repeat-bootstrap-reduce-join-two": {
+    "call_count": 8000,
+    "main_ms": 1.744,
+    "material": false,
+    "paired_delta_ns": -32000.000000000004,
+    "paired_delta_ns_per_call": -4.0,
+    "paired_delta_pct": -1.834862385321101,
+    "slower_pairs": 1,
+    "trial_ms": 1.712
+  },
+  "repeat-launch-apply-or": {
+    "call_count": 8000,
+    "main_ms": 1.312,
+    "material": false,
+    "paired_delta_ns": 32000.000000000004,
+    "paired_delta_ns_per_call": 4.0,
+    "paired_delta_pct": 2.4539877300613497,
+    "slower_pairs": 5,
+    "trial_ms": 1.3519999999999999
+  },
+  "repeat-launch-cons-list": {
+    "call_count": 8000,
+    "main_ms": 4.4719999999999995,
+    "material": false,
+    "paired_delta_ns": -168000.0,
+    "paired_delta_ns_per_call": -21.0,
+    "paired_delta_pct": -3.7567084078711988,
+    "slower_pairs": 1,
+    "trial_ms": 4.296
+  },
+  "repeat-len-eight-symbols-dynamic": {
+    "call_count": 128,
+    "main_ms": 8.331008,
+    "material": false,
+    "paired_delta_ns": -5335936.0,
+    "paired_delta_ns_per_call": -41687.0,
+    "paired_delta_pct": -64.04910426205328,
+    "slower_pairs": 0,
+    "trial_ms": 2.97344
+  },
+  "repeat-loaded-sequential-writes": {
+    "call_count": 128,
+    "main_ms": 22.901376000000003,
+    "material": false,
+    "paired_delta_ns": -5201152.0,
+    "paired_delta_ns_per_call": -40634.0,
+    "paired_delta_pct": -22.82603810893403,
+    "slower_pairs": 0,
+    "trial_ms": 17.584896
+  },
+  "repeat-populated-scope-caller": {
+    "call_count": 8000,
+    "main_ms": 1.184,
+    "material": true,
+    "paired_delta_ns": 119999.99999999999,
+    "paired_delta_ns_per_call": 14.999999999999998,
+    "paired_delta_pct": 10.06711409395973,
+    "slower_pairs": 5,
+    "trial_ms": 1.312
+  },
+  "repeat-public-get-first-id": {
+    "call_count": 8000,
+    "main_ms": 2.52,
+    "material": false,
+    "paired_delta_ns": -344000.0,
+    "paired_delta_ns_per_call": -43.0,
+    "paired_delta_pct": -13.738019169329073,
+    "slower_pairs": 0,
+    "trial_ms": 2.16
+  },
+  "repeat-public-get-last-id": {
+    "call_count": 8000,
+    "main_ms": 2.84,
+    "material": false,
+    "paired_delta_ns": -263999.99999999994,
+    "paired_delta_ns_per_call": -33.0,
+    "paired_delta_pct": -9.295774647887324,
+    "slower_pairs": 1,
+    "trial_ms": 2.576
+  },
+  "repeat-runtime-append-eight": {
+    "call_count": 8000,
+    "main_ms": 5.159999999999999,
+    "material": false,
+    "paired_delta_ns": 176000.0,
+    "paired_delta_ns_per_call": 22.0,
+    "paired_delta_pct": 3.4428794992175273,
+    "slower_pairs": 5,
+    "trial_ms": 5.295999999999999
+  },
+  "repeat-scope-overflow-miss-prepared": {
+    "call_count": 8000,
+    "main_ms": 0.32,
+    "material": false,
+    "paired_delta_ns": -263999.99999999994,
+    "paired_delta_ns_per_call": -33.0,
+    "paired_delta_pct": -84.61538461538461,
+    "slower_pairs": 0,
+    "trial_ms": 0.048
+  },
+  "repeat-vm-captured-rest-two": {
+    "call_count": 8000,
+    "main_ms": 0.904,
+    "material": false,
+    "paired_delta_ns": -296000.0,
+    "paired_delta_ns_per_call": -37.0,
+    "paired_delta_pct": -32.743362831858406,
+    "slower_pairs": 0,
+    "trial_ms": 0.608
+  }
+}

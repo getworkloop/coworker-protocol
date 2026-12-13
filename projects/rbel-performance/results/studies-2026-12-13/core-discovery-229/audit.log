@@ -1,0 +1,41 @@
+direnv: loading ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/clean-main/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+2026-12-13T15:09:56.441859+00:00 Validating refreshed suite, references and focused results
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+10:09:56  up 2 days 16:50,  3 users,  load average: 6.92, 13.58, 9.34
+Checked focused observations 305
+schema {'max': 0.035139375, 'median': 0.032244291, 'min': 0.031742041}
+plain {'max': 0.033011417, 'median': 0.032030875, 'min': 0.031903208}
+micro {'max': 0.001621504, 'median': 0.001554004, 'min': 0.001483963}
+{'seconds': 90.64} [{'median': 20.0, 'low': 19.0, 'high': 22.0, 'status': 'meets target', 'unit': 'ms', 'tier': '20ms'}, {'median': 21.0, 'low': 21.0, 'high': 23.0, 'status': 'uses buffer', 'unit': 'ms', 'tier': '20ms'}]
+213 {'met': 107, 'missed': 23, 'base_met': 107, 'candidate_met': 115} new misses [] relative flags ['bel-append-eight', 'public-get-first-id']
+226 {'met': 107, 'missed': 23, 'base_met': 117, 'candidate_met': 115} new misses ['examine_bell', 'leave_crypt'] relative flags ['bel-add-integers', 'bel-append-eight', 'bel-compare-integers', 'bel-compare-ratios', 'bel-continuation-dynamic-abort', 'bel-nof-rand-ten', 'bel-stdin-peek', 'bel-stdin-rdc', 'bel-stdin-read', 'cold-add-and-print', 'cold-print-integer', 'cold-read-and-print-decimal', 'cold-startup', 'examine_bell', 'json-decode-notification', 'json-decode-one-field', 'json-decode-true-boolean-schema', 'leave_crypt', 'prs-nested-string-64', 'prs-string-64', 'read-text-single-byte', 'repl-example-paste']
+228 {'met': 107, 'missed': 23, 'base_met': 115, 'candidate_met': 115} new misses [] relative flags ['bel-compare-ratios', 'bel-continuation-dynamic-abort', 'bel-find-closure-predicate', 'bel-nof-rand-ten', 'json-decode-true-boolean-schema', 'prs-nested-string-64']
+native schema exact twice
+native plain exact twice
+native micro exact twice
+2026-12-13T15:09:59.838009+00:00 Additional untallied PTY transcript check
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+10:09:59  up 2 days 16:50,  3 users,  load average: 6.61, 13.41, 9.31
+startup 0.835 seconds
+load_prepared_adventure 0.787 seconds
+examine_bell 0.02 seconds
+leave_crypt 0.021 seconds
+Saved ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/core-discovery-229/main-pty.json
+Exact Dungeon submissions and displayed output match for all four phases, zero provider calls
+2026-12-13T15:10:12.112285+00:00 Baseline verified
+Now drawing from 'AC Power'
+ -InternalBattery-0 (id omitted)	90%; AC attached; not charging present: true
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+10:10:12  up 2 days 16:50,  3 users,  load average: 5.66, 12.86, 9.18

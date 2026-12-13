@@ -1,0 +1,30 @@
+{
+  "examine_bell": {
+    "A": 0.048,
+    "B": 0.048,
+    "change_ns": 0.0,
+    "change_pct": 0.0,
+    "material": false
+  },
+  "leave_crypt": {
+    "A": 0.053,
+    "B": 0.053,
+    "change_ns": 0.0,
+    "change_pct": 0.0,
+    "material": false
+  },
+  "load_prepared_adventure": {
+    "A": 1.685,
+    "B": 1.696,
+    "change_ns": 1000000.0,
+    "change_pct": 0.058997050147492625,
+    "material": false
+  },
+  "startup": {
+    "A": 0.876,
+    "B": 0.853,
+    "change_ns": -11000000.0,
+    "change_pct": -1.2731481481481481,
+    "material": false
+  }
+}

@@ -1,0 +1,47 @@
+direnv: loading /private/tmp/rbel-consumer-229.Saw7w4cB/clean/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+2026-12-13T15:33:50.564190+00:00 clean build
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+10:33:50  up 1 day 23:07,  3 users,  load average: 2.12, 2.02, 1.91
+Running coworkers/rbel-bootstrap/build.sh /private/tmp/rbel-consumer-229.Saw7w4cB/build/clean/native --standard
+Built clean 3a2ce6ac94d556429a289a827a9477403f4b796b692017a9f462a641c1615e85
+2026-12-13T15:35:10.167519+00:00 clean checked results
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+10:35:10  up 1 day 23:08,  3 users,  load average: 3.38, 2.34, 2.03
+native schema exact twice
+native plain exact twice
+native micro exact twice
+native notification exact twice
+2026-12-13T15:35:14.591492+00:00 Five controls followed by five A/A pairs
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+10:35:14  up 1 day 23:08,  3 users,  load average: 3.19, 2.32, 2.03
+Five checked samples projects/rbel-performance/benchmarks/thread-start.rbel.md
+schema {'median': 0.042437375, 'min': 0.042343084, 'max': 0.042657875}
+Five checked samples projects/rbel-performance/benchmarks/thread-start-plain.rbel.md
+plain {'median': 0.042154708, 'min': 0.042061833, 'max': 0.042297042}
+Five checked samples areas/rbel/benchmark-json-decode-micro.rbel.md
+micro {'median': 0.002138554, 'min': 0.002097279, 'max': 0.002179271}
+Five checked samples areas/rbel/benchmark-json-decode.rbel.md
+notification {'median': 0.003316833, 'min': 0.003305625, 'max': 0.003526125}
+10% of fresh full median, ms 4.2437375
+A/A % absolute schema 0.34831723984072566
+A/A % absolute plain 0.13643641328581763
+A/A % absolute micro 0.9848987194957648
+A/A % absolute notification 0.3521215284224925
+2026-12-13T15:36:20.964516+00:00 Control complete
+Now drawing from 'AC Power'
+Note: No thermal warning level has been recorded
+Note: No performance warning level has been recorded
+Note: No CPU power status has been recorded
+10:36:20  up 1 day 23:09,  3 users,  load average: 2.20, 2.21, 2.00
+Studio lock released after clean reference

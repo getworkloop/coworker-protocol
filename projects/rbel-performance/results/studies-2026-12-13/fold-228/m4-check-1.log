@@ -1,0 +1,30 @@
+direnv: loading ~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/fold-228/clean-main/.envrc
+direnv: using flake
+direnv: nix-direnv: Using cached dev shell
+Complete focused observations 305
+schema {'max': 0.031834458, 'median': 0.0316795, 'min': 0.031328625}
+plain {'max': 0.033824166, 'median': 0.031853416, 'min': 0.031308583}
+micro {'max': 0.001551312, 'median': 0.001471854, 'min': 0.001440712}
+{'seconds': 90.94} [{'median': 20.0, 'low': 19.0, 'high': 20.0, 'status': 'meets target', 'unit': 'ms', 'tier': '20ms'}, {'median': 21.0, 'low': 21.0, 'high': 22.0, 'status': 'uses buffer', 'unit': 'ms', 'tier': '20ms'}]
+base226 {'met': 107, 'missed': 23, 'base_met': 117, 'candidate_met': 115} new misses ['examine_bell', 'leave_crypt'] over 10% single run ['bel-add-integers', 'bel-append-eight', 'bel-list-traversal-32', 'bel-list-traversal-8', 'bel-stdin-peek', 'bel-stdin-rdc', 'bel-stdin-read', 'captured-list-push-8', 'cold-print-integer', 'cold-read-and-print-decimal', 'cold-startup', 'dungeon-checkpoint-range', 'examine_bell', 'integer-roundtrip-negative-large', 'json-decode-notification', 'json-decode-one-field-object-schema', 'leave_crypt', 'nontail-copy-8', 'scope-overflow-miss-prepared']
+base213 {'met': 107, 'missed': 23, 'base_met': 107, 'candidate_met': 115} new misses [] over 10% single run ['public-get-first-id']
+Checking rendered public results
+Traceback (most recent call last):
+  File "~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/fold-228/clean-main/../verify_m4.py", line 35, in <module>
+    outputs=check(main/'native',root/sys.argv[2])
+  File "~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/fold-228/checked_outputs.py", line 18, in check
+    proc=subprocess.run([binary,'--eval-with',doc,form,form,"'"+expect],capture_output=True,timeout=240)
+  File "/nix/store/3j0hvszcqcb2vwm5dz0xxfb06cx49k86-python3-3.14.10/lib/python3.14/subprocess.py", line 557, in run
+    stdout, stderr = process.communicate(input, timeout=timeout)
+                     ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/3j0hvszcqcb2vwm5dz0xxfb06cx49k86-python3-3.14.10/lib/python3.14/subprocess.py", line 1221, in communicate
+    stdout, stderr = self._communicate(input, endtime, timeout)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/3j0hvszcqcb2vwm5dz0xxfb06cx49k86-python3-3.14.10/lib/python3.14/subprocess.py", line 2154, in _communicate
+    self._check_timeout(endtime, orig_timeout, stdout, stderr)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/3j0hvszcqcb2vwm5dz0xxfb06cx49k86-python3-3.14.10/lib/python3.14/subprocess.py", line 1268, in _check_timeout
+    raise TimeoutExpired(
+    ...<2 lines>...
+            stderr=b''.join(stderr_seq) if stderr_seq else None)
+subprocess.TimeoutExpired: Command '[PosixPath('~/.codex/worktrees/rbel-fold-diagnostic/coworker-protocol/tmp/fold-228/m4-main/native'), '--eval-with', 'projects/rbel-performance/benchmarks/thread-start.rbel.md', '(std/json/decode bench/codex-response codex-app-server/response-schema)', '(std/json/decode bench/codex-response codex-app-server/response-schema)', '\'(("id" "xxxxxxxxxxxx") ("result" (("thread" (("id" "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") ("environments" ((("environmentId" "xxxxx") ("cwd" "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") ("runtimeWorkspaceRoots" ("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"))))) ("extra" nil) ("sessionId" "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") ("forkedFromId" nil) ("attachedToThreadId" nil) ("parentThreadId" nil) ("preview" "") ("ephemeral" nil) ("section" nil) ("sectionEnteredAt" nil) ("projectId" nil) ("historyMode" "xxxxxxxxx") ("modelProvider" "xxxxxx") ("model" "xxxxxxxxxxxxx") ("reasoningEffort" "xxxx") ("createdAt" (lit num foreign integer (foreign-integer "1796998502"))) ("updatedAt" (lit num foreign integer (foreign-integer "1796998502"))) ("recencyAt" (lit num foreign integer (foreign-integer "1796998502"))) ("status" (("type" "xxxx"))) ("path" "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") ("cwd" "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") ("cliVersion" "xxxxxxx") ("originator" "xxxxxxxxxx") ("source" "xxxxxx") ("canAcceptDirectInput" t) ("threadSource" nil) ("agentNickname" nil) ("agentRole" nil) ("gitInfo" nil) ("name" nil) ("daybreakEnabled" nil) ("daybreakProgramPropagationEnrolled" nil) ("turns" ()))) ("model" "xxxxxxxxxxxxx") ("modelProvider" "xxxxxx") ("serviceTier" "xxxxxxx") ("disabledPluginIds" ()) ("cwd" "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx") ("runtimeWorkspaceRoots" ("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")) ("instructionSources" ()) ("approvalPolicy" "xxxxxxxxxx") ("approvalsReviewer" "xxxx") ("sandbox" (("type" "xxxxxxxxxxxxxx") ("writableRoots" ()) ("networkAccess" nil) ("excludeTmpdirEnvVar" nil) ("excludeSlashTmp" nil))) ("activePermissionProfile" (("id" "xxxxxxxxxx") ("extends" nil))) ("reasoningEffort" "xxxx") ("multiAgentMode" "xxxxxxxxxxxxxxxxxxx"))))']' timed out after 240 seconds

@@ -1,0 +1,5 @@
+reference	key	change_pct	base_ns	main_ns	change_ns	target_lost
+F	public-get-first-id	52.84450063211125	791.0	1209.0	418.0	False
+H	public-get-first-id	16.138328530259365	1041.0	1209.0	168.0	False
+H	public-get-last-id	11.066666666666666	750.0	833.0	83.0	False
+H	scope-overflow-miss-prepared	66.66666666666667	6.0	10.0	4.0	False

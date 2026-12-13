@@ -1,5 +1,21 @@
 # RBel performance roadmap
 
+**The next checkpoint is 25 ms for the full schema-checked response.** On December 13, clean M4 Max main [#229](https://github.com/getworkloop/coworker-protocol/commit/b6f76fd2c2b6ac91516026a56b79107ad4d33901) measured **32.244 ms** over five warm samples (31.742–35.139 ms). The plain control measured 32.031 ms. The latest runtime change was #226. Both subsequent merges changed tooling.
+
+Follow the [compiler initiative](compiler-initiative.md) through 25, 20, 15 and 10 ms, then reassess the path to 1 ms. Reaching 10 ms from #229 requires removing 22.244 ms, about 69% of elapsed time. Start encoding once full decode reaches 1 ms. Keep [#213](results/json-decode-2026-12-13/revisions.tsv) as the frozen reference (620.194 ms on M4 Max).
+
+| Phase | Outcome | Evidence required to finish |
+| --- | --- | --- |
+| [1. Interactive performance](#phase-1-interactive-performance) | Finish the nine existing goals and measure a complete in-memory round trip | Original targets met, full decode and encode each ≤1 ms, decode followed by encode ≤2 ms |
+| [2. Faster execution](#phase-2-faster-execution) | Make the same calls ten times faster and reduce setup and allocation costs | Decode and encode each ≤100 µs, round trip ≤200 µs, 2 KiB file read ≤1 ms and memory checks pass |
+| [3. Sustained throughput](#phase-3-sustained-throughput) | Process large values with predictable time and space | At least 100 MB/s in each direction on both large response arrays, with bounded memory and the Bel implementation verified |
+
+The later targets are design goals. Keep them separate from the original 130 classifications. The [measurement design](benchmark-design.md) defines the inputs, implementation boundaries, sample counts and memory budgets. The [compiler plan](#compiler-and-runtime-experiments) applies across all three phases.
+
+Use one execution brief at a time. Start with [Phase 1](phases/01-interactive.md), then move to [Phase 2](phases/02-execution.md) and [Phase 3](phases/03-throughput.md) as the preceding results are verified on merged main. Each brief names the first experiment, the evidence for completion and what to hand forward.
+
+## Phase 1. Interactive performance
+
 Start with JSON decoding. Use one goal at a time on the reference machine. When a profile points to a shared cost, take the relevant milestone from another goal, then measure its effect on the original workload. For example, if matching spends most of its time incrementing offsets, test integer addition against both the offset loop and the full search.
 
 The [December 11 suite at 9e40623](results/9e40623-suite.txt) recorded 130 workloads. **107 met target, 3 used a buffer and 20 exceeded their limit including any buffer.** The tables below assign each of the 23 above-target workloads to one goal. They show five-sample medians in milliseconds. A dagger (†) marks a result within its reporting buffer. All three still need to reach target.
@@ -7,7 +23,7 @@ The [December 11 suite at 9e40623](results/9e40623-suite.txt) recorded 130 workl
 | Order | Goal | Above target | Finish line |
 | --- | --- | ---: | --- |
 | 1 | [JSON decoding](#1-json-decoding) | 9 | Small inputs, notification and the schema-checked 1,785-byte response within budget |
-| 2 | [JSON encoding](#2-json-encoding) | New coverage | Measure the reverse path with checked output and meet the proposed encoding targets |
+| 2 | [JSON encoding](#2-json-encoding) | New coverage | Encode the representative value in 1 ms and complete a round trip in 2 ms |
 | 3 | [File reading](#3-file-reading) | 3 | 1 byte and 616 bytes in 1 ms each, 2 KiB in 10 ms |
 | 4 | [Text serialization](#4-text-serialization) | 3 | Plain strings, nested strings and three-message histories in 1 ms each |
 | 5 | [Source matching](#5-source-matching) | 1 | Find the same clause at either end of the source in 1 ms |
@@ -41,18 +57,25 @@ Decode the complete sanitized response with `std/json/decode` and its schema in 
 - [ ] **Isolate string costs.** Start at the empty string, then 1 and 8 ASCII characters, each below 1 ms. Measure longer strings, escapes and Unicode separately. Check malformed input and [reader rebinding](results/json-binding-fix-2026-12-10/README.md).
 - [ ] **Increase object width.** Hold Boolean values and key length fixed. Grow from one to two, four and eight keys. Compare no schema, object type and property checks at each width. Reach below 1 ms on the small objects.
 - [ ] **Increase depth.** Hold leaf count fixed and test nested objects and arrays before the mixed notification. Reach 1 ms on the notification and verify all nine rows above.
-- [ ] **Confirm the full response.** Track 1,000 ms, 100 ms, 10 ms and 1 ms over five warm samples each. Report schema-free timing alongside it. The schema-checked response decides completion. The separate live exchange belongs to the integration team.
+- [x] **Break one second.** Confirmed on [merged main after #212](results/json-typed-traversal/main/thread-start.txt).
+- [x] **Reach 100 ms.** Confirmed on [merged main after #223](after-work-report-2026-12-13.md).
+- [ ] **Reach 25 ms.** Record the first clean merged revision and evidence here for each checkpoint.
+- [ ] **Reach 20 ms.**
+- [ ] **Reach 15 ms.**
+- [ ] **Reach 10 ms and reassess coverage.**
+- [ ] **Reach 1 ms and start encoding.** At every checkpoint use five warm samples and report the schema-free control alongside the checked result. The schema-checked median decides completion. The separate live exchange belongs to the integration team.
 
 The fixture was absent from `main` at 9e40623. The handoff copy of `codex-thread-start-sanitized.json` contains 1,784 JSON bytes plus LF. Its SHA-256 is `5f4227f0aecfd49e4834aaf98369b1d715f4d0d57e03122c110052c384b0374c`. Preserve the newline. The small notification and the full response measure different inputs.
 
 ## 2. JSON encoding
 
-Measure [`std/json/encode`](../../areas/rbel/stdlib/json/json.rbel.md) after decoding. The suite has no dedicated encoding baseline. The **proposed** target is 1 ms for each small case and 1 ms for the representative value. Record these separately from the 23 original objectives.
+Measure [`std/json/encode`](../../areas/rbel/stdlib/json/json.rbel.md) after decoding. The suite has no dedicated encoding baseline. Target 1 ms for each small case, the notification and the representative value. Record these separately from the 23 original objectives.
 
 - [ ] **Freeze expected output.** Prepare Bel values and schemas outside the timer. Check exact emitted text against reviewed examples and independently verify decoded values. Record encoded byte counts. Time the complete public encode call.
 - [ ] **Scale leaf values.** Test Booleans, numbers, empty and short strings, then quotes, backslashes, line breaks and Unicode. Check schema errors separately.
 - [ ] **Scale containers.** Use empty containers, 1, 2, 4 and 8 fields, then nested arrays and objects. Keep all small cases within 1 ms. Separate time building the encoded structure from time rendering text.
 - [ ] **Verify the application shape.** Encode the notification and the prepared response value from goal 1. Track the latter through 100, 10 and 1 ms. Rerun decoding and public text serialization to catch shared regressions.
+- [ ] **Time the round trip directly.** Decode the full response, then pass the returned value straight to the encoder. Reach 20 ms, 5 ms and 2 ms. Check every field and byte using the [two schema definitions](benchmark-design.md#the-three-public-calls). The separate call medians cannot certify this result.
 
 ## 3. File reading
 
@@ -145,6 +168,48 @@ Bring each [graph operation](../../areas/rbel/benchmark-graph.rbel.md) within 1 
 - [ ] **Confirm authorization and reads.** Reach 1 ms for each original call with lock and error bindings intact. Verify authorized, denied, missing and stale cases, actor identity, selected version and exact data.
 - [ ] **Confirm both complete moves.** Prime once, then run five provider-free [terminal replays](../cwp-launch/repro-dungeon-repl.py). Reach 30 ms, then below 20 ms for each move independently. Compare submitted text and rendered output with the clean reference. Require zero provider calls. Keep real startup within 1 s and adventure load within 60 s.
 
+## Phase 2. Faster execution
+
+Keep the Phase 1 fixtures and expressions frozen. Capture a new baseline on the revision that closes Phase 1. Run the memory probes before changing the value representation. Use the largest measured cost to choose the first experiment.
+
+| Workload | First checkpoint | Second | Phase exit |
+| --- | ---: | ---: | ---: |
+| Schema-checked full decode | 500 µs | 250 µs | ≤100 µs |
+| Full encode | 500 µs | 250 µs | ≤100 µs |
+| Direct round trip | 1 ms | 500 µs | ≤200 µs |
+| Public 2 KiB file read, including open and close | 5 ms | 2 ms | ≤1 ms |
+
+- [ ] Measure fixed call overhead, cost per field and cost per byte separately. At 100 µs the whole 1,785-byte decode has about 56 ns per input byte, including setup inside the call. If the empty case consumes that budget, start with dispatch and binding.
+- [ ] Reduce the dominant variable cost. Cross-check changes against string serialization, source matching and file reading. Track native allocation traffic and peak live bytes for both directions and the composed call.
+- [ ] At each checkpoint rerun the original small, notification and full cases. Check [tail latency and memory](benchmark-design.md#latency-and-memory) before claiming phase completion. Retain the original 10 ms file tier in historical reports and score 1 ms separately.
+
+## Phase 3. Sustained throughput
+
+A 100 µs decode of this response is only 17.85 MB/s. A 100 MB/s decoder has 10 ns per byte on large inputs. Measure whether larger calls amortize setup or expose repeated traversal. A small-message latency result alone cannot establish throughput.
+
+| Step | Work | Exit test |
+| --- | --- | --- |
+| 1. Establish scaling | Run the [fixed corpus](benchmark-design.md#large-values) from 64 KiB upward. Measure decode and encode separately. | Verified output, bytes, elapsed time and memory for every feasible size. Record the first failure and its cause. |
+| 2. Remove repeated work | Profile 64 and 256 KiB arrays, long strings, numeric arrays and wide objects. Check suffix scans, key lookup and copying. | Reach 10 then 25 MB/s on both response arrays. Eliminate growth beyond the scaling budget. |
+| 3. Raise throughput | Extend to 1 and 4 MiB. Compare the current public path and an implementation with all JSON logic in Bel. | Reach 50 then 100 MB/s on **each** large array in **each** direction. Retain the smaller checkpoints. |
+| 4. Sustain it | Repeat the large cases in a long-lived evaluator. Stress 16 MiB separately after checking memory headroom. | Pass the sustained rate, memory and recovery checks. Publish any size limit and preserve the Phase 2 latency results. |
+
+The 100 MB/s goal applies to a single evaluator using ordinary Bel code, with general VM compilation allowed. The current encoder calls a host renderer. Report that path independently until a Bel implementation also qualifies. Review any change to the public implementation or host boundary before adopting it.
+
+## Compiler and runtime experiments
+
+These are hypotheses. Start with a fresh profile of the latest merged build at each step. A change that removes half of a stage consuming 20% of the call can save at most 10% overall. Estimate that bound before building, then test the complete operation.
+
+| Priority and trigger | Experiment | Evidence and failure cases |
+| --- | --- | --- |
+| 1. Repeated list walks | Count visits to pairs inside length checks, field lookup and scans of remaining input. Try single-pass cursors and defer materializing temporary lists in [local loops](../../coworkers/rbel-bootstrap/local_assignment.rs). | Compare identical prefixes with increasing unread tails and first versus last keys. Test improper lists, mutation, aliases and exact errors. |
+| 2. Evaluator re-entry | Count calls, fallbacks and time by callee. Extend [supplied arguments](../../coworkers/rbel-bootstrap/supplied.rs) and [loop dispatch](../../coworkers/rbel-bootstrap/loop_dispatch.rs) over one measured hot call boundary. | Require fewer transitions and a gain on the public call. Check optional defaults, callbacks, dynamic scope, arity errors, continuations and pending threads. |
+| 3. Repeated validation | In [closure preparation](../../coworkers/rbel-bootstrap/closure_regions.rs), share proofs only while all relevant definitions and cells retain their identities and versions. | Count guard work, misses and invalidations. Warm, edit from each evaluator, restore and reattach. Verify results and error order against the interpreter. |
+| 4. Allocation and copying | Count pair creation, temporary vectors and bytes copied. Try local slots and reusable output builders, then compact storage for values proven unable to escape. | Check identity and later mutation of exposed values. Measure allocation and retained memory. Abandon representations that trade lower latency for unbounded retention. |
+| 5. Text and numeric operations | Compile ordinary Bel loops over characters, escapes and exact decimal digits. Compare reader, writer, public printer and file paths. | Test Unicode boundaries, malformed escapes, negative fractions, large integers and exact decimal errors. Require an unrelated Bel example to exercise each general optimization. |
+
+Before a speculative operation can produce a visible effect, prove the fast path is safe or fall back. After an effect, resume at a valid continuation without replaying the effect. Compare interpreter and compiled execution with tracing off for timings. Keep public definitions, error handling and native/Wasm behavior consistent with the [project constraints](INTENT.md#constraints).
+
 ## Shared experiment and merge criteria
 
 Use the [experiment protocol](experiment-protocol.md), [project intent](INTENT.md) and [RBel constraints](../../areas/rbel/INTENT.md#constraints) for every goal. Prioritize architectural experiments with a plausible tenfold gain. Batch compatible improvements to one bottleneck for verification and merge each batch before the family reaches its final target.
@@ -156,6 +221,8 @@ Use the [experiment protocol](experiment-protocol.md), [project intent](INTENT.m
 5. **Merge and remeasure.** Pin the merged main commit and compare its Git tree with the verified candidate. On an exact match, carry forward the full suite and run a clean rebuild and focused five-sample measurements. Otherwise rerun the full suite too. Use the [experiment runner](pipeline/README.md) for JSON decoding. Rank remaining costs and request [independent review](experiment-protocol.md#merge-confirmed-progress) every five merges.
 6. **Escalate substantive decisions.** Raise any change to Bel semantics, the host boundary or native/Wasm equivalence before proceeding with it. If competing work prevents reliable timing, retry once under quiet conditions and record unresolved contention. Report confirmed gains, rejected and unconfirmed work, and the next supported experiment.
 
-## Project completion
+## Phase reviews and project completion
 
-On one clean merged revision, rerun the full suite and the added fixtures. Publish a final table of original and current medians, ranges, ratios and pass status. Recheck every original ID, including the 107 previously within budget. All 23 above must reach their targets without relying on buffers. Apply the stricter [Dungeon acceptance rule](experiment-protocol.md#dungeon-performance-acceptance) even when the runner labels exactly 20 ms a pass. Report the representative decode and the separate encoding milestones explicitly.
+Close each phase on one clean merged revision. Rerun the full suite and all fixtures required through that phase. Publish original and current medians, ranges, ratios, memory results where applicable and pass status. Recheck every original ID, including the 107 previously within budget. All 23 original misses must reach their targets without relying on buffers. Apply the stricter [Dungeon acceptance rule](experiment-protocol.md#dungeon-performance-acceptance) even when the runner labels exactly 20 ms a pass.
+
+Keep a phase open for missing evidence, incorrect output or a missed budget. Retain verified intermediate gains. If a target requires changing Bel semantics or the host boundary, present the measured limit, the affected program and the decision needed. The project finishes when all three phases pass together.

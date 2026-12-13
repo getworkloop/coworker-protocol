@@ -1,0 +1,1260 @@
+{
+  "sample_sha256": "21f2022633c3c4403de7dba31b40b6d618068afb3915f0c0232eeb432179ac3f",
+  "frames": 3878,
+  "total_exclusive": 1546,
+  "original": {
+    "IDLE_BLOCKING_EXCLUDED": 205,
+    "LOOKUP": 49,
+    "MEMORY_MANAGEMENT": 283,
+    "EVALUATOR_DISPATCH": 973,
+    "COMPILER_MACRO": 32,
+    "UNKNOWN_ACTIVE_CANDIDATE": 4
+  },
+  "corrected": {
+    "EVALUATOR_DISPATCH": 1131,
+    "MEMORY_MANAGEMENT": 322,
+    "COMPILER_MACRO": 33,
+    "LOOKUP": 56,
+    "UNKNOWN_ACTIVE_CANDIDATE": 4
+  },
+  "allocations": {
+    "select_bindings": {
+      "EVALUATOR_DISPATCH": 158,
+      "MEMORY_MANAGEMENT": 38,
+      "COMPILER_MACRO": 1,
+      "LOOKUP": 7
+    },
+    "select_branch": {
+      "MEMORY_MANAGEMENT": 1
+    }
+  },
+  "changed_rows_with_zero_exclusive": 522,
+  "changed_rows_with_samples": 175,
+  "changes": [
+    {
+      "line": 64,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 69,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 74,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 77,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 78,
+      "exclusive": 4,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 88,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 89,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 92,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 96,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 100,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 102,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 105,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 107,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 109,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 115,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 120,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 122,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 124,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 127,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 128,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 132,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "COMPILER_MACRO"
+    },
+    {
+      "line": 135,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 138,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 141,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 153,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 154,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 156,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 160,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 161,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 162,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 164,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 167,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 170,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 172,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 174,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 178,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 180,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 186,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 192,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 195,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 200,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 207,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 209,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 227,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 234,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 238,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 239,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 240,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 245,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 247,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 251,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 253,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 256,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 261,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 265,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 268,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 269,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 273,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 280,
+      "exclusive": 7,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 282,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 285,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 288,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 291,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 296,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 301,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 306,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 310,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 312,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 319,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "LOOKUP"
+    },
+    {
+      "line": 321,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 323,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "LOOKUP"
+    },
+    {
+      "line": 326,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "LOOKUP"
+    },
+    {
+      "line": 330,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 332,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 337,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 338,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 343,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "LOOKUP"
+    },
+    {
+      "line": 345,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 347,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 352,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 354,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 358,
+      "exclusive": 3,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 361,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 362,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 367,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 370,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 375,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 377,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 382,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 384,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 391,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 394,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 398,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 399,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 407,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 410,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 412,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 415,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 431,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 433,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 434,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 444,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 450,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 453,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 459,
+      "exclusive": 3,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 461,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 465,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 472,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 474,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 477,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 479,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 483,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 485,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 489,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 491,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 501,
+      "exclusive": 6,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 504,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 507,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 510,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 513,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 516,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 517,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 521,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 522,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 527,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 532,
+      "exclusive": 2,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 535,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 542,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 543,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 545,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 551,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 557,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 559,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 564,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "LOOKUP"
+    },
+    {
+      "line": 567,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 569,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 571,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 573,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 579,
+      "exclusive": 3,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 583,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 584,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "LOOKUP"
+    },
+    {
+      "line": 589,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 590,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 592,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 595,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 597,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 600,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 601,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 612,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 614,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 616,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 618,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 621,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 628,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 629,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 631,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 632,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 635,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 637,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 644,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 645,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 664,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 671,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 680,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 684,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 693,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 705,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    },
+    {
+      "line": 712,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 714,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 718,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 721,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 731,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 733,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "LOOKUP"
+    },
+    {
+      "line": 735,
+      "exclusive": 1,
+      "source": "select_bindings",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "EVALUATOR_DISPATCH"
+    },
+    {
+      "line": 3787,
+      "exclusive": 1,
+      "source": "select_branch",
+      "before": "IDLE_BLOCKING_EXCLUDED",
+      "after": "MEMORY_MANAGEMENT"
+    }
+  ]
+}

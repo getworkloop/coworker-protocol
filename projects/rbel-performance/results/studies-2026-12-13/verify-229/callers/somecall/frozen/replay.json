@@ -1,0 +1,182 @@
+{
+  "control": {
+    "inputs": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "document": "46b57a96be08771222d4e95f29481be5c4afa6aa01552216af8ef9c94004a272"
+    },
+    "pairs_sha256": "f48d78e402d9e5b8f7214569a74218327012b9a170a7069434dfac64f95cc3c1",
+    "results": {
+      "repeat-end-test-one": {
+        "call_count": 8000,
+        "main_ms": 1.1520000000000001,
+        "material": false,
+        "paired_delta_ns": 16000.000000000002,
+        "paired_delta_ns_per_call": 2.0,
+        "paired_delta_pct": 1.4285714285714286,
+        "slower_pairs": 3,
+        "trial_ms": 1.1360000000000001
+      },
+      "repeat-public-map-eight": {
+        "call_count": 1000,
+        "main_ms": 15.406,
+        "material": false,
+        "paired_delta_ns": 223000.0,
+        "paired_delta_ns_per_call": 223.0,
+        "paired_delta_pct": 1.4474879916915488,
+        "slower_pairs": 5,
+        "trial_ms": 15.629000000000001
+      },
+      "repeat-public-map-one": {
+        "call_count": 1000,
+        "main_ms": 3.0149999999999997,
+        "material": false,
+        "paired_delta_ns": 217000.0,
+        "paired_delta_ns_per_call": 217.0,
+        "paired_delta_pct": 7.469879518072289,
+        "slower_pairs": 3,
+        "trial_ms": 3.122
+      },
+      "repeat-runtime-map-eight": {
+        "call_count": 1000,
+        "main_ms": 6.3309999999999995,
+        "material": false,
+        "paired_delta_ns": -84000.0,
+        "paired_delta_ns_per_call": -84.0,
+        "paired_delta_pct": -1.3268046122255568,
+        "slower_pairs": 2,
+        "trial_ms": 6.247
+      },
+      "repeat-runtime-map-one": {
+        "call_count": 1000,
+        "main_ms": 1.0890000000000002,
+        "material": false,
+        "paired_delta_ns": 19000.0,
+        "paired_delta_ns_per_call": 19.0,
+        "paired_delta_pct": 1.8645731108930323,
+        "slower_pairs": 3,
+        "trial_ms": 1.093
+      }
+    }
+  },
+  "repeat": {
+    "inputs": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "2bbcb7a647e740ef80b39d15e72cc1039ca63ac3b6fbd23abbdf8cfa27419de5",
+      "document": "46b57a96be08771222d4e95f29481be5c4afa6aa01552216af8ef9c94004a272"
+    },
+    "pairs_sha256": "53dc32a6a1c956c78364b7001b0964a69eeada2b41a237b4bda02a2f87f2cd18",
+    "results": {
+      "repeat-end-test-one": {
+        "call_count": 8000,
+        "main_ms": 1.2080000000000002,
+        "material": false,
+        "paired_delta_ns": 92000.0,
+        "paired_delta_ns_per_call": 11.5,
+        "paired_delta_pct": 8.01524864024864,
+        "slower_pairs": 10,
+        "trial_ms": 1.268
+      },
+      "repeat-public-map-eight": {
+        "call_count": 1000,
+        "main_ms": 15.596499999999999,
+        "material": false,
+        "paired_delta_ns": 1278500.0,
+        "paired_delta_ns_per_call": 1278.5,
+        "paired_delta_pct": 8.205274250042072,
+        "slower_pairs": 10,
+        "trial_ms": 16.961000000000002
+      },
+      "repeat-public-map-one": {
+        "call_count": 1000,
+        "main_ms": 2.997,
+        "material": false,
+        "paired_delta_ns": 279000.0,
+        "paired_delta_ns_per_call": 279.0,
+        "paired_delta_pct": 9.530466367086545,
+        "slower_pairs": 10,
+        "trial_ms": 3.2775
+      },
+      "repeat-runtime-map-eight": {
+        "call_count": 1000,
+        "main_ms": 6.1659999999999995,
+        "material": false,
+        "paired_delta_ns": -1829500.0,
+        "paired_delta_ns_per_call": -1829.5,
+        "paired_delta_pct": -29.278459545699743,
+        "slower_pairs": 0,
+        "trial_ms": 4.3385
+      },
+      "repeat-runtime-map-one": {
+        "call_count": 1000,
+        "main_ms": 1.042,
+        "material": false,
+        "paired_delta_ns": -255000.00000000003,
+        "paired_delta_ns_per_call": -255.0,
+        "paired_delta_pct": -24.56535378698159,
+        "slower_pairs": 0,
+        "trial_ms": 0.7875
+      }
+    }
+  },
+  "screen": {
+    "inputs": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "2bbcb7a647e740ef80b39d15e72cc1039ca63ac3b6fbd23abbdf8cfa27419de5",
+      "document": "46b57a96be08771222d4e95f29481be5c4afa6aa01552216af8ef9c94004a272"
+    },
+    "pairs_sha256": "82389c2f8f842104d3b65cfc950094abcea231751bc0acfd8289283d9ff9da63",
+    "results": {
+      "repeat-end-test-one": {
+        "call_count": 8000,
+        "main_ms": 1.184,
+        "material": false,
+        "paired_delta_ns": 56000.0,
+        "paired_delta_ns_per_call": 7.0,
+        "paired_delta_pct": 4.794520547945205,
+        "slower_pairs": 5,
+        "trial_ms": 1.224
+      },
+      "repeat-public-map-eight": {
+        "call_count": 1000,
+        "main_ms": 15.563,
+        "material": false,
+        "paired_delta_ns": 1209000.0,
+        "paired_delta_ns_per_call": 1209.0,
+        "paired_delta_pct": 7.773419918986691,
+        "slower_pairs": 5,
+        "trial_ms": 16.801
+      },
+      "repeat-public-map-one": {
+        "call_count": 1000,
+        "main_ms": 3.053,
+        "material": false,
+        "paired_delta_ns": 110000.0,
+        "paired_delta_ns_per_call": 110.0,
+        "paired_delta_pct": 3.425724073497353,
+        "slower_pairs": 5,
+        "trial_ms": 3.178
+      },
+      "repeat-runtime-map-eight": {
+        "call_count": 1000,
+        "main_ms": 6.082000000000001,
+        "material": false,
+        "paired_delta_ns": -1735000.0,
+        "paired_delta_ns_per_call": -1735.0,
+        "paired_delta_pct": -28.271142251914615,
+        "slower_pairs": 0,
+        "trial_ms": 4.388999999999999
+      },
+      "repeat-runtime-map-one": {
+        "call_count": 1000,
+        "main_ms": 1.044,
+        "material": false,
+        "paired_delta_ns": -248000.0,
+        "paired_delta_ns_per_call": -248.0,
+        "paired_delta_pct": -23.754789272030653,
+        "slower_pairs": 0,
+        "trial_ms": 0.7999999999999999
+      }
+    }
+  }
+}

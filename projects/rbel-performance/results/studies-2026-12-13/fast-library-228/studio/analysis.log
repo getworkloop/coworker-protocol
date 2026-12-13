@@ -1,0 +1,57 @@
+
+ schema
+clean 42.822125 AA variation 0.5157282390568423
+screen-2 delta ms, % 0.01212 0.02739 nil gross ms {'min': 2744535.0, 'median': 2814091.0, 'max': 2827954.0}
+scope {'clock_ns': 41, 'elapsed_ns': 44103042.0, 'empty_ns': 0, 'group_hit': 0.0, 'group_nil': 0.0, 'nested_hit': 0.0, 'nested_nil': 0.0, 'outside_ns': 33031024.0, 'root_calls': 1566.0, 'site_calls': 1566.0}
+nil {'admit_ns': 103005.0, 'bridge_ns': 69180.0, 'checks_ns': 1227081.0, 'cold': 7.0, 'cold_cases': 1.0, 'cold_ns': 58126.0, 'count': 582.0, 'dep_ns': 67292.0, 'effect_cases': 1.0, 'exec_ns': 775541.0, 'execution_ns': 775541.0, 'exhausted': 2.0, 'gross_ns': 2814091.0, 'guard_ns': 545792.0, 'hot': 399.0, 'mean_event_ns': 4835.208, 'outside_exec_ns': 2038110.0, 'pct_clean': 6.572, 'prep_ns': 665040.0, 'scan_ns': 579486.0, 'switches': 5096.0, 'template_effects': 1.0, 'walks': 1.0, 'warm_limit_path_ns': 16958.0, 'warm_prep_ns': 677498.0, 'wrapper_ns': 69097.0}
+success {'admit_ns': 5382.0, 'bridge_ns': 119743.0, 'checks_ns': 1838220.0, 'count': 984.0, 'exec_ns': 5939375.0, 'execution_ns': 5939375.0, 'gross_ns': 8277989.0, 'guard_ns': 1490438.0, 'mean_event_ns': 8412.59, 'outside_exec_ns': 2319683.0, 'pct_clean': 19.331, 'prep_ns': 357748.0, 'scan_ns': 338415.0, 'switches': 6408.0, 'warm_prep_ns': 357748.0, 'wrapper_ns': 119743.0}
+success/reason/helper_return 767.0 2.32554 nonexec 0.4197
+success/reason/prepare_then_activation 45.0 1.84379 nonexec 0.20903
+success/reason/region_called 99.0 1.64005 nonexec 1.37485
+success/reason/shape 14.0 1.49825 nonexec 0.0065
+nil/reason/prepare_then_activation 182.0 0.86507 nonexec 0.48882
+nil/reason/lookup_guard 91.0 0.70878 nonexec 0.67404
+success/reason/opaque_predicate 50.0 0.64192 nonexec 0.28039
+nil/reason/predicate 54.0 0.40234 nonexec 0.36959
+nil/reason/traversal_supplied_activation 91.0 0.30708 nonexec 0.10955
+nil/reason/compact_activation 55.0 0.27304 nonexec 0.15108
+nil/reason/compact_guard 103.0 0.23046 nonexec 0.21417
+success/reason/prefix_execution 6.0 0.16767 nonexec 0.02138
+success/reason/compact_activation 3.0 0.10596 nonexec 0.00179
+nil/reason/prefix_guard 6.0 0.00975 nonexec 0.00975
+
+ plain
+clean 42.673249999999996 AA variation 0.4765475346646593
+screen-2 delta ms, % 0.40804 0.9421 nil gross ms {'min': 2630916.0, 'median': 2670786.0, 'max': 2748205.0}
+scope {'clock_ns': 41, 'elapsed_ns': 43720000.0, 'empty_ns': 0, 'group_hit': 0.0, 'group_nil': 0.0, 'nested_hit': 0.0, 'nested_nil': 0.0, 'outside_ns': 32880049.0, 'root_calls': 1542.0, 'site_calls': 1542.0}
+nil {'admit_ns': 100730.0, 'bridge_ns': 65505.0, 'checks_ns': 1183593.0, 'count': 575.0, 'dep_ns': 15250.0, 'exec_ns': 758289.0, 'execution_ns': 758289.0, 'exhausted': 2.0, 'gross_ns': 2670786.0, 'guard_ns': 532410.0, 'mean_event_ns': 4644.845, 'outside_exec_ns': 1912497.0, 'pct_clean': 6.259, 'prep_ns': 647539.0, 'scan_ns': 556867.0, 'switches': 5021.0, 'warm_limit_path_ns': 17000.0, 'warm_prep_ns': 662789.0, 'wrapper_ns': 65505.0}
+success {'admit_ns': 5213.0, 'bridge_ns': 116220.0, 'checks_ns': 1796557.0, 'count': 967.0, 'exec_ns': 5861084.0, 'execution_ns': 5861084.0, 'gross_ns': 8127155.0, 'guard_ns': 1442820.0, 'mean_event_ns': 8404.504, 'outside_exec_ns': 2266071.0, 'pct_clean': 19.045, 'prep_ns': 355336.0, 'scan_ns': 345615.0, 'switches': 6313.0, 'warm_prep_ns': 355336.0, 'wrapper_ns': 116220.0}
+success/reason/helper_return 751.0 2.23869 nonexec 0.40469
+success/reason/prepare_then_activation 45.0 1.81988 nonexec 0.20591
+success/reason/region_called 98.0 1.60112 nonexec 1.33429
+success/reason/shape 14.0 1.50788 nonexec 0.00613
+nil/reason/prepare_then_activation 177.0 0.84008 nonexec 0.47862
+nil/reason/lookup_guard 91.0 0.71576 nonexec 0.68088
+success/reason/opaque_predicate 50.0 0.67009 nonexec 0.29159
+nil/reason/predicate 52.0 0.30679 nonexec 0.30204
+nil/reason/traversal_supplied_activation 91.0 0.30283 nonexec 0.10854
+nil/reason/compact_activation 55.0 0.28646 nonexec 0.13991
+nil/reason/compact_guard 103.0 0.22508 nonexec 0.20846
+success/reason/prefix_execution 6.0 0.16513 nonexec 0.02121
+success/reason/compact_activation 3.0 0.10704 nonexec 0.00175
+nil/reason/prefix_guard 6.0 0.0095 nonexec 0.0095
+
+ micro
+clean 2.1391329999999997 AA variation 0.49665518878356957
+screen-2 delta ms, % 0.01646 0.75116 nil gross ms {'min': 174667.9, 'median': 177141.9, 'max': 178181.4}
+scope {'clock_ns': 41, 'elapsed_ns': 2199554.1, 'empty_ns': 0, 'group_hit': 0.0, 'group_nil': 0.0, 'nested_hit': 0.0, 'nested_nil': 0.0, 'outside_ns': 1712507.0, 'root_calls': 101.0, 'site_calls': 101.0}
+nil {'admit_ns': 11187.6, 'bridge_ns': 4479.5, 'checks_ns': 59932.6, 'count': 39.0, 'dep_ns': 31649.9, 'exec_ns': 34258.5, 'execution_ns': 34258.5, 'exhausted': 4.0, 'gross_ns': 177141.9, 'guard_ns': 43088.8, 'mean_event_ns': 4542.1, 'outside_exec_ns': 142637.8, 'pct_clean': 8.281, 'prep_ns': 46038.3, 'scan_ns': 5613.3, 'switches': 367.0, 'warm_limit_path_ns': 35387.8, 'warm_prep_ns': 78129.5, 'wrapper_ns': 4479.5}
+success {'admit_ns': 524.9, 'bridge_ns': 7594.1, 'checks_ns': 92844.5, 'count': 62.0, 'exec_ns': 193109.4, 'execution_ns': 193109.4, 'gross_ns': 309562.1, 'guard_ns': 88037.0, 'mean_event_ns': 4992.937, 'outside_exec_ns': 115502.0, 'pct_clean': 14.471, 'prep_ns': 14929.3, 'scan_ns': 4282.6, 'switches': 396.0, 'warm_prep_ns': 14929.3, 'wrapper_ns': 7594.1}
+success/reason/helper_return 54.0 0.12109 nonexec 0.03184
+nil/reason/prepare_then_activation 20.0 0.09387 nonexec 0.0789
+success/reason/region_called 5.0 0.0872 nonexec 0.07843
+success/reason/prepare_then_activation 1.0 0.08161 nonexec 0.00422
+nil/reason/lookup_guard 7.0 0.04187 nonexec 0.03933
+nil/reason/traversal_supplied_activation 10.0 0.02912 nonexec 0.01254
+success/reason/shape 2.0 0.01801 nonexec 0.00085
+nil/reason/predicate 2.0 0.01239 nonexec 0.01203

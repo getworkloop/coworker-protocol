@@ -1,0 +1,3922 @@
+{
+  "D117": {
+    "append-prefix-512": {
+      "first_five_pct": 10.266606922818417,
+      "floor10": 15.5,
+      "floor5": 20.54,
+      "ten_pct": 7.746229752328473
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 2.9267179325116754,
+      "floor10": 11.05,
+      "floor5": 5.86,
+      "ten_pct": 5.5205550276135265
+    },
+    "bel-add-integers": {
+      "first_five_pct": 5.225,
+      "floor10": 12.55,
+      "floor5": 10.45,
+      "ten_pct": 6.274457059037214
+    },
+    "bel-append-eight": {
+      "first_five_pct": 14.334705075445816,
+      "floor10": 19.96,
+      "floor5": 28.67,
+      "ten_pct": 9.978944219374412
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 9.370314842578711,
+      "floor10": 12.53,
+      "floor5": 18.75,
+      "ten_pct": 6.2605512697514705
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 4.742857142857143,
+      "floor10": 7.09,
+      "floor5": 9.49,
+      "ten_pct": 3.5433035714285714
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 5.964535196131112,
+      "floor10": 13.61,
+      "floor5": 11.93,
+      "ten_pct": 6.802348213675669
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 1.6673444489629932,
+      "floor10": 18.79,
+      "floor5": 3.34,
+      "ten_pct": 9.394465247453104
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 9.417391304347825,
+      "floor10": 14.3,
+      "floor5": 18.84,
+      "ten_pct": 7.147261344934894
+    },
+    "bel-format-integer": {
+      "first_five_pct": 6.862745098039215,
+      "floor10": 13.68,
+      "floor5": 13.73,
+      "ten_pct": 6.838014944442745
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 6.917163341107368,
+      "floor10": 16.69,
+      "floor5": 13.84,
+      "ten_pct": 8.343488321224749
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 2.26537216828479,
+      "floor10": 9.67,
+      "floor5": 4.54,
+      "ten_pct": 4.83031503150315
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 5.998286203941731,
+      "floor10": 14.49,
+      "floor5": 12.0,
+      "ten_pct": 7.241567344395108
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 13.738441215323647,
+      "floor10": 14.41,
+      "floor5": 27.48,
+      "ten_pct": 7.203191707017663
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 9.051428571428572,
+      "floor10": 17.9,
+      "floor5": 18.11,
+      "ten_pct": 8.946343890536792
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 1.9920245511512946,
+      "floor10": 5.98,
+      "floor5": 3.99,
+      "ten_pct": 2.9857808619314783
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 9.94273351166987,
+      "floor10": 18.83,
+      "floor5": 19.89,
+      "ten_pct": 9.411731603485837
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 15.157777777777778,
+      "floor10": 14.25,
+      "floor5": 30.32,
+      "ten_pct": 7.12274656754429
+    },
+    "bel-put-eight": {
+      "first_five_pct": 13.870234161247913,
+      "floor10": 27.33,
+      "floor5": 27.75,
+      "ten_pct": 13.664192755364088
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 7.642156238052759,
+      "floor10": 15.94,
+      "floor5": 15.29,
+      "ten_pct": 7.9682735439245596
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 5.455859492186435,
+      "floor10": 11.33,
+      "floor5": 10.92,
+      "ten_pct": 5.662630600794072
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 10.201692299505082,
+      "floor10": 17.7,
+      "floor5": 20.41,
+      "ten_pct": 8.847377139576778
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 11.576098271913388,
+      "floor10": 18.52,
+      "floor5": 23.16,
+      "ten_pct": 9.255278322581155
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 5.206985412035348,
+      "floor10": 9.77,
+      "floor5": 10.42,
+      "ten_pct": 4.884590287224747
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 4.742857142857143,
+      "floor10": 14.01,
+      "floor5": 9.49,
+      "ten_pct": 7.003125
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 2.0163226116178588,
+      "floor10": 27.42,
+      "floor5": 4.04,
+      "ten_pct": 13.705152709820391
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 2.9068676088064143,
+      "floor10": 6.8,
+      "floor5": 5.82,
+      "ten_pct": 3.396712555877466
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 13.149295774647888,
+      "floor10": 16.56,
+      "floor5": 26.3,
+      "ten_pct": 8.276330520016524
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 18.60311155246607,
+      "floor10": 28.81,
+      "floor5": 37.21,
+      "ten_pct": 14.403596592559566
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 3.9215686274509802,
+      "floor10": 7.58,
+      "floor5": 7.85,
+      "ten_pct": 3.7867361396773163
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 1.2992193287366802,
+      "floor10": 4.94,
+      "floor5": 2.6,
+      "ten_pct": 2.4663500720789697
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 4.496984257037906,
+      "floor10": 9.24,
+      "floor5": 9.0,
+      "ten_pct": 4.616267999353385
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 13.411693791440626,
+      "floor10": 17.3,
+      "floor5": 26.83,
+      "ten_pct": 8.646944619950569
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 2.893668081964187,
+      "floor10": 7.91,
+      "floor5": 5.79,
+      "ten_pct": 3.951890475557158
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 11.881481481481481,
+      "floor10": 24.51,
+      "floor5": 23.77,
+      "ten_pct": 12.251905110622905
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 10.465578989255869,
+      "floor10": 18.83,
+      "floor5": 20.94,
+      "ten_pct": 9.411016806336557
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 8.108,
+      "floor10": 15.1,
+      "floor5": 16.22,
+      "ten_pct": 7.547218679945115
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 1.371531825600373,
+      "floor10": 3.29,
+      "floor5": 2.75,
+      "ten_pct": 1.644098197361644
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 2.851348191808083,
+      "floor10": 6.52,
+      "floor5": 5.71,
+      "ten_pct": 3.2556532007099364
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 1.1020178031403236,
+      "floor10": 3.42,
+      "floor5": 2.21,
+      "ten_pct": 1.7070966752463508
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 4.132833645638143,
+      "floor10": 8.81,
+      "floor5": 8.27,
+      "ten_pct": 4.40223617231151
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 4.324723454170736,
+      "floor10": 9.54,
+      "floor5": 8.65,
+      "ten_pct": 4.768441705711934
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 3.1593876582453118,
+      "floor10": 5.93,
+      "floor5": 6.32,
+      "ten_pct": 2.9632935209930245
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 3.5451817374529195,
+      "floor10": 9.13,
+      "floor5": 7.1,
+      "ten_pct": 4.561033534225923
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 4.100366685878,
+      "floor10": 5.79,
+      "floor5": 8.21,
+      "ten_pct": 2.8928554974164475
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 0.6014831417807239,
+      "floor10": 2.0,
+      "floor5": 2.0,
+      "ten_pct": 0.9818137485438476
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 0.844971526839747,
+      "floor10": 2.48,
+      "floor5": 2.0,
+      "ten_pct": 1.237177366974646
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 1.670894452409838,
+      "floor10": 3.86,
+      "floor5": 3.35,
+      "ten_pct": 1.9262211906050881
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 1.2278113548755532,
+      "floor10": 8.22,
+      "floor5": 2.46,
+      "ten_pct": 4.106850320323816
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 2.9676025917926565,
+      "floor10": 8.11,
+      "floor5": 5.94,
+      "ten_pct": 4.05247093514651
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 5.610310841546626,
+      "floor10": 14.55,
+      "floor5": 11.23,
+      "ten_pct": 7.271012628929545
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 5.873861923424782,
+      "floor10": 9.03,
+      "floor5": 11.75,
+      "ten_pct": 4.514445492073889
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 1.8176222882719344,
+      "floor10": 6.5,
+      "floor5": 3.64,
+      "ten_pct": 3.2459780707959287
+    },
+    "launch-cons-list": {
+      "first_five_pct": 4.672897196261682,
+      "floor10": 8.82,
+      "floor5": 9.35,
+      "ten_pct": 4.405985021971901
+    },
+    "launch-destructure": {
+      "first_five_pct": 11.377245508982035,
+      "floor10": 12.55,
+      "floor5": 22.76,
+      "ten_pct": 6.271328984871525
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 3.1856139265674015,
+      "floor10": 13.93,
+      "floor5": 6.38,
+      "ten_pct": 6.96207804054159
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 3.5970567624386827,
+      "floor10": 8.07,
+      "floor5": 7.2,
+      "ten_pct": 4.032383112518707
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 2.5541988537253926,
+      "floor10": 5.54,
+      "floor5": 5.11,
+      "ten_pct": 2.7652759901837682
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 1.7327176756088118,
+      "floor10": 3.41,
+      "floor5": 3.47,
+      "ten_pct": 1.7023907944532262
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 1.582899453180189,
+      "floor10": 3.78,
+      "floor5": 3.17,
+      "ten_pct": 1.8896317332504549
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 4.636411195396286,
+      "floor10": 9.99,
+      "floor5": 9.28,
+      "ten_pct": 4.993746363089158
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 6.0,
+      "floor10": 5.94,
+      "floor5": 12.0,
+      "ten_pct": 2.9686365798102674
+    },
+    "public-get-last-default": {
+      "first_five_pct": 15.656565656565656,
+      "floor10": 36.46,
+      "floor5": 31.32,
+      "ten_pct": 18.22828282828283
+    },
+    "public-get-last-id": {
+      "first_five_pct": 5.303030303030303,
+      "floor10": 11.09,
+      "floor5": 10.61,
+      "ten_pct": 5.542911484378339
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 2.815240399153311,
+      "floor10": 5.72,
+      "floor5": 5.64,
+      "ten_pct": 2.8569371551500686
+    }
+  },
+  "D149": {
+    "append-prefix-512": {
+      "first_five_pct": 1.920664028568671,
+      "floor10": 5.64,
+      "floor5": 3.85,
+      "ten_pct": 2.8151058027242004
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 1.9000810701256587,
+      "floor10": 5.05,
+      "floor5": 3.81,
+      "ten_pct": 2.522026156923154
+    },
+    "bel-add-integers": {
+      "first_five_pct": 11.72114402451481,
+      "floor10": 22.26,
+      "floor5": 23.45,
+      "ten_pct": 11.128384038533303
+    },
+    "bel-append-eight": {
+      "first_five_pct": 4.742857142857143,
+      "floor10": 10.05,
+      "floor5": 9.49,
+      "ten_pct": 5.024618716722317
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 6.109090909090909,
+      "floor10": 12.05,
+      "floor5": 12.22,
+      "ten_pct": 6.020647149460709
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 9.26856504745952,
+      "floor10": 9.44,
+      "floor5": 18.54,
+      "ten_pct": 4.715178571428571
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 3.059728838402345,
+      "floor10": 8.03,
+      "floor5": 6.12,
+      "ten_pct": 4.014970802179896
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 3.32,
+      "floor10": 6.8,
+      "floor5": 6.64,
+      "ten_pct": 3.3970707892595606
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 3.7214204637587156,
+      "floor10": 7.47,
+      "floor5": 7.45,
+      "ten_pct": 3.73417961963446
+    },
+    "bel-format-integer": {
+      "first_five_pct": 6.521577103674443,
+      "floor10": 4.43,
+      "floor5": 13.05,
+      "ten_pct": 2.2146347223746603
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 2.7514387503425595,
+      "floor10": 7.04,
+      "floor5": 5.51,
+      "ten_pct": 3.5162860674659897
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 4.430379746835443,
+      "floor10": 8.92,
+      "floor5": 8.87,
+      "ten_pct": 4.455189873417721
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 4.712939160239931,
+      "floor10": 8.24,
+      "floor5": 9.43,
+      "ten_pct": 4.115263549969212
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 6.983441324694025,
+      "floor10": 16.28,
+      "floor5": 13.97,
+      "ten_pct": 8.138049631198296
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 1.3888888888888888,
+      "floor10": 12.95,
+      "floor5": 2.78,
+      "ten_pct": 6.472017736429592
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 1.6491215463658246,
+      "floor10": 7.92,
+      "floor5": 3.3,
+      "ten_pct": 3.9566631670647587
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 11.383635810789347,
+      "floor10": 20.53,
+      "floor5": 22.77,
+      "ten_pct": 10.260188201339544
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 2.583328917386466,
+      "floor10": 4.15,
+      "floor5": 5.17,
+      "ten_pct": 2.0717436257373048
+    },
+    "bel-put-eight": {
+      "first_five_pct": 8.626668464338682,
+      "floor10": 19.64,
+      "floor5": 17.26,
+      "ten_pct": 9.8165782558023
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 4.932908532222949,
+      "floor10": 14.26,
+      "floor5": 9.87,
+      "ten_pct": 7.1258009456987255
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 3.929442520449002,
+      "floor10": 11.04,
+      "floor5": 7.86,
+      "ten_pct": 5.51768909861969
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 2.6607066836951896,
+      "floor10": 6.4,
+      "floor5": 5.33,
+      "ten_pct": 3.1976042505763704
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 1.1307089075892973,
+      "floor10": 5.26,
+      "floor5": 2.27,
+      "ten_pct": 2.628126091325698
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 7.152145643693108,
+      "floor10": 13.18,
+      "floor5": 14.31,
+      "ten_pct": 6.585648745239167
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 20.68680182043856,
+      "floor10": 17.91,
+      "floor5": 41.38,
+      "ten_pct": 8.950104384133612
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 9.83529411764706,
+      "floor10": 5.8,
+      "floor5": 19.68,
+      "ten_pct": 2.895070192621613
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 0.850493694113535,
+      "floor10": 2.0,
+      "floor5": 2.0,
+      "ten_pct": 0.908143067743232
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 3.47012987012987,
+      "floor10": 7.03,
+      "floor5": 6.95,
+      "ten_pct": 3.511064935064935
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 3.532792427315754,
+      "floor10": 8.27,
+      "floor5": 7.07,
+      "ten_pct": 4.133044603397231
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 0.9237875288683602,
+      "floor10": 4.81,
+      "floor5": 2.0,
+      "ten_pct": 2.404584754442312
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 1.427770348962602,
+      "floor10": 2.81,
+      "floor5": 2.86,
+      "ten_pct": 1.4047926869248708
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 3.0588009720818667,
+      "floor10": 11.38,
+      "floor5": 6.12,
+      "ten_pct": 5.687038821242864
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 4.8270975761342445,
+      "floor10": 10.53,
+      "floor5": 9.66,
+      "ten_pct": 5.2612426040280305
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 4.123068061822022,
+      "floor10": 10.28,
+      "floor5": 8.25,
+      "ten_pct": 5.137128101856725
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 15.584415584415584,
+      "floor10": 10.44,
+      "floor5": 31.17,
+      "ten_pct": 5.2197099344216324
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 4.56519754261938,
+      "floor10": 14.47,
+      "floor5": 9.14,
+      "ten_pct": 7.230829571470526
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 8.000909790748128,
+      "floor10": 12.91,
+      "floor5": 16.01,
+      "ten_pct": 6.454692434473436
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 1.1668102275818297,
+      "floor10": 2.54,
+      "floor5": 2.34,
+      "ten_pct": 1.2659021608680978
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 5.7680217661198725,
+      "floor10": 11.16,
+      "floor5": 11.54,
+      "ten_pct": 5.577236099679712
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 1.8455094661665956,
+      "floor10": 4.9,
+      "floor5": 3.7,
+      "ten_pct": 2.446841095919246
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 8.374249863611565,
+      "floor10": 6.94,
+      "floor5": 16.75,
+      "ten_pct": 3.4676036349540125
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 4.703445712110886,
+      "floor10": 8.69,
+      "floor5": 9.41,
+      "ten_pct": 4.343542016442957
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 2.0578512396694215,
+      "floor10": 4.54,
+      "floor5": 4.12,
+      "ten_pct": 2.2692978737227842
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 4.284916738858408,
+      "floor10": 9.17,
+      "floor5": 8.57,
+      "ten_pct": 4.58168004571456
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 3.7379995914754547,
+      "floor10": 3.95,
+      "floor5": 7.48,
+      "ten_pct": 1.9701522992073555
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 1.2388567660185827,
+      "floor10": 2.97,
+      "floor5": 2.48,
+      "ten_pct": 1.4845247302760667
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 0.6476932294787298,
+      "floor10": 5.08,
+      "floor5": 2.0,
+      "ten_pct": 2.5393185723431255
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 1.4765250986869733,
+      "floor10": 3.96,
+      "floor5": 2.96,
+      "ten_pct": 1.9755294957018779
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 3.7505209056813444,
+      "floor10": 5.77,
+      "floor5": 7.51,
+      "ten_pct": 2.8821166641845855
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 9.612285100286533,
+      "floor10": 12.34,
+      "floor5": 19.23,
+      "ten_pct": 6.165352659839829
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 14.175072511723375,
+      "floor10": 18.26,
+      "floor5": 28.36,
+      "ten_pct": 9.12708722831959
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 8.093769264543482,
+      "floor10": 13.46,
+      "floor5": 16.19,
+      "ten_pct": 6.725328855095506
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 3.00994688556253,
+      "floor10": 6.06,
+      "floor5": 6.02,
+      "ten_pct": 3.029863195239776
+    },
+    "launch-cons-list": {
+      "first_five_pct": 1.288244766505636,
+      "floor10": 3.32,
+      "floor5": 2.58,
+      "ten_pct": 1.658371040723982
+    },
+    "launch-destructure": {
+      "first_five_pct": 2.6392961876832843,
+      "floor10": 4.55,
+      "floor5": 5.28,
+      "ten_pct": 2.271043937299122
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 1.5621052631578947,
+      "floor10": 9.23,
+      "floor5": 3.13,
+      "ten_pct": 4.610546185372861
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 5.8785052230849235,
+      "floor10": 10.91,
+      "floor5": 11.76,
+      "ten_pct": 5.451222446202762
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 1.380658685048575,
+      "floor10": 3.94,
+      "floor5": 2.77,
+      "ten_pct": 1.9659633871148017
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 1.574333865140929,
+      "floor10": 3.57,
+      "floor5": 3.15,
+      "ten_pct": 1.7816191347065553
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 2.0342105263157895,
+      "floor10": 4.32,
+      "floor5": 4.07,
+      "ten_pct": 2.159326071302979
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 5.2105263157894735,
+      "floor10": 10.12,
+      "floor5": 10.43,
+      "ten_pct": 5.059456015992905
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 3.9215686274509802,
+      "floor10": 7.32,
+      "floor5": 7.85,
+      "ten_pct": 3.6598134399390823
+    },
+    "public-get-last-default": {
+      "first_five_pct": 4.8,
+      "floor10": 9.98,
+      "floor5": 9.6,
+      "ten_pct": 4.988383838383839
+    },
+    "public-get-last-id": {
+      "first_five_pct": 14.988009592326138,
+      "floor10": 26.86,
+      "floor5": 29.98,
+      "ten_pct": 13.426208185993579
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 2.2644112530742007,
+      "floor10": 4.92,
+      "floor5": 4.53,
+      "ten_pct": 2.456464807027672
+    }
+  },
+  "F117": {
+    "append-prefix-512": {
+      "first_five_pct": 2.9403596472957023,
+      "floor10": 10.48,
+      "floor5": 5.89,
+      "ten_pct": 5.238589578581964
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 4.933615221987315,
+      "floor10": 9.67,
+      "floor5": 9.87,
+      "ten_pct": 4.83481727488906
+    },
+    "bel-add-integers": {
+      "first_five_pct": 17.142857142857142,
+      "floor10": 20.65,
+      "floor5": 34.29,
+      "ten_pct": 10.323875952182519
+    },
+    "bel-append-eight": {
+      "first_five_pct": 10.017996400719856,
+      "floor10": 19.11,
+      "floor5": 20.04,
+      "ten_pct": 9.554452745814473
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 5.790960451977401,
+      "floor10": 14.87,
+      "floor5": 11.59,
+      "ten_pct": 7.432023626091422
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 7.438512297540492,
+      "floor10": 12.08,
+      "floor5": 14.88,
+      "ten_pct": 6.036397410635126
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 21.533333333333335,
+      "floor10": 11.32,
+      "floor5": 43.07,
+      "ten_pct": 5.658596267936691
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 5.17170045510964,
+      "floor10": 10.79,
+      "floor5": 10.35,
+      "ten_pct": 5.392550091746762
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 5.463630406290957,
+      "floor10": 9.91,
+      "floor5": 10.93,
+      "ten_pct": 4.951671035386632
+    },
+    "bel-format-integer": {
+      "first_five_pct": 8.21820478408463,
+      "floor10": 13.78,
+      "floor5": 16.44,
+      "ten_pct": 6.8876807200423045
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 2.576452051851321,
+      "floor10": 11.75,
+      "floor5": 5.16,
+      "ten_pct": 5.8708894793593505
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 19.272278754239903,
+      "floor10": 33.67,
+      "floor5": 38.55,
+      "ten_pct": 16.831928451145533
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 9.10716059191578,
+      "floor10": 17.85,
+      "floor5": 18.22,
+      "ten_pct": 8.924282093952753
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 9.262485481997677,
+      "floor10": 13.64,
+      "floor5": 18.53,
+      "ten_pct": 6.81609027322141
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 9.23076923076923,
+      "floor10": 12.78,
+      "floor5": 18.47,
+      "ten_pct": 6.388784625912076
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 1.3435897435897435,
+      "floor10": 8.94,
+      "floor5": 2.69,
+      "ten_pct": 4.467905629152468
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 4.609357468179994,
+      "floor10": 15.85,
+      "floor5": 9.22,
+      "ten_pct": 7.920685038510803
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 1.4981997438561727,
+      "floor10": 13.19,
+      "floor5": 3.0,
+      "ten_pct": 6.59076809349448
+    },
+    "bel-put-eight": {
+      "first_five_pct": 7.6957839462812965,
+      "floor10": 5.48,
+      "floor5": 15.4,
+      "ten_pct": 2.73908386212982
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 8.464314300662245,
+      "floor10": 9.87,
+      "floor5": 16.93,
+      "ten_pct": 4.93254113364094
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 13.612498249871658,
+      "floor10": 8.17,
+      "floor5": 27.23,
+      "ten_pct": 4.080334976001609
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 5.0,
+      "floor10": 9.98,
+      "floor5": 10.0,
+      "ten_pct": 4.989655172413793
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 2.6217228464419478,
+      "floor10": 10.93,
+      "floor5": 5.25,
+      "ten_pct": 5.46166679091551
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 6.403082286028805,
+      "floor10": 14.73,
+      "floor5": 12.81,
+      "ten_pct": 7.3601533489742845
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 2.2892238972640984,
+      "floor10": 7.15,
+      "floor5": 4.58,
+      "ten_pct": 3.5729326039860574
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 8.485463150777552,
+      "floor10": 14.87,
+      "floor5": 16.98,
+      "ten_pct": 7.433134842361722
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 4.70236643083679,
+      "floor10": 8.01,
+      "floor5": 9.41,
+      "ten_pct": 4.004718702706531
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 9.825350905389477,
+      "floor10": 14.15,
+      "floor5": 19.66,
+      "ten_pct": 7.071472396472709
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 3.488696622941669,
+      "floor10": 14.61,
+      "floor5": 6.98,
+      "ten_pct": 7.304096176048184
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 1.146788990825688,
+      "floor10": 4.32,
+      "floor5": 2.3,
+      "ten_pct": 2.1580232217653124
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 3.559485433675775,
+      "floor10": 6.93,
+      "floor5": 7.12,
+      "ten_pct": 3.4622795340829495
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 8.035434213269763,
+      "floor10": 18.38,
+      "floor5": 16.08,
+      "ten_pct": 9.185245203750663
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 4.144955784154485,
+      "floor10": 8.26,
+      "floor5": 8.29,
+      "ten_pct": 4.126112171106364
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 7.652597992165815,
+      "floor10": 9.69,
+      "floor5": 15.31,
+      "ten_pct": 4.840865113269904
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 6.826902951231424,
+      "floor10": 14.48,
+      "floor5": 13.66,
+      "ten_pct": 7.237942663532297
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 3.8434926535429867,
+      "floor10": 7.4,
+      "floor5": 7.69,
+      "ten_pct": 3.696609073513038
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 5.126136696978586,
+      "floor10": 11.28,
+      "floor5": 10.26,
+      "ten_pct": 5.637402198764212
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 2.1764065886798183,
+      "floor10": 4.28,
+      "floor5": 4.36,
+      "ten_pct": 2.1397333726942134
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 3.732688764289818,
+      "floor10": 7.1,
+      "floor5": 7.47,
+      "ten_pct": 3.5453730246349586
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 0.7885806806122406,
+      "floor10": 2.23,
+      "floor5": 2.0,
+      "ten_pct": 1.1118076889244342
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 9.922630560928432,
+      "floor10": 14.22,
+      "floor5": 19.85,
+      "ten_pct": 7.107019238198946
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 3.663396689147762,
+      "floor10": 7.16,
+      "floor5": 7.33,
+      "ten_pct": 3.5761998702639652
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 1.4048973328218044,
+      "floor10": 4.48,
+      "floor5": 2.81,
+      "ten_pct": 2.239762768374116
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 2.068118075032629,
+      "floor10": 4.01,
+      "floor5": 4.14,
+      "ten_pct": 2.0014239747112508
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 4.636278433287125,
+      "floor10": 5.07,
+      "floor5": 9.28,
+      "ten_pct": 2.5337376231982938
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 0.7271443059982614,
+      "floor10": 2.0,
+      "floor5": 2.0,
+      "ten_pct": 0.7615105551714902
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 1.859564518486044,
+      "floor10": 2.99,
+      "floor5": 3.72,
+      "ten_pct": 1.492888089682837
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 0.3747453492173942,
+      "floor10": 2.0,
+      "floor5": 2.0,
+      "ten_pct": 0.38400177069993635
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 3.317953020134228,
+      "floor10": 6.75,
+      "floor5": 6.64,
+      "ten_pct": 3.372043131671609
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 1.965427421264504,
+      "floor10": 4.12,
+      "floor5": 3.94,
+      "ten_pct": 2.058900221872885
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 5.566520526106018,
+      "floor10": 10.68,
+      "floor5": 11.14,
+      "ten_pct": 5.338576133623117
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 4.649132480517571,
+      "floor10": 7.82,
+      "floor5": 9.3,
+      "ten_pct": 3.9094922661264695
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 10.838793103448277,
+      "floor10": 14.14,
+      "floor5": 21.68,
+      "ten_pct": 7.065355786597142
+    },
+    "launch-cons-list": {
+      "first_five_pct": 7.352941176470588,
+      "floor10": 6.31,
+      "floor5": 14.71,
+      "ten_pct": 3.154317910740035
+    },
+    "launch-destructure": {
+      "first_five_pct": 9.101654846335697,
+      "floor10": 21.18,
+      "floor5": 18.21,
+      "ten_pct": 10.588942367764734
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 2.352104705660432,
+      "floor10": 5.05,
+      "floor5": 4.71,
+      "ten_pct": 2.5246421444188845
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 6.219567401649571,
+      "floor10": 11.16,
+      "floor5": 12.44,
+      "ten_pct": 5.579652864239074
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 2.814210304737848,
+      "floor10": 4.9,
+      "floor5": 5.63,
+      "ten_pct": 2.447020335710402
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 3.0609739127587647,
+      "floor10": 6.06,
+      "floor5": 6.13,
+      "ten_pct": 3.0268806106062636
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 1.4707430938256871,
+      "floor10": 3.28,
+      "floor5": 2.95,
+      "ten_pct": 1.6355633037367823
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 6.535675196747798,
+      "floor10": 12.84,
+      "floor5": 13.08,
+      "ten_pct": 6.415883552319617
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 6.091370558375634,
+      "floor10": 5.51,
+      "floor5": 12.19,
+      "ten_pct": 2.751806204844879
+    },
+    "public-get-last-default": {
+      "first_five_pct": 17.370892018779344,
+      "floor10": 26.7,
+      "floor5": 34.75,
+      "ten_pct": 13.347544642857143
+    },
+    "public-get-last-id": {
+      "first_five_pct": 19.085714285714285,
+      "floor10": 29.28,
+      "floor5": 38.18,
+      "ten_pct": 14.639113049800073
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 1.7464870306273013,
+      "floor10": 3.13,
+      "floor5": 3.5,
+      "ten_pct": 1.5611462982088906
+    }
+  },
+  "F149": {
+    "append-prefix-512": {
+      "first_five_pct": 5.810878661087866,
+      "floor10": 9.29,
+      "floor5": 11.63,
+      "ten_pct": 4.641233536675833
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 5.532773109243697,
+      "floor10": 16.23,
+      "floor5": 11.07,
+      "ten_pct": 8.112921208087196
+    },
+    "bel-add-integers": {
+      "first_five_pct": 7.007439404847612,
+      "floor10": 14.31,
+      "floor5": 14.02,
+      "ten_pct": 7.151467170467665
+    },
+    "bel-append-eight": {
+      "first_five_pct": 11.133333333333333,
+      "floor10": 20.23,
+      "floor5": 22.27,
+      "ten_pct": 10.112121212121211
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 5.23989898989899,
+      "floor10": 17.67,
+      "floor5": 10.48,
+      "ten_pct": 8.832148646963462
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 2.2892238972640984,
+      "floor10": 9.33,
+      "floor5": 4.58,
+      "ten_pct": 4.662199888330542
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 2.343859649122807,
+      "floor10": 14.74,
+      "floor5": 4.69,
+      "ten_pct": 7.366919936831441
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 6.753458096013019,
+      "floor10": 12.11,
+      "floor5": 13.51,
+      "ten_pct": 6.054535389051925
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 2.7559380948439958,
+      "floor10": 7.14,
+      "floor5": 5.52,
+      "ten_pct": 3.567868037320988
+    },
+    "bel-format-integer": {
+      "first_five_pct": 1.244689572929865,
+      "floor10": 9.13,
+      "floor5": 2.49,
+      "ten_pct": 4.562793609114015
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 4.92362179964583,
+      "floor10": 6.02,
+      "floor5": 9.85,
+      "ten_pct": 3.0092072861707573
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 0.23660638837248607,
+      "floor10": 7.7,
+      "floor5": 2.0,
+      "ten_pct": 3.8454053023227868
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 1.3770137701377014,
+      "floor10": 3.86,
+      "floor5": 2.76,
+      "ten_pct": 1.925601936688644
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 4.084631207757861,
+      "floor10": 8.5,
+      "floor5": 8.17,
+      "ten_pct": 4.2456566177038155
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 4.3478260869565215,
+      "floor10": 7.95,
+      "floor5": 8.7,
+      "ten_pct": 3.9708361204013376
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 3.6647958938936056,
+      "floor10": 11.33,
+      "floor5": 7.33,
+      "ten_pct": 5.664651214082203
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 2.8604541895066564,
+      "floor10": 8.03,
+      "floor5": 5.73,
+      "ten_pct": 4.01057910398755
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 36.23800106121268,
+      "floor10": 12.95,
+      "floor5": 72.48,
+      "ten_pct": 6.471790638812412
+    },
+    "bel-put-eight": {
+      "first_five_pct": 4.233178419882805,
+      "floor10": 10.83,
+      "floor5": 8.47,
+      "ten_pct": 5.4117752586159495
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 3.458364651779292,
+      "floor10": 12.22,
+      "floor5": 6.92,
+      "ten_pct": 6.10675879679725
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 3.2104236410491076,
+      "floor10": 5.47,
+      "floor5": 6.43,
+      "ten_pct": 2.7347298928137103
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 1.1090901024799256,
+      "floor10": 5.69,
+      "floor5": 2.22,
+      "ten_pct": 2.8411253673339587
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 1.3513513513513513,
+      "floor10": 3.3,
+      "floor5": 2.71,
+      "ten_pct": 1.647142159673745
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 3.201844262295082,
+      "floor10": 9.36,
+      "floor5": 6.41,
+      "ten_pct": 4.678111200588249
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 4.426666666666667,
+      "floor10": 21.5,
+      "floor5": 8.86,
+      "ten_pct": 10.74933334524453
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 1.9764705882352942,
+      "floor10": 5.77,
+      "floor5": 3.96,
+      "ten_pct": 2.8811254141545817
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 1.2749174513880397,
+      "floor10": 2.54,
+      "floor5": 2.55,
+      "ten_pct": 1.2668926879581708
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 1.37137801371378,
+      "floor10": 3.67,
+      "floor5": 2.75,
+      "ten_pct": 1.8304804804804804
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 2.1192391165581514,
+      "floor10": 10.11,
+      "floor5": 4.24,
+      "ten_pct": 5.0525094577553595
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 2.096317280453258,
+      "floor10": 5.64,
+      "floor5": 4.2,
+      "ten_pct": 2.8159842147699408
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 1.5171699230313795,
+      "floor10": 3.96,
+      "floor5": 3.04,
+      "ten_pct": 1.976323698534066
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 9.334225251965009,
+      "floor10": 16.25,
+      "floor5": 18.67,
+      "ten_pct": 8.120378599248912
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 4.059185265617337,
+      "floor10": 14.55,
+      "floor5": 8.12,
+      "ten_pct": 7.27269816970949
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 1.8330495731169298,
+      "floor10": 14.43,
+      "floor5": 3.67,
+      "ten_pct": 7.210835344569535
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 11.666456970306996,
+      "floor10": 12.63,
+      "floor5": 23.34,
+      "ten_pct": 6.314976951534823
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 7.380800078728535,
+      "floor10": 13.27,
+      "floor5": 14.77,
+      "ten_pct": 6.631576509952502
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 3.8865243416478727,
+      "floor10": 7.95,
+      "floor5": 7.78,
+      "ten_pct": 3.97299724923607
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 1.8772531434098303,
+      "floor10": 3.43,
+      "floor5": 3.76,
+      "ten_pct": 1.7110030501882638
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 2.6632346950112957,
+      "floor10": 10.24,
+      "floor5": 5.33,
+      "ten_pct": 5.119016559057434
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 1.814665709872414,
+      "floor10": 3.55,
+      "floor5": 3.63,
+      "ten_pct": 1.7720051132469332
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 1.5702721154783965,
+      "floor10": 9.08,
+      "floor5": 3.15,
+      "ten_pct": 4.539646965443447
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 3.646755921730175,
+      "floor10": 4.79,
+      "floor5": 7.3,
+      "ten_pct": 2.3912816203558136
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 2.640577107128251,
+      "floor10": 4.87,
+      "floor5": 5.29,
+      "ten_pct": 2.4345771448439564
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 5.1300023469562515,
+      "floor10": 8.33,
+      "floor5": 10.27,
+      "ten_pct": 4.162899022405252
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 1.1409620996092777,
+      "floor10": 4.39,
+      "floor5": 2.29,
+      "ten_pct": 2.1902715050214443
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 2.1863418404089017,
+      "floor10": 4.8,
+      "floor5": 4.38,
+      "ten_pct": 2.398563089548954
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 2.255086339545221,
+      "floor10": 3.93,
+      "floor5": 4.52,
+      "ten_pct": 1.9641402203832752
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 4.0866110633552495,
+      "floor10": 8.08,
+      "floor5": 8.18,
+      "ten_pct": 4.037877581726516
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 6.005810676033129,
+      "floor10": 6.6,
+      "floor5": 12.02,
+      "ten_pct": 3.2956058980911043
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 5.057507483850638,
+      "floor10": 10.02,
+      "floor5": 10.12,
+      "ten_pct": 5.008546569359989
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 1.6367688788084087,
+      "floor10": 3.83,
+      "floor5": 3.28,
+      "ten_pct": 1.9128147642855016
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 5.0471753477642824,
+      "floor10": 15.85,
+      "floor5": 10.1,
+      "ten_pct": 7.924278509511738
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 0.9584507042253522,
+      "floor10": 7.07,
+      "floor5": 2.0,
+      "ten_pct": 3.5317593852179874
+    },
+    "launch-cons-list": {
+      "first_five_pct": 1.2461059190031152,
+      "floor10": 2.57,
+      "floor5": 2.5,
+      "ten_pct": 1.2802097495653688
+    },
+    "launch-destructure": {
+      "first_five_pct": 2.074074074074074,
+      "floor10": 9.26,
+      "floor5": 4.15,
+      "ten_pct": 4.627183787561146
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 2.487763818312186,
+      "floor10": 4.53,
+      "floor5": 4.98,
+      "ten_pct": 2.2633564311194774
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 9.15201183463668,
+      "floor10": 16.14,
+      "floor5": 18.31,
+      "ten_pct": 8.06612180007226
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 2.41206269931527,
+      "floor10": 6.45,
+      "floor5": 4.83,
+      "ten_pct": 3.220605619335606
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 1.9030602705004882,
+      "floor10": 2.87,
+      "floor5": 3.81,
+      "ten_pct": 1.4333114780805223
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 2.3243460194541505,
+      "floor10": 3.26,
+      "floor5": 4.65,
+      "ten_pct": 1.6257338953359313
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 2.834114734235895,
+      "floor10": 5.11,
+      "floor5": 5.67,
+      "ten_pct": 2.554167591002316
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 2.6737967914438503,
+      "floor10": 7.86,
+      "floor5": 5.35,
+      "ten_pct": 3.9275719708514587
+    },
+    "public-get-last-default": {
+      "first_five_pct": 6.919642857142857,
+      "floor10": 13.9,
+      "floor5": 13.84,
+      "ten_pct": 6.949492003669139
+    },
+    "public-get-last-id": {
+      "first_five_pct": 14.285714285714286,
+      "floor10": 23.78,
+      "floor5": 28.58,
+      "ten_pct": 11.885714285714286
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 1.6420806926594922,
+      "floor10": 3.71,
+      "floor5": 3.29,
+      "ten_pct": 1.8503022987659001
+    }
+  },
+  "H117": {
+    "append-prefix-512": {
+      "first_five_pct": 2.1846153846153844,
+      "floor10": 4.91,
+      "floor5": 4.37,
+      "ten_pct": 2.454128503546588
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 14.637234099459729,
+      "floor10": 9.62,
+      "floor5": 29.28,
+      "ten_pct": 4.806787736561864
+    },
+    "bel-add-integers": {
+      "first_five_pct": 11.845161290322581,
+      "floor10": 24.09,
+      "floor5": 23.7,
+      "ten_pct": 12.04258064516129
+    },
+    "bel-append-eight": {
+      "first_five_pct": 9.542857142857143,
+      "floor10": 14.79,
+      "floor5": 19.09,
+      "ten_pct": 7.393033119754535
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 13.866666666666667,
+      "floor10": 25.76,
+      "floor5": 27.74,
+      "ten_pct": 12.876190476190477
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 6.524008350730689,
+      "floor10": 18.11,
+      "floor5": 13.05,
+      "ten_pct": 9.053420880487634
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 4.25531914893617,
+      "floor10": 8.81,
+      "floor5": 8.52,
+      "ten_pct": 4.4003868471953576
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 1.6,
+      "floor10": 6.54,
+      "floor5": 3.2,
+      "ten_pct": 3.2666589237320944
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 2.150537634408602,
+      "floor10": 4.26,
+      "floor5": 4.31,
+      "ten_pct": 2.127322222646248
+    },
+    "bel-format-integer": {
+      "first_five_pct": 6.511882426516573,
+      "floor10": 13.3,
+      "floor5": 13.03,
+      "ten_pct": 6.648533805850879
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 5.018554199671733,
+      "floor10": 9.29,
+      "floor5": 10.04,
+      "ten_pct": 4.643584440092864
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 2.3993144815766922,
+      "floor10": 6.84,
+      "floor5": 4.8,
+      "ten_pct": 3.4158171041490264
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 8.200836820083682,
+      "floor10": 13.93,
+      "floor5": 16.41,
+      "ten_pct": 6.964575529518109
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 11.608391608391608,
+      "floor10": 17.86,
+      "floor5": 23.22,
+      "ten_pct": 8.92999439172396
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 2.816901408450704,
+      "floor10": 7.61,
+      "floor5": 5.64,
+      "ten_pct": 3.8028007271927384
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 7.816454753893339,
+      "floor10": 26.7,
+      "floor5": 15.64,
+      "ten_pct": 13.34903588845942
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 8.731336767659128,
+      "floor10": 27.79,
+      "floor5": 17.47,
+      "ten_pct": 13.893445641189793
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 1.5875450571362835,
+      "floor10": 7.88,
+      "floor5": 3.18,
+      "ten_pct": 3.9366620796667036
+    },
+    "bel-put-eight": {
+      "first_five_pct": 5.0765232796194075,
+      "floor10": 20.74,
+      "floor5": 10.16,
+      "ten_pct": 10.36804794632862
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 7.315718106143358,
+      "floor10": 16.17,
+      "floor5": 14.64,
+      "ten_pct": 8.081121683099123
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 4.03007402439968,
+      "floor10": 8.18,
+      "floor5": 8.07,
+      "ten_pct": 4.088813127787803
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 3.5052631578947366,
+      "floor10": 5.03,
+      "floor5": 7.02,
+      "ten_pct": 2.5127315372980554
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 2.2846860601434065,
+      "floor10": 4.82,
+      "floor5": 4.57,
+      "ten_pct": 2.407237866528398
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 13.372781065088757,
+      "floor10": 19.2,
+      "floor5": 26.75,
+      "ten_pct": 9.59626505582488
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 7.286212914485166,
+      "floor10": 22.66,
+      "floor5": 14.58,
+      "ten_pct": 11.326539775193668
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 19.23076923076923,
+      "floor10": 39.28,
+      "floor5": 38.47,
+      "ten_pct": 19.637533009626033
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 0.9811697658705678,
+      "floor10": 2.0,
+      "floor5": 2.0,
+      "ten_pct": 0.7778701063029815
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 0.8195121951219512,
+      "floor10": 2.1,
+      "floor5": 2.0,
+      "ten_pct": 1.0493641371834628
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 5.791304347826087,
+      "floor10": 6.62,
+      "floor5": 11.59,
+      "ten_pct": 3.30711459330068
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 2.9084158415841586,
+      "floor10": 4.87,
+      "floor5": 5.82,
+      "ten_pct": 2.4334000872547477
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 1.1285629537557558,
+      "floor10": 2.82,
+      "floor5": 2.26,
+      "ten_pct": 1.4057031258139283
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 12.78072893130074,
+      "floor10": 19.03,
+      "floor5": 25.57,
+      "ten_pct": 9.51114900993483
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 16.92080438106577,
+      "floor10": 12.7,
+      "floor5": 33.85,
+      "ten_pct": 6.345199586539658
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 3.2346868547832073,
+      "floor10": 11.95,
+      "floor5": 6.47,
+      "ten_pct": 5.972546691904107
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 1.8518518518518519,
+      "floor10": 4.03,
+      "floor5": 3.71,
+      "ten_pct": 2.0141382018548195
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 8.871854049895592,
+      "floor10": 6.87,
+      "floor5": 17.75,
+      "ten_pct": 3.4333627713452626
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 4.001638097466799,
+      "floor10": 4.04,
+      "floor5": 8.01,
+      "ten_pct": 2.017303012217764
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 0.8107574775181123,
+      "floor10": 3.98,
+      "floor5": 2.0,
+      "ten_pct": 1.9882250134271051
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 3.5945352078289354,
+      "floor10": 7.68,
+      "floor5": 7.19,
+      "ten_pct": 3.838443603178981
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 2.469540512484292,
+      "floor10": 2.55,
+      "floor5": 4.94,
+      "ten_pct": 1.27297536833865
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 2.6204819277108435,
+      "floor10": 4.78,
+      "floor5": 5.25,
+      "ten_pct": 2.389515080378822
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 3.5536362159527806,
+      "floor10": 5.76,
+      "floor5": 7.11,
+      "ten_pct": 2.8795413843574127
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 1.3103931179353807,
+      "floor10": 3.99,
+      "floor5": 2.63,
+      "ten_pct": 1.9904022533372219
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 3.493127642240174,
+      "floor10": 6.09,
+      "floor5": 6.99,
+      "ten_pct": 3.0434747375433426
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 9.005788661848559,
+      "floor10": 12.39,
+      "floor5": 18.02,
+      "ten_pct": 6.192938406869849
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 3.6558264006050383,
+      "floor10": 2.77,
+      "floor5": 7.32,
+      "ten_pct": 1.3814157686897919
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 2.9305319407335437,
+      "floor10": 3.03,
+      "floor5": 5.87,
+      "ten_pct": 1.5130837578911676
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 1.5414236682758042,
+      "floor10": 3.11,
+      "floor5": 3.09,
+      "ten_pct": 1.5509483955141399
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 8.174492110215702,
+      "floor10": 14.62,
+      "floor5": 16.35,
+      "ten_pct": 7.307018934199368
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 4.504339881224303,
+      "floor10": 9.12,
+      "floor5": 9.01,
+      "ten_pct": 4.557157289983909
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 1.8746530314097882,
+      "floor10": 14.6,
+      "floor5": 3.75,
+      "ten_pct": 7.296764248813185
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 4.215713112510265,
+      "floor10": 9.04,
+      "floor5": 8.44,
+      "ten_pct": 4.516647680341599
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 1.5355327055926677,
+      "floor10": 7.12,
+      "floor5": 3.08,
+      "ten_pct": 3.5563669940089007
+    },
+    "launch-cons-list": {
+      "first_five_pct": 0.6578947368421053,
+      "floor10": 4.0,
+      "floor5": 2.0,
+      "ten_pct": 1.996605610349686
+    },
+    "launch-destructure": {
+      "first_five_pct": 1.2218963831867058,
+      "floor10": 5.04,
+      "floor5": 2.45,
+      "ten_pct": 2.5191235059760957
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 9.006902274355976,
+      "floor10": 10.37,
+      "floor5": 18.02,
+      "ten_pct": 5.1849360399560975
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 7.061519637990302,
+      "floor10": 12.83,
+      "floor5": 14.13,
+      "ten_pct": 6.411751230313157
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 2.753353131854267,
+      "floor10": 5.78,
+      "floor5": 5.51,
+      "ten_pct": 2.8858271415029666
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 4.145979517432168,
+      "floor10": 5.55,
+      "floor5": 8.3,
+      "ten_pct": 2.7726494806323765
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 0.9018122602055293,
+      "floor10": 4.56,
+      "floor5": 2.0,
+      "ten_pct": 2.277258316417599
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 4.360864040660737,
+      "floor10": 7.35,
+      "floor5": 8.73,
+      "ten_pct": 3.6726775566264718
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 3.482587064676617,
+      "floor10": 6.94,
+      "floor5": 6.97,
+      "ten_pct": 3.4654314633727914
+    },
+    "public-get-last-default": {
+      "first_five_pct": 13.034410844629823,
+      "floor10": 29.74,
+      "floor5": 26.07,
+      "ten_pct": 14.867205422314912
+    },
+    "public-get-last-id": {
+      "first_five_pct": 12.443778110944528,
+      "floor10": 39.04,
+      "floor5": 24.89,
+      "ten_pct": 19.51743146433412
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 2.40552859873548,
+      "floor10": 5.85,
+      "floor5": 4.82,
+      "ten_pct": 2.9238086276870914
+    }
+  },
+  "H149": {
+    "append-prefix-512": {
+      "first_five_pct": 2.8352937364310944,
+      "floor10": 4.35,
+      "floor5": 5.68,
+      "ten_pct": 2.1736524405712263
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 4.666666666666667,
+      "floor10": 9.22,
+      "floor5": 9.34,
+      "ten_pct": 4.605450936209024
+    },
+    "bel-add-integers": {
+      "first_five_pct": 9.573653306101608,
+      "floor10": 11.03,
+      "floor5": 19.15,
+      "ten_pct": 5.513846063961089
+    },
+    "bel-append-eight": {
+      "first_five_pct": 15.976008724100327,
+      "floor10": 18.78,
+      "floor5": 31.96,
+      "ten_pct": 9.387947487741867
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 5.692729766803841,
+      "floor10": 14.03,
+      "floor5": 11.39,
+      "ten_pct": 7.013031550068587
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 11.613623673925181,
+      "floor10": 18.02,
+      "floor5": 23.23,
+      "ten_pct": 9.008707037643207
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 8.88888888888889,
+      "floor10": 19.68,
+      "floor5": 17.78,
+      "ten_pct": 9.83981737262124
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 10.389072847682119,
+      "floor10": 21.52,
+      "floor5": 20.78,
+      "ten_pct": 10.756441185745821
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 9.574468085106384,
+      "floor10": 16.88,
+      "floor5": 19.15,
+      "ten_pct": 8.437778624425077
+    },
+    "bel-format-integer": {
+      "first_five_pct": 5.446293494704992,
+      "floor10": 10.55,
+      "floor5": 10.9,
+      "ten_pct": 5.274498098703847
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 6.985012673732202,
+      "floor10": 16.46,
+      "floor5": 13.98,
+      "ten_pct": 8.226988025886572
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 3.3940397350993377,
+      "floor10": 5.69,
+      "floor5": 6.79,
+      "ten_pct": 2.8426827153401764
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 5.7947019867549665,
+      "floor10": 14.64,
+      "floor5": 11.59,
+      "ten_pct": 7.318499580433089
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 8.411843876177658,
+      "floor10": 17.35,
+      "floor5": 16.83,
+      "ten_pct": 8.672502914952583
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 1.0010855144132191,
+      "floor10": 3.82,
+      "floor5": 2.01,
+      "ten_pct": 1.9089934614319617
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 11.158260869565217,
+      "floor10": 17.7,
+      "floor5": 22.32,
+      "ten_pct": 8.847600458598773
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 13.59235637552025,
+      "floor10": 18.22,
+      "floor5": 27.19,
+      "ten_pct": 9.10908056036185
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 3.721798050720546,
+      "floor10": 15.01,
+      "floor5": 7.45,
+      "ten_pct": 7.504338646558672
+    },
+    "bel-put-eight": {
+      "first_five_pct": 3.364886303543099,
+      "floor10": 13.75,
+      "floor5": 6.73,
+      "ten_pct": 6.874071034448266
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 4.854326246678131,
+      "floor10": 9.83,
+      "floor5": 9.71,
+      "ten_pct": 4.91353698457447
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 11.483054003724394,
+      "floor10": 15.51,
+      "floor5": 22.97,
+      "ten_pct": 7.751874916373982
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 12.530958839485788,
+      "floor10": 22.58,
+      "floor5": 25.07,
+      "ten_pct": 11.285992240255714
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 3.4033052900977427,
+      "floor10": 24.31,
+      "floor5": 6.81,
+      "ten_pct": 12.151846786313415
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 10.115314586283633,
+      "floor10": 16.91,
+      "floor5": 20.24,
+      "ten_pct": 8.452352643184934
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 6.764866339334424,
+      "floor10": 9.06,
+      "floor5": 13.53,
+      "ten_pct": 4.526406383952927
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 8.757894736842106,
+      "floor10": 10.67,
+      "floor5": 17.52,
+      "ten_pct": 5.330034324942792
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 3.7593984962406015,
+      "floor10": 7.77,
+      "floor5": 7.52,
+      "ten_pct": 3.8825261032439755
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 4.468016714882674,
+      "floor10": 6.81,
+      "floor5": 8.94,
+      "ten_pct": 3.4025074598348164
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 14.684745762711865,
+      "floor10": 19.69,
+      "floor5": 29.37,
+      "ten_pct": 9.84107962363275
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 2.4213075060532687,
+      "floor10": 5.96,
+      "floor5": 4.85,
+      "ten_pct": 2.97571766051294
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 4.367531352484975,
+      "floor10": 3.7,
+      "floor5": 8.74,
+      "ten_pct": 1.8498705649169944
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 10.329467830818006,
+      "floor10": 16.55,
+      "floor5": 20.66,
+      "ten_pct": 8.2725393954682
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 2.534839139028775,
+      "floor10": 6.94,
+      "floor5": 5.07,
+      "ten_pct": 3.466678844391813
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 16.860367446051406,
+      "floor10": 19.29,
+      "floor5": 33.73,
+      "ten_pct": 9.641896760583064
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 5.0228310502283104,
+      "floor10": 13.24,
+      "floor5": 10.05,
+      "ten_pct": 6.618980472579094
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 6.175216042543762,
+      "floor10": 10.32,
+      "floor5": 12.36,
+      "ten_pct": 5.158543512821512
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 10.179593757352364,
+      "floor10": 14.96,
+      "floor5": 20.36,
+      "ten_pct": 7.475211612393013
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 2.8455167736633085,
+      "floor10": 5.06,
+      "floor5": 5.7,
+      "ten_pct": 2.525503698057531
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 4.636128049615665,
+      "floor10": 8.26,
+      "floor5": 9.28,
+      "ten_pct": 4.1269728281815805
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 2.938759316462153,
+      "floor10": 5.93,
+      "floor5": 5.88,
+      "ten_pct": 2.963669251714025
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 10.082285065733473,
+      "floor10": 13.92,
+      "floor5": 20.17,
+      "ten_pct": 6.95765285273437
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 3.5717758546007445,
+      "floor10": 6.88,
+      "floor5": 7.15,
+      "ten_pct": 3.439366346128405
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 2.6840231347972483,
+      "floor10": 4.46,
+      "floor5": 5.37,
+      "ten_pct": 2.2298638447161983
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 1.9070530259455594,
+      "floor10": 6.45,
+      "floor5": 3.82,
+      "ten_pct": 3.221854333925238
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 1.0505383414804192,
+      "floor10": 5.22,
+      "floor5": 2.11,
+      "ten_pct": 2.6089468146018486
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 2.1877229928468247,
+      "floor10": 4.87,
+      "floor5": 4.38,
+      "ten_pct": 2.4318836252509275
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 0.6433026433026433,
+      "floor10": 2.8,
+      "floor5": 2.0,
+      "ten_pct": 1.3971330531907689
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 2.02589448801977,
+      "floor10": 3.2,
+      "floor5": 4.06,
+      "ten_pct": 1.5994623896398756
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 5.824630896651063,
+      "floor10": 6.3,
+      "floor5": 11.65,
+      "ten_pct": 3.1455370926957373
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 3.244810604317209,
+      "floor10": 6.82,
+      "floor5": 6.49,
+      "ten_pct": 3.408754325202393
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 6.729216334691994,
+      "floor10": 12.72,
+      "floor5": 13.46,
+      "ten_pct": 6.355513449183673
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 7.276333120859478,
+      "floor10": 13.28,
+      "floor5": 14.56,
+      "ten_pct": 6.635668642028406
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 6.1270008795074755,
+      "floor10": 24.34,
+      "floor5": 12.26,
+      "ten_pct": 12.167435245170232
+    },
+    "launch-cons-list": {
+      "first_five_pct": 3.523489932885906,
+      "floor10": 5.55,
+      "floor5": 7.05,
+      "ten_pct": 2.774206025632984
+    },
+    "launch-destructure": {
+      "first_five_pct": 4.912612187057157,
+      "floor10": 19.63,
+      "floor5": 9.83,
+      "ten_pct": 9.810632236164151
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 5.049374325350818,
+      "floor10": 9.89,
+      "floor5": 10.1,
+      "ten_pct": 4.9432589695427405
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 11.96370049783604,
+      "floor10": 9.71,
+      "floor5": 23.93,
+      "ten_pct": 4.851849655918242
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 0.9961869397696193,
+      "floor10": 2.11,
+      "floor5": 2.0,
+      "ten_pct": 1.0539220525464963
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 0.840992818070182,
+      "floor10": 2.61,
+      "floor5": 2.0,
+      "ten_pct": 1.3013098449771683
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 2.786818283636172,
+      "floor10": 4.12,
+      "floor5": 5.58,
+      "ten_pct": 2.055727049411032
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 2.8745371242076194,
+      "floor10": 7.35,
+      "floor5": 5.75,
+      "ten_pct": 3.6716184818469877
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 4.591836734693878,
+      "floor10": 6.85,
+      "floor5": 9.19,
+      "ten_pct": 3.424641148325359
+    },
+    "public-get-last-default": {
+      "first_five_pct": 11.54201292705448,
+      "floor10": 23.55,
+      "floor5": 23.09,
+      "ten_pct": 11.77484892270111
+    },
+    "public-get-last-id": {
+      "first_five_pct": 32.21936589545844,
+      "floor10": 64.44,
+      "floor5": 64.44,
+      "ten_pct": 32.21936589545844
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 0.9129054207303243,
+      "floor10": 2.87,
+      "floor5": 2.0,
+      "ten_pct": 1.4343985053491564
+    }
+  },
+  "M117": {
+    "append-prefix-512": {
+      "first_five_pct": 1.790916313559322,
+      "floor10": 3.52,
+      "floor5": 3.59,
+      "ten_pct": 1.7573247519035753
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 1.7286428682666852,
+      "floor10": 8.09,
+      "floor5": 3.46,
+      "ten_pct": 4.040021058511281
+    },
+    "bel-add-integers": {
+      "first_five_pct": 7.127112417340191,
+      "floor10": 21.66,
+      "floor5": 14.26,
+      "ten_pct": 10.826315619369039
+    },
+    "bel-append-eight": {
+      "first_five_pct": 20.027434842249658,
+      "floor10": 23.01,
+      "floor5": 40.06,
+      "ten_pct": 11.504038369829019
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 3.150787696924231,
+      "floor10": 9.11,
+      "floor5": 6.31,
+      "ten_pct": 4.550695775097172
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 2.4,
+      "floor10": 9.66,
+      "floor5": 4.8,
+      "ten_pct": 4.82900610214829
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 2.968888888888889,
+      "floor10": 8.63,
+      "floor5": 5.94,
+      "ten_pct": 4.311801249202031
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 5.042700284668564,
+      "floor10": 8.27,
+      "floor5": 10.09,
+      "ten_pct": 4.132231404958677
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 0.7114082454787006,
+      "floor10": 4.56,
+      "floor5": 2.0,
+      "ten_pct": 2.27979421076436
+    },
+    "bel-format-integer": {
+      "first_five_pct": 0.3337836763887785,
+      "floor10": 6.17,
+      "floor5": 2.0,
+      "ten_pct": 3.083373196043457
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 3.1380316930775645,
+      "floor10": 8.69,
+      "floor5": 6.28,
+      "ten_pct": 4.341421370981928
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 3.355155482815057,
+      "floor10": 5.71,
+      "floor5": 6.72,
+      "ten_pct": 2.8501070546403593
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 6.64,
+      "floor10": 7.89,
+      "floor5": 13.28,
+      "ten_pct": 3.9415166550049827
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 6.778476589797345,
+      "floor10": 16.68,
+      "floor5": 13.56,
+      "ten_pct": 8.339871792818903
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 1.4752370916754478,
+      "floor10": 2.94,
+      "floor5": 2.96,
+      "ten_pct": 1.4658021646190358
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 2.01645937290534,
+      "floor10": 16.53,
+      "floor5": 4.04,
+      "ten_pct": 8.262589094109282
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 4.720167016039858,
+      "floor10": 11.05,
+      "floor5": 9.45,
+      "ten_pct": 5.521039683318734
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 2.4986090738961106,
+      "floor10": 14.25,
+      "floor5": 5.0,
+      "ten_pct": 7.120173641699351
+    },
+    "bel-put-eight": {
+      "first_five_pct": 11.662565786892504,
+      "floor10": 23.02,
+      "floor5": 23.33,
+      "ten_pct": 11.50707548107742
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 9.020226001266845,
+      "floor10": 14.41,
+      "floor5": 18.05,
+      "ten_pct": 7.2019525757031815
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 5.073242756673444,
+      "floor10": 8.3,
+      "floor5": 10.15,
+      "ten_pct": 4.146918285611162
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 4.815923533427866,
+      "floor10": 6.77,
+      "floor5": 9.64,
+      "ten_pct": 3.3839073834197575
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 1.4527911033580463,
+      "floor10": 5.62,
+      "floor5": 2.91,
+      "ten_pct": 2.8085415827044757
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 7.6770029053007605,
+      "floor10": 9.33,
+      "floor5": 15.36,
+      "ten_pct": 4.661193712081192
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 6.870229007633588,
+      "floor10": 13.49,
+      "floor5": 13.75,
+      "ten_pct": 6.743044189852701
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 5.615942028985507,
+      "floor10": 14.28,
+      "floor5": 11.24,
+      "ten_pct": 7.138661581933883
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 2.8956595333091526,
+      "floor10": 5.33,
+      "floor5": 5.8,
+      "ten_pct": 2.6609206757454853
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 4.468016714882674,
+      "floor10": 8.72,
+      "floor5": 8.94,
+      "ten_pct": 4.358408316587492
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 2.638270820089002,
+      "floor10": 7.05,
+      "floor5": 5.28,
+      "ten_pct": 3.5229089949501615
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 3.3333333333333335,
+      "floor10": 7.41,
+      "floor5": 6.67,
+      "ten_pct": 3.7024470491466173
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 1.4643003572892872,
+      "floor10": 3.71,
+      "floor5": 2.93,
+      "ten_pct": 1.8524003607120727
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 9.317819587816546,
+      "floor10": 22.81,
+      "floor5": 18.64,
+      "ten_pct": 11.40020875275805
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 2.884325784293723,
+      "floor10": 5.16,
+      "floor5": 5.77,
+      "ten_pct": 2.578704816692748
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 5.245540762631364,
+      "floor10": 9.73,
+      "floor5": 10.5,
+      "ten_pct": 4.863867088214803
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 5.530131004366813,
+      "floor10": 6.05,
+      "floor5": 11.07,
+      "ten_pct": 3.0208611791086404
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 9.40766550522648,
+      "floor10": 13.5,
+      "floor5": 18.82,
+      "ten_pct": 6.746170877639132
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 7.527765631832095,
+      "floor10": 13.57,
+      "floor5": 15.06,
+      "ten_pct": 6.780484023876706
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 0.6021028834908537,
+      "floor10": 2.0,
+      "floor5": 2.0,
+      "ten_pct": 0.9853431019435401
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 7.272939398653303,
+      "floor10": 12.24,
+      "floor5": 14.55,
+      "ten_pct": 6.118559024056086
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 0.7108835893866231,
+      "floor10": 4.12,
+      "floor5": 2.0,
+      "ten_pct": 2.0598197818207074
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 6.998641919420552,
+      "floor10": 11.8,
+      "floor5": 14.0,
+      "ten_pct": 5.895903693523226
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 3.217752129460477,
+      "floor10": 3.6,
+      "floor5": 6.44,
+      "ten_pct": 1.798692517279135
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 1.955696480294918,
+      "floor10": 8.22,
+      "floor5": 3.92,
+      "ten_pct": 4.107393151668519
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 7.673037486022261,
+      "floor10": 7.46,
+      "floor5": 15.35,
+      "ten_pct": 3.7295629776760912
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 3.1409001956947162,
+      "floor10": 5.27,
+      "floor5": 6.29,
+      "ten_pct": 2.6313293383187335
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 1.5240049621462441,
+      "floor10": 2.9,
+      "floor5": 3.05,
+      "ten_pct": 1.4474212249871516
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 1.223477670947669,
+      "floor10": 3.29,
+      "floor5": 2.45,
+      "ten_pct": 1.6440935410907622
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 0.5495542504413087,
+      "floor10": 2.81,
+      "floor5": 2.0,
+      "ten_pct": 1.4031743483748247
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 5.63098670138566,
+      "floor10": 10.47,
+      "floor5": 11.27,
+      "ten_pct": 5.233734889227604
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 6.952361140004161,
+      "floor10": 9.8,
+      "floor5": 13.91,
+      "ten_pct": 4.897863541449053
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 1.423599045237295,
+      "floor10": 5.38,
+      "floor5": 2.85,
+      "ten_pct": 2.6851434510024967
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 5.973505657219777,
+      "floor10": 15.98,
+      "floor5": 11.95,
+      "ten_pct": 7.9892544821473335
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 4.091837370997412,
+      "floor10": 8.69,
+      "floor5": 8.19,
+      "ten_pct": 4.344562911772666
+    },
+    "launch-cons-list": {
+      "first_five_pct": 4.865771812080537,
+      "floor10": 6.69,
+      "floor5": 9.74,
+      "ten_pct": 3.3417214023714066
+    },
+    "launch-destructure": {
+      "first_five_pct": 2.140672782874618,
+      "floor10": 4.62,
+      "floor5": 4.29,
+      "ten_pct": 2.3098009427511412
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 2.9226006191950464,
+      "floor10": 5.28,
+      "floor5": 5.85,
+      "ten_pct": 2.636040292193968
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 10.811400422237861,
+      "floor10": 16.71,
+      "floor5": 21.63,
+      "ten_pct": 8.351938007935377
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 4.185245237130117,
+      "floor10": 5.17,
+      "floor5": 8.38,
+      "ten_pct": 2.580012376953169
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 4.063906265881853,
+      "floor10": 7.31,
+      "floor5": 8.13,
+      "ten_pct": 3.654368076236457
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 1.8512174387474147,
+      "floor10": 3.0,
+      "floor5": 3.71,
+      "ten_pct": 1.498434671009959
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 5.83785146891943,
+      "floor10": 8.24,
+      "floor5": 11.68,
+      "ten_pct": 4.117619235812387
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 1.0,
+      "floor10": 4.04,
+      "floor5": 2.0,
+      "ten_pct": 2.0151519016401807
+    },
+    "public-get-last-default": {
+      "first_five_pct": 5.155875299760192,
+      "floor10": 10.2,
+      "floor5": 10.32,
+      "ten_pct": 5.09894605324144
+    },
+    "public-get-last-id": {
+      "first_five_pct": 14.285714285714286,
+      "floor10": 30.1,
+      "floor5": 28.58,
+      "ten_pct": 15.047961630695443
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 3.0944625407166124,
+      "floor10": 4.07,
+      "floor5": 6.19,
+      "ten_pct": 2.032725000040367
+    }
+  },
+  "M149": {
+    "append-prefix-512": {
+      "first_five_pct": 3.3082395193038194,
+      "floor10": 5.29,
+      "floor5": 6.62,
+      "ten_pct": 2.6449911289465153
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 10.815602836879433,
+      "floor10": 7.6,
+      "floor5": 21.64,
+      "ten_pct": 3.797677946642165
+    },
+    "bel-add-integers": {
+      "first_five_pct": 12.062900889716532,
+      "floor10": 11.27,
+      "floor5": 24.13,
+      "ten_pct": 5.634315589353612
+    },
+    "bel-append-eight": {
+      "first_five_pct": 8.821453775582215,
+      "floor10": 22.78,
+      "floor5": 17.65,
+      "ten_pct": 11.386173316362537
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 2.8954802259887007,
+      "floor10": 11.3,
+      "floor5": 5.8,
+      "ten_pct": 5.648670900964479
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 5.107692307692307,
+      "floor10": 12.55,
+      "floor5": 10.22,
+      "ten_pct": 6.2731023026164
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 4.4591690544412605,
+      "floor10": 7.34,
+      "floor5": 8.92,
+      "ten_pct": 3.669419974598073
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 18.36,
+      "floor10": 25.54,
+      "floor5": 36.72,
+      "ten_pct": 12.7697187203946
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 3.1841652323580036,
+      "floor10": 8.98,
+      "floor5": 6.37,
+      "ten_pct": 4.487734790092045
+    },
+    "bel-format-integer": {
+      "first_five_pct": 18.758882046423494,
+      "floor10": 27.18,
+      "floor5": 37.52,
+      "ten_pct": 13.585407122801833
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 5.02714462105325,
+      "floor10": 12.13,
+      "floor5": 10.06,
+      "ten_pct": 6.064839697900717
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 3.8317757009345796,
+      "floor10": 19.26,
+      "floor5": 7.67,
+      "ten_pct": 9.625952485739681
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 9.40677966101695,
+      "floor10": 16.34,
+      "floor5": 18.82,
+      "ten_pct": 8.165829145728644
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 7.427258805513016,
+      "floor10": 16.7,
+      "floor5": 14.86,
+      "ten_pct": 8.346962736089841
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 2.3768515328970032,
+      "floor10": 5.37,
+      "floor5": 4.76,
+      "ten_pct": 2.6800266413104303
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 15.995604395604396,
+      "floor10": 19.69,
+      "floor5": 32.0,
+      "ten_pct": 9.844689963471456
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 3.1937581730895817,
+      "floor10": 7.21,
+      "floor5": 6.39,
+      "ten_pct": 3.603381091293052
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 5.306272481424108,
+      "floor10": 19.11,
+      "floor5": 10.62,
+      "ten_pct": 9.553004356823456
+    },
+    "bel-put-eight": {
+      "first_five_pct": 10.925046724956497,
+      "floor10": 20.61,
+      "floor5": 21.86,
+      "ten_pct": 10.300149838140083
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 6.431201104463875,
+      "floor10": 12.09,
+      "floor5": 12.87,
+      "ten_pct": 6.044139286297828
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 5.145797598627787,
+      "floor10": 9.18,
+      "floor5": 10.3,
+      "ten_pct": 4.585187173653193
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 8.151829139352929,
+      "floor10": 10.95,
+      "floor5": 16.31,
+      "ten_pct": 5.473036093418259
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 3.4896871129301523,
+      "floor10": 7.16,
+      "floor5": 6.98,
+      "ten_pct": 3.575157901285703
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 4.206837102738017,
+      "floor10": 9.93,
+      "floor5": 8.42,
+      "ten_pct": 4.963805648143202
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 4.6875,
+      "floor10": 9.44,
+      "floor5": 9.38,
+      "ten_pct": 4.715178571428571
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 3.9529411764705884,
+      "floor10": 7.84,
+      "floor5": 7.91,
+      "ten_pct": 3.9155287599804467
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 2.3265378062393514,
+      "floor10": 18.88,
+      "floor5": 4.66,
+      "ten_pct": 9.439283427441282
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 6.6827419910437476,
+      "floor10": 7.93,
+      "floor5": 13.37,
+      "ten_pct": 3.9647641722975804
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 4.672,
+      "floor10": 13.41,
+      "floor5": 9.35,
+      "ten_pct": 6.701335051546391
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 1.7632241813602014,
+      "floor10": 5.91,
+      "floor5": 3.53,
+      "ten_pct": 2.950358112322367
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 1.6315868040005972,
+      "floor10": 2.99,
+      "floor5": 3.27,
+      "ten_pct": 1.4933214598007956
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 8.267483896329432,
+      "floor10": 11.5,
+      "floor5": 16.54,
+      "ten_pct": 5.745734740957509
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 4.618066708677326,
+      "floor10": 9.13,
+      "floor5": 9.24,
+      "ten_pct": 4.564347418332365
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 2.9666385135135136,
+      "floor10": 6.53,
+      "floor5": 5.94,
+      "ten_pct": 3.262519110833488
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 6.9256038647343,
+      "floor10": 9.89,
+      "floor5": 13.86,
+      "ten_pct": 4.943126053147486
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 4.255587119886928,
+      "floor10": 13.74,
+      "floor5": 8.52,
+      "ten_pct": 6.867751258140728
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 6.8044919908032,
+      "floor10": 16.8,
+      "floor5": 13.61,
+      "ten_pct": 8.399352933490075
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 5.616186051626028,
+      "floor10": 6.01,
+      "floor5": 11.24,
+      "ten_pct": 3.0008817234901453
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 7.308033151449958,
+      "floor10": 11.53,
+      "floor5": 14.62,
+      "ten_pct": 5.764403511160347
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 0.8443644559568062,
+      "floor10": 3.46,
+      "floor5": 2.0,
+      "ten_pct": 1.7272836353036773
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 4.647342995169082,
+      "floor10": 6.77,
+      "floor5": 9.3,
+      "ten_pct": 3.3835882529809207
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 1.7460009605083306,
+      "floor10": 4.3,
+      "floor5": 3.5,
+      "ten_pct": 2.1468846517359474
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 3.922512333052581,
+      "floor10": 5.48,
+      "floor5": 7.85,
+      "ten_pct": 2.737851654774784
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 3.4179000695341215,
+      "floor10": 7.59,
+      "floor5": 6.84,
+      "ten_pct": 3.791326490676307
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 4.192975772656903,
+      "floor10": 9.86,
+      "floor5": 8.39,
+      "ten_pct": 4.92837073023301
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 1.320558387504092,
+      "floor10": 2.51,
+      "floor5": 2.65,
+      "ten_pct": 1.2546626833621517
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 2.5999964013890637,
+      "floor10": 2.73,
+      "floor5": 5.2,
+      "ten_pct": 1.362880758868512
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 2.7313526561698844,
+      "floor10": 3.17,
+      "floor5": 5.47,
+      "ten_pct": 1.5812283994736533
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 2.0337207087064204,
+      "floor10": 4.95,
+      "floor5": 4.07,
+      "ten_pct": 2.4707066292378905
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 3.0502921905436513,
+      "floor10": 7.55,
+      "floor5": 6.11,
+      "ten_pct": 3.7718421305141163
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 6.233148964660326,
+      "floor10": 16.74,
+      "floor5": 12.47,
+      "ten_pct": 8.366411461076613
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 9.404009148392305,
+      "floor10": 15.83,
+      "floor5": 18.81,
+      "ten_pct": 7.9112551514356575
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 31.755651104264707,
+      "floor10": 28.6,
+      "floor5": 63.52,
+      "ten_pct": 14.297550713780904
+    },
+    "launch-cons-list": {
+      "first_five_pct": 2.152317880794702,
+      "floor10": 4.34,
+      "floor5": 4.31,
+      "ten_pct": 2.1667629672429887
+    },
+    "launch-destructure": {
+      "first_five_pct": 10.054213898472154,
+      "floor10": 22.34,
+      "floor5": 20.11,
+      "ten_pct": 11.16536678237076
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 3.64427299216153,
+      "floor10": 10.98,
+      "floor5": 7.29,
+      "ten_pct": 5.487481933578101
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 2.5238176009951094,
+      "floor10": 5.9,
+      "floor5": 5.05,
+      "ten_pct": 2.946701098589906
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 3.5924035632984417,
+      "floor10": 8.51,
+      "floor5": 7.19,
+      "ten_pct": 4.252411918133009
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 3.060348333800309,
+      "floor10": 5.91,
+      "floor5": 6.13,
+      "ten_pct": 2.950329469907808
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 1.1652988215488216,
+      "floor10": 2.27,
+      "floor5": 2.34,
+      "ten_pct": 1.1329278254485018
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 13.260428262720188,
+      "floor10": 17.32,
+      "floor5": 26.53,
+      "ten_pct": 8.656752106865383
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 4.205607476635514,
+      "floor10": 5.55,
+      "floor5": 8.42,
+      "ten_pct": 2.774588595484118
+    },
+    "public-get-last-default": {
+      "first_five_pct": 10.47979797979798,
+      "floor10": 20.96,
+      "floor5": 20.96,
+      "ten_pct": 10.47979797979798
+    },
+    "public-get-last-id": {
+      "first_five_pct": 19.085714285714285,
+      "floor10": 37.21,
+      "floor5": 38.18,
+      "ten_pct": 18.603992514036182
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 3.9894551845342705,
+      "floor10": 8.26,
+      "floor5": 7.98,
+      "ten_pct": 4.127161433253875
+    }
+  },
+  "V117": {
+    "append-prefix-512": {
+      "first_five_pct": 5.510639920677294,
+      "floor10": 6.93,
+      "floor5": 11.03,
+      "ten_pct": 3.4638379199884253
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 5.482456140350878,
+      "floor10": 10.98,
+      "floor5": 10.97,
+      "ten_pct": 5.488892288134215
+    },
+    "bel-add-integers": {
+      "first_five_pct": 8.512565089427213,
+      "floor10": 16.38,
+      "floor5": 17.03,
+      "ten_pct": 8.185694309419489
+    },
+    "bel-append-eight": {
+      "first_five_pct": 15.006002400960384,
+      "floor10": 33.19,
+      "floor5": 30.02,
+      "ten_pct": 16.59391029138928
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 10.772225827384815,
+      "floor10": 25.46,
+      "floor5": 21.55,
+      "ten_pct": 12.725562454976812
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 6.572769953051643,
+      "floor10": 16.12,
+      "floor5": 13.15,
+      "ten_pct": 8.057813547954392
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 1.4866559197564033,
+      "floor10": 6.77,
+      "floor5": 2.98,
+      "ten_pct": 3.383856473039854
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 5.0,
+      "floor10": 10.18,
+      "floor5": 10.0,
+      "ten_pct": 5.08585022755482
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 3.0952578002151783,
+      "floor10": 5.2,
+      "floor5": 6.2,
+      "ten_pct": 2.5981574503264158
+    },
+    "bel-format-integer": {
+      "first_five_pct": 2.5615384615384613,
+      "floor10": 11.77,
+      "floor5": 5.13,
+      "ten_pct": 5.88263078741549
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 3.1764973292419594,
+      "floor10": 6.44,
+      "floor5": 6.36,
+      "ten_pct": 3.2174402062155787
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 24.541884816753928,
+      "floor10": 30.17,
+      "floor5": 49.09,
+      "ten_pct": 15.081311018131101
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 17.961165048543688,
+      "floor10": 18.67,
+      "floor5": 35.93,
+      "ten_pct": 9.333058984910837
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 18.83116883116883,
+      "floor10": 17.88,
+      "floor5": 37.67,
+      "ten_pct": 8.939640028797696
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 1.4285714285714286,
+      "floor10": 20.32,
+      "floor5": 2.86,
+      "ten_pct": 10.157060493973859
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 12.594671804411373,
+      "floor10": 14.44,
+      "floor5": 25.19,
+      "ten_pct": 7.21647449638478
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 10.640002061900637,
+      "floor10": 14.15,
+      "floor5": 21.29,
+      "ten_pct": 7.071320861733241
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 2.4847644704836136,
+      "floor10": 5.13,
+      "floor5": 4.97,
+      "ten_pct": 2.5630412973457357
+    },
+    "bel-put-eight": {
+      "first_five_pct": 6.033541785105173,
+      "floor10": 11.32,
+      "floor5": 12.07,
+      "ten_pct": 5.657709665517604
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 5.397518903716367,
+      "floor10": 8.74,
+      "floor5": 10.8,
+      "ten_pct": 4.369664421137798
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 6.368511035125894,
+      "floor10": 7.76,
+      "floor5": 12.74,
+      "ten_pct": 3.8755453552735233
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 5.776247494732514,
+      "floor10": 12.68,
+      "floor5": 11.56,
+      "ten_pct": 6.336642875181094
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 4.040404040404041,
+      "floor10": 9.51,
+      "floor5": 8.09,
+      "ten_pct": 4.7533378219058555
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 6.892455930020869,
+      "floor10": 18.75,
+      "floor5": 13.79,
+      "ten_pct": 9.3714035996903
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 6.25,
+      "floor10": 9.29,
+      "floor5": 12.5,
+      "ten_pct": 4.6430757220921155
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 6.121449559255632,
+      "floor10": 14.78,
+      "floor5": 12.25,
+      "ten_pct": 7.38783106532524
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 5.843414745491897,
+      "floor10": 6.31,
+      "floor5": 11.69,
+      "ten_pct": 3.1524977838029624
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 6.067532467532468,
+      "floor10": 11.83,
+      "floor5": 12.14,
+      "ten_pct": 5.911540471846302
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 2.619607843137255,
+      "floor10": 4.65,
+      "floor5": 5.24,
+      "ten_pct": 2.324460065875279
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 6.896551724137931,
+      "floor10": 8.03,
+      "floor5": 13.8,
+      "ten_pct": 4.012190085586933
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 5.4141654917806425,
+      "floor10": 7.04,
+      "floor5": 10.83,
+      "ten_pct": 3.519645283715238
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 10.307865892972275,
+      "floor10": 14.18,
+      "floor5": 20.62,
+      "ten_pct": 7.0890163441022525
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 4.2804116783364865,
+      "floor10": 5.61,
+      "floor5": 8.57,
+      "ten_pct": 2.8011637799571387
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 2.138160347115571,
+      "floor10": 4.41,
+      "floor5": 4.28,
+      "ten_pct": 2.2027736033237226
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 3.1702479338842977,
+      "floor10": 6.45,
+      "floor5": 6.35,
+      "ten_pct": 3.2237910008171142
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 3.8140845070422533,
+      "floor10": 11.47,
+      "floor5": 7.63,
+      "ten_pct": 5.730355051865463
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 10.410182886316747,
+      "floor10": 11.91,
+      "floor5": 20.83,
+      "ten_pct": 5.953529228324753
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 1.5386107988106583,
+      "floor10": 2.87,
+      "floor5": 3.08,
+      "ten_pct": 1.431913859581122
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 5.629238527324175,
+      "floor10": 17.38,
+      "floor5": 11.26,
+      "ten_pct": 8.689291271497828
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 1.4435450570460497,
+      "floor10": 4.43,
+      "floor5": 2.89,
+      "ten_pct": 2.213003863569459
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 14.184641932700604,
+      "floor10": 18.83,
+      "floor5": 28.37,
+      "ten_pct": 9.411103659408358
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 4.666612551107161,
+      "floor10": 2.76,
+      "floor5": 9.34,
+      "ten_pct": 1.377577324290367
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 3.5896549737918324,
+      "floor10": 5.73,
+      "floor5": 7.18,
+      "ten_pct": 2.860555918326438
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 2.6609321301525415,
+      "floor10": 8.2,
+      "floor5": 5.33,
+      "ten_pct": 4.095202971339518
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 10.062071802944386,
+      "floor10": 14.05,
+      "floor5": 20.13,
+      "ten_pct": 7.02070892139556
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 4.476455548337495,
+      "floor10": 6.07,
+      "floor5": 8.96,
+      "ten_pct": 3.032182421858299
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 0.5837481645954947,
+      "floor10": 2.56,
+      "floor5": 2.0,
+      "ten_pct": 1.2752489126538378
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 1.8942916611310394,
+      "floor10": 3.23,
+      "floor5": 3.79,
+      "ten_pct": 1.6117547124097398
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 5.021665864227251,
+      "floor10": 9.3,
+      "floor5": 10.05,
+      "ten_pct": 4.646750638561858
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 4.587830080367394,
+      "floor10": 8.29,
+      "floor5": 9.18,
+      "ten_pct": 4.141194821508095
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 12.132735426008969,
+      "floor10": 7.18,
+      "floor5": 24.27,
+      "ten_pct": 3.589322594674846
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 7.444143825466782,
+      "floor10": 12.45,
+      "floor5": 14.89,
+      "ten_pct": 6.22097590221169
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 4.817662307057853,
+      "floor10": 8.24,
+      "floor5": 9.64,
+      "ten_pct": 4.118609609818661
+    },
+    "launch-cons-list": {
+      "first_five_pct": 3.2507739938080493,
+      "floor10": 11.21,
+      "floor5": 6.51,
+      "ten_pct": 5.601822932102847
+    },
+    "launch-destructure": {
+      "first_five_pct": 7.270916334661354,
+      "floor10": 11.02,
+      "floor5": 14.55,
+      "ten_pct": 5.506715652360618
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 1.2783968212835795,
+      "floor10": 2.61,
+      "floor5": 2.56,
+      "ten_pct": 1.3032204872199202
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 1.0037858301784748,
+      "floor10": 5.63,
+      "floor5": 2.01,
+      "ten_pct": 2.8138510255595497
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 1.8324453498393796,
+      "floor10": 5.85,
+      "floor5": 3.67,
+      "ten_pct": 2.9249617884651293
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 1.7055536678370522,
+      "floor10": 3.65,
+      "floor5": 3.42,
+      "ten_pct": 1.820738268801556
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 1.9510114875129934,
+      "floor10": 4.28,
+      "floor5": 3.91,
+      "ten_pct": 2.1381636825599677
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 7.28373231773667,
+      "floor10": 14.12,
+      "floor5": 14.57,
+      "ten_pct": 7.057091072363145
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 3.9215686274509802,
+      "floor10": 8.38,
+      "floor5": 7.85,
+      "ten_pct": 4.188507086002718
+    },
+    "public-get-last-default": {
+      "first_five_pct": 9.6,
+      "floor10": 27.33,
+      "floor5": 19.2,
+      "ten_pct": 13.660062565172055
+    },
+    "public-get-last-id": {
+      "first_five_pct": 9.485714285714286,
+      "floor10": 17.79,
+      "floor5": 18.98,
+      "ten_pct": 8.892857142857142
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 3.9640526898928967,
+      "floor10": 7.05,
+      "floor5": 7.93,
+      "ten_pct": 3.5207113383121635
+    }
+  },
+  "V149": {
+    "append-prefix-512": {
+      "first_five_pct": 3.4384348244679024,
+      "floor10": 6.47,
+      "floor5": 6.88,
+      "ten_pct": 3.231577323701319
+    },
+    "bel-add-fractions": {
+      "first_five_pct": 3.9006047583565824,
+      "floor10": 11.09,
+      "floor5": 7.81,
+      "ten_pct": 5.541359289747397
+    },
+    "bel-add-integers": {
+      "first_five_pct": 3.191217768700536,
+      "floor10": 7.16,
+      "floor5": 6.39,
+      "ten_pct": 3.577609108159393
+    },
+    "bel-append-eight": {
+      "first_five_pct": 9.26856504745952,
+      "floor10": 12.92,
+      "floor5": 18.54,
+      "ten_pct": 6.459250585480094
+    },
+    "bel-compare-integers": {
+      "first_five_pct": 5.857445306986591,
+      "floor10": 19.13,
+      "floor5": 11.72,
+      "ten_pct": 9.561488795128625
+    },
+    "bel-compare-ratios": {
+      "first_five_pct": 9.485714285714286,
+      "floor10": 20.04,
+      "floor5": 18.98,
+      "ten_pct": 10.017651836476853
+    },
+    "bel-dedup-characters": {
+      "first_five_pct": 4.634416543574594,
+      "floor10": 9.18,
+      "floor5": 9.27,
+      "ten_pct": 4.58993554451457
+    },
+    "bel-find-closure-predicate": {
+      "first_five_pct": 1.5873015873015872,
+      "floor10": 3.3,
+      "floor5": 3.18,
+      "ten_pct": 1.6467689885871704
+    },
+    "bel-format-fraction": {
+      "first_five_pct": 17.427272727272726,
+      "floor10": 19.22,
+      "floor5": 34.86,
+      "ten_pct": 9.606567606300068
+    },
+    "bel-format-integer": {
+      "first_five_pct": 4.892170848367877,
+      "floor10": 14.99,
+      "floor5": 9.79,
+      "ten_pct": 7.4940079440693115
+    },
+    "bel-keep-rem-predicate-dynamic": {
+      "first_five_pct": 3.4079430060077622,
+      "floor10": 6.89,
+      "floor5": 6.82,
+      "ten_pct": 3.44075983773036
+    },
+    "bel-list-traversal-16": {
+      "first_five_pct": 7.112616426756985,
+      "floor10": 22.57,
+      "floor5": 14.23,
+      "ten_pct": 11.28234071288597
+    },
+    "bel-list-traversal-32": {
+      "first_five_pct": 2.3136246786632393,
+      "floor10": 18.79,
+      "floor5": 4.63,
+      "ten_pct": 9.39108306511709
+    },
+    "bel-list-traversal-8": {
+      "first_five_pct": 9.279881217520416,
+      "floor10": 14.3,
+      "floor5": 18.56,
+      "ten_pct": 7.149031517851117
+    },
+    "bel-map-two-lists": {
+      "first_five_pct": 10.551898734177215,
+      "floor10": 10.9,
+      "floor5": 21.11,
+      "ten_pct": 5.447040857334226
+    },
+    "bel-nof-rand-ten": {
+      "first_five_pct": 6.907399577167019,
+      "floor10": 20.74,
+      "floor5": 13.82,
+      "ten_pct": 10.366971398021919
+    },
+    "bel-pcase-number": {
+      "first_five_pct": 4.013780160621693,
+      "floor10": 12.29,
+      "floor5": 8.03,
+      "ten_pct": 6.143536783008387
+    },
+    "bel-put-comparator-dynamic": {
+      "first_five_pct": 1.3323594600040298,
+      "floor10": 12.1,
+      "floor5": 2.67,
+      "ten_pct": 6.049361364449185
+    },
+    "bel-put-eight": {
+      "first_five_pct": 2.4898209202608728,
+      "floor10": 6.26,
+      "floor5": 4.98,
+      "ten_pct": 3.128633778378191
+    },
+    "bel-put-eight-dynamic": {
+      "first_five_pct": 10.168564443556596,
+      "floor10": 15.39,
+      "floor5": 20.34,
+      "ten_pct": 7.690145413960709
+    },
+    "bel-read-bracket-shorthand": {
+      "first_five_pct": 7.477318018096075,
+      "floor10": 14.59,
+      "floor5": 14.96,
+      "ten_pct": 7.291668759511386
+    },
+    "bel-read-decimal": {
+      "first_five_pct": 3.7813333333333334,
+      "floor10": 12.82,
+      "floor5": 7.57,
+      "ten_pct": 6.407209771360715
+    },
+    "bel-reader-checked-example": {
+      "first_five_pct": 6.1418026111855415,
+      "floor10": 9.56,
+      "floor5": 12.29,
+      "ten_pct": 4.7763343776544
+    },
+    "bel-set-generalized-place": {
+      "first_five_pct": 6.227937201191524,
+      "floor10": 23.24,
+      "floor5": 12.46,
+      "ten_pct": 11.617432655919863
+    },
+    "bel-sort-by-length": {
+      "first_five_pct": 2.2367703218767048,
+      "floor10": 9.17,
+      "floor5": 4.48,
+      "ten_pct": 4.584761904761905
+    },
+    "bel-sort-integers": {
+      "first_five_pct": 5.77100646352724,
+      "floor10": 22.02,
+      "floor5": 11.55,
+      "ten_pct": 11.006666942730547
+    },
+    "bel-string-concatenation-25": {
+      "first_five_pct": 3.613485563990675,
+      "floor10": 7.34,
+      "floor5": 7.23,
+      "ten_pct": 3.666760084481872
+    },
+    "bel-string-concatenation-5": {
+      "first_five_pct": 5.333333333333333,
+      "floor10": 5.66,
+      "floor5": 10.67,
+      "ten_pct": 2.82987012987013
+    },
+    "bel-tokenize-words": {
+      "first_five_pct": 3.350515463917526,
+      "floor10": 9.36,
+      "floor5": 6.71,
+      "ten_pct": 4.679573590188665
+    },
+    "bootstrap-map-car-two": {
+      "first_five_pct": 2.2222222222222223,
+      "floor10": 4.88,
+      "floor5": 4.45,
+      "ten_pct": 2.435098650051921
+    },
+    "bootstrap-nested-arguments": {
+      "first_five_pct": 4.805577517429742,
+      "floor10": 7.13,
+      "floor5": 9.62,
+      "ten_pct": 3.56432306449553
+    },
+    "captured-list-push-8": {
+      "first_five_pct": 11.08200454819746,
+      "floor10": 23.07,
+      "floor5": 22.17,
+      "ten_pct": 11.530526348139745
+    },
+    "captured-list-set-8": {
+      "first_five_pct": 6.400805022641261,
+      "floor10": 8.26,
+      "floor5": 12.81,
+      "ten_pct": 4.126832681709743
+    },
+    "dungeon-checkpoint-range": {
+      "first_five_pct": 1.8476805065140631,
+      "floor10": 8.17,
+      "floor5": 3.7,
+      "ten_pct": 4.0835623280207045
+    },
+    "dungeon-format-multiline-narration": {
+      "first_five_pct": 1.8596504304401298,
+      "floor10": 6.47,
+      "floor5": 3.72,
+      "ten_pct": 3.2344650198598695
+    },
+    "dungeon-prs-roller-request-id": {
+      "first_five_pct": 10.26216408516228,
+      "floor10": 25.42,
+      "floor5": 20.53,
+      "ten_pct": 12.706428691711636
+    },
+    "dungeon-record-version-lte-checkpoint": {
+      "first_five_pct": 15.049340478968498,
+      "floor10": 18.51,
+      "floor5": 30.1,
+      "ten_pct": 9.251738472076566
+    },
+    "exact-complex-multiply": {
+      "first_five_pct": 3.3924298455514466,
+      "floor10": 6.31,
+      "floor5": 6.79,
+      "ten_pct": 3.1537440425435497
+    },
+    "exact-component-pop-control": {
+      "first_five_pct": 0.18823698369467654,
+      "floor10": 2.0,
+      "floor5": 2.0,
+      "ten_pct": 0.8057272881799542
+    },
+    "exact-decimal-add": {
+      "first_five_pct": 0.7488636363636364,
+      "floor10": 6.3,
+      "floor5": 2.0,
+      "ten_pct": 3.145279490330741
+    },
+    "exact-decimal-compare": {
+      "first_five_pct": 14.818290394130694,
+      "floor10": 22.19,
+      "floor5": 29.64,
+      "ten_pct": 11.093538998693338
+    },
+    "exact-decimal-expansion-power-100": {
+      "first_five_pct": 5.525848960973137,
+      "floor10": 9.19,
+      "floor5": 11.06,
+      "ten_pct": 4.592437942900744
+    },
+    "exact-decimal-expansion-power-8": {
+      "first_five_pct": 2.7727033722361054,
+      "floor10": 5.86,
+      "floor5": 5.55,
+      "ten_pct": 2.9286580399454527
+    },
+    "exact-decimal-first-component-thousandth": {
+      "first_five_pct": 6.07719614019299,
+      "floor10": 14.74,
+      "floor5": 12.16,
+      "ten_pct": 7.367825563373831
+    },
+    "exact-integer-first-component-1000": {
+      "first_five_pct": 5.863366770473076,
+      "floor10": 12.4,
+      "floor5": 11.73,
+      "ten_pct": 6.195418516484596
+    },
+    "exact-large-integer-cancellation": {
+      "first_five_pct": 1.2939232561456897,
+      "floor10": 2.0,
+      "floor5": 2.59,
+      "ten_pct": 0.851681042052508
+    },
+    "exact-mixed-integer-decimal-add": {
+      "first_five_pct": 0.7410061203164652,
+      "floor10": 2.0,
+      "floor5": 2.0,
+      "ten_pct": 0.9544940822492559
+    },
+    "exact-nonterminating-fraction": {
+      "first_five_pct": 2.885716040627844,
+      "floor10": 6.6,
+      "floor5": 5.78,
+      "ten_pct": 3.2986143972688513
+    },
+    "increment-seven-dynamic": {
+      "first_five_pct": 3.218043693672439,
+      "floor10": 7.08,
+      "floor5": 6.44,
+      "ten_pct": 3.5360904382127645
+    },
+    "increment-thirty-one-dynamic": {
+      "first_five_pct": 1.1975217310893287,
+      "floor10": 4.84,
+      "floor5": 2.4,
+      "ten_pct": 2.4165068637053184
+    },
+    "integer-roundtrip-1000": {
+      "first_five_pct": 20.230722891566266,
+      "floor10": 19.03,
+      "floor5": 40.47,
+      "ten_pct": 9.51340568437441
+    },
+    "integer-roundtrip-999": {
+      "first_five_pct": 6.891713952601283,
+      "floor10": 15.07,
+      "floor5": 13.79,
+      "ten_pct": 7.530175905758585
+    },
+    "integer-roundtrip-negative-large": {
+      "first_five_pct": 11.18298447966959,
+      "floor10": 18.48,
+      "floor5": 22.37,
+      "ten_pct": 9.239787170710372
+    },
+    "launch-cons-list": {
+      "first_five_pct": 6.461538461538462,
+      "floor10": 10.96,
+      "floor5": 12.93,
+      "ten_pct": 5.475351274112884
+    },
+    "launch-destructure": {
+      "first_five_pct": 6.91333982473223,
+      "floor10": 5.11,
+      "floor5": 13.83,
+      "ten_pct": 2.553007571090754
+    },
+    "len-eight-symbols-dynamic": {
+      "first_five_pct": 1.5105088256872816,
+      "floor10": 9.41,
+      "floor5": 3.03,
+      "ten_pct": 4.7042354124297985
+    },
+    "loaded-sequential-writes": {
+      "first_five_pct": 4.653525419424024,
+      "floor10": 22.6,
+      "floor5": 9.31,
+      "ten_pct": 11.295976097119812
+    },
+    "loaded-two-writes-dynamic": {
+      "first_five_pct": 0.859642838868137,
+      "floor10": 2.58,
+      "floor5": 2.0,
+      "ten_pct": 1.2853991195097505
+    },
+    "loaded-two-writes-withs-dynamic": {
+      "first_five_pct": 4.438132759173577,
+      "floor10": 3.09,
+      "floor5": 8.88,
+      "ten_pct": 1.543463856027616
+    },
+    "loaded-writer-dynamic": {
+      "first_five_pct": 1.1566337451650457,
+      "floor10": 2.5,
+      "floor5": 2.32,
+      "ten_pct": 1.249770136776114
+    },
+    "nontail-copy-8": {
+      "first_five_pct": 5.076710344373478,
+      "floor10": 10.62,
+      "floor5": 10.16,
+      "ten_pct": 5.3055625959132895
+    },
+    "private-and-transformer-two": {
+      "first_five_pct": 5.339805825242719,
+      "floor10": 9.31,
+      "floor5": 10.68,
+      "ten_pct": 4.651565305813375
+    },
+    "public-get-last-default": {
+      "first_five_pct": 5.3097345132743365,
+      "floor10": 14.8,
+      "floor5": 10.62,
+      "ten_pct": 7.397724399494311
+    },
+    "public-get-last-id": {
+      "first_five_pct": 26.262626262626263,
+      "floor10": 44.48,
+      "floor5": 52.53,
+      "ten_pct": 22.23709284777987
+    },
+    "pure-loaded-withs-dynamic": {
+      "first_five_pct": 2.8554688704554567,
+      "floor10": 4.81,
+      "floor5": 5.72,
+      "ten_pct": 2.4025948529406467
+    }
+  }
+}

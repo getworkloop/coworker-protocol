@@ -1,0 +1,22 @@
+DELIVERY codex-thread-start-decode disabled=true steps=78175 pairs=142736 prim=219 writes=3066 passed/binding/forward=[1893, 0, 0]
+DELIVERY_SITE codex-thread-start-decode compiled.rs:3182 4120 4432
+DELIVERY_SITE codex-thread-start-decode compiled.rs:3388 3177 3174
+DELIVERY_SITE codex-thread-start-decode compiled.rs:6311 238 162
+DELIVERY_SITE codex-thread-start-decode aot.rs:8530 9549 2535
+DELIVERY_SITE codex-thread-start-decode direct_scope.rs:232 890 0
+DELIVERY_SITE codex-thread-start-decode compiled.rs:6366 0 76
+DELIVERY codex-thread-start-decode disabled=false steps=77730 pairs=135141 prim=219 writes=3066 passed/binding/forward=[2338, 445, 0]
+DELIVERY json-decode-notification disabled=true steps=5505 pairs=11223 prim=22 writes=113 passed/binding/forward=[214, 0, 0]
+DELIVERY_SITE json-decode-notification compiled.rs:3182 288 292
+DELIVERY_SITE json-decode-notification compiled.rs:6311 30 22
+DELIVERY_SITE json-decode-notification aot.rs:8530 1083 276
+DELIVERY_SITE json-decode-notification direct_scope.rs:232 110 0
+DELIVERY_SITE json-decode-notification compiled.rs:6366 0 8
+DELIVERY json-decode-notification disabled=false steps=5450 pairs=10310 prim=22 writes=113 passed/binding/forward=[269, 55, 0]
+DELIVERY json-decode-one-field disabled=true steps=4446 pairs=8473 prim=16 writes=7 passed/binding/forward=[214, 0, 0]
+DELIVERY_SITE json-decode-one-field compiled.rs:3182 208 184
+DELIVERY_SITE json-decode-one-field compiled.rs:6311 29 20
+DELIVERY_SITE json-decode-one-field aot.rs:8530 951 180
+DELIVERY_SITE json-decode-one-field direct_scope.rs:232 86 0
+DELIVERY_SITE json-decode-one-field compiled.rs:6366 0 9
+DELIVERY json-decode-one-field disabled=false steps=4403 pairs=7592 prim=16 writes=7 passed/binding/forward=[257, 43, 0]

@@ -1,0 +1,16 @@
+{
+  "scope": "Post-capture integrity snapshot for this offline experiment only",
+  "families": [
+    "callers",
+    "somecall",
+    "sortcall",
+    "textcall"
+  ],
+  "roles": {
+    "candidate": "early",
+    "main": "m4-main",
+    "frozen": "base213"
+  },
+  "references_sha256": "005c02161831ff9db895393139600c3d4ca36ea4d4b1220846aaa041888d259c",
+  "callers_sha256": "d5cc8c3e00108909cfc06df883f6c5d5299e3770d0460ec27318e8c870a6875e"
+}

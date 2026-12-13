@@ -1,0 +1,84 @@
+{
+  "base": "af8afc13d8fc59bb9d5c4ffc708ad6133e05423f",
+  "baseline_native_sha256": "e71cb6d7c67bd905f9a598eb14ca163d574886e9696c8de24559e8a5d80cad68",
+  "commit": "0cc0fd05bcf08e6883cb6911a90921155ad43d37",
+  "confirmation": {
+    "ordinary-string-113": {
+      "baseline": {
+        "max": 0.123824236,
+        "median": 0.1207337155,
+        "min": 0.119548889
+      },
+      "candidate": {
+        "max": 0.103550264,
+        "median": 0.0998544515,
+        "min": 0.099100847
+      },
+      "gain_pct": 16.852792564278865,
+      "group_size": 1,
+      "groups": 10,
+      "losses": 0,
+      "saving_seconds": 0.020455347000000006,
+      "ties": 0,
+      "variation_pct": 16.852792564278865,
+      "wins": 10
+    }
+  },
+  "document": "projects/rbel-performance/results/json-parallel/strings.rbel.md",
+  "group_size": 1,
+  "native_checks": {
+    "ci": 6,
+    "cli": 35,
+    "disabled": 4,
+    "examples": 29,
+    "focused": 66,
+    "pty": 11
+  },
+  "native_sha256": "b4580f06822381bb7a1e7287ae472b11bbe2edfe7421252a182baa8c3733fc9d",
+  "noise_pct": 0.9460593670632188,
+  "pr": 209,
+  "primaries": [
+    "ordinary-string-113"
+  ],
+  "screening": {
+    "ordinary-string-113": {
+      "baseline": {
+        "max": 0.126595056,
+        "median": 0.120858722,
+        "min": 0.120448472
+      },
+      "candidate": {
+        "max": 0.105468111,
+        "median": 0.101209,
+        "min": 0.099970208
+      },
+      "gain_pct": 16.688601962465263,
+      "group_size": 1,
+      "groups": 5,
+      "losses": 0,
+      "saving_seconds": 0.020478263999999996,
+      "ties": 0,
+      "variation_pct": 16.688601962465263,
+      "wins": 5
+    }
+  },
+  "suite_sha256": "8c23886d94cd494e3fbd7bd53e68ad91f7f25824aaf8467724a7c1b8c4cbe264",
+  "thresholds": {
+    "ordinary-string-113": 2.0
+  },
+  "toolchain": {
+    "build": "native-pgo",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "tree": "6e5453b827759b04e875d82a76bd16f18174ce05",
+  "wasm_checks": {
+    "arithmetic": 18,
+    "cli": 65,
+    "dispatch": 35,
+    "json": 12
+  },
+  "wasm_sha256": "627f908aefffba3b2c440d9e709a603aec8ceab6ea1a5946515dd15be6413a4b"
+}

@@ -1,0 +1,3 @@
+# Cadence continuation
+
+Trial 1 retains 104 completed standalone sessions. Its first frozen A suite stopped in the observer socket test before any timed suite workload. The temporary directory was long enough to exceed the Darwin socket path capacity. Preserve all preceding measurements and the failed suite artifacts in place. Reacquire the same standard lock, verify unchanged sources, host and main, rerun the single failed test at a short private path and restart all four full suites as a distinct group in trial 2. Use 49-byte isolated temporary roots of equal length for every suite. Identical selection, prebuilt binaries, original paired order, acceptance-independent decision criteria and replay capture. No change to the primary samples or canonical inputs.

@@ -1,0 +1,22 @@
+test_only_borrow_heads_of_evaluated_slots (test_compile_bel.BorrowedIdentityTests.test_only_borrow_heads_of_evaluated_slots) ... ok
+test_alternate_effective_helpers_restore_owned_calls_and_frames (test_compile_bel.BorrowedInspectionTests.test_alternate_effective_helpers_restore_owned_calls_and_frames) ... ok
+test_effectful_operands_cannot_be_borrowed_as_projections (test_compile_bel.BorrowedInspectionTests.test_effectful_operands_cannot_be_borrowed_as_projections) ... ok
+test_non_tail_and_changed_cursor_walks_are_not_unrolled (test_compile_bel.BorrowedInspectionTests.test_non_tail_and_changed_cursor_walks_are_not_unrolled) ... ok
+test_only_slot_tests_take_the_borrowed_entry (test_compile_bel.BorrowedInspectionTests.test_only_slot_tests_take_the_borrowed_entry) ... ok
+test_fold_keeps_only_a_sealed_projection (test_compile_bel.BoundedPairFoldTests.test_fold_keeps_only_a_sealed_projection) ... ok
+test_only_project_verified_fresh_expansions (test_compile_bel.CanonicalBindingTests.test_only_project_verified_fresh_expansions) ... ok
+test_direct_shape_requires_the_resolved_optimizer_body (test_compile_bel.FreshSimpleFnProofTests.test_direct_shape_requires_the_resolved_optimizer_body) ... ok
+test_effective_dependencies_and_machine_forwarding (test_compile_bel.HandoffTests.test_effective_dependencies_and_machine_forwarding) ... ok
+test_changed_dispatch_disables_specialized_dispatch (test_compile_bel.PrinterImageSourceTests.test_changed_dispatch_disables_specialized_dispatch) ... ok
+test_changed_startup_source_disables_serializer_certification (test_compile_bel.PrinterImageSourceTests.test_changed_startup_source_disables_serializer_certification) ... ok
+test_embedded_startup_sources_are_in_the_certificate (test_compile_bel.PrinterImageSourceTests.test_embedded_startup_sources_are_in_the_certificate) ... ok
+test_alternate_effective_no_has_no_optional_some_entry (test_compile_bel.SomePredicateTests.test_alternate_effective_no_has_no_optional_some_entry) ... ok
+test_private_loop_needs_the_same_tail_call_and_suffix_return (test_compile_bel.SomePredicateTests.test_private_loop_needs_the_same_tail_call_and_suffix_return) ... ok
+test_reader_quote_must_resolve_outside_the_parameter_scope (test_compile_bel.SymbolTreeScanTests.test_reader_quote_must_resolve_outside_the_parameter_scope) ... ok
+test_only_certified_entries_are_exported (test_compile_bel.UnaryReadTests.test_only_certified_entries_are_exported) ... ok
+test_requires_pure_bounded_fixed_arity (test_compile_bel.UnaryReadTests.test_requires_pure_bounded_fixed_arity) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 2.688s
+
+OK
