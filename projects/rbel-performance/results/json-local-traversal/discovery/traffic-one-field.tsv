@@ -1,0 +1,1972 @@
+TRAFFIC-BEGIN	json-decode-one-field
+VM	total=24303	nested=5510	machines=132
+STEP	template	104
+STEP	descriptor	1091
+STEP	source	334
+STEP	closure	8629
+STEP	primitive	8
+STEP	done	4806
+STEP	eval	9331
+ROUTE	152	aot	C:bootstrap-expand-if/3
+ROUTE	102	aot	C:vref/5
+ROUTE	2	aot	C:bootstrap-expand-if/4
+ROUTE	54	generic	C:anon:(_):(f.(_.(x)))/1
+ROUTE	1	generic	C:anon:(object.(schema)):(rbel-closure.((name).((_._))))/2
+ROUTE	27	generic	C:caddr/1
+ROUTE	11	generic	C:rbel/source-applym/6
+ROUTE	277	generic	C:anon:(value):(join.((lit.(_._)).((_._))))/1
+ROUTE	1	generic	C:rbel/whole-drop/2
+ROUTE	2	generic	C:inc/1
+ROUTE	110	generic	C:bootstrap-case-thunks/1
+ROUTE	110	generic	C:bootstrap-case-select/2
+ROUTE	115	aot	C:get/3
+ROUTE	3	generic	C:all/2
+ROUTE	5	generic	C:anon:(s.(r.(m))):(rbel/assignment-place.(place.(environment.(_._))))/3
+ROUTE	255	aot	C:applyf/6
+ROUTE	67	generic	C:cddr/1
+ROUTE	3	aot	C:bootstrap-parameter-list-p/1
+ROUTE	2	generic	C:oktoparm/1
+ROUTE	128	aot	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5
+ROUTE	2	generic	C:anon:(n.(xs)):((rbel-closure.((_).(_))).((rbel-closure.(_._))))/2
+ROUTE	1	generic	C:rbel/whole-count/1
+ROUTE	5	aot	C:bootstrap-expand-if/9
+ROUTE	8	generic	C:anon:(value.(next)):(if.(value.(value.(_))))/2
+ROUTE	14	generic	C:caris/2
+ROUTE	17	generic	C:okparms/1
+ROUTE	3	aot	C:bqex/2
+ROUTE	110	generic	C:bootstrap-thunk-form/1
+ROUTE	3	generic	C:snoc/2
+ROUTE	3	aot	C:bootstrap-expand-let/3
+ROUTE	3	aot	C:host-pattern-contains/2
+ROUTE	1	generic	C:rbel/region-supplied-predicate/3
+ROUTE	4	generic	C:anon:args:(f.((apply.(_._))))/1
+ROUTE	9	generic	C:get/2
+ROUTE	24	aot	C:list/1
+ROUTE	5	generic	C:rbel/drop-count/2
+ROUTE	126	aot	C:list/3
+ROUTE	270	aot	C:rbel/reference-evcall2/5
+ROUTE	22	generic	C:rbel/builtin-applylit/6
+ROUTE	22	generic	C:bootstrap-case-value/1
+ROUTE	6	generic	C:rev/1
+ROUTE	8	aot	C:anon:args:(if.((id.(_._)).(nil.(_._))))/2
+ROUTE	2	generic	C:compose/3
+ROUTE	24	aot	C:atom/1
+ROUTE	3	generic	C:host-expand-pattern-fn/2
+ROUTE	9	generic	C:host-pattern-list/3
+ROUTE	2	generic	C:anon:(default.(key.(record))):(rbel-closure.((entry).((_._))))/3
+ROUTE	6	fold	C:compose/3
+ROUTE	1	generic	C:bel/1
+ROUTE	208	aot	C:host-expand-pattern-fn/2
+ROUTE	68	aot	C:=/2
+ROUTE	1	generic	C:anon:(key):(rbel/region-character-suffix.(key.(items)))/1
+ROUTE	8	generic	C:bootstrap-or-form/2
+ROUTE	11	aot	C:pair/1
+ROUTE	5	generic	C:rbel/assignment-place/7
+ROUTE	1	generic	C:anon:(field):((quote.(fn)).(((_._).(_)).(result)))/1
+ROUTE	88	generic	C:bootstrap-case-tail/1
+ROUTE	22	generic	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6
+ROUTE	334	aot	C:evcall/5
+ROUTE	14	aot	C:variable/1
+ROUTE	4	aot	C:proper/1
+ROUTE	1	generic	C:anon:(fields.(last-first.(result.(_)))):(rbel-closure.((field).((_._))))/4
+ROUTE	6	generic	C:reduce/2
+ROUTE	11	aot	C:bootstrap-expand-if/5
+ROUTE	3	generic	C:anon:(e):(let.((sub.(_)).((_._).(_))))/1
+ROUTE	6	generic	C:host-pattern-let/3
+ROUTE	2	generic	C:anon:(entry):(rbel-branch.(entry.((_._).(_))))/1
+ROUTE	3	generic	C:anon:(x):(rbel-branch.(((_._).(_)).((_._).(_))))/1
+ROUTE	36	aot	C:rbel/countdown-step/2
+ROUTE	10	generic	C:cons/4
+ROUTE	22	generic	C:bootstrap-case-function/1
+ROUTE	5	generic	C:rbel/expand-assignment/2
+ROUTE	5	generic	C:bootstrap-expand-apply/2
+ROUTE	42	aot	C:anon:args:(if.((id.(_._)).((_._).(_._))))/1
+ROUTE	5	generic	C:anon:(operands.(environment.(stack.(_._)))):(let.(suppress.((_._).(_))))/5
+ROUTE	54	aot	C:applyclo/7
+ROUTE	85	generic	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3
+ROUTE	161	aot	C:cadr/1
+ROUTE	25	aot	C:list/4
+ROUTE	7	generic	C:anon:(operands.(a.(s.(_._)))):(if.((and.(_._)).((_._).(_))))/5
+ROUTE	3	generic	C:anon:nil:(rbel-closure.((x).((_._))))/0
+ROUTE	5	aot	C:rbel/source-fn-handler/5
+ROUTE	8	generic	C:anon:nil:(rbel-closure.((character).((_._))))/0
+ROUTE	2	generic	C:anon:nil:(rbel-closure.((n.(_)).((_._))))/0
+ROUTE	1	aot	C:rbel/region-character-suffix/2
+ROUTE	1007	aot	C:mev/3
+ROUTE	234	generic	C:cons/2
+ROUTE	27	generic	C:mem/2
+ROUTE	70	generic	C:some/2
+ROUTE	5	generic	C:anon:(s.(r.(m))):(rbel/assignment-write.(site.(suppress.(_._))))/3
+ROUTE	3	generic	C:okenv/1
+ROUTE	180	future	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+ROUTE	8	aot	C:bootstrap-expand-if/7
+ROUTE	3	generic	C:map/2
+ROUTE	2	aot	C:rbel/countdown-start/1
+ROUTE	1	aot	C:rbel/region-character-rows/1
+ROUTE	3	generic	C:anon:(env.(parms)):(if.((and.(_._)).((_._).(_))))/2
+ROUTE	1	generic	C:anon:rbel-region-guard-arguments:(rbel-branch.(((_._).(_)).((_._).(_))))/2
+ROUTE	11	generic	C:anon:(s.(r.(m))):(mev.((cons.(_._)).((_._).(_))))/3
+ROUTE	5	generic	C:bootstrap-apply-form/2
+ROUTE	3	generic	C:host-fresh-name/2
+ROUTE	1	generic	C:in/3
+ROUTE	110	generic	C:applyprim/5
+ROUTE	3	generic	C:anon:(change):(if.((cdr.(_)).((_._).(_))))/1
+ROUTE	49	generic	C:future-frame/1
+ROUTE	7	aot	C:bootstrap-expand-if/2
+ROUTE	88	generic	C:bootstrap-case-arm/3
+ROUTE	5	aot	C:binding/2
+ROUTE	4	aot	C:anon:args:(if.((id.(_._)).(nil.(_._))))/1
+ROUTE	3	generic	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.((_._).(_))))/1
+ROUTE	9	aot	C:some/2
+ROUTE	9	generic	C:find/2
+ROUTE	2	aot	C:+/2
+ROUTE	22	generic	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10
+ROUTE	2	generic	C:anon:(rbel-compiled-target):(rbel-compiled-target.(rbel-compiled-target.((_._).(_))))/1
+ROUTE	38	aot	C:rbel/countdown-equal/2
+ROUTE	62	aot	C:inwhere/1
+ROUTE	10	generic	C:len/1
+ROUTE	16	generic	C:begins/3
+ROUTE	4	generic	C:anon:nil:(or.((pair.(_))))/0
+ROUTE	4	generic	C:anon:(f.(g)):(fn.(args.((_._))))/2
+ROUTE	25	generic	C:in/5
+ROUTE	5	generic	C:rbel/expand-set/2
+ROUTE	2	aot	C:rbel/finite-spine/2
+ROUTE	3	generic	C:anon:rbel/arguments:(if.((id.(_._)).((_._).(_))))/1
+ROUTE	229	aot	C:applylit/6
+ROUTE	5	generic	C:bootstrap-apply-arguments/1
+ROUTE	28	generic	C:cons/3
+ROUTE	38	generic	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3
+ROUTE	19	generic	C:anon:nil:(applyprim.((car.(_)).(args.(_._))))/0
+ROUTE	85	aot	C:if2/5
+ROUTE	1	generic	C:in/11
+ROUTE	1	generic	C:rbel/reference-vref/5
+ROUTE	342	aot	C:no/1
+ROUTE	6	aot	C:lookup/4
+ROUTE	5	generic	C:rbel/assignment-write/5
+ROUTE	17	aot	C:rbel/reference-canonical-applym/6
+ROUTE	21	generic	C:host-pattern-bind/3
+ROUTE	49	generic	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2
+ROUTE	3	generic	C:anon:(sub):(if.((id.(_._)).((_._).(_))))/1
+ROUTE	272	aot	C:reduce/2
+ROUTE	41	generic	C:bootstrap-and/5
+ROUTE	11	generic	C:rbel/apply-source-macro/6
+ROUTE	38	generic	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1
+ROUTE	6	aot	C:append/2
+ROUTE	3	aot	C:get/2
+ROUTE	1	generic	C:anon:(_):(f.((car.(_)).(k)))/1
+ROUTE	358	aot	C:evmark/5
+ROUTE	270	aot	C:evcall2/5
+ROUTE	26	aot	C:applym/6
+ROUTE	26	generic	C:applylit/6
+ROUTE	6	generic	C:vref/5
+ROUTE	1007	aot	C:ev/3
+ROUTE	28	generic	C:anon:(s.(r.(m))):(if.((car.(_)).((_._).(_))))/3
+ROUTE	1	aot	C:rbel/printable-count/2
+ROUTE	3	generic	C:anon:nil:((fn.((_._).(_))).((car.(_)).((_._))))/0
+ROUTE	220	aot	C:list/2
+ROUTE	5	generic	C:rbel/stack-source/1
+CHILD	3032	103	C:applylit/6
+CHILD	810	5	E:rbel/fast-library
+CHILD	78	2	C:rbel/reference-canonical-applym/6
+CHILD	1590	21	E:rbel/primitive-result
+PATH1	1806	396	R:args
+PATH1	1370	296	E:rbel-branch
+PATH1	1007	0	C:ev/3
+PATH1	1007	0	C:mev/3
+PATH1	967	189	E:if
+PATH1	770	277	R:branch
+PATH1	673	200	R:expand
+PATH1	612	394	R:op
+PATH1	488	58	E:let
+PATH1	483	314	E:quote
+PATH1	461	46	R:let
+PATH1	453	108	E:join
+PATH1	382	82	E:list
+PATH1	358	0	C:evmark/5
+PATH1	342	171	C:no/1
+PATH1	334	0	C:evcall/5
+PATH1	334	0	source
+PATH1	314	107	E:rbel-closure
+PATH1	285	114	E:no
+PATH1	279	110	E:lit
+PATH1	278	68	E:reduce
+PATH1	278	68	C:reduce/2
+PATH1	277	108	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH1	277	108	C:anon:(value):(join.((lit.(_._)).((_._))))/1
+PATH1	277	108	E:(lit.(prim.(cdr)))
+PATH1	277	108	D:(lit.(prim.(cdr)))
+PATH1	270	0	C:evcall2/5
+PATH1	270	0	C:rbel/reference-evcall2/5
+PATH1	255	0	C:applyf/6
+PATH1	255	0	C:applylit/6
+PATH1	246	39	E:fn
+PATH1	234	62	C:cons/2
+PATH1	220	48	C:list/2
+PATH1	211	1	E:cons
+PATH1	211	22	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH1	211	22	C:host-expand-pattern-fn/2
+PATH1	201	0	E:mev
+PATH1	199	37	E:and
+PATH1	185	70	D:(lit.(prim.(bootstrap-expand-if)))
+PATH1	181	34	E:atom
+PATH1	180	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+PATH1	161	10	C:cadr/1
+PATH1	159	8	E:cadr
+PATH1	152	58	C:bootstrap-expand-if/3
+PATH1	152	54	E:sym
+PATH1	152	152	E:(quote.(fn))
+PATH1	149	51	E:id
+PATH1	133	26	R:macro
+PATH1	132	131	R:return
+PATH1	128	0	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5
+PATH1	128	81	E:f
+PATH1	126	18	C:list/3
+PATH1	125	18	D:(lit.(mac.(fn)))
+PATH1	115	0	E:get
+PATH1	115	0	C:get/3
+PATH1	110	0	C:applyprim/5
+PATH1	110	0	E:rbel/primitive-result
+PATH1	110	0	E:bootstrap-case-select
+PATH1	110	0	C:bootstrap-case-select/2
+PATH1	110	0	E:bootstrap-case-thunks
+PATH1	110	0	C:bootstrap-case-thunks/1
+PATH1	110	0	E:bootstrap-thunk-form
+PATH1	110	0	C:bootstrap-thunk-form/1
+PATH1	108	0	C:vref/5
+PATH1	104	22	T:join
+PATH1	104	22	R:left
+PATH1	104	22	R:right
+PATH1	88	0	E:bootstrap-case-arm
+PATH1	88	0	E:bootstrap-case-tail
+PATH1	88	0	C:bootstrap-case-tail/1
+PATH1	88	0	C:bootstrap-case-arm/3
+PATH1	85	0	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3
+PATH1	85	0	E:if2
+PATH1	85	0	C:if2/5
+PATH1	79	60	C:some/2
+PATH1	78	18	E:cdr
+PATH1	73	54	E:some
+PATH1	73	11	E:car
+PATH1	68	38	C:=/2
+PATH1	67	14	E:cddr
+PATH1	67	14	C:cddr/1
+PATH1	62	0	E:inwhere
+PATH1	62	0	C:inwhere/1
+PATH1	54	0	C:applyclo/7
+PATH1	54	35	C:anon:(_):(f.(_.(x)))/1
+PATH1	49	0	E:fu
+PATH1	49	0	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2
+PATH1	49	0	E:future-frame
+PATH1	49	0	C:future-frame/1
+PATH1	42	8	C:anon:args:(if.((id.(_._)).((_._).(_._))))/1
+PATH1	41	0	C:bootstrap-and/5
+PATH1	41	41	E:(rbel-closure.((rbel-compiled-discard).((_._))))
+PATH1	38	38	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3
+PATH1	38	38	C:rbel/countdown-equal/2
+PATH1	38	38	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1
+PATH1	37	37	E:(quote.(native3))
+PATH1	36	36	E:rbel-compiled-self
+PATH1	36	36	C:rbel/countdown-step/2
+PATH1	36	36	E:(quote.(native4))
+PATH1	28	0	C:cons/3
+PATH1	28	0	C:anon:(s.(r.(m))):(if.((car.(_)).((_._).(_))))/3
+PATH1	27	8	E:mem
+PATH1	27	8	C:mem/2
+PATH1	27	3	E:caddr
+PATH1	27	3	C:caddr/1
+PATH1	26	0	C:applym/6
+PATH1	25	6	C:in/5
+PATH1	25	20	C:list/4
+PATH1	24	9	C:list/1
+PATH1	24	3	C:atom/1
+PATH1	22	0	E:rbel/builtin-applylit
+PATH1	22	0	C:rbel/builtin-applylit/6
+PATH1	22	0	E:case
+PATH1	22	0	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10
+PATH1	22	0	E:bootstrap-case-function
+PATH1	22	0	E:bootstrap-case-value
+PATH1	22	0	C:bootstrap-case-value/1
+PATH1	22	0	C:bootstrap-case-function/1
+PATH1	22	0	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))
+PATH1	22	0	E:(fn.((key.alternatives).((_._))))
+PATH1	22	0	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6
+PATH1	21	0	E:bootstrap-and
+PATH1	21	21	E:host-pattern-bind
+PATH1	21	21	C:host-pattern-bind/3
+PATH1	19	0	E:in
+PATH1	19	0	C:anon:nil:(applyprim.((car.(_)).(args.(_._))))/0
+PATH1	19	0	E:applyprim
+PATH1	17	0	C:rbel/reference-canonical-applym/6
+PATH1	17	0	E:okparms
+PATH1	17	0	C:okparms/1
+PATH1	16	0	E:begins
+PATH1	16	0	C:begins/3
+PATH1	14	0	E:variable
+PATH1	14	0	C:variable/1
+PATH1	14	0	E:caris
+PATH1	14	0	C:caris/2
+PATH1	12	10	E:or
+PATH1	12	12	C:get/2
+PATH1	11	0	C:rbel/apply-source-macro/6
+PATH1	11	0	E:rbel/source-applym
+PATH1	11	0	C:rbel/source-applym/6
+PATH1	11	0	E:applyf
+PATH1	11	0	C:anon:(s.(r.(m))):(mev.((cons.(_._)).((_._).(_))))/3
+PATH1	11	2	C:bootstrap-expand-if/5
+PATH1	11	11	E:pair
+PATH1	11	11	C:pair/1
+PATH1	10	0	C:cons/4
+PATH1	10	10	C:len/1
+PATH1	9	9	E:host-pattern-list
+PATH1	9	9	C:host-pattern-list/3
+PATH1	9	9	E:find
+PATH1	9	9	C:find/2
+PATH1	8	8	C:anon:nil:(rbel-closure.((character).((_._))))/0
+PATH1	8	8	E:(compose.(inc.(len.(_))))
+PATH1	8	8	E:compose
+PATH1	8	8	C:compose/3
+PATH1	8	6	C:anon:args:(if.((id.(_._)).(nil.(_._))))/2
+PATH1	8	6	C:bootstrap-or-form/2
+PATH1	8	6	E:(fn.((value.(_)).((_._))))
+PATH1	8	6	C:anon:(value.(next)):(if.(value.(value.(_))))/2
+PATH1	8	8	D:(lit.(mac.((lit.(_._)))))
+PATH1	8	8	P:4
+PATH1	8	4	C:bootstrap-expand-if/7
+PATH1	7	0	E:rbel/fast-library
+PATH1	7	4	C:bootstrap-expand-if/2
+PATH1	7	0	C:anon:(operands.(a.(s.(_._)))):(if.((and.(_._)).((_._).(_))))/5
+PATH1	6	0	E:lookup
+PATH1	6	0	C:lookup/4
+PATH1	6	6	C:rev/1
+PATH1	6	6	C:append/2
+PATH1	6	6	E:host-pattern-let
+PATH1	6	6	C:host-pattern-let/3
+PATH1	5	5	C:rbel/expand-set/2
+PATH1	5	5	E:rbel/expand-assignment
+PATH1	5	5	C:rbel/expand-assignment/2
+PATH1	5	0	C:anon:(operands.(environment.(stack.(_._)))):(let.(suppress.((_._).(_))))/5
+PATH1	5	0	E:rbel/stack-source
+PATH1	5	0	C:rbel/stack-source/1
+PATH1	5	0	E:binding
+PATH1	5	0	C:binding/2
+PATH1	5	0	C:anon:(s.(r.(m))):(rbel/assignment-place.(place.(environment.(_._))))/3
+PATH1	5	0	E:rbel/assignment-place
+PATH1	5	0	C:rbel/assignment-place/7
+PATH1	5	0	C:anon:(s.(r.(m))):(rbel/assignment-write.(site.(suppress.(_._))))/3
+PATH1	5	0	E:rbel/assignment-write
+PATH1	5	0	C:rbel/assignment-write/5
+PATH1	5	0	E:xdr
+PATH1	5	0	C:bootstrap-expand-if/9
+PATH1	5	5	E:apply
+PATH1	5	5	D:(lit.(prim.(bootstrap-expand-apply)))
+PATH1	5	5	C:bootstrap-expand-apply/2
+PATH1	5	5	E:bootstrap-apply-form
+PATH1	5	5	E:bootstrap-apply-arguments
+PATH1	5	5	C:bootstrap-apply-arguments/1
+PATH1	5	5	C:bootstrap-apply-form/2
+PATH1	5	5	E:rbel-host-call
+PATH1	5	5	R:host-fn
+PATH1	5	5	R:host-args
+PATH1	5	5	E:rbel/drop-count
+PATH1	5	5	C:rbel/drop-count/2
+PATH1	5	0	C:rbel/source-fn-handler/5
+PATH1	4	1	E:proper
+PATH1	4	1	C:proper/1
+PATH1	4	4	C:anon:(f.(g)):(fn.(args.((_._))))/2
+PATH1	4	4	C:anon:args:(f.((apply.(_._))))/1
+PATH1	4	2	E:=
+PATH1	4	4	E:next
+PATH1	4	4	C:anon:nil:(or.((pair.(_))))/0
+PATH1	4	4	C:anon:args:(if.((id.(_._)).(nil.(_._))))/1
+PATH1	3	3	E:snoc
+PATH1	3	3	E:rev
+PATH1	3	3	C:snoc/2
+PATH1	3	3	E:append
+PATH1	3	0	C:anon:nil:((fn.((_._).(_))).((car.(_)).((_._))))/0
+PATH1	3	0	E:(fn.((env.(_)).((_._))))
+PATH1	3	0	C:anon:(env.(parms)):(if.((and.(_._)).((_._).(_))))/2
+PATH1	3	0	E:okenv
+PATH1	3	0	C:okenv/1
+PATH1	3	0	E:all
+PATH1	3	0	C:all/2
+PATH1	3	0	E:applyclo
+PATH1	3	3	C:anon:(e):(let.((sub.(_)).((_._).(_))))/1
+PATH1	3	3	D:(lit.(prim.(bootstrap-expand-let)))
+PATH1	3	3	C:bootstrap-expand-let/3
+PATH1	3	3	E:(fn.(((_._)).((_._))))
+PATH1	3	3	E:bootstrap-parameter-list-p
+PATH1	3	3	C:bootstrap-parameter-list-p/1
+PATH1	3	3	E:host-fresh-name
+PATH1	3	3	C:host-fresh-name/2
+PATH1	3	3	E:host-pattern-contains
+PATH1	3	3	C:host-pattern-contains/2
+PATH1	3	3	E:bqex
+PATH1	3	3	C:bqex/2
+PATH1	3	3	C:anon:rbel/arguments:(if.((id.(_._)).((_._).(_))))/1
+PATH1	3	3	E:(rbel-closure.((sub).((_._))))
+PATH1	3	3	C:anon:(sub):(if.((id.(_._)).((_._).(_))))/1
+PATH1	3	3	E:(rbel-closure.((change).((_._))))
+PATH1	3	3	C:anon:(change):(if.((cdr.(_)).((_._).(_))))/1
+PATH1	3	3	C:anon:nil:(rbel-closure.((x).((_._))))/0
+PATH1	3	3	C:anon:(x):(rbel-branch.(((_._).(_)).((_._).(_))))/1
+PATH1	3	3	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.((_._).(_))))/1
+PATH1	3	3	C:map/2
+PATH1	2	2	C:anon:nil:(rbel-closure.((n.(_)).((_._))))/0
+PATH1	2	2	C:anon:(n.(xs)):((rbel-closure.((_).(_))).((rbel-closure.(_._))))/2
+PATH1	2	2	E:(rbel-closure.((rbel-compiled-target).((_._))))
+PATH1	2	2	C:anon:(rbel-compiled-target):(rbel-compiled-target.(rbel-compiled-target.((_._).(_))))/1
+PATH1	2	2	E:rbel-compiled-target
+PATH1	2	2	C:rbel/countdown-start/1
+PATH1	2	2	E:rbel/finite-spine
+PATH1	2	2	C:rbel/finite-spine/2
+PATH1	2	2	C:bootstrap-expand-if/4
+PATH1	2	2	C:inc/1
+PATH1	2	2	E:+
+PATH1	2	2	C:+/2
+PATH1	2	0	E:oktoparm
+PATH1	2	0	C:oktoparm/1
+PATH1	2	2	C:anon:(default.(key.(record))):(rbel-closure.((entry).((_._))))/3
+PATH1	2	2	C:anon:(entry):(rbel-branch.(entry.((_._).(_))))/1
+PATH1	1	0	C:bel/1
+PATH1	1	0	E:ev
+PATH1	1	1	C:rbel/region-supplied-predicate/3
+PATH1	1	1	E:rbel/region-character-rows
+PATH1	1	1	C:rbel/region-character-rows/1
+PATH1	1	1	C:anon:(key):(rbel/region-character-suffix.(key.(items)))/1
+PATH1	1	1	E:rbel/region-character-suffix
+PATH1	1	1	C:rbel/region-character-suffix/2
+PATH1	1	1	C:in/11
+PATH1	1	1	C:in/3
+PATH1	1	1	C:rbel/whole-drop/2
+PATH1	1	1	E:rbel/whole-count
+PATH1	1	1	C:rbel/whole-count/1
+PATH1	1	1	E:rbel/printable-count
+PATH1	1	1	C:rbel/printable-count/2
+PATH1	1	0	E:rbel/reference-vref
+PATH1	1	0	C:rbel/reference-vref/5
+PATH1	1	1	C:anon:(fields.(last-first.(result.(_)))):(rbel-closure.((field).((_._))))/4
+PATH1	1	1	C:anon:(field):((quote.(fn)).(((_._).(_)).(result)))/1
+PATH1	1	1	C:anon:rbel-region-guard-arguments:(rbel-branch.(((_._).(_)).((_._).(_))))/2
+PATH1	1	1	E:(quote.(native32))
+PATH1	1	1	C:anon:(_):(f.((car.(_)).(k)))/1
+PATH1	1	1	E:map
+PATH1	1	1	C:anon:(object.(schema)):(rbel-closure.((name).((_._))))/2
+PATH1	1	0	R:restore
+PATH2	1006	0	C:mev/3	C:ev/3
+PATH2	782	119	E:if	E:rbel-branch
+PATH2	358	0	C:ev/3	C:evmark/5
+PATH2	334	0	C:ev/3	C:evcall/5
+PATH2	317	146	C:no/1	R:branch
+PATH2	316	23	R:let	E:if
+PATH2	277	108	R:expand	E:(lit.(prim.(cdr)))
+PATH2	277	108	E:join	R:expand
+PATH2	277	108	R:op	D:(lit.(prim.(cdr)))
+PATH2	277	108	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH2	277	108	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1
+PATH2	277	108	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join
+PATH2	277	108	E:(lit.(prim.(cdr)))	E:lit
+PATH2	277	108	E:lit	R:op
+PATH2	276	66	E:reduce	C:reduce/2
+PATH2	274	112	E:no	C:no/1
+PATH2	270	0	C:evcall/5	C:evcall2/5
+PATH2	270	0	C:evcall2/5	C:rbel/reference-evcall2/5
+PATH2	256	108	E:rbel-branch	E:no
+PATH2	255	0	C:applyf/6	C:applylit/6
+PATH2	244	0	source	C:applyf/6
+PATH2	244	34	C:reduce/2	R:args
+PATH2	234	62	C:cons/2	E:reduce
+PATH2	229	69	R:branch	E:rbel-branch
+PATH2	211	22	R:expand	E:rbel-closure
+PATH2	211	22	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH2	211	22	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2
+PATH2	209	29	E:rbel-closure	R:args
+PATH2	208	19	C:host-expand-pattern-fn/2	R:expand
+PATH2	206	206	E:quote	R:op
+PATH2	194	0	R:args	C:mev/3
+PATH2	194	0	E:mev	E:cons
+PATH2	185	70	E:if	D:(lit.(prim.(bootstrap-expand-if)))
+PATH2	185	70	R:expand	E:rbel-branch
+PATH2	181	6	R:args	R:args
+PATH2	180	0	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+PATH2	162	68	D:(lit.(prim.(cdr)))	R:args
+PATH2	159	36	C:list/2	R:args
+PATH2	152	58	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3
+PATH2	152	58	C:bootstrap-expand-if/3	R:expand
+PATH2	152	152	E:(quote.(fn))	E:quote
+PATH2	151	6	E:cadr	C:cadr/1
+PATH2	139	0	C:rbel/reference-evcall2/5	source
+PATH2	136	0	E:rbel-branch	E:rbel-branch
+PATH2	134	26	R:branch	E:atom
+PATH2	132	0	E:rbel-branch	E:let
+PATH2	131	0	C:rbel/reference-evcall2/5	C:mev/3
+PATH2	131	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source
+PATH2	128	15	R:args	C:list/2
+PATH2	128	0	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5
+PATH2	128	0	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3
+PATH2	124	21	E:list	E:list
+PATH2	124	21	R:args	R:branch
+PATH2	123	15	C:list/3	R:args
+PATH2	122	0	E:cons	C:cons/2
+PATH2	118	0	E:rbel-branch	E:mev
+PATH2	116	4	R:args	E:fn
+PATH2	116	7	C:cadr/1	R:args
+PATH2	115	0	E:get	C:get/3
+PATH2	110	0	E:let	E:rbel/primitive-result
+PATH2	110	0	E:let	E:get
+PATH2	110	0	E:rbel-branch	E:join
+PATH2	110	0	C:applyprim/5	E:let
+PATH2	110	0	C:get/3	R:let
+PATH2	110	0	E:rbel/primitive-result	R:let
+PATH2	110	0	E:join	E:bootstrap-thunk-form
+PATH2	110	0	C:bootstrap-case-select/2	E:if
+PATH2	110	0	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1
+PATH2	110	0	C:bootstrap-case-thunks/1	E:if
+PATH2	110	0	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1
+PATH2	108	17	E:let	E:if
+PATH2	108	0	C:ev/3	C:vref/5
+PATH2	107	0	C:bootstrap-thunk-form/1	R:args
+PATH2	102	0	C:vref/5	C:mev/3
+PATH2	91	0	R:args	C:bootstrap-case-select/2
+PATH2	91	0	C:applylit/6	C:applyprim/5
+PATH2	89	11	E:rbel-branch	E:and
+PATH2	88	0	E:rbel-branch	E:bootstrap-case-arm
+PATH2	88	0	R:args	C:bootstrap-case-arm/3
+PATH2	88	0	R:args	E:bootstrap-case-thunks
+PATH2	88	0	E:bootstrap-case-select	E:bootstrap-case-tail
+PATH2	88	0	E:bootstrap-case-arm	E:bootstrap-case-select
+PATH2	88	0	E:bootstrap-case-tail	C:bootstrap-case-tail/1
+PATH2	87	37	R:args	C:cons/2
+PATH2	87	0	C:applylit/6	C:mev/3
+PATH2	87	60	E:rbel-closure	R:op
+PATH2	86	0	E:list	C:list/3
+PATH2	85	0	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3
+PATH2	85	0	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2
+PATH2	85	0	E:if2	C:if2/5
+PATH2	85	0	C:if2/5	C:mev/3
+PATH2	85	0	C:bootstrap-case-tail/1	R:args
+PATH2	85	0	C:bootstrap-case-arm/3	R:args
+PATH2	80	21	E:list	C:list/2
+PATH2	74	6	E:atom	R:branch
+PATH2	73	73	R:op	R:args
+PATH2	72	22	R:branch	E:and
+PATH2	71	14	E:and	E:id
+PATH2	70	34	E:rbel-branch	E:id
+PATH2	70	51	C:some/2	E:if
+PATH2	67	0	E:cons	E:list
+PATH2	67	14	E:cddr	C:cddr/1
+PATH2	67	14	C:cddr/1	E:cdr
+PATH2	66	38	C:=/2	R:branch
+PATH2	64	36	E:rbel-branch	E:f
+PATH2	64	0	C:evcall/5	source
+PATH2	64	0	source	C:mev/3
+PATH2	64	36	E:f	C:=/2
+PATH2	64	1	E:id	E:cadr
+PATH2	63	22	E:rbel-branch	E:sym
+PATH2	63	14	R:left	T:join
+PATH2	63	14	R:right	R:right
+PATH2	62	29	E:list	E:quote
+PATH2	62	0	E:inwhere	C:inwhere/1
+PATH2	61	8	E:atom	R:let
+PATH2	60	21	E:sym	R:let
+PATH2	54	0	C:applyclo/7	C:mev/3
+PATH2	54	35	E:f	C:anon:(_):(f.(_.(x)))/1
+PATH2	54	35	C:anon:(_):(f.(_.(x)))/1	E:f
+PATH2	53	11	D:(lit.(prim.(cdr)))	R:left
+PATH2	53	11	T:join	E:quote
+PATH2	52	0	R:branch	E:mev
+PATH2	51	0	R:let	E:let
+PATH2	51	0	C:applylit/6	C:applyclo/7
+PATH2	50	20	E:id	E:quote
+PATH2	49	0	C:list/2	R:macro
+PATH2	49	0	R:args	C:future-frame/1
+PATH2	49	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	C:mev/3
+PATH2	49	0	E:fu	D:(lit.(mac.(fn)))
+PATH2	49	0	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2
+PATH2	49	0	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list
+PATH2	49	0	R:macro	E:future-frame
+PATH2	49	0	E:future-frame	E:fn
+PATH2	49	0	C:future-frame/1	E:list
+PATH2	49	0	C:inwhere/1	R:branch
+PATH2	47	0	C:ev/3	C:mev/3
+PATH2	47	13	R:branch	E:sym
+PATH2	46	46	E:some	C:some/2
+PATH2	44	0	C:evmark/5	C:mev/3
+PATH2	43	1	E:let	E:cadr
+PATH2	43	1	C:cadr/1	R:let
+PATH2	42	8	D:(lit.(mac.(fn)))	C:anon:args:(if.((id.(_._)).((_._).(_._))))/1
+PATH2	42	8	E:and	D:(lit.(mac.(fn)))
+PATH2	42	8	C:anon:args:(if.((id.(_._)).((_._).(_._))))/1	R:macro
+PATH2	41	0	C:bootstrap-and/5	E:if
+PATH2	41	8	D:(lit.(prim.(cdr)))	R:right
+PATH2	41	41	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure
+PATH2	41	8	R:left	E:quote
+PATH2	40	18	R:args	C:list/3
+PATH2	40	9	E:cdr	R:args
+PATH2	38	38	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))
+PATH2	38	2	E:sym	R:branch
+PATH2	38	38	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1
+PATH2	38	0	R:args	E:fu
+PATH2	38	38	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3
+PATH2	38	38	R:op	E:(quote.(fn))
+PATH2	38	38	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch
+PATH2	38	38	C:rbel/countdown-equal/2	R:args
+PATH2	37	37	R:op	E:(quote.(native3))
+PATH2	37	37	E:(quote.(native3))	E:quote
+PATH2	36	36	R:args	E:rbel-compiled-self
+PATH2	36	36	R:args	E:(quote.(native4))
+PATH2	36	36	R:branch	E:(quote.(fn))
+PATH2	36	36	R:op	C:no/1
+PATH2	36	36	R:op	C:rbel/countdown-equal/2
+PATH2	36	36	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))
+PATH2	36	36	E:rbel-compiled-self	E:(quote.(fn))
+PATH2	36	36	C:rbel/countdown-step/2	R:args
+PATH2	36	36	E:(quote.(native4))	E:quote
+PATH2	35	17	E:fn	E:rbel-closure
+PATH2	34	34	R:branch	E:some
+PATH2	34	34	R:op	C:rbel/countdown-step/2
+PATH2	33	10	R:args	E:quote
+PATH2	30	30	E:id	R:branch
+PATH2	29	8	E:rbel-branch	E:atom
+PATH2	29	6	E:sym	R:left
+PATH2	29	12	R:args	E:list
+PATH2	29	6	T:join	E:sym
+PATH2	28	0	R:args	C:cons/3
+PATH2	28	0	C:evmark/5	C:anon:(s.(r.(m))):(if.((car.(_)).((_._).(_))))/3
+PATH2	28	28	C:reduce/2	R:return
+PATH2	28	0	C:cons/3	E:reduce
+PATH2	28	0	C:anon:(s.(r.(m))):(if.((car.(_)).((_._).(_))))/3	E:if
+PATH2	27	0	E:rbel-branch	E:inwhere
+PATH2	27	8	R:let	E:some
+PATH2	27	8	R:args	C:some/2
+PATH2	27	8	E:mem	C:mem/2
+PATH2	27	8	C:mem/2	E:let
+PATH2	27	8	E:some	E:fn
+PATH2	27	3	E:car	E:cddr
+PATH2	27	3	E:caddr	C:caddr/1
+PATH2	27	3	C:caddr/1	E:car
+PATH2	26	0	source	C:applym/6
+PATH2	26	0	C:applylit/6	E:let
+PATH2	25	6	C:in/5	E:mem
+PATH2	25	0	R:op	E:cadr
+PATH2	24	9	E:let	E:let
+PATH2	24	2	R:branch	E:car
+PATH2	24	3	C:atom/1	R:branch
+PATH2	22	0	E:let	E:cddr
+PATH2	22	0	E:let	E:and
+PATH2	22	0	E:rbel-branch	E:bootstrap-case-value
+PATH2	22	6	E:rbel-branch	E:car
+PATH2	22	0	R:let	E:case
+PATH2	22	8	E:list	C:list/1
+PATH2	22	0	R:args	C:bootstrap-case-function/1
+PATH2	22	17	R:args	C:list/4
+PATH2	22	0	R:args	R:macro
+PATH2	22	0	R:args	E:join
+PATH2	22	0	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6
+PATH2	22	0	R:branch	E:rbel/builtin-applylit
+PATH2	22	0	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10
+PATH2	22	0	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))
+PATH2	22	0	E:and	E:inwhere
+PATH2	22	0	E:rbel/builtin-applylit	C:rbel/builtin-applylit/6
+PATH2	22	0	C:rbel/builtin-applylit/6	E:let
+PATH2	22	0	E:cdr	R:let
+PATH2	22	0	E:case	D:(lit.(mac.(fn)))
+PATH2	22	0	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join
+PATH2	22	0	E:join	E:bootstrap-case-thunks
+PATH2	22	0	E:join	E:bootstrap-case-function
+PATH2	22	0	E:join	E:join
+PATH2	22	0	E:bootstrap-case-function	E:bootstrap-case-select
+PATH2	22	0	E:bootstrap-case-value	C:bootstrap-case-value/1
+PATH2	22	0	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))
+PATH2	22	0	E:(fn.((key.alternatives).((_._))))	E:fn
+PATH2	22	0	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if
+PATH2	22	0	E:car	R:op
+PATH2	22	5	T:join	T:join
+PATH2	22	5	R:right	R:left
+PATH2	21	0	E:rbel-branch	E:bootstrap-and
+PATH2	21	6	C:list/1	R:args
+PATH2	21	21	C:no/1	R:return
+PATH2	21	8	R:branch	E:let
+PATH2	21	0	E:bootstrap-and	C:bootstrap-and/5
+PATH2	21	0	E:atom	C:atom/1
+PATH2	21	21	C:host-pattern-bind/3	E:if
+PATH2	20	0	C:ev/3	C:bootstrap-and/5
+PATH2	20	20	D:(lit.(prim.(cdr)))	R:op
+PATH2	19	0	E:rbel-branch	E:in
+PATH2	19	0	R:args	C:in/5
+PATH2	19	0	E:in	E:cadr
+PATH2	19	0	E:bootstrap-case-select	C:bootstrap-case-select/2
+PATH2	19	0	C:bootstrap-case-value/1	R:args
+PATH2	19	0	C:bootstrap-case-function/1	R:args
+PATH2	19	0	R:op	C:anon:nil:(applyprim.((car.(_)).(args.(_._))))/0
+PATH2	19	0	C:anon:nil:(applyprim.((car.(_)).(args.(_._))))/0	E:applyprim
+PATH2	19	0	E:applyprim	C:applyprim/5
+PATH2	18	18	R:args	C:host-pattern-bind/3
+PATH2	18	18	E:rbel-closure	R:return
+PATH2	18	0	E:and	E:atom
+PATH2	18	18	E:host-pattern-bind	E:list
+PATH2	17	0	C:applym/6	C:rbel/reference-canonical-applym/6
+PATH2	17	0	C:okparms/1	E:if
+PATH2	16	0	R:args	E:cons
+PATH2	16	16	R:branch	E:list
+PATH2	16	0	R:macro	E:no
+PATH2	16	16	E:atom	R:return
+PATH2	16	0	E:car	R:let
+PATH2	16	0	C:begins/3	E:let
+PATH2	15	0	R:let	E:mev
+PATH2	15	0	R:right	R:args
+PATH2	15	0	E:okparms	C:okparms/1
+PATH2	14	0	E:rbel-branch	E:variable
+PATH2	14	0	E:rbel-branch	E:caris
+PATH2	14	14	E:sym	R:return
+PATH2	14	0	R:let	E:begins
+PATH2	14	0	R:args	C:begins/3
+PATH2	14	14	C:list/4	R:let
+PATH2	14	0	E:variable	C:variable/1
+PATH2	14	0	C:variable/1	R:branch
+PATH2	14	0	E:caris	C:caris/2
+PATH2	14	0	C:caris/2	E:let
+PATH2	14	0	E:begins	E:list
+PATH2	13	0	C:inwhere/1	R:args
+PATH2	12	12	C:list/2	R:return
+PATH2	12	12	R:args	E:host-pattern-bind
+PATH2	12	10	E:or	D:(lit.(mac.(fn)))
+PATH2	11	2	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/5
+PATH2	11	2	R:args	C:no/1
+PATH2	11	0	R:args	C:applyf/6
+PATH2	11	0	C:evmark/5	C:anon:(s.(r.(m))):(mev.((cons.(_._)).((_._).(_))))/3
+PATH2	11	0	E:cons	E:fu
+PATH2	11	0	R:branch	E:rbel/source-applym
+PATH2	11	0	C:rbel/reference-canonical-applym/6	C:rbel/apply-source-macro/6
+PATH2	11	0	C:rbel/apply-source-macro/6	E:if
+PATH2	11	0	E:rbel/source-applym	C:rbel/source-applym/6
+PATH2	11	0	C:rbel/source-applym/6	E:applyf
+PATH2	11	0	E:applyf	E:caddr
+PATH2	11	6	C:list/4	R:args
+PATH2	11	0	C:anon:(s.(r.(m))):(mev.((cons.(_._)).((_._).(_))))/3	E:mev
+PATH2	11	2	C:bootstrap-expand-if/5	R:expand
+PATH2	11	11	C:pair/1	R:branch
+PATH2	10	0	R:args	C:cons/4
+PATH2	10	5	R:args	E:if
+PATH2	10	0	R:macro	E:okparms
+PATH2	10	0	C:cons/4	E:reduce
+PATH2	10	10	C:len/1	E:if
+PATH2	9	9	E:let	E:host-pattern-bind
+PATH2	9	9	E:let	E:some
+PATH2	9	9	R:let	E:find
+PATH2	9	9	R:args	C:find/2
+PATH2	9	0	C:applym/6	C:mev/3
+PATH2	9	9	R:branch	E:host-pattern-list
+PATH2	9	4	E:atom	R:args
+PATH2	9	2	E:and	E:no
+PATH2	9	9	E:host-pattern-list	C:host-pattern-list/3
+PATH2	9	9	C:host-pattern-list/3	E:let
+PATH2	9	9	C:get/2	E:let
+PATH2	9	9	E:find	E:fn
+PATH2	9	9	C:find/2	E:let
+PATH2	8	4	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/7
+PATH2	8	2	R:args	C:cadr/1
+PATH2	8	6	R:args	C:anon:(value.(next)):(if.(value.(value.(_))))/2
+PATH2	8	8	R:args	C:len/1
+PATH2	8	8	R:branch	E:(compose.(inc.(len.(_))))
+PATH2	8	6	D:(lit.(mac.(fn)))	C:anon:args:(if.((id.(_._)).(nil.(_._))))/2
+PATH2	8	3	R:macro	E:id
+PATH2	8	6	R:macro	E:(fn.((value.(_)).((_._))))
+PATH2	8	8	C:anon:nil:(rbel-closure.((character).((_._))))/0	E:rbel-closure
+PATH2	8	1	E:and	E:and
+PATH2	8	8	E:car	R:args
+PATH2	8	8	E:(compose.(inc.(len.(_))))	E:compose
+PATH2	8	8	E:compose	C:compose/3
+PATH2	8	6	C:anon:args:(if.((id.(_._)).(nil.(_._))))/2	C:bootstrap-or-form/2
+PATH2	8	6	E:(fn.((value.(_)).((_._))))	E:fn
+PATH2	8	6	C:anon:(value.(next)):(if.(value.(value.(_))))/2	E:if
+PATH2	8	8	P:4	R:args
+PATH2	8	4	C:bootstrap-expand-if/7	R:expand
+PATH2	8	8	E:pair	C:pair/1
+PATH2	7	0	E:let	E:rbel/fast-library
+PATH2	7	4	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/2
+PATH2	7	0	C:ev/3	C:anon:(operands.(a.(s.(_._)))):(if.((and.(_._)).((_._).(_))))/5
+PATH2	7	0	E:mev	C:mev/3
+PATH2	7	0	E:no	E:inwhere
+PATH2	7	4	R:branch	E:if
+PATH2	7	0	E:and	E:if
+PATH2	7	7	E:and	E:pair
+PATH2	7	0	E:rbel/fast-library	R:let
+PATH2	7	4	C:bootstrap-expand-if/2	R:expand
+PATH2	7	0	C:anon:(operands.(a.(s.(_._)))):(if.((and.(_._)).((_._).(_))))/5	E:if
+PATH2	6	0	E:let	E:lookup
+PATH2	6	6	E:rbel-branch	E:if
+PATH2	6	1	R:args	R:let
+PATH2	6	0	C:vref/5	E:if
+PATH2	6	6	C:reduce/2	E:if
+PATH2	6	6	R:branch	E:host-pattern-let
+PATH2	6	6	C:some/2	R:return
+PATH2	6	0	E:cadr	E:inwhere
+PATH2	6	0	E:lookup	C:lookup/4
+PATH2	6	0	C:lookup/4	R:let
+PATH2	6	6	C:rev/1	E:if
+PATH2	6	6	C:append/2	R:return
+PATH2	6	6	C:compose/3	P:4
+PATH2	6	5	C:bootstrap-or-form/2	R:macro
+PATH2	6	6	E:host-pattern-let	C:host-pattern-let/3
+PATH2	6	6	C:host-pattern-let/3	E:list
+PATH2	5	0	E:let	E:rbel/stack-source
+PATH2	5	5	E:let	E:list
+PATH2	5	0	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/9
+PATH2	5	5	E:rbel-branch	E:cadr
+PATH2	5	0	E:rbel-branch	E:caddr
+PATH2	5	5	E:rbel-branch	E:cddr
+PATH2	5	5	E:sym	R:host-args
+PATH2	5	0	E:list	E:caddr
+PATH2	5	5	R:args	C:bootstrap-apply-form/2
+PATH2	5	0	C:ev/3	C:anon:(operands.(environment.(stack.(_._)))):(let.(suppress.((_._).(_))))/5
+PATH2	5	0	C:evmark/5	C:anon:(s.(r.(m))):(rbel/assignment-write.(site.(suppress.(_._))))/3
+PATH2	5	0	C:evmark/5	C:anon:(s.(r.(m))):(rbel/assignment-place.(place.(environment.(_._))))/3
+PATH2	5	0	C:get/3	R:args
+PATH2	5	0	E:cons	E:quote
+PATH2	5	0	E:cons	E:cddr
+PATH2	5	0	R:branch	E:okparms
+PATH2	5	0	R:branch	E:xdr
+PATH2	5	5	R:macro	E:rbel-host-call
+PATH2	5	0	E:id	E:get
+PATH2	5	3	E:cdr	E:cddr
+PATH2	5	5	E:cdr	R:branch
+PATH2	5	0	E:cdr	E:binding
+PATH2	5	0	C:rbel/reference-canonical-applym/6	C:rbel/source-fn-handler/5
+PATH2	5	5	C:rbel/expand-set/2	E:rbel/expand-assignment
+PATH2	5	5	E:rbel/expand-assignment	C:rbel/expand-assignment/2
+PATH2	5	5	C:rbel/expand-assignment/2	E:if
+PATH2	5	0	C:anon:(operands.(environment.(stack.(_._)))):(let.(suppress.((_._).(_))))/5	E:let
+PATH2	5	0	E:rbel/stack-source	C:rbel/stack-source/1
+PATH2	5	0	C:rbel/stack-source/1	E:cdr
+PATH2	5	0	E:binding	C:binding/2
+PATH2	5	0	C:binding/2	R:args
+PATH2	5	0	C:anon:(s.(r.(m))):(rbel/assignment-place.(place.(environment.(_._))))/3	E:rbel/assignment-place
+PATH2	5	0	E:rbel/assignment-place	C:rbel/assignment-place/7
+PATH2	5	0	C:rbel/assignment-place/7	E:mev
+PATH2	5	0	C:anon:(s.(r.(m))):(rbel/assignment-write.(site.(suppress.(_._))))/3	E:rbel/assignment-write
+PATH2	5	0	E:rbel/assignment-write	C:rbel/assignment-write/5
+PATH2	5	0	C:rbel/assignment-write/5	E:let
+PATH2	5	0	E:xdr	R:let
+PATH2	5	0	C:bootstrap-expand-if/9	R:expand
+PATH2	5	5	E:apply	D:(lit.(mac.((lit.(_._)))))
+PATH2	5	5	D:(lit.(mac.((lit.(_._)))))	D:(lit.(prim.(bootstrap-expand-apply)))
+PATH2	5	5	D:(lit.(prim.(bootstrap-expand-apply)))	C:bootstrap-expand-apply/2
+PATH2	5	5	C:bootstrap-expand-apply/2	E:bootstrap-apply-form
+PATH2	5	5	E:bootstrap-apply-form	E:bootstrap-apply-arguments
+PATH2	5	5	E:bootstrap-apply-arguments	C:bootstrap-apply-arguments/1
+PATH2	5	5	C:bootstrap-apply-arguments/1	E:if
+PATH2	5	5	R:host-fn	E:sym
+PATH2	5	5	E:rbel/drop-count	C:rbel/drop-count/2
+PATH2	5	5	C:rbel/drop-count/2	E:if
+PATH2	5	0	C:rbel/source-fn-handler/5	C:mev/3
+PATH2	4	4	E:rbel-branch	E:or
+PATH2	4	4	E:rbel-branch	E:next
+PATH2	4	4	E:sym	R:host-fn
+PATH2	4	4	R:args	C:anon:(f.(g)):(fn.(args.((_._))))/2
+PATH2	4	4	C:no/1	R:args
+PATH2	4	2	E:no	E:cdr
+PATH2	4	4	R:branch	E:rbel/drop-count
+PATH2	4	4	R:branch	E:f
+PATH2	4	4	D:(lit.(mac.(fn)))	C:anon:args:(if.((id.(_._)).(nil.(_._))))/1
+PATH2	4	4	R:macro	E:pair
+PATH2	4	4	E:f	E:apply
+PATH2	4	4	E:f	E:reduce
+PATH2	4	4	R:op	E:quote
+PATH2	4	4	R:op	E:no
+PATH2	4	1	E:proper	C:proper/1
+PATH2	4	1	C:proper/1	R:branch
+PATH2	4	3	R:right	R:macro
+PATH2	4	4	C:anon:(f.(g)):(fn.(args.((_._))))/2	E:fn
+PATH2	4	4	C:anon:args:(f.((apply.(_._))))/1	E:f
+PATH2	4	4	E:rbel-host-call	E:sym
+PATH2	4	4	E:next	C:anon:nil:(or.((pair.(_))))/0
+PATH2	4	4	C:anon:nil:(or.((pair.(_))))/0	E:or
+PATH2	4	4	C:anon:args:(if.((id.(_._)).(nil.(_._))))/1	R:macro
+PATH2	3	3	E:let	E:host-fresh-name
+PATH2	3	3	E:let	D:(lit.(mac.((lit.(_._)))))
+PATH2	3	3	E:rbel-branch	E:some
+PATH2	3	3	E:rbel-branch	E:bootstrap-parameter-list-p
+PATH2	3	3	E:rbel-branch	E:host-pattern-contains
+PATH2	3	3	R:let	E:list
+PATH2	3	3	R:let	E:and
+PATH2	3	3	E:list	C:list/4
+PATH2	3	3	R:args	C:host-fresh-name/2
+PATH2	3	0	R:args	C:applyclo/7
+PATH2	3	3	R:args	C:anon:rbel/arguments:(if.((id.(_._)).((_._).(_))))/1
+PATH2	3	3	R:args	C:pair/1
+PATH2	3	3	R:args	C:snoc/2
+PATH2	3	0	R:args	C:anon:(env.(parms)):(if.((and.(_._)).((_._).(_))))/2
+PATH2	3	0	R:branch	E:applyclo
+PATH2	3	3	R:branch	E:(rbel-closure.((change).((_._))))
+PATH2	3	3	R:branch	E:(rbel-closure.((sub).((_._))))
+PATH2	3	3	R:branch	E:snoc
+PATH2	3	3	C:list/3	R:expand
+PATH2	3	3	R:macro	E:(fn.(((_._)).((_._))))
+PATH2	3	0	R:macro	E:all
+PATH2	3	3	C:host-expand-pattern-fn/2	E:if
+PATH2	3	3	C:some/2	R:branch
+PATH2	3	0	E:and	E:proper
+PATH2	3	0	E:and	E:okenv
+PATH2	3	0	E:bootstrap-case-select	E:quote
+PATH2	3	0	C:bootstrap-case-tail/1	T:join
+PATH2	3	0	C:bootstrap-case-value/1	T:join
+PATH2	3	0	C:bootstrap-case-arm/3	T:join
+PATH2	3	0	C:bootstrap-case-function/1	T:join
+PATH2	3	0	C:bootstrap-thunk-form/1	T:join
+PATH2	3	3	R:op	E:bqex
+PATH2	3	3	R:op	C:atom/1
+PATH2	3	3	R:op	C:anon:(change):(if.((cdr.(_)).((_._).(_))))/1
+PATH2	3	3	R:op	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.((_._).(_))))/1
+PATH2	3	3	R:op	C:anon:(sub):(if.((id.(_._)).((_._).(_))))/1
+PATH2	3	0	R:op	C:anon:nil:((fn.((_._).(_))).((car.(_)).((_._))))/0
+PATH2	3	3	E:snoc	E:rev
+PATH2	3	3	E:rev	C:rev/1
+PATH2	3	3	C:snoc/2	E:append
+PATH2	3	3	E:append	C:append/2
+PATH2	3	3	D:(lit.(mac.((lit.(_._)))))	D:(lit.(prim.(bootstrap-expand-let)))
+PATH2	3	3	C:bootstrap-apply-form/2	R:macro
+PATH2	3	0	C:anon:nil:((fn.((_._).(_))).((car.(_)).((_._))))/0	E:(fn.((env.(_)).((_._))))
+PATH2	3	0	E:(fn.((env.(_)).((_._))))	E:fn
+PATH2	3	0	C:anon:(env.(parms)):(if.((and.(_._)).((_._).(_))))/2	E:if
+PATH2	3	0	E:okenv	C:okenv/1
+PATH2	3	0	C:okenv/1	E:and
+PATH2	3	0	E:all	C:all/2
+PATH2	3	0	C:all/2	E:if
+PATH2	3	0	E:applyclo	E:caddr
+PATH2	3	3	C:anon:(e):(let.((sub.(_)).((_._).(_))))/1	E:let
+PATH2	3	3	D:(lit.(prim.(bootstrap-expand-let)))	C:bootstrap-expand-let/3
+PATH2	3	3	C:bootstrap-expand-let/3	R:macro
+PATH2	3	3	E:(fn.(((_._)).((_._))))	E:fn
+PATH2	3	3	E:bootstrap-parameter-list-p	C:bootstrap-parameter-list-p/1
+PATH2	3	3	C:bootstrap-parameter-list-p/1	R:branch
+PATH2	3	3	E:host-fresh-name	E:quote
+PATH2	3	3	C:host-fresh-name/2	E:if
+PATH2	3	3	E:host-pattern-contains	C:host-pattern-contains/2
+PATH2	3	3	C:host-pattern-contains/2	R:branch
+PATH2	3	3	E:host-pattern-bind	C:host-pattern-bind/3
+PATH2	3	3	E:bqex	C:bqex/2
+PATH2	3	3	C:bqex/2	R:args
+PATH2	3	3	C:anon:rbel/arguments:(if.((id.(_._)).((_._).(_))))/1	E:if
+PATH2	3	3	E:(rbel-closure.((sub).((_._))))	E:rbel-closure
+PATH2	3	3	C:anon:(sub):(if.((id.(_._)).((_._).(_))))/1	E:if
+PATH2	3	3	E:(rbel-closure.((change).((_._))))	E:rbel-closure
+PATH2	3	3	C:anon:(change):(if.((cdr.(_)).((_._).(_))))/1	E:if
+PATH2	3	3	C:anon:nil:(rbel-closure.((x).((_._))))/0	E:rbel-closure
+PATH2	3	3	C:anon:(x):(rbel-branch.(((_._).(_)).((_._).(_))))/1	E:(rbel-closure.((rbel-compiled-discard).((_._))))
+PATH2	3	3	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.((_._).(_))))/1	E:(quote.(fn))
+PATH2	3	3	C:get/2	R:return
+PATH2	3	3	C:map/2	E:if
+PATH2	2	2	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/4
+PATH2	2	2	E:sym	R:args
+PATH2	2	2	R:args	C:reduce/2
+PATH2	2	0	R:args	C:okparms/1
+PATH2	2	2	R:args	C:rbel/countdown-step/2
+PATH2	2	2	R:args	C:anon:(rbel-compiled-target):(rbel-compiled-target.(rbel-compiled-target.((_._).(_))))/1
+PATH2	2	2	R:args	C:inc/1
+PATH2	2	2	R:args	E:or
+PATH2	2	2	R:args	C:=/2
+PATH2	2	2	R:args	C:rbel/countdown-equal/2
+PATH2	2	2	C:list/1	R:return
+PATH2	2	2	E:reduce	E:fn
+PATH2	2	0	R:branch	E:oktoparm
+PATH2	2	0	R:branch	E:begins
+PATH2	2	2	R:branch	E:quote
+PATH2	2	2	R:branch	E:lit
+PATH2	2	0	C:=/2	R:args
+PATH2	2	2	C:cadr/1	R:return
+PATH2	2	2	E:and	E:rbel/finite-spine
+PATH2	2	0	E:and	E:okparms
+PATH2	2	0	E:and	E:or
+PATH2	2	0	R:op	E:=
+PATH2	2	2	R:op	E:rbel-closure
+PATH2	2	2	R:op	E:fn
+PATH2	2	2	R:op	C:rbel/countdown-start/1
+PATH2	2	2	R:op	C:anon:args:(f.((apply.(_._))))/1
+PATH2	2	2	E:lit	R:args
+PATH2	2	2	C:anon:nil:(rbel-closure.((n.(_)).((_._))))/0	E:rbel-closure
+PATH2	2	2	C:anon:(n.(xs)):((rbel-closure.((_).(_))).((rbel-closure.(_._))))/2	E:(rbel-closure.((rbel-compiled-target).((_._))))
+PATH2	2	2	E:(rbel-closure.((rbel-compiled-target).((_._))))	E:rbel-closure
+PATH2	2	2	C:anon:(rbel-compiled-target):(rbel-compiled-target.(rbel-compiled-target.((_._).(_))))/1	E:rbel-compiled-target
+PATH2	2	2	E:rbel-compiled-target	E:(quote.(fn))
+PATH2	2	2	C:rbel/countdown-start/1	R:args
+PATH2	2	2	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:sym
+PATH2	2	2	E:rbel/finite-spine	C:rbel/finite-spine/2
+PATH2	2	2	C:rbel/finite-spine/2	R:branch
+PATH2	2	2	C:bootstrap-expand-if/4	R:expand
+PATH2	2	2	C:compose/3	E:reduce
+PATH2	2	1	C:bootstrap-or-form/2	T:join
+PATH2	2	2	C:bootstrap-apply-form/2	T:join
+PATH2	2	2	R:host-args	P:4
+PATH2	2	2	R:host-args	C:anon:args:(f.((apply.(_._))))/1
+PATH2	2	2	C:inc/1	E:+
+PATH2	2	2	E:+	C:+/2
+PATH2	2	2	C:+/2	R:return
+PATH2	2	2	E:pair	E:cddr
+PATH2	2	0	E:=	C:=/2
+PATH2	2	0	E:okparms	E:cadr
+PATH2	2	0	E:begins	C:begins/3
+PATH2	2	0	E:oktoparm	C:oktoparm/1
+PATH2	2	0	C:oktoparm/1	E:and
+PATH2	2	2	C:anon:(default.(key.(record))):(rbel-closure.((entry).((_._))))/3	E:rbel-closure
+PATH2	2	2	C:anon:(entry):(rbel-branch.(entry.((_._).(_))))/1	E:sym
+PATH2	1	0	C:bel/1	E:let
+PATH2	1	1	E:let	E:rbel/whole-count
+PATH2	1	1	E:let	E:caddr
+PATH2	1	0	R:let	E:ev
+PATH2	1	0	E:ev	E:list
+PATH2	1	1	R:args	C:anon:rbel-region-guard-arguments:(rbel-branch.(((_._).(_)).((_._).(_))))/2
+PATH2	1	1	R:args	E:map
+PATH2	1	0	R:args	C:list/1
+PATH2	1	0	R:args	C:ev/3
+PATH2	1	1	C:list/1	R:let
+PATH2	1	0	C:mev/3	R:restore
+PATH2	1	1	E:cons	E:f
+PATH2	1	1	R:branch	E:fn
+PATH2	1	0	R:branch	E:rbel/reference-vref
+PATH2	1	1	R:branch	E:cons
+PATH2	1	1	R:branch	E:apply
+PATH2	1	1	R:macro	E:list
+PATH2	1	1	R:macro	E:rbel/region-character-rows
+PATH2	1	1	R:macro	E:rbel/drop-count
+PATH2	1	1	R:macro	E:=
+PATH2	1	1	R:macro	E:proper
+PATH2	1	1	E:f	C:anon:(_):(f.((car.(_)).(k)))/1
+PATH2	1	1	E:f	C:anon:(field):((quote.(fn)).(((_._).(_)).(result)))/1
+PATH2	1	1	E:cadr	E:caddr
+PATH2	1	1	E:cadr	E:cddr
+PATH2	1	1	E:and	E:let
+PATH2	1	1	E:and	E:rbel/printable-count
+PATH2	1	1	E:and	E:=
+PATH2	1	1	E:cdr	E:cdr
+PATH2	1	1	R:op	R:branch
+PATH2	1	1	D:(lit.(prim.(cdr)))	R:host-fn
+PATH2	1	0	C:rbel/reference-canonical-applym/6	C:mev/3
+PATH2	1	1	C:rbel/region-supplied-predicate/3	E:if
+PATH2	1	1	E:rbel/region-character-rows	C:rbel/region-character-rows/1
+PATH2	1	1	C:rbel/region-character-rows/1	R:branch
+PATH2	1	1	C:anon:(key):(rbel/region-character-suffix.(key.(items)))/1	E:rbel/region-character-suffix
+PATH2	1	1	E:rbel/region-character-suffix	C:rbel/region-character-suffix/2
+PATH2	1	1	C:rbel/region-character-suffix/2	R:return
+PATH2	1	1	C:in/11	E:mem
+PATH2	1	1	C:in/3	E:mem
+PATH2	1	1	E:rbel-host-call	E:quote
+PATH2	1	1	R:host-args	C:get/2
+PATH2	1	1	C:rbel/whole-drop/2	E:let
+PATH2	1	1	E:rbel/whole-count	C:rbel/whole-count/1
+PATH2	1	1	C:rbel/whole-count/1	E:let
+PATH2	1	1	E:rbel/printable-count	C:rbel/printable-count/2
+PATH2	1	1	C:rbel/printable-count/2	R:branch
+PATH2	1	1	E:pair	E:cdr
+PATH2	1	1	E:=	E:caddr
+PATH2	1	1	E:=	E:cadr
+PATH2	1	0	E:rbel/reference-vref	C:rbel/reference-vref/5
+PATH2	1	0	C:rbel/reference-vref/5	E:let
+PATH2	1	1	C:anon:(fields.(last-first.(result.(_)))):(rbel-closure.((field).((_._))))/4	E:rbel-closure
+PATH2	1	1	C:anon:(field):((quote.(fn)).(((_._).(_)).(result)))/1	E:(quote.(fn))
+PATH2	1	1	C:anon:rbel-region-guard-arguments:(rbel-branch.(((_._).(_)).((_._).(_))))/2	E:(quote.(native32))
+PATH2	1	1	E:(quote.(native32))	E:quote
+PATH2	1	1	C:anon:(_):(f.((car.(_)).(k)))/1	E:f
+PATH2	1	1	E:map	C:map/2
+PATH2	1	1	C:anon:(object.(schema)):(rbel-closure.((name).((_._))))/2	E:rbel-closure
+PATH2	1	0	R:restore	R:return
+PATH3	358	0	C:mev/3	C:ev/3	C:evmark/5
+PATH3	333	0	C:mev/3	C:ev/3	C:evcall/5
+PATH3	281	12	R:let	E:if	E:rbel-branch
+PATH3	277	108	R:expand	E:(lit.(prim.(cdr)))	E:lit
+PATH3	277	108	E:join	R:expand	E:(lit.(prim.(cdr)))
+PATH3	277	108	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1
+PATH3	277	108	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join
+PATH3	277	108	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand
+PATH3	277	108	E:(lit.(prim.(cdr)))	E:lit	R:op
+PATH3	277	108	E:lit	R:op	D:(lit.(prim.(cdr)))
+PATH3	270	0	C:ev/3	C:evcall/5	C:evcall2/5
+PATH3	270	0	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5
+PATH3	270	108	E:no	C:no/1	R:branch
+PATH3	256	108	E:rbel-branch	E:no	C:no/1
+PATH3	244	0	source	C:applyf/6	C:applylit/6
+PATH3	244	34	E:reduce	C:reduce/2	R:args
+PATH3	234	62	C:cons/2	E:reduce	C:reduce/2
+PATH3	211	22	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2
+PATH3	208	19	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand
+PATH3	208	19	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure
+PATH3	194	0	R:args	C:mev/3	C:ev/3
+PATH3	194	0	C:reduce/2	R:args	C:mev/3
+PATH3	182	91	E:if	E:rbel-branch	E:no
+PATH3	180	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+PATH3	175	12	R:expand	E:rbel-closure	R:args
+PATH3	162	68	R:op	D:(lit.(prim.(cdr)))	R:args
+PATH3	152	58	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3
+PATH3	152	58	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand
+PATH3	152	58	C:bootstrap-expand-if/3	R:expand	E:rbel-branch
+PATH3	150	58	C:no/1	R:branch	E:rbel-branch
+PATH3	139	0	C:evcall2/5	C:rbel/reference-evcall2/5	source
+PATH3	138	138	E:(quote.(fn))	E:quote	R:op
+PATH3	133	1	R:args	R:args	R:args
+PATH3	131	0	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3
+PATH3	131	0	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3
+PATH3	131	0	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source
+PATH3	131	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6
+PATH3	130	0	E:if	E:rbel-branch	E:rbel-branch
+PATH3	128	0	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3
+PATH3	128	0	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5
+PATH3	128	0	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3
+PATH3	123	0	E:if	E:rbel-branch	E:let
+PATH3	122	0	E:mev	E:cons	C:cons/2
+PATH3	122	0	E:cons	C:cons/2	E:reduce
+PATH3	116	4	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH3	113	0	C:rbel/reference-evcall2/5	source	C:applyf/6
+PATH3	111	0	E:rbel-branch	E:mev	E:cons
+PATH3	110	0	E:let	E:get	C:get/3
+PATH3	110	0	E:let	E:rbel/primitive-result	R:let
+PATH3	110	0	E:if	E:rbel-branch	E:mev
+PATH3	110	0	E:rbel-branch	E:let	E:rbel/primitive-result
+PATH3	110	0	E:rbel-branch	E:join	E:bootstrap-thunk-form
+PATH3	110	0	E:rbel-branch	E:rbel-branch	E:join
+PATH3	110	0	C:applyprim/5	E:let	E:get
+PATH3	110	0	E:get	C:get/3	R:let
+PATH3	110	0	C:get/3	R:let	E:if
+PATH3	110	0	E:rbel/primitive-result	R:let	E:if
+PATH3	110	0	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1
+PATH3	110	0	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if
+PATH3	109	6	C:list/3	R:args	C:list/2
+PATH3	109	6	E:cadr	C:cadr/1	R:args
+PATH3	108	0	C:mev/3	C:ev/3	C:vref/5
+PATH3	107	0	C:bootstrap-case-select/2	E:if	E:rbel-branch
+PATH3	107	0	C:bootstrap-case-thunks/1	E:if	E:rbel-branch
+PATH3	107	0	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args
+PATH3	102	0	C:ev/3	C:vref/5	C:mev/3
+PATH3	102	0	C:vref/5	C:mev/3	C:ev/3
+PATH3	91	0	R:args	C:bootstrap-case-select/2	E:if
+PATH3	91	0	C:applyf/6	C:applylit/6	C:applyprim/5
+PATH3	91	0	C:applylit/6	C:applyprim/5	E:let
+PATH3	88	0	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select
+PATH3	88	0	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1
+PATH3	88	0	E:rbel-closure	R:args	E:fn
+PATH3	88	0	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1
+PATH3	88	0	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail
+PATH3	87	37	R:args	C:cons/2	E:reduce
+PATH3	87	0	C:applyf/6	C:applylit/6	C:mev/3
+PATH3	87	0	C:applylit/6	C:mev/3	C:ev/3
+PATH3	86	0	E:list	E:list	C:list/3
+PATH3	86	0	E:list	C:list/3	R:args
+PATH3	85	0	E:if	E:rbel-branch	E:bootstrap-case-arm
+PATH3	85	0	R:args	C:bootstrap-case-arm/3	R:args
+PATH3	85	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3
+PATH3	85	0	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2
+PATH3	85	0	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5
+PATH3	85	0	E:if2	C:if2/5	C:mev/3
+PATH3	85	0	C:if2/5	C:mev/3	C:ev/3
+PATH3	85	0	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args
+PATH3	85	0	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2
+PATH3	85	0	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks
+PATH3	80	21	E:list	C:list/2	R:args
+PATH3	79	13	E:let	E:if	E:rbel-branch
+PATH3	79	15	R:args	C:list/2	R:args
+PATH3	68	11	E:rbel-branch	E:and	E:id
+PATH3	68	68	E:quote	R:op	R:args
+PATH3	67	0	E:mev	E:cons	E:list
+PATH3	67	49	C:some/2	E:if	E:rbel-branch
+PATH3	67	14	E:cddr	C:cddr/1	E:cdr
+PATH3	64	0	C:ev/3	C:evcall/5	source
+PATH3	64	0	C:evcall/5	source	C:mev/3
+PATH3	64	0	source	C:mev/3	C:ev/3
+PATH3	64	36	R:branch	E:rbel-branch	E:f
+PATH3	64	36	E:f	C:=/2	R:branch
+PATH3	63	0	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-arm/3
+PATH3	62	29	E:list	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH3	62	21	D:(lit.(prim.(cdr)))	R:args	R:branch
+PATH3	61	8	R:branch	E:atom	R:let
+PATH3	58	1	E:id	E:cadr	C:cadr/1
+PATH3	57	0	E:cons	E:list	C:list/2
+PATH3	56	17	E:rbel-branch	E:sym	R:let
+PATH3	56	6	R:branch	E:atom	R:branch
+PATH3	56	8	E:atom	R:let	E:if
+PATH3	54	35	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1
+PATH3	54	0	C:applyclo/7	C:mev/3	C:ev/3
+PATH3	54	35	E:f	C:anon:(_):(f.(_.(x)))/1	E:f
+PATH3	54	35	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2
+PATH3	53	1	E:and	E:id	E:cadr
+PATH3	53	11	R:op	D:(lit.(prim.(cdr)))	R:left
+PATH3	53	11	T:join	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH3	52	0	C:no/1	R:branch	E:mev
+PATH3	52	0	R:branch	E:mev	E:cons
+PATH3	52	0	C:cadr/1	R:args	R:branch
+PATH3	51	0	C:applyf/6	C:applylit/6	C:applyclo/7
+PATH3	51	0	C:applylit/6	C:applyclo/7	C:mev/3
+PATH3	50	20	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH3	49	0	C:list/2	R:macro	E:future-frame
+PATH3	49	0	R:args	C:future-frame/1	E:list
+PATH3	49	0	R:args	C:list/2	R:macro
+PATH3	49	0	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	C:mev/3
+PATH3	49	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	C:mev/3	C:ev/3
+PATH3	49	0	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2
+PATH3	49	0	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list
+PATH3	49	0	R:macro	E:future-frame	E:fn
+PATH3	49	0	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH3	49	0	E:rbel-closure	R:args	C:future-frame/1
+PATH3	49	0	C:future-frame/1	E:list	E:list
+PATH3	49	0	E:inwhere	C:inwhere/1	R:branch
+PATH3	48	0	R:args	R:branch	E:atom
+PATH3	48	0	C:inwhere/1	R:branch	E:atom
+PATH3	47	0	C:ev/3	C:mev/3	C:ev/3
+PATH3	47	0	C:mev/3	C:ev/3	C:mev/3
+PATH3	46	1	R:branch	E:rbel-branch	E:no
+PATH3	46	9	D:(lit.(prim.(cdr)))	R:left	T:join
+PATH3	45	10	R:expand	E:rbel-branch	E:id
+PATH3	45	0	E:atom	R:branch	E:rbel-branch
+PATH3	44	0	C:ev/3	C:evmark/5	C:mev/3
+PATH3	43	0	C:evmark/5	C:mev/3	C:ev/3
+PATH3	43	0	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list
+PATH3	43	43	E:some	C:some/2	E:if
+PATH3	42	0	E:let	E:cadr	C:cadr/1
+PATH3	42	13	E:if	E:rbel-branch	E:sym
+PATH3	42	8	D:(lit.(mac.(fn)))	C:anon:args:(if.((id.(_._)).((_._).(_._))))/1	R:macro
+PATH3	42	0	E:cadr	C:cadr/1	R:let
+PATH3	42	8	E:and	D:(lit.(mac.(fn)))	C:anon:args:(if.((id.(_._)).((_._).(_._))))/1
+PATH3	41	0	R:let	E:let	E:if
+PATH3	41	0	C:cadr/1	R:let	E:let
+PATH3	41	8	R:op	D:(lit.(prim.(cdr)))	R:right
+PATH3	41	41	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op
+PATH3	41	8	R:left	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH3	40	9	C:cddr/1	E:cdr	R:args
+PATH3	38	38	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure
+PATH3	38	0	C:list/2	R:args	E:fu
+PATH3	38	38	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch
+PATH3	38	0	R:args	E:fu	D:(lit.(mac.(fn)))
+PATH3	38	0	C:bootstrap-and/5	E:if	E:rbel-branch
+PATH3	38	38	E:rbel-closure	R:op	E:(quote.(fn))
+PATH3	38	38	R:op	E:(quote.(fn))	E:quote
+PATH3	38	38	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))
+PATH3	38	38	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1
+PATH3	37	15	R:args	C:list/3	R:args
+PATH3	37	37	R:op	E:(quote.(native3))	E:quote
+PATH3	36	36	R:args	E:rbel-compiled-self	E:(quote.(fn))
+PATH3	36	36	R:args	E:(quote.(native4))	E:quote
+PATH3	36	36	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))
+PATH3	36	36	C:no/1	R:branch	E:(quote.(fn))
+PATH3	36	36	R:branch	E:(quote.(fn))	E:quote
+PATH3	36	36	R:op	R:args	E:rbel-compiled-self
+PATH3	36	36	R:op	C:no/1	R:branch
+PATH3	36	36	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3
+PATH3	36	36	R:op	C:rbel/countdown-equal/2	R:args
+PATH3	36	36	E:quote	R:op	C:rbel/countdown-equal/2
+PATH3	36	7	D:(lit.(prim.(cdr)))	R:right	R:right
+PATH3	36	36	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote
+PATH3	36	36	E:rbel-compiled-self	E:(quote.(fn))	E:quote
+PATH3	36	36	C:rbel/countdown-step/2	R:args	E:(quote.(native4))
+PATH3	35	9	R:expand	E:rbel-closure	R:op
+PATH3	35	10	E:rbel-branch	E:id	E:quote
+PATH3	35	11	R:let	E:if	D:(lit.(prim.(bootstrap-expand-if)))
+PATH3	35	0	C:list/2	R:args	C:cons/2
+PATH3	34	34	C:reduce/2	R:args	C:cons/2
+PATH3	34	0	R:branch	E:sym	R:branch
+PATH3	34	7	R:branch	E:and	D:(lit.(mac.(fn)))
+PATH3	34	34	R:branch	E:some	C:some/2
+PATH3	34	34	C:=/2	R:branch	E:some
+PATH3	34	34	R:op	C:rbel/countdown-step/2	R:args
+PATH3	34	34	E:quote	R:op	C:rbel/countdown-step/2
+PATH3	34	34	E:quote	R:op	E:(quote.(native3))
+PATH3	34	34	E:quote	R:op	C:no/1
+PATH3	34	34	E:(quote.(native3))	E:quote	R:op
+PATH3	34	34	E:(quote.(native4))	E:quote	R:op
+PATH3	33	10	R:args	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH3	32	15	E:fn	E:rbel-closure	R:args
+PATH3	29	4	E:let	E:if	D:(lit.(prim.(bootstrap-expand-if)))
+PATH3	29	6	T:join	E:sym	R:left
+PATH3	29	6	R:left	T:join	E:sym
+PATH3	28	16	R:expand	E:rbel-branch	E:no
+PATH3	28	0	C:list/2	R:args	C:cons/3
+PATH3	28	0	R:args	C:cons/3	E:reduce
+PATH3	28	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if.((car.(_)).((_._).(_))))/3
+PATH3	28	0	C:evmark/5	C:anon:(s.(r.(m))):(if.((car.(_)).((_._).(_))))/3	E:if
+PATH3	28	28	E:reduce	C:reduce/2	R:return
+PATH3	28	0	C:cons/3	E:reduce	C:reduce/2
+PATH3	27	0	E:rbel-branch	E:inwhere	C:inwhere/1
+PATH3	27	8	E:sym	R:let	E:some
+PATH3	27	8	R:let	E:some	E:fn
+PATH3	27	8	R:args	C:some/2	E:if
+PATH3	27	8	R:args	R:branch	E:and
+PATH3	27	1	R:branch	E:rbel-branch	E:and
+PATH3	27	8	E:rbel-closure	R:args	C:some/2
+PATH3	27	8	E:mem	C:mem/2	E:let
+PATH3	27	8	C:mem/2	E:let	E:if
+PATH3	27	3	E:car	E:cddr	C:cddr/1
+PATH3	27	3	E:caddr	C:caddr/1	E:car
+PATH3	27	3	C:caddr/1	E:car	E:cddr
+PATH3	27	7	R:right	R:right	R:right
+PATH3	26	0	E:rbel-branch	E:rbel-branch	E:and
+PATH3	26	0	C:rbel/reference-evcall2/5	source	C:applym/6
+PATH3	26	0	C:applyf/6	C:applylit/6	E:let
+PATH3	26	0	C:applylit/6	E:let	E:cadr
+PATH3	26	5	E:cdr	R:args	R:args
+PATH3	25	3	E:sym	R:left	E:quote
+PATH3	25	0	E:rbel-closure	R:op	E:cadr
+PATH3	25	0	C:anon:(s.(r.(m))):(if.((car.(_)).((_._).(_))))/3	E:if	E:rbel-branch
+PATH3	25	6	C:in/5	E:mem	C:mem/2
+PATH3	25	0	R:op	E:cadr	C:cadr/1
+PATH3	24	24	E:rbel-branch	E:id	R:branch
+PATH3	24	24	R:branch	E:rbel-branch	E:id
+PATH3	24	7	E:some	E:fn	E:rbel-closure
+PATH3	23	0	E:if	E:rbel-branch	E:inwhere
+PATH3	22	0	E:let	E:and	E:inwhere
+PATH3	22	0	E:let	E:cddr	C:cddr/1
+PATH3	22	0	E:if	E:rbel-branch	E:bootstrap-case-value
+PATH3	22	0	E:rbel-branch	E:let	E:cddr
+PATH3	22	0	E:rbel-branch	E:bootstrap-case-value	C:bootstrap-case-value/1
+PATH3	22	0	R:let	E:case	D:(lit.(mac.(fn)))
+PATH3	22	0	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))
+PATH3	22	0	R:args	R:args	R:macro
+PATH3	22	0	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if
+PATH3	22	0	R:args	R:branch	E:car
+PATH3	22	0	R:args	E:join	E:bootstrap-case-thunks
+PATH3	22	0	R:branch	E:car	R:op
+PATH3	22	0	R:branch	E:rbel/builtin-applylit	C:rbel/builtin-applylit/6
+PATH3	22	0	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join
+PATH3	22	0	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))
+PATH3	22	0	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6
+PATH3	22	0	C:cadr/1	R:args	E:fn
+PATH3	22	0	E:and	E:inwhere	C:inwhere/1
+PATH3	22	0	E:rbel/builtin-applylit	C:rbel/builtin-applylit/6	E:let
+PATH3	22	0	C:rbel/builtin-applylit/6	E:let	E:and
+PATH3	22	0	C:cddr/1	E:cdr	R:let
+PATH3	22	0	E:cdr	R:let	E:case
+PATH3	22	0	E:case	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10
+PATH3	22	0	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join	E:join
+PATH3	22	0	E:join	E:join	E:bootstrap-case-function
+PATH3	22	0	E:join	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1
+PATH3	22	0	E:join	E:bootstrap-case-function	E:bootstrap-case-select
+PATH3	22	0	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-function/1
+PATH3	22	0	C:bootstrap-thunk-form/1	R:args	R:args
+PATH3	22	0	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))	E:fn
+PATH3	22	0	E:(fn.((key.alternatives).((_._))))	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH3	22	0	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if	D:(lit.(prim.(bootstrap-expand-if)))
+PATH3	22	5	T:join	T:join	E:quote
+PATH3	21	9	R:expand	E:rbel-branch	E:sym
+PATH3	21	0	E:rbel-branch	E:atom	C:atom/1
+PATH3	21	0	E:rbel-branch	E:bootstrap-and	C:bootstrap-and/5
+PATH3	21	0	R:branch	E:rbel-branch	E:atom
+PATH3	21	0	E:bootstrap-and	C:bootstrap-and/5	E:if
+PATH3	21	2	C:=/2	R:branch	E:sym
+PATH3	21	0	E:atom	C:atom/1	R:branch
+PATH3	20	6	E:list	C:list/1	R:args
+PATH3	20	0	C:ev/3	C:bootstrap-and/5	E:if
+PATH3	20	0	C:mev/3	C:ev/3	C:bootstrap-and/5
+PATH3	20	20	R:op	D:(lit.(prim.(cdr)))	R:op
+PATH3	20	4	R:left	T:join	T:join
+PATH3	19	0	E:if	E:rbel-branch	E:bootstrap-and
+PATH3	19	4	R:expand	E:rbel-branch	E:and
+PATH3	19	0	E:rbel-branch	E:in	E:cadr
+PATH3	19	0	E:sym	R:branch	E:rbel/builtin-applylit
+PATH3	19	3	E:list	E:list	E:quote
+PATH3	19	0	R:args	C:in/5	E:mem
+PATH3	19	0	R:args	C:bootstrap-case-function/1	R:args
+PATH3	19	0	R:branch	E:rbel-branch	E:in
+PATH3	19	0	E:in	E:cadr	C:cadr/1
+PATH3	19	0	E:bootstrap-case-function	E:bootstrap-case-select	C:bootstrap-case-select/2
+PATH3	19	0	E:bootstrap-case-select	C:bootstrap-case-select/2	E:if
+PATH3	19	0	E:bootstrap-case-value	C:bootstrap-case-value/1	R:args
+PATH3	19	0	C:bootstrap-case-value/1	R:args	C:bootstrap-case-arm/3
+PATH3	19	0	C:bootstrap-case-function/1	R:args	E:join
+PATH3	19	0	R:op	C:anon:nil:(applyprim.((car.(_)).(args.(_._))))/0	E:applyprim
+PATH3	19	0	E:car	R:op	C:anon:nil:(applyprim.((car.(_)).(args.(_._))))/0
+PATH5	277	108	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))
+PATH5	277	108	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op
+PATH5	277	108	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand
+PATH5	277	108	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))
+PATH5	277	108	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit
+PATH5	269	0	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5
+PATH5	208	19	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure
+PATH5	194	0	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3
+PATH5	182	91	E:if	E:rbel-branch	E:no	C:no/1	R:branch
+PATH5	175	12	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args
+PATH5	162	68	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:args
+PATH5	156	0	C:cons/2	E:reduce	C:reduce/2	R:args	C:mev/3
+PATH5	152	58	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand	E:rbel-branch
+PATH5	150	58	E:rbel-branch	E:no	C:no/1	R:branch	E:rbel-branch
+PATH5	139	0	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source
+PATH5	131	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6
+PATH5	131	0	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3
+PATH5	131	0	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3
+PATH5	131	0	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source
+PATH5	131	0	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6
+PATH5	128	0	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3
+PATH5	122	0	E:mev	E:cons	C:cons/2	E:reduce	C:reduce/2
+PATH5	122	0	E:cons	C:cons/2	E:reduce	C:reduce/2	R:args
+PATH5	116	4	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand
+PATH5	113	0	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6
+PATH5	113	0	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6
+PATH5	111	0	E:rbel-branch	E:mev	E:cons	C:cons/2	E:reduce
+PATH5	110	0	E:let	E:get	C:get/3	R:let	E:if
+PATH5	110	0	E:rbel-branch	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1
+PATH5	110	0	E:rbel-branch	E:let	E:rbel/primitive-result	R:let	E:if
+PATH5	110	0	C:applyprim/5	E:let	E:get	C:get/3	R:let
+PATH5	107	0	E:if	E:rbel-branch	E:rbel-branch	E:join	E:bootstrap-thunk-form
+PATH5	107	0	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args
+PATH5	107	0	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if	E:rbel-branch	E:rbel-branch
+PATH5	107	0	C:bootstrap-case-thunks/1	E:if	E:rbel-branch	E:rbel-branch	E:join
+PATH5	104	0	E:let	E:rbel/primitive-result	R:let	E:if	E:rbel-branch
+PATH5	104	0	E:if	E:rbel-branch	E:let	E:rbel/primitive-result	R:let
+PATH5	104	0	E:if	E:rbel-branch	E:mev	E:cons	C:cons/2
+PATH5	104	0	R:let	E:if	E:rbel-branch	E:mev	E:cons
+PATH5	104	0	R:let	E:if	E:rbel-branch	E:let	E:rbel/primitive-result
+PATH5	104	0	E:get	C:get/3	R:let	E:if	E:rbel-branch
+PATH5	104	0	C:get/3	R:let	E:if	E:rbel-branch	E:let
+PATH5	104	0	E:rbel/primitive-result	R:let	E:if	E:rbel-branch	E:mev
+PATH5	102	0	C:mev/3	C:ev/3	C:vref/5	C:mev/3	C:ev/3
+PATH5	98	0	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evmark/5
+PATH5	91	0	C:applyf/6	C:applylit/6	C:applyprim/5	E:let	E:get
+PATH5	91	0	C:applylit/6	C:applyprim/5	E:let	E:get	C:get/3
+PATH5	88	0	R:expand	E:rbel-closure	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH5	88	0	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1
+PATH5	88	0	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if	E:rbel-branch
+PATH5	88	0	R:args	R:args	R:args	R:args	R:args
+PATH5	88	0	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	E:fn
+PATH5	88	0	E:rbel-closure	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2
+PATH5	87	0	source	C:applyf/6	C:applylit/6	C:mev/3	C:ev/3
+PATH5	86	0	E:list	E:list	C:list/3	R:args	C:list/2
+PATH5	85	0	E:if	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail
+PATH5	85	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5
+PATH5	85	0	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2
+PATH5	85	0	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5	C:mev/3
+PATH5	85	0	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5	C:mev/3	C:ev/3
+PATH5	85	0	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks
+PATH5	85	0	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2
+PATH5	85	0	C:bootstrap-case-select/2	E:if	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select
+PATH5	85	0	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args
+PATH5	85	0	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2	E:if
+PATH5	85	0	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2	E:if	E:rbel-branch
+PATH5	85	0	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1
+PATH5	85	0	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if
+PATH5	84	34	R:args	C:cons/2	E:reduce	C:reduce/2	R:args
+PATH5	83	0	source	C:applyf/6	C:applylit/6	C:applyprim/5	E:let
+PATH5	81	0	C:ev/3	C:vref/5	C:mev/3	C:ev/3	C:evmark/5
+PATH5	77	0	C:applyf/6	C:applylit/6	C:mev/3	C:ev/3	C:evmark/5
+PATH5	76	0	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:evcall/5
+PATH5	76	0	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5
+PATH5	67	0	E:if2	C:if2/5	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5
+PATH5	67	0	C:if2/5	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3
+PATH5	67	49	C:some/2	E:if	E:rbel-branch	E:no	C:no/1
+PATH5	66	0	R:args	C:bootstrap-case-select/2	E:if	E:rbel-branch	E:bootstrap-case-arm
+PATH5	64	0	C:ev/3	C:evcall/5	source	C:mev/3	C:ev/3
+PATH5	64	0	C:mev/3	C:ev/3	C:evcall/5	source	C:mev/3
+PATH5	63	0	R:args	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-arm/3	R:args
+PATH5	62	29	E:list	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join
+PATH5	62	21	E:lit	R:op	D:(lit.(prim.(cdr)))	R:args	R:branch
+PATH5	59	0	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:evcall/5
+PATH5	57	0	E:mev	E:cons	E:list	C:list/2	R:args
+PATH5	56	0	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5
+PATH5	55	36	E:no	C:no/1	R:branch	E:rbel-branch	E:f
+PATH5	54	35	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2
+PATH5	54	35	C:no/1	R:branch	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1
+PATH5	54	35	R:branch	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1	E:f
+PATH5	54	35	E:f	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2	R:branch
+PATH5	53	1	E:and	E:id	E:cadr	C:cadr/1	R:args
+PATH5	53	11	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:left
+PATH5	53	11	T:join	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join
+PATH5	52	0	E:rbel-branch	E:and	E:id	E:cadr	C:cadr/1
+PATH5	52	0	E:no	C:no/1	R:branch	E:mev	E:cons
+PATH5	51	0	C:applyf/6	C:applylit/6	C:applyclo/7	C:mev/3	C:ev/3
+PATH5	50	0	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:mev/3
+PATH5	50	20	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join
+PATH5	49	0	R:expand	E:rbel-closure	R:args	C:future-frame/1	E:list
+PATH5	49	0	C:list/2	R:macro	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH5	49	0	R:args	C:list/2	R:macro	E:future-frame	E:fn
+PATH5	49	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	C:mev/3	C:ev/3
+PATH5	49	0	C:evcall/5	source	C:mev/3	C:ev/3	C:evcall/5
+PATH5	49	0	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	C:mev/3
+PATH5	49	0	C:list/3	R:args	C:list/2	R:macro	E:future-frame
+PATH5	49	0	R:macro	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2
+PATH5	49	0	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand
+PATH5	49	0	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:future-frame/1
+PATH5	49	0	E:rbel-closure	R:args	C:future-frame/1	E:list	E:list
+PATH5	48	0	R:args	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5
+PATH5	48	0	source	C:applyf/6	C:applylit/6	C:applyclo/7	C:mev/3
+PATH5	48	0	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evcall/5
+PATH5	48	6	R:branch	E:atom	R:let	E:if	E:rbel-branch
+PATH5	48	0	E:inwhere	C:inwhere/1	R:branch	E:atom	R:let
+PATH5	48	0	C:inwhere/1	R:branch	E:atom	R:let	E:if
+PATH5	46	1	R:branch	E:rbel-branch	E:no	C:no/1	R:branch
+PATH5	46	0	E:id	E:cadr	C:cadr/1	R:args	R:branch
+PATH5	46	9	E:lit	R:op	D:(lit.(prim.(cdr)))	R:left	T:join
+PATH5	45	0	E:rbel-branch	E:no	C:no/1	R:branch	E:mev
+PATH5	45	0	C:mev/3	C:ev/3	C:mev/3	C:ev/3	C:evmark/5
+PATH5	45	0	C:no/1	R:branch	E:rbel-branch	E:no	C:no/1
+PATH5	45	0	E:no	C:no/1	R:branch	E:rbel-branch	E:no
+PATH5	44	9	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand	E:rbel-branch	E:id
+PATH5	43	0	E:list	C:list/3	R:args	C:list/2	R:macro
+PATH5	43	0	E:list	C:list/3	R:args	C:list/2	R:args
+PATH5	43	0	R:args	C:future-frame/1	E:list	E:list	C:list/3
+PATH5	43	0	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:applyprim/5
+PATH5	43	0	C:mev/3	C:ev/3	C:evmark/5	C:mev/3	C:ev/3
+PATH5	43	0	C:vref/5	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+PATH5	43	0	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list
+PATH5	43	0	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list	C:list/3
+PATH5	43	0	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list	C:list/3	R:args
+PATH5	43	0	C:future-frame/1	E:list	E:list	C:list/3	R:args
+PATH5	42	13	E:let	E:if	E:rbel-branch	E:sym	R:let
+PATH5	42	42	E:some	C:some/2	E:if	E:rbel-branch	E:no
+PATH5	41	0	E:let	E:cadr	C:cadr/1	R:let	E:let
+PATH5	41	0	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:vref/5
+PATH5	41	0	C:no/1	R:branch	E:mev	E:cons	E:list
+PATH5	41	0	R:branch	E:mev	E:cons	E:list	C:list/2
+PATH5	41	0	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-arm/3
+PATH5	41	8	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:right
+PATH5	41	8	R:left	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join
+PATH5	40	0	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:vref/5	C:mev/3
+PATH5	40	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:applyprim/5
+PATH5	38	38	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op	E:(quote.(fn))
+PATH5	38	0	C:list/2	R:args	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2
+PATH5	38	38	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure
+PATH5	38	0	R:args	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list
+PATH5	38	0	R:args	R:branch	E:atom	R:branch	E:rbel-branch
+PATH5	38	0	C:bootstrap-and/5	E:if	E:rbel-branch	E:no	C:no/1
+PATH5	38	38	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op
+PATH5	38	38	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op	E:(quote.(fn))	E:quote
+PATH5	37	0	C:ev/3	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+PATH5	37	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:mev/3
+PATH5	36	0	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+PATH5	36	0	source	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5
+PATH5	36	36	E:rbel-closure	R:op	E:(quote.(fn))	E:quote	R:op
+PATH5	36	36	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))
+PATH5	36	36	R:op	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-equal/2
+PATH5	36	36	R:op	C:no/1	R:branch	E:(quote.(fn))	E:quote
+PATH5	36	36	R:op	R:args	E:rbel-compiled-self	E:(quote.(fn))	E:quote
+PATH5	36	36	E:quote	R:op	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1
+PATH5	36	7	E:lit	R:op	D:(lit.(prim.(cdr)))	R:right	R:right
+PATH5	36	36	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-equal/2	R:args
+PATH5	36	36	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote
+PATH5	35	10	E:rbel-branch	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1
+PATH5	35	0	C:list/2	R:args	C:cons/2	E:reduce	C:reduce/2
+PATH5	34	34	R:args	E:(quote.(native4))	E:quote	R:op	R:args
+PATH5	34	34	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote	R:op
+PATH5	34	34	R:args	E:rbel-compiled-self	E:(quote.(fn))	E:quote	R:op
+PATH5	34	34	C:cons/2	E:reduce	C:reduce/2	R:args	C:cons/2
+PATH5	34	34	E:reduce	C:reduce/2	R:args	C:cons/2	E:reduce
+PATH5	34	34	C:reduce/2	R:args	C:cons/2	E:reduce	C:reduce/2
+PATH5	34	34	C:no/1	R:branch	E:(quote.(fn))	E:quote	R:op
+PATH5	34	7	R:branch	E:and	D:(lit.(mac.(fn)))	C:anon:args:(if.((id.(_._)).((_._).(_._))))/1	R:macro
+PATH5	34	34	R:branch	E:some	C:some/2	E:if	E:rbel-branch
+PATH5	34	34	R:branch	E:(quote.(fn))	E:quote	R:op	E:(quote.(native3))
+PATH5	34	34	E:f	C:=/2	R:branch	E:some	C:some/2
+PATH5	34	34	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2	R:branch	E:some
+PATH5	34	34	C:=/2	R:branch	E:some	C:some/2	E:if
+PATH5	34	34	R:op	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))
+PATH5	34	34	R:op	E:(quote.(native3))	E:quote	R:op	R:args
+PATH5	34	34	R:op	C:rbel/countdown-step/2	R:args	E:(quote.(native4))	E:quote
+PATH5	34	34	E:quote	R:op	C:rbel/countdown-step/2	R:args	E:(quote.(native4))
+PATH5	34	34	E:quote	R:op	C:no/1	R:branch	E:(quote.(fn))
+PATH5	34	34	E:quote	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch
+PATH5	34	34	E:quote	R:op	R:args	E:rbel-compiled-self	E:(quote.(fn))
+PATH5	34	34	E:quote	R:op	E:(quote.(native3))	E:quote	R:op
+PATH5	34	34	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-step/2	R:args
+PATH5	34	34	E:(quote.(fn))	E:quote	R:op	E:(quote.(native3))	E:quote
+PATH5	34	34	E:(quote.(fn))	E:quote	R:op	C:no/1	R:branch
+PATH5	34	34	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote	R:op	C:no/1
+PATH5	34	34	E:(quote.(native3))	E:quote	R:op	R:args	E:rbel-compiled-self
+PATH5	34	34	E:rbel-compiled-self	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-step/2
+PATH5	34	34	C:rbel/countdown-step/2	R:args	E:(quote.(native4))	E:quote	R:op
+PATH5	34	34	E:(quote.(native4))	E:quote	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3
+PATH5	33	10	R:args	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join
+PATH5	32	0	C:ev/3	C:evmark/5	C:mev/3	C:ev/3	C:evmark/5
+PATH5	32	6	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:op
+PATH5	32	0	E:cadr	C:cadr/1	R:args	R:branch	E:atom
+PATH5	32	0	C:cadr/1	R:args	R:branch	E:atom	R:branch
+PATH5	31	0	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:vref/5
+PATH5	31	0	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:vref/5	C:mev/3
+PATH5	31	0	E:cadr	C:cadr/1	R:let	E:let	E:if
+PATH5	30	0	C:applylit/6	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+PATH5	30	0	C:applylit/6	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3
+PATH5	30	0	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	C:mev/3	C:ev/3	C:evcall/5
+PATH5	29	4	R:expand	E:rbel-branch	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH5	29	0	C:reduce/2	R:args	C:mev/3	C:ev/3	C:vref/5
+PATH5	28	3	C:bootstrap-expand-if/3	R:expand	E:rbel-branch	E:id	E:quote
+PATH5	28	16	R:expand	E:rbel-branch	E:no	C:no/1	R:branch
+PATH5	28	0	E:list	C:list/2	R:args	E:fu	D:(lit.(mac.(fn)))
+PATH5	28	0	C:list/2	R:args	C:cons/3	E:reduce	C:reduce/2
+PATH5	28	0	R:args	C:list/2	R:args	C:cons/3	E:reduce
+PATH5	28	0	R:args	C:cons/3	E:reduce	C:reduce/2	R:args
+PATH5	28	0	C:applylit/6	C:applyclo/7	C:mev/3	C:ev/3	C:evcall/5
+PATH5	28	0	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if.((car.(_)).((_._).(_))))/3	E:if
+PATH5	28	0	E:cons	E:list	C:list/2	R:args	E:fu
+PATH5	28	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:applyclo/7
+PATH5	28	0	C:list/3	R:args	C:list/2	R:args	C:cons/3
+PATH5	28	0	C:cons/3	E:reduce	C:reduce/2	R:args	C:mev/3
+PATH5	27	8	E:rbel-branch	E:sym	R:let	E:some	E:fn
+PATH5	27	3	E:car	E:cddr	C:cddr/1	E:cdr	R:args
+PATH5	27	3	E:caddr	C:caddr/1	E:car	E:cddr	C:cddr/1
+PATH5	27	3	C:caddr/1	E:car	E:cddr	C:cddr/1	E:cdr
+PATH5	26	4	E:let	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand
+PATH5	26	0	E:rbel-branch	E:inwhere	C:inwhere/1	R:branch	E:atom
+PATH5	26	0	E:rbel-branch	E:rbel-branch	E:and	E:id	E:cadr
+PATH5	26	0	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3
+PATH5	26	0	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applym/6
+PATH5	26	0	source	C:applyf/6	C:applylit/6	E:let	E:cadr
+PATH5	26	0	C:applyf/6	C:applylit/6	E:let	E:cadr	C:cadr/1
+PATH5	26	0	C:applylit/6	E:let	E:cadr	C:cadr/1	R:let
+PATH5	26	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	E:let
+PATH5	26	0	R:branch	E:rbel-branch	E:and	E:id	E:cadr
+PATH5	26	0	E:atom	R:branch	E:rbel-branch	E:and	E:id
+PATH5	26	5	E:cddr	C:cddr/1	E:cdr	R:args	R:args
+PATH5	25	3	E:sym	R:left	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1
+PATH5	25	8	R:let	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand
+PATH5	25	7	R:args	C:some/2	E:if	E:rbel-branch	E:no
+PATH5	25	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if.((car.(_)).((_._).(_))))/3	E:if	E:rbel-branch
+PATH5	25	7	E:rbel-closure	R:args	C:some/2	E:if	E:rbel-branch
+PATH5	25	0	E:rbel-closure	R:op	E:cadr	C:cadr/1	R:args
+PATH5	25	6	C:in/5	E:mem	C:mem/2	E:let	E:if
+PATH5	25	3	T:join	E:sym	R:left	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH5	25	3	R:left	T:join	E:sym	R:left	E:quote
+PATH5	24	7	E:if	E:rbel-branch	E:sym	R:let	E:some
+PATH5	24	0	R:expand	E:rbel-closure	R:op	E:cadr	C:cadr/1
+PATH5	24	7	E:sym	R:let	E:some	E:fn	E:rbel-closure
+PATH5	24	7	R:let	E:some	E:fn	E:rbel-closure	R:args
+PATH5	24	0	E:list	C:list/2	R:args	C:cons/2	E:reduce
+PATH5	24	0	R:args	C:mev/3	C:ev/3	C:vref/5	C:mev/3
+PATH5	24	0	E:cons	E:list	C:list/2	R:args	C:cons/2
+PATH5	24	7	E:fn	E:rbel-closure	R:args	C:some/2	E:if
+PATH5	24	0	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:op	E:cadr
+PATH5	24	7	E:mem	C:mem/2	E:let	E:if	E:rbel-branch
+PATH5	24	7	C:mem/2	E:let	E:if	E:rbel-branch	E:sym
+PATH5	24	7	E:some	E:fn	E:rbel-closure	R:args	C:some/2
+PATH5	23	0	E:let	E:if	E:rbel-branch	E:inwhere	C:inwhere/1
+PATH5	23	0	E:if	E:rbel-branch	E:inwhere	C:inwhere/1	R:branch
+PATH5	23	0	E:if	E:rbel-branch	E:rbel-branch	E:and	E:id
+PATH5	23	0	R:let	E:if	E:rbel-branch	E:rbel-branch	E:and
+PATH5	23	0	R:let	E:let	E:if	E:rbel-branch	E:inwhere
+PATH5	23	0	C:applylit/6	C:applyclo/7	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5
+PATH5	23	0	C:applyclo/7	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3
+PATH5	23	0	E:atom	R:let	E:if	E:rbel-branch	E:rbel-branch
+PATH5	23	0	C:cadr/1	R:let	E:let	E:if	E:rbel-branch
+PATH5	22	0	E:let	E:and	E:inwhere	C:inwhere/1	R:branch
+PATH5	22	0	E:let	E:cddr	C:cddr/1	E:cdr	R:let
+PATH5	22	0	R:expand	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if
+PATH5	22	0	E:rbel-branch	E:let	E:cddr	C:cddr/1	E:cdr
+PATH5	22	0	R:let	E:case	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join
+PATH5	22	0	R:args	R:args	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))
+PATH5	22	0	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))	E:fn
+PATH5	22	0	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3
+PATH5	22	0	R:args	C:bootstrap-case-select/2	E:if	E:rbel-branch	E:bootstrap-case-value
+PATH5	22	0	R:args	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))
+PATH5	22	0	R:args	E:join	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if
+PATH5	22	0	R:args	R:args	R:args	R:args	R:macro
+PATH5	22	0	C:evmark/5	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+PATH5	22	0	R:branch	E:rbel/builtin-applylit	C:rbel/builtin-applylit/6	E:let	E:and
+PATH5	22	0	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join	E:join	E:bootstrap-case-function
+PATH5	22	0	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH5	22	0	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6
+PATH5	22	0	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if	D:(lit.(prim.(bootstrap-expand-if)))
+PATH5	22	0	E:cadr	C:cadr/1	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH5	22	0	C:cadr/1	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2
+PATH5	22	0	E:and	E:inwhere	C:inwhere/1	R:branch	E:atom
+PATH5	22	0	E:rbel/builtin-applylit	C:rbel/builtin-applylit/6	E:let	E:and	E:inwhere
+PATH5	22	0	C:rbel/builtin-applylit/6	E:let	E:and	E:inwhere	C:inwhere/1
+PATH5	22	0	E:cddr	C:cddr/1	E:cdr	R:let	E:case
+PATH5	22	0	C:cddr/1	E:cdr	R:let	E:case	D:(lit.(mac.(fn)))
+PATH5	22	0	E:cdr	R:let	E:case	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10
+PATH5	22	0	E:case	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join	E:join
+PATH5	22	0	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join	E:join	E:bootstrap-case-function	E:bootstrap-case-select
+PATH5	22	0	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	R:args
+PATH5	22	0	C:bootstrap-case-select/2	E:if	E:rbel-branch	E:bootstrap-case-value	C:bootstrap-case-value/1
+PATH5	22	0	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-function/1
+PATH5	22	0	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	R:args	R:args
+PATH8	277	108	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op
+PATH8	277	108	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))
+PATH8	162	68	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:args
+PATH8	122	0	E:mev	E:cons	C:cons/2	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3
+PATH8	112	0	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6
+PATH8	111	0	E:rbel-branch	E:mev	E:cons	C:cons/2	E:reduce	C:reduce/2	R:args	C:mev/3
+PATH8	107	0	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if	E:rbel-branch	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1
+PATH8	107	0	C:bootstrap-case-thunks/1	E:if	E:rbel-branch	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args
+PATH8	104	0	E:let	E:rbel/primitive-result	R:let	E:if	E:rbel-branch	E:mev	E:cons	C:cons/2
+PATH8	104	0	E:let	E:get	C:get/3	R:let	E:if	E:rbel-branch	E:let	E:rbel/primitive-result
+PATH8	104	0	E:if	E:rbel-branch	E:let	E:rbel/primitive-result	R:let	E:if	E:rbel-branch	E:mev
+PATH8	104	0	E:if	E:rbel-branch	E:mev	E:cons	C:cons/2	E:reduce	C:reduce/2	R:args
+PATH8	104	0	E:rbel-branch	E:let	E:rbel/primitive-result	R:let	E:if	E:rbel-branch	E:mev	E:cons
+PATH8	104	0	R:let	E:if	E:rbel-branch	E:let	E:rbel/primitive-result	R:let	E:if	E:rbel-branch
+PATH8	104	0	R:let	E:if	E:rbel-branch	E:mev	E:cons	C:cons/2	E:reduce	C:reduce/2
+PATH8	104	0	C:applyprim/5	E:let	E:get	C:get/3	R:let	E:if	E:rbel-branch	E:let
+PATH8	104	0	E:get	C:get/3	R:let	E:if	E:rbel-branch	E:let	E:rbel/primitive-result	R:let
+PATH8	104	0	C:get/3	R:let	E:if	E:rbel-branch	E:let	E:rbel/primitive-result	R:let	E:if
+PATH8	104	0	E:rbel/primitive-result	R:let	E:if	E:rbel-branch	E:mev	E:cons	C:cons/2	E:reduce
+PATH8	91	0	C:applyf/6	C:applylit/6	C:applyprim/5	E:let	E:get	C:get/3	R:let	E:if
+PATH8	88	0	R:expand	E:rbel-closure	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure
+PATH8	88	0	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	E:fn
+PATH8	88	0	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if	E:rbel-branch	E:rbel-branch	E:join	E:bootstrap-thunk-form
+PATH8	88	0	E:cons	C:cons/2	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evmark/5
+PATH8	88	0	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH8	88	0	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2
+PATH8	88	0	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand
+PATH8	88	0	E:rbel-closure	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args
+PATH8	85	0	E:if	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2
+PATH8	85	0	E:if	E:rbel-branch	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks
+PATH8	85	0	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if
+PATH8	85	0	E:rbel-branch	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1
+PATH8	85	0	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2	E:if
+PATH8	85	0	C:applylit/6	C:applyprim/5	E:let	E:get	C:get/3	R:let	E:if	E:rbel-branch
+PATH8	85	0	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5	C:mev/3	C:ev/3
+PATH8	85	0	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if	E:rbel-branch
+PATH8	85	0	C:bootstrap-case-select/2	E:if	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args
+PATH8	85	0	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2	E:if	E:rbel-branch
+PATH8	85	0	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if	E:rbel-branch	E:rbel-branch
+PATH8	85	0	C:bootstrap-thunk-form/1	R:args	E:bootstrap-case-thunks	C:bootstrap-case-thunks/1	E:if	E:rbel-branch	E:rbel-branch	E:join
+PATH8	83	0	source	C:applyf/6	C:applylit/6	C:applyprim/5	E:let	E:get	C:get/3	R:let
+PATH8	76	0	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5
+PATH8	76	0	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5
+PATH8	76	0	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:evcall/5
+PATH8	67	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5
+PATH8	67	0	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3
+PATH8	67	0	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3
+PATH8	66	0	R:args	C:bootstrap-case-select/2	E:if	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1
+PATH8	63	0	E:bootstrap-case-select	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2	E:if	E:rbel-branch	E:bootstrap-case-arm
+PATH8	63	0	E:bootstrap-case-tail	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2	E:if	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select
+PATH8	63	0	C:bootstrap-case-tail/1	R:args	C:bootstrap-case-select/2	E:if	E:rbel-branch	E:bootstrap-case-arm	E:bootstrap-case-select	E:bootstrap-case-tail
+PATH8	62	29	E:list	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit
+PATH8	62	21	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:args	R:branch
+PATH8	56	0	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5
+PATH8	54	35	E:rbel-branch	E:no	C:no/1	R:branch	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1	E:f
+PATH8	54	35	C:no/1	R:branch	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2	R:branch
+PATH8	54	35	E:no	C:no/1	R:branch	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2
+PATH8	53	11	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:left
+PATH8	53	11	T:join	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit
+PATH8	52	34	E:if	E:rbel-branch	E:no	C:no/1	R:branch	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1
+PATH8	52	34	C:some/2	E:if	E:rbel-branch	E:no	C:no/1	R:branch	E:rbel-branch	E:f
+PATH8	50	0	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:mev/3
+PATH8	50	0	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:mev/3	C:ev/3
+PATH8	50	20	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit
+PATH8	49	0	C:list/2	R:macro	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure
+PATH8	49	0	R:args	C:list/2	R:macro	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand
+PATH8	49	0	C:list/3	R:args	C:list/2	R:macro	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2
+PATH8	49	0	R:macro	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args
+PATH8	49	0	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:future-frame/1
+PATH8	49	0	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:future-frame/1	E:list
+PATH8	49	0	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:future-frame/1	E:list	E:list
+PATH8	48	0	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5
+PATH8	46	9	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:left	T:join
+PATH8	45	0	E:rbel-branch	E:no	C:no/1	R:branch	E:rbel-branch	E:no	C:no/1	R:branch
+PATH8	45	0	C:no/1	R:branch	E:rbel-branch	E:no	C:no/1	R:branch	E:mev	E:cons
+PATH8	45	0	E:no	C:no/1	R:branch	E:rbel-branch	E:no	C:no/1	R:branch	E:mev
+PATH8	43	0	R:expand	E:rbel-closure	R:args	C:future-frame/1	E:list	E:list	C:list/3	R:args
+PATH8	43	0	E:list	C:list/3	R:args	C:list/2	R:macro	E:future-frame	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH8	43	0	E:list	E:list	C:list/3	R:args	C:list/2	R:macro	E:future-frame	E:fn
+PATH8	43	0	R:args	C:future-frame/1	E:list	E:list	C:list/3	R:args	C:list/2	R:args
+PATH8	43	0	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:applyprim/5
+PATH8	43	0	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:applyprim/5	E:let
+PATH8	43	0	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:applyprim/5	E:let	E:get
+PATH8	43	0	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:mev/3	C:ev/3	C:evmark/5
+PATH8	43	0	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:applyprim/5	E:let	E:get	C:get/3
+PATH8	43	0	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list	C:list/3	R:args	C:list/2
+PATH8	43	0	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list	C:list/3	R:args	C:list/2	R:macro
+PATH8	43	0	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list	C:list/3	R:args	C:list/2	R:macro	E:future-frame
+PATH8	43	0	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:future-frame/1	E:list	E:list	C:list/3
+PATH8	43	0	E:rbel-closure	R:args	C:future-frame/1	E:list	E:list	C:list/3	R:args	C:list/2
+PATH8	41	0	E:if	E:rbel-branch	E:no	C:no/1	R:branch	E:rbel-branch	E:no	C:no/1
+PATH8	41	0	E:rbel-branch	E:no	C:no/1	R:branch	E:mev	E:cons	E:list	C:list/2
+PATH8	41	0	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:vref/5
+PATH8	41	0	E:no	C:no/1	R:branch	E:mev	E:cons	E:list	C:list/2	R:args
+PATH8	41	0	R:branch	E:rbel-branch	E:no	C:no/1	R:branch	E:mev	E:cons	E:list
+PATH8	41	8	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:right
+PATH8	41	8	R:left	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit
+PATH8	40	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:applyprim/5	E:let
+PATH8	40	0	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:vref/5	C:mev/3
+PATH8	40	0	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:vref/5	C:mev/3	C:ev/3
+PATH8	40	0	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:applyprim/5
+PATH8	40	0	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:applyprim/5	E:let	E:get
+PATH8	40	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:applyprim/5	E:let	E:get	C:get/3
+PATH8	39	0	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source
+PATH8	38	38	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op	E:(quote.(fn))	E:quote
+PATH8	38	0	C:bootstrap-and/5	E:if	E:rbel-branch	E:no	C:no/1	R:branch	E:rbel-branch	E:no
+PATH8	37	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:mev/3	C:ev/3
+PATH8	37	0	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3
+PATH8	37	0	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3
+PATH8	37	0	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:mev/3
+PATH8	36	36	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-equal/2
+PATH8	36	0	C:ev/3	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6
+PATH8	36	0	C:ev/3	C:evcall/5	source	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5
+PATH8	36	0	C:ev/3	C:vref/5	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6
+PATH8	36	0	C:mev/3	C:ev/3	C:evcall/5	source	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5
+PATH8	36	0	C:mev/3	C:ev/3	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6
+PATH8	36	0	C:mev/3	C:ev/3	C:vref/5	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source
+PATH8	36	0	C:vref/5	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6
+PATH8	36	0	C:cons/2	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3
+PATH8	36	36	E:rbel-closure	R:op	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1
+PATH8	36	7	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:right	R:right
+PATH8	36	36	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op	E:(quote.(fn))
+PATH8	36	36	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op	E:(quote.(fn))	E:quote	R:op
+PATH8	36	36	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-equal/2	R:args
+PATH8	35	10	E:rbel-branch	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))
+PATH8	35	0	C:list/2	R:args	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list	C:list/3
+PATH8	35	0	R:args	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list	C:list/3	R:args
+PATH8	34	34	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2	R:branch	E:some	C:some/2
+PATH8	34	0	R:args	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3
+PATH8	34	34	R:args	E:rbel-compiled-self	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-step/2	R:args	E:(quote.(native4))
+PATH8	34	34	R:args	E:(quote.(native4))	E:quote	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))
+PATH8	34	34	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote	R:op	C:no/1	R:branch	E:(quote.(fn))
+PATH8	34	34	R:args	C:cons/2	E:reduce	C:reduce/2	R:args	C:cons/2	E:reduce	C:reduce/2
+PATH8	34	0	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source
+PATH8	34	0	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:mev/3	C:ev/3	C:evmark/5
+PATH8	34	0	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3
+PATH8	34	34	C:no/1	R:branch	E:(quote.(fn))	E:quote	R:op	E:(quote.(native3))	E:quote	R:op
+PATH8	34	34	R:branch	E:(quote.(fn))	E:quote	R:op	E:(quote.(native3))	E:quote	R:op	R:args
+PATH8	34	34	R:branch	E:some	C:some/2	E:if	E:rbel-branch	E:no	C:no/1	R:branch
+PATH8	34	34	R:branch	E:rbel-branch	E:f	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2	R:branch	E:some
+PATH8	34	34	E:f	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2	R:branch	E:some	C:some/2	E:if
+PATH8	34	34	E:f	C:=/2	R:branch	E:some	C:some/2	E:if	E:rbel-branch	E:no
+PATH8	34	34	C:anon:(_):(f.(_.(x)))/1	E:f	C:=/2	R:branch	E:some	C:some/2	E:if	E:rbel-branch
+PATH8	34	34	C:=/2	R:branch	E:some	C:some/2	E:if	E:rbel-branch	E:no	C:no/1
+PATH8	34	34	R:op	R:args	E:rbel-compiled-self	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-step/2	R:args
+PATH8	34	34	R:op	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote	R:op	C:no/1
+PATH8	34	34	R:op	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))
+PATH8	34	34	R:op	E:(quote.(native3))	E:quote	R:op	R:args	E:rbel-compiled-self	E:(quote.(fn))	E:quote
+PATH8	34	34	R:op	C:no/1	R:branch	E:(quote.(fn))	E:quote	R:op	E:(quote.(native3))	E:quote
+PATH8	34	34	R:op	C:rbel/countdown-step/2	R:args	E:(quote.(native4))	E:quote	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3
+PATH8	34	34	E:quote	R:op	R:args	E:rbel-compiled-self	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-step/2
+PATH8	34	34	E:quote	R:op	E:(quote.(native3))	E:quote	R:op	R:args	E:rbel-compiled-self	E:(quote.(fn))
+PATH8	34	34	E:quote	R:op	C:no/1	R:branch	E:(quote.(fn))	E:quote	R:op	E:(quote.(native3))
+PATH8	34	34	E:quote	R:op	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote	R:op
+PATH8	34	34	E:quote	R:op	C:rbel/countdown-step/2	R:args	E:(quote.(native4))	E:quote	R:op	R:args
+PATH8	34	34	E:quote	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure	R:op
+PATH8	34	34	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote
+PATH8	34	34	E:(quote.(fn))	E:quote	R:op	C:no/1	R:branch	E:(quote.(fn))	E:quote	R:op
+PATH8	34	34	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-step/2	R:args	E:(quote.(native4))	E:quote	R:op
+PATH8	34	34	E:(quote.(fn))	E:quote	R:op	E:(quote.(native3))	E:quote	R:op	R:args	E:rbel-compiled-self
+PATH8	34	34	C:rbel/countdown-equal/2	R:args	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote	R:op	C:no/1	R:branch
+PATH8	34	34	C:anon:(rbel-compiled-discard):(rbel-branch.(rbel-compiled-discard.(rbel-compiled-discard.(_))))/1	E:(quote.(fn))	E:quote	R:op	C:no/1	R:branch	E:(quote.(fn))	E:quote
+PATH8	34	34	E:(quote.(native3))	E:quote	R:op	R:args	E:rbel-compiled-self	E:(quote.(fn))	E:quote	R:op
+PATH8	34	34	E:rbel-compiled-self	E:(quote.(fn))	E:quote	R:op	C:rbel/countdown-step/2	R:args	E:(quote.(native4))	E:quote
+PATH8	34	34	C:rbel/countdown-step/2	R:args	E:(quote.(native4))	E:quote	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch
+PATH8	34	34	E:(quote.(native4))	E:quote	R:op	R:args	C:anon:(rbel-compiled-self.(n.(xs))):(rbel-branch.(n.((_._).(_))))/3	E:rbel-branch	E:(rbel-closure.((rbel-compiled-discard).((_._))))	E:rbel-closure
+PATH8	33	0	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6
+PATH8	33	10	R:args	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))	E:lit
+PATH8	33	0	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6
+PATH8	33	0	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source
+PATH8	33	0	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6
+PATH8	32	0	E:rbel-branch	E:and	E:id	E:cadr	C:cadr/1	R:args	R:branch	E:atom
+PATH8	32	32	C:cons/2	E:reduce	C:reduce/2	R:args	C:cons/2	E:reduce	C:reduce/2	R:args
+PATH8	32	32	E:reduce	C:reduce/2	R:args	C:cons/2	E:reduce	C:reduce/2	R:args	C:cons/2
+PATH8	32	32	C:reduce/2	R:args	C:cons/2	E:reduce	C:reduce/2	R:args	C:cons/2	E:reduce
+PATH8	32	0	E:and	E:id	E:cadr	C:cadr/1	R:args	R:branch	E:atom	R:branch
+PATH8	32	0	E:id	E:cadr	C:cadr/1	R:args	R:branch	E:atom	R:branch	E:rbel-branch
+PATH8	31	0	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:vref/5	C:mev/3	C:ev/3	C:evmark/5
+PATH8	31	0	C:evcall/5	source	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source
+PATH8	31	0	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:vref/5	C:mev/3	C:ev/3
+PATH8	30	0	source	C:applyf/6	C:applylit/6	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2
+PATH8	30	0	C:applyf/6	C:applylit/6	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5
+PATH8	30	0	C:applylit/6	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5	C:mev/3
+PATH8	29	4	R:expand	E:rbel-branch	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand
+PATH8	29	0	C:cons/2	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5
+PATH8	28	3	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand	E:rbel-branch	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))
+PATH8	28	3	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand	E:rbel-branch	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1
+PATH8	28	3	C:bootstrap-expand-if/3	R:expand	E:rbel-branch	E:id	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join
+PATH8	28	0	C:list/2	R:args	C:cons/3	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3
+PATH8	28	0	R:args	C:list/2	R:args	C:cons/3	E:reduce	C:reduce/2	R:args	C:mev/3
+PATH8	28	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:applyclo/7	C:mev/3
+PATH8	28	0	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:applyclo/7
+PATH8	28	0	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6
+PATH8	28	0	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	C:applyclo/7	C:mev/3	C:ev/3
+PATH8	28	0	E:mev	E:cons	E:list	C:list/2	R:args	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2
+PATH8	28	0	E:cons	E:list	C:list/2	R:args	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list
+PATH8	28	0	C:no/1	R:branch	E:mev	E:cons	E:list	C:list/2	R:args	E:fu
+PATH8	28	0	R:branch	E:mev	E:cons	E:list	C:list/2	R:args	E:fu	D:(lit.(mac.(fn)))
+PATH8	28	0	C:list/3	R:args	C:list/2	R:args	C:cons/3	E:reduce	C:reduce/2	R:args
+PATH8	27	0	E:if2	C:if2/5	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:evcall/5
+PATH8	27	27	E:some	C:some/2	E:if	E:rbel-branch	E:no	C:no/1	R:branch	E:rbel-branch
+PATH8	26	0	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5	C:mev/3
+PATH8	26	0	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	E:let	E:cadr
+PATH8	26	0	source	C:applyf/6	C:applylit/6	E:let	E:cadr	C:cadr/1	R:let	E:let
+PATH8	26	0	source	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	source	C:applyf/6
+PATH8	26	0	C:applyf/6	C:applylit/6	E:let	E:cadr	C:cadr/1	R:let	E:let	E:if
+PATH8	26	0	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	E:let
+PATH8	26	0	C:evmark/5	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	E:let	E:cadr	C:cadr/1
+PATH8	26	0	C:cons/2	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3
+PATH8	26	0	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2
+PATH8	26	0	C:reduce/2	R:args	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3	E:if2	C:if2/5
+PATH8	26	0	C:anon:(s.(r.(m))):(let.(parts.((_._).(_))))/3	source	C:applyf/6	C:applylit/6	E:let	E:cadr	C:cadr/1	R:let
+PATH8	26	0	E:atom	R:branch	E:rbel-branch	E:and	E:id	E:cadr	C:cadr/1	R:args
+PATH8	25	3	E:sym	R:left	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand	E:(lit.(prim.(cdr)))
+PATH8	25	0	E:list	C:list/3	R:args	C:list/2	R:args	C:cons/3	E:reduce	C:reduce/2
+PATH8	25	0	E:list	C:list/2	R:args	E:fu	D:(lit.(mac.(fn)))	C:anon:(parameters.(body)):(list.((quote.(_)).((_._))))/2	E:list	E:list
+PATH8	25	0	E:list	E:list	C:list/3	R:args	C:list/2	R:args	C:cons/3	E:reduce
+PATH8	25	7	R:args	C:some/2	E:if	E:rbel-branch	E:no	C:no/1	R:branch	E:rbel-branch
+PATH8	25	7	E:rbel-closure	R:args	C:some/2	E:if	E:rbel-branch	E:no	C:no/1	R:branch
+PATH8	25	0	C:future-frame/1	E:list	E:list	C:list/3	R:args	C:list/2	R:args	C:cons/3
+PATH8	25	3	T:join	E:sym	R:left	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join	R:expand
+PATH8	25	3	R:left	T:join	E:sym	R:left	E:quote	D:(lit.(prim.(bootstrap-expand-quote)))	C:anon:(value):(join.((lit.(_._)).((_._))))/1	E:join
+PATH8	24	7	E:let	E:if	E:rbel-branch	E:sym	R:let	E:some	E:fn	E:rbel-closure
+PATH8	24	7	E:if	E:rbel-branch	E:sym	R:let	E:some	E:fn	E:rbel-closure	R:args
+PATH8	24	7	E:rbel-branch	E:sym	R:let	E:some	E:fn	E:rbel-closure	R:args	C:some/2
+PATH8	24	7	E:sym	R:let	E:some	E:fn	E:rbel-closure	R:args	C:some/2	E:if
+PATH8	24	7	R:let	E:some	E:fn	E:rbel-closure	R:args	C:some/2	E:if	E:rbel-branch
+PATH8	24	0	E:list	C:list/2	R:args	C:cons/2	E:reduce	C:reduce/2	R:args	C:mev/3
+PATH8	24	0	C:list/2	R:args	C:cons/2	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3
+PATH8	24	0	C:if2/5	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5
+PATH8	24	0	E:mev	E:cons	E:list	C:list/2	R:args	C:cons/2	E:reduce	C:reduce/2
+PATH8	24	0	E:cons	E:list	C:list/2	R:args	C:cons/2	E:reduce	C:reduce/2	R:args
+PATH8	24	0	E:reduce	C:reduce/2	R:args	C:mev/3	C:ev/3	C:vref/5	C:mev/3	C:ev/3
+PATH8	24	0	C:reduce/2	R:args	C:mev/3	C:ev/3	C:vref/5	C:mev/3	C:ev/3	C:evmark/5
+PATH8	24	7	E:fn	E:rbel-closure	R:args	C:some/2	E:if	E:rbel-branch	E:no	C:no/1
+PATH8	24	0	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:op	E:cadr	C:cadr/1
+PATH8	24	0	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:op	E:cadr	C:cadr/1	R:args
+PATH8	24	7	E:mem	C:mem/2	E:let	E:if	E:rbel-branch	E:sym	R:let	E:some
+PATH8	24	7	C:mem/2	E:let	E:if	E:rbel-branch	E:sym	R:let	E:some	E:fn
+PATH8	24	7	E:some	E:fn	E:rbel-closure	R:args	C:some/2	E:if	E:rbel-branch	E:no
+PATH8	23	0	E:let	E:if	E:rbel-branch	E:inwhere	C:inwhere/1	R:branch	E:atom	R:let
+PATH8	23	0	E:let	E:cadr	C:cadr/1	R:let	E:let	E:if	E:rbel-branch	E:inwhere
+PATH8	23	0	E:if	E:rbel-branch	E:rbel-branch	E:and	E:id	E:cadr	C:cadr/1	R:args
+PATH8	23	0	E:if	E:rbel-branch	E:inwhere	C:inwhere/1	R:branch	E:atom	R:let	E:if
+PATH8	23	0	E:rbel-branch	E:inwhere	C:inwhere/1	R:branch	E:atom	R:let	E:if	E:rbel-branch
+PATH8	23	0	E:rbel-branch	E:rbel-branch	E:and	E:id	E:cadr	C:cadr/1	R:args	R:branch
+PATH8	23	0	R:let	E:if	E:rbel-branch	E:rbel-branch	E:and	E:id	E:cadr	C:cadr/1
+PATH8	23	0	R:let	E:let	E:if	E:rbel-branch	E:inwhere	C:inwhere/1	R:branch	E:atom
+PATH8	23	0	source	C:applyf/6	C:applylit/6	C:applyclo/7	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3
+PATH8	23	0	C:applyf/6	C:applylit/6	C:applyclo/7	C:mev/3	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3
+PATH8	23	0	C:applylit/6	E:let	E:cadr	C:cadr/1	R:let	E:let	E:if	E:rbel-branch
+PATH8	23	0	R:branch	E:rbel-branch	E:and	E:id	E:cadr	C:cadr/1	R:args	R:branch
+PATH8	23	0	R:branch	E:atom	R:let	E:if	E:rbel-branch	E:rbel-branch	E:and	E:id
+PATH8	23	0	E:atom	R:let	E:if	E:rbel-branch	E:rbel-branch	E:and	E:id	E:cadr
+PATH8	23	0	E:cadr	C:cadr/1	R:let	E:let	E:if	E:rbel-branch	E:inwhere	C:inwhere/1
+PATH8	23	0	C:cadr/1	R:let	E:let	E:if	E:rbel-branch	E:inwhere	C:inwhere/1	R:branch
+PATH8	23	0	E:inwhere	C:inwhere/1	R:branch	E:atom	R:let	E:if	E:rbel-branch	E:rbel-branch
+PATH8	23	0	C:inwhere/1	R:branch	E:atom	R:let	E:if	E:rbel-branch	E:rbel-branch	E:and
+PATH8	22	0	E:let	E:and	E:inwhere	C:inwhere/1	R:branch	E:atom	R:let	E:if
+PATH8	22	0	E:let	E:cddr	C:cddr/1	E:cdr	R:let	E:case	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10
+PATH8	22	0	E:if	E:rbel-branch	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	R:args
+PATH8	22	0	R:expand	E:rbel-closure	R:op	E:cadr	C:cadr/1	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH8	22	0	R:expand	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand
+PATH8	22	0	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:args	R:branch	E:car
+PATH8	22	6	R:expand	E:(lit.(prim.(cdr)))	E:lit	R:op	D:(lit.(prim.(cdr)))	R:right	R:right	R:right
+PATH8	22	0	E:rbel-branch	E:let	E:cddr	C:cddr/1	E:cdr	R:let	E:case	D:(lit.(mac.(fn)))
+PATH8	22	0	E:rbel-branch	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	R:args	R:args
+PATH8	22	0	E:rbel-branch	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	R:args	R:args	R:args
+PATH8	22	0	R:let	E:case	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join	E:join	E:bootstrap-case-function	E:bootstrap-case-select
+PATH8	22	0	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6
+PATH8	22	0	R:args	R:args	R:args	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))	E:fn
+PATH8	22	0	R:args	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-arm/3	R:args	C:bootstrap-case-function/1
+PATH8	22	0	R:args	R:args	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))
+PATH8	22	0	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand	E:rbel-branch	E:id
+PATH8	22	0	R:args	R:args	R:args	R:args	R:args	R:args	R:args	R:args
+PATH8	22	0	R:args	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2
+PATH8	22	0	R:args	R:args	R:args	R:args	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))
+PATH8	22	0	R:args	R:args	R:args	R:args	R:args	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))
+PATH8	22	0	R:args	R:args	R:args	R:args	R:args	R:args	R:args	R:macro
+PATH8	22	0	R:args	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand
+PATH8	22	0	C:ev/3	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3
+PATH8	22	0	C:rbel/reference-evcall2/5	source	C:applyf/6	C:applylit/6	C:mev/3	C:ev/3	C:evmark/5	C:anon:(s.(r.(m))):(if2.((cdr.(_)).(a.(_._))))/3
+PATH8	22	0	C:anon:(es.(a.(s.(_._)))):(if.((no.(_)).((_._).(_))))/5	C:mev/3	C:ev/3	C:evcall/5	C:evcall2/5	C:rbel/reference-evcall2/5	C:mev/3	C:ev/3
+PATH8	22	0	R:branch	E:rbel/builtin-applylit	C:rbel/builtin-applylit/6	E:let	E:and	E:inwhere	C:inwhere/1	R:branch
+PATH8	22	0	R:macro	E:((fn.((_._).(_))).((cadr.(_)).((_._).(_._))))	E:(fn.((key.alternatives).((_._))))	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure
+PATH8	22	0	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if
+PATH8	22	0	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if	D:(lit.(prim.(bootstrap-expand-if)))
+PATH8	22	0	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3
+PATH8	22	0	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:op	E:cadr	C:cadr/1	R:args	E:fn
+PATH8	22	0	E:rbel-closure	R:args	C:anon:(key.alternatives):(if.((id.(_._)).((_._).(_))))/6	E:if	D:(lit.(prim.(bootstrap-expand-if)))	C:bootstrap-expand-if/3	R:expand	E:rbel-branch
+PATH8	22	0	E:rbel-closure	R:op	E:cadr	C:cadr/1	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2
+PATH8	22	5	C:in/5	E:mem	C:mem/2	E:let	E:if	E:rbel-branch	E:sym	R:let
+PATH8	22	0	E:cadr	C:cadr/1	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure
+PATH8	22	0	C:cadr/1	R:args	E:fn	D:(lit.(prim.(host-expand-pattern-fn)))	C:host-expand-pattern-fn/2	R:expand	E:rbel-closure	R:args
+PATH8	22	0	E:rbel/builtin-applylit	C:rbel/builtin-applylit/6	E:let	E:and	E:inwhere	C:inwhere/1	R:branch	E:atom
+PATH8	22	0	C:rbel/builtin-applylit/6	E:let	E:and	E:inwhere	C:inwhere/1	R:branch	E:atom	R:let
+PATH8	22	0	E:cddr	C:cddr/1	E:cdr	R:let	E:case	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join
+PATH8	22	0	C:cddr/1	E:cdr	R:let	E:case	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join	E:join
+PATH8	22	0	E:cdr	R:let	E:case	D:(lit.(mac.(fn)))	C:anon:(expression.clauses):(join.((join.(_._)).(nil)))/10	E:join	E:join	E:bootstrap-case-function
+PATH8	22	0	E:join	E:bootstrap-thunk-form	C:bootstrap-thunk-form/1	R:args	R:args	R:args	R:args	R:args
+TRAFFIC-END	json-decode-one-field	eval_ok=true
