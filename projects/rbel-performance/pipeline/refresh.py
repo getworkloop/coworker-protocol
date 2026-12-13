@@ -12,7 +12,7 @@ from .suite import parse_suite
 from .regressions import needs_review
 from .ci import check_pr, validate_local
 from .common import (BOOTSTRAP, FOCUS, build_native, check_power, checkout, digest,
-                     git, require, run, save, toolchain)
+                     git, prepare, require, run, save, toolchain)
 
 
 def measure_focus(binary, document, out):
@@ -60,7 +60,7 @@ def reuse_suite(verified, merged_tree, info):
     return local
 
 
-def refresh(out, verified=None):
+def refresh(out, verified=None, *, jobs=1):
     start = checkout()
     require(git("branch", "--show-current") == "main" and
             git("rev-parse", "origin/main") == start["commit"], "Fetch and fast-forward main first")
@@ -71,6 +71,7 @@ def refresh(out, verified=None):
     documents = list(FOCUS)
     out.mkdir(parents=True)
     save(out / "start.json", {**start, "toolchain": info, "reused_suite_from": reused})
+    durations = {}
     if reused:
         print("Exact tree match. Reusing pre-merge suite from", reused, flush=True)
         shutil.copyfile(verified / "suite.txt", out / "suite.txt")
@@ -79,10 +80,19 @@ def refresh(out, verified=None):
         primary = Path(evidence["document"])
         if primary not in documents:
             documents.append(primary)
+        native_hash = build_native(out)
     else:
-        run(out / "test-build.log", BOOTSTRAP / "build.sh", out / "tests", "--test")
-    native_hash = build_native(out)
-    if not reused:
+        def build_tests():
+            run(out / "test-build.log", BOOTSTRAP / "build.sh", out / "tests", "--test")
+
+        if jobs == 1:
+            build_tests()
+            native_hash = build_native(out)
+        else:
+            built = prepare({"Test build": build_tests, "Native build": lambda: build_native(out)},
+                            jobs, durations)
+            native_hash = built["Native build"]
+        check_power()
         run(out / "suite.log", BOOTSTRAP / "bench.sh", "--prebuilt", out / "tests", out / "native")
         extract_suite(out)
         suite_hash = digest(out / "suite.txt")
@@ -97,7 +107,7 @@ def refresh(out, verified=None):
     require(digest(out / "suite.txt") == suite_hash and digest(out / "native") == native_hash
             and toolchain() == info, "Suite, executable or reference environment changed during refresh")
     result = {**start, "reused_suite_from": reused, "toolchain": info, "native_sha256": native_hash,
-              "suite_sha256": suite_hash, "focus_seconds": focus}
+              "suite_sha256": suite_hash, "focus_seconds": focus, "jobs": jobs, "task_seconds": durations}
     save(out / "baseline.json", result)
     return result
 

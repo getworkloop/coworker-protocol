@@ -45,6 +45,59 @@ Changed inputs, incompatible builds or unmatched workload sets need a
 separate comparison and a new reference for affected cases. Preserve the
 original reference when adding workloads.
 
+## Check a risky change first
+
+For a known failure, run its Rust test before spending time on a native or
+Wasm build. Use a distinct directory for each attempt.
+
+```sh
+direnv exec . python3 -B "$runner" preflight --out "$runs/early-1" \
+  --rust-filter typed_traversal_dispatch_leaves_queued_threads_in_control
+```
+
+Repeat `--rust-filter` for other tests or modules. Each substring must match
+at least one passing test. A failed or ignored test stops the run. Without
+`--tests PATH` this builds only the optimized test executable. A supplied
+test executable is useful for discovery. Check that it matches the source
+being explored. A standalone preflight never supplies acceptance evidence.
+
+On a committed candidate, pass the same filters directly to `verify`. That
+builds a fresh test executable once, runs the selected checks first, then
+uses that executable again for the required focused and full tests.
+The run records the filters and binary hash in `preflight.json`.
+
+## Overlap preparation on an idle host
+
+With a [cache-aware bootstrap](../../../coworkers/rbel-bootstrap/README.md#share-startup-images-across-builds),
+the runner shares startup images across test, native and Wasm builds.
+Sibling runs such as `$runs/main-1` and `$runs/trial-1` use
+`$runs/.rbel-images`. The cache contains only generated data and its manifest.
+Source or toolchain changes invalidate it. The final binaries, PGO training,
+correctness checks and timing samples remain fresh. To audit a cold build,
+prefix the command with `RBEL_IMAGE_CACHE=`. Check the hit or miss lines
+in `test-build.log`, `build.log` and `wasm-build.log`. Older checkouts
+without the helper build independently as before.
+
+`verify` and `refresh` take `--jobs 1` (default), `--jobs 2` or `--jobs 3`.
+The limit counts independent tasks. A single compiler can use several cores.
+Try three for a candidate on a dedicated Studio, or two for a fresh baseline.
+An exact-tree refresh with a verified suite only needs the native build.
+
+With multiple jobs, verification overlaps native compilation, Rust test
+preparation and Wasm compilation. It then runs native and Wasm checks
+together. On a retry, the prior regression precheck runs alone before any
+Wasm work. All workers finish before the runner takes performance samples.
+The machine lock covers the entire run, including preparation. Keep other
+jobs off the host.
+
+Compare elapsed time on the same host, revision, build settings and
+workload. Use the total in `report.md` or sum `stage_seconds` in `local.json`.
+`task_seconds` shows individual overlapping costs and must stay out of
+that total. Compare the A/A variation, sample ranges and outcomes as well
+as elapsed time. Use one job if parallel builds exhaust memory or make
+timings less stable. Serial verification defers Wasm until primary and
+secondary measurements finish, which can save work on a failed screen.
+
 ## Screen a hypothesis
 
 Record the pinned commit, owner, machine, proposed change, expected gain,
@@ -191,6 +244,7 @@ starting another experiment. Count each merge toward the five-merge review.
 
 ```sh
 python3 -B -m unittest discover -s projects/rbel-performance -p 'test_*.py'
+python3 -B -m unittest discover -s coworkers/rbel-bootstrap -p test_cache_images.py
 ```
 
 The unit tests use temporary executables and saved benchmark data. They run

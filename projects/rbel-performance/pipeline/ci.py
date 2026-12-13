@@ -35,6 +35,11 @@ def validate_local(out):
 
 def validate_checks(local):
     """Check the non-regression gates independently of the timing disposition."""
+    if local.get("rust_filters"):
+        preflight = local["preflight"]
+        require(preflight["filters"] == local["rust_filters"] and preflight["passed"] >= 1
+                and preflight["tests_sha256"] == local["tests_sha256"],
+                "Targeted Rust checks missing or from another build")
     native = local["native_checks"]
     require(native["focused"] >= sum(FOCUSED.values()) and native["disabled"] >= sum(DISABLED.values())
             and native["examples"] == sum(EXAMPLES.values()) and native["cli"] == 35

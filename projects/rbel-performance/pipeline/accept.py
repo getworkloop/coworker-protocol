@@ -3,9 +3,9 @@ import json
 from pathlib import Path
 from time import monotonic
 
-from .checks import native_checks, rust_checks, wasm_checks
+from .checks import native_checks, rust_checks, rust_preflight, wasm_checks
 from .common import (BOOTSTRAP, FOCUS, build_native, check_power, checkout, digest, git,
-                     require, run, save, toolchain)
+                     prepare, require, run, save, toolchain)
 from .pairs import measure_pairs, run_pairs, workloads
 from .refresh import extract_suite
 from .suite import compare_suites, parse_suite
@@ -108,7 +108,8 @@ def validate_inputs(document, primaries):
 
 
 def local_run(baseline, out, document, primaries, group_size, hypothesis, *,
-              frozen=None, retry_of=None):
+              frozen=None, retry_of=None, jobs=1, rust_filters=()):
+    require(jobs in (1, 2, 3), "Choose one to three preparation jobs")
     candidate = checkout()
     original = validate_base(baseline, candidate)
     anchor, pinned = frozen_base(baseline, original, frozen)
@@ -120,7 +121,8 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis, *,
     trial = {**candidate, "base": original["commit"], "toolchain": original["toolchain"],
              "document": str(document), "primaries": primaries, "group_size": group_size,
              "hypothesis": hypothesis}
-    trial.update(policy=policy.POLICY, frozen_commit=pinned["commit"])
+    trial.update(policy=policy.POLICY, frozen_commit=pinned["commit"],
+                 jobs=jobs, rust_filters=list(rust_filters))
     save(out / "start.json", trial)
     timings = trial["stage_seconds"] = {}
     started = monotonic()
@@ -133,21 +135,59 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis, *,
 
     binary = out / "native"
     base = baseline / "native"
-    run(out / "test-build.log", BOOTSTRAP / "build.sh", out / "tests", "--test")
-    trial["tests_sha256"] = digest(out / "tests")
-    trial["native_checks"] = rust_checks(out / "tests", out / "rust")
-    record_stage("Test build and focused Rust checks")
-    trial["native_sha256"] = build_native(out)
-    record_stage("Native build")
+    wasm = out / "candidate.wasm"
+    tests = out / "tests"
+    if rust_filters:
+        trial["preflight"] = rust_preflight(out, trial["rust_filters"])
+        record_stage("Test build and targeted Rust checks")
+
+    def focused():
+        if not rust_filters:
+            run(out / "test-build.log", BOOTSTRAP / "build.sh", tests, "--test")
+        checksum = digest(tests)
+        if rust_filters:
+            require(checksum == trial["preflight"]["tests_sha256"], "Preflight binary changed")
+        return checksum, rust_checks(tests, out / "rust")
+
+    def build_wasm():
+        run(out / "wasm-build.log", BOOTSTRAP / "build.sh", wasm, "--target", "wasm32-wasip1")
+        return digest(wasm)
+
+    if jobs == 1:
+        trial["tests_sha256"], trial["native_checks"] = focused()
+        record_stage("Focused Rust checks" if rust_filters else "Test build and focused Rust checks")
+        trial["native_sha256"] = build_native(out)
+        record_stage("Native build")
+    else:
+        tasks = {"Native build": lambda: build_native(out), "Rust preparation": focused}
+        # A rejected retry should never pay for Wasm compilation.
+        if not retry_of:
+            tasks["Wasm build"] = build_wasm
+        durations = trial["task_seconds"] = {}
+        built = prepare(tasks, jobs, durations)
+        trial["tests_sha256"], trial["native_checks"] = built["Rust preparation"]
+        trial["native_sha256"] = built["Native build"]
+        record_stage("Parallel preparation")
     if retry_of:
         check_power()
         blockers = precheck(retry_of, trial, base, anchor / "native", binary, out)
         record_stage("Prior regression precheck")
         if blockers:
             return finish(out, trial, blockers)
-    trial["native_checks"].update(native_checks(base, binary, out / "checks"))
+    if jobs == 1:
+        trial["native_checks"].update(native_checks(base, binary, out / "checks"))
+        record_stage("Native checks")
+    else:
+        def check_wasm():
+            checksum = build_wasm() if retry_of else built["Wasm build"]
+            return checksum, wasm_checks(base, binary, wasm, out / "wasm")
+
+        checked = prepare({"Native checks": lambda: native_checks(base, binary, out / "checks"),
+                           "Wasm verification": check_wasm}, jobs, durations)
+        trial["native_checks"].update(checked["Native checks"])
+        trial["wasm_sha256"], trial["wasm_checks"] = checked["Wasm verification"]
+        record_stage("Parallel native and Wasm checks")
     check_power()
-    record_stage("Native checks")
     print("Calibrating A/A, screening, then confirming", *primaries, flush=True)
     primary = run_pairs(base, binary, document, primaries, out / "primary", group_size)
     check_power()
@@ -167,11 +207,10 @@ def local_run(baseline, out, document, primaries, group_size, hypothesis, *,
         check_power()
 
     record_stage("Secondary measurements")
-    wasm = out / "candidate.wasm"
-    run(out / "wasm-build.log", BOOTSTRAP / "build.sh", wasm, "--target", "wasm32-wasip1")
-    trial["wasm_sha256"] = digest(wasm)
-    trial["wasm_checks"] = wasm_checks(base, binary, wasm, out / "wasm")
-    record_stage("Wasm build and checks")
+    if jobs == 1:
+        trial["wasm_sha256"] = build_wasm()
+        trial["wasm_checks"] = wasm_checks(base, binary, wasm, out / "wasm")
+        record_stage("Wasm build and checks")
     run(out / "suite.log", BOOTSTRAP / "bench.sh", "--prebuilt", out / "tests", binary)
     record_stage("Correctness and five benchmark samples")
     check_power()
@@ -227,6 +266,11 @@ def finish(out, trial, blockers):
                      f"{summary('confirmation')} | {value} |")
     lines += ["", "## Local verification time", "", "| Stage | Seconds |", "| --- | ---: |"]
     lines.extend(f"| {name} | {seconds:.1f} |" for name, seconds in trial["stage_seconds"].items())
+    lines.append(f"| **Total elapsed** | **{sum(trial['stage_seconds'].values()):.1f}** |")
+    if trial.get("task_seconds"):
+        lines += ["", f"Up to {trial['jobs']} jobs ran before timing. Individual task durations overlap.",
+                  "", "| Parallel task | Seconds |", "| --- | ---: |"]
+        lines.extend(f"| {name} | {seconds:.1f} |" for name, seconds in sorted(trial["task_seconds"].items()))
     if "comparison" in trial:
         if "seconds" in trial["correctness"]:
             lines += ["", f"One full correctness run took {trial['correctness']['seconds']:.2f} s."]

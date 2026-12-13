@@ -11,6 +11,7 @@ sys.dont_write_bytecode = True
 
 from pipeline.common import MICRO, check_power, require, save
 from pipeline.accept import local_run
+from pipeline.checks import rust_preflight
 from pipeline.ci import certify
 from pipeline.pairs import measure_pairs, workloads
 from pipeline.refresh import refresh
@@ -56,6 +57,15 @@ def main():
     baseline.add_argument("--verified", type=Path, help="Successful pre-merge run directory")
     baseline.add_argument("--out", type=Path, required=True)
     verify = cmds.add_parser("verify", help="Build and evaluate one committed candidate against main")
+    preflight = cmds.add_parser("preflight", help="Run targeted Rust tests without timing or certification")
+    preflight.add_argument("--out", type=Path, required=True)
+    preflight.add_argument("--tests", type=Path, help="Existing test executable for discovery only")
+    for cmd in (verify, preflight):
+        cmd.add_argument("--rust-filter", action="append", required=cmd is preflight,
+                         help="Run matching Rust tests first and require a match for each filter")
+    for cmd in (verify, baseline):
+        cmd.add_argument("--jobs", type=int, choices=(1, 2, 3), default=1,
+                         help="Maximum concurrent preparation jobs. Timings always run alone")
     verify.add_argument("--baseline", type=Path, required=True)
     verify.add_argument("--frozen", type=Path, help="Pinned #213 baseline (default sibling base213)")
     verify.add_argument("--retry-of", type=Path, help="Precheck the prior revision's flagged cases")
@@ -86,16 +96,21 @@ def main():
         certify(args.out, args.pr, args.caller_review)
         return 0
     with measurement_lock():
+        if args.action == "preflight":
+            args.out.mkdir(parents=True)
+            result = rust_preflight(args.out, args.rust_filter, args.tests)
+            print(f"{result['passed']} targeted tests passed. Discovery only.")
+            return 0
         if args.action == "probe":
             probe(args)
             return 0
         if args.action == "refresh":
-            result = refresh(args.out, args.verified)
+            result = refresh(args.out, args.verified, jobs=args.jobs)
             print(f"Baseline {result['commit']} ready in {args.out}")
             return 0
         result = local_run(args.baseline, args.out, args.document, args.primary,
                            args.group_size, args.hypothesis, frozen=args.frozen,
-                           retry_of=args.retry_of)
+                           retry_of=args.retry_of, jobs=args.jobs, rust_filters=args.rust_filter or ())
     if not result["local_passed"]:
         return 1
     if args.pr is not None:

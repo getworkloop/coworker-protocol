@@ -140,6 +140,41 @@ class VerificationTest(unittest.TestCase):
                 self.certify(pr_info())
         self.assertFalse((self.run_dir / "verification.json").exists())
 
+    def test_preflight_bound_to_verified_tests(self):
+        self.local.update(rust_filters=["case"], tests_sha256="abc",
+                          preflight=dict(filters=["case"], passed=1, tests_sha256="def"))
+        self.save_local(self.local)
+        with self.assertRaisesRegex(ValueError, "another build"):
+            self.certify(pr_info())
+
+    def test_parallel_refresh_waits_for_both_binaries(self):
+        from threading import Barrier
+        ready = Barrier(2, timeout=5)
+        start = {"tree": TREE, "commit": "e" * 40}
+        out = self.run_dir / "parallel"
+
+        def native(path):
+            ready.wait()
+            return self.fake_native(path)
+
+        def run(log, script, *args):
+            if script.name == "build.sh":
+                ready.wait()
+                args[0].write_bytes(b"tests")
+            else:
+                self.assertTrue(all(p.is_file() for p in args[1:]))
+                log.write_bytes(SUITE.read_bytes())
+
+        with (patch.object(refresh, "checkout", return_value=start),
+              patch.object(refresh, "git", side_effect=["main", start["commit"], start["commit"]]),
+              patch.object(refresh, "check_power"), patch.object(refresh, "toolchain", return_value={}),
+              patch.object(refresh, "build_native", side_effect=native),
+              patch.object(refresh, "measure_focus", return_value={}),
+              patch.object(refresh, "run", side_effect=run)):
+            result = refresh.refresh(out, jobs=2)
+        self.assertEqual(result["suite_sha256"], digest(SUITE))
+        self.assertEqual(set(result["task_seconds"]), {"Test build", "Native build"})
+
     def test_full_refresh_unless_verified(self):
         start = {"tree": TREE, "commit": "e" * 40}
         def git(*args):
