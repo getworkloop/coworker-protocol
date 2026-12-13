@@ -1,0 +1,72 @@
+#222 with direct helper tests
+DIRECT append None false (true, true) (true, true)
+DIRECT append Some(0) false (false, true) (true, true)
+DIRECT append Some(1) true (false, false) (false, true)
+DIRECT append Some(1) false (true, true) (true, true)
+DIRECT list None false (true, true) (true, true)
+DIRECT list Some(0) false (false, true) (true, true)
+DIRECT list Some(1) true (false, false) (false, true)
+DIRECT list Some(1) false (true, true) (true, true)
+DIRECT reduce None false (true, true) (true, true)
+DIRECT reduce Some(0) false (false, true) (true, true)
+DIRECT reduce Some(1) true (false, false) (false, true)
+DIRECT reduce Some(1) false (true, true) (true, true)
+DIRECT some None false (true, true) (true, true)
+DIRECT some Some(0) false (false, true) (true, true)
+DIRECT some Some(1) true (false, false) (false, true)
+DIRECT some Some(1) false (true, true) (true, true)
+
+#222 ordinary callers
+RAW_SCOPE writer actual=unbound symbol: name ordinary=symbol=list
+RAW_SCOPE supplied actual=unbound symbol: name ordinary=symbol=list
+RAW_SCOPE plain actual=unbound symbol: name ordinary=symbol=list
+
+5657b32 direct helper tests
+DIRECT append None false (true, true) (true, true)
+DIRECT append Some(0) false (false, true) (true, true)
+DIRECT append Some(1) true (false, false) (false, true)
+DIRECT append Some(1) false (true, true) (true, true)
+DIRECT list None false (true, true) (true, true)
+DIRECT list Some(0) false (false, true) (true, true)
+DIRECT list Some(1) true (false, false) (false, true)
+DIRECT list Some(1) false (true, true) (true, true)
+DIRECT reduce None false (true, true) (true, true)
+DIRECT reduce Some(0) false (false, true) (false, true)
+DIRECT reduce Some(1) true (false, false) (false, false)
+DIRECT reduce Some(1) false (true, true) (true, true)
+DIRECT some None false (true, true) (true, true)
+DIRECT some Some(0) false (false, true) (false, true)
+DIRECT some Some(1) true (false, false) (false, false)
+DIRECT some Some(1) false (true, true) (true, true)
+
+5657b32 with direct guards on append and list
+CONSTRUCT rbel/reader-error append None cross=false ordinary=(true, true) compiled=(true, true)
+CONSTRUCT rbel/reader-error append Some(0) cross=false ordinary=(false, true) compiled=(true, true)
+CONSTRUCT rbel/reader-error append Some(1) cross=true ordinary=(false, false) compiled=(false, true)
+CONSTRUCT rbel/reader-error append Some(1) cross=false ordinary=(true, true) compiled=(true, true)
+CONSTRUCT rbel/reader-error reduce None cross=false ordinary=(true, true) compiled=(true, true)
+CONSTRUCT rbel/reader-error reduce Some(0) cross=false ordinary=(false, true) compiled=(true, true)
+CONSTRUCT rbel/reader-error reduce Some(1) cross=true ordinary=(false, false) compiled=(false, true)
+CONSTRUCT rbel/reader-error reduce Some(1) cross=false ordinary=(true, true) compiled=(true, true)
+CONSTRUCT rbel/reader-error some None cross=false ordinary=(true, true) compiled=(true, true)
+CONSTRUCT rbel/reader-error some Some(0) cross=false ordinary=(true, true) compiled=(true, true)
+CONSTRUCT rbel/reader-error some Some(1) cross=true ordinary=(false, true) compiled=(false, true)
+CONSTRUCT rbel/reader-error some Some(1) cross=false ordinary=(true, true) compiled=(true, true)
+CONSTRUCT list reduce None cross=false ordinary=(true, true) compiled=(true, true)
+CONSTRUCT list reduce Some(0) cross=false ordinary=(false, true) compiled=(false, true)
+CONSTRUCT list reduce Some(1) cross=true ordinary=(false, false) compiled=(false, false)
+CONSTRUCT list reduce Some(1) cross=false ordinary=(true, true) compiled=(true, true)
+
+5657b32 with guard only on projection
+RAW_SCOPE name admitted=false actual=symbol=list ordinary=symbol=list
+RAW_SCOPE arguments admitted=false actual=pair ordinary=pair
+RAW_SCOPE writer actual=unbound symbol: name ordinary=symbol=list
+RAW_SCOPE supplied actual=unbound symbol: name ordinary=symbol=list
+RAW_SCOPE plain actual=unbound symbol: name ordinary=symbol=list
+
+5657b32 with guard in stack walk
+RAW_SCOPE name admitted=false actual=symbol=list ordinary=symbol=list
+RAW_SCOPE arguments admitted=false actual=pair ordinary=pair
+RAW_SCOPE writer actual=symbol=list ordinary=symbol=list
+RAW_SCOPE supplied actual=symbol=list ordinary=symbol=list
+RAW_SCOPE plain actual=symbol=list ordinary=symbol=list

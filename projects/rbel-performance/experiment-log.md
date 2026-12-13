@@ -7377,3 +7377,33 @@ unary operands with precise live checks. The traversal worker will
 test map continuations. Estimate a 10–20% full gain for the largest
 of these changes and test the small field case and notification for
 fixed overhead. Pin the next acceptance decision to refreshed main.
+
+### Reject 5657b32 and preserve private return scopes
+
+The M4 run passed timing, correctness and CI. A subsequent callback
+test found a missing private binding. A macro in the following future
+must still see the final primitive's name and arguments. A separate
+comparison verified that #222 also lost this binding in writing, plain
+and optional-argument closures. [Retain the results](results/json-callbacks-222/scope-223/review.md),
+including the 11.505 ms paired full gain and all 34 caller replays
+per reference. The two branch replays now save 208–256 µs per 8,000
+calls against #213. The 188.5 ns lookup signal did not recur in the
+caller, which saved 380 µs over 8,000 calls.
+
+Guard the existing stack walk for scopes observable through a raw
+future. Keep lookup permitted without reusing its index as evidence
+for a return that would lose the final callee's scope. Check both
+direct and generated private list construction after the original
+conditional has been filled by another evaluator. Test reader results,
+unrelated changes and present and pending revisions. A separate #222
+run found the displaced conditional could change all four tested
+helper calls, including the two fixed in 5657b32.
+
+Retain #222 and frozen #213 on M4 AC. Repeat the previous signals,
+whole response, plain, nine original cases, scaling and string
+controls with fresh builds, native and Wasm checks and CI. Predict
+at least a 10% gain on the complete response. The dispatch worker
+owns caller-scope observations. The traversal worker checks generated
+list constructors. The compiler worker checks writer and optional
+histories on identical inputs. Compare the fixes independently on
+the Studio. Hold all new speed experiments for separate trials.

@@ -1117,6 +1117,9 @@ def lower_fresh_rest(params, body):
     assert body == ["append", params, "nil"]
     return [
         "fn try_fresh_rest(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    // Append reads a private conditional even when used through list.",
+        "    #[cfg(rbel_startup_images)]",
+        "    if !evaluator.list_controls_current() { return Ok(None); }",
         "    if !evaluator.trusted_bundled_dependencies_current() { return Ok(None); }",
         '    let Some(Value::Closure(append)) = evaluator.globals.get("append") else { return Ok(None); };',
         "    let Some(plan) = append.aot.get() else { return Ok(None); };",
@@ -1142,6 +1145,9 @@ def lower_append(params, body):
     return out + [
         "thread_local! { static APPEND_SCAN_FUEL: Value = list(std::iter::repeat_n(Value::Nil, 2048)); }",
         "fn try_append(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {",
+        "    // Append reads a private conditional even when used through list.",
+        "    #[cfg(rbel_startup_images)]",
+        "    if !evaluator.list_controls_current() { return Ok(None); }",
         "    let Some((tail, prefixes)) = args.split_last() else { return Ok(Some(Step::Done(Value::Nil))); };",
         "    let Some((front, pending)) = prefixes.split_first() else { return Ok(Some(Step::Done(tail.clone()))); };",
         "    let fuel = APPEND_SCAN_FUEL.with(Clone::clone);",
@@ -1410,6 +1416,33 @@ def render():
         return render_definitions(definitions)
     finally:
         inspection_enabled.reset(token)
+
+
+def generated_list_callers(definitions):
+    # These generated calls can omit an entire list -> append -> cons ->
+    # reduce path, including through another generated function or a
+    # destructured reader result. Tail transfers enter their own plans.
+    def operators(form):
+        if not isinstance(form, list) or not form:
+            return
+        operator, *args = form
+        if isinstance(operator, str):
+            if operator in ("quote", "lit"):
+                return
+            yield operator
+        else:
+            yield from operators(operator)
+        for part in args:
+            yield from operators(part)
+
+    deps = {name: set(operators(body)) - tail_regions.get(name, set())
+            for name, _, body in definitions}
+    affected = {"list", "append", "cons", "reduce"}
+    while True:
+        more = {name for name, uses in deps.items() if uses & affected} - affected
+        if not more:
+            return affected
+        affected.update(more)
 
 
 def render_definitions(definitions):
@@ -1866,6 +1899,7 @@ def render_definitions(definitions):
         body[2] = ["lit", "num", ["+", "nil", ["t"]], ["+", "nil", ["t"]]]
         optional_table.append('    ("+", (1, 2), ' + json.dumps(syntax(params)) + ", "
                               + json.dumps(syntax(body)) + ", Some(try_whole_add), true, &[], None),")
+    list_callers = generated_list_callers(definitions)
     specializations = {
         "get": (lower_lookup, 2, 3),
         "repl-fold": (lower_fold, 3, 3),
@@ -1893,9 +1927,14 @@ def render_definitions(definitions):
             out.extend(lower_plan(params, body))
             routine = "live_lookup" if name == "lookup" else call_name(name)
             condition = 'Some(|e| protected_body(e, "append"))' if name == "append" else "None"
+            native = f"try_{routine}"
+            if name in list_callers and name != "append":
+                native = (f"|eval, args| {{ #[cfg(rbel_startup_images)] "
+                          f"if !eval.list_controls_current() {{ return Ok(None); }} "
+                          f"try_{routine}(eval, args) }}")
             table.append("    (" + ", ".join([
                 json.dumps(name), f"({minimum}, {maximum})", json.dumps(syntax(params)),
-                json.dumps(syntax(body)), f"Some(try_{routine})",
+                json.dumps(syntax(body)), f"Some({native})",
                 str(name in bootstrap_compiled).lower(), "&[]", condition,
             ]) + "),")
             continue
@@ -1942,10 +1981,15 @@ def render_definitions(definitions):
         # The image let shortcut and its ordinary transformer both omit
         # a static quote. Leave the shared expansion to the VM after a
         # foreign fill, including through aliases of the transformer.
-        if name == "bootstrap-expand-let":
+        if name in list_callers or name == "bootstrap-expand-let":
+            guard = "private_controls_current" if name == "bootstrap-expand-let" else "list_controls_current"
+            if name in tail_regions:
+                result = f"{routine}(eval, args)"
+            else:
+                result = wrap.removeprefix("|eval, args| ")
             wrap = (f"|eval, args| {{ #[cfg(rbel_startup_images)] "
-                    f"if !eval.private_controls_current() {{ return Ok(None); }} "
-                    f"{routine}(eval, args).map(|value| Some(Step::Done(value))) }}")
+                    f"if !eval.{guard}() {{ return Ok(None); }} "
+                    f"{result} }}")
         metadata = [json.dumps(name), arities, json.dumps(syntax(params), ensure_ascii=False),
                     json.dumps(syntax(body), ensure_ascii=False), f"Some({wrap})", str(name in bootstrap_compiled).lower(), f"&[{refs}]", "None"]
         table.append("    (" + ", ".join(metadata) + "),")

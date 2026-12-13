@@ -835,6 +835,37 @@ impl Evaluator {
 mod tests {
     use super::*;
 
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn raw_future_reads_final_private_invocation_for_ordinary_writers() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let read = |text: &str| crate::Reader::new(text).read_one().unwrap();
+        for (definition, arguments) in [
+            ("(def raw-trial (xs) (set xs (cdr xs)) (list xs))", "((a b c))"),
+            ("(def raw-trial (x (o second)) (list x second))", "(a b)"),
+            ("(def raw-trial (x second) (list x second))", "(a b)"),
+        ] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            e.runtime_call("bootstrap-evaluator", vec![read(definition)]).unwrap();
+            let target = e.runtime_call("bootstrap-evaluator", vec![symbol("raw-trial")]).unwrap();
+            let [_, _, env, params, body] = base::fields(&target).unwrap();
+            let args = read(arguments);
+            let m = list([Value::Nil, e.globals["globe"].clone()]);
+            e.runtime_call("applyf", vec![target.clone(), args.clone(), Value::Nil, Value::Nil,
+                Value::Nil, m.clone()]).unwrap();
+            let f = e.runtime_form(read("(rbel-closure (x y z) 'name)")).unwrap();
+            let callable = list([symbol("lit"), symbol("mac"), f]);
+            let mark = list([e.globals["smark"].clone(), symbol("fut"), callable]);
+            let stack = list([list([mark, Value::Nil])]);
+            let ordinary = e.runtime_call("applyclo",
+                vec![params, args.clone(), env, body, stack.clone(), Value::Nil, m.clone()]);
+            let actual = e.runtime_call("applyf",
+                vec![target, args, Value::Nil, stack, Value::Nil, m]);
+            crate::assert_value(&ordinary.unwrap(), "list");
+            crate::assert_value(&actual.unwrap(), "list");
+        }
+    }
+
     #[test]
     fn borrowed_stack_guards_preserve_shadow_set_and_source_identity() {
         let marker = list([Value::Nil]);

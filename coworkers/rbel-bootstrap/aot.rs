@@ -8944,28 +8944,118 @@ mod direct_traversal_controls {
             e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
         }
         let Value::Closure(owner) = e.globals[name].clone() else { unreachable!() };
-        let no = e.globals["no"].clone();
-        let join = e.globals["join"].clone();
-        let input = if name == "some" { (no, read("(nil)")) } else { (join, read("(a b c)")) };
-        let arguments = || vec![input.0.clone(), input.1.clone()];
-        if !native { owner.aot.take(); }
-        let before = e.runtime_call(name, arguments()).unwrap();
-        if name == "some" { assert!(identical(&before, &input.1)); }
-        else { crate::assert_value(&before, "(a b . c)"); }
-        if let Some(offset) = offset {
-            replace_conditional(&e, name, offset);
-            assert!(!e.private_controls_current());
+        let (left, right, displaced) = match name {
+            "some" => (e.globals["no"].clone(), read("(nil)"), "some"),
+            "reduce" => (e.globals["join"].clone(), read("(a b c)"), "reduce"),
+            "append" => (read("(a)"), read("(b)"), "append"),
+            "list" => (symbol("a"), symbol("b"), "append"),
+            _ => unreachable!(),
+        };
+        let arguments = || vec![left.clone(), right.clone()];
+        if !native {
+            owner.aot.take();
+            // A compiled list may eliminate append altogether. Restore both
+            // bodies to compare with the ordinary nested call.
+            if name == "list" {
+                let Value::Closure(target) = &e.globals["append"] else { unreachable!() };
+                target.aot.take();
+            }
         }
         let invoke = |e: &mut Evaluator| {
             let result = e.runtime_call(name, arguments()).unwrap();
             if matches!(result, Value::Nil) { return false; }
-            if name == "some" { assert!(identical(&result, &input.1)); }
-            else { crate::assert_value(&result, "(a b . c)"); }
+            match name {
+                "some" => assert!(identical(&result, &right)),
+                "reduce" => crate::assert_value(&result, "(a b . c)"),
+                _ => crate::assert_value(&result, "(a b)"),
+            }
             true
         };
+        assert!(invoke(&mut e));
+        if let Some(offset) = offset {
+            replace_conditional(&e, displaced, offset);
+            assert!(!e.private_controls_current());
+        }
         let first = !cross_now && invoke(&mut e);
         e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
         (first, invoke(&mut e))
+    }
+
+    // The generated reader helper returns (list status detail nil).
+    // Compare with the same compiled list and append but no outer plan.
+    fn constructor_call(name: &str, site: &str, offset: Option<u64>, cross_now: bool, native: bool) -> (bool, bool) {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for _ in 0..5 {
+            e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        }
+        let Value::Closure(owner) = e.globals[name].clone() else { unreachable!() };
+        assert!(owner.aot.for_evaluator(&e).is_some(), "{name}");
+        if !native { owner.aot.take(); }
+        let invoke = |e: &mut Evaluator| {
+            let result = e.runtime_call(name, vec![symbol("a"), symbol("b")]).unwrap();
+            if matches!(result, Value::Nil) { return false; }
+            crate::assert_value(&result, "(a b nil)");
+            true
+        };
+        assert!(invoke(&mut e));
+        if let Some(offset) = offset {
+            replace_conditional(&e, site, offset);
+            assert!(!e.private_controls_current());
+            assert_eq!(e.list_controls_current(), site == "some", "{site}");
+        }
+        let first = !cross_now && invoke(&mut e);
+        e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        (first, invoke(&mut e))
+    }
+
+    #[test]
+    fn generated_reader_constructor_respects_shared_list_dependencies() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return; }
+        for (name, site) in [("rbel/reader-error", "append"), ("rbel/reader-error", "reduce"),
+                             ("rbel/reader-error", "some")] {
+            for (offset, cross_now) in [(None, false), (Some(0), false), (Some(1), true), (Some(1), false)] {
+                let ordinary = constructor_call(name, site, offset, cross_now, false);
+                let compiled = constructor_call(name, site, offset, cross_now, true);
+                let expected = match (site, offset, cross_now) {
+                    ("some", _, true) => (false, true),
+                    ("some", _, _) | (_, None, _) | (_, Some(1), false) => (true, true),
+                    (_, Some(0), false) => (false, true),
+                    (_, Some(1), true) => (false, false),
+                    _ => unreachable!(),
+                };
+                assert_eq!(ordinary, expected, "{site} {offset:?} {cross_now}");
+                assert_eq!(compiled, ordinary, "{site} {offset:?} {cross_now}");
+            }
+        }
+    }
+
+    #[test]
+    fn generated_reader_open_rechecks_a_second_peer_through_reader_more() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return; }
+        for _ in 0..5 {
+            e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        }
+        for name in ["rbel/reader-open", "rbel/reader-more"] {
+            let Value::Closure(target) = &e.globals[name] else { unreachable!() };
+            assert!(target.aot.for_evaluator(&e).is_some());
+        }
+        // Reader-open emits a direct call to reader-more. Only the latter
+        // contains a list expression. Neither name is changed by the peer.
+        let call = |e: &mut Evaluator| e.runtime_call("rbel/reader-open", vec![
+            symbol("input"), read("(old)"), read("(budget tail)"), symbol("frame"),
+        ]).unwrap();
+        let expected = "(more (input (frame old) (tail) nil))";
+        crate::assert_value(&call(&mut e), expected);
+        replace_conditional(&e, "some", 0);
+        assert!(e.list_controls_current());
+        crate::assert_value(&call(&mut e), expected);
+        replace_conditional(&e, "append", 0);
+        assert!(!e.list_controls_current());
+        assert!(matches!(call(&mut e), Value::Nil));
+        e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+        crate::assert_value(&call(&mut e), expected);
     }
 
     fn compare(name: &str) {
@@ -8988,6 +9078,12 @@ mod direct_traversal_controls {
 
     #[test]
     fn some_no_one_preserves_displaced_shared_controls() { compare("some"); }
+
+    #[test]
+    fn append_preserves_displaced_shared_controls() { compare("append"); }
+
+    #[test]
+    fn list_preserves_displaced_append_controls() { compare("list"); }
 
     #[test]
     fn reduce_join_preserves_displaced_shared_controls() { compare("reduce"); }

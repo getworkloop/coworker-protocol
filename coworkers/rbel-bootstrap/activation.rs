@@ -1569,6 +1569,30 @@ mod projection_tests {
     }
 
     #[test]
+    fn projection_preserves_private_caller_at_raw_future() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for variable in ["name", "arguments"] {
+            let (mut e, callback) = fixture();
+            let args = read(r#"((a ("leaf" value)))"#);
+            let body = e.runtime_form(read(&format!("(rbel-closure (x y z) '{variable})"))).unwrap();
+            let callable = list([symbol("lit"), symbol("mac"), body]);
+            let marker = list([e.globals["smark"].clone(), symbol("fut"), callable]);
+            let stack = list([list([marker, Value::Nil])]);
+            let globe = e.globals["globe"].clone();
+            let call = vec![callback.clone(), args.clone(), Value::Nil, stack.clone(), Value::Nil,
+                list([Value::Nil, globe.clone()])];
+            let admitted = e.fold_activation(&callback, &args, &stack, &globe).is_some();
+            let actual = e.runtime_call("applyf", call.clone());
+            let _seal = e.library.projection_seal.take();
+            let ordinary = e.runtime_call("applyf", call);
+            assert!(!admitted, "the final private call must keep its scope");
+            let ordinary = ordinary.unwrap();
+            crate::assert_value(&ordinary, if variable == "name" { "list" } else { "(a value)" });
+            assert!(crate::eval::structurally_equal(&ordinary, &actual.unwrap()));
+        }
+    }
+
+    #[test]
     fn projection_same_revision_static_descriptor_peer() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let (mut e, callback) = fixture();
