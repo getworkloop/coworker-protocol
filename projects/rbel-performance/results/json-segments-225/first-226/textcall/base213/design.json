@@ -1,0 +1,19 @@
+{
+  "baseline": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "calls": {
+    "repeat-bel-continuation-dynamic-abort": 8000,
+    "repeat-bel-dedup-characters": 1000,
+    "repeat-bel-string-concatenation-25": 128,
+    "repeat-public-get-last-default": 8000,
+    "repeat-vm-captured-fixed-one": 8000,
+    "repeat-vm-uncaptured-rest-two": 8000
+  },
+  "candidate": "f8f9b1422be045205a8d857e35ada3c82f507310",
+  "document": "cb87bdff2a5b9ae0cbee262a43ad892d3f6f59df92618db7d90b0fd770404fc8",
+  "policy": "10 percent trigger, above 10 percent and at least 500 ns per replay blocks on repeat. Review any other caller impact separately.",
+  "stages": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  }
+}

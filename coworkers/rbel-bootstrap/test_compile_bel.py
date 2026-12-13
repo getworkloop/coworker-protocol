@@ -10,6 +10,34 @@ import compile_bel
 from compile_bel import lower_symbol_tree_scan, parse, tokens
 
 
+class CanonicalBindingTests(unittest.TestCase):
+    def test_only_project_verified_fresh_expansions(self):
+        compiled = compile_bel.render()
+        generated = compiled.split("fn canonical_binding_result(", 1)[1].split("\n}", 1)[0]
+        self.assertIn("return Ok(Some([", generated)
+        self.assertIn("rbel_copy_expansion_spine(", generated)
+        self.assertIn("fn rbel_expand_canonical_macro(", compiled)
+
+        original = compile_bel.read_optimizer_helper
+        for target, old, new in [
+            ("rbel/expand-canonical-macro", "'fn", "'changed"),
+            ("rbel/expand-canonical-macro", "'let", "'changed"),
+            ("rbel/expand-canonical-macro", ["cadr", "parms"], ["car", "parms"]),
+            ("rbel/copy-expansion-spine", "nil", "t"),
+            ("rbel/expansion-reverse", ["car", "xs"], ["cdr", "xs"]),
+        ]:
+            def read(name, file):
+                parameters, body = original(name, file)
+                if name == target:
+                    body = compile_bel.replace_form(body, old, new)
+                return parameters, body
+
+            with self.subTest(target=target, old=old), patch.object(compile_bel, "read_optimizer_helper", side_effect=read):
+                fallback = "\n".join(compile_bel.lower_canonical_binding())
+                self.assertIn("Ok(None)", fallback)
+                self.assertNotIn("Ok(Some(", fallback)
+
+
 class UnaryReadTests(unittest.TestCase):
     def test_requires_pure_bounded_fixed_arity(self):
         source = lambda text: parse(iter(tokens(text)))

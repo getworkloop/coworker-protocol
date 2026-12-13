@@ -225,6 +225,118 @@ mod selector_tests {
         Some(passed)
     }
 
+    fn result_step(e: &Evaluator, name: &str, args: Value, stack: Value, prior: Value) -> Step {
+        let op = list([symbol("lit"), symbol("prim"), symbol(name)]);
+        let action = dispatch_step(e, "applyf", vec![
+            op, args, Value::Nil, stack, prior, machine(&e.globals["globe"]),
+        ]);
+        Step::AtSource { source: read("(op x)"), action: Box::new(action) }
+    }
+
+    fn result(e: &mut Evaluator, step: &Step, depth: usize) -> Option<[Value; 2]> {
+        let globe = e.globals["globe"].clone();
+        let mut vm = crate::eval::base::Machine {
+            frames: Vec::new(), operand_buffers: None, scope: Rc::new(Scope::default()), depth,
+        };
+        completed_call(e, &mut vm, step, &globe, &mut false)
+    }
+
+    #[test]
+    fn completed_call_keeps_selected_values_and_fresh_constructor_cells() {
+        let Some(mut e) = ready() else { return };
+        let item = read("(shared . payload)");
+        let pair = Value::pair(item.clone(), item.clone());
+        let prior = read("(earlier)");
+        let delivery = result_step(&e, "car", list([pair.clone()]), Value::Nil, prior.clone());
+        let [_, results] = result(&mut e, &delivery, 0).expect("warm returned operand");
+        assert!(identical(&car(&results).unwrap(), &item));
+        assert!(identical(&cdr(&results).unwrap(), &prior));
+        let joined = result_step(&e, "join", list([item.clone(), item.clone()]), Value::Nil, Value::Nil);
+        let (_, a) = result(&mut e, &joined, 0).map(|[s, r]| (s, car(&r).unwrap())).unwrap();
+        let [_, b] = result(&mut e, &joined, 0).unwrap();
+        assert!(identical(&car(&a).unwrap(), &item) && identical(&cdr(&a).unwrap(), &item));
+        assert!(!identical(&a, &car(&b).unwrap()));
+        DIRECT_RESULTS.set(0);
+        let answer = e.runtime_call("bootstrap-evaluator", vec![read("(id (car '(yes)) 'yes)")]).unwrap();
+        crate::assert_value(&answer, "t");
+        assert!(DIRECT_RESULTS.get() > 0);
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let replacement = read("(updated)");
+        peer.runtime_call("xar", vec![pair, replacement.clone()]).unwrap();
+        let [_, result] = result(&mut e, &delivery, 0).unwrap();
+        assert!(identical(&car(&result).unwrap(), &replacement));
+    }
+
+    #[test]
+    fn completed_call_preserves_real_source_return_and_untouched_declines() {
+        let Some(mut e) = ready() else { return };
+        use crate::source::{Source, SourceSite};
+        let file = Rc::new(Source::Bundled("bootstrap-dispatch.bel"));
+        let stack = list([list([read("(id a b)"), Value::Nil])]);
+        let mut step = result_step(&e, "cdr", read("((item . suffix))"), stack.clone(), Value::Nil);
+        let Step::AtSource { source, .. } = &mut step else { unreachable!() };
+        *source = source.clone().with_source(Rc::new(SourceSite { file: Some(file.clone()), line: Some(51) }));
+        let globe = e.globals["globe"].clone();
+        let mut vm = crate::eval::base::Machine {
+            frames: Vec::new(), operand_buffers: None, scope: Rc::new(Scope::default()), depth: 3,
+        };
+        e.origin = None;
+        let [s, r] = completed_call(&mut e, &mut vm, &step, &globe, &mut false).unwrap();
+        assert!(identical(&s, &stack) && named(&car(&r).unwrap(), "suffix"));
+        assert_eq!(vm.depth, 4);
+        assert_eq!(vm.frames.len(), 1);
+        assert!(e.origin == Some(file));
+        assert!(matches!(e.run_machine(Step::Done(Value::Nil), vm).unwrap(), Value::Nil));
+        assert!(e.origin.is_none());
+        assert!(result(&mut e, &step, 1699).is_none());
+        for (name, values) in [
+            ("car", "(bad)"), ("id", "(x)"), ("xar", "((unchanged) new)"), ("car", "((a) b)"),
+        ] {
+            let value = read(values);
+            let rejected = result_step(&e, name, value.clone(), Value::Nil, Value::Nil);
+            assert!(result(&mut e, &rejected, 0).is_none());
+            crate::assert_value(&value, values);
+        }
+        let mark = e.globals["smark"].clone();
+        for entry in [symbol("pending"), list([mark.clone(), symbol("loc"), Value::Nil]),
+            list([mark, symbol("fut"), read("(lit mac replacement)")])] {
+            let rejected = result_step(&e, "car", read("((ok))"),
+                list([list([entry, Value::Nil])]), Value::Nil);
+            assert!(result(&mut e, &rejected, 0).is_none());
+        }
+        assert!(e.origin.is_none());
+    }
+
+    #[test]
+    fn completed_call_rechecks_primitive_plans_sites_observers_and_peer_edits() {
+        let Some(mut e) = ready() else { return };
+        let step = result_step(&e, "car", read("((a))"), Value::Nil, Value::Nil);
+        assert!(result(&mut e, &step, 0).is_some());
+        let Value::Closure(owner) = &e.globals["applyprim"] else { unreachable!() };
+        let Value::Pair(site) = literal_at(owner.body.clone(), "ddda").unwrap() else { unreachable!() };
+        let old = site.host_expansion.take().unwrap();
+        assert!(result(&mut e, &step, 0).is_none());
+        assert!(site.host_expansion.borrow().is_none());
+        site.host_expansion.replace(Some(old));
+        let Value::Closure(get) = e.globals["get"].clone() else { unreachable!() };
+        let old = get.aot.take();
+        assert!(result(&mut e, &step, 0).is_none());
+        get.aot.set(old);
+        assert!(result(&mut e, &step, 0).is_some());
+        use crate::eval::base::function_observer;
+        let _scope = function_observer::EvaluationScope::enter(&e.profile_control);
+        function_observer::interactive_start(&e, Value::Nil).unwrap();
+        function_observer::refresh(&e);
+        assert!(result(&mut e, &step, 0).is_none());
+        function_observer::interactive_stop(&e).unwrap();
+        function_observer::refresh(&e);
+        assert!(result(&mut e, &step, 0).is_some());
+        let cell = live_association(&symbol("car"), e.globals["bootstrap-primitives"].clone()).unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        peer.runtime_call("xdr", vec![cell, Value::Primitive(Primitive::Cdr)]).unwrap();
+        assert!(result(&mut e, &step, 0).is_none());
+    }
+
     #[test]
     fn selector_handoff_preserves_the_live_item_and_suffix() {
         let Some(mut e) = ready() else { return };
@@ -338,6 +450,114 @@ fn operation(e: &mut Evaluator, fields: &[Value; 4], globe: &Value, depth: usize
     Some(Next::Resume([next, prior.clone()]))
 }
 
+// The expression and every operand have already run. The generated
+// argument return and the leaf path both yield this same source-wrapped
+// applyf call. Take only a successful, warmed primitive path back to mev.
+// A failed proof leaves the caller's actual Step and registers untouched.
+#[inline(never)]
+fn completed_call(
+    e: &mut Evaluator, vm: &mut super::super::Machine, step: &Step, globe: &Value,
+    proof: &mut bool,
+) -> Option<[Value; 2]> {
+    if vm.depth >= 1699 { return None; }
+    let mut action = step;
+    while let Step::AtSource { action: next, .. } = action { action = next; }
+    let Step::Call(callee, fields) = action else { return None };
+    let [operator, arguments, _, stack, results, input] = fields.as_slice() else { return None };
+    let [lit, kind, key] = fixed_fields(operator)?;
+    if !named(&lit, "lit") || !named(&kind, "prim") { return None; }
+    let Value::Symbol(name) = &key else { return None };
+    let expected = match name.as_ref() {
+        "car" => Some(Primitive::Car),
+        "cdr" => Some(Primitive::Cdr),
+        "id" => Some(Primitive::Id),
+        "join" => Some(Primitive::Join),
+        "type" => Some(Primitive::Type),
+        "list" => None,
+        _ => return None,
+    };
+    let [Value::Nil, root] = fixed_fields(input)? else { return None };
+    if !identical(&root, globe) || !identical(callee, e.globals.get("applyf")?)
+        || no_location(stack, e.globals.get("smark")?) != Some(true)
+    { return None; }
+    // Includes the caller's real stack. A raw macro future could observe
+    // the omitted private let bindings. A location or a pending atom must
+    // take the full validator, including its own shared expansion sites.
+    e.selector_guard(stack, globe)?;
+    if !*proof {
+        // These plans and shared conditional sites cannot change inside
+        // this loop. Each future, variable and registry row is read anew.
+        e.binding_template.as_ref()?.controls.as_ref()?;
+        warm_dispatch_path(e)?;
+        let checked = |name: &str, n: usize| {
+            let Value::Closure(c) = e.globals.get(name)? else { return None };
+            let plan = c.aot.for_evaluator(e)?;
+            (c.accumulator.is_none() && (plan.arity.0..=plan.arity.1).contains(&n))
+                .then_some(plan.code)
+        };
+        if !std::ptr::fn_addr_eq(checked("applyf", 6)?, try_dispatch_applyf as Native)
+            || !std::ptr::fn_addr_eq(checked("applylit", 6)?, try_dispatch_applylit as Native)
+        { return None; }
+        checked("get", 3)?;
+        checked("reduce", 2)?;
+        *proof = true;
+    }
+
+    // applyprim uses get with id on the live private registry, not a
+    // cached operand resolution. Reject unknown or changed descriptors.
+    let row = live_association(&key, e.globals.get("bootstrap-primitives")?.clone())?;
+    let target = cdr(&row).ok()?;
+    let value = if let Some(expected) = expected {
+        if !matches!(target, Value::Primitive(actual) if actual == expected) { return None; }
+        match expected {
+            Primitive::Id | Primitive::Join => {
+                let args: [Value; 2] = fixed_fields(arguments)?;
+                expected.call(e, &args).ok()?
+            }
+            _ => {
+                let args: [Value; 1] = fixed_fields(arguments)?;
+                expected.call(e, &args).ok()?
+            }
+        }
+    } else {
+        // An attached rest constructor must itself reach its guarded
+        // append plan. Keep its actual return value and pair identity.
+        if !identical(&target, e.globals.get("list")?) { return None; }
+        let Value::Closure(c) = target else { return None };
+        let plan = c.aot.for_evaluator(e)?;
+        if c.accumulator.is_some() || plan.arity != (0, 12) {
+            return None;
+        }
+        let mut rest = arguments.clone();
+        let mut args = Vec::new();
+        while let Value::Pair(cell) = rest {
+            if args.len() == plan.arity.1 { return None; }
+            let fields = cell.borrow();
+            args.push(fields.0.clone());
+            rest = fields.1.clone();
+        }
+        if !matches!(rest, Value::Nil) || args.len() < plan.arity.0 { return None; }
+        let Step::Done(value) = (plan.code)(e, &args).ok()?? else { return None };
+        value
+    };
+
+    // Preserve every real source transition and its restoration frame.
+    // The successful primitives above cannot inspect source locations.
+    let mut action = step;
+    while let Step::AtSource { source, action: next } = action {
+        let _ = e.start_source_action(vm, source.clone(), Step::Done(Value::Nil));
+        action = next;
+    }
+    #[cfg(test)]
+    DIRECT_RESULTS.set(DIRECT_RESULTS.get() + 1);
+    Some([stack.clone(), Value::pair(value, results.clone())])
+}
+
+#[cfg(test)]
+thread_local! {
+    static DIRECT_RESULTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 // Bind an already returned result to the original branch future. Its
 // source is (if2 (cdr es) a s r m). Read the suffix now: a predicate
 // could have edited it, reached the same continuation twice, or rebound
@@ -383,6 +603,7 @@ impl Entries {
         // Exit on an unknown target, on observable effects and on a
         // bounded back edge. Each exit owns the *current* arguments.
         let mut state = [stack.clone(), prior.clone()];
+        let mut proof = false;
         for _ in 0..128 {
             if matches!(state[0], Value::Nil) {
                 return Ok(Some(Step::Done(car(&state[1])?)));
@@ -422,7 +643,10 @@ impl Entries {
                 }
                 Transfer::Operation(fields) => match operation(e, &fields, &globe, vm.depth) {
                     Some(Next::Resume(next)) => next,
-                    Some(Next::Exit(step)) => return Ok(Some(step)),
+                    Some(Next::Exit(step)) => match completed_call(e, vm, &step, &globe, &mut proof) {
+                        Some(next) => next,
+                        None => return Ok(Some(step)),
+                    },
                     None => {
                         let [x, a, s, r] = fields;
                         return Ok(Some(dispatch_step(e, "evcall", vec![x, a, s, r, machine(&globe)])));
@@ -448,7 +672,9 @@ impl Entries {
                     let step = try_argument_future(e, &c, &args)
                         .or_else(|| try_operator_future(e, &c, &args))
                         .unwrap_or_else(|| Step::Call(Value::Closure(c), Vec::from(args)));
-                    return Ok(Some(step));
+                    let Some(next) = completed_call(e, vm, &step, &globe, &mut proof)
+                        else { return Ok(Some(step)) };
+                    next
                 }
                 Transfer::Invoke(target, [s, r]) =>
                     return Ok(Some(Step::Call(target, vec![s, r, machine(&globe)]))),

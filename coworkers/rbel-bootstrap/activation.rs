@@ -152,6 +152,7 @@ struct Activation<'a> {
     skipped_primitive: bool,
     procedures: HashMap<*const crate::Pair, Rc<Procedure>>,
     before_writer: bool,
+    text: Option<Value>,
     syntax_left: usize,
     steps: usize,
     writes: usize,
@@ -189,7 +190,7 @@ impl Evaluator {
             let mut activation = Activation {
                 e, globe, stack, projecting: false, assigning: false, skipped_dispatch: false,
                 skipped_primitive: false, procedures: HashMap::new(),
-                before_writer: false, syntax_left: 512, steps: 131072, writes: 0, iterations: 0,
+                before_writer: false, text: None, syntax_left: 512, steps: 131072, writes: 0, iterations: 0,
             };
             let answer = activation.invoke(source, args, 32, through);
             #[cfg(test)]
@@ -311,7 +312,7 @@ impl Evaluator {
             let mut activation = Activation {
                 e, globe, stack, projecting: true, assigning: false, skipped_dispatch: false,
                 skipped_primitive: false, procedures: HashMap::new(),
-                before_writer: false, syntax_left: 512, steps: 4096, writes: 0, iterations: 0,
+                before_writer: false, text: None, syntax_left: 512, steps: 4096, writes: 0, iterations: 0,
             };
             let code = activation.lower(&body, &names, 28)?;
             let Code::List(arguments) = &code else { return None };
@@ -524,10 +525,102 @@ impl Activation<'_> {
         Some(Code::Call(source, args))
     }
 
+    // A compact decline can commit only at the second statement of a
+    // fresh sequence. Do not scan a large input for an unrelated callee.
+    // A first initializer forwarding the same parameter is also worth a
+    // look. Use only an existing index, then recheck the selected call
+    // normally, including all lexical and dynamic bindings.
+    fn possible_sequence(&self, parameter: &Value, body: &Value) -> Option<()> {
+        fn forms(body: &Value) -> Option<Vec<Value>> {
+            let body = if head(body, &["rbel/source-body"]) {
+                let [_, _, form] = fields(body)?;
+                form
+            } else { body.clone() };
+            parts(body)
+        }
+        fn possible(body: &[Value]) -> bool {
+            let [Value::Symbol(op), _, second, _, ..] = body else { return false };
+            if op.as_ref() != "do" { return false; }
+            if head(second, &["set"]) { return true; }
+            matches!(fields(second), Some([Value::Symbol(branch), _, yes, no])
+                if branch.as_ref() == "if" && (head(&yes, &["set"]) || head(&no, &["set"])))
+        }
+        let body = forms(body)?;
+        if possible(&body) { return Some(()); }
+        let bindings;
+        let init = match body.as_slice() {
+            [Value::Symbol(op), _, init, _, ..] if op.as_ref() == "let" => init,
+            [Value::Symbol(op), pairs, _, ..] if op.as_ref() == "withs" => {
+                bindings = parts(pairs.clone())?;
+                bindings.get(1)?
+            }
+            _ => return None,
+        };
+        let [operator, input] = fields(init)?;
+        if !identical(parameter, &input) { return None; }
+        let Value::Pair(cell) = self.e.compiler_public_cell(&operator, self.globe, usize::MAX)?
+            else { return None };
+        let [_, _, Value::Nil, _, body] = fields(&cell.borrow().1)? else { return None };
+        possible(&forms(&body)?).then_some(())
+    }
+
+    // This path is strictly before public region preparation. A complete
+    // dependency walk may never have occurred for this particular argument.
+    // Validate the omitted ordinary call again for each callee, sharing only
+    // the argument identity inside this one non-escaping activation.
+    fn text_argument(&mut self, source: &Value, args: &[Value]) -> Option<()> {
+        let [input @ Value::Pair(_)] = args else { return None };
+        let [Value::Symbol(tag), Value::Symbol(kind), Value::Nil, params, body] = fields(source)?
+            else { return None };
+        let [param] = fields(&params)?;
+        if tag.as_ref() != "lit" || kind.as_ref() != "clo" || local(&param).is_none()
+            || self.e.character_guard.as_ref()?.rejects_region_parameters(source) { return None; }
+        if let Some(original) = &self.text {
+            return identical(input, original).then_some(());
+        }
+        self.possible_sequence(&param, &body)?;
+        if !base::compact_declines_text(input) { return None; }
+        self.text = Some(input.clone());
+        Some(())
+    }
+
     fn values(&mut self, args: &[Code], slots: &mut Vec<Value>, depth: usize) -> Option<Vec<Value>> {
         let values = args.iter().map(|code| self.run(code, slots, depth)).collect();
         if !direct_operands(args) { self.skipped_dispatch = true; }
         values
+    }
+
+    fn write_slot(
+        &mut self, slot: usize, expr: &Code, slots: &mut Vec<Value>, depth: usize,
+        destination: Option<Value>,
+    ) -> Option<Value> {
+        // rbel/assign dynamically binds lock over the entire RHS,
+        // including any helpers called from another helper.
+        let outer = std::mem::replace(&mut self.assigning, true);
+        let value = self.run(expr, slots, depth);
+        self.assigning = outer;
+        let value = value?;
+        if self.writes == 8192 { return None; }
+        // A lexical location has no public owner. The installed
+        // assignment path therefore writes only this fresh pair.
+        // Use an empty continuation so it cannot resume user code.
+        let cell = destination.unwrap_or_else(|| Value::pair(Value::Nil, Value::Nil));
+        let location = list([cell.clone(), symbol("d"), Value::Nil]);
+        let results = list([location, value.clone()]);
+        let machine = list([Value::Nil, self.globe.clone()]);
+        self.e.at_pending_writes(self.writes, |e| {
+            let next = e.expansion_revision.checked_add(1)?;
+            let result = e.runtime_call("rbel/assignment-write",
+                vec![Value::Nil, Value::Nil, Value::Nil, results, machine]).ok()?;
+            let Value::Pair(cell) = &cell else { return None };
+            (e.expansion_revision == next && identical(&result, &value)
+                && identical(&cell.borrow().1, &value)).then_some(())
+        })?;
+        *slots.get_mut(slot)? = value.clone();
+        self.writes += 1;
+        self.skipped_dispatch = false;
+        self.skipped_primitive = false;
+        Some(value)
     }
 
     fn run(&mut self, code: &Code, slots: &mut Vec<Value>, depth: usize) -> Option<Value> {
@@ -549,35 +642,7 @@ impl Activation<'_> {
             }
             Code::Constant(value) => Some(value.clone()),
             Code::Read(slot) => slots.get(*slot).cloned(),
-            Code::Write(slot, expr) => {
-                // rbel/assign dynamically binds lock over the entire RHS,
-                // including any helpers called from another helper.
-                let outer = std::mem::replace(&mut self.assigning, true);
-                let value = self.run(expr, slots, depth);
-                self.assigning = outer;
-                let value = value?;
-                if self.writes == 8192 { return None; }
-                // A lexical location has no public owner. The installed
-                // assignment path therefore writes only this fresh pair.
-                // Use an empty continuation so it cannot resume user code.
-                let cell = Value::pair(Value::Nil, Value::Nil);
-                let location = list([cell.clone(), symbol("d"), Value::Nil]);
-                let results = list([location, value.clone()]);
-                let machine = list([Value::Nil, self.globe.clone()]);
-                self.e.at_pending_writes(self.writes, |e| {
-                    let next = e.expansion_revision.checked_add(1)?;
-                    let result = e.runtime_call("rbel/assignment-write",
-                        vec![Value::Nil, Value::Nil, Value::Nil, results, machine]).ok()?;
-                    let Value::Pair(cell) = &cell else { return None };
-                    (e.expansion_revision == next && identical(&result, &value)
-                        && identical(&cell.borrow().1, &value)).then_some(())
-                })?;
-                *slots.get_mut(*slot)? = value.clone();
-                self.writes += 1;
-                self.skipped_dispatch = false;
-                self.skipped_primitive = false;
-                Some(value)
-            }
+            Code::Write(slot, expr) => self.write_slot(*slot, expr, slots, depth, None),
             Code::Sequence(forms) => {
                 let (last, prefix) = forms.split_last()?;
                 for form in prefix { self.run(form, slots, depth)?; }
@@ -639,8 +704,7 @@ impl Activation<'_> {
                     return Some(answer);
                 }
                 if !plain_atom_or_text(rows) { return None; }
-                let machine = list([Value::Nil, self.globe.clone()]);
-                self.e.runtime_call("applyprim", vec![op.clone(), list(values), Value::Nil, Value::Nil, machine]).ok()
+                base::aot::activation_primitive(self.e, op.clone(), values, self.globe)
             }
             Code::Primitive(op, args) => {
                 if self.projecting {
@@ -648,8 +712,7 @@ impl Activation<'_> {
                         return None;
                     }
                     let values = self.values(args, slots, depth)?;
-                    let machine = list([Value::Nil, self.globe.clone()]);
-                    return self.e.runtime_call("applyprim", vec![symbol("id"), list(values), Value::Nil, Value::Nil, machine]).ok();
+                    return base::aot::activation_primitive(self.e, symbol("id"), values, self.globe);
                 }
                 let first = self.run(args.first()?, slots, depth)?;
                 let result = if let Some(second) = args.get(1) {
@@ -666,11 +729,11 @@ impl Activation<'_> {
             }
             Code::List(args) => {
                 if self.projecting && !self.procedures.is_empty() { return None; }
-                let args = list(self.values(args, slots, depth)?);
+                let args = self.values(args, slots, depth)?;
                 self.skipped_primitive = false;
-                let machine = list([Value::Nil, self.globe.clone()]);
+                let globe = self.globe;
                 self.e.at_pending_writes(self.writes, |e| {
-                    e.runtime_call("applyprim", vec![symbol("list"), args, Value::Nil, Value::Nil, machine]).ok()
+                    base::aot::activation_primitive(e, symbol("list"), args, globe)
                 })
             }
             Code::Cursor(plan, names, x, y) => {
@@ -722,7 +785,7 @@ impl Activation<'_> {
             Code::Traversal(source, args) => {
                 // A cold preparation may install new source watches. A
                 // speculative prefix must be able to leave without them.
-                if self.before_writer { self.e.prepared_activation_helper(source, self.globe)?; }
+                if self.before_writer || self.text.is_some() { self.e.prepared_activation_helper(source, self.globe)?; }
                 if self.projecting { return None; }
                 let args = list(self.values(args, slots, depth)?);
                 #[cfg(test)] if TRACE.get() { eprintln!("checking typed traversal"); }
@@ -754,9 +817,10 @@ impl Activation<'_> {
                 // while its smaller callee would install new source watches.
                 // Do not erase that boundary until the caller's dependency
                 // walk has already protected the callee.
-                if !library {
-                    if !pair.public_syntax.get() { return None; }
-                    self.e.prepared_activation_helper(source, self.globe)?;
+                if !library && (!pair.public_syntax.get()
+                    || self.e.prepared_activation_helper(source, self.globe).is_none()) {
+                    self.text.as_ref()?;
+                    self.text_argument(source, &args)?;
                 }
                 // Entry can leave lookup and application sites hot. Only
                 // an actual subsequent write in the selected child expires

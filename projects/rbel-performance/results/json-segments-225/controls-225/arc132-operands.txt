@@ -1,0 +1,2 @@
+OPERAND_TRANSFER225 codex-thread-start-decode closure primitive pair other let = [6790, 500, 1830, 0, 1447]
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 753 filtered out; finished in 2.88s

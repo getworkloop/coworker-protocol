@@ -1,0 +1,8 @@
+STACK225 codex-thread-start-decode calls exact exactReplay reusable match kept links replayed pushed popped scanned unsharedFrames full unsharedWalk raw binds lookup=[8869, 4535, 1050, 4235, 4233, 4233, 184307, 82957, 4023, 3492, 7989, 0, 98, 0, 0, 2630] guard=[4700, 2051, 2051, 2534, 2530, 2530, 109019, 48585, 1778, 2186, 6967, 0, 119, 0, 0, 4086] writes=211
+PAIR_TOTAL225 codex-thread-start-decode edits=3100 syntax=13335 sites=819 cells=249 [3383906, 2829662, 2829603, 2384152, 1608419, 2099575, 1813416, 734908, 248406, 303156, 1538652, 2386457, 38029]
+CHAIN225 codex-thread-start-decode live_association 34151 438738 86 31283 26624 314298 314292 299052 278774
+CHAIN225 codex-thread-start-decode live_lookup_cell 7652 179419 485 7648 709 4709 4709 4709 4709
+CHAIN225 codex-thread-start-decode prepare_argument 99908 239263 14 46210 33810 162258 162258 140180 38403
+CHAIN225 codex-thread-start-decode read_list_into 107425 254090 12 90734 90734 223363 223363 180640 45087
+CHAIN225 codex-thread-start-decode scan 13569 259585 479 4607 2097 28814 28814 28814 25154
+CHAIN225 codex-thread-start-decode warm_private_site 3293 63358 40 3279 914 11351 11351 11351 7521

@@ -1,10 +1,12 @@
-//! Advance only interior calls of verified generated recurrences.
+//! Advance checked calls of verified generated recurrences.
 //! Retain the terminal activation, and any pending constructors, in the VM.
 use super::*;
 use super::super::{Closure, Continuation, ControlForm, Frame, Machine};
 
 #[cfg(test)]
 thread_local! {
+    pub(in crate::eval) static INITIAL: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(super) static BYPASS_INITIAL: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
     pub(in crate::eval) static RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(in crate::eval) static STEPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -105,8 +107,7 @@ thread_local! {
     static SELECTED_TAIL: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
-fn helper(e: &Evaluator, form: &Value, name: &str, arity: usize) -> Option<()> {
-    let target = quoted(e, form, false)?;
+fn helper(e: &Evaluator, target: Value, name: &str, arity: usize) -> Option<()> {
     let Value::Closure(f) = &target else { return None };
     if !identical(&target, e.globals.get(name)?) { return None; }
     (f.aot.for_evaluator(e)?.arity == (arity, arity)).then_some(())
@@ -128,7 +129,10 @@ fn constructor(e: &Evaluator, selected: &Value) -> Option<()> {
     (reducer.aot.for_evaluator(e)?.arity == (2,2)).then_some(())
 }
 
-fn parts(e: &Evaluator, body: &Value, count: &Value, data: &Value) -> Option<Value> {
+fn parts(
+    e: &Evaluator, body: &Value, count: &Value, data: &Value,
+    read: &mut impl FnMut(&Value, bool) -> Option<Value>,
+) -> Option<Value> {
     let [tag, test, _, positive] = plain(body)?;
     if !named(&tag,"rbel-branch") { return None; }
     let [lambda, argument] = plain(&test)?;
@@ -147,15 +151,17 @@ fn parts(e: &Evaluator, body: &Value, count: &Value, data: &Value) -> Option<Val
         || !named(&branch,"rbel-branch") || !identical(&guard,&discard) || !identical(&yes,&discard)
         || identical(&discard, data) { return None; }
     let [equal, n, comparison] = plain(&argument)?;
-    if !identical(&n,count) || whole_length(&quoted(e, &comparison, true)?, 0)? != 0 { return None; }
-    helper(e,&equal,"rbel/countdown-equal",2)?;
+    helper(e, read(&equal, false)?, "rbel/countdown-equal", 2)?;
+    if !identical(&n,count) || whole_length(&read(&comparison, true)?, 0)? != 0 { return None; }
     let [empty, xs] = plain(&rest)?;
     if !identical(&xs,data) { return None; }
-    helper(e,&empty,"no",1)?;
+    helper(e, read(&empty, false)?, "no", 1)?;
     Some(positive)
 }
 
-fn step_size(e: &Evaluator, f: &Closure, operation: &Value) -> Option<usize> {
+fn operation(
+    e: &Evaluator, f: &Closure, mut read: impl FnMut(&Value, bool) -> Option<Value>,
+) -> Option<(usize, Value)> {
     let [self_name, count @ Value::Symbol(_), data @ Value::Symbol(_)] = fixed_fields(&f.parameters)? else { return None };
     if !named(&self_name,"rbel-compiled-self") || identical(&count,&data)
         || [&count,&data].iter().any(|name| identical(name,&self_name)
@@ -168,39 +174,115 @@ fn step_size(e: &Evaluator, f: &Closure, operation: &Value) -> Option<usize> {
     let ControlForm::Branch {test,yes,no} = &program.form else { return None };
     if !named(&tag,"rbel-branch") || !identical(&check,&count) || program.revision != e.syntax_revision
         || !identical(test,&count) || !identical(yes,&body) || !identical(no,&failure) { return None; }
-    let selected = parts(e,&body,&count,&data)?;
+    let selected = parts(e,&body,&count,&data,&mut read)?;
     let [join, head, recurse] = plain(&selected)?;
-    if !identical(&quoted(e,&join,false)?,operation) { return None; }
+    let callable = read(&join, false)?;
     let [target, owner, next, tail] = plain(&recurse)?;
     let [car, source] = plain(&head)?;
     let [cdr, items] = plain(&tail)?;
     let [step, n, stride] = plain(&next)?;
     if !identical(&target,&self_name) || !identical(&owner,&self_name) || !identical(&n,&count)
         || !identical(&source,&data) || !identical(&items,&data)
-        || !matches!(quoted(e,&car,false)?,Value::Primitive(Primitive::Car))
-        || !matches!(quoted(e,&cdr,false)?,Value::Primitive(Primitive::Cdr))
+        || !matches!(read(&car, false)?,Value::Primitive(Primitive::Car))
     { return None; }
-    helper(e,&step,"rbel/countdown-step",2)?;
-    let size = whole_length(&quoted(e,&stride,true)?,64)?;
-    (size != 0).then_some(size)
+    helper(e, read(&step, false)?, "rbel/countdown-step", 2)?;
+    let size = whole_length(&read(&stride, true)?,64)?;
+    if !matches!(read(&cdr, false)?,Value::Primitive(Primitive::Cdr)) { return None; }
+    (size != 0).then_some((size, callable))
 }
 
-pub(in crate::eval::base) fn enter(
-    e: &Evaluator, f: &Rc<Closure>, args: &mut [Value], machine: &mut Machine,
-) -> Option<()> {
+
+// In a speculative region the real leading call has already evaluated its
+// initial counter. On entry to its generated loop we can also link the first
+// two iterations if every selected quote is a distinct cold site. Mixed or
+// displaced states wait for the usual warm interior proof.
+struct Initial {
+    constructor: Rc<ConstructorSites>,
+    descriptor: Value,
+    sites: Vec<(Rc<crate::Pair>,Value,bool)>,
+}
+
+impl Initial {
+    fn prepare(e: &Evaluator, machine: &Machine) -> Option<Self> {
+        #[cfg(test)] if BYPASS_INITIAL.get() { return None; }
+        if !machine.frames.is_empty() || e.library.expansion_history.is_none()
+            || !e.stable_embedded_printer_spelling() || e.trace.is_some()
+        { return None; }
+        let descriptor = e.globals.get("quote")?.clone();
+        let constructor = literal_constructor(e, &descriptor, machine.depth)?;
+        let (_, expected) = constructor.targets.iter()
+            .find(|(key, _)| named(key, "bootstrap-expand-quote"))?;
+        if !identical(expected, e.primitive_resolution.1.get("bootstrap-expand-quote")?) {
+            return None;
+        }
+        Some(Self { constructor, descriptor, sites: Vec::with_capacity(8) })
+    }
+
+    fn read(&mut self, e: &Evaluator, form: &Value, argument: bool) -> Option<Value> {
+        let Value::Pair(site) = form else { return None };
+        let [name, literal] = fixed_fields(form)?;
+        if !named(&name, "quote") || self.sites.iter().any(|(s,_,_)| Rc::ptr_eq(s,site))
+            || site.host_expansion.borrow().as_ref().is_some_and(|x| x.revision == e.expansion_revision)
+        { return None; }
+        self.sites.push((site.clone(), literal.clone(), argument));
+        Some(literal)
+    }
+
+    fn publish(self, e: &mut Evaluator, scope: &Scope, machine: &mut Machine) -> Result<()> {
+        // Use the two primitive keys already resolved by the
+        // leading call. Neither changes during this non-reentrant sequence.
+        for (site, raw, _) in &self.sites {
+            let frame = Continuation::Expansion {
+                syntax: site.clone(), callable: self.descriptor.clone(),
+                starting_revision: e.expansion_revision,
+            };
+            let _ = e.resume(machine, frame, self.constructor.literal(raw))?;
+        }
+        // Only the second evaluation in argument position resolves an
+        // immediate target. Keep both fills in the original undo journal.
+        for (site, _, argument) in self.sites {
+            if argument {
+                e.try_immediate_expansion(&Value::Pair(site), scope, &mut None)?
+                    .ok_or("rbel-region-declined")?;
+            }
+        }
+        #[cfg(test)] INITIAL.set(INITIAL.get() + 1);
+        Ok(())
+    }
+}
+
+struct Advance {
+    digits: Value,
+    tail: Value,
+    saved: Vec<Value>,
+    callable: Value,
+    first: Option<Initial>,
+}
+
+fn prepare(
+    e: &Evaluator, f: &Rc<Closure>, args: &[Value], machine: &Machine,
+) -> Option<Advance> {
     let [Value::Closure(owner), start, data] = args else { return None };
     if !Rc::ptr_eq(f,owner) || !matches!(data,Value::Pair(_)) { return None; }
     let [mut digits @ Value::Pair(_)] = fixed_fields(start)? else { return None };
-    let Frame {continuation: Continuation::Arguments {callable,operands,index:1},..}
-        = machine.frames.last()? else { return None };
-    if operands.len() != 2 || !matches!(&operands[1],Value::Nil)
-        || !e.trusted_printer_image || !e.private_controls_current() || !e.trusted_bundled_dependencies_current()
+    if !e.trusted_printer_image || !e.private_controls_current() || !e.trusted_bundled_dependencies_current()
         || !e.library_definitions_current() || super::super::function_observer::active()
         || e.primitive_resolution.0 != e.expansion_revision
         || !matches!(e.primitive_resolution.1.get("cdr"),Some(Value::Primitive(Primitive::Cdr)))
     { return None; }
-    constructor(e,callable)?;
-    let step = step_size(e,f,callable)?;
+    let (step, callable, first) = if let Some(frame) = machine.frames.last() {
+        let Continuation::Arguments { callable, operands, index:1 } = &frame.continuation else { return None };
+        if operands.len() != 2 || !matches!(&operands[1],Value::Nil) { return None; }
+        constructor(e,callable)?;
+        let (step, actual) = operation(e, f, |form,arg| quoted(e,form,arg))?;
+        if !identical(callable,&actual) { return None; }
+        (step, actual, None)
+    } else {
+        let mut plan = Initial::prepare(e, machine)?;
+        let (step, actual) = operation(e, f, |form,arg| plan.read(e,form,arg))?;
+        constructor(e,&actual)?;
+        (step, actual, Some(plan))
+    };
     let mut tail = data.clone();
     let mut saved = Vec::new();
     while !matches!(digits,Value::Nil) && !matches!(tail,Value::Nil) {
@@ -219,17 +301,26 @@ pub(in crate::eval::base) fn enter(
     // Execute the original terminal branch under the original count and
     // input slots. Even a quoted nil can acquire a different live expansion.
     if saved.len() < 2 { return None; }
+    Some(Advance{digits, tail, saved, callable, first})
+}
+
+pub(in crate::eval::base) fn enter(
+    e: &mut Evaluator, f: &Rc<Closure>, args: &mut [Value], machine: &mut Machine,
+) -> Result<()> {
+    let Some(Advance {digits, tail, saved, callable, first}) = prepare(e, f, args, machine)
+        else { return Ok(()) };
+    if let Some(initial) = first { initial.publish(e, &f.lexical, machine)?; }
     #[cfg(test)] {
         RUNS.set(RUNS.get() + 1);
         STEPS.set(STEPS.get() + saved.len());
     }
-    *start = list([digits]);
-    *data = tail;
+    args[1] = list([digits]);
+    args[2] = tail;
     let depth = machine.depth;
     machine.depth += saved.len();
-    machine.frames.push(Frame { continuation: Continuation::Construct(callable.clone(), saved),
+    machine.frames.push(Frame { continuation: Continuation::Construct(callable, saved),
         scope:machine.scope.clone(), depth });
-    Some(())
+    Ok(())
 }
 
 // The terminal can install new bindings or start observing calls. Each

@@ -1,0 +1,2 @@
+SEG_OR codex-thread-start-decode disabled=true steps=250315 pairs=248134 prim=1515 writes=3066 entered=0 deopt=0 hits=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+SEG_OR codex-thread-start-decode disabled=false steps=243162 pairs=239000 prim=1515 writes=3066 entered=293 deopt=0 hits=[356, 356, 331, 331, 407, 407, 293, 293, 0, 0, 0, 0]

@@ -80,6 +80,16 @@ fn atom(value: &Value) -> bool {
     matches!(value, Value::Nil | Value::Symbol(_) | Value::Character(_))
 }
 
+// This lowering reads both its comparator and the comparison key from
+// the actual callback's captures. Leave a closed callback to the original
+// native entry without walking the scan's caller and control guards.
+#[inline]
+pub(super) fn has_captures(args: &[Value]) -> bool {
+    let [Value::Closure(callback), Value::Pair(_)] = args else { return false };
+    let scope = &callback.lexical;
+    scope.local_pair.iter().any(Option::is_some) || !scope.other_locals.is_empty()
+}
+
 #[inline(never)]
 pub(super) fn run(
     e: &Evaluator, target: &Rc<super::super::Closure>, args: &[Value], equality: Native,
@@ -149,6 +159,24 @@ mod tests {
         TESTED.set(0);
         LOOPS.set(0);
         e.runtime_call("some", vec![callback.clone(), items.clone()]).unwrap()
+    }
+
+    #[test]
+    fn predicate_admission_checks_real_captures_before_entering_the_loop() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let no = e.globals["no"].clone();
+        let hit = read("(nil)");
+        let miss = read("((a))");
+        assert!(!has_captures(&[no.clone(), hit.clone()]));
+        assert!(identical(&scan(&mut e, &no, &hit), &hit));
+        assert!(matches!(scan(&mut e, &no, &miss), Value::Nil));
+        let callback = make(&mut e, Value::Primitive(Primitive::Id), symbol("key"), "item");
+        let pair = read("(key)");
+        assert!(has_captures(&[callback.clone(), pair.clone()]));
+        assert!(identical(&scan(&mut e, &callback, &pair), &pair));
+        assert!(identical(&scan(&mut e, &callback, &pair), &pair));
+        assert_eq!(LOOPS.get(), 1);
     }
 
     #[test]

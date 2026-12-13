@@ -5,6 +5,7 @@ use crate::{eval::{value_for, Closure, Evaluator, Primitive, Scope}, Reader, Val
 pub(in crate::eval) struct PrivateCase {
     operator: Value,
     quote: std::rc::Weak<Closure>,
+    parameters: Option<ParameterWalk>,
 }
 
 fn read(source: &str) -> Value {
@@ -141,7 +142,129 @@ fn projected_sites_ready(
     Some(())
 }
 
+// This is a proof about the private validator, not a cache of the answer
+// for any particular parameter list. A mutable signature is walked anew.
+struct ParameterWalk {
+    owner: std::rc::Weak<Closure>,
+    sources: std::cell::OnceCell<bool>,
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(super) static VALIDATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+impl ParameterWalk {
+    fn new(e: &Evaluator) -> Option<Self> {
+        let Value::Closure(owner) = e.globals.get("okparms")? else { return None };
+        Some(Self { owner: std::rc::Rc::downgrade(owner), sources: Default::default() })
+    }
+
+    // Delay parsing the reference bodies until a hot candidate appears.
+    // All quoted syntax is private and must already be protected. Require
+    // the same attached native callers on the live epoch as on the image.
+    fn check_sources(e: &Evaluator) -> Option<()> {
+        for (name, params, body) in [
+            ("okparms", "(p)", "(if (no p) t (variable p) t (atom p) nil
+                (caris p t) (oktoparm p)
+                (and (if (caris (car p) o) (oktoparm (car p)) (okparms (car p)))
+                     (okparms (cdr p))))"),
+            ("oktoparm", "(pattern)", "(and (okparms (cadr pattern))
+                (or (= (car pattern) o) (caddr pattern))
+                (no (cdr (cddr pattern))))"),
+            ("caris", "(x y . options)", "(let f (if options (car options) =)
+                (begins x (list y) f))"),
+            ("begins", "(xs pat . options)", "(let f (if options (car options) =)
+                (if (no pat) t (atom xs) nil
+                    (f (car xs) (car pat)) (begins (cdr xs) (cdr pat) f) nil))"),
+            ("cddr", "(x)", "(cdr (cdr x))"),
+            ("variable", "(e)", "(if (atom e) (no (literal e)) (id (car e) vmark))"),
+            ("literal", "(e)", "(or (in e t nil o 'apply)
+                (in (type e) 'char 'stream 'subprocess 'deadline)
+                (caris e 'lit) (string e))"),
+        ] {
+            let Value::Closure(owner) = e.globals.get(name)? else { return None };
+            if !matches_closure(owner, params, &read(body)) { return None; }
+        }
+        let Value::Closure(form) = e.globals.get("bootstrap-or-form")? else { return None };
+        let template = read("((fn (value next) (if value value (next))) ,first (fn nil ,rest))");
+        let disjunction = ordinary_macro_transformer(e.globals.get("or")?)?;
+        let body = read("(if (id args nil) nil (id (cdr args) nil) (car args)
+            (bootstrap-or-form (car args) (join 'or (cdr args))))");
+        (matches_closure(form, "(first rest)", &template_body(template))
+            && matches_closure(&disjunction, "args", &body)).then_some(())
+    }
+
+    fn simple(mut pattern: Value) -> bool {
+        let mut optional = false;
+        for _ in 0..12 {
+            let Value::Pair(link) = pattern else { return false };
+            let (name, tail) = link.borrow().clone();
+            if let Some([tag, variable]) = super::fixed_fields(&name) {
+                if !named(&tag, "o") || !super::ordinary_parameter_symbol(&variable) { return false; }
+                optional = true;
+            } else if optional || !super::ordinary_parameter_symbol(&name) {
+                return false;
+            }
+            if matches!(tail, Value::Nil) { return optional; }
+            pattern = tail;
+        }
+        false
+    }
+
+    #[inline(never)]
+    fn validate(&self, e: &Evaluator, pattern: &Value, quote: &std::rc::Weak<Closure>, depth: usize) -> Option<Value> {
+        if depth >= 1600 || !e.trusted_bundled_dependencies_current()
+            || !e.private_controls_current() || !e.library_definitions_current()
+            || e.trace.is_some() || super::super::function_observer::active()
+            || !matches!(e.globals.get("vmark"), Some(Value::Pair(_)))
+            || !Self::simple(pattern.clone())
+        { return None; }
+
+        // Leave the first actual publications in the VM, including the
+        // second visit that installs immediate and nested template targets.
+        e.image_let.as_ref()?;
+        e.short_circuit.as_ref()?;
+        let owner = |name: &str| match e.globals.get(name)? {
+            Value::Closure(f) => Some(f),
+            _ => None,
+        };
+        super::warm_control_targets(e, &quote.upgrade()?)?;
+        for name in ["variable", "literal", "atom", "no", "cadr", "=", "list", "append"] {
+            owner(name)?.aot.for_evaluator(e)?;
+        }
+        for operator in ["and", "or"] {
+            ordinary_macro_transformer(e.globals.get(operator)?)?.aot.for_evaluator(e)?;
+        }
+        for (name, paths) in [
+            ("okparms", &["", "dddddddddada"][..]),
+            ("caris", &["dda"]),
+            ("begins", &["dda", "ddda"]),
+        ] {
+            let closure = owner(name)?;
+            for path in paths { super::warm_private_site(e, closure, path)?; }
+        }
+        super::warm_template(e, "bootstrap-or-form")?;
+        if !*self.sources.get_or_init(|| Self::check_sources(e).is_some()) { return None; }
+        // The (o name) arm tests the actual tag before the expression for
+        // a default. No evaluated default or unchosen operand is involved.
+        #[cfg(test)] VALIDATIONS.set(VALIDATIONS.get() + 1);
+        Some(e.globals.get("t")?.clone())
+    }
+}
+
 impl PrivateCase {
+    #[inline]
+    pub(in crate::eval) fn parameters(
+        &self, e: &Evaluator, closure: &std::rc::Rc<Closure>, pattern: &Value, depth: usize,
+    ) -> Option<Value> {
+        let plan = self.parameters.as_ref()?;
+        if plan.owner.as_ptr() != std::rc::Rc::as_ptr(closure) || !matches!(pattern, Value::Pair(_)) {
+            return None;
+        }
+        plan.validate(e, pattern, &self.quote, depth)
+    }
+
     pub(in crate::eval) fn certify(e: &Evaluator) -> Option<Self> {
         if !e.trusted_bundled_dependencies_current() || e.image_let.is_none()
             || !canonical_private_if_and_quote(e)
@@ -191,7 +314,10 @@ impl PrivateCase {
         let Value::Closure(quote) = crate::eval::library::Library::private_static_macro_target(
             &e.globals, "quote", "bootstrap-expand-quote",
         )? else { return None };
-        Some(Self { operator: operator.clone(), quote: std::rc::Rc::downgrade(&quote) })
+        Some(Self {
+            operator: operator.clone(), quote: std::rc::Rc::downgrade(&quote),
+            parameters: ParameterWalk::new(e),
+        })
     }
 
     pub(in crate::eval) fn select(&self, e: &Evaluator, operator: &Value, args: &[Value],
@@ -250,6 +376,106 @@ mod tests {
     fn hits() -> usize { super::super::super::PRIVATE_CASE_HITS.with(|hits| hits.replace(0)) }
     fn enabled() -> bool {
         super::super::has_generated_native_entries() && std::env::var_os("RBEL_AOT_DISABLE").is_none()
+    }
+
+    fn validation_count() -> usize { VALIDATIONS.replace(0) }
+
+    #[test]
+    fn private_parameters_reenter_shared_macro_after_reattachment() {
+        if !enabled() { return; }
+        for name in ["and", "or"] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let signature = read("(a b (o c))");
+            e.runtime_call("xar", vec![read("(unused)"), symbol("updated")]).unwrap();
+            hot_signature(&mut e, &signature);
+            let descriptor = e.globals[name].clone();
+            let owner = ordinary_macro_transformer(&descriptor).unwrap();
+            assert!(owner.aot.for_evaluator(&e).is_some());
+            peer.runtime_call("rbel-bind", vec![symbol(name), descriptor]).unwrap();
+            peer.activate_bundled_compiler(false);
+            assert!(owner.aot.for_evaluator(&e).is_none());
+            assert!(e.trusted_bundled_dependencies_current());
+            let valid = e.runtime_call("okparms", vec![signature]).unwrap();
+            assert!(named(&valid, "t"), "{name}");
+            assert_eq!(validation_count(), 0, "{name}");
+            let Value::Pair(site) = &owner.body else { unreachable!() };
+            assert!(site.host_expansion.borrow().as_ref().is_some_and(|expansion|
+                expansion.revision == e.expansion_revision), "{name}");
+        }
+    }
+
+    fn hot_signature(e: &mut Evaluator, signature: &Value) {
+        validation_count();
+        for _ in 0..2 {
+            let value = e.runtime_call("okparms", vec![signature.clone()]).unwrap();
+            assert!(named(&value, "t"));
+            assert_eq!(validation_count(), 0, "cold template and immediate targets must be installed");
+        }
+        let value = e.runtime_call("okparms", vec![signature.clone()]).unwrap();
+        assert!(named(&value, "t"));
+        assert_eq!(validation_count(), 1);
+    }
+
+    #[test]
+    fn private_parameters_recheck_aliases_depth_and_changed_helpers() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let alias = list([symbol("name")]);
+        let optional = Value::pair(symbol("o"), alias.clone());
+        let signature = list([symbol("x"), symbol("y"), optional]);
+        e.runtime_call("xar", vec![read("(unused)"), symbol("updated")]).unwrap();
+        hot_signature(&mut e, &signature);
+        let target = e.globals["okparms"].clone();
+        let value = e.call(target, vec![signature.clone()], &Scope::default(), 1600).unwrap();
+        assert!(named(&value, "t"));
+        assert_eq!(validation_count(), 0, "keep deep recursive frames");
+
+        let good = e.runtime_call("okparms", vec![read("(x (o y) (o z))")]).unwrap();
+        assert!(named(&good, "t"));
+        assert_eq!(validation_count(), 1);
+        for shape in ["(x (o y explicit))", "(x (t y pair))", "(lit (o y))", "(x (o t))",
+                      "(x (o y) z)", "(x . rest)", "((x y) (o z))"] {
+            assert!(!ParameterWalk::simple(read(shape)), "{shape}");
+        }
+
+        e.runtime_call("xar", vec![alias.clone(), symbol("t")]).unwrap();
+        assert!(matches!(e.runtime_call("okparms", vec![signature.clone()]), Ok(Value::Nil)));
+        assert_eq!(validation_count(), 0);
+        e.runtime_call("xar", vec![alias, symbol("new-name")]).unwrap();
+        hot_signature(&mut e, &signature);
+        let reject = e.runtime_form(read("(rbel-closure (arg) nil)")).unwrap();
+        e.runtime_call("rbel-bind", vec![symbol("oktoparm"), reject]).unwrap();
+        assert!(matches!(e.runtime_call("okparms", vec![signature]), Ok(Value::Nil)));
+        assert_eq!(validation_count(), 0);
+    }
+
+    #[test]
+    fn private_parameters_respect_the_same_revision_peer_branch() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(helper) = &e.globals["okparms"] else { unreachable!() };
+        let site = helper.body.clone();
+        let branch = peer.runtime_form(read("(rbel-closure args nil)")).unwrap();
+        let row = Value::pair(symbol("bootstrap-expand-if"), branch);
+        let registry = Value::pair(row, peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("if"), e.globals["if"].clone()]).unwrap();
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        while peer.expansion_revision >= e.expansion_revision {
+            e.runtime_call("xar", vec![read("(unused)"), symbol("updated")]).unwrap();
+        }
+        let signature = read("(x (o fallback))");
+        hot_signature(&mut e, &signature);
+        assert!(matches!(peer.runtime_form(site.clone()), Ok(Value::Nil)));
+        while peer.expansion_revision < e.expansion_revision {
+            peer.runtime_call("xar", vec![read("(unused)"), symbol("updated")]).unwrap();
+        }
+        assert_eq!(peer.expansion_revision, e.expansion_revision);
+        assert!(matches!(peer.runtime_form(site), Ok(Value::Nil)));
+        assert!(!e.private_controls_current());
+        assert!(matches!(e.runtime_call("okparms", vec![signature]), Ok(Value::Nil)));
+        assert_eq!(validation_count(), 0);
     }
 
     fn probes(sources: &[&str]) -> (Evaluator, Vec<Value>) {

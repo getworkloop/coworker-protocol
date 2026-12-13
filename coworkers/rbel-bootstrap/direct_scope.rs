@@ -77,6 +77,39 @@ pub(super) fn enter_known(
         return None;
     }
 
+    // A committed caller has already computed this initializer. Destructure
+    // the fresh expansion directly, retaining its copied body and pattern.
+    // A wait must still install the full application and argument future.
+    #[cfg(test)]
+    let prepared = ready.as_ref().filter(|_| !REFERENCE_BINDING.get());
+    #[cfg(not(test))]
+    let prepared = ready.as_ref();
+    if let Some((expected, value)) = prepared {
+        if !is_sequence && e.direct_scope && e.private_controls_current()
+            && e.trusted_bundled_dependencies_current()
+        {
+            if let Ok(Some([binding, function, pattern, bodies, initializer])) =
+                canonical_binding_result(e, &[operator.clone(), operands.clone()])
+            {
+                if is_nested {
+                    if !named(&binding, "let") { return None; }
+                    generated_operator(e, &binding, "rbel/canonical-let", env, forms, globe)?;
+                } else if !matches!(binding, Value::Nil) { return None; }
+                if !named(&function, "fn") { return None; }
+                generated_operator(e, &function, "rbel/source-fn", env, forms, globe)?;
+                let body = function_body(bodies)?;
+                if !identical(expected, &initializer) { return None; }
+                let action = bind(e, &pattern, value.clone(), env, body, &stack, results, globe, Some(&site))?;
+                #[cfg(test)] {
+                    let mut c = READY_BINDINGS.get();
+                    c[usize::from(is_nested)] += 1;
+                    READY_BINDINGS.set(c);
+                }
+                return Some(Step::AtSource { source: call.clone(), action: Box::new(action) });
+            }
+        }
+    }
+
     let expanded = rbel_expand_canonical_macro(e, &[operator.clone(), operands.clone()]).ok()?;
     let [mut expression] = fixed_fields(&expanded)?;
     let machine = list([Value::Nil, globe.clone()]);
@@ -111,7 +144,7 @@ pub(super) fn enter_known(
             leaf_operand_value(e, &initializer, env, &stack, globe)
         };
         if let Some(value) = value {
-            bind(e, &pattern, value, env, body, &stack, results, globe)?
+            bind(e, &pattern, value, env, body, &stack, results, globe, None)?
         } else {
             // Keep the original private closure, captures and public stack.
             // An initializer may capture, yield, mutate syntax, or throw.
@@ -152,12 +185,12 @@ pub(super) fn resume(
     let Value::Pair(top) = results else { return None };
     let (value, tail) = top.borrow().clone();
     let LiteralCall::Closure([env, pattern, body]) = literal_call(scope.get("op")?)? else { return None };
-    bind(e, &pattern, value, &env, body, stack, &tail, &globe)
+    bind(e, &pattern, value, &env, body, stack, &tail, &globe, None)
 }
 
 fn bind(
     e: &Evaluator, pattern: &Value, value: Value, env: &Value, body: Value,
-    stack: &Value, results: &Value, globe: &Value,
+    stack: &Value, results: &Value, globe: &Value, installed: Option<&Value>,
 ) -> Option<Step> {
     // A freshly constructed closure cannot be a registered library target.
     // Skip speculative region compilation and enter the live body directly.
@@ -169,7 +202,14 @@ fn bind(
     let machine = list([Value::Nil, globe.clone()]);
     #[cfg(test)]
     HITS.with(|hits| hits.set(hits.get() + 1));
-    if let Some(action) = source_body_entry(e, &body, &bound, stack, results, &machine) {
+    if installed.is_some_and(|site| needs_source_body(site, &body)) {
+        // Only a completed binding can supply the new source frame. No
+        // initializer or callback can observe that frame before entering
+        // the body. Its wrapper would replace it with an identical fresh
+        // frame over the same tail. Retain the original plan check.
+        source_frame_plan(e)?;
+        #[cfg(test)] REUSED_FRAME.set(REUSED_FRAME.get() + 1);
+    } else if let Some(action) = source_body_entry(e, &body, &bound, stack, results, &machine) {
         return Some(action);
     }
     let next = Value::pair(list([body, bound]), stack.clone());
@@ -178,6 +218,13 @@ fn bind(
 
 #[cfg(test)]
 thread_local! { static HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+#[cfg(test)]
+thread_local! {
+    static REFERENCE_BINDING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static REUSED_FRAME: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    static READY_BINDINGS: std::cell::Cell<[usize;2]> = const { std::cell::Cell::new([0;2]) };
+}
 
 #[cfg(test)]
 mod tests {
@@ -189,6 +236,166 @@ mod tests {
 
     fn run(e: &mut Evaluator, text: &str) -> Value {
         e.runtime_call("bootstrap-evaluator", vec![parse(text)]).unwrap()
+    }
+
+    // Run the old canonical route with exactly the same already computed
+    // initializer. Neither arm may evaluate the user's argument again.
+    fn completed(
+        e: &mut Evaluator, args: &[Value], key: &str, expected: &Value, value: &Value, baseline: bool,
+    ) -> Option<(Value, Value, Value)> {
+        REFERENCE_BINDING.set(baseline);
+        READY_BINDINGS.set([0;2]);
+        let globe = e.globals["globe"].clone();
+        let operator = e.globals[key].clone();
+        let forms = cdr(&public_binding(e, &symbol("forms"), &globe)).unwrap();
+        let step = enter_known(e, args, &operator, &forms, &globe, Some((expected.clone(), value.clone())));
+        REFERENCE_BINDING.set(false);
+        let Step::AtSource { source, action } = step? else { panic!("source boundary") };
+        assert!(identical(&source, &args[0]));
+        let Step::Call(target, state) = *action else { panic!("missing transition") };
+        assert!(identical(&target, &e.globals["mev"]));
+        assert!(identical(&state[1], &args[3]));
+        let [Value::Nil, current] = fixed_fields(&state[2]).unwrap() else { panic!("machine") };
+        assert!(identical(&current, &globe));
+        let [form, lexical] = fixed_fields(&car(&state[0]).unwrap()).unwrap();
+        Some((form, lexical, cdr(&state[0]).unwrap()))
+    }
+
+    #[test]
+    fn ready_binding_skips_only_the_generated_source_wrapper() {
+        if !aot_enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let outer = list([symbol("outer")]);
+        let inner = list([symbol("inner")]);
+        let tail = list([list([symbol("later"), Value::Nil])]);
+        let stack = compiled_source_frame(&e, outer.clone(), &tail).unwrap();
+        let value = parse("(result)");
+        let key = "rbel/canonical-let";
+        let init = parse("(effect)");
+        let user_body = list([symbol("read-bound"), symbol("x")]);
+        let explicit = list([symbol("rbel/source-body"), inner.clone(), user_body.clone()]);
+        let site = Rc::new(crate::source::SourceSite {
+            file: Some(Rc::new(crate::source::Source::Bundled("base.bel"))), line: Some(3),
+        });
+        for (body, expected, mark, reused) in [
+            (explicit.clone(), explicit.clone(), outer.clone(), true),
+            (explicit.clone().with_source(site.clone()), user_body.clone(), inner.clone(), false),
+            (user_body.clone(), user_body.clone(), outer.clone(), true),
+            (symbol("x"), symbol("x"), outer.clone(), false),
+        ] {
+            let call = list([symbol("let"), symbol("x"), init.clone(), body]);
+            let args = [call, Value::Nil, stack.clone(), Value::Nil, list([Value::Nil, e.globals["globe"].clone()])];
+            for baseline in [true, false] {
+                REUSED_FRAME.set(0);
+                let (actual, _, entered) = completed(&mut e, &args, key, &init, &value, baseline).unwrap();
+                assert_eq!(REUSED_FRAME.get(), usize::from(reused && !baseline));
+                assert!(identical(&actual, &expected));
+                assert!(!identical(&entered, &stack));
+                assert!(identical(&cdr(&entered).unwrap(), &tail));
+                let source = e.runtime_call("rbel/stack-source", vec![entered]).unwrap();
+                assert!(identical(&source, &mark));
+            }
+        }
+    }
+
+    #[test]
+    fn ready_binding_preserves_initializer_identity_residual_spines_and_source() {
+        if !aot_enabled() { return; }
+        for nested in [false, true] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let init = parse("(err 'already-evaluated)");
+            let first = list([symbol("use"), symbol("x")]);
+            let second = parse("(finish)");
+            let tail = parse("(y (later))");
+            let more = Value::pair(symbol("x"), Value::pair(init.clone(), tail.clone()));
+            let bodies = list([first.clone(), second.clone()]);
+            let (key, call) = if nested {
+                ("rbel/canonical-withs", Value::pair(symbol("withs"), Value::pair(more, bodies.clone())))
+            } else {
+                let args = Value::pair(symbol("x"), Value::pair(init.clone(), bodies.clone()));
+                ("rbel/canonical-let", Value::pair(symbol("let"), args))
+            };
+            let marker = list([symbol("source")]);
+            let suffix = list([list([symbol("later"), Value::Nil])]);
+            let stack = compiled_source_frame(&e, marker.clone(), &suffix).unwrap();
+            let env = parse("((outer . live))");
+            let value = parse("(result)");
+            let args = [call, env.clone(), stack, parse("(prior)"), list([Value::Nil, e.globals["globe"].clone()])];
+            let revision = e.expansion_revision;
+            let mut copies = Vec::new();
+            for baseline in [true, false, false] {
+                let (form, lexical, stack) = completed(&mut e, &args, key, &init, &value, baseline).unwrap();
+                assert_eq!(READY_BINDINGS.get()[usize::from(nested)], usize::from(!baseline));
+                let cell = car(&lexical).unwrap();
+                assert!(named(&car(&cell).unwrap(), "x"));
+                assert!(identical(&cdr(&cell).unwrap(), &value));
+                assert!(identical(&cdr(&lexical).unwrap(), &env));
+                assert!(!identical(&stack, &args[2]));
+                assert!(identical(&cdr(&stack).unwrap(), &suffix));
+                assert!(identical(&e.runtime_call("rbel/stack-source", vec![stack]).unwrap(), &marker));
+                let forms = if nested {
+                    assert!(named(&car(&form).unwrap(), "withs"));
+                    let fields = cdr(&form).unwrap();
+                    assert!(identical(&car(&fields).unwrap(), &tail));
+                    cdr(&fields).unwrap()
+                } else {
+                    assert!(named(&car(&form).unwrap(), "do"));
+                    cdr(&form).unwrap()
+                };
+                assert!(!identical(&forms, &bodies));
+                let [a, b] = fixed_fields(&forms).unwrap();
+                assert!(identical(&a, &first) && identical(&b, &second));
+                assert!(copies.iter().all(|prior| !identical(prior, &forms)));
+                copies.push(forms);
+            }
+            assert_eq!(e.expansion_revision, revision);
+            Primitive::Xar.call(&mut e, &[bodies, symbol("replaced")]).unwrap();
+            for forms in copies {
+                assert!(identical(&car(&forms).unwrap(), &first));
+            }
+            let (form, _, _) = completed(&mut e, &args, key, &init, &value, false).unwrap();
+            let after = if nested { cdr(&cdr(&form).unwrap()).unwrap() } else { cdr(&form).unwrap() };
+            assert!(named(&car(&after).unwrap(), "replaced"));
+        }
+    }
+
+    #[test]
+    fn ready_binding_rechecks_generated_operators_and_rejects_stale_or_malformed_arguments() {
+        if !aot_enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let key = "rbel/canonical-withs";
+        let init = parse("(effect)");
+        let slot = list([init.clone()]);
+        let parms = Value::pair(symbol("x"), slot.clone());
+        let call = list([symbol("withs"), parms, symbol("x")]);
+        let value = parse("(result)");
+        let mut args = [call, Value::Nil, Value::Nil, Value::Nil, list([Value::Nil, e.globals["globe"].clone()])];
+        for baseline in [true, false] {
+            assert!(completed(&mut e, &args, key, &init, &value, baseline).is_some());
+            assert!(completed(&mut e, &args, key, &parse("(effect)"), &value, baseline).is_none());
+            for op in ["fn", "let"] {
+                args[1] = list([Value::pair(symbol(op), symbol("shadow"))]);
+                assert!(completed(&mut e, &args, key, &init, &value, baseline).is_none());
+            }
+            args[1] = Value::Nil;
+            args[2] = list([list([list([e.globals["smark"].clone(), symbol("bind"),
+                Value::pair(symbol("append"), symbol("shadow"))]), Value::Nil])]);
+            assert!(completed(&mut e, &args, key, &init, &value, baseline).is_none());
+            args[2] = Value::Nil;
+        }
+        let changed = parse("(changed)");
+        let revision = e.expansion_revision;
+        peer.runtime_call("xar", vec![slot, changed.clone()]).unwrap();
+        assert_eq!(revision, e.expansion_revision);
+        for baseline in [true, false] {
+            assert!(completed(&mut e, &args, key, &init, &value, baseline).is_none());
+            assert!(completed(&mut e, &args, key, &changed, &value, baseline).is_some());
+        }
+        args[0] = parse("(withs (x (changed)) t . tail)");
+        for baseline in [true, false] {
+            assert!(completed(&mut e, &args, key, &changed, &value, baseline).is_none());
+        }
     }
 
     #[test]

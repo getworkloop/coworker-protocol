@@ -7,9 +7,11 @@ use base::aot::group_scope::{Caller, State};
 
 #[cfg(test)]
 thread_local! {
+    pub(super) static PARTIAL: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static SUSPENSIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static CHAINED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(super) static INITIALIZERS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static LONGEST: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static ENTERED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static RETURNED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -107,6 +109,7 @@ enum Binding {
 
 #[derive(Default)]
 struct Group {
+    may_exit: bool,
     returns: Vec<Value>,
     bindings: Vec<Binding>,
     entered: Vec<Value>,
@@ -115,17 +118,22 @@ struct Group {
     #[cfg(test)] calls: usize,
     #[cfg(test)] returned: usize,
     #[cfg(test)] revisits: usize,
+    #[cfg(test)] nested_initializer: bool,
 }
 
 impl Group {
-    fn link(&mut self, e: &mut Evaluator, globe: &Value, source: &Value) -> Option<()> {
+    fn link(&mut self, a: &mut Activation<'_>, source: &Value, args: &[Value]) -> Option<()> {
         // A failed lookup alone proves nothing. The same dependency walk
         // must fail without touching even one previously cold syntax cell.
         // Only fresh-slot writes may separate segments of this invocation.
         if !self.declined.iter().any(|prior| identical(prior, source))
-            && e.prepared_activation_helper(source, globe).is_none() {
-            e.read_only_decline(source, globe)?;
-            self.declined.push(source.clone());
+            && a.e.prepared_activation_helper(source, a.globe).is_none() {
+            if a.e.read_only_decline(source, a.globe).is_some() {
+                self.declined.push(source.clone());
+            } else {
+                if !self.may_exit { return None; }
+                a.text_argument(source, args)?;
+            }
         }
         let visited = self.entered.iter().any(|previous| identical(previous, source));
         if !visited {
@@ -231,7 +239,7 @@ impl Evaluator {
         }
         region_stack(state.stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
         #[cfg(test)] ATTEMPTS.set(ATTEMPTS.get() + 1);
-        let mut group = Group::default();
+        let mut group = Group { may_exit: pending, ..Group::default() };
         if pending { group.returns.push(state.stack.clone()); }
         let mut entry = Some(state);
         let mut procedures = HashMap::new();
@@ -251,7 +259,7 @@ impl Evaluator {
                 let mut activation = Activation {
                     e, globe, stack: &stack, projecting: false, assigning: false, skipped_dispatch: true,
                     skipped_primitive: false, procedures: std::mem::take(&mut procedures),
-                    before_writer: true, syntax_left: 1536, steps: 131072, writes: 0, iterations: 0,
+                    before_writer: true, text: None, syntax_left: 1536, steps: 131072, writes: 0, iterations: 0,
                 };
                 let exit = activation.segment(state, caller, &mut group)?;
                 if activation.writes == 0 || activation.skipped_dispatch || activation.skipped_primitive {
@@ -275,6 +283,7 @@ impl Evaluator {
                 group.calls = 0;
                 group.returned = 0;
                 group.revisits = 0;
+                if std::mem::take(&mut group.nested_initializer) { INITIALIZERS.set(INITIALIZERS.get() + 1); }
             }
             if group.returns.is_empty() { break; }
         }
@@ -330,8 +339,7 @@ impl Activation<'_> {
             for value in &values {
                 if !parts(value.clone())?.iter().all(|c| matches!(c, Value::Character(_))) { return None; }
             }
-            let machine = list([Value::Nil, self.globe.clone()]);
-            return self.e.runtime_call("applyprim", vec![key, list(values), Value::Nil, Value::Nil, machine]).ok();
+            return base::aot::activation_primitive(self.e, key, values, self.globe);
         }
         let mut code = self.lower(test, &locals.names[base..], 16)?;
         relocate(&mut code, base);
@@ -346,6 +354,7 @@ impl Activation<'_> {
             group.bindings.clear();
             match self.selected(group, &mut slots, 0, &state.form, 40)? {
                 Endpoint::Returned(value) => {
+                    if self.text.is_some() { return None; }
                     let pending = group.returns.pop()?;
                     state = caller.follow(self.e, &state.stack, &pending, &value)?;
                     #[cfg(test)] { group.returned += 1; }
@@ -354,6 +363,14 @@ impl Activation<'_> {
                     let stack = group.restore(self.e, state, caller)?;
                     self.skipped_dispatch = true;
                     self.before_writer = false;
+                    if self.text.is_some() {
+                        if through { return None; }
+                        let exit = self.sequence_exit(caller, &source, args, stack, group.origin.clone())?;
+                        // Leave consumption of this ordinary future to mev.
+                        group.returns.clear();
+                        #[cfg(test)] PARTIAL.set(PARTIAL.get() + 1);
+                        return Some(exit);
+                    }
                     let value = self.invoke(&source, args, 32, through)?;
                     return Some((value, stack, group.origin.clone()));
                 }
@@ -362,14 +379,83 @@ impl Activation<'_> {
         None
     }
 
-    // Match only a writing entry or a possible user call in tail position.
-    // The selected call must actually write to commit this segment.
+    // Stop at a complete assignment in a fresh procedure, even if the
+    // suffix might observe or edit its lexical environment. The actual
+    // continuation, with its source marks, owns the rest of the sequence.
+    fn sequence_exit(
+        &mut self, caller: &Caller<'_>, source: &Value, mut args: Vec<Value>, stack: Value,
+        origin: Option<Value>,
+    ) -> Option<(Value, Value, Option<Value>)> {
+        self.text_argument(source, &args)?;
+        let [_, _, Value::Nil, params, body] = fields(source)? else { return None };
+        let [name] = fields(&params)?;
+        let names = [local(&name)?];
+        let state = caller.member(self.e, &params, args.clone(), &body, stack)?;
+        let sequence = parts(state.form.clone())?;
+        let [Value::Symbol(op), first, second, _, ..] = sequence.as_slice() else { return None };
+        if op.as_ref() != "do" || !head(second, &["if", "set"]) { return None; }
+        let [cell] = fields(&state.lexical)?;
+        let Value::Pair(binding) = &cell else { return None };
+        if !identical(&binding.borrow().0, &name) || !identical(&binding.borrow().1, &args[0])
+            || binding.compiled_syntax.get() || binding.public_syntax.get() { return None; }
+
+        let guard = self.lower(first, &names, 16)?;
+        let answer = self.run(&guard, &mut args, 32)?;
+        if self.writes != 0 { return None; }
+        let (active, false) = caller.bind(self.e, &state, Some((first.clone(), answer)))?
+            else { return None };
+        let stack = caller.sequence_argument(self.e, &active, second)?;
+        let code = self.lower(second, &names, 16)?;
+        let mut selected = &code;
+        if let Code::Branch(arms) = selected {
+            let [test, yes, no] = arms.as_slice() else { return None };
+            let test = self.run(test, &mut args, 32)?;
+            selected = if matches!(test, Value::Nil) { no } else { yes };
+        }
+        let Code::Write(0, rhs) = selected else { return None };
+        if self.writes != 0 { return None; }
+        let value = self.write_slot(0, rhs, &mut args, 32, Some(cell))?;
+        let site = if state.form.source_site().is_some() { Some(state.form) } else { origin };
+        Some((value, stack, site))
+    }
+
+    // A let may schedule another complete procedure before it assigns
+    // anything. Follow that initializer first. Only the real argument
+    // future may bind its answer and execute the caller's later write.
+    fn pending_initializer(&self, body: &Value) -> bool {
+        let Some([Value::Symbol(op), _, Value::Pair(call), assignment, _]) = fields(body)
+            else { return false };
+        if op.as_ref() != "let" || !head(&assignment, &["set"]) { return false; }
+        let call = call.borrow();
+        matches!(&call.0, Value::Symbol(name) if ordinary(name)
+            && !self.e.library.all.expected.contains_key(name)
+            && !self.e.library.cursor.expected.contains_key(name))
+    }
+
+    // A call-only let/if wrapper can normally go straight to its writer.
+    // An existing binding index may instead suggest a nested initializer.
+    // This hint installs nothing and admits nothing. Actual selection
+    // still resolves the chosen call, its dynamic environment and syntax.
     fn writer(&self, body: &Value) -> bool {
         let Some([_, _, _, branch]) = fields(body) else { return false };
         let Some([_, _, yes, no]) = fields(&branch) else { return false };
-        [yes, no].iter().any(|arm| matches!(fields(arm), Some([Value::Symbol(op), _])
-            if ordinary(&op) && !self.e.library.all.expected.contains_key(&op)
-                && !self.e.library.cursor.expected.contains_key(&op)))
+        let mut writer = false;
+        for arm in [yes, no] {
+            let Some([op, _]) = fields(&arm) else { continue };
+            let Value::Symbol(name) = &op else { continue };
+            if !ordinary(name) || self.e.library.all.expected.contains_key(name)
+                || self.e.library.cursor.expected.contains_key(name) { continue; }
+            writer = true;
+            let Some(Value::Pair(cell)) = self.e.compiler_public_cell(&op, self.globe, usize::MAX)
+                else { continue };
+            let Some([_, _, Value::Nil, _, mut entry]) = fields(&cell.borrow().1) else { continue };
+            if head(&entry, &["rbel/source-body"]) {
+                let Some([_, _, inner]) = fields(&entry) else { continue };
+                entry = inner;
+            }
+            if self.pending_initializer(&entry) { return false; }
+        }
+        writer
     }
 
     fn selected(
@@ -419,12 +505,16 @@ impl Activation<'_> {
                         if regs.names[start..].contains(&name) { return None; }
                         regs.names.push(name);
                     }
-                    group.link(self.e, self.globe, &source)?;
+                    group.link(self, &source, &args)?;
                     let entry = if head(&body, &["rbel/source-body"]) {
                         let [_, _, entry] = fields(&body)?;
                         entry
                     } else { body.clone() };
                     let through = match candidate(&entry) {
+                        Some(Entry::Procedure) if !group.returns.is_empty() && self.pending_initializer(&entry) => {
+                            #[cfg(test)] { group.nested_initializer = true; }
+                            None
+                        }
                         Some(Entry::Procedure) => Some(false),
                         Some(Entry::ThroughWrite) if self.writer(&entry) => Some(true),
                         _ => None,
@@ -518,6 +608,225 @@ mod tests {
     fn run(e: &mut Evaluator, text: &str) -> Value {
         let form = crate::Reader::new(text).read_one().unwrap();
         e.runtime_call("bootstrap-evaluator", vec![form]).unwrap()
+    }
+
+    #[test]
+    fn activation_segment_witness_counts_the_actual_outer_argument_cell() {
+        for n in [0, 1, 511, 512, 513] {
+            let input = text_value(&"a".repeat(n));
+            let ordinary = base::contains_compact_candidate(&list([input.clone()]));
+            assert_eq!(ordinary, n >= 512);
+            assert_eq!(base::compact_declines_text(&input), ordinary);
+        }
+        let opaque = list([symbol("lit"), symbol("num"), symbol("foreign")]);
+        let mixed = Value::pair(Value::Character('a'), list([opaque]));
+        assert!(base::contains_compact_candidate(&list([mixed.clone()])));
+        assert!(!base::compact_declines_text(&mixed));
+        let cycle = Value::pair(Value::Character('a'), Value::Nil);
+        let Value::Pair(pair) = &cycle else { unreachable!() };
+        pair.borrow_mut().1 = cycle.clone();
+        assert!(!base::compact_declines_text(&cycle));
+        pair.borrow_mut().1 = Value::Nil;
+    }
+
+    fn segment_sample() -> Evaluator {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        run(&mut e, "(set saved-segment nil)");
+        run(&mut e, "(def segment-read (xs)
+            (if (no xs) (err 'empty))
+            (if (cdr xs) (set xs (cdr xs)) (set xs xs))
+            (let tag (ccc (fn (resume) (set saved-segment resume) 'first)) (list tag xs)))");
+        run(&mut e, "(def segment-wrap (xs) (let answer (segment-read xs) (let result answer result)))");
+        run(&mut e, &format!(r#"(set segment-input "ab{}")"#, "x".repeat(520)));
+        e
+    }
+
+    #[test]
+    fn activation_segment_preserves_the_captured_suffix_and_real_return() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = segment_sample();
+        let suffix = run(&mut e, "(cdr segment-input)");
+        for _ in 0..2 {
+            PARTIAL.set(0);
+            let before = e.expansion_revision;
+            let [tag, actual] = fields(&run(&mut e, "(segment-wrap segment-input)")).unwrap();
+            assert!(identical(&tag, &symbol("first")) && identical(&suffix, &actual));
+            assert_eq!(e.expansion_revision, before + 2);
+            assert_eq!(PARTIAL.get(), 1);
+            let after = e.expansion_revision;
+            for name in ["again", "last"] {
+                let [tag, actual] = fields(&run(&mut e, &format!("(saved-segment '{name})"))).unwrap();
+                assert!(identical(&tag, &symbol(name)) && identical(&suffix, &actual));
+                assert_eq!(e.expansion_revision, after);
+                assert_eq!(PARTIAL.get(), 1);
+            }
+        }
+        PARTIAL.set(0);
+        let [_, answer] = fields(&run(&mut e, r#"(segment-wrap "ab")"#)).unwrap();
+        crate::assert_value(&answer, r#""b""#);
+        assert_eq!(PARTIAL.get(), 0);
+        run(&mut e, "(def segment-read (xs) (if xs nil) (set xs (if lock xs (cdr xs))) xs)");
+        let input = run(&mut e, "segment-input");
+        assert!(identical(&input, &run(&mut e, "(segment-wrap segment-input)")));
+        assert_eq!(PARTIAL.get(), 0);
+    }
+
+    #[test]
+    fn activation_segment_resumed_write_changes_the_original_escaped_cell() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = segment_sample();
+        run(&mut e, "(set saved-reader nil)");
+        run(&mut e, "(def segment-read (xs)
+            (if (no xs) (err 'empty))
+            (set xs (cdr xs))
+            (set saved-reader (fn () xs))
+            (let tag (ccc (fn (resume) (set saved-segment resume) 'first))
+              (if (id tag 'again) (set xs (cdr xs)))
+              (list tag xs)))");
+        let suffix = run(&mut e, "(cdr segment-input)");
+        let later = run(&mut e, "(cdr (cdr segment-input))");
+        PARTIAL.set(0);
+        let start = e.expansion_revision;
+        let [_, first] = fields(&run(&mut e, "(segment-wrap segment-input)")).unwrap();
+        assert!(identical(&first, &suffix));
+        assert!(identical(&run(&mut e, "(saved-reader)"), &first));
+        assert_eq!(e.expansion_revision, start + 3);
+        assert_eq!(PARTIAL.get(), 1);
+        for label in ["again", "last"] {
+            let [tag, now] = fields(&run(&mut e, &format!("(saved-segment '{label})"))).unwrap();
+            assert!(identical(&tag, &symbol(label)));
+            assert!(identical(&now, &later));
+            assert!(identical(&run(&mut e, "(saved-reader)"), &now));
+            assert_eq!(e.expansion_revision, start + 4);
+            assert_eq!(PARTIAL.get(), 1);
+        }
+    }
+
+    #[test]
+    fn activation_segment_reloads_edited_nested_code_and_replays_no_caller_effect() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = segment_sample();
+        run(&mut e, "(def segment-step (xs) (cdr xs))");
+        run(&mut e, "(def segment-read (xs) (if xs nil) (set xs (segment-step xs)) xs)");
+        let suffix = run(&mut e, "(cdr segment-input)");
+        let helper = run(&mut e, "segment-step");
+        let [_, _, _, _, mut body] = fields(&helper).unwrap();
+        if head(&body, &["rbel/source-body"]) { body = fields::<3>(&body).unwrap()[2].clone(); }
+        PARTIAL.set(0);
+        assert!(identical(&run(&mut e, "(segment-wrap segment-input)"), &suffix));
+        assert_eq!(PARTIAL.get(), 1);
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        peer.runtime_call("xar", vec![body.clone(), symbol("car")]).unwrap();
+        assert!(matches!(run(&mut e, "(segment-wrap segment-input)"), Value::Character('a')));
+        peer.runtime_call("xar", vec![body, symbol("cdr")]).unwrap();
+        assert!(identical(&run(&mut e, "(segment-wrap segment-input)"), &suffix));
+        run(&mut e, "(set segment-events (list nil))");
+        run(&mut e, "(def segment-step (xs)
+            (xdr segment-events (join 'once (cdr segment-events))) (cdr xs))");
+        PARTIAL.set(0);
+        let start = e.expansion_revision;
+        assert!(identical(&run(&mut e, "(segment-wrap segment-input)"), &suffix));
+        crate::assert_value(&run(&mut e, "segment-events"), "(nil once)");
+        assert_eq!(e.expansion_revision, start + 2);
+        assert_eq!(PARTIAL.get(), 0);
+    }
+
+    #[test]
+    fn activation_segment_declines_after_a_foreign_private_control_fill() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = segment_sample();
+        let [_, suffix] = fields(&run(&mut e, "(segment-wrap segment-input)")).unwrap();
+        let Value::Closure(helper) = &e.globals["bootstrap-case-select"] else { unreachable!() };
+        let site = helper.body.clone();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let replacement = peer.runtime_form(crate::Reader::new("(rbel-closure args nil)").read_one().unwrap()).unwrap();
+        let registry = Value::pair(Value::pair(symbol("bootstrap-expand-if"), replacement),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("if"), e.globals["if"].clone()]).unwrap();
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        assert!(peer.expansion_revision < e.expansion_revision);
+        assert!(matches!(peer.runtime_form(site), Ok(Value::Nil)));
+        assert!(!e.private_controls_current());
+        PARTIAL.set(0);
+        let [_, actual] = fields(&run(&mut e, "(segment-wrap segment-input)")).unwrap();
+        assert!(identical(&suffix, &actual));
+        assert_eq!(PARTIAL.get(), 0);
+    }
+
+    fn wrapper_sample() -> Evaluator {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for form in [
+            "(set wrapper-saved (list nil) wrapper-data '(a b c d))",
+            "(def wrapper-producer (xs) (set xs (cdr xs)) (list xs xs))",
+            "(def wrapper-consumer (xs)
+               (let (before rest) (wrapper-producer xs)
+                 (set rest (cdr rest))
+                 (let tag (ccc (fn (resume) (xar wrapper-saved resume) 'first))
+                   (list tag before rest))))",
+            "(def wrapper-select (xs) (let tail (cdr xs) (if tail (wrapper-consumer tail) nil)))",
+            "(def wrapper-run (xs) (let result (wrapper-select xs) (let saved result saved)))",
+        ] { run(&mut e, form); }
+        e
+    }
+
+    #[test]
+    fn activation_wrapper_resumes_the_actual_initializer_before_assignment() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = wrapper_sample();
+        run(&mut e, "(wrapper-run wrapper-data)");
+        let expected = run(&mut e, "(cdr (cdr wrapper-data))");
+        let tail = run(&mut e, "(cdr (cdr (cdr wrapper-data)))");
+        // The dependency check guards every *value* reached in the
+        // selected helper graph, even the destination of a later set.
+        // Keep the holder itself stable during the positive case.
+        let ready = |e: &Evaluator| {
+            let globe = &e.globals["globe"];
+            let Some(Value::Pair(cell)) = e.compiler_public_cell(&symbol("wrapper-select"), globe, usize::MAX)
+                else { return false };
+            let source = cell.borrow().1.clone();
+            e.prepared_activation_helper(&source, globe).is_some()
+        };
+        assert!(ready(&e));
+        let start = e.expansion_revision;
+        INITIALIZERS.set(0);
+        let [tag, before, after] = fields(&run(&mut e, "(wrapper-run wrapper-data)")).unwrap();
+        assert!(identical(&tag, &symbol("first")));
+        assert!(identical(&before, &expected) && identical(&after, &tail));
+        assert_eq!(e.expansion_revision, start + 3);
+        assert_eq!(INITIALIZERS.get(), 1);
+        for name in ["again", "last"] {
+            let [tag, before, after] = fields(&run(&mut e, &format!("((car wrapper-saved) '{name})"))).unwrap();
+            assert!(identical(&tag, &symbol(name)));
+            assert!(identical(&before, &expected) && identical(&after, &tail));
+            assert_eq!(e.expansion_revision, start + 3);
+            assert_eq!(INITIALIZERS.get(), 1);
+        }
+        // Replacing the holder invalidates the wrapper proof, even if
+        // nothing in the prefix reads its contents. Reprepare normally.
+        run(&mut e, "(set wrapper-saved (list nil))");
+        assert!(!ready(&e));
+        INITIALIZERS.set(0);
+        crate::assert_value(&run(&mut e, "(wrapper-run wrapper-data)"), "(first (c d) (d))");
+        assert_eq!(INITIALIZERS.get(), 0);
+        crate::assert_value(&run(&mut e, "(wrapper-run wrapper-data)"), "(first (c d) (d))");
+        assert_eq!(INITIALIZERS.get(), 1);
+    }
+
+    #[test]
+    fn activation_wrapper_resolves_real_helpers_and_preserves_effect_order() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = wrapper_sample();
+        run(&mut e, "(wrapper-run wrapper-data)");
+        INITIALIZERS.set(0);
+        crate::assert_value(&run(&mut e, "(wrapper-run '(a))"), "nil");
+        crate::assert_value(&run(&mut e, "(dyn wrapper-producer (fn (xs) (list 'shadow xs))
+            (wrapper-run wrapper-data))"), "(first shadow (c d))");
+        run(&mut e, "(set wrapper-events (list nil))");
+        run(&mut e, "(def wrapper-producer (xs) (set xs (cdr xs))
+            (xdr wrapper-events (join xs (cdr wrapper-events))) (list 'edited xs))");
+        crate::assert_value(&run(&mut e, "(wrapper-run wrapper-data)"), "(first edited (d))");
+        crate::assert_value(&run(&mut e, "wrapper-events"), "(nil (c d))");
+        assert_eq!(INITIALIZERS.get(), 0);
     }
 
     fn sample() -> Evaluator {
