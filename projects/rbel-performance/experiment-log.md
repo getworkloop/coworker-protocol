@@ -7182,3 +7182,22 @@ coordinator will recheck all flagged documents on the M4 before
 confirmation, still against #221 and frozen #213. Expect the original
 full-response gain of at least 10% and no repeatable empty-input loss.
 Keep dynamic scope, source watches, the exit test and write order.
+
+### December 12. Preserve first use of a public helper
+
+The short-input patch passed all 46 focused Studio tests. Stop
+before timing it alone. A new M4 cold call experiment exposed another
+problem in the first procedure revision. In five histories an ordinary
+first call prepared a helper, then a caller assigned a local and a
+later call used the existing template. Skipping the first preparation
+left three extra primitive resolutions on the later call. Results
+agreed but a subsequent edit can make this difference visible.
+
+The compiler worker will require an existing public template with
+the same live syntax, revision and dependencies before crossing into
+a user helper. Preserve a cold decline and a warm hit, suffix identity
+and the original resolution history. Check repeated calls, edits and
+aliases on the M4. Compare the repaired batch on the Studio against
+#221 in isolation. Expect at least 10% on the full response. Rerun M4
+verification including the earlier failure cases, with the same
+screen, confirmation, full suite, frozen reference and CI checks.

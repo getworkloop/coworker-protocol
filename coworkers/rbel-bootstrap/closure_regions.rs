@@ -761,6 +761,27 @@ impl Evaluator {
         self.prepare_public_root(source, globe, shadows, None)
     }
 
+    // Source watches alone do not tell us whether the ordinary public
+    // call would compile a new template. Compilation can warm primitive
+    // resolutions that survive the next use of the same helper.
+    #[cfg(rbel_startup_images)]
+    pub(super) fn prepared_activation_helper(&self, source: &Value, globe: &Value) -> Option<()> {
+        let [_, _, Value::Nil, params, body] = base::fields(source)? else { return None };
+        let mut pattern = Vec::new();
+        pattern_key(&params, &mut pattern, &mut 256)?;
+        let mut atom = Vec::new();
+        if !matches!(body, Value::Pair(_)) { pattern_key(&body, &mut atom, &mut 8)?; }
+        let key = (pattern, address(&body), Vec::new(), atom);
+        let entry = self.library.regions.templates.get(&key)?;
+        let [pattern, expression] = base::fields(&entry._syntax)?;
+        if !identical(&pattern, &params) || !identical(&expression, &body)
+            || entry.syntax_revision != (self.syntax_revision, self.public_syntax_revision)
+            || !self.has_region_binding_index(globe) { return None; }
+        entry.dependencies.iter().all(|(name, expected)|
+            self.indexed_region_binding(name).is_some_and(|actual| identical(&actual, expected))
+        ).then_some(())
+    }
+
     pub(super) fn prepare_public_root(
         &mut self, source: &Value, globe: &Value, shadows: u8, checked_root: Option<Value>,
     ) -> Option<Value> {

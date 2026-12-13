@@ -572,7 +572,10 @@ impl Activation<'_> {
                 // while its smaller callee would install new source watches.
                 // Do not erase that boundary until the caller's dependency
                 // walk has already protected the callee.
-                if !library && !pair.public_syntax.get() { return None; }
+                if !library {
+                    if !pair.public_syntax.get() { return None; }
+                    self.e.prepared_activation_helper(source, self.globe)?;
+                }
                 // Entry can leave lookup and application sites hot. Only
                 // an actual subsequent write in the selected child expires
                 // them. Keep any new flags set at the child's own return.
@@ -822,17 +825,17 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         TRACE.set(true);
-        let mut declined = Vec::new();
-        for (program, expected) in [
-            (r#"(std/json/reader/string "\"abcd\",")"#, r#"("abcd" ",")"#),
-            (r#"(std/json/reader/number-end "-42.05e+10]")"#, r#""]""#),
+        for (program, expected, cold) in [
+            (r#"(std/json/reader/string "\"abcd\",")"#, r#"("abcd" ",")"#, 1),
+            (r#"(std/json/reader/number-end "-42.05e+10]")"#, r#""]""#, 0),
         ] {
-            let answer = eval(&mut e, program);
-            crate::assert_value(&answer, expected);
-            if COMPLETED.get() != 1 { declined.push((program, COMPLETED.get())); }
+            for hits in [cold, 1] {
+                let answer = eval(&mut e, program);
+                crate::assert_value(&answer, expected);
+                assert_eq!(COMPLETED.get(), hits, "{program}");
+            }
         }
         TRACE.set(false);
-        assert!(declined.is_empty(), "expected one activation per scanner, got {declined:?}");
     }
 
     #[test]
@@ -860,6 +863,8 @@ mod tests {
             assert_eq!(THROUGH_WRITES.get(), completed);
             result
         };
+        let [cold] = fields(&call(&mut e, "((b c))", 1, 0)).unwrap();
+        assert!(identical(&cold, &rest));
         let [tail] = fields(&call(&mut e, "((b c))", 1, 1)).unwrap();
         assert!(identical(&tail, &rest));
         eval(&mut e, "(set finish-prefix (fn (x) x))");
@@ -879,10 +884,12 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let form = read(&mut e, r#"(std/json/reader/object-key "\"abc\":")"#);
-        THROUGH_WRITES.set(0);
-        let answer = e.runtime_call("bootstrap-evaluator", vec![form]).unwrap();
-        crate::assert_value(&answer, r#"("abc" ":")"#);
-        assert_eq!(THROUGH_WRITES.get(), 1);
+        for hits in [0, 1] {
+            THROUGH_WRITES.set(0);
+            let answer = e.runtime_call("bootstrap-evaluator", vec![form.clone()]).unwrap();
+            crate::assert_value(&answer, r#"("abc" ":")"#);
+            assert_eq!(THROUGH_WRITES.get(), hits);
+        }
     }
 
     #[test]
@@ -899,6 +906,87 @@ mod tests {
         }
         let [value, rest] = fields(&answer).unwrap();
         assert!(matches!((value, rest), (Value::Nil, Value::Nil)));
+    }
+
+    fn current_primitives(e: &Evaluator) -> Vec<String> {
+        assert_eq!(e.primitive_resolution.0, e.expansion_revision);
+        let mut names: Vec<_> = e.primitive_resolution.1.keys().map(ToString::to_string).collect();
+        names.sort();
+        names
+    }
+
+    // A helper used before a write can be called again *after* it. Skipping
+    // its first public preparation changes which primitives that second call
+    // leaves warm, even when the two return values are indistinguishable.
+    #[test]
+    fn activation_respects_public_helper_preparation_across_writes() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for (program, expected, writes, final_write) in [
+            ("(list (direct '(a b)) (pick '(c d)))", "((a) c)", 1, false),
+            ("(list (taker '(a b)) (helper '(c d)))", "(((b)) (c d))", 1, false),
+            ("(list (select-item '((a b) c)) (pick '(c d)))", "(((b)) c)", 1, false),
+            ("(list (nested '(a b)) (helper '(c d)) (pick '(c d)))", "((a) (c d) c)", 2, false),
+            ("(list (ifpick '(a b)) (helper '(c d)))", "(((a b)) (c d))", 1, false),
+            ("(list (taker '(a b)) (finish '(c d)))", "(((b)) ((d)))", 2, true),
+        ] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            for definition in [
+                "(def pick (x) (car x))",
+                "(def helper (x) (if (id (car x) t) (cdr x) x))",
+                "(def finish (x) (set x (cdr x)) (list x))",
+                "(def direct (x) (set x (pick x)) (list x))",
+                "(def taker (x) (let a (helper x) (if a (finish a) a)))",
+                "(def ifpick (x) (set x (helper x)) (list x))",
+                "(def select-item (x) (let a (pick x) (if a (finish a) a)))",
+                "(def nested (x) (set x (helper x)) (set x (pick x)) (list x))",
+            ] { eval(&mut e, definition); }
+            let form = read(&mut e, program);
+            for _ in 0..2 {
+                let before = e.expansion_revision;
+                let answer = e.runtime_call("bootstrap-evaluator", vec![form.clone()]).unwrap();
+                crate::assert_value(&answer, expected);
+                assert_eq!(e.expansion_revision, before + writes);
+                let mut names = vec!["bootstrap-expand-if"];
+                if !final_write { names.extend(["bootstrap-expand-quote", "cdr"]); }
+                assert_eq!(current_primitives(&e), names, "{program}");
+            }
+        }
+    }
+
+    // The existing cursor loop already folds the selected helper. Preparing
+    // it here would remove the *first* ordinary preparation after the loop.
+    #[test]
+    fn activation_cursor_keeps_folded_calls_distinct_from_public_preparation() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for (subject, first, second, answers) in [
+            ("(list (pick (car xs)) (cdr xs))", "(join item seen)", "more", ["nil", "(a)", "(b a)"]),
+            ("(list (car xs) (cdr xs))", "(join (pick item) seen)", "more", ["nil", "(a)", "(b a)"]),
+            ("(list (car xs) (cdr xs))", "(join item seen)", "(if (pick item) more nil)",
+                ["nil", "((a))", "((b) (a))"]),
+        ] {
+            for later in ["pick", "pick-alias", "unrelated"] {
+                for (turns, xs) in ["nil", "'((a))", "'((a) (b))"].iter().enumerate() {
+                    let mut e = Evaluator::for_stdin_document().unwrap();
+                    eval(&mut e, "(def pick (x) (car x))");
+                    eval(&mut e, "(set pick-alias pick)");
+                    eval(&mut e, "(def unrelated (x) (car x))");
+                    eval(&mut e, &format!("(def walk (xs) (set xs xs) (let seen nil
+                        (while xs (let (item more) {subject} (set seen {first}) (set xs {second})))
+                        (list seen xs)))"));
+                    let form = read(&mut e, &format!("(list (walk {xs}) ({later} '(c d)))"));
+                    for cold in [true, false] {
+                        let before = e.expansion_revision;
+                        let value = e.runtime_call("bootstrap-evaluator", vec![form.clone()]).unwrap();
+                        crate::assert_value(&value, &format!("(({} nil) c)", answers[turns]));
+                        assert_eq!(e.expansion_revision, before + 1 + 2 * turns as u64);
+                        let mut names = vec!["bootstrap-expand-if", "bootstrap-expand-quote"];
+                        if cold { names.extend(["car", "cdr", "id", "type"]); }
+                        else { names.push("cdr"); }
+                        assert_eq!(current_primitives(&e), names, "{later} {xs} {first} {second}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]
