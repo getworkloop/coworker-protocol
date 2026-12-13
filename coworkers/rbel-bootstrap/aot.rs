@@ -807,7 +807,9 @@ impl Plan {
     ) -> Result<Option<Step>> {
         #[cfg(rbel_startup_images)]
         if let Some((scan, equality)) = PRIVATE_PREDICATE {
-            if std::ptr::fn_addr_eq(self.code, scan) && machine.depth < 1700 {
+            if std::ptr::fn_addr_eq(self.code, scan) && machine.depth < 1700
+                && predicate_loop::has_captures(args)
+            {
                 if let Some(value) = predicate_loop::run(evaluator, target, args, equality) {
                     return Ok(Some(Step::Done(value)));
                 }
@@ -1527,11 +1529,19 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, da
     if !protected_body(evaluator, "list") || !protected_body(evaluator, "append") { return false; }
 
     #[cfg(rbel_startup_images)]
-    if protected_form_handler(evaluator, "quote", canonical_public_quote_source, Some(&mut sources)).is_none()
-        || protected_form_handler(evaluator, "if", canonical_public_branch_source, Some(&mut sources)).is_none()
     {
-        // Reattachment must not admit old public plans after a peer edit.
-        return false;
+        // Reattachment replaces the whole literal pool, even when the
+        // public if handler already has a plan. Its pending function must
+        // capture this handler's actual parameter and body cells.
+        if protected_form_handler(evaluator, "quote", canonical_public_quote_source, Some(&mut sources)).is_none() {
+            return false;
+        }
+        let Some(handler) = protected_form_handler(evaluator, "if", canonical_public_branch_source, Some(&mut sources))
+            else { return false; };
+        let Some(parameters) = literal_at(handler.body.clone(), BRANCH_FUTURE_PARAMETERS_PATH) else { return false; };
+        let Some(body) = literal_at(handler.body.clone(), BRANCH_FUTURE_BODY_PATH) else { return false; };
+        literals[BRANCH_FUTURE_PARAMETERS] = parameters;
+        literals[BRANCH_FUTURE_BODY] = body;
     }
     for pair in sources.cells.iter().filter_map(std::rc::Weak::upgrade) {
         pair.private_source.set(true);
@@ -11308,10 +11318,6 @@ mod macro_source_handoff_tests {
 pub(in crate::eval) fn install_public_branch(e: &mut Evaluator) {
     let Some(handler) = protected_form_handler(e, "if", canonical_public_branch_source, None) else { return };
     if handler.aot.get().is_some() { return; }
-    let Some(parameters) = literal_at(handler.body.clone(), BRANCH_FUTURE_PARAMETERS_PATH) else { return; };
-    let Some(body) = literal_at(handler.body.clone(), BRANCH_FUTURE_BODY_PATH) else { return; };
-    e.compiled_literals[BRANCH_FUTURE_PARAMETERS] = parameters;
-    e.compiled_literals[BRANCH_FUTURE_BODY] = body;
     handler.aot.attach(Some(Plan {
         dependencies: e.compiler_dependencies(), arity: (5, 5), code: try_start_public_branch,
     }), e);
@@ -11382,6 +11388,38 @@ mod resumable_branch_tests {
     use super::*;
 
     #[test]
+    fn reattaching_keeps_public_branch_futures_callable() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let read = |source| crate::Reader::new(source).read_one().unwrap();
+        let descriptor = crate::eval::value_for(&symbol("letu"), e.globals["rbel/printer-globe"].clone()).unwrap();
+        let [_, _, target] = fixed_fields(&descriptor).unwrap();
+        // Take the actual public conditional inside the transformer.
+        e.binding_template = None;
+        for reconnect in [false, true] {
+            if reconnect { e.activate_bundled_compiler(false); }
+            let operands = [target.clone(), read("(x (f x))"), Value::Nil, Value::Nil,
+                Value::Nil, list([Value::Nil, e.globals["globe"].clone()])];
+            let form = e.runtime_call("applyf", operands.to_vec()).unwrap();
+            assert!(same_syntax(&form, &read("(let x (uvar) (f x))")));
+            crate::assert_value(&e.evaluate_bel(read("(if nil 'wrong t 'selected)")).unwrap(), "selected");
+        }
+    }
+
+    #[test]
+    fn reattaching_restores_exact_branch_source_cells() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        e.activate_bundled_compiler(false);
+        let handler = protected_form_handler(&e, "if", canonical_public_branch_source, None).unwrap();
+        assert!(handler.aot.for_evaluator(&e).is_some());
+        for (slot, path) in [(BRANCH_FUTURE_PARAMETERS, BRANCH_FUTURE_PARAMETERS_PATH),
+                             (BRANCH_FUTURE_BODY, BRANCH_FUTURE_BODY_PATH)] {
+            let source = literal_at(handler.body.clone(), path).unwrap();
+            assert!(identical(&e.compiled_literals[slot], &source));
+        }
+    }
+
+    #[test]
     fn public_branch_schedules_actual_predicate_and_reads_mutated_suffix_at_resume() {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let branch = live_association(&symbol("if"), e.globals["forms"].clone()).unwrap();
@@ -11417,6 +11455,18 @@ mod resumable_branch_tests {
         let form = crate::Reader::new("(let edits (join nil nil) (list (if (do (xar edits 'once) t) (car edits) 'wrong) (car edits)))")
             .read_one().unwrap();
         crate::assert_value(&e.evaluate_bel(form).unwrap(), "(once once)");
+    }
+
+    #[test]
+    fn reattaching_preserves_public_loop_exit() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let read = |source| crate::Reader::new(source).read_one().unwrap();
+        for reconnect in [false, true] {
+            if reconnect { e.activate_bundled_compiler(false); }
+            let result = e.evaluate_bel(read("(while nil (err 'unreachable))")).unwrap();
+            assert!(matches!(result, Value::Nil));
+            crate::assert_value(&e.evaluate_bel(read("(if nil 'wrong t 'selected)")).unwrap(), "selected");
+        }
     }
 }
 

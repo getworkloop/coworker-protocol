@@ -8103,3 +8103,33 @@ behavior, full public Wasm output, 126 extra parity comparisons,
 49 caller checks, both location lengths, one-byte reads, original
 JSON controls, scaling, strings and CI. Require an independent
 review at the fifth merge since the review after #221.
+
+### Repair public branch reattachment before accepting linked calls
+
+The [first linked run](results/json-segments-225/first-226/README.md)
+passed the primary and local pipeline but is withheld. A separate
+source constructor experiment exposed a wrong result in the control.
+It reproduced on clean #225 before any optimization. Reattaching the
+compiler left an installed public branch with empty pending parameters
+and body. Restore both actual source cells on every attachment.
+The coordinator and dispatch worker verified the reduced public loop,
+real transformer and handler identity on M4 Max and the Studio.
+The original constructor replay also recovered on the Studio. A
+longer, instrumented disabled trace timed out and was excluded.
+
+[Separate M4 pairs](results/json-segments-225/first-226/isolation/summary.tsv)
+showed a 0.439 ms cost for the repair alone. Adding linked calls to
+the repaired control saved 9.135 ms (23.77%, 10/10) and 3.17% on one field.
+Keep the early rejection for callbacks without the captures required
+by the predicate scan. It had little effect on full decode (+0.22%)
+and reduced the excess time for 8,000 list end tests at both path
+lengths from 176 and 184 µs to 92 and 124 µs against #213. The
+1,000-lookup branch check now added 11 and 12.5 µs (4.12% and 4.72%).
+These discovery runs provide no acceptance samples.
+
+Use the same owners and serial hosts on #225. Reapply the full
+predeclared thresholds, confirmation, suite, callers, controls and
+CI to the combined revision, including live branch and closed
+predicate checks. Expect 15–25% on full decode and 0–8% on one field.
+Record synthetic costs and inspect the actual calling operations
+before deciding. No correctness or acceptance criterion changes.
