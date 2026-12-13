@@ -1,0 +1,4 @@
+LITERAL225 codex-thread-start-decode/1 enabled=false steps=372086 pairs=385395 writes=3066 edits=17668 fills=0
+LITERAL225 codex-thread-start-decode/2 enabled=false steps=219094 pairs=218217 writes=3066 edits=11853 fills=0
+LITERAL225 codex-thread-start-decode/1 enabled=true steps=326486 pairs=385382 writes=3066 edits=17668 fills=5700
+LITERAL225 codex-thread-start-decode/2 enabled=true steps=191142 pairs=218217 writes=3066 edits=11853 fills=3494

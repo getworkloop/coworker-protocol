@@ -880,8 +880,10 @@ fn pair_field(value: &Value, head: bool) -> Result<Value> {
 // This conservative optimization check follows pair identity so cyclic data
 // terminates. A possible candidate or an exhausted budget declines the fast
 // path; validation and the result belong to the public language functions.
+const COMPACT_LIMIT: usize = 512;
+
 pub(super) fn contains_compact_candidate(value: &Value) -> bool {
-    scan_compact_candidate(value, Some(512))
+    scan_compact_candidate(value, Some(COMPACT_LIMIT))
 }
 
 // These callback operations visit their complete input. One exact, cycle-aware
@@ -984,6 +986,21 @@ fn scan_compact_candidate(value: &Value, scan_limit: Option<usize>) -> bool {
 }
 
 fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, seen: &mut std::collections::HashSet<*const Pair>) -> bool {
+    compact_scan::<false>(value, scan_limit, seen)
+}
+
+// Run the same bounded walk with the actual outer argument cell. Here
+// only exhaustion along a plain character prefix is evidence. Opaque
+// data, a short text or an early cycle must not admit a new helper.
+#[cfg(rbel_startup_images)]
+pub(super) fn compact_declines_text(input: &Value) -> bool {
+    if !matches!(input, Value::Pair(_)) { return false; }
+    compact_scan::<true>(&list([input.clone()]), Some(COMPACT_LIMIT), &mut std::collections::HashSet::new())
+}
+
+fn compact_scan<const TEXT: bool>(
+    value: &Value, scan_limit: Option<usize>, seen: &mut std::collections::HashSet<*const Pair>,
+) -> bool {
     const UNARY_LIMIT: usize = 4096;
     fn named(value: &Value, expected: &str) -> bool {
         matches!(value, Value::Symbol(name) if name.as_ref() == expected)
@@ -1000,6 +1017,9 @@ fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, se
         // while scanning cloned elements. Only these joins need deduplication.
         if Rc::strong_count(&pair) > 2 && !seen.insert(Rc::as_ptr(&pair)) { continue; }
         let (head, tail) = &*pair.borrow();
+        if TEXT && ordinary_pairs != 0 && !matches!(head, Value::Character(_)) {
+            return false;
+        }
         if named(head, "t") {
             unary_pairs += 1;
             if scan_limit.is_some() && unary_pairs > UNARY_LIMIT { return true; }
@@ -2783,7 +2803,7 @@ impl Evaluator {
                     #[cfg(rbel_startup_images)]
                     if arguments.len() == 3 && matches!(&arguments[0], Value::Closure(f)
                         if Rc::ptr_eq(f, &closure)) {
-                        let _ = aot::counted::enter(self, &closure, &mut arguments, &mut machine);
+                        aot::counted::enter(self, &closure, &mut arguments, &mut machine)?;
                     }
                     // The operator of an immediate application may be a fold
                     // that produces a chain of short-lived wrapper closures.
@@ -2853,6 +2873,13 @@ impl Evaluator {
                     }
                     #[cfg(rbel_startup_images)]
                     if let [items] = arguments.as_slice() {
+                        if let Some(result) = self.private_case.as_ref().and_then(|plan|
+                            plan.parameters(self, &closure, items, machine.depth))
+                        {
+                            machine.recycle_operands(arguments);
+                            step = Step::Done(result);
+                            continue;
+                        }
                         if let Some(result) = aot::RightInsertion::execute(self, &closure, items, machine.depth) {
                             machine.recycle_operands(arguments);
                             step = Step::Done(result);

@@ -1,0 +1,16 @@
+{
+  "binary": "b53167f7072359664dd596d97a6d6af1c315be48f0ce64ef6da8ee612de32efb",
+  "trace": "d07c9163cfede5c8a0e902cb4c343c61fd4d17d0ca49286c2e573cfb99739a9a",
+  "input": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432",
+  "repeat": "1f02c323648e37632bc64aebebe8de91289354867a447705a64f62edc6b74745",
+  "calls": 95,
+  "observed_window": [
+    2.2016857500129845,
+    4.363436457992066
+  ],
+  "observed_wall": 5.26176445800229,
+  "control_wall": 5.078689290996408,
+  "control": 0.040007833,
+  "observed": 0.042181369,
+  "within": true
+}

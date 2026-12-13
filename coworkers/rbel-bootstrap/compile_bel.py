@@ -751,7 +751,7 @@ class Lower:
         if self.predicate:
             return [return_value(self.test(form, slots))]
         if self.destructured:
-            count = reader_results[self.name]
+            count = self.destructured
             if form == "nil":
                 return [line("return Ok(None);")]
             assert form[0] == "list" and len(form[1:]) <= count
@@ -920,7 +920,7 @@ class Lower:
     def render(self, form, predicate=False, destructured=False):
         self.predicate = predicate
         self.paths = dict(string_paths(form))
-        self.destructured = destructured
+        self.destructured = reader_results[self.name] if destructured is True else destructured
         borrow_walk = self.borrow_inspection and self.name == "bootstrap-global-cell"
         if borrow_walk:
             body = self.borrowed_walk(form)
@@ -943,7 +943,7 @@ class Lower:
         if destructured:
             assert not predicate
             name = f"{name}_result"
-            count = reader_results[self.name]
+            count = self.destructured
             result_type = f"Option<[Value; {count}]>"
         out = ["#[allow(unused_variables, unused_mut, unused_parens, clippy::never_loop)]",
                f"fn {name}(evaluator: &mut Evaluator, args: &[Value]) -> Result<{result_type}> {{"]
@@ -1115,6 +1115,63 @@ def lower_optimizer_helper(name, file="bootstrap-optimizer.bel"):
     if lower.literals:
         raise ValueError(f"{name} needs a registered closure for its literal slots")
     return code
+
+
+def lower_canonical_binding():
+    # Project a single-argument application into its consumer. Keep the
+    # public expander unchanged for unknown or suspended initializers.
+    params, body = read_optimizer_helper("rbel/expand-canonical-macro", "bootstrap-io.bel")
+    decline = [
+        "#[cfg(rbel_startup_images)]",
+        "fn canonical_binding_result(_: &mut Evaluator, _: &[Value]) -> Result<Option<[Value; 5]>> {",
+        "    Ok(None)",
+        "}", "",
+    ]
+    if params != ["mac", "args"] or len(body) < 7 or body[0] != "if":
+        return decline
+    let_test, direct, with_test, _, nested_test, nested = body[1:7]
+    if [let_test, with_test, nested_test] != [
+        ["id", "mac", "rbel/canonical-" + name] for name in ("let", "with", "withs")
+    ]:
+        return decline
+    if syntax(direct) != (
+        "(if (and (pair args) (pair (cdr args))) "
+        "(list (list (join 'fn (join (list (car args)) (rbel/copy-expansion-spine (cddr args)))) (cadr args))))"
+    ) or syntax(nested) != (
+        "(if (pair args) (let parms (car args) (if (no parms) "
+        "(list (join 'do (rbel/copy-expansion-spine (cdr args)))) "
+        "(and (pair parms) (or (no (cdr parms)) (pair (cdr parms)))) "
+        "(list (list 'let (car parms) (cadr parms) "
+        "(join 'withs (join (cddr parms) (rbel/copy-expansion-spine (cdr args)))))))))"
+    ):
+        return decline
+
+    # Copying a freshly constructed singleton yields another singleton
+    # with the original element, provided both helper bodies still match.
+    if read_optimizer_helper("rbel/copy-expansion-spine", "bootstrap-io.bel") != (
+        ["xs"], ["rbel/expansion-reverse", ["rbel/expansion-reverse", "xs", "nil"], "nil"]
+    ) or read_optimizer_helper("rbel/expansion-reverse", "bootstrap-io.bel") != (
+        ["xs", "tail"], ["if", "xs", ["rbel/expansion-reverse", ["cdr", "xs"],
+                       ["join", ["car", "xs"], "tail"]], "tail"]
+    ):
+        return decline
+
+    # Destructure the direct call and substitute the freshly generated
+    # let operands into that same arm for the nested case. Its copied
+    # body and parameter spine are still real, fresh Bel values.
+    _, fn, (_, pattern, bodies) = direct[2][1][1]
+    init = direct[2][1][2]
+    projected = ["if", direct[1], ["list", "nil", fn, pattern, bodies, init]]
+    _, _, (_, name, parms, branch) = nested
+    _, let, key, arg, tail = branch[4][1]
+    fields = ["list", let, fn, ["list", key], ["list", tail], arg]
+    nested = ["if", nested[1], ["let", name, parms,
+              ["if", branch[1], "nil", branch[3], fields]]]
+    selected = ["if", let_test, projected, with_test, "nil", nested_test, nested]
+    lower = Lower("canonical_binding", params)
+    out = lower.render(selected, destructured=5)
+    assert not lower.literals
+    return ["#[cfg(rbel_startup_images)]", *out]
 
 
 def lower_inwhere(params, body):
@@ -1734,6 +1791,7 @@ def render_definitions(definitions):
     ])
     for name in dispatch_helpers:
         out.extend(lower_optimizer_helper(name, "bootstrap-io.bel"))
+    out.extend(lower_canonical_binding())
     optional_table.append("    (" + ", ".join([
         '"applym"', "(6, 6)", json.dumps(syntax(parameters)), json.dumps(syntax(macro_dispatch)),
         "Some(try_canonical_macro_dispatch)", "true", "&[]", "Some(canonical_macro_dispatch_source)",

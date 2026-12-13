@@ -1,0 +1,8 @@
+{"expression": "(let xs '(a b c d e) (drain (pop xs)))", "expected": "(a b c d e)", "values": ["(a b c d e)", "(a b c d e)", "(a b c d e)"]}
+{"expression": "(let xs '(a b c d e) (drain (pop xs) (fn (value) (id value 'd))))", "expected": "(a b c)", "values": ["(a b c)", "(a b c)", "(a b c)"]}
+{"expression": "(let xs '(a nil b) (let result (drain (pop xs)) (list result xs)))", "expected": "((a) (b))", "values": ["((a) (b))", "((a) (b))", "((a) (b))"]}
+{"expression": "(let zs '(first stop final) (let taken (drain (pop zs) (fn (value) (id value 'stop))) (list taken zs)))", "expected": "((first) (final))", "values": ["((first) (final))", "((first) (final))", "((first) (final))"]}
+{"expression": "(let item (list 'live) (let xs (list item) (let result (drain (pop xs)) (do (xar item 'changed) (list (id item (car result)) result)))))", "expected": "(t ((changed)))", "values": ["(t ((changed)))", "(t ((changed)))", "(t ((changed)))"]}
+{"expression": "(let xs '(a b) (let f (fn () (drain (pop xs))) (list (f) (f))))", "expected": "((a b) nil)", "values": ["((a b) nil)", "((a b) nil)", "((a b) nil)"]}
+{"expression": "(onerr 'caught (drain (err 'bad)))", "expected": "caught", "values": ["caught", "caught", "caught"]}
+{"expression": "(let xs '(a b c) (let done (fn (v) (if (id v 'b) (err 'live) (no v))) (let result (onerr 'caught (drain (pop xs) done)) (list result xs))))", "expected": "(caught (c))", "values": ["(caught (c))", "(caught (c))", "(caught (c))"]}

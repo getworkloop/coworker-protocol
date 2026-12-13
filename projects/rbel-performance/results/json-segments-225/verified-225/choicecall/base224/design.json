@@ -1,0 +1,16 @@
+{
+  "baseline": "def60fb29ff2bc1619bc176a73989346b754afc2",
+  "calls": {
+    "repeat-branch-fallback": 8000,
+    "repeat-branch-lookup": 1000,
+    "repeat-branch-return": 8000
+  },
+  "candidate": "56ce59ec23308267c8e51d9c62b440ccb628daf1",
+  "document": "bab26f617629e9e8209fcb75cafc33cd004b8d8ae7c42590da6f7e30b31851e8",
+  "policy": "10 percent trigger, above 10 percent and at least 500 ns per replay blocks on repeat. Review any other caller impact separately.",
+  "stages": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  }
+}

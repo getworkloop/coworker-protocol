@@ -102,6 +102,209 @@ pub(super) struct Library {
     comparison_registry_initialized: bool,
 }
 
+// Lower a bounded recurrence with a unary callback, cursor and optional
+// accumulator. The original public iteration and ordinary predicate compiler
+// have already run. Parse the actual private binder and resolve the selected
+// helpers only while the authenticated image and its expansions are current.
+#[cfg(rbel_startup_images)]
+mod prefix {
+    use super::*;
+    use base::fields;
+
+    #[cfg(test)]
+    thread_local! {
+        pub(in crate::eval) static RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    fn named(v: &Value, name: &str) -> bool {
+        matches!(v, Value::Symbol(key) if key.as_ref() == name)
+    }
+
+    // Capture the slots from the immediate lambdas emitted by
+    // host-pattern-bind. Do not assume their spelling or position in a map.
+    fn binding(expr: &Value) -> Option<(Value, Value, Value)> {
+        let [lambda, arg] = fields(expr)?;
+        let [op, params, body] = fields(&lambda)?;
+        let [key @ Value::Symbol(_)] = fields(&params)? else { return None };
+        named(&op, "rbel-closure").then_some((key, arg, body))
+    }
+
+    fn access(form: &Value, root: &Value, n: usize) -> Option<()> {
+        let mut expr = form.clone();
+        for _ in 0..n {
+            let [op, inner] = fields(&expr)?;
+            if !named(&op, "cdr") { return None; }
+            expr = inner;
+        }
+        identical(&expr, root).then_some(())
+    }
+
+    fn required(expr: &Value, args: &Value, n: usize) -> Option<(Value, Value)> {
+        let [branch, test, take, _] = fields(expr)?;
+        let [eq, kind, pair] = fields(&test)?;
+        let [ty, input] = fields(&kind)?;
+        let [quote, tag] = fields(&pair)?;
+        let (key, read, body) = binding(&take)?;
+        let [car, source] = fields(&read)?;
+        if !named(&branch, "if") || !named(&eq, "id") || !named(&ty, "type")
+            || !named(&quote, "quote") || !named(&tag, "pair") || !named(&car, "car")
+        { return None; }
+        access(&input, args, n)?;
+        access(&source, args, n)?;
+        Some((key, body))
+    }
+
+    // A rebuilt image can be authentic while defining a different combiner.
+    // Check the actually selected higher-order wrappers and their capture.
+    // The operands here are always nonempty, so neither fallback is entered.
+    fn predicates(e: &Evaluator, choice: &Value, compose: &Value, atom: &Value) -> Option<()> {
+        thread_local! {
+            static FORMS: [Value; 4] = [
+                "(reduce (fn (f g) (fn args (op (apply f args) (apply g args))))
+                    (or fs (list (con (op)))))",
+                "(reduce (fn (f g) (fn args (f (apply g args)))) (or fs (list idfn)))",
+                "(no (id (type x) (quote pair)))",
+                "(if (no (cdr xs)) (car xs) (f (car xs) (reduce f (cdr xs))))",
+            ].map(|source| crate::Reader::new(source).read_one().unwrap());
+        }
+        let (Value::Closure(combine), Value::Closure(project), Value::Closure(test)) =
+            (choice, compose, atom) else { return None };
+        let Value::Closure(reduce) = e.globals.get("reduce")? else { return None };
+        let [x] = fields(&test.parameters)?;
+        let [f, xs] = fields(&reduce.parameters)?;
+        if !named(&combine.parameters, "fs") || !named(&project.parameters, "fs")
+            || !named(&x, "x") || !named(&f, "f") || !named(&xs, "xs")
+            || !identical(combine.lexical.get("op")?, e.globals.get("or")?)
+            || combine.lexical.local_pair[1].is_some() || !combine.lexical.other_locals.is_empty()
+            || [project, test, reduce].iter().any(|c| c.lexical.local_pair[0].is_some()
+                || !c.lexical.other_locals.is_empty())
+        { return None; }
+        FORMS.with(|forms| forms.iter().zip([combine, project, test, reduce])
+            .all(|(form, closure)| base::aot::same_syntax(form, &closure.body))).then_some(())
+    }
+
+    #[test]
+    fn predicate_scan_matches_actual_wrappers_and_operator_capture() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return; }
+        let combine = e.globals["cor"].clone();
+        let compose = e.globals["compose"].clone();
+        let atom = e.globals["atom"].clone();
+        assert!(predicates(&e, &combine, &compose, &atom).is_some());
+        let copy = |e: &mut Evaluator, op: &Value, binding: &str, target: &str| {
+            let Value::Closure(f) = op else { unreachable!() };
+            let mut scope = Scope::default();
+            scope.insert(binding.into(), e.globals[target].clone());
+            let form = list([symbol("rbel-closure"), f.parameters.clone(), f.body.clone()]);
+            e.eval(form, &scope, 0).unwrap()
+        };
+        let changed = copy(&mut e, &combine, "op", "and");
+        assert!(predicates(&e, &changed, &compose, &atom).is_none());
+        let captured = copy(&mut e, &compose, "reduce", "map");
+        assert!(predicates(&e, &combine, &captured, &atom).is_none());
+        let altered = e.runtime_form(crate::Reader::new(
+            "(rbel-closure fs (reduce (fn (f g) (fn args (g (apply f args)))) (or fs (list idfn))))"
+        ).read_one().unwrap()).unwrap();
+        assert!(predicates(&e, &combine, &altered, &atom).is_none());
+    }
+
+    fn plan(e: &Evaluator, target: &Value) -> Option<Value> {
+        let Value::Closure(f) = target else { return None };
+        let args = &f.parameters;
+        if !matches!(args, Value::Symbol(_)) || f.lexical.local_pair[0].is_some()
+            || !f.lexical.other_locals.is_empty() || f.accumulator.is_some() || f.aot.get().is_some()
+        { return None; }
+        let (callback, body) = required(&f.body, args, 0)?;
+        let (items, body) = required(&body, args, 1)?;
+        let (temp, arg, body) = binding(&body)?;
+        let [select, present, read, _] = fields(&arg)?;
+        let [car, source] = fields(&read)?;
+        let (acc, value, body) = binding(&body)?;
+        let [check, rest, _, body] = fields(&body)?;
+        if !named(&select, "if") || !named(&car, "car") || !identical(&temp, &value)
+            || !named(&check, "if") { return None; }
+        access(&present, args, 2)?;
+        access(&source, args, 2)?;
+        access(&rest, args, 3)?;
+
+        let [branch, test, stop, advance] = fields(&body)?;
+        let [choice, cursor] = fields(&test)?;
+        let [or, atom, project] = fields(&choice)?;
+        let [compose, pred, head] = fields(&project)?;
+        let [result @ Value::Symbol(_), initial, tail] = fields(&stop)? else { return None };
+        let [recur @ Value::Symbol(_), pass, step, add] = fields(&advance)? else { return None };
+        let [cdr, next] = fields(&step)?;
+        let [push, prior, element] = fields(&add)?;
+        let [selector, from] = fields(&element)?;
+        if !named(&branch, "if") || !named(&or, "cor") || !named(&atom, "atom")
+            || !named(&compose, "compose") || !named(&head, "car") || !named(&cdr, "cdr")
+            || !named(&push, "snoc") || !named(&selector, "car")
+            || !identical(&pred, &callback) || !identical(&pass, &callback)
+            || !identical(&initial, &acc) || !identical(&prior, &acc)
+            || [&cursor, &tail, &next, &from].iter().any(|v| !identical(v, &items))
+        { return None; }
+        let locals = [args, &callback, &items, &temp, &acc];
+        for (i, key) in locals.iter().enumerate() {
+            if locals[..i].iter().any(|other| identical(key, other))
+                || [&select, &car, &cdr, &or, &atom, &compose, &result, &recur, &push]
+                    .iter().any(|name| identical(key, name))
+                || matches!(key, Value::Symbol(k) if matches!(k.as_ref(), "type" | "id" | "quote"))
+            { return None; }
+        }
+        let resolve = |key: &Value| match key {
+            Value::Symbol(name) => e.globals.get(name.as_ref()),
+            _ => None,
+        };
+        if !identical(resolve(&recur)?, target)
+            || !matches!(resolve(&head)?, Value::Primitive(Primitive::Car))
+            || !matches!(resolve(&cdr)?, Value::Primitive(Primitive::Cdr))
+            || !named(&result, "list")
+        { return None; }
+        predicates(e, resolve(&or)?, resolve(&compose)?, resolve(&atom)?)?;
+        let Value::Closure(append) = resolve(&push)? else { return None };
+        let [op, first, last] = fields(&append.body)?;
+        let [a, arg] = fields(&first)?;
+        let [d, rest] = fields(&last)?;
+        if !named(&op, "append") || !named(&a, "car") || !named(&d, "cdr")
+            || !identical(&append.parameters, &arg) || !identical(&append.parameters, &rest)
+            || append.lexical.local_pair[0].is_some() || !append.lexical.other_locals.is_empty()
+        { return None; }
+        Some(resolve(&result)?.clone())
+    }
+
+    pub(super) fn run(e: &mut Evaluator, target: Value, args: Vec<Value>, mut acc: Vec<Value>) -> Option<Value> {
+        let terminal = if e.trace.is_none() && !e.compiled_character_check && !base::function_observer::active()
+            && e.stable_embedded_printer_spelling() && e.library_definitions_current()
+            && e.private_controls_current() && e.library.expansion_history.is_some()
+        { plan(e, &target) } else { None };
+        let (Some(result), [predicate, items, original]) = (terminal, args.as_slice()) else {
+            return e.call(target, args, &Scope::default(), 0).ok();
+        };
+        #[cfg(test)]
+        RUNS.set(RUNS.get() + 1);
+        let mut cursor = items.clone();
+        let initial = acc.len();
+        // The bounds and character checks used the live argument spines.
+        // No write, observation or callback with effects can intervene.
+        while let Value::Pair(ref pair) = cursor {
+            let (head, tail) = pair.borrow().clone();
+            let stop = e.call(predicate.clone(), vec![head.clone()], &Scope::default(), 0).ok()?;
+            if !matches!(stop, Value::Nil) { break; }
+            acc.push(head);
+            cursor = tail;
+        }
+        // Appending at least once copies the old accumulator spine.
+        // The terminal constructor receives the original suffix in all cases.
+        let prefix = if initial == acc.len() { original.clone() } else { list(acc) };
+        e.call(result, vec![prefix, cursor], &Scope::default(), 0).ok()
+    }
+}
+
+enum ScanInput {
+    Ordinary,
+    Characters(Vec<Value>),
+}
+
 // Scoped to a single evaluator run. This is only a hint to repeat
 // the live proof on a recursive call, never a saved code or data value.
 pub(super) struct Scan {
@@ -431,12 +634,7 @@ fn ordinary_stack(stack: Value, marker: &Value) -> bool {
 }
 
 fn ordinary_stack_with_limit(stack: Value, marker: &Value, limit: usize) -> bool {
-    StackWalk::Guard.scan(stack, marker, limit, |_, key| {
-        match key {
-            Value::Symbol(name) => closure_regions::dynamic_flag(name) != 0,
-            _ => true,
-        }
-    })
+    StackWalk::guard_symbols(stack, marker, limit, |name| closure_regions::dynamic_flag(name) != 0)
 }
 
 // General regions accept the four standard dynamic slots only when their
@@ -446,8 +644,7 @@ fn region_stack(stack: Value, marker: &Value, source_mark: &Value) -> Option<u8>
     // Region plans already record reads as a bit mask. Collect the same
     // mask directly, without allocating or deduplicating a list of names.
     let mut shadows = 0;
-    let valid = StackWalk::Guard.scan(stack, marker, 512, |_, key| {
-        if identical(key, source_mark) { return true; }
+    let valid = StackWalk::guard_except(stack, marker, 512, Some(source_mark), |key| {
         let Value::Symbol(name) = key else { return false };
         let flag = closure_regions::dynamic_flag(name);
         shadows |= flag;
@@ -622,7 +819,7 @@ impl Evaluator {
     // inspect any captured data. Check the live operator in each activation
     // and leave the actual lowering to the usual pure closure compiler.
     // This avoids scanning e.g. a large unused captured tail for numbers.
-    fn literal_predicate_scan(&mut self, args: &Value, stack: &Value, globe: &Value) -> Option<()> {
+    fn literal_predicate_scan(&mut self, args: &Value, stack: &Value, globe: &Value) -> Option<ScanInput> {
         // Isolating our own fills cannot undo a peer's earlier replacement
         // of the private traversal's expansion at the current revision.
         #[cfg(rbel_startup_images)]
@@ -658,7 +855,11 @@ impl Evaluator {
         // code sees either one. Leave cyclic and dotted inputs in public Bel.
         let values = closure_regions::bounded_list(lists.clone(), 2)?;
         let Some(Value::Pair(input)) = values.first() else { return None };
-        for value in &values { closure_regions::bounded_list(value.clone(), 128)?; }
+        let heads = closure_regions::bounded_list(values[0].clone(), 128)?;
+        let prior = match values.get(1) {
+            Some(acc) => closure_regions::bounded_list(acc.clone(), 128)?,
+            None => Vec::new(),
+        };
         if base::contains_compact_candidate(&lists) { return None; }
 
         // Let the first nonempty call run ordinary public dispatch including
@@ -670,7 +871,9 @@ impl Evaluator {
             if scan.revision == self.expansion_revision && values.len() == 2
                 && scan.callback.ptr_eq(&callback) && scan.tail.ptr_eq(&Rc::downgrade(input))
             {
-                return Some(());
+                return Some(if heads.iter().chain(&prior).all(|v| matches!(v, Value::Character(_))) {
+                    ScanInput::Characters(prior)
+                } else { ScanInput::Ordinary });
             }
         }
         if let Value::Pair(tail) = &input.borrow().1 {
@@ -760,13 +963,13 @@ impl Evaluator {
             Some(pattern)
         } else { None };
         // The shared source copy is executable only in the sealed image.
-        // It still owns the recursion, stopping condition and result cells.
+        // The first call always sees public Bel and its expansion history.
         let prefix = target.as_ref().is_some_and(|(name, _)| SUPPORT.contains(&name.as_ref())
             && FIRST_CALLBACK.contains(&name.as_ref()));
-        if prefix && self.literal_predicate_scan(args, stack, globe).is_none()
-        {
-            return Ok(Value::Nil);
-        }
+        let prefix = if prefix {
+            let Some(input) = self.literal_predicate_scan(args, stack, globe) else { return Ok(Value::Nil) };
+            Some(input)
+        } else { None };
         // Equality, callback and numeric specializations predate compact
         // integers. Replay candidate-containing calls through public Bel.
         // Shape-only list operations do not inspect their elements this way.
@@ -932,8 +1135,11 @@ impl Evaluator {
         // Expanding a macro in a private source copy must not change what
         // a later, independent caller sees after a shared syntax edit.
         #[cfg(rbel_startup_images)]
-        if prefix {
-            let answer = self.isolated_expansions(|e| e.call(target, args, &Scope::default(), 0).ok());
+        if let Some(input) = prefix {
+            let answer = self.isolated_expansions(|e| match input {
+                ScanInput::Characters(acc) => prefix::run(e, target, args, acc),
+                ScanInput::Ordinary => e.call(target, args, &Scope::default(), 0).ok(),
+            });
             #[cfg(test)]
             if answer.is_some() { self.library.scan_hits += 1; }
             return Ok(answer.map_or(Value::Nil, |v| list([v])));
@@ -1118,6 +1324,52 @@ mod tests {
 
     fn evaluate(evaluator: &mut Evaluator, source: &str) -> Value {
         evaluator.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn predicate_scan_links_the_live_suffix_and_accumulator() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "split");
+        let callback = evaluate(&mut e, r"(fn (c) (in c \x \X))");
+        let globe = e.globals["globe"].clone();
+        let old = text_value("p");
+        let mut invoke = |items: Value, original: &Value| {
+            let first = Value::pair(Value::Character('a'), items.clone());
+            let run = prefix::RUNS.get();
+            let args = [op.clone(), list([callback.clone(), first]), Value::Nil, globe.clone()];
+            assert!(matches!(e.fast_library(&args).unwrap(), Value::Nil));
+            let args = [op.clone(), list([callback.clone(), items, original.clone()]),
+                        Value::Nil, globe.clone()];
+            let [answer] = base::fields(&e.fast_library(&args).unwrap()).unwrap();
+            assert_eq!(prefix::RUNS.get(), run + 1);
+            base::fields::<2>(&answer).unwrap()
+        };
+        let tail = text_value("Xy");
+        let [acc, suffix] = invoke(tail.clone(), &old);
+        assert!(identical(&old, &acc) && identical(&tail, &suffix));
+        let input = Value::pair(Value::Character('b'), tail.clone());
+        let [acc, suffix] = invoke(input, &old);
+        assert!(identical(&tail, &suffix) && !identical(&old, &acc));
+        crate::assert_value(&acc, r#""pb""#);
+        crate::assert_value(&old, r#""p""#);
+        let [all, suffix] = invoke(text_value("bc"), &Value::Nil);
+        crate::assert_value(&all, r#""bc""#);
+        assert!(matches!(suffix, Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn predicate_scan_keeps_other_operands_in_the_private_vm() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let start = prefix::RUNS.get();
+        let hits = e.library.scan_hits;
+        let result = evaluate(&mut e, r"(split (fn (c) (id c \x)) '(a b \x c))");
+        crate::assert_value(&result, r"((a b) (\x c))");
+        assert_eq!(prefix::RUNS.get(), start);
+        assert_eq!(e.library.scan_hits, hits + 1);
     }
 
     #[test]
@@ -2131,6 +2383,53 @@ mod traversal_control_tests {
         }
         assert!(e.private_controls_current());
         Some((e, form))
+    }
+
+    #[test]
+    fn predicate_scan_reads_both_segments_after_a_peer_edit() {
+        let Some((mut e, _)) = warm(r#"(split (fn (x) (id x \c)) "abc")"#, r#"("ab" "c")"#)
+            else { return };
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let target = e.evaluate_bel(symbol("split")).unwrap();
+        let f = e.evaluate_bel(read(r"(fn (x) (id x \c))")).unwrap();
+        let suffix = text_value("c!");
+        let cursor = Value::pair(Value::Character('c'), suffix.clone());
+        let original = text_value("p");
+        let first = Value::pair(Value::Character('a'), cursor.clone());
+        let globe = e.globals["globe"].clone();
+        let call = [target.clone(), list([f.clone(), first]), Value::Nil, globe.clone()];
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        peer.runtime_call("xar", vec![cursor.clone(), Value::Character('b')]).unwrap();
+        peer.runtime_call("xar", vec![original.clone(), Value::Character('z')]).unwrap();
+        let call = [target, list([f, cursor, original.clone()]), Value::Nil, globe];
+        let count = prefix::RUNS.get();
+        let [value] = base::fields(&e.fast_library(&call).unwrap()).unwrap();
+        let [acc, tail] = base::fields(&value).unwrap();
+        assert_eq!(prefix::RUNS.get(), count + 1);
+        crate::assert_value(&acc, r#""zb""#);
+        crate::assert_value(&original, r#""z""#);
+        assert!(identical(&tail, &suffix));
+    }
+
+    #[test]
+    fn predicate_scan_rechecks_private_controls_between_caller_and_tail() {
+        for helper in ["split", "append", "reduce"] {
+            let Some((mut e, _)) = warm(r#"(split (fn (x) (id x \c)) "abc")"#, r#"("ab" "c")"#)
+                else { return };
+            let target = e.evaluate_bel(symbol("split")).unwrap();
+            let f = e.evaluate_bel(read(r"(fn (x) (id x \c))")).unwrap();
+            let cursor = text_value("bc");
+            let first = Value::pair(Value::Character('a'), cursor.clone());
+            let globe = e.globals["globe"].clone();
+            let call = [target.clone(), list([f.clone(), first]), Value::Nil, globe.clone()];
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+            let count = prefix::RUNS.get();
+            replace_conditional(&e, helper, 0);
+            assert!(!e.private_controls_current(), "{helper}");
+            let call = [target, list([f, cursor, text_value("a")]), Value::Nil, globe];
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "{helper}");
+            assert_eq!(prefix::RUNS.get(), count);
+        }
     }
 
     #[test]

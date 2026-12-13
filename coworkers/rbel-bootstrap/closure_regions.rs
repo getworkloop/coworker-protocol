@@ -2427,6 +2427,68 @@ mod typed_countdown_tests {
     }
 
     #[test]
+    #[cfg(rbel_startup_images)]
+    fn counted_initial_returns_keep_second_visit_targets_and_rollback() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        fn sites(v: &Value, found: &mut Vec<Rc<crate::Pair>>, depth: usize) {
+            if depth == 0 { return; }
+            let Value::Pair(cell) = v else { return };
+            let fields = cell.borrow();
+            if identical(&fields.0, &symbol("quote")) { found.push(cell.clone()); return; }
+            sites(&fields.0, found, depth - 1);
+            sites(&fields.1, found, depth - 1);
+        }
+        use base::aot::counted::INITIAL;
+        let mut e = evaluator();
+        let source = evaluate(&mut e, "first");
+        let globe = e.globals["globe"].clone();
+        let shared = list([symbol("row")]);
+        let rows = Value::list(std::iter::repeat_n(shared.clone(), 4), symbol("untouched"));
+        let counts = ["0","1","2","4"].map(|s| evaluate(&mut e, s));
+        let args = vec![counts[3].clone(), rows.clone()];
+        let pattern = e.checked_traversal_pattern(&source, &list(args.clone()), &globe).unwrap();
+        let target = e.prepare_public_root(&source, &globe, 0, Some(pattern)).unwrap();
+        let prior = e.call(target.clone(), args.clone(), &Scope::default(), 0).unwrap();
+        let Value::Closure(body) = &target else { unreachable!() };
+        let mut quotes = Vec::new();
+        sites(&body.body, &mut quotes, 32);
+        let history = || quotes.iter().map(|site| {
+            site.host_expansion.borrow().as_ref().map(|entry| (
+                entry.revision, entry.form.clone(), entry.immediate_call.as_ref().and_then(|c| c.target.get())
+            ))
+        }).collect::<Vec<_>>();
+        let original = history();
+        let revision = e.expansion_revision;
+        for (n, amount) in counts.into_iter().zip([0, 1, 2, 4]) {
+            INITIAL.set(0);
+            let fresh = e.isolated_expansions(|e| e.at_pending_writes(2, |e| {
+                let value = e.call(target.clone(), vec![n, rows.clone()], &Scope::default(), 0).ok()?;
+                if amount >= 2 {
+                    for (entry, old) in history().iter().zip(&original) {
+                        let Some((_, _, target)) = old else { assert!(entry.is_none()); continue };
+                        let (r, _, current) = entry.as_ref().unwrap();
+                        assert_eq!(*r, revision + 2);
+                        assert!(*target == *current);
+                    }
+                }
+                Some(value)
+            })).unwrap();
+            assert_eq!(INITIAL.get(), usize::from(amount >= 2));
+            assert_eq!(e.expansion_revision, revision);
+            for (entry, old) in history().iter().zip(&original) {
+                let Some((before, original, first)) = old else { assert!(entry.is_none()); continue };
+                let (after, restored, second) = entry.as_ref().unwrap();
+                assert_eq!(*before, *after);
+                assert!(identical(original, restored) && first == second);
+            }
+            assert!(!identical(&fresh, &prior));
+            let out = bounded_list(fresh, 4).unwrap();
+            assert_eq!(out.len(), amount);
+            assert!(out.iter().all(|v| identical(v, &shared)));
+        }
+    }
+
+    #[test]
     fn counted_constructor_preserves_unread_data_and_fresh_return_cells() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = evaluator();

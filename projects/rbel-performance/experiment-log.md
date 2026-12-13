@@ -8049,3 +8049,57 @@ comparisons, the complete public response in Wasm, the nine original
 cases and both location lengths. Recheck both baselines and all prior
 signals, including the one-character string, first and last key lookups,
 push, numeric dispatch, append, public folds and Dungeon narration.
+
+## 2026-12-13 · Continue through live initializers and share stack walks
+
+[PR #225](https://github.com/getworkloop/coworker-protocol/pull/225)
+on M4 Max won 5/5 screening and 10/10 confirmation groups, saving
+6.713 ms per call, or 14.78%. See the [verification](results/json-segments-225/verified-225/summary.json),
+[caller review](results/json-segments-225/verified-225/report.md)
+and [one-byte checks](results/json-segments-225/verified-225/one-byte/summary.tsv).
+Its merged tree matches the verified head. The [clean rebuild](results/json-segments-225/README.md)
+at `5a6a409d` measured 39.057458 ms with schema, 38.250583 ms plain
+and 2.307125 ms on the notification. Five of the original nine
+meet their target. The direct 8,000-call end-test stress loop added 128 µs (+11.64%)
+against #213, or 16 ns per call. Keep this aggregate flag. The
+[public map checks](results/json-segments-225/verified-225/somecall/base213/repeat-totals.json)
+added 6.66% and 6.31%. The [fold checks](results/json-segments-225/verified-225/lengthcall/base213/repeat-totals.json)
+saved 23.32% and 26.77%. All four actual callers improved against
+#224. No real caller crossed both thresholds. The 100 ms checkpoint
+is complete.
+Keep the 10 ms checkpoint and the 1 ms goal.
+
+Of 1,450 samples on the separate checked profile, 1,437 included
+`run_step` and 394 included `dispatch_applylit`. There were 60
+exclusive samples in `live_stack_cell`.
+Try keeping the real caller when a selected helper has a pending
+initializer. A writer can finish a complete assignment and leave
+its exact continuation to Bel. Guard the selected mutation and the
+source of each nested operation before entry. Recheck all binding
+locations and operator plans. Reuse a checked stack suffix only if
+it is still live and unmodified. Keep shared or displaced controls
+and unsupported forms on the ordinary path.
+
+The [Studio pairs](results/json-segments-225/discovery/arc172-summary.tsv)
+compare the proposed runtime against the exact #225 runtime under
+the same build. The median saving was 13.965 ms or 22.98%, with five wins.
+The [focused checks](results/json-segments-225/checks-225/studio-next.txt)
+include capture, conditional exits, shared edits and aliasing.
+Time the complete change on the M4 before deciding. Keep the Studio
+on a separate queue for discovery only.
+
+The compiler worker owns cross-call forwarding and counts fallbacks.
+The traversal worker investigates repeated operator and argument checks.
+The dispatch worker investigates general source constructors,
+scheduler transfers and publication to other evaluators. The coordinator owns the measured
+batch, integration, regressions and both serial queues.
+
+Expect 15–25% faster full decode and 0–8% on one field. Keep seven
+alternating pairs per group, five A/A groups and the larger of 2%
+and twice measured noise. Require 4/5 screening and 8/10 fresh
+confirmation wins with swapped locations. Check clean #225 and
+frozen #213, all 130 workloads and correctness, compiler-disabled
+behavior, full public Wasm output, 126 extra parity comparisons,
+49 caller checks, both location lengths, one-byte reads, original
+JSON controls, scaling, strings and CI. Require an independent
+review at the fifth merge since the review after #221.

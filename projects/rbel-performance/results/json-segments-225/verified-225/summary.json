@@ -1,0 +1,137 @@
+{
+  "base": "def60fb29ff2bc1619bc176a73989346b754afc2",
+  "commit": "56ce59ec23308267c8e51d9c62b440ccb628daf1",
+  "tree": "ab1bfcaefd70a6b8c51524a50da8d4007575c464",
+  "policy": "material-v1",
+  "frozen_commit": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "thresholds": {
+    "codex-thread-start-decode": 2.0
+  },
+  "confirmation": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.057871459,
+        "median": 0.0454550415,
+        "min": 0.044651334
+      },
+      "candidate": {
+        "max": 0.05042325,
+        "median": 0.038684375,
+        "min": 0.038291792
+      },
+      "gain_pct": 14.77896593667643,
+      "group_size": 7,
+      "groups": 10,
+      "losses": 0,
+      "saving_seconds": 0.0067133955,
+      "ties": 0,
+      "variation_pct": 14.77896593667643,
+      "wins": 10
+    }
+  },
+  "screening": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.055453792,
+        "median": 0.045370417,
+        "min": 0.044757167
+      },
+      "candidate": {
+        "max": 0.047936209,
+        "median": 0.038903208,
+        "min": 0.038325125
+      },
+      "gain_pct": 14.554737326540875,
+      "group_size": 7,
+      "groups": 5,
+      "losses": 0,
+      "saving_seconds": 0.006596874,
+      "ties": 0,
+      "variation_pct": 14.554737326540875,
+      "wins": 5
+    }
+  },
+  "group_size": 7,
+  "native_sha256": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+  "wasm_sha256": "05e30bdf09379f61927db108cb943a1b84ed2fd739053dc79a169ee3d7a4faae",
+  "suite_sha256": "b22b7ec9d4d029780cd1110bf393541eb6894e5acfdbc36d7e536c433dfc920a",
+  "native_checks": {
+    "ci": 6,
+    "cli": 35,
+    "disabled": 4,
+    "examples": 29,
+    "focused": 92,
+    "pty": 11
+  },
+  "wasm_checks": {
+    "arithmetic": 18,
+    "cli": 65,
+    "dispatch": 35,
+    "json": 12
+  },
+  "correctness": {
+    "seconds": 89.31
+  },
+  "local_passed": true,
+  "local_sha256": "a68deca8c3784e34650be692ebde93ac4fe498c0d4b2e854756fd432c41ae710",
+  "documents": {
+    "primary/confirm.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "primary/noise.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "primary/screen.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "secondary/benchmark-json-decode-micro.rbel/pairs.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5"
+    },
+    "secondary/benchmark-json-decode.rbel/pairs.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "0c8661fd5c78a2495e45f2f007d6c1b53babf4dd8b521e5e4c8c67ba5f762c66"
+    },
+    "secondary/decode-scaling.rbel/pairs.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "2d85fba006ccd9bdbbc1a5ce390f1e54d4ee9e8bc3b95d6c2569f170adff8676"
+    },
+    "secondary/string-costs.rbel/pairs.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "902930323455c29a9771ee2ee33c07e05de063999cabf0aa9d818677fff4aea0"
+    },
+    "secondary/thread-start-plain.rbel/pairs.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "6a177d7a77d4015133fc6dedc79bdc54e5e02199d2620a5d31275cb78633ab7f"
+    },
+    "repeat-frozen/0/pairs.jsonl": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    },
+    "precheck/0/pairs.jsonl": {
+      "base": "71c2152dc0b8ab46bd1c4963d6ab855bdade02c6e5172969a5b6dece24fd9d8b",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "f83bf868cb134de83faf3476e4d989affdbd7feea23d418116ad0bc1f4365a1f"
+    },
+    "precheck_frozen/0/pairs.jsonl": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "847354f3a3fa3a28935b90ed6ec06c0c2363b9fe0dd3404d142e125d1496c3e3",
+      "document": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    }
+  },
+  "ci_sha256": "b1be7bff4bd08def747e11f45706dd40dc828469773f78e7baa45809062ef7b5",
+  "pr": 225,
+  "caller_review": "I checked 49 repeated workloads against each reference. No public caller lost a target or crossed both material thresholds. One direct stress loop is flagged below. The 65 microsecond cases and three branch callers cleared the combined thresholds at both location lengths against both references. The full Wasm response matched, as did 126 additional comparisons on baseline native, candidate native and candidate Wasm.\n\nAgainst #213, the first-row lookup added 333.5 ns (+45.78%). In 8,000 actual lookups the paired total was unchanged against #224 and fell 376 \u00b5s (14.92%) against #213. The prepared scope miss saved 16 \u00b5s over 8,000 calls against #224. Appending eight items at the two matched path lengths added 146 and 292 ns (+10.56% and +23.36%) against #213. The repeated Bel caller saved 12 \u00b5s against #224 and 424 \u00b5s against #213. The runtime append caller added 2.44% and 1.29% respectively. Repeating 128 longer appends added 187 \u00b5s (+5.06%) and 128 \u00b5s (+3.43%).\n\nThe fixed reference end test added 17 ns (+12.15%). The separate 8,000-call stress loop repeated the identical primitive expression with a longer sample count. It added 128 \u00b5s (+11.64%, 16 ns per operation) against #213 and 48 \u00b5s (+4.05%) against #224. Retain the aggregate flag. The actual consumers are single-list map and folds. Over 1,000 calls, public map on one and eight items added 6.66% and 6.31% versus #213 and saved 0.51% and 1.39% versus #224. Both prepared map callers improved over 9% against #213. Left and right folds on eight items saved 23.32% and 26.77% against #213 and 2.37% and 1.13% against #224. There is no demonstrated material caller loss.\n\nAt the two tested locations, the one-byte public read added 117.85 and 86.23 \u00b5s (+6.81% and +4.92%) against #224 and saved 104.19 and 118.23 \u00b5s (5.24% and 5.61%) against #213. Repeating eight pushes cost 0.67% more versus #224 and 10.09% less versus #213. Numeric pattern dispatch added 4.24% versus #224 and saved 23.94% versus #213. The repeated captured two-argument call improved 4.38% and 39.06% respectively."
+}

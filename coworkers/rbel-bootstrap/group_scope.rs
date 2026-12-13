@@ -104,6 +104,36 @@ impl Caller<'_> {
         None
     }
 
+    // A long do expands to nested single-argument applications. Retain the
+    // ordinary argument future of the next one. It is deliberately not a
+    // direct-scope future and must be resumed by the live evaluator.
+    pub(in crate::eval) fn sequence_argument(
+        &self, e: &mut Evaluator, state: &State, next: &Value,
+    ) -> Option<Value> {
+        let [Value::Pair(_), expression] = fixed_fields(&state.form)? else { return None };
+        if !identical(next, &expression) || !e.direct_scope || !e.private_controls_current() {
+            return None;
+        }
+        for (name, expected) in [("evcall", try_symbol_call_prefix as Native),
+            ("evcall2", try_call_source_adapter as Native),
+            ("rbel/reference-evcall2", try_call_setup as Native)]
+        {
+            let Value::Closure(op) = e.globals.get(name)? else { return None };
+            if !std::ptr::fn_addr_eq(op.aot.for_evaluator(e)?.code, expected) { return None; }
+        }
+        let args = [state.form.clone(), state.lexical.clone(), state.stack.clone(),
+            self.results.clone(), self.machine.clone()];
+        let Step::Call(adapter, args) = symbol_call_prefix(e, &args)? else { return None };
+        if !identical(&adapter, e.globals.get("evcall2")?) { return None; }
+        let Step::Call(setup, args) = try_call_source_adapter(e, &args).ok()?? else { return None };
+        if !identical(&setup, e.globals.get("rbel/reference-evcall2")?) { return None; }
+        let action = try_call_setup(e, &args).ok()??;
+        let waiting = ready(e, &action)?;
+        if !identical(&waiting.form, next) || !identical(&waiting.lexical, &state.lexical)
+            || identical(&waiting.stack, &state.stack) { return None; }
+        Some(waiting.stack)
+    }
+
     pub(in crate::eval) fn member(
         &self, e: &Evaluator, pattern: &Value, args: Vec<Value>, body: &Value, stack: Value,
     ) -> Option<State> {

@@ -1,0 +1,13 @@
+COUNT225 codex-thread-start-decode/1 enabled=false steps=326486 pairs=385587 writes=3066 edits=17668 fills=5700 initials=0 charged=2784 stages=[357, 119, 0, 0, 119, 119]
+COUNT225 codex-thread-start-decode/2 enabled=false steps=191142 pairs=218449 writes=3066 edits=11853 fills=3494 initials=0 charged=2874 stages=[366, 122, 0, 0, 122, 122]
+COUNT225 json-decode-notification/1 enabled=false steps=16443 pairs=30107 writes=113 edits=1032 fills=386 initials=0 charged=150 stages=[15, 5, 0, 0, 5, 5]
+COUNT225 json-decode-notification/2 enabled=false steps=13321 pairs=16975 writes=113 edits=784 fills=290 initials=0 charged=150 stages=[15, 5, 0, 0, 5, 5]
+COUNT225 json-decode-one-field/1 enabled=false steps=9581 pairs=23538 writes=7 edits=544 fills=219 initials=0 charged=32 stages=[6, 2, 0, 0, 2, 2]
+COUNT225 json-decode-one-field/2 enabled=false steps=8753 pairs=11509 writes=7 edits=463 fills=187 initials=0 charged=32 stages=[6, 2, 0, 0, 2, 2]
+COUNT225 codex-thread-start-decode/1 enabled=true steps=319076 pairs=384434 writes=3066 edits=17668 fills=4940 initials=95 charged=2974 stages=[167, 119, 96, 95, 119, 119]
+COUNT225 codex-thread-start-decode/2 enabled=true steps=182094 pairs=217057 writes=3066 edits=11853 fills=2566 initials=116 charged=3106 stages=[134, 122, 116, 116, 122, 122]
+COUNT225 json-decode-notification/1 enabled=true steps=16131 pairs=30059 writes=113 edits=1032 fills=354 initials=4 charged=158 stages=[7, 5, 5, 4, 5, 5]
+COUNT225 json-decode-notification/2 enabled=true steps=12931 pairs=16915 writes=113 edits=784 fills=250 initials=5 charged=160 stages=[5, 5, 5, 5, 5, 5]
+COUNT225 json-decode-one-field/1 enabled=true steps=9581 pairs=23538 writes=7 edits=544 fills=219 initials=0 charged=32 stages=[6, 2, 1, 0, 2, 2]
+COUNT225 json-decode-one-field/2 enabled=true steps=8675 pairs=11497 writes=7 edits=463 fills=179 initials=1 charged=34 stages=[4, 2, 1, 1, 2, 2]
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 742 filtered out; finished in 5.03s

@@ -631,10 +631,9 @@ fn snapshot_pairs(value: Value, nodes: &mut Vec<Node>, seen: &mut HashSet<*const
 
 fn ordinary_stack(stack: Value, marker: &Value, source_marker: Option<&Value>, expected: &HashMap<Rc<str>, Value>, absent: &HashSet<Rc<str>>) -> bool {
     // The terminating nil also counts toward the character guard's limit.
-    super::StackWalk::Guard.scan(stack, marker, LIMIT - 1, |_, key| {
-        source_marker.is_some_and(|source| identical(source, key))
-            || matches!(key, Value::Symbol(name) if matches!(name.as_ref(), "err" | "ins" | "outs" | "lock")
-                || (!expected.contains_key(name) && !absent.contains(name)))
+    super::StackWalk::guard_except(stack, marker, LIMIT - 1, source_marker, |key| {
+        matches!(key, Value::Symbol(name) if matches!(name.as_ref(), "err" | "ins" | "outs" | "lock")
+            || (!expected.contains_key(name) && !absent.contains(name)))
     })
 }
 
