@@ -392,78 +392,34 @@ fn collect_symbol_bindings(
     matches!(entries, Value::Nil).then_some(bindings)
 }
 
-fn ordinary_stack(mut stack: Value, marker: &Value) -> bool {
-    while let Value::Pair(link) = stack {
-        let (frame, tail) = link.borrow().clone();
-        let Value::Pair(frame) = frame else { return false };
-        if let Value::Pair(expr) = &frame.borrow().0 {
-            let expr = expr.borrow();
-            if identical(&expr.0, marker) {
-                let Value::Pair(kind) = &expr.1 else { return false };
-                let kind = kind.borrow();
-                if matches!(&kind.0, Value::Symbol(name) if name.as_ref() == "bind") {
-                    let Value::Pair(rest) = &kind.1 else { return false };
-                    let Value::Pair(cell) = rest.borrow().0.clone() else { return false };
-                    let key = cell.borrow().0.clone();
-                    if let Value::Symbol(name) = key {
-                        if !matches!(name.as_ref(), "err" | "ins" | "outs" | "lock") { return false; }
-                    }
-                }
-            }
+fn ordinary_stack(stack: Value, marker: &Value) -> bool {
+    ordinary_stack_with_limit(stack, marker, usize::MAX)
+}
+
+fn ordinary_stack_with_limit(stack: Value, marker: &Value, limit: usize) -> bool {
+    StackWalk::Guard.scan(stack, marker, limit, |_, key| {
+        match key {
+            Value::Symbol(name) => closure_regions::dynamic_flag(name) != 0,
+            _ => true,
         }
-        stack = tail;
-    }
-    matches!(stack, Value::Nil)
+    })
 }
 
 // General regions accept the four standard dynamic slots only when their
 // source and canonical callees cannot read those names. The private source
 // marker is unobservable to admitted code. Other bindings stay in Bel.
-fn region_stack(mut stack: Value, marker: &Value, source_mark: &Value) -> Option<Vec<Rc<str>>> {
-    let mut seen = HashSet::new();
-    let mut names = Vec::new();
-    let mut budget = 512usize;
-    while let Value::Pair(link) = stack {
-        if budget == 0 || !seen.insert(Rc::as_ptr(&link)) {
-            return None;
-        }
-        budget -= 1;
-        let (frame, tail) = link.borrow().clone();
-        let Value::Pair(frame) = frame else {
-            return None;
-        };
-        if let Value::Pair(expr) = &frame.borrow().0 {
-            let expr = expr.borrow();
-            if identical(&expr.0, marker) {
-                let Value::Pair(kind) = &expr.1 else {
-                    return None;
-                };
-                let kind = kind.borrow();
-                if identical(&kind.0, &symbol("bind")) {
-                    let Value::Pair(rest) = &kind.1 else {
-                        return None;
-                    };
-                    let Value::Pair(cell) = rest.borrow().0.clone() else {
-                        return None;
-                    };
-                    let key = cell.borrow().0.clone();
-                    if !identical(&key, source_mark) {
-                        let Value::Symbol(name) = key else {
-                            return None;
-                        };
-                        if !matches!(name.as_ref(), "err" | "lock" | "ins" | "outs") {
-                            return None;
-                        }
-                        if !names.contains(&name) {
-                            names.push(name);
-                        }
-                    }
-                }
-            }
-        }
-        stack = tail;
-    }
-    matches!(stack, Value::Nil).then_some(names)
+fn region_stack(stack: Value, marker: &Value, source_mark: &Value) -> Option<u8> {
+    // Region plans already record reads as a bit mask. Collect the same
+    // mask directly, without allocating or deduplicating a list of names.
+    let mut shadows = 0;
+    let valid = StackWalk::Guard.scan(stack, marker, 512, |_, key| {
+        if identical(key, source_mark) { return true; }
+        let Value::Symbol(name) = key else { return false };
+        let flag = closure_regions::dynamic_flag(name);
+        shadows |= flag;
+        flag != 0
+    });
+    valid.then_some(shadows)
 }
 
 impl Evaluator {
@@ -541,8 +497,7 @@ impl Evaluator {
                         && self.trusted_printer_image
                         && self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
                         && identical(globe, &self.globals["globe"])
-                        && closure_regions::bounded_list(stack.clone(), 512).is_some()
-                        && ordinary_stack(stack.clone(), &self.globals["smark"])
+                        && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
                         && self.library.all.matches(globe)
                     {
                         let live = value_for(&symbol("comfns"), globe.clone()).and_then(|v| comparison_registry(&v));
@@ -567,8 +522,7 @@ impl Evaluator {
                     && self.trusted_printer_image
                     && self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
                     && identical(globe, &self.globals["globe"])
-                    && closure_regions::bounded_list(stack.clone(), 512).is_some()
-                    && ordinary_stack(stack.clone(), &self.globals["smark"])
+                    && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
                     && self.library.all.matches(globe)
                 {
                     if let Some(real) = super::base::compact_real(&value) {
@@ -643,7 +597,7 @@ impl Evaluator {
             };
             let opaque = checked_root.is_some();
             let Some(target) =
-                self.prepare_public_root(&Value::Pair(pair.clone()), globe, &shadows, checked_root)
+                self.prepare_public_root(&Value::Pair(pair.clone()), globe, shadows, checked_root)
             else {
                 return Ok(Value::Nil);
             };
@@ -718,7 +672,7 @@ impl Evaluator {
                         &self.globals["rbel/source-mark"],
                     )?;
                     args.get(index)
-                        .and_then(|arg| self.pure_public_closure_with_shadows(arg, globe, &shadows))
+                        .and_then(|arg| self.pure_public_closure_with_shadows(arg, globe, shadows))
                 })
             else {
                 return Ok(Value::Nil);
@@ -742,6 +696,48 @@ impl Evaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn borrowed_stack_guards_preserve_shadow_set_and_source_identity() {
+        let marker = list([Value::Nil]);
+        let source = list([Value::Nil]);
+        let site = Value::pair(source.clone(), symbol("site"));
+        let frame = |cell| list([list([marker.clone(), symbol("bind"), cell])]);
+        let lock = frame(Value::pair(symbol("lock"), Value::Nil));
+        let stack = list([lock.clone(), frame(site.clone()),
+            frame(Value::pair(symbol("err"), Value::Nil)), lock.clone()]);
+        let shadows = region_stack(stack.clone(), &marker, &source).unwrap();
+        assert_eq!(shadows, closure_regions::dynamic_flag("lock") | closure_regions::dynamic_flag("err"));
+        let Value::Pair(site) = site else { unreachable!() };
+        site.borrow_mut().0 = list([Value::Nil]);
+        assert!(region_stack(stack.clone(), &marker, &source).is_none());
+        assert!(ordinary_stack(stack.clone(), &marker));
+        site.borrow_mut().0 = symbol("shadow");
+        assert!(!ordinary_stack(stack, &marker));
+        let bounded = list(std::iter::repeat_n(lock.clone(), 512));
+        assert!(region_stack(bounded.clone(), &marker, &source).is_some());
+        let long = Value::pair(lock.clone(), bounded);
+        assert!(region_stack(long.clone(), &marker, &source).is_none());
+        assert!(ordinary_stack(long, &marker));
+
+        // Three ordinary links lead to a five-link loop. The library
+        // guard has no length cutoff to rescue a missed cycle.
+        let last = list([lock.clone()]);
+        let cycle = Value::list(std::iter::repeat_n(lock.clone(), 4), last.clone());
+        let prefix = Value::list(std::iter::repeat_n(lock, 3), cycle.clone());
+        let Value::Pair(link) = &last else { unreachable!() };
+        assert!(ordinary_stack(prefix.clone(), &marker));
+        link.borrow_mut().1 = cycle;
+        assert!(!ordinary_stack(prefix.clone(), &marker));
+        assert!(region_stack(prefix.clone(), &marker, &source).is_none());
+        link.borrow_mut().1 = Value::Nil;
+        assert!(ordinary_stack(prefix, &marker));
+
+        for bad in [Value::Nil, frame(Value::Nil), list([list([marker.clone()])])] {
+            assert!(!ordinary_stack(list([bad.clone()]), &marker));
+            assert!(region_stack(list([bad]), &marker, &source).is_none());
+        }
+    }
 
     #[test]
     fn local_restoration_only_recovers_the_writers_library_on_reattachment() {

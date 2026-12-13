@@ -1,0 +1,5 @@
+{"order": "AB", "A": {"repeat-public-get-last-id": 3.12e-07, "repeat-bel-sort-integers": 1.58e-06}, "B": {"repeat-public-get-last-id": 3.02e-07, "repeat-bel-sort-integers": 1.549e-06}}
+{"order": "BA", "B": {"repeat-public-get-last-id": 2.96e-07, "repeat-bel-sort-integers": 1.618e-06}, "A": {"repeat-public-get-last-id": 2.94e-07, "repeat-bel-sort-integers": 1.661e-06}}
+{"order": "AB", "A": {"repeat-public-get-last-id": 2.91e-07, "repeat-bel-sort-integers": 1.676e-06}, "B": {"repeat-public-get-last-id": 3.34e-07, "repeat-bel-sort-integers": 1.578e-06}}
+{"order": "BA", "B": {"repeat-public-get-last-id": 3.06e-07, "repeat-bel-sort-integers": 1.613e-06}, "A": {"repeat-public-get-last-id": 3.05e-07, "repeat-bel-sort-integers": 1.584e-06}}
+{"order": "AB", "A": {"repeat-public-get-last-id": 2.88e-07, "repeat-bel-sort-integers": 1.57e-06}, "B": {"repeat-public-get-last-id": 3.04e-07, "repeat-bel-sort-integers": 1.552e-06}}

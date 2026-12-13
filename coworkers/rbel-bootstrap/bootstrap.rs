@@ -110,6 +110,18 @@ struct ImmediateCall {
     target: Cell<Option<eval::Primitive>>,
 }
 
+// The syntax of a closure and the static expansions reachable from it
+// may be shared by multiple evaluators on this thread.
+#[cfg(rbel_startup_images)]
+thread_local! {
+    static SYNTAX_WRITES: Cell<u64> = const { Cell::new(0) };
+}
+
+#[cfg(rbel_startup_images)]
+fn note_syntax_write() {
+    SYNTAX_WRITES.set(SYNTAX_WRITES.get().saturating_add(1));
+}
+
 struct Pair {
     restored: bool,
     parts: RefCell<(Value, Value)>,
@@ -136,9 +148,25 @@ impl Drop for Pair {
     }
 }
 
-impl std::ops::Deref for Pair {
-    type Target = RefCell<(Value, Value)>;
-    fn deref(&self) -> &Self::Target { &self.parts }
+impl Pair {
+    #[inline]
+    fn borrow(&self) -> std::cell::Ref<'_, (Value, Value)> {
+        self.parts.borrow()
+    }
+
+    // All live pair edits, including writes through aliases and other
+    // evaluators, invalidate the thread's last stack inspection.
+    fn borrow_mut(&self) -> std::cell::RefMut<'_, (Value, Value)> {
+        #[cfg(rbel_startup_images)]
+        note_syntax_write();
+        eval::stack::invalidate();
+        self.parts.borrow_mut()
+    }
+
+    #[cfg(test)]
+    fn replace(&self, parts: (Value, Value)) -> (Value, Value) {
+        std::mem::replace(&mut *self.borrow_mut(), parts)
+    }
 }
 
 #[derive(Clone, Copy)]

@@ -629,38 +629,13 @@ fn snapshot_pairs(value: Value, nodes: &mut Vec<Node>, seen: &mut HashSet<*const
     }
 }
 
-fn ordinary_stack(mut stack: Value, marker: &Value, source_marker: Option<&Value>, expected: &HashMap<Rc<str>, Value>, absent: &HashSet<Rc<str>>) -> bool {
-    let mut seen = HashSet::new();
-    for _ in 0..LIMIT {
-        match stack {
-            Value::Nil => return true,
-            Value::Pair(link) => {
-                if !seen.insert(Rc::as_ptr(&link)) { return false; }
-                let (frame, tail) = link.borrow().clone();
-                let Value::Pair(frame) = frame else { return false };
-                if let Value::Pair(expr) = &frame.borrow().0 {
-                    let expr = expr.borrow();
-                    if identical(&expr.0, marker) {
-                        let Value::Pair(kind) = &expr.1 else { return false };
-                        let kind = kind.borrow();
-                        if matches!(&kind.0, Value::Symbol(name) if name.as_ref() == "bind") {
-                            let Value::Pair(rest) = &kind.1 else { return false };
-                            let Value::Pair(cell) = rest.borrow().0.clone() else { return false };
-                            let key = cell.borrow().0.clone();
-                            if !source_marker.is_some_and(|source| identical(source, &key))
-                                && !matches!(&key, Value::Symbol(name) if matches!(name.as_ref(), "err" | "ins" | "outs" | "lock")
-                                    || (!expected.contains_key(name) && !absent.contains(name))) {
-                                return false;
-                            }
-                        }
-                    }
-                }
-                stack = tail;
-            }
-            _ => return false,
-        }
-    }
-    false
+fn ordinary_stack(stack: Value, marker: &Value, source_marker: Option<&Value>, expected: &HashMap<Rc<str>, Value>, absent: &HashSet<Rc<str>>) -> bool {
+    // The terminating nil also counts toward the character guard's limit.
+    super::StackWalk::Guard.scan(stack, marker, LIMIT - 1, |_, key| {
+        source_marker.is_some_and(|source| identical(source, key))
+            || matches!(key, Value::Symbol(name) if matches!(name.as_ref(), "err" | "ins" | "outs" | "lock")
+                || (!expected.contains_key(name) && !absent.contains(name)))
+    })
 }
 
 #[cfg(test)]
@@ -1077,6 +1052,27 @@ mod tests {
         CharacterGuard::note_write(&link, false);
         link.borrow_mut().1 = Value::pair(Value::pair(symbol("some-body"), symbol("changed")), Value::Nil);
         assert!(!guard.matches(&globe, &Value::Nil));
+    }
+
+    #[test]
+    fn borrowed_stack_character_guard_rechecks_keys_and_counts_the_terminator() {
+        let marker = list([Value::Nil]);
+        let cell = Value::pair(symbol("unrelated"), Value::Nil);
+        let frame = list([list([marker.clone(), symbol("bind"), cell.clone()])]);
+        let expected = HashMap::new();
+        let absent = HashSet::from([Rc::<str>::from("absent")]);
+        let allowed = |stack| ordinary_stack(stack, &marker, None, &expected, &absent);
+        let stack = list([frame.clone()]);
+        assert!(allowed(stack.clone()));
+        let Value::Pair(pair) = &cell else { unreachable!() };
+        pair.borrow_mut().0 = symbol("absent");
+        assert!(!allowed(stack.clone()));
+        pair.borrow_mut().0 = Value::Character('x');
+        assert!(!allowed(stack));
+        let plain = list([Value::Character('x')]);
+        let limit = list(std::iter::repeat_n(plain.clone(), LIMIT - 1));
+        assert!(allowed(limit.clone()));
+        assert!(!allowed(Value::pair(plain, limit)));
     }
 
     #[test]

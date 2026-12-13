@@ -1858,6 +1858,10 @@ impl Evaluator {
             Some((revision, target)) if revision == self.expansion_revision => target,
             _ => {
                 let Some(target) = self.resolve_template_primitive(&call.name) else { return Ok(None); };
+                // A shared template can lose a previously proven target
+                // when another evaluator runs it at a different revision.
+                #[cfg(rbel_startup_images)]
+                crate::note_syntax_write();
                 call.target.set(Some((self.expansion_revision, target)));
                 target
             }
@@ -2280,6 +2284,8 @@ impl Evaluator {
             ),
             Continuation::HostArguments { callable } => Step::Call(callable, proper_list(value)?),
             Continuation::Expansion { syntax, callable, starting_revision } => {
+                #[cfg(rbel_startup_images)]
+                crate::note_syntax_write();
                 syntax.stable_expansion_shape.set(starting_revision == self.expansion_revision);
                 let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
                 syntax.host_expansion.replace(Some(HostExpansion {
@@ -2377,6 +2383,8 @@ impl Evaluator {
     }
 
     fn run_machine(&mut self, mut step: Step, mut machine: Machine) -> Result<Value> {
+        #[cfg(rbel_startup_images)]
+        let mut fold_proof = aot::ApplicationFoldProof::default();
         loop {
             step = match step {
                 Step::AtSource { source, action } => self.start_source_action(&mut machine, source, *action),
@@ -2433,6 +2441,18 @@ impl Evaluator {
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
                     function_observer::step(&closure, &arguments);
+                    // The operator of an immediate application may be a fold
+                    // that produces a chain of short-lived wrapper closures.
+                    #[cfg(rbel_startup_images)]
+                    if matches!(closure.parameters, Value::Symbol(_)) && (2..=8).contains(&arguments.len()) {
+                        if let Some(action) = aot::try_application_fold(
+                            self, &closure, &arguments, &mut machine, &mut fold_proof,
+                        ) {
+                            machine.recycle_operands(arguments);
+                            step = action;
+                            continue;
+                        }
+                    }
                     // The host's example checker normally calls reference
                     // equality directly. Handle compact comparisons once at
                     // this boundary; keep the original function for all
