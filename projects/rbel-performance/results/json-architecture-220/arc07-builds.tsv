@@ -1,0 +1,4 @@
+variant	tree	standard_sha256	tests	changes_in_order
+proc	04b31cd38c851a087559bb512a34450c9db98b64	8310bce086a1f33c8ffaa5c8a59657c2c49c4f98a9ca7212505fd02a53da1f24	46	ordered.patch, scan-alone.patch, prefix-after-ordered-scan.patch, private-v5.patch, private-v6.delta, procedure-on-04f161c.patch
+slots	4bd3cbb21827ea6cdb5c8a2475cda8ad636027c2	c71a3b9fe3900549042a66f0924f9cbe47931a246f2211df96d15cedd6fb7717	47	ordered.patch, scan-alone.patch, prefix-after-ordered-scan.patch, private-v5.patch, private-v6.delta, procedure-on-04f161c.patch, indexed-after-procedure-on-04f161c.patch
+through	5cf2c533526133a83cd1a56793a2888ca9d43a04	9c897815773da12e884013d659c130cac4220176b6053fb6c2fbcbe9ad1d6f0b	49	ordered.patch, scan-alone.patch, prefix-after-ordered-scan.patch, private-v5.patch, private-v6.delta, procedure-on-04f161c.patch, indexed-after-procedure-on-04f161c.patch, through-after-procedure.patch

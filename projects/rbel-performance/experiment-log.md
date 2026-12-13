@@ -6998,3 +6998,60 @@ The isolated initializer trial reached 263 sites but saved only 2,766
 of 1,057,165 machine steps. Target 75–85% fewer steps in conversion,
 11–13% on the complete response and 3–6% on one field. Match histories
 before timing. Rebase survivors and remeasure on refreshed main.
+
+### December 12. First M4 run and quote handler investigation
+
+On #220 the first M4 draft f8ff8378 used one pair per group for the
+full response. It cleared the 10.87% floor in screening (13.19%,
+18.068 ms, 5/5) and confirmation (14.10%, 19.518 ms, 10/10). The
+plain control gained 15.55%. All 130 workloads retained their
+attained targets. Correctness took 86.32 seconds. CI and 14 extra
+three-way comparisons passed. Ten fresh pairs of each triggered
+document brought the five scaling signals below 10%.
+
+Three small lookup signals needed caller review under material-v1.
+Against #220, the last row lookup added 83 ns (+12.86%) and the
+prepared scope miss 2 ns (+28.57%). Against #213 the first row added
+146 ns (+20.13%). In the 8,000-call stress loop, the last row added
+0.5 ns per call and the first row saved 53.5 ns against their respective
+references. The scope miss added 2 ns again, +29.17% or 16 µs over the
+loop with nine slower pairs. A caller testing that result added 5.39%
+and the loaded sequential write caller added 2.26%. The project owner
+accepted the small synthetic lookup cost given the complete workload
+gain. Keep the signal and the separate caller checks. Do not assume
+8,000 extra lookups per decode. Keep both 21-case repeats and the first
+report under arch220-verify1.
+
+Hold the draft for an independently reproduced correctness failure.
+On both #220 and f8ff8378 a peer changed the quote registry entry,
+an earlier link or the handler body. The public call (car '(x)) and
+two lower entry points still returned x in all nine cases. The
+interpreter, local edit and ordinary operand path observed each edit.
+The dispatch worker will protect the first matching quote handler and
+its lookup dependencies across evaluators. Check the same 48 outcomes
+with and without compilation, including unrelated writes. Check
+reattachment and preserve the non-native path for uncertain plans.
+Measure the isolated correction and the complete batch on the Studio.
+Expect neutral cost on short inputs and at least 10% on the full
+response from the complete batch. Repeat M4 acceptance and CI on the
+corrected commit, including prior regression prechecks.
+
+### December 12. Refuse stale public plans on reattachment
+
+A bounded form proof passed 48 checks and all retained histories on
+an untimed export. Reattaching after a peer replaced the quote handler
+still let an old public plan run. Two Studio builds passed their first
+checks. Stop before timing them. Require both handlers at attachment,
+validate the shape before walking syntax, and record each link and key
+through the first match. The corrected patch passed all 48 probes and
+eight focused tests including both attachment orders. See the
+[raw comparisons](results/json-architecture-220/README.md).
+Keep the original full primary and group size. Recheck the previously
+flagged measurements against both M4 references. Do not carry forward
+the first draft's CI or acceptance.
+
+Separately the procedure, indexing and cross-call prefix experiment
+gained 13.91% against the earlier draft on the Studio. The primitive
+and evaluator transfers together gained only 2.28%. Defer that pair
+and pursue fewer allocations across nested calls. Repeat the larger
+experiments against the next clean merged tree before selection.

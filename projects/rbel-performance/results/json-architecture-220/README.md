@@ -136,3 +136,53 @@ for the original two-turn failure agreed at both peer revisions.
 The [history digests](semantic-checks/records.json) identify the
 result, write-count and site inventories checked against the ordered
 control. No diagnostic code is part of the production build.
+
+## First M4 candidate
+
+The [initial report](first-m4/report.md) and [suite](first-m4/suite.txt)
+cover f8ff8378. The [manifest](first-m4/summary.json) identifies both
+references, builds, inputs, primary pairs, secondary comparisons and
+ten-pair repeats. The [caller workload](first-m4/callers/workloads.txt)
+includes 8,000 repetitions of each small lookup. See the raw pairs and
+per-loop totals against [#220](first-m4/callers/base220) and
+[#213](first-m4/callers/base213). The 16 µs stress-loop slowdown is
+flagged in the original file. See the [experiment log](../../experiment-log.md)
+for the caller comparison and disposition. Additional three-way checks
+ran the [cursor](first-m4/parity-cursor_control.jsonl) and
+[scan](first-m4/parity-procedure_scans.jsonl) examples. These results
+belong to the initial draft. The new form-edit checks require a new head.
+
+## Peer writes to the form registry
+
+In a disposable checkout, append [the test](form-edits/quote-peer-matrix.rs)
+to coworkers/rbel-bootstrap/aot.rs. Build with
+`coworkers/rbel-bootstrap/build.sh ./tests --test`. Run
+`./tests --nocapture --test-threads=1 quote_peer_matrix` and repeat
+with `RBEL_AOT_DISABLE=1`. Each test performs 48 checks. The identical
+nine failures on [#220](form-edits/main220-active.txt) and
+[f8ff8378](form-edits/draft221-active.txt) disappear in the
+[original](form-edits/main220-disabled.txt) and
+[draft](form-edits/draft221-disabled.txt) interpreter controls.
+
+The first bounded proof passed that matrix, then failed on a
+second compiler attachment after an edit. Stop that experiment before
+timing. Refuse attachment without both live handler proofs. The
+[corrected answers](form-edits/corrected.txt) match both interpreter
+controls. The permanent tests also edit the condition handler, check
+ordinary calls before and after reattachment and cover a cyclic tail.
+
+## Other experiments on the initial draft
+
+These standard-build comparisons used the Studio. The reference
+`safe` is the first draft before the registry repair.
+
+- [Procedure builds](arc07-builds.tsv), [all pairs](arc07-pairs.tsv)
+  and [summary](arc07-summary.tsv). The revised guarded procedure,
+  indexed arguments and guarded prefixes gained 13.91% together, with
+  five wins. In a separate phase comparison, parsing gained 18.69%
+  and conversion of a prepared node slowed 3.88%. Recheck after merging.
+- [Dispatch builds](arc08-builds.tsv), [all pairs](arc08-pairs.tsv)
+  and [summary](arc08-summary.tsv). Linking ordinary evaluator transfers
+  gained 0.76%, the primitive continuation gained 1.99% and together
+  they gained 2.28%. Defer both changes. The reduction in counted
+  transfers exceeded the reduction in elapsed time.

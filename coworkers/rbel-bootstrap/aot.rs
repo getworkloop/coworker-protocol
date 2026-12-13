@@ -1172,12 +1172,12 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, da
     // leave the callers in Bel too. The unused data must stay unwatched.
     if !protected_body(evaluator, "list") || !protected_body(evaluator, "append") { return false; }
 
-    // The branch handler has no named binding in the generated table.
-    // Its image plan uses the same group even after a later reattachment.
     #[cfg(rbel_startup_images)]
-    if let Some(handler) = public_branch_handler(evaluator) {
-        watch_private_source(&handler.parameters, &mut sources);
-        watch_private_source(&handler.body, &mut sources);
+    if protected_form_handler(evaluator, "quote", canonical_public_quote_source, Some(&mut sources)).is_none()
+        || protected_form_handler(evaluator, "if", canonical_public_branch_source, Some(&mut sources)).is_none()
+    {
+        // Reattachment must not admit old public plans after a peer edit.
+        return false;
     }
     for pair in sources.cells.iter().filter_map(std::rc::Weak::upgrade) {
         pair.private_source.set(true);
@@ -7717,16 +7717,49 @@ mod source_resume_tests {
     }
 }
 
+// Both leaf operands and public plans can skip an ordinary form lookup.
+// Watch each preceding key and link, but never inspect an arbitrary tail.
+// A cyclic or unprotected prefix cannot certify an entry.
+#[cfg(rbel_startup_images)]
+fn protected_form_handler(
+    e: &Evaluator, name: &str, canonical: fn(&super::Closure) -> bool,
+    sources: Option<&mut crate::eval::PrivateSources>,
+) -> Option<Rc<super::Closure>> {
+    let mut rows = e.globals.get("forms")?.clone();
+    let mut prefix = Vec::new();
+    for _ in 0..512 {
+        let Value::Pair(link) = rows else { return None };
+        let (Value::Pair(entry), tail) = &*link.borrow() else { return None };
+        if !link.compiled_syntax.get() || !entry.compiled_syntax.get() { return None; }
+        if sources.is_some() {
+            prefix.push(Rc::downgrade(&link));
+            prefix.push(Rc::downgrade(entry));
+        }
+        let (key, value) = &*entry.borrow();
+        if named(key, name) {
+            let Value::Closure(handler) = value else { return None };
+            if handler.lexical.local_pair.iter().any(Option::is_some)
+                || !handler.lexical.other_locals.is_empty()
+                || !canonical(handler) || !protected_closure_source(handler) { return None; }
+            if let Some(sources) = sources {
+                sources.cells.extend(prefix);
+                watch_private_source(&handler.parameters, sources);
+                watch_private_source(&handler.body, sources);
+            }
+            return Some(handler.clone());
+        }
+        rows = tail.clone();
+    }
+    None
+}
+
 #[cfg(rbel_startup_images)]
 pub(in super::super) fn canonical_public_leaf_quote(e: &Evaluator) -> bool {
-    let Some(forms) = e.globals.get("forms") else { return false };
-    let Some(entry) = live_association(&symbol("quote"), forms.clone()) else { return false };
-    let Ok(Value::Closure(handler)) = pair_field(&entry, false) else { return false };
-    if !protected_syntax(forms) || !protected_syntax(&entry) || !protected_closure_source(&handler)
-        || handler.lexical.local_pair.iter().any(Option::is_some) || !handler.lexical.other_locals.is_empty()
-    {
-        return false;
-    }
+    protected_form_handler(e, "quote", canonical_public_quote_source, None).is_some()
+}
+
+#[cfg(rbel_startup_images)]
+fn canonical_public_quote_source(handler: &super::Closure) -> bool {
     let read = |source| crate::Reader::new(source).read_one().ok();
     read("(operands a s r m)").is_some_and(|form| same_syntax(&form, &handler.parameters))
         && read("(if (and operands (no (cdr operands))) (mev s (cons (car operands) r) m) (sigerr (quote bad-form) s r m))")
@@ -7796,6 +7829,52 @@ fn try_leaf_call_operands(e: &mut Evaluator, args: &[Value], operator: &Value, r
 #[cfg(all(test, rbel_startup_images))]
 mod leaf_operand_tests {
     use super::*;
+
+    #[test]
+    fn shared_form_edits_reach_cached_plans_and_live_operands_after_reattachment() {
+        let read = |text| crate::Reader::new(text).read_one().unwrap();
+        for (name, source) in [("quote", "(car '(x))"), ("if", "(if t 'x 'y)")] {
+            for (edit, reattach) in ["entry", "prefix", "body"].into_iter().flat_map(|mode| [(mode, false), (mode, true)]) {
+                let mut e = Evaluator::for_stdin_document().unwrap();
+                let mut peer = Evaluator::for_stdin_document().unwrap();
+                e.activate_bundled_compiler(false);
+                let forms = e.globals["forms"].clone();
+                let entry = live_association(&symbol(name), forms.clone()).unwrap();
+                let Value::Closure(handler) = cdr(&entry).unwrap() else { unreachable!() };
+                let replacement = e.runtime_form(read("(rbel-closure (ops a s r m) 'replacement)")).unwrap();
+                let call = read(source);
+                crate::assert_value(&e.evaluate_bel(call.clone()).unwrap(), "x");
+                let before = e.compiler_dependencies();
+                let other = live_association(&symbol(name), peer.globals["forms"].clone()).unwrap();
+                peer.runtime_call("xdr", vec![other, replacement.clone()]).unwrap();
+                assert_eq!(e.compiler_dependencies(), before);
+                let (op, cell, value, expected) = match edit {
+                    "entry" => ("xdr", entry, replacement, symbol("replacement")),
+                    "prefix" => ("xar", forms, Value::pair(symbol(name), replacement), symbol("replacement")),
+                    _ => ("xar", handler.body.clone(), symbol("lit"), handler.body.clone()),
+                };
+                peer.runtime_call(op, vec![cell, value]).unwrap();
+                if reattach { e.activate_bundled_compiler(false); }
+                assert!(identical(&e.evaluate_bel(call.clone()).unwrap(), &expected), "public {name} {edit} reattach={reattach}");
+                assert!(identical(&e.runtime_call("bootstrap-evaluator", vec![call]).unwrap(), &expected),
+                        "operand {name} {edit} reattach={reattach}");
+            }
+        }
+    }
+
+    #[test]
+    fn form_reattachment_stops_at_the_first_match_even_with_cyclic_tail() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut tail = e.globals["forms"].clone();
+        while matches!(cdr(&tail).unwrap(), Value::Pair(_)) { tail = cdr(&tail).unwrap(); }
+        let Value::Pair(link) = &tail else { unreachable!() };
+        link.borrow_mut().1 = tail.clone();
+        e.activate_bundled_compiler(false);
+        assert!(canonical_public_leaf_quote(&e));
+        assert!(protected_form_handler(&e, "absent", canonical_public_quote_source, None).is_none());
+        link.borrow_mut().1 = Value::Nil;
+    }
 
     #[test]
     fn compiled_leaf_operands_use_live_values_and_the_same_source_handoff() {
@@ -8187,18 +8266,8 @@ mod macro_source_handoff_tests {
 }
 
 #[cfg(rbel_startup_images)]
-fn public_branch_handler(e: &Evaluator) -> Option<Rc<super::Closure>> {
-    let entry = live_association(&symbol("if"), e.globals.get("forms")?.clone())?;
-    let Value::Closure(handler) = cdr(&entry).ok()? else { return None };
-    (handler.lexical.local_pair.iter().all(Option::is_none)
-        && handler.lexical.other_locals.is_empty()
-        && canonical_public_branch_source(&handler)
-        && protected_closure_source(&handler)).then_some(handler)
-}
-
-#[cfg(rbel_startup_images)]
 pub(in crate::eval) fn install_public_branch(e: &mut Evaluator) {
-    let Some(handler) = public_branch_handler(e) else { return };
+    let Some(handler) = protected_form_handler(e, "if", canonical_public_branch_source, None) else { return };
     if handler.aot.get().is_some() { return; }
     let Some(parameters) = literal_at(handler.body.clone(), BRANCH_FUTURE_PARAMETERS_PATH) else { return; };
     let Some(body) = literal_at(handler.body.clone(), BRANCH_FUTURE_BODY_PATH) else { return; };
