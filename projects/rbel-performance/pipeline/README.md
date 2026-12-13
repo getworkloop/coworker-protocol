@@ -326,6 +326,28 @@ For earlier separate captures, point `--accepted-pairs` and
 Keep both references distinct. Missing required samples or inconsistent
 hashes stop the replay. A saved repeat failure exits 1.
 
+## Analyze a saved macOS sample
+
+Use [analyze_sample.py](analyze_sample.py) for new profiles and fresh reviews
+of saved reports. The [archived analyzer](../results/dungeon-moves/cpu-sampling-attempt/analyze-sample.py)
+belongs to the original evidence. In a profiling script, change only the
+analyzer path and choose a fresh output prefix. To review an existing capture
+without running the sampler or evaluator, use
+
+```sh
+python3 -B projects/rbel-performance/pipeline/analyze_sample.py \
+  tmp/profiles/run-1/native.sample.txt --output-prefix tmp/profiles/review-1/tree
+```
+
+`tree.annotated.json` retains the raw frames and thread roots. A wait such as
+`__select` anywhere in a stack still marks it idle. Evaluator symbols such as
+`select_bindings` and `select_branch` no longer match a wait. Inspect the full
+stack before interpreting a tag. `tree.summary.json` counts each frame's samples
+after subtracting its direct children. These counts describe the sampled tree
+and cannot establish latency or speedup. An unparsed line or inconsistent
+count suppresses totals and returns a failure. Existing outputs are never
+overwritten.
+
 ## Test the runner
 
 ```sh
