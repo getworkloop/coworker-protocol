@@ -7882,3 +7882,30 @@ did not advance. Combined they won only 2/5 pairs under drifting
 standard-build timings. Recheck the earlier flags and run the
 predeclared grouped primary, all callers, live and cross-target
 checks and fresh CI on the smaller candidate.
+
+### December 13. Recheck terminal startup and edited VM instructions
+
+Retain the [failed run of 1095e678](results/json-continuations-224/second-225/review.md)
+on the M4 Max. The grouped primary saved 4.593 ms (10.11%, ten of ten).
+Correctness passed in 89.18 s and CI passed. Terminal startup increased
+24.25% against both references. Repeat the original PTY workflow at two
+matched locations, keeping launcher downloads in the timing. Across all
+84 sessions the REPL text matched. Ten swapped pairs gave +8.5 ms (+1.12%)
+against #224 and +4 ms (+0.53%) against #213. Adventure loading and both
+moves improved. Keep the failure separate from the next verification.
+
+A later disjunction experiment exposed stale VM source. On unchanged #224
+all five new tests failed. The first repair missed a left operand writing
+to a freshly replaced inner operand spine. Recheck bounded instructions
+and their syntax marks after possible shared edits. This also protects
+the case and disjunction controls underlying the traversal change. All
+22 focused checks passed on the revised code, including five alias tests
+also checked with native compilation disabled. Exclude the experimental
+disjunction.
+
+Keep the smaller traversal trial with the VM repair. On the M4 against
+#224 and frozen #213, precheck prior signals and run fresh A/A, screening
+and confirmation groups of three. Expect 8–10% on full, about 3% on
+one field and more than 50% on 32-item walks. Check accumulated lookup,
+append, predicates, multi-list map, integer comparison and random calls.
+Repeat all acceptance checks on this exact revision.

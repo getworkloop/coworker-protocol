@@ -1,0 +1,8 @@
+running 5 tests
+test eval::base::vm_source_alias::vm_source_alias_control_and_template_operands_follow_edits_and_restores ... ok
+test eval::base::vm_source_alias::vm_source_alias_equal_replacement_spine_can_change_again ... ok
+test eval::base::vm_source_alias::vm_source_alias_ordinary_macro_uses_the_live_builder ... ok
+test eval::base::vm_source_alias::vm_source_alias_startup_omits_stale_program_and_rebuilds_current_one ... ok
+test eval::base::vm_source_alias_nested_operand_reads_the_current_spine_after_the_left_operand ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 733 filtered out; finished in 0.15s

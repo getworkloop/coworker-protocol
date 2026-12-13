@@ -25,6 +25,7 @@ mod large_integer_tests;
 pub(super) struct Program {
     pub(super) revision: u64,
     form: ControlForm,
+    compiled_at: u64,
 }
 
 #[derive(Clone)]
@@ -334,14 +335,24 @@ impl ControlForm {
 }
 
 impl Program {
-    // A private closure can have both a native plan and a VM program.
-    // After a shared source edit, compare just the cells the program
-    // decoded. The original program bounds the walk even on cyclic edits.
+    // VM-only closures can share source with another evaluator just as
+    // native plans do. After a possible edit, compare only decoded fields.
+    // Keep the original stamp even on a match, as a replacement spine
+    // with identical operands can introduce unmarked cells. The original
+    // program bounds the walk even if the new syntax contains cycles.
     pub(super) fn matches_private_source(&self, body: &Value) -> bool {
-        if !matches!(body, Value::Pair(pair) if pair.private_source.get()) { return true; }
+        if self.compiled_at != u64::MAX && self.compiled_at == crate::PROGRAM_WRITES.get()
+            && !matches!(body, Value::Pair(pair) if pair.private_source.get())
+        { return true; }
+        // A fresh equal spine is still unsafe. An earlier argument can
+        // write to it before a nested call starts. Without a syntax mark
+        // that write would not trigger the VM's mid-call revision check.
+        fn decoded<const N: usize>(value: &Value) -> Option<[Value; N]> {
+            fields_if(value, |link| link.compiled_syntax.get())
+        }
         fn template(call: &TemplateCall) -> bool {
-            let Some([operator, left, right]) = fields(&call.source) else { return false };
-            let Some([literal, tag, name]) = fields(&operator) else { return false };
+            let Some([operator, left, right]) = decoded(&call.source) else { return false };
+            let Some([literal, tag, name]) = decoded(&operator) else { return false };
             identical(&operator, &call.callable) && compact_named(&literal, "lit")
                 && compact_named(&tag, "prim") && compact_named(&name, &call.name)
                 && identical(&left, &call.left.source) && identical(&right, &call.right.source)
@@ -349,10 +360,10 @@ impl Program {
                     arg.nested.as_deref().is_none_or(template))
         }
         match &self.form {
-            ControlForm::Branch { test, yes, no } => fields(body).is_some_and(|[op, t, y, n]|
+            ControlForm::Branch { test, yes, no } => decoded(body).is_some_and(|[op, t, y, n]|
                 compact_named(&op, "rbel-branch") && identical(&t, test)
                     && identical(&y, yes) && identical(&n, no)),
-            ControlForm::HostCall { function, arguments } => fields(body).is_some_and(|[op, f, args]|
+            ControlForm::HostCall { function, arguments } => decoded(body).is_some_and(|[op, f, args]|
                 compact_named(&op, "rbel-host-call") && identical(&f, function) && identical(&args, arguments)),
             ControlForm::Template { call, .. } => template(call),
         }
@@ -372,7 +383,10 @@ impl Program {
         let Value::Symbol(name) = operator else {
             let mut fuel = TEMPLATE_CALL_LIMIT;
             let call = TemplateCall::compile(body, &mut fuel)?;
-            return Some(Self { revision, form: ControlForm::Template { call, revision } });
+            return Some(Self {
+                revision, form: ControlForm::Template { call, revision },
+                compiled_at: crate::PROGRAM_WRITES.get(),
+            });
         };
         let arity = match name.as_ref() {
             "rbel-host-call" => 2,
@@ -405,7 +419,7 @@ impl Program {
         for pair in syntax {
             pair.compiled_syntax.set(true);
         }
-        Some(Self { revision, form })
+        Some(Self { revision, form, compiled_at: crate::PROGRAM_WRITES.get() })
     }
 }
 
@@ -1010,10 +1024,15 @@ fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, se
 }
 
 pub(super) fn fields<const N: usize>(value: &Value) -> Option<[Value; N]> {
+    fields_if(value, |_| true)
+}
+
+fn fields_if<const N: usize>(value: &Value, accept: impl Fn(&Pair) -> bool) -> Option<[Value; N]> {
     let mut rest = value.clone();
     let mut out = std::array::from_fn(|_| Value::Nil);
     for item in &mut out {
         let Value::Pair(pair) = rest else { return None };
+        if !accept(&pair) { return None; }
         let (head, tail) = pair.borrow().clone();
         *item = head;
         rest = tail;
@@ -2805,7 +2824,6 @@ impl Evaluator {
                     };
                     let program = closure.program.get()
                         .filter(|program| program.revision == self.syntax_revision);
-                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     let program = program.filter(|p| p.matches_private_source(&closure.body));
                     if let Some(program) = program {
                         if machine.depth >= 2048 {
@@ -3182,6 +3200,55 @@ fn template_plan_reads_callable_again_after_argument_mutates_it() {
     let Value::Closure(compiled) = &closure else { unreachable!() };
     assert!(matches!(compiled.program.get().unwrap().form, ControlForm::Template { .. }));
     crate::assert_value(&evaluator.call(closure, vec![], &Scope::default(), 0).unwrap(), "after");
+}
+
+#[cfg(test)]
+#[test]
+fn vm_source_alias_nested_operand_reads_the_current_spine_after_the_left_operand() {
+    let read = |s| crate::Reader::new(s).read_one().unwrap();
+    for nested in [false, true] {
+        for fresh in [false, true] {
+            for compiled in [false, true] {
+                let mut e = Evaluator::for_stdin_document().unwrap();
+                let mut peer = Evaluator::for_stdin_document().unwrap();
+                let body = if nested {
+                    read("((lit prim join) (xar slot (lit . new)) ((lit prim join) (lit . old) nil))")
+                } else {
+                    read("((lit prim join) (xar slot (lit . new)) (lit . old))")
+                };
+                let call = e.runtime_form(list([symbol("rbel-closure"), read("(slot)"), body.clone()])).unwrap();
+                let Value::Closure(f) = &call else { unreachable!() };
+                assert!(f.program.get().is_some());
+                // The uncompiled route has the exact same body and captured scope.
+                let call = if compiled { call.clone() } else { Value::Closure(Rc::new(Closure {
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    aot: Default::default(),
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    accumulator: None,
+                    parameters: f.parameters.clone(), body: body.clone(), lexical: f.lexical.clone(),
+                    program: Default::default(),
+                })) };
+                let operands = pair_field(&body, false).unwrap();
+                let second = pair_field(&operands, false).unwrap();
+                let owner = if nested { pair_field(&second, true).unwrap() } else { operands };
+                let mut slot = pair_field(&owner, false).unwrap();
+                if fresh {
+                    slot = Value::pair(pair_field(&slot, true).unwrap(), pair_field(&slot, false).unwrap());
+                    peer.runtime_call("xdr", vec![owner, slot.clone()]).unwrap();
+                }
+                let before = pair_field(&slot, true).unwrap();
+                let actual = e.call(call, vec![slot.clone()], &Scope::default(), 0).unwrap();
+                let first = pair_field(&actual, true).unwrap();
+                assert!(identical(&first, &pair_field(&slot, true).unwrap()));
+                // The outer right slot was captured before running the left
+                // operand. An inner call will only read its operands afterwards.
+                let rest = pair_field(&actual, false).unwrap();
+                let item = if nested { pair_field(&rest, true).unwrap() } else { rest };
+                let expected = if nested { &first } else { &before };
+                assert!(identical(&item, expected), "nested={nested} fresh={fresh} compiled={compiled}");
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -4650,5 +4717,123 @@ mod cursor_peer_order {
             assert_eq!(reference.0, writes);
             assert_eq!(eval("(join x out)"), reference, "items={items} peer={peer}");
         }
+    }
+}
+
+#[cfg(test)]
+mod vm_source_alias {
+    use super::*;
+    use crate::assert_value;
+
+    fn read(text: &str) -> Value { crate::Reader::new(text).read_one().unwrap() }
+
+    fn invoke(e: &mut Evaluator, f: &Value) -> Value {
+        e.call(f.clone(), vec![], &Scope::default(), 0).unwrap()
+    }
+
+    #[test]
+    fn vm_source_alias_control_and_template_operands_follow_edits_and_restores() {
+        for local in [false, true] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            for (body, path, edit, before, after) in [
+                ("(rbel-host-call car '((old new)))", "d", "cdr", "old", "(new)"),
+                ("(rbel-host-call car '((old new)))", "dd", "'((new))", "old", "new"),
+                ("(rbel-branch t 'old 'new)", "d", "nil", "old", "new"),
+                ("(rbel-branch t 'old 'unused)", "dd", "'new", "old", "new"),
+                ("(rbel-branch nil 'unused 'old)", "ddd", "'new", "old", "new"),
+                ("((lit prim join) 'old nil)", "d", "'new", "(old)", "(new)"),
+                ("((lit prim join) 'old nil)", "dd", "'(new)", "(old)", "(old new)"),
+                ("((lit prim join) 'old nil)", "add", "id", "(old)", "nil"),
+                ("((lit prim join) ((lit prim join) 'old nil) nil)", "dad", "'new", "((old))", "((new))"),
+                ("((lit prim join) ((lit prim join) 'old nil) nil)", "daadd", "id", "((old))", "(nil)"),
+            ] {
+                let body = read(body);
+                let f = e.runtime_form(list([symbol("rbel-closure"), Value::Nil, body.clone()])).unwrap();
+                assert!(matches!(&f, Value::Closure(c) if c.program.get().is_some()));
+                let slot = path.bytes().fold(body, |p, c| pair_field(&p, c == b'a').unwrap());
+                let original = pair_field(&slot, true).unwrap();
+                assert_value(&invoke(&mut e, &f), before);
+                for _ in 0..2 {
+                    for (replacement, expected) in [(read(edit), after), (original.clone(), before)] {
+                        let host = if local { &mut e } else { &mut peer };
+                        host.runtime_call("xar", vec![slot.clone(), replacement]).unwrap();
+                        assert_value(&invoke(&mut e, &f), expected);
+                    }
+                }
+            }
+        }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn vm_source_alias_ordinary_macro_uses_the_live_builder() {
+        for interpreted in [false, true] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let Value::Closure(builder) = e.globals["bootstrap-or-form"].clone() else { unreachable!() };
+            let source = builder.body.clone();
+            let original = pair_field(&source, true).unwrap();
+            if interpreted {
+                e.short_circuit = None;
+                let binding = proper_list(e.globals["or"].clone()).unwrap();
+                let Value::Closure(transformer) = &binding[2] else { unreachable!() };
+                transformer.aot.set(None);
+                e.globals.insert("bootstrap-or-form".into(), Value::Closure(Rc::new(Closure {
+                    aot: Default::default(), accumulator: None, program: Default::default(),
+                    parameters: builder.parameters.clone(), body: source.clone(), lexical: builder.lexical.clone(),
+                })));
+            }
+            let probe = |e: &mut Evaluator| e.runtime_form(read("(or nil 'fallback)")).unwrap();
+            for _ in 0..3 { assert_value(&probe(&mut e), "fallback"); }
+            peer.runtime_call("xar", vec![source.clone(), symbol("lit")]).unwrap();
+            assert!(identical(&probe(&mut e), &source));
+            let direct = e.runtime_call("bootstrap-or-form", vec![Value::Nil, read("(or 'fallback)")]).unwrap();
+            assert!(identical(&direct, &source));
+            peer.runtime_call("xar", vec![source, original]).unwrap();
+            assert_value(&probe(&mut e), "fallback");
+        }
+    }
+
+    #[test]
+    fn vm_source_alias_equal_replacement_spine_can_change_again() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let f = e.runtime_form(read("(rbel-closure nil (rbel-branch t (lit . old) (lit . new)))")).unwrap();
+        let Value::Closure(c) = &f else { unreachable!() };
+        let tail = pair_field(&c.body, false).unwrap();
+        let fresh = Value::pair(symbol("t"), pair_field(&tail, false).unwrap());
+        peer.runtime_call("xdr", vec![c.body.clone(), fresh.clone()]).unwrap();
+        assert_value(&invoke(&mut e, &f), "(lit . old)");
+        peer.runtime_call("xar", vec![fresh, Value::Nil]).unwrap();
+        assert_value(&invoke(&mut e, &f), "(lit . new)");
+        peer.runtime_call("xdr", vec![c.body.clone(), c.body.clone()]).unwrap();
+        let accepts_cycle = c.program.get().unwrap().matches_private_source(&c.body);
+        peer.runtime_call("xdr", vec![c.body.clone(), tail]).unwrap();
+        assert!(!accepts_cycle);
+        assert_value(&invoke(&mut e, &f), "(lit . old)");
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_startup_builder))]
+    #[test]
+    fn vm_source_alias_startup_omits_stale_program_and_rebuilds_current_one() {
+        let mut e = Evaluator::bootstrap_core(Document::stdin().unwrap()).unwrap();
+        let mut peer = Evaluator::bootstrap_core(Document::stdin().unwrap()).unwrap();
+        let make = |e: &mut Evaluator| {
+            e.runtime_form(read("(rbel-closure nil (rbel-branch t (lit . old) (lit . new)))")).unwrap()
+        };
+        let (changed, untouched) = (make(&mut e), make(&mut e));
+        let Value::Closure(c) = &changed else { unreachable!() };
+        peer.runtime_call("xar", vec![c.body.clone(), symbol("lit")]).unwrap();
+        let image = e.encode_startup(&list([changed, untouched])).unwrap();
+        let (mut restored, state) = Evaluator::decode_startup(Document::stdin().unwrap(), &image).unwrap();
+        let [changed, untouched] = fields(&state).unwrap();
+        let (Value::Closure(c), Value::Closure(u)) = (&changed, &untouched) else { unreachable!() };
+        assert!(c.program.get().is_none() && u.program.get().is_some());
+        assert!(identical(&invoke(&mut restored, &changed), &c.body));
+        assert_value(&invoke(&mut restored, &untouched), "(lit . old)");
+        let test = pair_field(&u.body, false).unwrap();
+        peer.runtime_call("xar", vec![test, Value::Nil]).unwrap();
+        assert_value(&invoke(&mut restored, &untouched), "(lit . new)");
     }
 }
