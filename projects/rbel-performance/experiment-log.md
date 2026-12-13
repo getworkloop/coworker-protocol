@@ -7158,3 +7158,27 @@ alternating order and swapped executable locations at confirmation.
 Expect 10% or more on the full checked response. Keep the original
 fixture and controls unchanged. Check aliases, private definitions,
 late decline, terminal writes, dynamic state and expansion effects.
+
+### December 12. Do not speculate on a very short input
+
+Reject 5f2e7d1b for material regressions against #221. Confirmation
+on the M4 gained 15.57%, 18.125 ms and ten of ten pairs, with medians
+of 116.395 and 98.428 ms. All 115 prior targets, 87.20 s correctness
+and required CI passed. The ten-pair repeats for empty strings added
+90.354 µs on decode (+13.51%), 105.229 µs with schema (+10.37%) and
+77.109 µs on the reader (+32.64%). Frozen #213 flagged four small
+lookups or VM calls below 500 ns added. Keep the
+[failed measurements](results/json-procedures-221/first-through/report.md)
+as recorded. No checkpoint claim.
+
+A cursor that executes no turns must decline if the ordinary exit
+could leave live dispatch state. The fresh procedure can spend more
+on constructing this plan than on the short call, and then still
+retry in the evaluator. Before preparing a unary procedure, leave a
+short character list of at most two elements to the ordinary path.
+Read a bounded prefix only. Test short, longer, improper and cyclic
+arguments, unrelated calls and the exact cold resolution case. The
+coordinator will recheck all flagged documents on the M4 before
+confirmation, still against #221 and frozen #213. Expect the original
+full-response gain of at least 10% and no repeatable empty-input loss.
+Keep dynamic scope, source watches, the exit test and write order.

@@ -109,3 +109,28 @@ and [peer observation](projection/mixed-vref.rs.txt). Exclude projection
 from timing and acceptance pending a new proof. A separate speculative
 register program removed fewer than 0.2% of evaluator steps and no
 pair allocations. Defer it.
+
+## First M4 submission
+
+The [procedure candidate](first-through/summary.json) at 5f2e7d1b won
+five of five screening pairs and ten of ten fresh confirmation pairs.
+Both orders improved after swapping executable locations. Confirmation
+gave 15.57% or 18.125 ms saved, above the A/A floor of 5.31%.
+This does not establish the clean 100 ms checkpoint. The
+[complete report](first-through/report.md) blocks the change.
+
+| Repeated case | Extra time, µs | Slowdown | Slower pairs |
+| --- | ---: | ---: | ---: |
+| Empty string decode | 90.354 | 13.51% | 10/10 |
+| Empty string with schema | 105.229 | 10.37% | 9/10 |
+| Empty string reader | 77.109 | 32.64% | 10/10 |
+
+The reader advanced its input once, prepared the controls, and found
+no loop iterations. An ordinary final test can leave dispatch entries
+live after that initial write. The procedure correctly discarded its
+speculation but had paid almost all of its setup cost. Skip preparation
+for a single short character list where the setup is unlikely to pay
+off. Inspect at most two links, leave the value untouched and call the
+existing evaluator. Any replacement must repeat these cases before
+confirmation. Keep the [canonical results](first-through/suite.txt)
+and [frozen repeats](first-through/repeat-frozen) from this attempt.

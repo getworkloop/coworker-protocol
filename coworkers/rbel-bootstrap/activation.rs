@@ -77,6 +77,22 @@ fn candidate(body: &Value) -> Option<Entry> {
     }
 }
 
+// A unary procedure on a very short text can pay for the complete
+// speculative setup and still decline at its first loop test. Use the
+// ordinary call in that case. Never walk more than the first two cells.
+fn short_text_argument(args: &Value) -> bool {
+    let Value::Pair(args) = args else { return false };
+    let args = args.borrow();
+    let (Value::Pair(first), Value::Nil) = &*args else { return false };
+    let first = first.borrow();
+    if !matches!(first.0, Value::Character(_)) { return false; }
+    match &first.1 {
+        Value::Nil => true,
+        Value::Pair(second) => matches!(&*second.borrow(), (Value::Character(_), Value::Nil)),
+        _ => false,
+    }
+}
+
 fn local(value: &Value) -> Option<Rc<str>> {
     let name = variable(value)?;
     // Names emitted by the transformers must also be unshadowed.
@@ -143,6 +159,7 @@ impl Evaluator {
             return None;
         }
         let through = matches!(candidate(&body)?, Entry::ThroughWrite);
+        if short_text_argument(args) { return None; }
         if !self.region_sources_current()
             || !self.stable_embedded_printer_spelling() || !self.library_definitions_current()
             || !identical(globe, self.globals.get("globe")?)
@@ -591,6 +608,27 @@ mod fresh_checks {
 
     fn read(text: &str) -> Value {
         crate::Reader::new(text).read_one().unwrap()
+    }
+
+    #[test]
+    fn activation_short_text_declines_before_preparing_a_cursor() {
+        for text in [r#"("x")"#, r#"("ab")"#] {
+            assert!(short_text_argument(&read(text)));
+        }
+        for other in [r#"("abc")"#, r#"("ab" x)"#, "(nil)", "((a b))", r#"((\x . y))"#] {
+            assert!(!short_text_argument(&read(other)));
+        }
+        let text = read(r#""x""#);
+        let Value::Pair(cell) = &text else { panic!() };
+        let old = cell.replace((Value::Character('x'), text.clone()));
+        assert!(!short_text_argument(&list([text.clone()])));
+        cell.replace(old);
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let source = read("(lit clo nil (x) (do (set x (cdr x)) (list x)))");
+        let rev = e.expansion_revision;
+        assert!(e.fold_activation(&source, &read(r#"("ab")"#), &Value::Nil, &globe).is_none());
+        assert_eq!(rev, e.expansion_revision);
     }
 
     #[test]
