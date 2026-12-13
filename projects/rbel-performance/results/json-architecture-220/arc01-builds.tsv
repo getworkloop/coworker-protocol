@@ -1,0 +1,4 @@
+variant	tree	standard_sha256	tests	changes_in_order
+ordered	a0f692c083b155e03f4cb1a0d4aadd45e8809c0a	7619a6859051fbe46cac0e543a146b30582155572d8ddaf029c181f303af793e	15	ordered.patch
+proc	2019cffd6537d0b8b7a7a917bc9eba1882a09c1a	e973b9ac537de86e5ccf971c5ce477c18637b100f330a6fe5b873031f22143e0	28	ordered.patch, procedure-guarded-only.patch
+all	7c20b15d8c906dd4a7f4025fc9b8959bff3ad025	df6a11357e22e6248cd0cb8f8f1871e915782455ae45dae707df62a06067dda4	35	ordered.patch, procedure-guarded-only.patch, scan-after-procedure.patch, prefix-after-procedure.patch
