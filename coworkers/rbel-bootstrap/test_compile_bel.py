@@ -10,6 +10,20 @@ import compile_bel
 from compile_bel import lower_symbol_tree_scan, parse, tokens
 
 
+class PairedRestTests(unittest.TestCase):
+    def test_preserve_the_rest_list_when_the_helper_observes_it(self):
+        name, params, body = next(row for row in compile_bel.read_defs() if row[0] == "bootstrap-expand-if")
+        def emit(form):
+            return "\n".join(compile_bel.Lower(name, params).render(form))
+        self.assertIn("args.chunks_exact(2)", emit(body))
+        self.assertNotIn("list(args.iter().cloned())", emit(body))
+        changed = [*body[:3], [*body[3][:2], params, body[3][3]]]
+        self.assertNotIn("args.chunks_exact(2)", emit(changed))
+        self.assertIn("list(args.iter().cloned())", emit(changed))
+        changed = [*body[:2], "t", body[3]]
+        self.assertNotIn("args.chunks_exact(2)", emit(changed))
+
+
 class UnaryReadTests(unittest.TestCase):
     def test_requires_pure_bounded_fixed_arity(self):
         source = lambda text: parse(iter(tokens(text)))
@@ -170,6 +184,19 @@ class SomePredicateTests(unittest.TestCase):
             emitted = compile_bel.render()
         self.assertIn('("no", (1, 1), "(x)", "x"', emitted)
         self.assertNotIn("try_some_no_one", emitted)
+        self.assertIn("const PRIVATE_PREDICATE: Option<(Native, Native)> = None;", emitted)
+
+    def test_private_loop_needs_the_same_tail_call_and_suffix_return(self):
+        original = compile_bel.read_active_reference
+        self.assertIn("Some((try_some_no_one, try_binary_equal))", compile_bel.render())
+        for text in ("(if (no xs) nil (f (car xs)) t (some f (cdr xs)))",
+                     "(if (no xs) nil (f (car xs)) xs (some f xs))"):
+            changed = parse(iter(tokens(text)))
+            def definition(name):
+                return (["f", "xs"], changed) if name == "some" else original(name)
+            with patch.object(compile_bel, "read_active_reference", side_effect=definition):
+                emitted = compile_bel.render()
+            self.assertIn("const PRIVATE_PREDICATE: Option<(Native, Native)> = None;", emitted)
 
 
 class FreshSimpleFnProofTests(unittest.TestCase):

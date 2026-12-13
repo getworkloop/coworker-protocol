@@ -1,0 +1,4 @@
+variant	tree	standard_sha256	tests	changes_in_order
+walk	7d6828a122f8c3032d4e11b46d560953719a3058	965135d1f1f7292af17bcab1ab65c3bf43d3bbca4e3ca701c285d403ab7b3d90	28	joined-map-224.patch, joint-tests.patch, compact44-single.patch, compact44-extra.patch
+calls	e761c213f0794315939623a1bd0e3fa14e23991f	66f2c45477d5e8cdfad788977407a58d6c4d37f0bb4d13b38cc04ba3873697c9	18	combined.patch, intersection-expected.patch, arc81-peer-supplement-constructor.patch, memo-v1.patch
+mix	709c883d35fd00cdbc59f9cdaa411abee8e08a78	e868097be07f8297574562a79b6c0dac46541978ecf282e72404e02a72362ec3	46	joined-map-224.patch, joint-tests.patch, compact44-single.patch, compact44-extra.patch, combined.patch, intersection-expected.patch, arc81-peer-supplement-constructor.patch, memo-v1.patch

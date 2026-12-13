@@ -42,6 +42,7 @@ if ! command -v python3 >/dev/null 2>&1 || ! python3 -I "$bootstrap/compile_bel.
         exit 1
     fi
     cat > "$work/compiled.rs" <<'RUST'
+#[cfg(rbel_startup_images)] const PRIVATE_PREDICATE: Option<(Native, Native)> = None;
 const CANONICAL_PRS_IMAGE_SOURCES: bool = false;
 const CANONICAL_SIMPLE_FN_SOURCE: bool = false;
 const LITERALS: usize = 0;

@@ -7709,3 +7709,123 @@ all the second revision's repeat flags and the micro cases above.
 The separate larger build also flagged 32-item list traversal at
 one of the two lengths. Leave those extensions out and re-rank
 after a verified merge. See the [test record](results/json-linked-223/second-224/live.txt).
+
+### December 13. Linked calls merged in #224
+
+[Merged #224](https://github.com/getworkloop/coworker-protocol/pull/224)
+at `def60fb2` with tree `bc5be15b685cb5268eb814b75bdd2e906502e8fb`.
+This is the third merge since the independent review at #221. The
+verified M4 Max build `7a44ef06` improved the schema-checked response
+from 88.984 to 49.378 ms in confirmation. The median within-pair
+saving was 40.233 ms (44.85%, 10/10) against a 3.16% floor.
+Screening passed 5/5, plain improved 45.13% and notification 47.18%.
+All 130 workloads had five samples. Correctness took 95.55 s (+6.88%).
+Reader paste was 0.445 ms and bootstrap closure calls 150 ns.
+The 34 replay results against each reference met the material-v1
+policy. Eight thousand first-row lookups changed by +4 µs against
+#223 and −360 µs against #213. The 208 ns single lookup cost
+against #213 overstates the cost for that caller. Keep watching
+25-part string concatenation (+5.90% and +8.23% in repeated calls).
+
+The extra branch probes and all 65 micro cases passed at both
+executable path lengths. The native, terminal and Wasm checks include
+74 additional three-way comparisons and a full checked Wasm response.
+The [verified measurements](results/json-continuations-224/verified-224/summary.json)
+and the [review](https://github.com/getworkloop/coworker-protocol/pull/224)
+include the prior regression checks and deltas. Refresh clean main on
+both machines and re-rank from the new M4 profile before selecting
+the next performance trial.
+
+The pending Studio checks are diagnostics for the same hypotheses
+recorded on #223. Recheck the lost cold transformer build with a
+refutable pattern corrected, and measure actual generated-list dispatch
+counts on the new clean baseline and on the literal selector arm.
+Retain observed callbacks, same-input live edits and exact remaining
+list identities, including displaced, malformed and deep expressions.
+
+### December 13. Follow list callbacks and private calls on #224
+
+The clean M4 Max [refresh](results/json-continuations-224/m4-main-224/source.json)
+on AC used the identical tree, a fresh PGO build and 305 checked samples.
+Full schema decode took 47.066666 ms (46.346625–47.320167), plain
+46.850625 ms, notification 2.607000 ms and one field 1.686621 ms.
+Five of the nine original small cases are below 1 ms. A separate
+[profile](results/json-continuations-224/m4-main-224/profile.txt)
+of 79 checked calls has 274 exclusive run_step samples among 1,422.
+Free and tiny allocation account for 182 more. Inclusive stacks
+include 422 in fast_library, 402 in symbol_call_prefix and 367
+in try_dispatch_applylit. They overlap. Target the repeated crossings.
+The [Studio](results/json-continuations-224/studio-224.tsv) standard
+build on the same tree measured 72.384583 ms full, 70.859084 ms plain.
+Keep each machine independent.
+
+Use three isolated patch series against def60fb2. The traversal
+worker owns direct one-list map continuation, predicate membership,
+selector calls and the single-spine witness. The dispatch worker owns
+cold function and conditional expanders, generated rest pairs and
+shared constructor continuations. Include the compiler's local
+lowering reuse in that trial. Compare these series alone and together
+on the Studio with full, one field, notification and the original
+micro document including list traversal and integer addition. Expect
+8–13% full for traversal with little one-field effect, 2–5% full for
+dispatch with 3–6% on one field. Check marginal results and remove
+unproductive work. On the M4 inspect the two previously flagged
+path lengths on fresh PGO builds, with the host free of competing
+jobs. Keep the original micro cases intact.
+
+The compiler worker also owns direct selection and guarded private
+table lookup. In the checked trace, the latter can remove 291,552
+individual visits per full response, 9,218 on one field. Estimate
+3–8% full and 2–5% on a field, subject to the replacement guard cost.
+Measure independently and in combination if either enables the
+larger call plan. Characterize intervening writes, shared edited
+bodies, aliases, cold and displaced controls, observers and errors.
+Do not change the standard library, the host boundary or the input.
+A standalone candidate can advance if no compatible peer is ready.
+
+### December 13. Test the generated list loop on #224
+
+The first literal operator change passed its isolated tests but the
+public 32-item walk still took 390 steps. All 63 eligible operators
+were current and the public character check was active. Its blanket
+fallback prevented the experiment from exercising this route. The
+first alternate cold layout test build failed on a refutable pattern.
+The corrected version passed 18 tests and still showed 390 steps.
+Retain the cold variant separately.
+
+On def60fb2, check the dispatch worker's guarded literal car, cdr
+and type path and the traversal worker's independent tail recursion
+proposal on a generated branch that tests and reuses the same live
+field. They must retain the actual terminal call, original error
+and character-table fallback. Verify standalone and with the call
+and traversal stack in the Studio queue. Both are expected to reduce
+work in the 32-item case, with little direct JSON benefit. Advance
+only if they fix a measured issue or contribute to JSON performance.
+
+### December 13. Follow live callbacks into the next call
+
+Select runtime `cd9416342c4b60117fd19d454574e775936634cc` for
+the M4 reference. The [Studio discovery](results/json-continuations-224/README.md)
+measured 9.78% on the traversal changes, 2.73% on call handling
+and 12.88% on both together, winning 5/5 pairs against #224 and
+against each component. The [M4 samples](results/json-continuations-224/w225a/summary.tsv)
+show a 5.24% and 4.94% increase for the 32-item walk at the two
+path lengths. All 65 cases cleared material thresholds on repeat.
+Keep watching traversal in the actual callers. All 12 callback
+examples agreed across four builds including the two shared suffix
+renderings. Keep both the original expectations and the stronger
+print checks. The M4 script initially compared a squash commit
+directly with its PR commit and stopped before measurement. Check
+the clean commit, tree, verified source commit, suite digest and
+toolchain separately.
+
+Test the exact new revision against #224 and #213 under material-v1
+with all prior controls. No speculative selector or registry extension
+is in this batch. Separately, the compiler worker will investigate
+whether a 512-cell traversal can prove that the ordinary evaluator
+would decline an unprepared helper, retaining real future and write
+effects. The data worker will count repeated roots and tag scans.
+Dispatch will count the remaining symbol operations and exits on the
+combined stack. Use the Studio for these diagnostics. A procedure that
+leaves fewer public calls on the long numeric suffixes could remove
+10–20% of the full response with little effect on a single field.

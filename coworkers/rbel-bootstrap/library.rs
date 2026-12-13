@@ -81,6 +81,7 @@ pub(super) struct Library {
     #[cfg(rbel_startup_images)]
     pub(super) expansion_history: Option<base::ExpansionHistory>,
     pub(super) scan: Option<Scan>,
+    map_compact: base::MapCompact,
     #[cfg(rbel_startup_images)]
     pub(super) insertions: Vec<base::aot::RightInsertion>,
     #[cfg(test)]
@@ -471,6 +472,23 @@ impl Evaluator {
         self.library.compiled_writes == COMPILED_WRITES.get()
     }
 
+    // Reuse a complete watch set. A speculative selector must not be
+    // the first operation to install the original binding watches.
+    #[cfg(rbel_startup_images)]
+    pub(super) fn selector_guard(&self, stack: &Value, globe: &Value) -> Option<&Rc<Closure>> {
+        let (revision, root, true) = self.library.all.checked.as_ref()? else { return None };
+        let (writes, quote) = self.library.projection_seal.as_ref()?;
+        if *revision != BINDING_REVISION.get() || !identical(root, globe)
+            || *writes != COMPILED_WRITES.get() || !self.library_definitions_current()
+            || !self.stable_embedded_printer_spelling() || !self.private_controls_current()
+            || !self.direct_scope || self.trace.is_some() || self.compiled_character_check
+            || base::function_observer::active()
+            || !ordinary_stack_with_limit(stack.clone(), self.globals.get("smark")?, 496)
+            || matches!(self.compiler_public_cell(&symbol("forms"), globe, usize::MAX)?, Value::Nil)
+        { return None; }
+        Some(quote)
+    }
+
     // A bounded scan can decline because of data the operation never
     // compares. Let trusted Bel decide whether the binary call can still
     // run. Neither a supplied predicate nor the virtual table may enter.
@@ -496,6 +514,52 @@ impl Evaluator {
         }
         self.runtime_call("rbel/opaque-binary-call",
             vec![Value::Symbol(name.clone()), first, second]).ok()
+    }
+
+    #[cfg(all(test, rbel_startup_images))]
+    pub(super) fn mixed_route(&self, target: &Value) -> Option<&str> {
+        let Value::Pair(pair) = target else { return None };
+        self.library.targets.get(&Rc::as_ptr(pair)).map(|(name, _)| name.as_ref())
+    }
+
+    // Reuse only the established public guards. Compact rejection can
+    // precede the first binding scan. Let ordinary calls install it.
+    #[cfg(rbel_startup_images)]
+    pub(super) fn map_operators(
+        &self, target: &Value, globe: &Value, stack: &Value, operator: &Value, rest: &Value,
+    ) -> Option<(Value, Value)> {
+        let library = &self.library;
+        let (revision, root, true) = library.all.checked.as_ref()? else { return None };
+        if !identical(target, library.all.expected.get("map")?)
+            || *revision != BINDING_REVISION.get() || !identical(root, globe)
+            || !identical(globe, self.globals.get("globe")?)
+            || library.projection_seal.as_ref()?.0 != COMPILED_WRITES.get()
+            || !self.library_definitions_current() || !self.stable_embedded_printer_spelling()
+            || !self.private_controls_current() || !self.direct_scope
+            || !identical(library.cursor.expected.get("vmark")?, self.globals.get("vmark")?)
+            || self.trace.is_some() || base::function_observer::active()
+        { return None; }
+        // The dropped public calls put no more than four frames above
+        // this stack. Leave room for those lookups and reject shadows.
+        let marker = self.globals.get("smark")?;
+        if !ordinary_stack_with_limit(stack.clone(), marker, 496)
+            || !StackWalk::Lookup(operator).scan(stack.clone(), marker, 496, |_, key|
+                !identical(operator, key) && !identical(rest, key))
+            || !StackWalk::Lookup(rest).scan(stack.clone(), marker, 496, |_, key|
+                !identical(rest, key))
+        { return None; }
+        for name in ["map", "no", "some"] {
+            let Value::Pair(pair) = library.all.expected.get(name)? else { return None };
+            let (op, Value::Closure(plan)) = library.targets.get(&Rc::as_ptr(pair))? else { return None };
+            if op.as_ref() != name { return None; }
+            if name != "map" { plan.aot.for_evaluator(self)?; }
+        }
+        for name in ["car", "cdr"] {
+            let [Value::Symbol(tag), Value::Symbol(kind), Value::Symbol(op)] =
+                base::fields(library.all.expected.get(name)?)? else { return None };
+            if tag.as_ref() != "lit" || kind.as_ref() != "prim" || op.as_ref() != name { return None; }
+        }
+        Some((library.all.expected.get("forms")?.clone(), library.all.expected.get("cons")?.clone()))
     }
 
     // A unary predicate over the item and literal arguments cannot
@@ -679,7 +743,7 @@ impl Evaluator {
             }
         }
         if checked_root.is_none() && inspect_compact && !callback_safe &&
-            (if map_scan { super::base::map_inputs_may_contain_compact(args) }
+            (if map_scan { self.library.map_compact.check(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
              else { super::base::contains_compact_candidate(args) }) {
             // A compact decline never enters region preparation. Keep

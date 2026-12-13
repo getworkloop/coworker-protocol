@@ -1,0 +1,21 @@
+{
+  "arm": "walk",
+  "baseline": "def60fb29ff2bc1619bc176a73989346b754afc2",
+  "counts": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  },
+  "directory_length": 8,
+  "goals": [
+    "bel-list-traversal-8",
+    "bel-list-traversal-16",
+    "bel-list-traversal-32",
+    "bel-add-integers",
+    "bel-string-concatenation-25",
+    "captured-list-push-8",
+    "dungeon-format-multiline-narration",
+    "append-prefix-512"
+  ],
+  "revision": "274e2211be8eb44f722f0a26e47aa01934be5aaa"
+}

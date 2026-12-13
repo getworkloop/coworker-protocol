@@ -15,6 +15,9 @@ mod right_insertion;
 pub(in crate::eval) use right_insertion::RightInsertion;
 
 #[cfg(rbel_startup_images)]
+#[path = "predicate_loop.rs"]
+mod predicate_loop;
+#[cfg(rbel_startup_images)]
 #[path = "private_case.rs"]
 mod private_case;
 #[cfg(rbel_startup_images)]
@@ -438,12 +441,34 @@ fn projection_expansion(site: &crate::Pair, operator: &str, form: &Value) -> Opt
     None
 }
 
-// A pending operand can enter the private literal validator even for a
-// closure with plain parameters. Missing one of its expansions is observable
-// after a later edit in another evaluator. Check the canonical route before
-// eliminating it, including the case and or templates it constructs.
 #[cfg(rbel_startup_images)]
-pub(in crate::eval) fn projection_control_ready(e: &Evaluator, original_quote: &Rc<super::Closure>) -> Option<()> {
+fn warm_private_site(e: &Evaluator, owner: &super::Closure, path: &str) -> Option<()> {
+    let Value::Pair(site) = literal_at(owner.body.clone(), path)? else { return None };
+    let Value::Symbol(operator) = &site.borrow().0 else { return None };
+    let cache = site.host_expansion.borrow();
+    let entry = cache.as_ref()?;
+    if !site.stable_expansion_shape.get() || entry.revision != e.expansion_revision
+        || !identical(&entry.callable, e.globals.get(operator)?)
+    { return None; }
+    match (&entry.immediate_call, operator.as_ref()) {
+        (None, "if" | "fn") => projection_expansion(&site, operator, &entry.form),
+        (Some(call), "quote") => {
+            // Even a non-template quote can take try_immediate_expansion
+            // during argument preparation and fill a previously cold target.
+            if call.name.as_ref() != "cdr" || call.target.get() != Some(Primitive::Cdr) {
+                return None;
+            }
+            let [_, operand] = fixed_fields(&Value::Pair(site.clone()))?;
+            let Value::Pair(literal) = &call.operand else { return None };
+            let literal = literal.borrow();
+            (named(&literal.0, "lit") && identical(&literal.1, &operand)).then_some(())
+        }
+        _ => None,
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn warm_control_targets(e: &Evaluator, original_quote: &Rc<super::Closure>) -> Option<()> {
     if !e.private_controls_current() { return None; }
     let (revision, resolved) = &e.primitive_resolution;
     if *revision != e.expansion_revision
@@ -471,6 +496,16 @@ pub(in crate::eval) fn projection_control_ready(e: &Evaluator, original_quote: &
         }
         helper.aot.for_evaluator(e)?;
     }
+    Some(())
+}
+
+// A pending operand can enter the private literal validator even for a
+// closure with plain parameters. Missing one of its expansions is observable
+// after a later edit in another evaluator. Check the canonical route before
+// eliminating it, including the case and or templates it constructs.
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn projection_control_ready(e: &Evaluator, original_quote: &Rc<super::Closure>) -> Option<()> {
+    warm_control_targets(e, original_quote)?;
     ordinary_macro_transformer(e.globals.get("or")?)?.aot.for_evaluator(e)?;
     for name in ["ev", "mev", "evcall", "evcall2", "rbel/reference-evcall2", "vref",
                  "rbel/source-frame", "applym", "rbel/reference-canonical-applym",
@@ -483,28 +518,7 @@ pub(in crate::eval) fn projection_control_ready(e: &Evaluator, original_quote: &
     // and extension dispatch. None can occur on the selected path.
     let ready = |target: &Value, path: &str| {
         let Value::Closure(owner) = target else { return None };
-        let Value::Pair(site) = literal_at(owner.body.clone(), path)? else { return None };
-        let Value::Symbol(operator) = &site.borrow().0 else { return None };
-        let cache = site.host_expansion.borrow();
-        let entry = cache.as_ref()?;
-        if !site.stable_expansion_shape.get() || entry.revision != e.expansion_revision
-            || !identical(&entry.callable, e.globals.get(operator)?)
-        { return None; }
-        match (&entry.immediate_call, operator.as_ref()) {
-            (None, "if" | "fn") => projection_expansion(&site, operator, &entry.form),
-            (Some(call), "quote") => {
-                // Even a non-template quote can take try_immediate_expansion
-                // during argument preparation and fill a previously cold target.
-                if call.name.as_ref() != "cdr" || call.target.get() != Some(Primitive::Cdr) {
-                    return None;
-                }
-                let [_, operand] = fixed_fields(&Value::Pair(site.clone()))?;
-                let Value::Pair(literal) = &call.operand else { return None };
-                let literal = literal.borrow();
-                (named(&literal.0, "lit") && identical(&literal.1, &operand)).then_some(())
-            }
-            _ => None,
-        }
+        warm_private_site(e, owner, path)
     };
     for &(name, paths) in PROJECTION_SITES {
         let target = e.globals.get(name)?;
@@ -799,6 +813,19 @@ impl Plan {
         self, evaluator: &mut Evaluator, target: &Rc<super::Closure>, args: &[Value],
         machine: &mut super::Machine,
     ) -> Result<Option<Step>> {
+        #[cfg(rbel_startup_images)]
+        if let Some((scan, equality)) = PRIVATE_PREDICATE {
+            if std::ptr::fn_addr_eq(self.code, scan) && machine.depth < 1700 {
+                if let Some(value) = predicate_loop::run(evaluator, target, args, equality) {
+                    return Ok(Some(Step::Done(value)));
+                }
+            }
+        }
+        // Deep calls must preserve the VM's individual depth checks.
+        #[cfg(rbel_startup_images)]
+        if machine.depth >= 1700 && std::ptr::fn_addr_eq(self.code, try_dispatch_applylit as Native) {
+            return dispatch_applylit(evaluator, args, false);
+        }
         // A cold private transformer can use a real nested machine.
         // Leave the original activation and depth checks in charge near the limit.
         #[cfg(rbel_startup_images)]
@@ -6201,6 +6228,499 @@ fn dispatch_step(e: &Evaluator, name: &str, args: Vec<Value>) -> Step {
     Step::Call(e.globals[name].clone(), args)
 }
 
+// Lower one selected arm of a verified list traversal. Retain the actual
+// caller's syntax for both operands. The deferred operand remains opaque.
+#[cfg(rbel_startup_images)]
+struct ListArm {
+    operator: Value,
+    rest: Value,
+    selected: Value,
+    call: Value,
+    deferred: Value,
+    preceding: [Value; 6],
+}
+
+#[cfg(rbel_startup_images)]
+impl ListArm {
+    fn compile(params: &Value, body: &Value) -> Option<Self> {
+        let Value::Pair(pair) = params else { return None };
+        let (operator, rest) = pair.borrow().clone();
+        for formal in [&operator, &rest] {
+            let Value::Symbol(name) = formal else { return None };
+            if matches!(name.as_ref(), "t" | "o" | "apply" | "lit" | "quote" | "if"
+                        | "no" | "some" | "car" | "cdr" | "cons") { return None; }
+        }
+        if identical(&operator, &rest) { return None; }
+        let [branch, empty, _, any_missing, _, one_list, selected, _] = fixed_fields(body)?;
+        let [no, a] = fixed_fields(&empty)?;
+        let [some, predicate, b] = fixed_fields(&any_missing)?;
+        let [test, tail] = fixed_fields(&one_list)?;
+        let [drop, c] = fixed_fields(&tail)?;
+        if !named(&branch, "if") || !named(&no, "no") || !named(&some, "some")
+            || !identical(&predicate, &no) || !identical(&test, &no) || !named(&drop, "cdr")
+            || ![a, b, c].iter().all(|operand| identical(operand, &rest))
+        { return None; }
+        let [cons, call, deferred] = fixed_fields(&selected)?;
+        let [callback, item] = fixed_fields(&call)?;
+        let [first, input] = fixed_fields(&item)?;
+        let [head, d] = fixed_fields(&input)?;
+        if !named(&cons, "cons") || !identical(&callback, &operator)
+            || !named(&first, "car") || !named(&head, "car") || !identical(&d, &rest)
+        { return None; }
+        Some(Self { operator, rest, selected, call, deferred,
+            preceding: [empty, any_missing, tail, one_list, input, item] })
+    }
+}
+
+#[cfg(rbel_startup_images)]
+fn warm_selector_path(e: &Evaluator) -> Option<()> {
+    let helper = |name: &str| match e.globals.get(name)? {
+        Value::Closure(closure) => Some(closure),
+        _ => None,
+    };
+    for name in ["applyclo", "mev", "ev", "evmark", "if2", "evcall", "evcall2",
+                 "rbel/reference-evcall2", "applyf", "applylit", "get", "reduce"] {
+        helper(name)?.aot.for_evaluator(e)?;
+    }
+
+    // The selected car and cdr operations take the successful primitive
+    // branch. A cold private if must run for real.
+    let image = e.image_let.as_ref()?;
+    if !identical(e.globals.get("let")?, &image.binding)
+        || !identical(e.globals.get("fn")?, &image.function)
+    { return None; }
+    let primitive = helper("applyprim")?;
+    let (revision, bindings) = &e.primitive_resolution;
+    if *revision != e.expansion_revision { return None; }
+    for name in ["bootstrap-expand-if", "host-expand-pattern-fn", "bootstrap-expand-let"] {
+        let expected = e.globals.get(name)?;
+        if bindings.get(name).is_some_and(|v| !identical(v, expected)) { return None; }
+    }
+    for path in ["", "dddadda"] {
+        let Value::Pair(binding) = literal_at(primitive.body.clone(), path)? else { return None };
+        let Value::Pair(site) = literal_at(Value::Pair(binding.clone()), "ddda")? else { return None };
+        if !binding.restored || !site.restored || super::Program::may_compile(&site) { return None; }
+        let cache = site.host_expansion.borrow();
+        let entry = cache.as_ref()?;
+        if !site.stable_expansion_shape.get() || entry.revision != e.expansion_revision
+            || !identical(&entry.callable, e.globals.get("if")?) || entry.immediate_call.is_some()
+        { return None; }
+        projection_expansion(&site, "if", &entry.form)?;
+    }
+    for (name, expected) in [("id", Primitive::Id), ("join", Primitive::Join),
+                            ("rbel/primitive-result", Primitive::PrimitiveResult),
+                            ("car", Primitive::Car), ("cdr", Primitive::Cdr)] {
+        // Private selectors are direct primitives. A missing resolution
+        // stays missing. Do not cross a displaced warm registry target.
+        if !matches!(e.globals.get(name)?, Value::Primitive(actual) if *actual == expected)
+            || bindings.get(name).is_some_and(|v| !matches!(v, Value::Primitive(p) if *p == expected))
+        {
+            return None;
+        }
+        if matches!(name, "car" | "cdr") {
+            let cell = live_association(&symbol(name), e.globals.get("bootstrap-primitives")?.clone())?;
+            if !matches!(cdr(&cell).ok()?, Value::Primitive(actual) if actual == expected) { return None; }
+        }
+    }
+    Some(())
+}
+
+// The warm public map arm evaluates its first callback with a real
+// recursive operand and cons future still on the stack. A callback may
+// edit the tail, rebind the recursive operator or capture this stack.
+// Never choose the next suffix before that callback returns.
+#[cfg(rbel_startup_images)]
+#[inline(never)]
+fn resume_map_item(
+    e: &Evaluator, target: &Value, params: &Value, body: &Value, operands: &Value,
+    stack: &Value, results: &Value, machine: &Value,
+) -> Option<Step> {
+    let [callback, Value::Pair(input)] = fixed_fields(operands)? else { return None };
+    let [Value::Nil, globe] = fixed_fields(machine)? else { return None };
+    let arm = ListArm::compile(params, body)?;
+    let (forms, cons) = e.map_operators(target, &globe, stack, &arm.operator, &arm.rest)?;
+    if !ordinary_call_operator(&callback) || !ordinary_call_operator(&cons)
+        || no_location(stack, e.globals.get("smark")?) != Some(true)
+    { return None; }
+    let private = e.globals.get("forms")?;
+    for name in ["no", "some", "car", "cdr", "cons"] {
+        let name = symbol(name);
+        if !matches!(live_association(&name, private.clone())?, Value::Nil)
+            || !matches!(live_association(&name, forms.clone())?, Value::Nil)
+            || matches!(e.compiler_public_cell(&name, &globe, usize::MAX)?, Value::Nil)
+        { return None; }
+    }
+    if !matches!(live_association(&arm.operator, private.clone())?, Value::Nil)
+        || !matches!(live_association(&arm.operator, forms)?, Value::Nil)
+    { return None; }
+    let branch = live_association(&symbol("if"), private.clone())?;
+    let Value::Closure(branch) = cdr(&branch).ok()? else { return None };
+    if !std::ptr::fn_addr_eq(branch.aot.for_evaluator(e)?.code, try_start_public_branch as Native) {
+        return None;
+    }
+    warm_selector_path(e)?;
+
+    let ListArm { selected, call, deferred, preceding, .. } = arm;
+    let raw = cdr(&selected).ok()?;
+    let (future_params, future_body) = call_future_syntax(e)?;
+    let bound = bind_plain_parameters(params, operands, Value::Nil, e.globals.get("vmark")?)?;
+    let setup = [selected, bound.clone(), stack.clone(), Value::pair(cons.clone(), results.clone()),
+                 list([Value::Nil, globe.clone()])];
+    let scope = argument_future_scope(&setup, cons, results.clone(), raw);
+    let future = compiled_future_frame(e, future_params, future_body, scope);
+    let pending = Value::pair(list([deferred, bound.clone()]), Value::pair(future, stack.clone()));
+    let item = input.borrow().0.clone();
+    let action = dispatch_step(e, "applyf", vec![
+        callback, list([item]), bound, pending, results.clone(), list([Value::Nil, globe]),
+    ]);
+    #[cfg(test)]
+    MAP_ITEMS.with(|hits| hits.set(hits.get() + 1));
+    // The ordinary machine coalesces adjacent source restorations.
+    // Preserve the transfers in evaluation order, including an unlocated
+    // callback following a located selector.
+    let mut next = Step::AtSource { source: call, action: Box::new(action) };
+    for source in preceding.into_iter().rev() {
+        if source.source_site().is_some() {
+            next = Step::AtSource { source, action: Box::new(next) };
+        }
+    }
+    Some(next)
+}
+
+#[cfg(all(test, rbel_startup_images))]
+thread_local! { static MAP_ITEMS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+#[cfg(all(test, rbel_startup_images))]
+mod map_continuation_tests {
+    use super::*;
+    use super::super::function_observer;
+    use crate::Reader;
+
+    fn read(text: &str) -> Value { Reader::new(text).read_one().unwrap() }
+    fn hits() -> usize { MAP_ITEMS.with(|n| n.replace(0)) }
+    fn target(e: &mut Evaluator, name: &str) -> Value {
+        let globe = e.globals["globe"].clone();
+        cdr(&e.public_cell(&symbol(name), &globe).unwrap()).unwrap()
+    }
+    fn arguments(e: &mut Evaluator, input: Value, callback: Value) -> [Value; 6] {
+        [target(e, "map"), list([callback, input]), Value::Nil, Value::Nil, Value::Nil,
+            list([Value::Nil, e.globals["globe"].clone()])]
+    }
+    fn evaluate(e: &mut Evaluator, args: &[Value; 6]) -> Result<Value> {
+        e.runtime_call("applyf", args.to_vec())
+    }
+    fn warm() -> Option<(Evaluator, [Value; 6])> {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return None; }
+        let callback = read(r#"(lit clo ((saved lit num foreign integer (foreign-integer "9007199254740993"))) (x) x)"#);
+        let args = arguments(&mut e, read("(a b c)"), callback);
+        for _ in 0..2 { crate::assert_value(&evaluate(&mut e, &args).unwrap(), "(a b c)"); }
+        hits();
+        crate::assert_value(&evaluate(&mut e, &args).unwrap(), "(a b c)");
+        assert_eq!(hits(), 3);
+        Some((e, args))
+    }
+    fn resume(e: &Evaluator, args: &[Value; 6]) -> Option<Step> {
+        let [_, _, _, params, body] = fixed_fields(&args[0])?;
+        resume_map_item(e, &args[0], &params, &body, &args[1], &args[3], &args[4], &args[5])
+    }
+
+    // This callback enters a real public library call. Record just the
+    // predicate scans starting at its captured row pointer, so lookups
+    // performed elsewhere cannot satisfy this check.
+    #[test]
+    fn map_continuation_keeps_nested_predicate_visits_and_suffix_identity() {
+        if PRIVATE_PREDICATE.is_none() { return; }
+        let Some((mut e, _)) = warm() else { return };
+        let rows = read("(a b z)");
+        let Value::Pair(head) = &rows else { unreachable!() };
+        let last = cdr(&cdr(&rows).unwrap()).unwrap();
+        let env = list([Value::pair(symbol("rows"), rows.clone()),
+            read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
+        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(mem x rows)")]);
+        let args = arguments(&mut e, read("(a z missing)"), callback);
+        for _ in 0..2 {
+            assert!(identical(&e.runtime_call("mem", vec![symbol("z"), rows.clone()]).unwrap(), &last));
+        }
+        let _ = evaluate(&mut e, &args).unwrap();
+        hits();
+        predicate_loop::TRACKED.set(Rc::as_ptr(head) as usize);
+        predicate_loop::VISITS.set(0);
+        let result = evaluate(&mut e, &args).unwrap();
+        let scans = predicate_loop::VISITS.replace(0);
+        predicate_loop::TRACKED.set(0);
+        let count = hits();
+        eprintln!("NESTED map callbacks={count} mem visits={scans:#08x}");
+        let [first, tail, absent] = fixed_fields(&result).unwrap();
+        assert!(identical(&first, &rows));
+        assert!(identical(&tail, &last));
+        assert!(matches!(absent, Value::Nil));
+        assert_eq!(count, 3);
+        // The public optional-parameter mem may run as ordinary Bel.
+        // Its answers, including pointer identity, are the contract above.
+        // Check the pointer-sensitive counter at the actual private entry.
+        predicate_loop::TRACKED.set(Rc::as_ptr(head) as usize);
+        let direct = e.runtime_call("mem", vec![symbol("z"), rows.clone()]).unwrap();
+        assert!(identical(&direct, &last));
+        assert_eq!(predicate_loop::VISITS.replace(0), 3);
+        predicate_loop::TRACKED.set(0);
+        let mem = target(&mut e, "mem");
+        let contains = target(&mut e, "in");
+        eprintln!("NESTED public host routes mem={:?} in={:?}",
+            e.mixed_route(&mem), e.mixed_route(&contains));
+
+        // 'in' passes a fresh rest list to the private mem. Track that list
+        // by the first captured value, since each callback owns a new spine.
+        let env = list([read("(alpha . probe-alpha)"), read("(beta . probe-beta)"),
+            read("(omega . probe-omega)"),
+            read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
+        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(in x alpha beta omega)")]);
+        let args = arguments(&mut e, read("(probe-alpha probe-omega missing)"), callback);
+        let _ = evaluate(&mut e, &args).unwrap();
+        hits();
+        predicate_loop::TRACKED.set(usize::MAX);
+        predicate_loop::VISITS.set(0);
+        let result = evaluate(&mut e, &args).unwrap();
+        let scans = predicate_loop::VISITS.replace(0);
+        predicate_loop::TRACKED.set(0);
+        let count = hits();
+        eprintln!("NESTED map callbacks={count} in visits={scans:#08x}");
+        let [first, tail, absent] = fixed_fields(&result).unwrap();
+        crate::assert_value(&first, "(probe-alpha probe-beta probe-omega)");
+        crate::assert_value(&tail, "(probe-omega)");
+        assert!(!identical(&cdr(&cdr(&first).unwrap()).unwrap(), &tail));
+        assert!(matches!(absent, Value::Nil));
+        assert_eq!(count, 3);
+        assert_eq!(scans, 0x010303);
+    }
+
+    #[test]
+    fn map_continuation_keeps_the_live_argument_spine_future_and_result_tail() {
+        let Some((mut e, mut args)) = warm() else { return };
+        args[3] = read("(((old-call) nil))");
+        args[4] = read("(prior)");
+        let [f, input] = fixed_fields(&args[1]).unwrap();
+        let [_, _, _, _, body] = fixed_fields(&args[0]).unwrap();
+        let selected = literal_at(body, "dddddda").unwrap();
+        let [call, recursive] = fixed_fields(&cdr(&selected).unwrap()).unwrap();
+        let mut action = try_dispatch_applylit(&mut e, &args).unwrap().unwrap();
+        let mut actual = Vec::new();
+        while let Step::AtSource { source, action: next } = action {
+            actual.push(source);
+            action = *next;
+        }
+        let expected = ListArm::compile(&read("(f . ls)"), &fixed_fields::<5>(&args[0]).unwrap()[4]).unwrap();
+        let mut expected: Vec<_> = expected.preceding.into_iter().filter(|v|v.source_site().is_some()).collect();
+        expected.push(call);
+        assert_eq!(actual.len(), expected.len());
+        assert!(actual.iter().zip(&expected).all(|(a,b)| identical(a,b)));
+        let Step::Call(operator, passed) = action else { unreachable!() };
+        assert!(identical(&operator, &e.globals["applyf"]));
+        assert!(identical(&passed[0], &f));
+        assert!(identical(&car(&passed[1]).unwrap(), &car(&input).unwrap()));
+        assert!(identical(&passed[4], &args[4]));
+        let [ls, callback] = fixed_fields(&passed[2]).unwrap();
+        assert!(identical(&cdr(&ls).unwrap(), &cdr(&args[1]).unwrap()));
+        assert!(identical(&cdr(&callback).unwrap(), &f));
+        let [expression, env] = fixed_fields(&car(&passed[3]).unwrap()).unwrap();
+        assert!(identical(&expression, &recursive));
+        assert!(identical(&env, &passed[2]));
+        let pending = cdr(&passed[3]).unwrap();
+        assert!(identical(&cdr(&pending).unwrap(), &args[3]));
+        let [marker, label, Value::Closure(future)] =
+            fixed_fields(&car(&car(&pending).unwrap()).unwrap()).unwrap() else { unreachable!() };
+        assert!(identical(&marker, &e.globals["smark"]) && named(&label, "fut"));
+        let scope = &future.lexical;
+        let cons = target(&mut e, "cons");
+        for (key, expected) in [("call", &selected), ("a", &env), ("s", &args[3]),
+                                ("r", &args[4]), ("op", &cons)] {
+            assert!(identical(scope.get(key).unwrap(), expected));
+        }
+        assert!(identical(scope.get("es").unwrap(), &cdr(&selected).unwrap()));
+        assert!(identical(&cdr(scope.get("results").unwrap()).unwrap(), &args[4]));
+        assert!(!identical(scope.get("m").unwrap(), &passed[5]));
+        assert!(!identical(&args[5], &passed[5]));
+    }
+
+    #[test]
+    fn map_continuation_visits_the_changed_input_and_shares_live_predicate_suffixes() {
+        if PRIVATE_PREDICATE.is_none() { return; }
+        let Some((mut e, _)) = warm() else { return };
+        let input = read("(first old)");
+        let old = cdr(&input).unwrap();
+        let new = read("(later final)");
+        let last = cdr(&new).unwrap();
+        let env = list([Value::pair(symbol("rows"), input.clone()),
+            Value::pair(symbol("replacement"), new.clone()),
+            read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
+        let body = read("(if (id x 'first) (xdr (mem x rows) replacement) (mem x rows))");
+        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), body]);
+        let args = arguments(&mut e, input.clone(), callback);
+        for _ in 0..2 {
+            assert!(identical(&e.runtime_call("mem", vec![symbol("first"), input.clone()]).unwrap(), &input));
+        }
+        assert!(resume(&e, &args).is_some());
+        hits();
+        let writes = e.expansion_revision;
+        let result = evaluate(&mut e, &args).unwrap();
+        assert!(hits() > 0);
+        // Only the first item writes. It edits the input through the exact
+        // pointer returned by mem. The callback's next argument must come
+        // from the new tail, and last stays shared even after the result.
+        assert_eq!(e.expansion_revision, writes + 1);
+        let [written, second, third] = fixed_fields(&result).unwrap();
+        assert!(identical(&written, &new));
+        assert!(identical(&second, &new));
+        assert!(identical(&third, &last));
+        assert!(identical(&cdr(&input).unwrap(), &second));
+        e.runtime_call("xar", vec![third, symbol("changed")]).unwrap();
+        crate::assert_value(&old, "(old)");
+        crate::assert_value(&input, "(first later changed)");
+    }
+
+    #[test]
+    fn map_continuation_and_predicate_decline_displaced_branch_together() {
+        if PRIVATE_PREDICATE.is_none() { return; }
+        for offset in [0, 1] {
+            let Some((mut e, args)) = warm() else { return };
+            for _ in 0..5 {
+                e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+            }
+            let rows = read("(a b c)");
+            let probe = || vec![symbol("a"), rows.clone()];
+            for _ in 0..2 {
+                assert!(identical(&e.runtime_call("mem", probe()).unwrap(), &rows));
+                crate::assert_value(&evaluate(&mut e, &args).unwrap(), "(a b c)");
+            }
+            assert!(resume(&e, &args).is_some());
+            super::direct_traversal_controls::replace_conditional(&e, "some", offset);
+            assert!(!e.private_controls_current());
+            assert!(resume(&e, &args).is_none());
+            for _ in 0..offset {
+                e.runtime_call("xar", vec![read("(fresh)"), symbol("edit")]).unwrap();
+            }
+            assert!(resume(&e, &args).is_none());
+            assert!(matches!(e.runtime_call("mem", probe()).unwrap(), Value::Nil));
+        }
+    }
+
+    #[test]
+    fn map_continuation_observes_an_edited_tail_after_one_real_callback() {
+        let Some((mut e, _)) = warm() else { return };
+        let input = read("(first old)");
+        let log = read("(seen)");
+        let env = list([Value::pair(symbol("items"), input.clone()), Value::pair(symbol("log"), log.clone()),
+                        read(r#"(unused lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
+        let body = read("(do (xdr log (join x (cdr log))) (if (id x 'first) (xdr items '(new)) nil) x)");
+        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), body]);
+        let args = arguments(&mut e, input.clone(), callback);
+        assert!(resume(&e, &args).is_some());
+        hits();
+        crate::assert_value(&evaluate(&mut e, &args).unwrap(), "(first new)");
+        assert!(hits() > 0);
+        crate::assert_value(&log, "(seen new first)");
+        crate::assert_value(&input, "(first new)");
+    }
+
+    #[test]
+    fn map_continuation_declines_pending_dynamic_cold_and_foreign_conditions() {
+        let Some((e, args)) = warm() else { return };
+        let mut changed = args.clone();
+        changed[5] = list([read("(pending)"), e.globals["globe"].clone()]);
+        assert!(resume(&e, &changed).is_none());
+        changed = args.clone();
+        for key in ["f", "ls", "some", "cons", "cdr", "car", "no"] {
+            changed[3] = list([list([list([e.globals["smark"].clone(), symbol("bind"),
+                Value::pair(symbol(key), Value::Nil)]), Value::Nil])]);
+            assert!(resume(&e, &changed).is_none());
+        }
+        changed[3] = list([list([list([e.globals["smark"].clone(), symbol("loc"), symbol("where")]), Value::Nil])]);
+        assert!(resume(&e, &changed).is_none());
+        let [f, input] = fixed_fields(&args[1]).unwrap();
+        changed = args.clone();
+        for supplied in [list([f.clone(), Value::Nil]), list([f.clone(), input.clone(), Value::Nil]),
+                         list([read("(lit mac m)"), input])] {
+            changed[1] = supplied;
+            assert!(resume(&e, &changed).is_none());
+        }
+        for path in ["ddda", "dddaddaddda"] {
+            let Value::Closure(owner) = &e.globals["applyprim"] else { unreachable!() };
+            let Value::Pair(site) = literal_at(owner.body.clone(), path).unwrap() else { unreachable!() };
+            let entry = site.host_expansion.take().unwrap();
+            assert!(resume(&e, &args).is_none());
+            assert!(site.host_expansion.borrow().is_none());
+            site.host_expansion.replace(Some(entry));
+            assert!(resume(&e, &args).is_some());
+        }
+        let _scope = function_observer::EvaluationScope::enter(&e.profile_control);
+        function_observer::interactive_start(&e, Value::Nil).unwrap();
+        function_observer::refresh(&e);
+        assert!(resume(&e, &args).is_none());
+        function_observer::interactive_stop(&e).unwrap();
+        function_observer::refresh(&e);
+        assert!(resume(&e, &args).is_some());
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let [_, _, _, _, body] = fixed_fields(&args[0]).unwrap();
+        let saved = car(&body).unwrap();
+        peer.runtime_call("xar", vec![body.clone(), symbol("other")]).unwrap();
+        assert!(resume(&e, &args).is_none());
+        peer.runtime_call("xar", vec![body, saved]).unwrap();
+        assert!(resume(&e, &args).is_none());
+    }
+
+    #[test]
+    fn map_continuation_binds_renamed_formals_and_preserves_original_operands() {
+        let params = read("(visit . sources)");
+        let body = read("(if (no sources) nil (some no sources) nil (no (cdr sources)) (cons (visit (car (car sources))) (continue sources)) fallback)");
+        let plan = ListArm::compile(&params, &body).expect("structural branch");
+        assert!(named(&plan.operator, "visit"));
+        assert!(named(&plan.rest, "sources"));
+        let [_, _, _, _, _, _, selected, _] = fixed_fields(&body).unwrap();
+        let [_, call, deferred] = fixed_fields(&selected).unwrap();
+        assert!(identical(&plan.selected, &selected));
+        assert!(identical(&plan.call, &call));
+        assert!(identical(&plan.deferred, &deferred));
+        for params in ["(visit . visit)", "(car . sources)", "(visit . missing)", "(visit sources)"] {
+            assert!(ListArm::compile(&read(params), &body).is_none());
+        }
+    }
+
+    #[test]
+    fn map_continuation_rebinds_only_future_operators_and_declines_cold_targets() {
+        for key in ["map", "cons"] {
+            let Some((mut e, _)) = warm() else { return };
+            let globe = e.globals["globe"].clone();
+            let binding = e.public_cell(&symbol(key), &globe).unwrap();
+            let env = list([Value::pair(symbol("binding"), binding),
+                read("(replacement lit clo nil (a b) (quote (changed)))"),
+                read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
+            let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"),
+                read("(xdr binding replacement)")]);
+            let args = arguments(&mut e, read("(first second)"), callback);
+            assert!(resume(&e, &args).is_some());
+            hits();
+            let answer = evaluate(&mut e, &args).unwrap_or_else(|error| panic!("{key} {error}"));
+            crate::assert_value(&car(&answer).unwrap(), "(lit clo nil (a b) (quote (changed)))");
+            crate::assert_value(&cdr(&answer).unwrap(), "(changed)");
+            assert_eq!(hits(), 1);
+        }
+        let Some((mut e, args)) = warm() else { return };
+        let original = e.primitive_resolution.clone();
+        for name in ["car", "cdr", "join", "id", "bootstrap-expand-if"] {
+            e.primitive_resolution.1.insert(Rc::from(name), symbol("other"));
+            assert!(resume(&e, &args).is_none());
+            e.primitive_resolution = original.clone();
+            assert!(resume(&e, &args).is_some());
+        }
+        e.primitive_resolution.0 = e.expansion_revision.wrapping_add(1);
+        assert!(resume(&e, &args).is_none());
+        e.primitive_resolution = original;
+        let Some(Step::Call(target, _)) = dispatch_applylit(&mut e, &args, false).unwrap()
+            else { panic!("deep entry must use the normal closure binder") };
+        assert!(identical(&target, &e.globals["applyclo"]));
+    }
+}
+
 fn builtin_literal(
     evaluator: &Evaluator, call: LiteralCall, args: &[Value],
 ) -> Step {
@@ -6465,6 +6985,12 @@ fn try_dispatch_applyf(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>
 }
 
 fn try_dispatch_applylit(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    dispatch_applylit(e, args, true)
+}
+
+fn dispatch_applylit(e: &mut Evaluator, args: &[Value], shallow: bool) -> Result<Option<Step>> {
+    #[cfg(not(rbel_startup_images))]
+    let _ = shallow;
     if !e.trusted_bundled_dependencies_current() { return Ok(None); }
     let [target, operands, lexical, stack, results, machine] = args else { return Ok(None); };
     let Some(call) = literal_call(target) else { return Ok(None); };
@@ -6501,6 +7027,16 @@ fn try_dispatch_applylit(e: &mut Evaluator, args: &[Value]) -> Result<Option<Ste
                         vec![head, pair_field(&tail, true)?, lexical.clone(), stack.clone(), results.clone(), machine.clone()])
                 };
                 return Ok(Some(step));
+            }
+            #[cfg(rbel_startup_images)]
+            if shallow {
+                if let LiteralCall::Closure([Value::Nil, params @ Value::Pair(pair), body]) = &call {
+                    if matches!(pair.borrow().1, Value::Symbol(_)) {
+                        if let Some(step) = resume_map_item(e, target, params, body, operands, stack, results, machine) {
+                            return Ok(Some(step));
+                        }
+                    }
+                }
             }
         }
     }

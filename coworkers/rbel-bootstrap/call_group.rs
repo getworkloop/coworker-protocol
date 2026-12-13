@@ -7,6 +7,8 @@ use base::aot::group_scope::{Caller, State};
 
 #[cfg(test)]
 thread_local! {
+    pub(super) static REUSED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    pub(super) static AVOIDED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static ATTEMPTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static SUSPENSIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     pub(super) static CHAINED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -76,6 +78,85 @@ fn relocate(code: &mut Code, base: usize) {
     }
 }
 
+// Before a writer, lowering reads only the current public index and the
+// selected member's source. Keep that code, never its result or admission
+// proofs, until the group returns to the public evaluator.
+#[derive(Default)]
+struct Expressions {
+    stamp: Option<SourceStamp>,
+    entries: Vec<Expression>,
+}
+
+type SourceStamp = (crate::eval::CompilerDependencies, u64, u64, u64, u64);
+
+struct Expression {
+    // A weak token prevents address reuse without retaining the caller.
+    source: std::rc::Weak<crate::Pair>,
+    names: Box<[Rc<str>]>,
+    base: usize,
+    charge: usize,
+    code: Code,
+}
+
+impl Expressions {
+    fn synchronize(&mut self, e: &Evaluator, globe: &Value) {
+        let revision = crate::eval::character_guard::globe_revision();
+        let index = e.public_cells.as_ref().is_some_and(|index|
+            index.revision == revision && identical(&index.root, globe));
+        let current = (index && e.private_controls_current()).then(|| (
+            e.compiler_dependencies(), e.public_syntax_revision, COMPILED_WRITES.get(),
+            crate::eval::character_guard::region_syntax_revision(), revision,
+        ));
+        if current != self.stamp {
+            self.entries.clear();
+            self.stamp = current;
+        }
+    }
+
+    // A committed writer can advance expansion revisions and fill private
+    // sites. Lowering neither inspects nor fills them. Execution still runs
+    // every instruction with the new slots and the actual live revision.
+    fn lower<'a>(
+        &'a mut self, activation: &mut Activation<'_>, form: &Value, names: &[Rc<str>],
+        base: usize, scratch: &'a mut Option<Code>,
+    ) -> Option<&'a Code> {
+        let site = match form {
+            Value::Pair(pair) if self.stamp.is_some() && activation.before_writer
+                && !activation.projecting && !activation.assigning => Some(pair),
+            _ => None,
+        };
+        if let Some(pair) = site {
+            if let Some(index) = self.entries.iter().position(|entry|
+                entry.source.as_ptr() == Rc::as_ptr(pair) && entry.base == base
+                && entry.names.as_ref() == names && activation.syntax_left > entry.charge)
+            {
+                let entry = &self.entries[index];
+                activation.syntax_left -= entry.charge;
+                #[cfg(test)] {
+                    REUSED.set(REUSED.get() + 1);
+                    AVOIDED.set(AVOIDED.get() + entry.charge);
+                }
+                return Some(&entry.code);
+            }
+        }
+        let initial = activation.syntax_left;
+        let mut code = activation.lower(form, names, 16)?;
+        relocate(&mut code, base);
+        if let Some(pair) = site {
+            // An exhausted subtree may contain a budget-dependent Exit.
+            // Keep its original lazy behavior without remembering the plan.
+            let charge = initial - activation.syntax_left;
+            if activation.syntax_left != 0 && charge > 1 && self.entries.len() < 64 {
+                self.entries.push(Expression {
+                    source: Rc::downgrade(pair), names: names.into(), base, charge, code,
+                });
+                return Some(&self.entries.last()?.code);
+            }
+        }
+        Some(scratch.insert(code))
+    }
+}
+
 impl Registers {
     fn bind(&mut self, pattern: &Value, value: &Value) -> Option<()> {
         if self.slots.len() >= 256 { return None; }
@@ -107,6 +188,7 @@ enum Binding {
 
 #[derive(Default)]
 struct Group {
+    expressions: Expressions,
     returns: Vec<Value>,
     bindings: Vec<Binding>,
     entered: Vec<Value>,
@@ -310,7 +392,9 @@ impl Activation<'_> {
         }
     }
 
-    fn condition(&mut self, test: &Value, locals: &mut Registers, base: usize) -> Option<Value> {
+    fn condition(
+        &mut self, test: &Value, locals: &mut Registers, base: usize, expressions: &mut Expressions,
+    ) -> Option<Value> {
         // Only the sealed, primitive operator on bounded strings. Use the
         // actual public primitive bridge, including its private expansions.
         if head(test, &["="]) {
@@ -333,14 +417,15 @@ impl Activation<'_> {
             let machine = list([Value::Nil, self.globe.clone()]);
             return self.e.runtime_call("applyprim", vec![key, list(values), Value::Nil, Value::Nil, machine]).ok();
         }
-        let mut code = self.lower(test, &locals.names[base..], 16)?;
-        relocate(&mut code, base);
-        self.run(&code, &mut locals.slots, 32)
+        let mut scratch = None;
+        let code = expressions.lower(self, test, &locals.names[base..], base, &mut scratch)?;
+        self.run(code, &mut locals.slots, 32)
     }
 
     fn segment(
         &mut self, mut state: State, caller: &Caller<'_>, group: &mut Group,
     ) -> Option<(Value, Value, Option<Value>)> {
+        group.expressions.synchronize(self.e, self.globe);
         for _ in 0..64 {
             let mut slots = Registers::read(state.lexical.clone(), self.e.globals.get("vmark")?)?;
             group.bindings.clear();
@@ -385,7 +470,7 @@ impl Activation<'_> {
             let arms = parts(form.clone())?;
             for arm in arms[1..].chunks(2) {
                 if let [last] = arm { return self.selected(group, regs, base, last, depth); }
-                let test = self.condition(&arm[0], regs, base)?;
+                let test = self.condition(&arm[0], regs, base, &mut group.expressions)?;
                 if self.writes != 0 { return None; }
                 if !matches!(test, Value::Nil) {
                     return self.selected(group, regs, base, &arm[1], depth);
@@ -398,11 +483,12 @@ impl Activation<'_> {
             if form.source_site().is_some() { group.origin = Some(form.clone()); }
             self.select_bindings(group, regs, base, form, depth)?
         } else {
-            let mut code = self.lower(form, &regs.names[base..], 16)?;
-            relocate(&mut code, base);
+            let mut scratch = None;
+            let code = group.expressions.lower(self, form, &regs.names[base..], base, &mut scratch)?;
             if let Code::Call(source, operands) = code {
                 if form.source_site().is_some() { group.origin = Some(form.clone()); }
-                let args = self.values(&operands, &mut regs.slots, 32)?;
+                let source = source.clone();
+                let args = self.values(operands, &mut regs.slots, 32)?;
                 if self.writes != 0 { return None; }
                 let Value::Pair(ref pair) = source else { return None };
                 if self.e.library.targets.contains_key(&Rc::as_ptr(pair)) {
@@ -438,7 +524,7 @@ impl Activation<'_> {
                     self.selected(group, regs, start, &entry, depth)?
                 }
             } else {
-                Endpoint::Returned(self.run(&code, &mut regs.slots, 32)?)
+                Endpoint::Returned(self.run(code, &mut regs.slots, 32)?)
             }
         };
         if self.writes != 0 { return None; }
@@ -532,6 +618,81 @@ mod tests {
             "(def group-wrap (xs) (let tail (group-a xs) (list (cdr xs) tail)))",
         ] { run(&mut e, def); }
         e
+    }
+
+    #[test]
+    fn activation_group_expression_requires_the_same_slots_and_syntax_budget() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        e.public_cell(&symbol("car"), &globe).unwrap();
+        let mut activation = Activation {
+            e: &mut e, globe: &globe, stack: &Value::Nil, projecting: false, assigning: false,
+            skipped_dispatch: true, skipped_primitive: false, procedures: HashMap::new(),
+            before_writer: true, syntax_left: 128, steps: 128, writes: 0, iterations: 0,
+        };
+        let mut expressions = Expressions::default();
+        expressions.synchronize(activation.e, &globe);
+        let form = crate::Reader::new("(car x)").read_one().unwrap();
+        let Value::Pair(pair) = &form else { unreachable!() };
+        let names: [Rc<str>; 2] = ["x".into(), "y".into()];
+        let mut slots = vec![list([symbol("a")]), list([symbol("b")]), list([symbol("c")])];
+        let mut evaluate = |a: &mut Activation<'_>, table: &mut Expressions, scope: &[Rc<str>], base| {
+            let mut scratch = None;
+            let code = table.lower(a, &form, scope, base, &mut scratch)?;
+            a.run(code, &mut slots, 16)
+        };
+        REUSED.set(0);
+        AVOIDED.set(0);
+        crate::assert_value(&evaluate(&mut activation, &mut expressions, &names, 0).unwrap(), "a");
+        crate::assert_value(&evaluate(&mut activation, &mut expressions, &names, 0).unwrap(), "a");
+        assert_eq!((REUSED.get(), AVOIDED.get(), activation.syntax_left), (1, 2, 124));
+        crate::assert_value(&evaluate(&mut activation, &mut expressions, &names, 1).unwrap(), "b");
+        let shadow = [names[0].clone(), names[0].clone()];
+        crate::assert_value(&evaluate(&mut activation, &mut expressions, &shadow, 0).unwrap(), "b");
+        assert!(evaluate(&mut activation, &mut expressions, &["x".into(), "car".into()], 0).is_none());
+        activation.syntax_left = 1;
+        assert!(evaluate(&mut activation, &mut expressions, &names, 0).is_none());
+        assert_eq!(REUSED.get(), 1);
+        assert!(!pair.public_syntax.get());
+        // Only the ordinary preparer may mark syntax. Model an existing
+        // watch and a peer source edit with no local revision change.
+        pair.public_syntax.set(true);
+        let revision = activation.e.public_syntax_revision;
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        peer.runtime_call("xar", vec![form.clone(), symbol("cdr")]).unwrap();
+        assert_eq!(activation.e.public_syntax_revision, revision);
+        expressions.synchronize(activation.e, &globe);
+        assert!(expressions.entries.is_empty());
+        activation.syntax_left = 16;
+        crate::assert_value(&evaluate(&mut activation, &mut expressions, &names, 0).unwrap(), "nil");
+        assert_eq!(REUSED.get(), 1);
+    }
+
+    #[test]
+    fn activation_group_expression_reuses_code_across_real_private_writes() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = sample();
+        for form in [
+            "(def descend-item (xs) (let next (finish-group (cdr xs)) (visit-item (car next))))",
+            "(def visit-item (xs) (if (cdr xs) (descend-item xs) (finish-group xs)))",
+            "(set group-data '(a b c d e f g))",
+        ] { run(&mut e, form); }
+        let program = "(descend-item group-data)";
+        run(&mut e, program);
+        let suffix = run(&mut e, "(cdr (cdr (cdr (cdr (cdr (cdr group-data))))))");
+        let before = e.expansion_revision;
+        REUSED.set(0);
+        CHAINED.set(0);
+        let result = run(&mut e, program);
+        crate::assert_value(&result, "((g))");
+        assert!(identical(&fields::<1>(&result).unwrap()[0], &suffix));
+        assert_eq!(e.expansion_revision, before + 7);
+        assert!(CHAINED.get() > 0 && REUSED.get() > 0);
+        run(&mut e, "(def visit-item (xs) (finish-group (car xs)))");
+        crate::assert_value(&run(&mut e, program), "(b)");
+        crate::assert_value(&run(&mut e, "(catch (dyn visit-item (fn (xs) (throw xs))
+            (descend-item group-data)))"), "(b c d e f g)");
     }
 
     #[test]

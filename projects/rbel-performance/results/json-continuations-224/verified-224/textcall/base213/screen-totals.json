@@ -1,0 +1,62 @@
+{
+  "repeat-bel-continuation-dynamic-abort": {
+    "call_count": 8000,
+    "main_ms": 1.3760000000000001,
+    "material": false,
+    "paired_delta_ns": 16000.000000000002,
+    "paired_delta_ns_per_call": 2.0,
+    "paired_delta_pct": 1.1976047904191616,
+    "slower_pairs": 3,
+    "trial_ms": 1.392
+  },
+  "repeat-bel-dedup-characters": {
+    "call_count": 1000,
+    "main_ms": 5.58,
+    "material": false,
+    "paired_delta_ns": -1384000.0,
+    "paired_delta_ns_per_call": -1384.0,
+    "paired_delta_pct": -24.802867383512545,
+    "slower_pairs": 0,
+    "trial_ms": 4.196
+  },
+  "repeat-bel-string-concatenation-25": {
+    "call_count": 128,
+    "main_ms": 4.26176,
+    "material": false,
+    "paired_delta_ns": 329984.0,
+    "paired_delta_ns_per_call": 2578.0,
+    "paired_delta_pct": 7.633768618045068,
+    "slower_pairs": 5,
+    "trial_ms": 4.652672
+  },
+  "repeat-public-get-last-default": {
+    "call_count": 8000,
+    "main_ms": 10.848,
+    "material": false,
+    "paired_delta_ns": -7120000.0,
+    "paired_delta_ns_per_call": -890.0,
+    "paired_delta_pct": -65.63421828908555,
+    "slower_pairs": 0,
+    "trial_ms": 3.664
+  },
+  "repeat-vm-captured-fixed-one": {
+    "call_count": 8000,
+    "main_ms": 0.584,
+    "material": false,
+    "paired_delta_ns": -352000.0,
+    "paired_delta_ns_per_call": -44.0,
+    "paired_delta_pct": -61.42857142857143,
+    "slower_pairs": 0,
+    "trial_ms": 0.224
+  },
+  "repeat-vm-uncaptured-rest-two": {
+    "call_count": 8000,
+    "main_ms": 0.736,
+    "material": false,
+    "paired_delta_ns": -304000.0,
+    "paired_delta_ns_per_call": -38.0,
+    "paired_delta_pct": -36.89320388349515,
+    "slower_pairs": 0,
+    "trial_ms": 0.48
+  }
+}
