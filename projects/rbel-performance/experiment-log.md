@@ -7584,3 +7584,128 @@ all previous caller runs, CI and the complete checked Wasm response.
 Keep the 25% full and 10% one-field estimates. Measure the incremental
 guard on the Studio. The separate [component comparisons](results/json-linked-223/discovery/arc45-summary.tsv)
 won all five pairs for each individual change against main.
+
+### December 13. Measure the guarded links and their remaining callers
+
+Keep #223 and the host-specific tools and gates. On the Studio,
+the body edit guard alone changed the original full call by −0.067%
+and on the linked build by −0.070% (both within ordinary variation).
+The newly guarded links took 71.586 ms versus 132.713 ms, winning
+all five pairs (+46.33%). Compare the linked and ordinary binding
+templates with a displaced private expander, an active function
+observer and a later evaluator using the same syntax. The dispatch
+worker owns these checks. Preserve a real expansion and profile
+whenever the distinction is observable. Confirm preexisting issues
+on #223 itself and keep performance claims separate from fixes.
+
+The traversal worker will compare shared callback scans in the
+one-list map and the combined membership, selector and map loop.
+In the earlier diagnostic 80 of 119 callback walks were identical
+within the original write epoch. Estimate 1–3% on the full response
+and no benefit on one field. The compiler worker will check repeated
+lowering at the same lexical base and actual call links including the
+ordinary return frame. Estimate up to 10% on the full input and
+3–5% on a single field, including the cold constructor path. Dispatch
+will separately check cold macro calls that retain the original
+expansion continuation and registry lookup. Estimate 3–6% on both.
+Compare single changes against one reference, then the combination
+and the marginal contributions. No discovery binary counts as a
+reference acceptance build. Refresh the pin and rerank after a merge.
+
+### December 13. Isolate narration and preserve actual private calls
+
+The optimized M4 build at be468d71 passed the standard pipeline,
+including its prior regression recheck. Additional probes still
+reject this build. Keep [its full record](results/json-linked-223/second-224/review.md).
+All three CI jobs, 201 targeted checks, 92 focused tests and 4
+disabled controls passed. The complete Wasm answer and 62 additional
+three-way cases matched. All 34 public or repeated caller checks
+per reference passed. On the full response this trial saved 42.291 ms
+(47.24%, ten wins, 5.77% floor). The separate eight-character path
+control still found slower narration and prefix append on #223.
+
+The dispatch worker found that displacing the private conditional
+can change the expansion without changing any shared source pair.
+The observer also lost the underlying constructor events. Even before
+any displacement, a first use can publish a conditional visible later
+through a shared transformer. All three failures reproduce on #223.
+Use the live path under observation, when a peer has taken over a
+control, or before the current revision has a matching published
+branch. Preserve both evaluator histories and the return graph. Test
+cold, warm and post-write publication on all 14 templates. Keep
+the first two builds unconfirmed.
+
+The coordinator will isolate the location effect with the previous
+build, the new controls in the entire linked group, and the same
+controls plus each of bounded calls or dispatch alone. Use fresh
+optimised M4 binaries, five A/A pairs, five screening pairs and ten
+swapped repeats per document at both locations. Keep #223 as the
+reference. If needed, test whether consuming the Bel text spine
+directly can remove the temporary vector in general REPL text
+conversion. Preserve the order of malformed spine, unpaired surrogate
+and non-character errors. Estimate a few microseconds per long
+formatted string, no direct JSON decoding effect. Check separately
+from the full trial. Continue serialized discovery on the Studio.
+Only a fresh run of the full policy can certify a new candidate.
+
+### December 13. Compile the private expansion at its original sites
+
+Reject the ordinary first call in runtime 097dda72. It cleared
+narration, but the eight-item push workload rose 180.46% at the
+shorter location and 182.86% at the longer one. The corresponding
+set control gained 7.90% and 10.92%. Repeating the earlier binary
+still showed a 15.38% narration loss at the shorter location.
+Separating bounded calls and dispatch confirmed the large push
+cost was common to the fallback. A direct call to the actual private
+transformer passed 15 checks alone and 27 with cold dispatch,
+but push remained 20–23% slower. Adding the cold path still left
+11.65% and 12.59% losses. Do not advance any of those builds.
+
+The dispatch worker identified the shared expansion and immediate
+targets in the sealed backquote pattern compiler. Retain the original
+operands, owner and revision, recheck attached definitions and primitive
+targets and use the VM's expansion continuation with the original
+rollback. Include the singleton alias of the repeated pattern quote,
+but leave the unused case branch untouched. Keep new peer, cold and
+warm admission, profiler and rollback tests. This leaves the full
+decoder and all schema handling in Bel.
+
+The early M4 PGO comparison for 160bd0b5 versus #223 kept the
+full micro document unchanged. Push took +2.60% and +0.04% on the
+swapped repeats at matched path lengths 8 and 40. Narration improved
+0.73% and 10.56%. Prefix append took +0.47% and −1.10%. Keep
+[all pairs and decisions](results/json-linked-223/second-224/review.md).
+Repeat the previous failed build's two early documents, including
+these siblings. The normal acceptance target stays at 25% on full
+and 10% on one field. Apply the full existing checks against #223
+and frozen #213, then repeat both locations.
+
+Keep the traversal and later cold dispatch experiments independent
+until the next refresh. The first joint Studio result gained 12.78%
+on top of the ordinary first-call trial. A further linked return
+experiment removed 21,939 outer VM transitions, but lost 0.50%
+in all five direct pairs against the same candidate without it.
+Drop the return experiment. The [raw controls](results/json-linked-223/discovery/arc96-pairs.tsv)
+remain exploratory.
+
+### December 13. Preserve primitive dispatch across shared helpers
+
+The 160bd0b5 build still allowed a later evaluator to see a different
+private branch in applyprim. On clean #223, be468d71, the sites arm
+alone and the separate larger batch, the compiled owner failed the
+shared primitive example. The ordinary owner and both frame controls
+passed. The full control repair checks the source at attachment,
+retains the real dispatcher branches and frame targets, and leaves
+the final unquoted case to ordinary execution. All 19 checks including
+the diagnostic and 25 with the experimental cold path passed. The
+three atomic macro inventories now match through the second warm
+call. The wider diagnostic still records internal dispatcher work
+that the compiled templates avoid. Do not assume identical traces.
+
+Pin runtime 7e4e5c1c for M4 acceptance with all prior requirements.
+The second revision passed the runner but failed extra probes. Use
+the first failed run for early repeats because its documents include
+all the second revision's repeat flags and the micro cases above.
+The separate larger build also flagged 32-item list traversal at
+one of the two lengths. Leave those extensions out and re-rank
+after a verified merge. See the [test record](results/json-linked-223/second-224/live.txt).

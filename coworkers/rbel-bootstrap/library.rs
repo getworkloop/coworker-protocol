@@ -458,10 +458,10 @@ fn region_stack(stack: Value, marker: &Value, source_mark: &Value) -> Option<u8>
 impl Evaluator {
     #[cfg(rbel_startup_images)]
     pub(in crate::eval) fn binding_template_allowed(&mut self, stack: &Value, globe: &Value, from_source: bool) -> bool {
-        let current = self.library_definitions_current() && self.stable_printer_spelling()
-            && identical(globe, &self.globals["globe"]);
+        let current = self.library_definitions_current() && self.private_controls_current()
+            && self.stable_printer_spelling() && identical(globe, &self.globals["globe"]);
         let guard = if from_source { &mut self.library.source_templates } else { &mut self.library.binding_template };
-        current && guard.matches(globe)
+        current && !base::function_observer::active() && guard.matches(globe)
             && ordinary_stack(stack.clone(), &self.globals["smark"])
     }
 
