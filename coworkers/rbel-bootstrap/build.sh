@@ -54,9 +54,15 @@ const PUBLIC_REGION: Option<PublicLowerer> = None;
 const PUBLIC_LIBRARY: &[&str] = &[];
 RUST
 fi
-RBEL_STARTUP_IMAGES="$work" rustc --edition=2021 -O --cfg rbel_startup_builder --cfg rbel_compile_builder -A dead_code -A unused_imports \
-    "$bootstrap/bootstrap.rs" -o "$work/builder"
-"$work/builder" "$work"
+build_images() {
+    if [ -n "${RBEL_IMAGE_CACHE:-}" ] && command -v python3 >/dev/null 2>&1; then
+        python3 -I "$bootstrap/cache_images.py" "$RBEL_IMAGE_CACHE" "$work" "$@"
+    else
+        RBEL_STARTUP_IMAGES="$work" rustc "$@" "$bootstrap/bootstrap.rs" -o "$work/builder"
+        "$work/builder" "$work"
+    fi
+}
+build_images --edition=2021 -O --cfg rbel_startup_builder --cfg rbel_compile_builder -A dead_code -A unused_imports
 build_runtime() {
     runtime_output=$1
     shift

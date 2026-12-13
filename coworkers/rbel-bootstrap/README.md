@@ -19,6 +19,33 @@ executable and regenerates it when the build inputs change. [Maintaining the com
 Pass `--target wasm32-wasip1` after the output path to build for Wasm. The
 image generator runs on the build host.
 
+### Share startup images across builds
+
+For related builds on one machine, set `RBEL_IMAGE_CACHE` to a private
+directory outside the source tree or under ignored `tmp/`. For example,
+these two builds share the host-generated images.
+
+```sh
+mkdir -p tmp/rbel-builds
+(
+  export RBEL_IMAGE_CACHE="$PWD/tmp/rbel-builds/images"
+  coworkers/rbel-bootstrap/build.sh tmp/rbel-builds/tests --test
+  coworkers/rbel-bootstrap/build.sh tmp/rbel-builds/interpreter.wasm --target wasm32-wasip1
+)
+```
+
+Each build regenerates `compiled.rs` and checks its contents, the Rust and
+bundled Bel sources, build scripts, lockfile, compiler identity, host builder
+flags and AOT setting. Matching processes generate the router, library, eval
+and REPL images once under a per-key lock. Each process uses private copies.
+Missing or corrupt entries trigger regeneration. Build logs show
+`Startup images: hit` or `Startup images: miss` with the input hash.
+
+Every target still compiles and every native PGO build trains afresh.
+Direct builds default to no image cache. Set `RBEL_IMAGE_CACHE=` for an
+explicit cold build. Keep the cache local and discard it when the related
+experiments finish and no builds are running.
+
 ### Profile-guided builds
 
 Native executable builds use profile-guided optimization (PGO) by default. The

@@ -14,7 +14,7 @@ import sys
 import termios
 import time
 
-from .common import BOOTSTRAP, PROJECT, require, run
+from .common import BOOTSTRAP, PROJECT, digest, require, run, save
 
 RESULTS = PROJECT / "results"
 PARAMETERS = RESULTS / "json-parallel/parameters"
@@ -50,6 +50,23 @@ def rust_count(log, filters):
     for pattern, minimum in filters.items():
         require(sum(pattern in test for test in tests) >= minimum, f"Missing tests for {pattern}")
     return len(tests)
+
+
+def rust_preflight(out, filters, tests=None):
+    """Fail before native and Wasm compilation if a targeted regression is still present."""
+    require(filters and all(re.fullmatch(r"[\w:]+", name) for name in filters),
+            "Expected Rust test names or module filters")
+    if tests is None:
+        tests = out / "tests"
+        run(out / "test-build.log", BOOTSTRAP / "build.sh", tests, "--test")
+    before = digest(tests)
+    log = out / "preflight.log"
+    run(log, tests.absolute(), *filters)
+    count = rust_count(log.read_text(), dict.fromkeys(filters, 1))
+    require(digest(tests) == before, "Test binary changed during preflight")
+    result = dict(filters=filters, passed=count, tests_sha256=before)
+    save(out / "preflight.json", result)
+    return result
 
 
 def capture(path, *argv):

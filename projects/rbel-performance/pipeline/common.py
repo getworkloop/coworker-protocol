@@ -1,4 +1,5 @@
 """Shared operations for the RBel performance runner. Run from the repository root."""
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import json
 import os
@@ -6,6 +7,7 @@ import platform
 from pathlib import Path
 import secrets
 import subprocess
+from time import monotonic
 
 PROJECT = Path("projects/rbel-performance")
 BOOTSTRAP = Path("coworkers/rbel-bootstrap")
@@ -70,8 +72,36 @@ def check_power():
 
 def run(log, *argv):
     print("Running", *argv, flush=True)
+    env = None
+    if argv[0] == BOOTSTRAP / "build.sh" and (BOOTSTRAP / "cache_images.py").is_file():
+        # Keep cached images next to this group of runs, outside the measured
+        # output directory. A private environment keeps concurrent jobs independent.
+        env = os.environ.copy()
+        env.setdefault("RBEL_IMAGE_CACHE", str(log.absolute().parent.parent / ".rbel-images"))
     with log.open("x") as stream:
-        subprocess.run(argv, stdout=stream, stderr=subprocess.STDOUT, check=True)
+        subprocess.run(argv, stdout=stream, stderr=subprocess.STDOUT, check=True, env=env)
+
+
+def prepare(tasks, jobs, durations):
+    """Run independent, untimed work. Join all workers even on failure."""
+    require(jobs in (1, 2, 3), "Choose one to three preparation jobs")
+
+    def timed(task):
+        start = monotonic()
+        value = task()
+        return value, round(monotonic() - start, 3)
+
+    results = {}
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        pending = {pool.submit(timed, task): name for name, task in tasks.items()}
+        try:
+            for future in as_completed(pending):
+                name = pending[future]
+                results[name], durations[name] = future.result()
+        finally:
+            for future in pending:
+                future.cancel()
+    return results
 
 
 def build_native(out):

@@ -1,13 +1,52 @@
 """Exercise guard failures without building or running the evaluator."""
 import errno
 import io
+import os
+from pathlib import Path
+import tempfile
 import unittest
 from unittest.mock import patch
 
-from . import checks
+from . import checks, common
 
 
 class CheckTests(unittest.TestCase):
+    def test_runner_shares_only_build_images_and_respects_opt_out(self):
+        with (tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ),
+              patch.object(common.subprocess, "run") as run):
+            os.environ.pop("RBEL_IMAGE_CACHE", None)
+            series = Path(tmp).absolute()
+            for name in ("first", "second"):
+                out = series / name
+                out.mkdir()
+                common.run(out / "build.log", common.BOOTSTRAP / "build.sh", out / "native")
+                self.assertEqual(run.call_args.kwargs["env"]["RBEL_IMAGE_CACHE"],
+                                 str(series / ".rbel-images"))
+            self.assertNotIn("RBEL_IMAGE_CACHE", os.environ)
+            common.run(out / "suite.log", common.BOOTSTRAP / "bench.sh")
+            self.assertIsNone(run.call_args.kwargs["env"])
+            os.environ["RBEL_IMAGE_CACHE"] = ""
+            common.run(out / "test.log", common.BOOTSTRAP / "build.sh", out / "tests", "--test")
+            self.assertEqual(run.call_args.kwargs["env"]["RBEL_IMAGE_CACHE"], "")
+
+    def test_targeted_tests_reject_missing_filter_or_option(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / "test binary"
+            tests.write_text("#!/bin/sh\necho 'test group::present ... ok'\n"
+                             "echo 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured;'\n")
+            tests.chmod(0o700)
+            with self.assertRaisesRegex(ValueError, "test names"):
+                checks.rust_preflight(root, ["--skip"], tests)
+            with self.assertRaisesRegex(ValueError, "Missing tests for missing"):
+                checks.rust_preflight(root, ["present", "missing"], tests)
+            self.assertFalse((root / "preflight.json").exists())
+            fresh = root / "pass"
+            fresh.mkdir()
+            result = checks.rust_preflight(fresh, ["group::present"], tests)
+            self.assertEqual(result["passed"], 1)
+            self.assertFalse((fresh / "local.json").exists())
+
     def test_missing_or_ignored_rust_tests(self):
         valid = ("test group::first ... ok\ntest group::second ... ok\n"
                  "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;\n")
