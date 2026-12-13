@@ -270,10 +270,16 @@
                   (list row)
                   (rbel/first-key-entry key (cdr entries))))))))
 
+; Keep admission bounded even when an early hit hides a very long tail.
+; Exhausting the budget also declines cyclic and improper tables.
+(def rbel/short-key-rows (rows fuel)
+  (if (no rows) t
+      (and fuel (pair rows)) (rbel/short-key-rows (cdr rows) (cdr fuel))))
+
 ; The library bridge supplies exactly two operands from a sealed call.
 (def rbel/opaque-binary-call (operator first second)
   (if (and (id operator 'get) (rbel/plain-key first)
-           (rbel/finite-spine second second) (proper second))
+           (rbel/short-key-rows second "................................................................................................................................"))
       (rbel/first-key-entry first second)))
 
 (def rbel/gets-text-entry (text entries)

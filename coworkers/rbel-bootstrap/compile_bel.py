@@ -33,7 +33,7 @@ rbel/unary-copy-onto rbel/unary-less rbel/sample-unary-bits rbel/compiled-sample
 rbel/word-special rbel/finish-token rbel/token-whitespace rbel/tokenize-characters rbel/tokens-default
 rbel/region-id-suffix rbel/region-row-suffix rbel/region-character-rows rbel/region-character-suffix
 rbel/character-member rbel/simple-reader-text rbel/finite-spine rbel/equal-to-text rbel/gets-text-entry
-rbel/short-key-text rbel/plain-key rbel/first-key-entry rbel/opaque-binary-call
+rbel/short-key-text rbel/short-key-rows rbel/plain-key rbel/first-key-entry rbel/opaque-binary-call
 rbel/read-alphabetic-word rbel/read-ordinary-atom rbel/alphabetic-character
 rbel/dedup-characters rbel/dedup-default
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
@@ -1222,7 +1222,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
     'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
-    'areas/rbel/bootstrap-words.bel': '1cbdebd9a297e019ed1b965b05af071a7b4faeaf6b771fbf2df501f3440b205d',
+    'areas/rbel/bootstrap-words.bel': '4a57d569d4ba880fa2301a0c46722bcb559e83f797b5dc3240ebbcba6f4cd77e',
     'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
     'areas/rbel/public-optimizer.bel': '13e38af42bb2ef739b24bdfafdb0c636aa95d6fe4fff505d9ede22c954fcd96d',
     'areas/rbel/public-regions.bel': '7368fb7cc174856b331cf6d2ea10f76d8c0797e23e6d604c1601a904974bd2da',

@@ -889,6 +889,20 @@ mod tests {
             }
         }
 
+        // The outer spine has a separate budget, even for a first hit.
+        // Exhaustion hands off to the public call, which returns the same row.
+        let row = list([symbol("x"), compact.clone()]);
+        let rows = list(std::iter::repeat_n(row.clone(), 128));
+        call[1] = list([symbol("x"), rows.clone()]);
+        let [found] = base::fields(&e.fast_library(&call).unwrap()).unwrap();
+        assert!(identical(&found, &row));
+        let over = Value::pair(row.clone(), rows);
+        call[1] = list([symbol("x"), over.clone()]);
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        let expr = list([symbol("get"), list([symbol("quote"), symbol("x")]),
+            list([symbol("quote"), over])]);
+        assert!(identical(&e.evaluate_bel(expr).unwrap(), &row));
+
         // A plain key and matching first row would otherwise succeed.
         let rows = list([list([symbol("x"), compact])]);
         call[1] = list([symbol("x"), rows.clone()]);
@@ -943,13 +957,13 @@ mod tests {
     #[cfg(rbel_startup_images)]
     fn opaque_binary_lookup_requires_live_public_and_private_definitions() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
-        for helper in ["=", "find", "some", "rbel/plain-key"] {
+        for helper in ["=", "find", "some", "rbel/plain-key", "rbel/short-key-rows"] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             let mut other = Evaluator::for_stdin_document().unwrap();
             let row = list([symbol("a"), text_value(&"x".repeat(600))]);
             let call = [evaluate(&mut e, "get"), list([symbol("a"), list([row])]), Value::Nil, e.globals["globe"].clone()];
             assert!(matches!(e.fast_library(&call).unwrap(), Value::Pair(_)));
-            let cell = if helper == "rbel/plain-key" {
+            let cell = if helper.starts_with("rbel/") {
                 let Value::Closure(private) = &e.globals[helper] else { unreachable!() };
                 private.body.clone()
             } else {

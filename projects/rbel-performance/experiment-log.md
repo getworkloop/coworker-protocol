@@ -5536,3 +5536,51 @@ a location, and presence of the expected form registry. Keep the
 normal dispatch fallback. Include no predicate compiler or change
 to the pending symbol rules. Use the same complete checked response
 primary, controls, regression precheck and parity gates.
+
+## December 12. Isolate reference precheck failures before retrying
+
+At 1df59692 the full checked M2 Max response gained 37.63%
+in five wins against the current main runtime. The M4 Max
+recorded 10.40% and 916 ns extra on the short string append
+against 31fdaf43. The previous branch trial also failed against
+that anchor, on request ID printing. Preserve both blocks.
+Compare 07ff4846 and 1df59692 against the anchor and each
+other for ten groups of three reversed pairs of the entire
+original micro suite. On the M4 Max split the changes into
+graph scanning alone and the complementary Bel library plus
+guard changes. Use the pinned optimized build on both.
+Collect separate control and paired samples on the same micro
+document. Check for an added 500 ns and over 10% on repeat.
+Remeasure the remainder before beginning any new acceptance
+run. Check first-hit cost on public tables up to 100,000 rows
+separately. The coordinator owns these trials. Retain results
+in isolate217b, isolate217parts and size217 under the run root.
+
+## December 12. Keep first-row admission work bounded
+
+Studio public first-hit checks up to 1,000 rows improved by
+8% to 87% on 1df59692. A separate 100,000-row check also
+benefited. Those public calls may take different paths. The
+private eligibility test still used two whole-spine checks,
+so measure a limited version which declines beyond 128 rows
+even for a first-row hit. Use one proper-list check with Bel
+fuel and keep the same public fallback on exhaustion. Test
+128, 129, cycles, improper tails and live helper edits.
+Use prior grouped reference isolation and a fresh check of
+the remaining patch on the M4 Max before any more full runs.
+Retain the original frozen precheck block. Compare the same
+checked response against clean main and monitor all siblings.
+
+The initial standalone extraction at 94c7a40c failed to compile
+on the Studio. Stop the reference build before sampling.
+The corrected 1df59692 gained 37.63% in five Studio pairs,
+but the reference precheck recorded +10.40% and +916 ns for
+five-character concatenation against frozen #213. Keep that
+failure. In ten groups of three pairs the scanner portion
+added 103.5 ns and the other five files added 208 ns in
+isolation. Together they added 291.5 ns. No material signal
+repeated in those grouped diagnostics. The version with the
+128-row guard added 291.5 ns in this case and gained
+35.30% on the checked response against current main.
+Require full verification using the previous failed precheck.
+[Isolation and raw pairs](results/json-payload-isolation/README.md).
