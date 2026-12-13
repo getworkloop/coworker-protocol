@@ -1167,6 +1167,11 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, da
         }
     }
     protect_dependencies(evaluator, data_root);
+    // Generated callers inline (list ...) as well as using the optional
+    // fresh-rest entry. If either source body aliases mutable globe data,
+    // leave the callers in Bel too. The unused data must stay unwatched.
+    if !protected_body(evaluator, "list") || !protected_body(evaluator, "append") { return false; }
+
     // The branch handler has no named binding in the generated table.
     // Its image plan uses the same group even after a later reattachment.
     #[cfg(rbel_startup_images)]
