@@ -6755,3 +6755,303 @@ ten new pairs after swapping locations. Require the greater
 of 2% and twice variation, all existing correctness checks,
 parity, caller checks and repository CI. Rebuild main after
 merging before counting any saving toward a checkpoint.
+
+## December 12. Compile through the calls made by a complete decode
+
+The coordinator pinned merged #220, 88ef48746a49c5f5963466d7daa7fadf50b230a0,
+on the M2 Max Studio with Rust 1.100.0. This revision changes build
+preparation. Start a new PGO baseline and retain the Studio's clean #213
+as the second regression reference. Use the 1,785-byte fixture with LF
+(SHA-256 5f4227f0aecfd49e4834aaf98369b1d715f4d0d57e03122c110052c384b0374c)
+and the full public schema call, codex-thread-start-decode. Check the
+schema-free call and all nine original decode cases separately.
+
+In a fresh Studio diagnostic on #219, the public call took 148.483 ms
+and the plain control 148.551 ms. Parsing alone took 129.144 ms, the
+prepared conversion 18.801 ms, and the last-fields rule 7.998 ms across
+all seven tables. These measurements overlap. The prior 153.571 ms Studio
+series and 141.649 ms M4 series remain separate. On #220 two focused tests
+reproduced the ordered while discrepancy and stale private literal behavior
+after a peer edit. Correct these cases and measure corrections separately.
+Keep the original probes, compare the ordered control at all exit points
+and never trade observable behavior for a lower dispatch count.
+
+The coordinator owns the experiment log, serial Studio queue, acceptance
+and merge decisions. The following workers use isolated branches from #220.
+Store discovery evidence by name and attempt. Keep a focused regression
+test for each fix and keep controls separate from each candidate.
+
+- **Compiler, procedures.** Port the guarded closed-procedure experiment,
+  preserving each ordered cursor write with a separate correction and test.
+  Cross tail calls while preserving real continuations at non-tail calls.
+  Check 455 expansion histories and 100 public exits, warm peer edits, late
+  errors and final primitive resolution. Expect the ordered correction
+  alone within 5% either way. Aim for 15–25% on the full response and
+  5–15% on one field. Keep the unsafe outer procedure out.
+- **Traversal, predicates.** Measure scoped recursive predicate scans
+  separately. Compile the prefix of a single-write loop only where the
+  last assignment and exit remain in Bel. Compare that addition separately
+  and with the procedure change. Expect 8–15% on the full response and
+  little change on a single field. Check the three ten-digit numbers,
+  proper and improper suffixes, early and late exits, rebinding,
+  callbacks, mutation and result identity.
+- **Dispatch, source ownership.** Isolate the private body edit fix. Retire
+  affected compiled and fallback programs while preserving unrelated owners,
+  escaped calls and startup images. Expect less than 5% change either way
+  on the complete call and one field. Then pursue independent reductions
+  in repeated dispatch with a new hypothesis before editing.
+
+All speed trials use five A/A controls, then five alternating pairs on
+the Studio, aiming at the greater of 10% and twice control variation with
+at least four wins for discovery. Measure compatible parts, their union
+and marginal effects on one base. For acceptance use fresh native PGO
+builds, a group size of one for the full call, the runner's noise-adjusted
+floor of at least 2%, four of five wins and eight of ten fresh wins after
+swapping paths. Require full correctness, all workload and caller checks,
+native and Wasm parity and CI against the exact revision before merging.
+Refresh merged main before choosing the next experiment. Four merges
+have landed since the review at #215, including the build tools in #220.
+
+### December 12. Lower a guarded loop body once per call
+
+A checked #220 counter build recorded 1,223,476 VM steps, 907,448
+pair constructions and 62,613 form visits in the fold. The 89 matched
+cursor loops made 1,348 scope copies. The compact-number guard visited
+the original input 631,867 times and cursor disjointness visited it
+79,809 times. Counts describe executed work, not elapsed time.
+
+The compiler worker will isolate indexed loop slots on the guarded
+procedure patch on #220. Lower the test, subject and sequential updates
+once, including the selected helper calls. Preserve public fallback,
+callback checks, argument order, alias identity, the expansion histories
+and terminal resolution. Compare to the identical procedure control and
+the full base on the Studio. Aim for 10–15% on the complete response
+and 2–5% on one field, and count remaining dispatch and pair creation.
+Apply the same five-control, five-pair discovery and full acceptance
+requirements. Do not hold a verified procedure improvement for this trial.
+
+### December 12. Host handoff and controls at #220
+
+The M4 Max returned to AC power. Its clean #220 checkout passed the
+runner's compatibility checks against its own frozen #213 suite, native
+binary, inputs and pinned Rust 1.100.0 environment. Refresh the M4 from
+scratch after the last local tests finish. Reserve it for acceptance.
+Keep the Studio for independent discovery. Its own #220 reference finished
+at 151.408 ms (150.977–152.687) with schema and 150.645 ms
+(150.447–151.642) plain. Do not pool the two machines.
+
+With compilation disabled, all four ordered-write controls and four
+private-owner controls agreed with direct evaluation. The first guarded
+procedure draft passed the historical inventories but missed lookup sites
+after a write, first in a cold helper and then in mixed nested operands.
+Reject those drafts. Make either condition force ordinary dispatch until
+a subsequent write. The revised procedure matched the original
+455 histories, 100 exits, 64 additional terminal records and 91
+supplemental post-write checks. Retain regressions for both misses.
+The independent scan and prefix combination also matched those controls
+and 90 additional split checks. The first private source guard missed the
+branch handler. Include the handler in the revised dependency check and
+test reattachment after an edit.
+
+Two follow-ups use the same clean #220 Studio baseline, screening rule,
+complete checked call and one-field control as above.
+
+- **Traversal.** Carry a conservative proof for character spines that
+  exceed the bounded compact search. Invalidate across peers on any
+  covered write and fall back for uncertainty. Test shared tails, cycles,
+  limits and ordinary compact arithmetic. Aim to remove 70% of compact
+  input visits, save 3% on the response and keep the one-field control
+  within 2%. A narrow win would need a demonstrated enabling use.
+- **Dispatch.** Compile an already-warm sequence across ordinary primitive
+  operand evaluation, binding, dispatch and return. Use existing certified
+  dependencies and preserve cold expansion, stack and continuation
+  behavior. Decline before effects. Aim to remove 100,000 VM steps and
+  save 10% on the response, 3–10% on a single field. Keep this separate
+  from the private-source correction. Do not add host implementations of
+  specific Bel procedures.
+
+### December 12. First discovery decisions at #220
+
+The clean M4 Max reference completed all 130 cases. Correctness took
+84.59 seconds. The full call was 135.784 ms (133.209–137.021), plain
+138.080 ms (134.359–141.978), one field 2.453 ms and notification
+6.021 ms. No new target misses versus #213 or #219. Repeat the lookup
+and sort signals on their original documents.
+
+On the Studio the ordered correction alone changed the full call
+by −0.17% in paired gain (−0.355 ms, two wins). The initial procedure
+with that correction gained 9.11% (19.130 ms), and adding both
+traversals to the procedure gained 17.42% (33.239 ms) against it.
+The combination gained 24.32% (51.036 ms) against #220. Each of those
+three trials won five pairs. **Reject that procedure and combination.**
+A later control showed three differences among 121 post-write histories
+when a peer changed a warmed helper from car to cdr. Results and write
+counts alone missed all three. Bypassing ordinary preparation can both
+skip a pending invalidation and fail to mark a newly reached body.
+Keep this out until both behaviors match, then restart measurement.
+
+The independent predicate scan with the ordered correction gained
+10.45% and the single-update prefix with the same correction gained
+6.63%, both five wins. The prefix leaves the terminal write, its
+continuation and the exit test on the ordinary path. Test the combination
+separately. The Studio changed absolute speed between cohorts. Use
+within-pair changes and each cohort's own noise controls.
+
+The private edit tests also exposed a parameter alias in a restored
+image. A separate escaped closure returned nil in a receiver where id
+had been rebound to join or was absent. The reference returned a pair
+or an unbound error respectively. Equal numeric revisions did not
+identify the owning evaluator. Test attachment identity, shared writes,
+unrelated evaluators, reattachment and the whole primitive group.
+The broader warm dispatch trial changed 32 of 64 terminal outcomes
+when combined with group invalidation. Reject that version and isolate
+the extra dependency.
+
+Prioritize the live-edit corrections and independently verified traversal
+work. On the Studio measure the corrected attachment alone, both
+corrections, and the two traversals with both corrections. Use the same
+five-control rule, then fresh M4 verification of the exact candidate.
+Expect at least 10% on the full call and within 5% on one field. Keep
+the caller, live-source and terminal histories as checks.
+
+### December 12. Separate owners from revision numbers
+
+The three baseline slowdowns did not persist. On the M4, ten fresh
+reversed-path pairs put sort by length at −2.317% (−41.5 ns) and first
+lookup by id at +2.655% (+21 ns) versus #213. Last lookup with the
+default predicate was +2.192% (+21 ns) versus #219. No sibling exceeded
+10% on repeat. The [raw comparisons](results/json-architecture-220/m4-main-220)
+include every case in those documents.
+
+The traversals together gained 15.52% (32.363 ms) on #220, 5.28%
+(9.834 ms) over predicate scan and 9.48% (18.598 ms) over the prefix.
+All three comparisons won five pairs. A plan tied to a single attachment
+group fixed foreign calls but also excluded a still-valid image handler
+after clean reattachment. Stop that version before timing. Keep a stable
+owner identity across reattachment and check both the retained source
+revision and receiving evaluator's dependencies. On the combined source
+tree `04f161cb`, a separate diagnostic export matched the 455 site,
+100 exit, 64 terminal, 91 post-write and 121 cold records, including
+results and write counts where recorded. All 17 supplemental observations
+passed, with both engines checked on the 12 short histories. The
+interpreted order and literal controls were also exercised separately.
+
+### December 12. Follow-ups against the corrected traversal sources
+
+Use Studio standard builds against the same #220 base, then repeat
+eligible comparisons on the refreshed main after a merge. Keep the
+earlier full and small estimates, five A/A controls and five alternating
+pairs. Treat each subsequent step as an independent delta.
+
+- The compiler worker moved the guarded activation to the ordinary miss
+  paths. Require existing source watches on nested non-library helpers.
+  Repeat the procedure and indexed slot comparisons separately. Then
+  permit a guarded prefix to tail-call a selected helper only if a real
+  later assignment expires the skipped dispatch. At most 61 observed
+  callers look eligible. Aim for another 2–6% on the full response,
+  1–4% on one field, and within 1% on the short string.
+- The traversal worker cut compact input visits from 631,867 to 193,019
+  in an untimed check. Measure this near miss in isolation. A second
+  suffix proof saved just 21 more visits and missed its 85% goal.
+  Retire it. Instead lower live lookup and projection after normal
+  binding using the existing guarded key-only helper. Aim for 18% on
+  prepared conversion, 2–4% overall and no one-field regression. Check
+  nil defaults, typed calls, error timing, original row identity and
+  virtual tables.
+- The dispatch worker will measure the repaired independent primitive
+  continuation. The first version saved 70,775 steps before it failed
+  combined history checks. A broader compiler-emitted transfer across
+  ordinary evaluator calls, argument frames and binding returns could
+  remove 85,000–110,000 steps and 45,000–65,000 pairs. Aim for 12%
+  overall and 10% on one field. Retain the actual machine wherever a
+  continuation, source frame, scheduler or observable effect needs it.
+
+### December 12. Select the traversal and ownership batch
+
+The earlier owner check passed the short tests but failed the existing
+alternate-image test for a list constructor whose source aliases the globe.
+A compiler-generated caller can inline list construction. Decline the
+group when the list or append body lacks protection. Keep the existing
+assertion about excluded data. The corrected build passed 11 compiler
+tests and reported 573 Rust tests passing. Interleaved byte output in
+that broader run prevented the runner from reading it as UTF-8. Keep the
+raw run as diagnostic only. A separate runner invocation accepted all
+471 evaluator tests. The final scratch export repeated the historical
+and 17 supplemental checks successfully.
+
+Advance runtime tree `081240e47a420dbd304c3a5584004f4c1cdff533`.
+The private owner fix gained 0.24% (0.493 ms, three wins) and both
+corrections together gained 0.63% (1.324 ms, five wins). The full
+batch gained 15.87% (33.117 ms, five wins) against main and 15.25%
+(31.623 ms, five wins) against the two corrections. Adding the owner
+fix to the two traversals measured +0.25% (0.447 ms, three wins).
+See the [builds and pairs](results/json-architecture-220/README.md).
+Verify the complete commit with both M4 references and repository CI.
+Do not count these Studio probes toward a checkpoint.
+
+For follow-ups the compiler worker will try indexed calls and returns
+across mutually recursive groups. Aim for at least 100 internal transfers,
+8–20% on the full response, and no loss on one field. Preserve actual
+futures and lexical cells at observable boundaries. The traversal worker
+will investigate repeated conversion callbacks and child projections.
+The isolated initializer trial reached 263 sites but saved only 2,766
+of 1,057,165 machine steps. Target 75–85% fewer steps in conversion,
+11–13% on the complete response and 3–6% on one field. Match histories
+before timing. Rebase survivors and remeasure on refreshed main.
+
+### December 12. First M4 run and quote handler investigation
+
+On #220 the first M4 draft f8ff8378 used one pair per group for the
+full response. It cleared the 10.87% floor in screening (13.19%,
+18.068 ms, 5/5) and confirmation (14.10%, 19.518 ms, 10/10). The
+plain control gained 15.55%. All 130 workloads retained their
+attained targets. Correctness took 86.32 seconds. CI and 14 extra
+three-way comparisons passed. Ten fresh pairs of each triggered
+document brought the five scaling signals below 10%.
+
+Three small lookup signals needed caller review under material-v1.
+Against #220, the last row lookup added 83 ns (+12.86%) and the
+prepared scope miss 2 ns (+28.57%). Against #213 the first row added
+146 ns (+20.13%). In the 8,000-call stress loop, the last row added
+0.5 ns per call and the first row saved 53.5 ns against their respective
+references. The scope miss added 2 ns again, +29.17% or 16 µs over the
+loop with nine slower pairs. A caller testing that result added 5.39%
+and the loaded sequential write caller added 2.26%. The project owner
+accepted the small synthetic lookup cost given the complete workload
+gain. Keep the signal and the separate caller checks. Do not assume
+8,000 extra lookups per decode. Keep both 21-case repeats and the first
+report under arch220-verify1.
+
+Hold the draft for an independently reproduced correctness failure.
+On both #220 and f8ff8378 a peer changed the quote registry entry,
+an earlier link or the handler body. The public call (car '(x)) and
+two lower entry points still returned x in all nine cases. The
+interpreter, local edit and ordinary operand path observed each edit.
+The dispatch worker will protect the first matching quote handler and
+its lookup dependencies across evaluators. Check the same 48 outcomes
+with and without compilation, including unrelated writes. Check
+reattachment and preserve the non-native path for uncertain plans.
+Measure the isolated correction and the complete batch on the Studio.
+Expect neutral cost on short inputs and at least 10% on the full
+response from the complete batch. Repeat M4 acceptance and CI on the
+corrected commit, including prior regression prechecks.
+
+### December 12. Refuse stale public plans on reattachment
+
+A bounded form proof passed 48 checks and all retained histories on
+an untimed export. Reattaching after a peer replaced the quote handler
+still let an old public plan run. Two Studio builds passed their first
+checks. Stop before timing them. Require both handlers at attachment,
+validate the shape before walking syntax, and record each link and key
+through the first match. The corrected patch passed all 48 probes and
+eight focused tests including both attachment orders. See the
+[raw comparisons](results/json-architecture-220/README.md).
+Keep the original full primary and group size. Recheck the previously
+flagged measurements against both M4 references. Do not carry forward
+the first draft's CI or acceptance.
+
+Separately the procedure, indexing and cross-call prefix experiment
+gained 13.91% against the earlier draft on the Studio. The primitive
+and evaluator transfers together gained only 2.28%. Defer that pair
+and pursue fewer allocations across nested calls. Repeat the larger
+experiments against the next clean merged tree before selection.

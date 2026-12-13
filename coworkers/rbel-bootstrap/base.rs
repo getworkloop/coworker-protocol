@@ -60,6 +60,78 @@ struct TemplateOperand {
     nested: Option<Rc<TemplateCall>>,
 }
 
+// Even a pure private call can fill shared expansion sites. After a peer
+// edits syntax, another VM can observe both a fill and the entry it evicted.
+// Save only actual cache changes, never a copy of the syntax graph.
+#[cfg(rbel_startup_images)]
+pub(super) struct ExpansionHistory(Vec<ExpansionChange>);
+
+#[cfg(rbel_startup_images)]
+enum ExpansionChange {
+    Site(Rc<Pair>, bool, Option<HostExpansion>),
+    Immediate(Rc<Pair>),
+    Template(Rc<TemplateCall>, Option<(u64, Primitive)>),
+}
+
+#[cfg(rbel_startup_images)]
+impl Evaluator {
+    // Only for synchronous, read-only, non-reentrant private calls. A
+    // speculative attempt must finish before performing any real writes.
+    fn record_expansions<T>(
+        &mut self, keep_success: bool, attempt: impl FnOnce(&mut Self) -> Option<T>,
+    ) -> Option<T> {
+        if self.library.expansion_history.is_some() { return None; }
+        let resolution = self.primitive_resolution.clone();
+        self.library.expansion_history = Some(ExpansionHistory(Vec::new()));
+        let result = attempt(self);
+        let history = self.library.expansion_history.take().expect("read-only call");
+        if !keep_success || result.is_none() {
+            self.primitive_resolution = resolution;
+            // Reverse order matters when a filled immediate target was then
+            // displaced by a newer expansion at the very same site.
+            for change in history.0.into_iter().rev() {
+                match change {
+                    ExpansionChange::Site(site, stable, previous) => {
+                        site.host_expansion.replace(previous);
+                        site.stable_expansion_shape.set(stable);
+                    }
+                    ExpansionChange::Immediate(site) => {
+                        let entry = site.host_expansion.borrow();
+                        let call = entry.as_ref().and_then(|e| e.immediate_call.as_ref());
+                        call.expect("restored immediate site").target.set(None);
+                    }
+                    ExpansionChange::Template(call, previous) => call.target.set(previous),
+                }
+            }
+            // The thread-wide invalidation clock remains monotonic.
+        }
+        result
+    }
+
+    pub(super) fn with_expansion_history<T>(
+        &mut self, attempt: impl FnOnce(&mut Self) -> Option<T>,
+    ) -> Option<T> {
+        self.record_expansions(true, attempt)
+    }
+
+    pub(super) fn isolated_expansions<T>(
+        &mut self, attempt: impl FnOnce(&mut Self) -> Option<T>,
+    ) -> Option<T> {
+        self.record_expansions(false, attempt)
+    }
+
+    pub(super) fn at_pending_writes<T>(
+        &mut self, count: usize, call: impl FnOnce(&mut Self) -> Option<T>,
+    ) -> Option<T> {
+        self.library.expansion_history.as_ref()?;
+        let start = self.expansion_revision;
+        self.expansion_revision = start.checked_add(count as u64)?;
+        let result = call(self);
+        self.expansion_revision = start;
+        result
+    }
+}
+
 impl TemplateOperand {
     fn compile(source: Value, fuel: &mut usize) -> Self {
         let nested = TemplateCall::compile(&source, fuel);
@@ -112,7 +184,7 @@ struct Fold {
     state: Value,
     items: Value,
     tail_operand: Value,
-    dependencies: (u64, u64),
+    dependencies: super::CompilerDependencies,
 }
 
 enum Step {
@@ -151,7 +223,7 @@ impl ImageLetMacros {
             let registered = e.resolve_primitive(&symbol(target))?;
             let Value::Closure(closure) = &registered else { return None };
             if !identical(&registered, e.globals.get(target)?)
-                || closure.aot.get()?.dependencies != e.compiler_dependencies() { return None; }
+                || closure.aot.for_evaluator(e).is_none() { return None; }
             Some((binding, closure.clone()))
         };
         let (binding, expander) = macro_target(evaluator, "let",
@@ -162,7 +234,7 @@ impl ImageLetMacros {
         { return None; }
         let (function, target) = macro_target(evaluator, "fn",
             "(lit static-mac (lit prim host-expand-pattern-fn))", "host-expand-pattern-fn")?;
-        aot::certified_simple_fn_plan(target.aot.get()).then_some(Self { binding, function })
+        aot::certified_simple_fn_plan(target.aot.for_evaluator(evaluator)).then_some(Self { binding, function })
     }
 }
 
@@ -259,6 +331,30 @@ impl ControlForm {
 }
 
 impl Program {
+    // A private closure can have both a native plan and a VM program.
+    // After a shared source edit, compare just the cells the program
+    // decoded. The original program bounds the walk even on cyclic edits.
+    pub(super) fn matches_private_source(&self, body: &Value) -> bool {
+        if !matches!(body, Value::Pair(pair) if pair.private_source.get()) { return true; }
+        fn template(call: &TemplateCall) -> bool {
+            let Some([operator, left, right]) = fields(&call.source) else { return false };
+            let Some([literal, tag, name]) = fields(&operator) else { return false };
+            identical(&operator, &call.callable) && compact_named(&literal, "lit")
+                && compact_named(&tag, "prim") && compact_named(&name, &call.name)
+                && identical(&left, &call.left.source) && identical(&right, &call.right.source)
+                && [&call.left, &call.right].iter().all(|arg|
+                    arg.nested.as_deref().is_none_or(template))
+        }
+        match &self.form {
+            ControlForm::Branch { test, yes, no } => fields(body).is_some_and(|[op, t, y, n]|
+                compact_named(&op, "rbel-branch") && identical(&t, test)
+                    && identical(&y, yes) && identical(&n, no)),
+            ControlForm::HostCall { function, arguments } => fields(body).is_some_and(|[op, f, args]|
+                compact_named(&op, "rbel-host-call") && identical(&f, function) && identical(&args, arguments)),
+            ControlForm::Template { call, .. } => template(call),
+        }
+    }
+
     #[cfg(rbel_startup_images)]
     fn may_compile(body: &Pair) -> bool {
         // Computed operators can build a primitive template. Both control
@@ -1633,7 +1729,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
+            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -1841,6 +1937,10 @@ impl Evaluator {
             Some(target) => target,
             None => {
                 let Some(target) = self.resolve_template_primitive(&call.name) else { return Ok(None); };
+                #[cfg(rbel_startup_images)]
+                if let Some(history) = &mut self.library.expansion_history {
+                    history.0.push(ExpansionChange::Immediate(pair.clone()));
+                }
                 call.target.set(Some(target));
                 target
             }
@@ -1849,7 +1949,7 @@ impl Evaluator {
     }
 
     fn try_template(
-        &mut self, call: &TemplateCall, scope: &Scope,
+        &mut self, call: &Rc<TemplateCall>, scope: &Scope,
         previous_operator: &mut Option<(Rc<str>, Value)>,
     ) -> Result<Option<Value>> {
         let Some(left) = self.try_template_operand(&call.left, scope, previous_operator)? else { return Ok(None); };
@@ -1862,6 +1962,10 @@ impl Evaluator {
                 // when another evaluator runs it at a different revision.
                 #[cfg(rbel_startup_images)]
                 crate::note_syntax_write();
+                #[cfg(rbel_startup_images)]
+                if let Some(history) = &mut self.library.expansion_history {
+                    history.0.push(ExpansionChange::Template(call.clone(), call.target.get()));
+                }
                 call.target.set(Some((self.expansion_revision, target)));
                 target
             }
@@ -1995,7 +2099,7 @@ impl Evaluator {
                 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                 ("rbel-accumulator-closure", [parameters, body, Value::Closure(metadata)]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
-                        aot: std::cell::Cell::new(None),
+                        aot: Default::default(),
                         accumulator: metadata.accumulator.clone(),
                         parameters: parameters.clone(),
                         body: body.clone(),
@@ -2006,7 +2110,7 @@ impl Evaluator {
                 ("rbel-closure", [parameters, body]) => {
                     return Ok(Step::Done(Value::Closure(Rc::new(Closure {
                         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                        aot: std::cell::Cell::new(None),
+                        aot: Default::default(),
                         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                         accumulator: None,
                         parameters: parameters.clone(),
@@ -2286,11 +2390,15 @@ impl Evaluator {
             Continuation::Expansion { syntax, callable, starting_revision } => {
                 #[cfg(rbel_startup_images)]
                 crate::note_syntax_write();
-                syntax.stable_expansion_shape.set(starting_revision == self.expansion_revision);
+                let _stable = syntax.stable_expansion_shape.replace(starting_revision == self.expansion_revision);
                 let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
-                syntax.host_expansion.replace(Some(HostExpansion {
+                let _previous = syntax.host_expansion.replace(Some(HostExpansion {
                     revision: self.expansion_revision, callable, form: value.clone(), immediate_call,
                 }));
+                #[cfg(rbel_startup_images)]
+                if let Some(history) = &mut self.library.expansion_history {
+                    history.0.push(ExpansionChange::Site(syntax, _stable, _previous));
+                }
                 Step::Eval(value)
             }
             Continuation::Macro => Step::Eval(value),
@@ -2352,6 +2460,8 @@ impl Evaluator {
 
     fn run_step(&mut self, step: Step, lexical: &Scope, depth: usize) -> Result<Value> {
         let origin = self.origin.clone();
+        #[cfg(rbel_startup_images)]
+        let scan = self.library.scan.take();
         let result = self.run_machine(step, Machine {
             frames: Vec::new(),
             operand_buffers: None,
@@ -2360,6 +2470,9 @@ impl Evaluator {
         });
         // Errors can skip pending source restoration frames.
         self.origin = origin;
+        // Nested private calls cannot lend a recursion hint to their caller.
+        #[cfg(rbel_startup_images)]
+        { self.library.scan = scan; }
         result
     }
 
@@ -2550,9 +2663,8 @@ impl Evaluator {
                         }
                     }
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                    if let Some(plan) = closure.aot.get() {
-                        if plan.dependencies == self.compiler_dependencies()
-                            && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
+                    if let Some(plan) = closure.aot.for_evaluator(self) {
+                        if (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
                         {
                             if let Some(result) = plan.execute(self, &closure, &arguments, &mut machine)? {
                                 machine.recycle_operands(arguments);
@@ -2570,6 +2682,8 @@ impl Evaluator {
                     };
                     let program = closure.program.get()
                         .filter(|program| program.revision == self.syntax_revision);
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    let program = program.filter(|p| p.matches_private_source(&closure.body));
                     if let Some(program) = program {
                         if machine.depth >= 2048 {
                             return Err("bootstrap evaluation depth exceeded".into());
@@ -2619,6 +2733,27 @@ thread_local! {
 mod tests {
     use super::*;
     use crate::Reader;
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn unrelated_evaluator_edit_preserves_warmed_template() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut third = Evaluator::for_stdin_document().unwrap();
+        let read = |s| crate::Reader::new(s).read_one().unwrap();
+        let registry = Value::pair(Value::pair(symbol("join"), Value::Primitive(Primitive::Id)),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        e.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        assert_eq!(e.expansion_revision, peer.expansion_revision);
+        let f = e.runtime_form(read("(rbel-closure nil ((lit prim join) t nil))")).unwrap();
+        let run = |vm: &mut Evaluator| vm.call(f.clone(), vec![], &Scope::default(), 0).unwrap();
+        crate::assert_value(&run(&mut e), "(t)");
+        crate::assert_value(&run(&mut peer), "(t)");
+        let Value::Closure(g) = third.runtime_form(read("(rbel-closure nil (rbel-branch t t nil))")).unwrap() else { unreachable!() };
+        third.runtime_call("xar", vec![g.body.clone(), symbol("rbel-branch")]).unwrap();
+        crate::assert_value(&run(&mut peer), "(t)");
+    }
 
     #[test]
     fn compact_walk_counts_shared_cells_once_at_both_limits() {
@@ -3964,7 +4099,7 @@ fn direct_let_reuses_only_unaliased_scope_and_retains_values() {
 
     let mut shared = machine(Rc::new(outer.clone()));
     let capture = Value::Closure(Rc::new(Closure {
-        aot: std::cell::Cell::new(None),
+        aot: Default::default(),
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         accumulator: None,
         parameters: Value::Nil,
@@ -4055,4 +4190,61 @@ fn image_let_tracks_the_compiled_function_expander() {
     e.image_let = plan;
     let direct = e.runtime_form(form).unwrap();
     assert!(identical(&direct, &ordinary), "restored let must preserve compiled expansion");
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod cursor_peer_order {
+    use super::*;
+
+    // A shared VM template reuses its primitive target at the same
+    // expansion revision. Warm Id in the peer, then observe which primitive
+    // runs in the evaluator whose own registry still has Join.
+    fn observe(source: &str, expected: &str, peer_revision: u64) -> (u64, &'static str) {
+        let read = |s: &str| crate::Reader::new(s).read_one().unwrap();
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let template = e.runtime_form(read("(rbel-closure nil ((lit prim join) t nil))")).unwrap();
+        let registry = Value::pair(Value::pair(symbol("join"), Value::Primitive(Primitive::Id)),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        for _ in 1..peer_revision {
+            peer.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        }
+        let run = |vm: &mut Evaluator| vm.call(template.clone(), vec![], &Scope::default(), 0).unwrap();
+        assert_eq!(e.expansion_revision, 0);
+        assert_eq!(peer.expansion_revision, peer_revision);
+        assert!(matches!(run(&mut peer), Value::Nil));
+        let answer = e.evaluate_bel(read(source)).unwrap();
+        crate::assert_value(&answer, expected);
+        let revision = e.expansion_revision;
+        let result = run(&mut e);
+        let observed = if matches!(result, Value::Nil) { "nil" } else {
+            crate::assert_value(&result, "(t)");
+            "(t)"
+        };
+        (revision, observed)
+    }
+
+    #[test]
+    fn order_while_peer() {
+        for (items, expected, writes, peer) in [
+            ("()", "nil", 0, 2),
+            ("(a)", "(a)", 2, 2),
+            ("(a b)", "(b a)", 4, 2),
+            ("(a b)", "(b a)", 4, 4),
+        ] {
+            // An equivalent two-operand if keeps the control on the public path.
+            let eval = |expr: &str| observe(&format!(
+                "(withs (xs '{items} out nil)
+                   (while xs
+                     (let (x rest) (list (car xs) (cdr xs))
+                       (set out {expr})
+                       (set xs rest)))
+                   out)"
+            ), expected, peer);
+            let reference = eval("(if t (join x out))");
+            assert_eq!(reference.0, writes);
+            assert_eq!(eval("(join x out)"), reference, "items={items} peer={peer}");
+        }
+    }
 }

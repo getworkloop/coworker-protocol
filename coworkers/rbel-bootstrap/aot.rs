@@ -20,9 +20,49 @@ type PublicLowerer = fn(&mut Evaluator, &[Value]) -> Result<Value>;
 
 #[derive(Clone, Copy)]
 pub(in super::super) struct Plan {
-    pub(super) dependencies: (u64, u64),
+    pub(super) dependencies: crate::eval::CompilerDependencies,
     pub(super) arity: (usize, usize),
     pub(super) code: Native,
+}
+
+// A closure can outlive its evaluator or be reattached by another one.
+// Keep its plan and the original source proof together. A fresh evaluator
+// can have identical local revisions even after the original code changed.
+#[derive(Default)]
+pub(in crate::eval) struct AttachedPlan {
+    slot: std::cell::RefCell<(Option<Plan>, Option<Rc<crate::eval::PrivateSources>>)>,
+}
+
+impl AttachedPlan {
+    fn attach(&self, plan: Option<Plan>, e: &Evaluator) {
+        self.slot.replace((plan, plan.map(|_| e.private_sources.clone())));
+    }
+
+    #[inline]
+    pub(in crate::eval) fn get(&self) -> Option<Plan> {
+        let slot = self.slot.borrow();
+        let plan = slot.0?;
+        (slot.1.as_ref()?.revision.get() == plan.dependencies.2).then_some(plan)
+    }
+
+    // Distinct evaluators can have equal revision numbers but different
+    // global bindings and literal pools. Only the attaching evaluator
+    // may execute this plan or rely on it to skip an intermediate call.
+    #[inline]
+    pub(in crate::eval) fn for_evaluator(&self, e: &Evaluator) -> Option<Plan> {
+        let slot = self.slot.borrow();
+        let plan = slot.0?;
+        let sources = slot.1.as_ref()?;
+        (Rc::ptr_eq(&sources.owner, &e.private_sources.owner)
+            && sources.revision.get() == plan.dependencies.2
+            && plan.dependencies == e.compiler_dependencies()).then_some(plan)
+    }
+
+    #[cfg(test)]
+    pub(in crate::eval) fn set(&self, plan: Option<Plan>) { self.slot.borrow_mut().0 = plan; }
+
+    #[cfg(test)]
+    pub(in crate::eval) fn take(&self) -> Option<Plan> { self.slot.borrow_mut().0.take() }
 }
 
 fn fixed_fields<const SIZE: usize>(value: &Value) -> Option<[Value; SIZE]> {
@@ -238,7 +278,7 @@ fn fold_helpers_ready(e: &Evaluator, uses_default: bool) -> Option<()> {
         let Value::Closure(function) = resolved.get("host-expand-pattern-fn")? else { return None };
         let Value::Closure(branch) = resolved.get("bootstrap-expand-if")? else { return None };
         for helper in [&transformer, function, branch] {
-            if helper.aot.get()?.dependencies != e.compiler_dependencies() { return None; }
+            helper.aot.for_evaluator(e)?;
         }
     }
     let helper = |name: &str| match e.globals.get(name)? {
@@ -884,6 +924,17 @@ pub(in super::super) fn same_syntax(expected: &Value, actual: &Value) -> bool {
     }
 }
 
+// Called only after matching a finite bundled source. Mark the actual
+// operand cells too, since an alias can edit an inlined helper at any depth.
+fn watch_private_source(value: &Value, sources: &mut crate::eval::PrivateSources) {
+    if let Value::Pair(pair) = value {
+        sources.cells.push(Rc::downgrade(pair));
+        let parts = pair.borrow();
+        watch_private_source(&parts.0, sources);
+        watch_private_source(&parts.1, sources);
+    }
+}
+
 fn literal_at(mut form: Value, path: &str) -> Option<Value> {
     for step in path.bytes() {
         let Value::Pair(pair) = form else { return None };
@@ -963,9 +1014,9 @@ impl ShortCircuitMacros {
         let transformer = ordinary_macro_transformer(conjunction)?;
         let Value::Closure(expander) = evaluator.globals.get("bootstrap-expand-if")? else { return None; };
         for (closure, parameters, body) in [(&transformer, "args", and_body), (expander, "clauses", if_body)] {
-            let plan = closure.aot.get()?;
+            let plan = closure.aot.for_evaluator(evaluator)?;
             let expected = crate::Reader::new(body).read_one().ok()?;
-            if plan.dependencies != evaluator.compiler_dependencies() || plan.arity != (0, 12)
+            if plan.arity != (0, 12)
                 || closure.lexical.local_pair.iter().any(Option::is_some)
                 || !closure.lexical.other_locals.is_empty()
                 || !matches!(&closure.parameters, Value::Symbol(name) if name.as_ref() == parameters)
@@ -1058,6 +1109,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, da
     // Attach the complete dependency group or leave all of it in the VM.
     let mut plan = Vec::with_capacity(NATIVE.len() + OPTIONAL_NATIVE.len() + MACRO_NATIVE.len());
     let mut literals = vec![Value::Nil; LITERALS];
+    let mut sources = crate::eval::PrivateSources::default();
     let entries = NATIVE.iter().map(|entry| (entry, false, false))
         .chain(OPTIONAL_NATIVE.iter().map(|entry| (entry, false, true)))
         .chain(MACRO_NATIVE.iter().map(|entry| (entry, true, true)));
@@ -1084,6 +1136,8 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, da
             if optional { continue; }
             return false;
         }
+        watch_private_source(&closure.parameters, &mut sources);
+        watch_private_source(&closure.body, &mut sources);
         for &(index, path) in refs {
             let Some(literal) = literal_at(closure.body.clone(), path) else { return false };
             literals[index] = literal;
@@ -1113,6 +1167,24 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, da
         }
     }
     protect_dependencies(evaluator, data_root);
+    // Generated callers inline (list ...) as well as using the optional
+    // fresh-rest entry. If either source body aliases mutable globe data,
+    // leave the callers in Bel too. The unused data must stay unwatched.
+    if !protected_body(evaluator, "list") || !protected_body(evaluator, "append") { return false; }
+
+    #[cfg(rbel_startup_images)]
+    if protected_form_handler(evaluator, "quote", canonical_public_quote_source, Some(&mut sources)).is_none()
+        || protected_form_handler(evaluator, "if", canonical_public_branch_source, Some(&mut sources)).is_none()
+    {
+        // Reattachment must not admit old public plans after a peer edit.
+        return false;
+    }
+    for pair in sources.cells.iter().filter_map(std::rc::Weak::upgrade) {
+        pair.private_source.set(true);
+    }
+    sources.owner = evaluator.private_sources.owner.clone();
+    sources.revision.set(evaluator.private_sources.revision.get());
+    evaluator.private_sources = sources.register();
     let dependencies = evaluator.compiler_dependencies();
     evaluator.compiled_literals = literals;
     // Reattachment can replace shared macro plans during another VM's run.
@@ -1125,7 +1197,7 @@ pub(in super::super) fn attach(evaluator: &mut Evaluator, include_repl: bool, da
             || protected_closure_source(&closure);
         let descriptor_protected = !ordinary_macro || protected_syntax(&evaluator.globals[name]);
         let admitted = source_protected && descriptor_protected && condition.is_none_or(|check| check(evaluator));
-        closure.aot.set(admitted.then_some(Plan { dependencies, arity, code }));
+        closure.aot.attach(admitted.then_some(Plan { dependencies, arity, code }), evaluator);
     }
     true
 }
@@ -1625,7 +1697,7 @@ mod pending_add_tests {
         assert!(machine.frames.is_empty());
 
         other.runtime_call("xar", vec![plus.body.clone(), symbol("quote")]).unwrap();
-        assert!(e.trusted_bundled_dependencies_current());
+        assert!(!e.trusted_bundled_dependencies_current());
         assert!(!e.library_definitions_current());
         assert!(trusted_unit(&e).is_none());
         let mut machine = pending();
@@ -2106,6 +2178,28 @@ mod tests {
         let rebind = Reader::new("(rbel-bind 'id (rbel-closure (left right) nil))").read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         assert!(matches!(evaluator.runtime_call("no", vec![Value::Nil]).unwrap(), Value::Nil));
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn private_body_edit_also_retires_the_overlapping_branch_program() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut writer = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(branch) = e.globals["bootstrap-expand-if"].clone() else { unreachable!() };
+        assert_eq!(branch.aot.get().unwrap().dependencies, e.compiler_dependencies());
+        let program = branch.program.get().unwrap();
+        assert!(matches!(e.runtime_call("bootstrap-expand-if", vec![]).unwrap(), Value::Nil));
+        writer.runtime_call("xar", vec![branch.body.clone(), symbol("lit")]).unwrap();
+        assert_eq!(program.revision, e.syntax_revision);
+        let result = e.runtime_call("bootstrap-expand-if", vec![]).unwrap();
+        assert!(identical(&result, &branch.body));
+
+        let image = e.encode_startup(&branch.body).unwrap();
+        let (mut restored, body) = Evaluator::decode_startup(crate::source::Document::stdin().unwrap(), &image).unwrap();
+        let Value::Closure(branch) = &restored.globals["bootstrap-expand-if"] else { unreachable!() };
+        assert!(branch.program.get().is_none());
+        assert!(identical(&restored.runtime_call("bootstrap-expand-if", vec![]).unwrap(), &body));
     }
 
     #[test]
@@ -2615,6 +2709,118 @@ mod tests {
         let rebind = Reader::new("(rbel-bind 'mem (rbel-closure arguments nil))").read_one().unwrap();
         evaluator.runtime_form(rebind).unwrap();
         assert!(matches!(classify(&mut evaluator, symbol("t")), Value::Nil));
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn compiled_inspection_observes_private_body_writes_across_evaluators() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for (local, operand) in [(true, false), (false, false), (true, true), (false, true)] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let mut other = Evaluator::for_stdin_document().unwrap();
+            let Value::Closure(literal) = e.globals["literal"].clone() else { unreachable!() };
+            let Value::Closure(ev) = &e.globals["ev"] else { unreachable!() };
+            let before = ev.aot.get().unwrap().dependencies;
+            assert!(e.trusted_bundled_dependencies_current());
+            let call = list([symbol("unbound-inspection-operator")]);
+            let stack = list([list([call.clone(), Value::Nil])]);
+            let machine = list([Value::Nil, e.globals["globe"].clone()]);
+            other.runtime_call("xdr", vec![list([symbol("data")]), list([symbol("t")])]).unwrap();
+            assert_eq!(before, e.compiler_dependencies());
+            assert!(matches!(e.runtime_call("literal", vec![call.clone()]).unwrap(), Value::Nil));
+
+            let writer = if local { &mut e } else { &mut other };
+            if operand {
+                // Edit the first operand of the original (or ...) through its list spine.
+                writer.runtime_call("xar", vec![cdr(&literal.body).unwrap(), symbol("t")]).unwrap();
+            } else {
+                writer.runtime_call("xdr", vec![literal.body.clone(), list([symbol("t")])]).unwrap();
+            }
+            assert_ne!(before, e.compiler_dependencies());
+            let result = e.runtime_call("ev", vec![stack, Value::Nil, machine]).unwrap();
+            assert!(identical(&result, &call));
+            crate::assert_value(&e.runtime_call("literal", vec![call]).unwrap(), "t");
+        }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn private_handler_edits_retire_initial_and_reattached_plans() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for reattach in [false, true] {
+            for name in ["if", "rbel/reference-canonical-applym", "rbel/source-fn-handler"] {
+                let mut e = Evaluator::for_stdin_document().unwrap();
+                let mut other = Evaluator::for_stdin_document().unwrap();
+                if reattach { e.activate_bundled_compiler(false); }
+                let handler = if name == "if" {
+                    cdr(&live_association(&symbol("if"), e.globals["forms"].clone()).unwrap()).unwrap()
+                } else { e.globals[name].clone() };
+                let Value::Closure(ref closure) = handler else { unreachable!() };
+                let plan = closure.aot.for_evaluator(&e).expect("installed handler");
+                assert_eq!(plan.dependencies, e.compiler_dependencies());
+                let mut args = vec![Value::Nil; plan.arity.0];
+                *args.last_mut().unwrap() = list([Value::Nil, e.globals["globe"].clone()]);
+                other.runtime_call("xar", vec![closure.body.clone(), symbol("lit")]).unwrap();
+                let result = e.call(handler.clone(), args, &Scope::default(), 0).unwrap();
+                assert!(identical(&result, &closure.body), "{name}, reattach={reattach}");
+                assert!(!e.trusted_bundled_dependencies_current());
+                assert!(closure.aot.get().is_none());
+            }
+        }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn unrelated_private_body_edit_keeps_reduce_from_warming_its_conditional() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut a = Evaluator::for_stdin_document().unwrap();
+        let mut b = Evaluator::for_stdin_document().unwrap();
+        let read = |s| Reader::new(s).read_one().unwrap();
+        a.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+        let Value::Closure(reduce) = a.globals["reduce"].clone() else { unreachable!() };
+        let before = reduce.aot.get().unwrap().dependencies;
+        let Value::Closure(literal) = b.globals["literal"].clone() else { unreachable!() };
+        b.runtime_call("xar", vec![literal.body.clone(), symbol("lit")]).unwrap();
+        assert_eq!(a.compiler_dependencies(), before);
+
+        // Compiled reduce never warms the VM's if. A subsequent shared edit
+        // must reach the live alternative when the next call falls back.
+        let xs = read("(x y)");
+        a.runtime_call("reduce", vec![a.globals["join"].clone(), xs.clone()]).unwrap();
+        let tail = literal_at(reduce.body.clone(), "ddd").unwrap();
+        b.runtime_call("xar", vec![tail, read("'changed")]).unwrap();
+        let result = a.runtime_call("reduce", vec![a.globals["id"].clone(), xs]).unwrap();
+        crate::assert_value(&result, "changed");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn shared_private_body_edit_retires_both_attachments_and_escaped_plans() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut a = Evaluator::for_stdin_document().unwrap();
+        let mut b = Evaluator::for_stdin_document().unwrap();
+        let mut writer = Evaluator::for_stdin_document().unwrap();
+        let shared = a.globals["literal"].clone();
+        b.globals.insert("literal".into(), shared.clone());
+        b.activate_bundled_compiler(false);
+        let Value::Closure(literal) = &shared else { unreachable!() };
+        let before = (a.compiler_dependencies(), b.compiler_dependencies());
+        assert_eq!(literal.aot.get().unwrap().dependencies, before.1);
+        writer.runtime_call("xdr", vec![literal.body.clone(), list([symbol("t")])]).unwrap();
+        assert_ne!(a.compiler_dependencies(), before.0);
+        assert_ne!(b.compiler_dependencies(), before.1);
+        for vm in [&mut a, &mut b] {
+            crate::assert_value(&vm.runtime_call("literal", vec![symbol("x")]).unwrap(), "t");
+        }
+
+        let escaped = Evaluator::for_stdin_document().unwrap().globals["literal"].clone();
+        let Value::Closure(closure) = &escaped else { unreachable!() };
+        let old = closure.aot.get().unwrap().dependencies;
+        writer.runtime_call("xdr", vec![closure.body.clone(), list([symbol("t")])]).unwrap();
+        let mut fresh = Evaluator::for_stdin_document().unwrap();
+        assert_eq!(fresh.compiler_dependencies(), old);
+        let result = fresh.call(escaped, vec![symbol("x")], &Scope::default(), 0).unwrap();
+        crate::assert_value(&result, "t");
     }
 
     #[test]
@@ -5315,6 +5521,50 @@ mod some_no_one_tests {
 
 #[cfg(all(test, rbel_startup_images))]
 #[test]
+fn escaped_native_plan_uses_the_receivers_globals_at_equal_revisions() {
+    if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let mut owner = Evaluator::for_stdin_document().unwrap();
+    owner.runtime_call("rbel-bind", vec![symbol("unrelated"), Value::Nil]).unwrap();
+    owner.activate_bundled_compiler(false);
+    let function = owner.globals["no"].clone();
+    let Value::Closure(no) = &function else { unreachable!() };
+    let deps = no.aot.get().expect("canonical reattachment").dependencies;
+    let mut differences = Vec::new();
+    for mode in ["owner", "unrelated", "rebound", "missing"] {
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        if mode == "rebound" {
+            peer.runtime_call("rbel-bind", vec![symbol("id"), Value::Primitive(Primitive::Join)]).unwrap();
+        } else {
+            peer.runtime_call("rbel-bind", vec![symbol("other"), Value::Nil]).unwrap();
+            if mode == "missing" { peer.globals.values.remove("id"); }
+        }
+        let vm = if mode == "owner" { &mut owner } else { &mut peer };
+        assert_eq!(vm.compiler_dependencies(), deps);
+        let invoke = |vm: &mut Evaluator| {
+            let value = vm.call(function.clone(), vec![symbol("value")], &Scope::default(), 0);
+            match value {
+                Ok(Value::Nil) => "nil".to_string(),
+                Ok(value) if same_syntax(&value, &crate::Reader::new("(value)").read_one().unwrap()) =>
+                    "(value)".to_string(),
+                Ok(_) => panic!("unexpected result"),
+                Err(err) => err,
+            }
+        };
+        let actual = invoke(vm);
+        let plan = no.aot.take();
+        let ordinary = invoke(vm);
+        no.aot.set(plan);
+        let expected = match mode {
+            "rebound" => "(value)", "missing" => "unbound symbol: id", _ => "nil",
+        };
+        assert_eq!(ordinary, expected);
+        if actual != ordinary { differences.push(mode); }
+    }
+    assert!(differences.is_empty(), "foreign plans ran in {differences:?}");
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
 fn some_no_one_declines_unprotected_predicate_parameter_source() {
     let mut seed = Evaluator::for_stdin_document().unwrap();
     let Value::Closure(no) = seed.globals["no"].clone() else { panic!("private predicate") };
@@ -5334,6 +5584,13 @@ fn some_no_one_declines_unprotected_predicate_parameter_source() {
     }
     let Value::Closure(some) = &alternate.globals["some"] else { panic!("restored private closure") };
     assert!(some.aot.get().is_none(), "private some must decline an unprotected predicate");
+    // A named generated helper itself can still have a plan when
+    // an alternate image aliases its parameters to an excluded root.
+    let mut peer = Evaluator::for_stdin_document().unwrap();
+    peer.runtime_call("xar", vec![no.parameters.clone(), Value::Nil]).unwrap();
+    assert!(no.aot.get().is_none());
+    assert_eq!(alternate.runtime_call("no", vec![Value::Nil]).err().as_deref(),
+        Some("bootstrap parameter must be a symbol"));
 }
 #[cfg(all(test, rbel_startup_images))]
 #[test]
@@ -5788,10 +6045,8 @@ fn try_call_source_adapter(e: &mut Evaluator, args: &[Value]) -> Result<Option<S
         return Ok(None);
     }
     let Some(Value::Closure(source_frame)) = e.globals.get("rbel/source-frame") else { return Ok(None); };
-    let Some(plan) = source_frame.aot.get() else { return Ok(None); };
-    if !std::ptr::fn_addr_eq(plan.code, try_source_frame as Native)
-        || plan.dependencies != e.compiler_dependencies()
-    {
+    let Some(plan) = source_frame.aot.for_evaluator(e) else { return Ok(None); };
+    if !std::ptr::fn_addr_eq(plan.code, try_source_frame as Native) {
         return Ok(None);
     }
     let site = if call.source_site().is_some() {
@@ -7292,7 +7547,7 @@ mod compiled_plain_closure_binding_tests {
 
 fn compiled_future_frame(e: &Evaluator, params: &Value, body: &Value, scope: Scope) -> Value {
     let future = Value::Closure(Rc::new(super::Closure {
-        aot: std::cell::Cell::new(None),
+        aot: Default::default(),
         accumulator: None,
         parameters: params.clone(),
         body: body.clone(),
@@ -7341,10 +7596,8 @@ fn source_body_entry(
     }
     let [site, expression] = fixed_fields(fields)?;
     let Value::Closure(source_frame) = e.globals.get("rbel/source-frame")? else { return None };
-    let plan = source_frame.aot.get()?;
-    if !std::ptr::fn_addr_eq(plan.code, try_source_frame as Native)
-        || plan.dependencies != e.compiler_dependencies()
-    {
+    let plan = source_frame.aot.for_evaluator(e)?;
+    if !std::ptr::fn_addr_eq(plan.code, try_source_frame as Native) {
         return None;
     }
 
@@ -7464,16 +7717,49 @@ mod source_resume_tests {
     }
 }
 
+// Both leaf operands and public plans can skip an ordinary form lookup.
+// Watch each preceding key and link, but never inspect an arbitrary tail.
+// A cyclic or unprotected prefix cannot certify an entry.
+#[cfg(rbel_startup_images)]
+fn protected_form_handler(
+    e: &Evaluator, name: &str, canonical: fn(&super::Closure) -> bool,
+    sources: Option<&mut crate::eval::PrivateSources>,
+) -> Option<Rc<super::Closure>> {
+    let mut rows = e.globals.get("forms")?.clone();
+    let mut prefix = Vec::new();
+    for _ in 0..512 {
+        let Value::Pair(link) = rows else { return None };
+        let (Value::Pair(entry), tail) = &*link.borrow() else { return None };
+        if !link.compiled_syntax.get() || !entry.compiled_syntax.get() { return None; }
+        if sources.is_some() {
+            prefix.push(Rc::downgrade(&link));
+            prefix.push(Rc::downgrade(entry));
+        }
+        let (key, value) = &*entry.borrow();
+        if named(key, name) {
+            let Value::Closure(handler) = value else { return None };
+            if handler.lexical.local_pair.iter().any(Option::is_some)
+                || !handler.lexical.other_locals.is_empty()
+                || !canonical(handler) || !protected_closure_source(handler) { return None; }
+            if let Some(sources) = sources {
+                sources.cells.extend(prefix);
+                watch_private_source(&handler.parameters, sources);
+                watch_private_source(&handler.body, sources);
+            }
+            return Some(handler.clone());
+        }
+        rows = tail.clone();
+    }
+    None
+}
+
 #[cfg(rbel_startup_images)]
 pub(in super::super) fn canonical_public_leaf_quote(e: &Evaluator) -> bool {
-    let Some(forms) = e.globals.get("forms") else { return false };
-    let Some(entry) = live_association(&symbol("quote"), forms.clone()) else { return false };
-    let Ok(Value::Closure(handler)) = pair_field(&entry, false) else { return false };
-    if !protected_syntax(forms) || !protected_syntax(&entry) || !protected_closure_source(&handler)
-        || handler.lexical.local_pair.iter().any(Option::is_some) || !handler.lexical.other_locals.is_empty()
-    {
-        return false;
-    }
+    protected_form_handler(e, "quote", canonical_public_quote_source, None).is_some()
+}
+
+#[cfg(rbel_startup_images)]
+fn canonical_public_quote_source(handler: &super::Closure) -> bool {
     let read = |source| crate::Reader::new(source).read_one().ok();
     read("(operands a s r m)").is_some_and(|form| same_syntax(&form, &handler.parameters))
         && read("(if (and operands (no (cdr operands))) (mev s (cons (car operands) r) m) (sigerr (quote bad-form) s r m))")
@@ -7543,6 +7829,52 @@ fn try_leaf_call_operands(e: &mut Evaluator, args: &[Value], operator: &Value, r
 #[cfg(all(test, rbel_startup_images))]
 mod leaf_operand_tests {
     use super::*;
+
+    #[test]
+    fn shared_form_edits_reach_cached_plans_and_live_operands_after_reattachment() {
+        let read = |text| crate::Reader::new(text).read_one().unwrap();
+        for (name, source) in [("quote", "(car '(x))"), ("if", "(if t 'x 'y)")] {
+            for (edit, reattach) in ["entry", "prefix", "body"].into_iter().flat_map(|mode| [(mode, false), (mode, true)]) {
+                let mut e = Evaluator::for_stdin_document().unwrap();
+                let mut peer = Evaluator::for_stdin_document().unwrap();
+                e.activate_bundled_compiler(false);
+                let forms = e.globals["forms"].clone();
+                let entry = live_association(&symbol(name), forms.clone()).unwrap();
+                let Value::Closure(handler) = cdr(&entry).unwrap() else { unreachable!() };
+                let replacement = e.runtime_form(read("(rbel-closure (ops a s r m) 'replacement)")).unwrap();
+                let call = read(source);
+                crate::assert_value(&e.evaluate_bel(call.clone()).unwrap(), "x");
+                let before = e.compiler_dependencies();
+                let other = live_association(&symbol(name), peer.globals["forms"].clone()).unwrap();
+                peer.runtime_call("xdr", vec![other, replacement.clone()]).unwrap();
+                assert_eq!(e.compiler_dependencies(), before);
+                let (op, cell, value, expected) = match edit {
+                    "entry" => ("xdr", entry, replacement, symbol("replacement")),
+                    "prefix" => ("xar", forms, Value::pair(symbol(name), replacement), symbol("replacement")),
+                    _ => ("xar", handler.body.clone(), symbol("lit"), handler.body.clone()),
+                };
+                peer.runtime_call(op, vec![cell, value]).unwrap();
+                if reattach { e.activate_bundled_compiler(false); }
+                assert!(identical(&e.evaluate_bel(call.clone()).unwrap(), &expected), "public {name} {edit} reattach={reattach}");
+                assert!(identical(&e.runtime_call("bootstrap-evaluator", vec![call]).unwrap(), &expected),
+                        "operand {name} {edit} reattach={reattach}");
+            }
+        }
+    }
+
+    #[test]
+    fn form_reattachment_stops_at_the_first_match_even_with_cyclic_tail() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut tail = e.globals["forms"].clone();
+        while matches!(cdr(&tail).unwrap(), Value::Pair(_)) { tail = cdr(&tail).unwrap(); }
+        let Value::Pair(link) = &tail else { unreachable!() };
+        link.borrow_mut().1 = tail.clone();
+        e.activate_bundled_compiler(false);
+        assert!(canonical_public_leaf_quote(&e));
+        assert!(protected_form_handler(&e, "absent", canonical_public_quote_source, None).is_none());
+        link.borrow_mut().1 = Value::Nil;
+    }
 
     #[test]
     fn compiled_leaf_operands_use_live_values_and_the_same_source_handoff() {
@@ -7935,25 +8267,15 @@ mod macro_source_handoff_tests {
 
 #[cfg(rbel_startup_images)]
 pub(in crate::eval) fn install_public_branch(e: &mut Evaluator) {
-    let handler = e.globals.get("forms")
-        .and_then(|forms| live_association(&symbol("if"), forms.clone()))
-        .and_then(|entry| pair_field(&entry, false).ok());
-    let Some(Value::Closure(handler)) = handler else { return; };
-    if !protected_closure_source(&handler)
-        || handler.lexical.local_pair.iter().any(Option::is_some)
-        || !handler.lexical.other_locals.is_empty()
-        || !canonical_public_branch_source(&handler)
-        || handler.aot.get().is_some()
-    {
-        return;
-    }
+    let Some(handler) = protected_form_handler(e, "if", canonical_public_branch_source, None) else { return };
+    if handler.aot.get().is_some() { return; }
     let Some(parameters) = literal_at(handler.body.clone(), BRANCH_FUTURE_PARAMETERS_PATH) else { return; };
     let Some(body) = literal_at(handler.body.clone(), BRANCH_FUTURE_BODY_PATH) else { return; };
     e.compiled_literals[BRANCH_FUTURE_PARAMETERS] = parameters;
     e.compiled_literals[BRANCH_FUTURE_BODY] = body;
-    handler.aot.set(Some(Plan {
+    handler.aot.attach(Some(Plan {
         dependencies: e.compiler_dependencies(), arity: (5, 5), code: try_start_public_branch,
-    }));
+    }), e);
 }
 
 #[cfg(rbel_startup_images)]
@@ -8070,9 +8392,9 @@ pub(in crate::eval) fn install_public_function_constructor(e: &Evaluator) {
     if !e.public_function_constructor { return; }
     let Some(Value::Closure(handler)) = e.globals.get("rbel/source-fn-handler") else { return; };
     if handler.aot.get().is_none() {
-        handler.aot.set(Some(Plan {
+        handler.aot.attach(Some(Plan {
             dependencies: e.compiler_dependencies(), arity: (5, 5), code: try_source_function_constructor,
-        }));
+        }), e);
     }
 }
 
@@ -8142,9 +8464,9 @@ pub(in crate::eval) fn install_function_macro_route(e: &Evaluator) {
     if !e.public_function_constructor { return; }
     let Some(Value::Closure(adapter)) = e.globals.get("rbel/reference-canonical-applym") else { return; };
     if adapter.aot.get().is_none() {
-        adapter.aot.set(Some(Plan {
+        adapter.aot.attach(Some(Plan {
             dependencies: e.compiler_dependencies(), arity: (6, 6), code: try_function_macro_route,
-        }));
+        }), e);
     }
 }
 
@@ -8159,6 +8481,10 @@ fn try_function_macro_route(e: &mut Evaluator, args: &[Value]) -> Result<Option<
             return Ok(Some(dispatch_step(e, "mev", vec![
                 stack.clone(), Value::pair(value, results.clone()), machine.clone(),
             ])));
+        }
+        if e.advance_cursor_prefix(target, operands, environment, stack, machine).is_some() {
+            // The same macro still owns the last assignment, exit and return.
+            return Ok(Some(dispatch_step(e, "rbel/apply-source-macro", args.to_vec())));
         }
         if e.compiled_literals.get(LITERALS).is_some_and(|case| identical(case, target)) {
             if let Some(step) = try_public_case_selection(e, target, operands, environment, stack, results, machine) {
@@ -8282,9 +8608,8 @@ fn try_public_case_selection(
         },
         _ => return None,
     };
-    let plan = equality.aot.get()?;
-    if !std::ptr::fn_addr_eq(plan.code, try_binary_equal as Native)
-        || plan.dependencies != e.compiler_dependencies() { return None; }
+    let plan = equality.aot.for_evaluator(e)?;
+    if !std::ptr::fn_addr_eq(plan.code, try_binary_equal as Native) { return None; }
 
     let mut alternatives = pair_field(operands, false).ok()?;
     if !matches!(pair_field(&alternatives, false).ok()?, Value::Pair(_)) { return None; }

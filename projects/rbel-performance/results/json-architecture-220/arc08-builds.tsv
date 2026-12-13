@@ -1,0 +1,4 @@
+variant	tree	standard_sha256	tests	changes_in_order
+linked	affa8e8233c0b858c0b77c5cba4f805d13f2bf06	5f2e819f65818da04c7d093420e279f923ae2a3fb9a049f4620327021770cc85	36	ordered.patch, scan-alone.patch, prefix-after-ordered-scan.patch, private-v5.patch, private-v6.delta, linked-v1b.patch
+prim	760cbfbaa8cfbca628eeb2136550d19662634ca3	7b1476cd14e3ddff113ce248079faea5a2ffc11a82eee094d19c7c09f3c6081d	36	ordered.patch, scan-alone.patch, prefix-after-ordered-scan.patch, private-v5.patch, private-v6.delta, warm-v2c.patch
+dual	dd2b0b14d53145ac6e5618573049d64dda69b170	7ba9b034f9f948271237d17b97e6c4890b645e7727fa34d4c6364a888d71bf70	41	ordered.patch, scan-alone.patch, prefix-after-ordered-scan.patch, private-v5.patch, private-v6.delta, linked-v1b.patch, warm-v2c.patch

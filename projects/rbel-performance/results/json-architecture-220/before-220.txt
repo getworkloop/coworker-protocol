@@ -1,0 +1,37 @@
+running 3 tests
+test eval::base::aot::private_literal_peer_review ... LITERAL local=true operand=false ev_identity=true direct_t=true error=None
+LITERAL local=false operand=false ev_identity=false direct_t=false error=Some("(unboundb unbound-inspection-operator)")
+LITERAL local=true operand=true ev_identity=true direct_t=true error=None
+LITERAL local=false operand=true ev_identity=false direct_t=false error=Some("(unboundb unbound-inspection-operator)")
+
+thread 'eval::base::aot::private_literal_peer_review' panicked at coworkers/rbel-bootstrap/aot.rs:8402:5:
+failure to observe private edit [(false, false), (false, true)]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test eval::base::local_map_control_order::local_map_control_shared_target_after_ordered_writes ... local_map_control_one peer=1 control=(1, "nil") candidate=(1, "nil")
+local_map_control_two peer=1 control=(2, "(t)") candidate=(2, "(t)")
+local_map_control_two-peer-two peer=2 control=(2, "nil") candidate=(2, "nil")
+local_map_control_skip peer=1 control=(1, "nil") candidate=(1, "nil")
+local_map_control_skip-middle peer=1 control=(2, "(t)") candidate=(2, "(t)")
+local_map_control_all-skipped peer=1 control=(0, "(t)") candidate=(0, "(t)")
+local_map_control_two-slots-one peer=2 control=(2, "nil") candidate=(2, "nil")
+local_map_control_two-slots-two peer=2 control=(4, "(t)") candidate=(4, "(t)")
+local_map_control_two-slots-peer-four peer=4 control=(4, "nil") candidate=(4, "nil")
+local_map_control_late_error peer=1 control=(1, "nil") candidate=(1, "nil")
+ok
+test eval::base::local_map_control_order::order_while_peer ... WHILE items=() peer=2 reference=(0, "(t)") compiled=(0, "(t)")
+WHILE items=(a) peer=2 reference=(2, "nil") compiled=(2, "nil")
+WHILE items=(a b) peer=2 reference=(4, "(t)") compiled=(2, "nil")
+WHILE items=(a b) peer=4 reference=(4, "nil") compiled=(2, "(t)")
+
+thread 'eval::base::local_map_control_order::order_while_peer' panicked at coworkers/rbel-bootstrap/base.rs:4105:9:
+changed while behavior in [("(a b)", 2), ("(a b)", 4)]
+FAILED
+
+failures:
+
+failures:
+    eval::base::aot::private_literal_peer_review
+    eval::base::local_map_control_order::order_while_peer
+
+test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 561 filtered out; finished in 0.87s

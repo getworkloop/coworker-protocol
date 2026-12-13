@@ -134,7 +134,8 @@ impl Encoder {
                 word(bytes, self.id(&closure.parameters));
                 word(bytes, self.id(&closure.body));
                 self.scope(bytes, &closure.lexical);
-                bytes.push(u8::from(closure.program.get().is_some_and(|program| program.revision == self.syntax_revision)));
+                bytes.push(u8::from(closure.program.get().is_some_and(|program|
+                    program.revision == self.syntax_revision && program.matches_private_source(&closure.body))));
             }
         }
         Ok(())
@@ -257,6 +258,7 @@ impl<'a> Input<'a> {
                     restored: true,
                     parts: RefCell::new((Value::Nil, Value::Nil)),
                     compiled_syntax: Cell::new(compiled),
+                    private_source: Cell::new(false),
                     public_syntax: Cell::new(false),
                     library_binding_fields: Cell::new(0),
                     character_watch: Cell::new(0),
@@ -310,7 +312,7 @@ impl<'a> Decoder<'a> {
                 if let Some(value) = &self.closures[index] { return Ok(value.clone()); }
                 let value = Value::Closure(Rc::new(Closure {
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                    aot: std::cell::Cell::new(None),
+                    aot: Default::default(),
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     accumulator: None,
                     parameters: self.value(*parameters)?,
@@ -463,7 +465,7 @@ impl Evaluator {
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
             trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality, reference_example_result, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None,
-            expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, trusted_printer_image: false,
+            expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]

@@ -10,7 +10,7 @@ pub(super) struct Regions {
     observed_syntax_revision: Option<u64>,
     order: VecDeque<Key>,
     host_references: HashMap<usize, u8>,
-    bridge_rows: Option<(((u64, u64), u64), Value)>,
+    bridge_rows: Option<((CompilerDependencies, u64), Value)>,
     guarded_plus: Option<Value>,
     pub(super) host_if: Option<Value>,
 }
@@ -1098,6 +1098,8 @@ mod tests {
         crate::assert_value(&evaluate(&mut e, "(first 1 '(a b))"), "(a)");
         crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
         other.runtime_call("xar", vec![body_slot, Value::Nil]).unwrap();
+        assert!(e.trusted_bundled_dependencies_current());
+        assert!(!e.library_definitions_current());
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "reused an edited predicate");
         crate::assert_value(&e.evaluate_bel(form).unwrap(), "mistype");
     }
@@ -2354,7 +2356,7 @@ mod typed_countdown_tests {
 
         let Value::Closure(step) = &e.globals["rbel/countdown-step"] else { unreachable!() };
         other.runtime_call("xar", vec![step.body.clone(), symbol("quote")]).unwrap();
-        assert!(e.trusted_bundled_dependencies_current());
+        assert!(!e.trusted_bundled_dependencies_current());
         assert!(!e.library_definitions_current());
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
     }

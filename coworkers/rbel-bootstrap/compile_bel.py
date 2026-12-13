@@ -1685,12 +1685,23 @@ def render_definitions(definitions):
         "    let read = |source| crate::Reader::new(source).read_one().ok();",
         "    [",
     ])
+    # The image seal installs some plans after the initial table walk.
+    # Include their source dependencies in the same mutation watch without
+    # installing code until each plan passes its original image checks.
+    def watch_handler(name, params, body):
+        optional_table.append("    (" + ", ".join([
+            json.dumps(name), f"({len(params)}, {len(params)})",
+            json.dumps(syntax(params)), json.dumps(syntax(body)),
+            "None", "true", "&[]", "None",
+        ]) + "),")
     for name, (params, body) in [
         ("rbel/reference-canonical-applym", original_fn[2:]),
         ("applym", current_dispatch[2:]),
         ("rbel/source-fn-handler", read_form_handler("bootstrap-assignment.bel", "fn")),
         ("rbel/reference-fn-form", read_form_handler("bootstrap-library.bel", "fn")),
     ]:
+        if name != "applym":
+            watch_handler(name, params, body)
         out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
                    for x in (name, syntax(params), syntax(body))) + "),")
     out.extend([
@@ -1710,6 +1721,8 @@ def render_definitions(definitions):
     ])
     for name in ("rbel/source-call", "rbel/stack-source", "rbel/source-frame"):
         params, body = read_optimizer_helper(name, "bootstrap-assignment.bel")
+        if name != "rbel/source-frame":
+            watch_handler(name, params, body)
         out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
                    for x in (name, syntax(params), syntax(body))) + "),")
     out.extend([
