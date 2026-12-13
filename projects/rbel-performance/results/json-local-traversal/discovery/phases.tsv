@@ -1,0 +1,16 @@
+sample	case	seconds
+1	verify-complete-node	0.017677708
+1	parse-only	0.153108833
+1	complete	0.171958291
+2	verify-complete-node	0.018100083
+2	parse-only	0.150668500
+2	complete	0.168705958
+3	verify-complete-node	0.017707292
+3	parse-only	0.150991083
+3	complete	0.173191417
+4	verify-complete-node	0.017896208
+4	parse-only	0.151218542
+4	complete	0.169830458
+5	verify-complete-node	0.018845542
+5	parse-only	0.150968833
+5	complete	0.170708000

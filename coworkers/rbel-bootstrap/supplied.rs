@@ -106,6 +106,19 @@ impl Fold<'_> {
                 let values = self.arguments(&args, locals, depth)?;
                 Some(list(values))
             }
+            #[cfg(rbel_startup_images)]
+            ("cons" | "get", [_, _]) if self.cursor.as_ref().is_some_and(|c| c.map_stack.is_some()) => {
+                // Use the sealed Bel definitions. The lookup helper declines
+                // virtual tables, non-text trees and numeric comparisons.
+                let values = self.arguments(&args, locals, depth)?;
+                if name.as_ref() == "cons" {
+                    return self.evaluator.runtime_call("cons", values).ok();
+                }
+                let stack = self.cursor.as_ref()?.map_stack.as_ref()?;
+                let boxed = self.evaluator.opaque_binary_call(name, &list(values), stack, self.globe)?;
+                let [value] = fields(&boxed)?;
+                Some(value)
+            }
             ("car" | "cdr" | "id" | "join", _) => {
                 let values = self.arguments(&args, locals, depth)?;
                 let primitive = match (name.as_ref(), values.len()) {

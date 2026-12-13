@@ -1,0 +1,120 @@
+PREFIX-BEGIN	codex-thread-start-decode
+VM	total=1454147	nested=406011	outside=1288200	sites=1260	paths=1275
+STEP	closure	439684
+STEP	descriptor	61702
+STEP	done	310232
+STEP	eval	610905
+STEP	primitive	6904
+STEP	source	18309
+STEP	template	6411
+EVENT	atom-body	5
+EVENT	cold-expansion	37692
+EVENT	cold-immediate	9536
+EVENT	cold-primitive	2159
+EVENT	cold-template	5916
+EVENT	computed-operator	493
+EVENT	continued-scope-or-branch	1441
+EVENT	control	223
+EVENT	dynamic-binding	246
+EVENT	host	290
+EVENT	library	9020
+EVENT	machine-end	6883
+EVENT	nested-machine	6882
+EVENT	other-primitive	455
+EVENT	public-call	7462
+EVENT	public-macro	1586
+EVENT	rejected-entry	189
+EVENT	return	1698
+EVENT	write	546
+GROUP	key	runs	steps	runs8	gross8	site_repeat8	path_repeat8	net_path_repeat8
+all	all	7999	165947	5759	158730	141925	140880	136120
+body	closure/all	3	24	3	24	16	16	14
+body	closure/anon/<expr>	7	14	0	0	0	0	0
+body	closure/anon/_	7	42	0	0	0	0	0
+body	closure/anon/bquote	29	87	0	0	0	0	0
+body	closure/anon/do	1	35	1	35	0	0	0
+body	closure/anon/f	7	49	0	0	0	0	0
+body	closure/anon/fn	139	417	0	0	0	0	0
+body	closure/anon/get	50	3538	50	3538	3520	3411	3364
+body	closure/anon/if	122	3341	122	3341	3234	3210	3091
+body	closure/anon/in	30	180	0	0	0	0	0
+body	closure/anon/letu	14	42	0	0	0	0	0
+body	closure/anon/list	150	5058	150	5058	5020	4951	4804
+body	closure/anon/std/json/reader/node-value	3	42	3	42	28	28	26
+body	closure/anon/when	7	21	0	0	0	0	0
+body	closure/anon/withs	154	1930	154	1930	1904	1904	1752
+body	closure/compose	66	462	0	0	0	0	0
+body	closure/cor	66	462	0	0	0	0	0
+body	closure/map	266	2128	266	2128	2120	2120	1855
+body	closure/odd	66	198	0	0	0	0	0
+body	closure/rbel/integer/canonical-text	3	45	3	45	30	30	28
+body	closure/rbel/integer/from-text	3	39	3	39	26	26	24
+body	closure/rbel/integer/reference-ceil	60	840	60	840	826	826	767
+body	closure/rbel/integer/text-valid	3	78	3	78	52	52	50
+body	closure/reduce	264	9240	264	9240	9205	9205	8942
+body	closure/split	66	264	0	0	0	0	0
+body	closure/std/json/decode	1	8	1	8	0	0	0
+body	closure/std/json/first-fields	7	105	7	105	90	90	84
+body	closure/std/json/reader/after-object-colon	61	549	61	549	540	540	480
+body	closure/std/json/reader/default-check-required	7	21	0	0	0	0	0
+body	closure/std/json/reader/default-check-schema	1	11	1	11	0	0	0
+body	closure/std/json/reader/default-field	265	2385	265	2385	2376	2376	2112
+body	closure/std/json/reader/default-kind	51	4759	51	4759	4695	4566	4517
+body	closure/std/json/reader/default-node-array	3	108	3	108	72	72	70
+body	closure/std/json/reader/default-node-object	7	252	7	252	216	216	210
+body	closure/std/json/reader/default-node-value	65	2600	65	2600	2520	2520	2457
+body	closure/std/json/reader/digit?	23	138	0	0	0	0	0
+body	closure/std/json/reader/exponent	3	24	3	24	16	16	14
+body	closure/std/json/reader/integer-spelling	3	30	3	30	20	20	18
+body	closure/std/json/reader/literal-value	20	1300	20	1300	1235	1235	1216
+body	closure/std/json/reader/node	65	585	65	585	576	576	512
+body	closure/std/json/reader/node-array-items	3	27	3	27	18	18	16
+body	closure/std/json/reader/node-object-items	61	549	61	549	540	540	480
+body	closure/std/json/reader/number	3	27	3	27	18	18	16
+body	closure/std/json/reader/number-end	3	93	3	93	62	62	60
+body	closure/std/json/reader/object-key	61	549	61	549	540	540	480
+body	closure/std/json/reader/read-scalar	51	4356	51	4356	4315	4090	4042
+body	closure/std/json/reader/skip-whitespace	259	5040	168	4676	4648	4627	4461
+body	closure/std/json/reader/string	89	3115	89	3115	3080	3080	2992
+body	closure/std/json/reader/whitespace?	259	2072	259	2072	2064	2064	1806
+body	closure/yc	7	14	0	0	0	0	0
+body	else/anon/<expr>	1811	42765	1133	41400	40730	40730	39618
+body	else/anon/t	261	621	3	105	70	70	68
+body	else/anon/xs	66	792	66	792	780	780	715
+body	scope/anon/<expr>	183	366	0	0	0	0	0
+body	scope/anon/and	3	78	3	78	52	52	50
+body	scope/anon/bquote	14	42	0	0	0	0	0
+body	scope/anon/do	85	1443	82	1425	0	0	0
+body	scope/anon/if	846	12706	842	12690	8278	8270	7745
+body	scope/anon/let	137	8825	137	8825	8377	8204	8078
+body	scope/anon/list	125	6850	125	6850	6624	6337	6221
+body	scope/anon/map	7	49	0	0	0	0	0
+body	scope/anon/rev	7	42	0	0	0	0	0
+body	scope/anon/set	122	366	0	0	0	0	0
+body	scope/anon/withs	496	8328	496	8328	0	0	0
+body	then/anon/<expr>	855	25381	540	23719	23392	23392	22865
+body	then/anon/t	1	0	0	0	0	0	0
+body	then/anon/xs	16	0	0	0	0	0	0
+entry	closure	2964	57293	2332	54518	53622	53045	50760
+entry	else	2138	44178	1202	42297	41580	41580	40401
+entry	scope	2025	39095	1685	38196	23331	22863	22094
+entry	then	872	25381	540	23719	23392	23392	22865
+exit	cold-expansion	976	23262	881	22882	19089	19065	18302
+exit	cold-immediate	101	2373	101	2373	1508	1455	1388
+exit	computed-operator	328	3258	65	2600	2520	2520	2457
+exit	control	223	19137	223	19137	18297	17879	17670
+exit	library	218	12798	218	12798	12597	12433	12221
+exit	nested-machine	84	1752	84	1752	484	484	466
+exit	other-primitive	3	45	3	45	0	0	0
+exit	public-call	3373	79554	3155	78246	73970	73766	70942
+exit	public-macro	995	10328	322	7341	3904	3730	3684
+exit	return	1698	13440	707	11556	9556	9548	8990
+length	0	49	0	0	0	0	0	0
+length	1-3	1537	3472	0	0	0	0	0
+length	16-31	992	24602	992	24602	21992	21947	21078
+length	32-63	1031	37632	1031	37632	33037	32960	32058
+length	4-7	654	3745	0	0	0	0	0
+length	64+	902	69568	902	69568	68078	67163	66289
+length	8-15	2834	26928	2834	26928	18818	18810	16695
+PREFIX-GATE	steps=1454147	gross8_pct=10.916	site_repeat8_pct=9.760	path_repeat8_pct=9.688	net_pct=9.361	net=136120	pass=false
+PREFIX-END	codex-thread-start-decode	eval_ok=true

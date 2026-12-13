@@ -1,10 +1,11 @@
-//! Speculate a public while with a destructuring let and two ordered
-//! local assignments. A failed proof discards only private temporaries.
-//! No public cell is touched until the terminating predicate succeeds.
+//! Speculate public while and map traversals with local assignments.
+//! A failed proof discards only private temporaries. No public cell
+//! is touched until the complete traversal succeeds.
 use super::*;
 
 #[cfg(test)]
 thread_local! {
+    static MAPPED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static ITERATIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static PROOFS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static REUSES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
@@ -12,6 +13,7 @@ thread_local! {
 
 pub(super) struct Cursor {
     cells: [Value; 2],
+    pub(super) map_stack: Option<Value>,
     checked: HashSet<*const crate::Pair>,
     callback: Option<Callback>,
 }
@@ -81,7 +83,7 @@ impl Cursor {
 
 fn variable(value: &Value) -> Option<Rc<str>> {
     let Value::Symbol(name) = value else { return None };
-    // The public while expansion emits these operators in caller scope.
+    // Loop and assignment expansions use these operators in caller scope.
     (ordinary(name) && !matches!(name.as_ref(), "loop" | "rfn" | "yc" | "when" | "do" | "set"))
         .then(|| name.clone())
 }
@@ -93,6 +95,123 @@ fn assignment(form: &Value) -> Option<(Rc<str>, Value)> {
 }
 
 impl Evaluator {
+    fn local_cursor(
+        &mut self, lexical: &Value, stack: &Value, globe: &Value, x: &Rc<str>, y: Option<&Rc<str>>,
+    ) -> Option<(Cursor, Scope)> {
+        if !self.stable_embedded_printer_spelling()
+            || self.library.compiled_writes != COMPILED_WRITES.get()
+            || !identical(globe, self.globals.get("globe")?)
+            || !self.library.matches(globe) || !self.library.cursor.matches(globe)
+            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
+            || base::function_observer::active()
+        {
+            return None;
+        }
+        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
+        let marker = self.globals.get("vmark")?.clone();
+        if !identical(&marker, self.library.cursor.expected.get("vmark")?) { return None; }
+        let mut local_cell = |name: &Rc<str>| {
+            let key = Value::Symbol(name.clone());
+            let cell = base::aot::live_association(&key, lexical.clone())?;
+            // Force a complete public binding index before accepting a
+            // private cell. Global aliases must retain source ownership.
+            if identical(&cell, &self.public_cell(&key, globe)?) { return None; }
+            let Value::Pair(pair) = &cell else { return None };
+            if pair.compiled_syntax.get() || pair.public_syntax.get()
+                || pair.character_watch.get() != 0 || pair.library_binding_fields.get() != 0 {
+                return None;
+            }
+            Some(cell)
+        };
+        let mut cursor = Cursor {
+            cells: [local_cell(x)?, match y { Some(name) => local_cell(name)?, None => Value::Nil }],
+            map_stack: None,
+            checked: HashSet::new(), callback: None,
+        };
+        let mut slots = Scope::default();
+        for entry in closure_regions::bounded_list(lexical.clone(), 128)? {
+            let Value::Pair(cell) = entry else { return None };
+            let (name, value) = cell.borrow().clone();
+            // Fresh do temporaries cannot be named by the admitted syntax.
+            if matches!(&name, Value::Pair(pair) if identical(&pair.borrow().0, &marker)) {
+                continue;
+            }
+            let name = variable(&name)?;
+            if slots.get(&name).is_none() {
+                cursor.disjoint(&value)?;
+                slots.insert(name, value);
+            }
+        }
+
+        Some((cursor, slots))
+    }
+
+    // Enter at map, after any each transformer and the input expression
+    // have actually run. Only the installed single-list map reaches here.
+    // The callback can return its updated accumulator, so retain every
+    // intermediate result with its original identity, including nil skips.
+    pub(in crate::eval::library) fn fold_local_map(
+        &mut self, args: &Value, stack: &Value, globe: &Value,
+    ) -> Option<Value> {
+        let [callback, items] = fields(args)?;
+        let [Value::Symbol(tag), Value::Symbol(kind), lexical, params, source] =
+            fields(&callback)? else { return None };
+        if tag.as_ref() != "lit" || kind.as_ref() != "clo" || matches!(lexical, Value::Nil) { return None; }
+        let [param] = fields(&params)?;
+        let param = variable(&param)?;
+        let body = match fields::<3>(&source)? {
+            [Value::Symbol(op), _, body] if op.as_ref() == "rbel/source-body" => body,
+            _ => source.clone(),
+        };
+        let [Value::Symbol(op), test, branch] = fields(&body)? else { return None };
+        if op.as_ref() != "if" { return None; }
+        let [Value::Symbol(op), first, second] = fields(&branch)? else { return None };
+        let ((x, next_x), other) = match op.as_ref() {
+            "do" => (assignment(&first)?, Some(assignment(&second)?)),
+            "set" => (assignment(&branch)?, None),
+            _ => return None,
+        };
+        if x == param || other.as_ref().is_some_and(|(y, _)| y == &x || y == &param) { return None; }
+        let y = other.as_ref().map(|(y, _)| y);
+        let (mut cursor, mut slots) = self.local_cursor(&lexical, stack, globe, &x, y)?;
+        cursor.disjoint(&source)?;
+        cursor.disjoint(&items)?;
+        cursor.map_stack = Some(stack.clone());
+        let items = closure_regions::bounded_list(items, 4096)?;
+        let mut answers = Vec::with_capacity(items.len());
+        let mut fold = Fold { evaluator: self, globe, fuel: 64, cursor: Some(cursor) };
+        let mut writes = Vec::with_capacity(items.len());
+        for item in items {
+            fold.fuel = 64;
+            slots.insert(param.clone(), item);
+            if matches!(fold.form(&test, &slots, 16)?, Value::Nil) {
+                answers.push(Value::Nil);
+                continue;
+            }
+            let vx = fold.form(&next_x, &slots, 16)?;
+            slots.insert(x.clone(), vx.clone());
+            let vy = if let Some((y, next_y)) = &other {
+                let value = fold.form(next_y, &slots, 16)?;
+                slots.insert(y.clone(), value.clone());
+                Some(value)
+            } else { None };
+            answers.push(vy.as_ref().unwrap_or(&vx).clone());
+            writes.push((vx, vy));
+        }
+
+        // Shared templates can observe each write's expansion revision.
+        // Finish every fallible check before replaying the original order.
+        let [left, right] = fold.cursor.take()?.cells;
+        for (vx, vy) in writes {
+            Primitive::Xdr.call(fold.evaluator, &[left.clone(), vx]).expect("checked lexical cell");
+            if let Some(vy) = vy {
+                Primitive::Xdr.call(fold.evaluator, &[right.clone(), vy]).expect("checked lexical cell");
+            }
+        }
+        #[cfg(test)] MAPPED.set(MAPPED.get() + answers.len());
+        Some(list(answers))
+    }
+
     pub(in crate::eval) fn fold_cursor_loop(
         &mut self, operator: &Value, operands: &Value, lexical: &Value,
         stack: &Value, machine: &Value,
@@ -110,51 +229,8 @@ impl Evaluator {
         }
 
         let [Value::Nil, globe] = fields(machine)? else { return None };
-        if !self.stable_embedded_printer_spelling()
-            || self.library.compiled_writes != COMPILED_WRITES.get()
-            || !identical(&globe, self.globals.get("globe")?)
-            || !self.library.matches(&globe) || !self.library.cursor.matches(&globe)
-            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
-            || base::function_observer::active()
-        {
-            return None;
-        }
-        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
-        let marker = self.globals.get("vmark")?.clone();
-        if !identical(&marker, self.library.cursor.expected.get("vmark")?) { return None; }
-        let mut local_cell = |name: &Rc<str>| {
-            let key = Value::Symbol(name.clone());
-            let cell = base::aot::live_association(&key, lexical.clone())?;
-            // Force a complete public binding index before accepting a
-            // private cell. Global aliases must retain source ownership.
-            if identical(&cell, &self.public_cell(&key, &globe)?) { return None; }
-            let Value::Pair(pair) = &cell else { return None };
-            if pair.compiled_syntax.get() || pair.public_syntax.get()
-                || pair.character_watch.get() != 0 || pair.library_binding_fields.get() != 0 {
-                return None;
-            }
-            Some(cell)
-        };
-        let mut cursor = Cursor {
-            cells: [local_cell(&x)?, local_cell(&y)?],
-            checked: HashSet::new(), callback: None,
-        };
+        let (mut cursor, mut slots) = self.local_cursor(lexical, stack, &globe, &x, Some(&y))?;
         cursor.disjoint(operands)?;
-        let mut slots = Scope::default();
-        for entry in closure_regions::bounded_list(lexical.clone(), 128)? {
-            let Value::Pair(cell) = entry else { return None };
-            let (name, value) = cell.borrow().clone();
-            // Fresh do temporaries cannot be named by the admitted syntax.
-            if matches!(&name, Value::Pair(pair) if identical(&pair.borrow().0, &marker)) {
-                continue;
-            }
-            let name = variable(&name)?;
-            if slots.get(&name).is_none() {
-                cursor.disjoint(&value)?;
-                slots.insert(name, value);
-            }
-        }
-
         let mut fold = Fold { evaluator: self, globe: &globe, fuel: 64, cursor: Some(cursor) };
         for iteration in 0..4096 {
             fold.fuel = 64;
@@ -189,11 +265,174 @@ mod tests {
     use super::*;
 
     fn run(e: &mut Evaluator, source: &str) -> Value {
+        run_counted(e, source).0
+    }
+
+    fn run_counted(e: &mut Evaluator, source: &str) -> (Value, u64) {
         let form = crate::document_repl::read_one(e, source).unwrap();
+        MAPPED.set(0);
         PROOFS.set(0);
         REUSES.set(0);
         ITERATIONS.set(0);
-        e.evaluate_bel(form).unwrap()
+        let before = e.expansion_revision;
+        (e.evaluate_bel(form).unwrap(), e.expansion_revision - before)
+    }
+
+    #[test]
+    fn local_map_preserves_shared_primitive_resolution_after_two_writes() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let read = |s: &str| crate::Reader::new(s).read_one().unwrap();
+        for (peer_revision, expected) in [(1, "(t)"), (2, "nil")] {
+            let mut e = Evaluator::for_stdin_document().unwrap();
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let template = e.runtime_form(read("(rbel-closure nil ((lit prim join) t nil))")).unwrap();
+            let call = |vm: &mut Evaluator| vm.call(template.clone(), vec![], &Scope::default(), 0).unwrap();
+            // The peer resolves join to id. Its cached target is reused
+            // only at the same revision as the two ordinary Bel writes.
+            let registry = Value::pair(Value::pair(symbol("join"), Value::Primitive(Primitive::Id)),
+                peer.globals["bootstrap-primitives"].clone());
+            peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+            if peer_revision == 2 {
+                peer.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
+            }
+            assert_eq!(peer.expansion_revision, peer_revision);
+            crate::assert_value(&call(&mut peer), "nil");
+            MAPPED.set(0);
+            let answer = e.evaluate_bel(read("(let out nil (map (fn (x) (if x (set out x))) '(a b)))")).unwrap();
+            crate::assert_value(&answer, "(a b)");
+            assert_eq!(MAPPED.get(), 2);
+            assert_eq!(e.expansion_revision, 2);
+            crate::assert_value(&call(&mut e), expected);
+        }
+    }
+
+    #[test]
+    fn local_map_keeps_ordered_assignments_skips_and_shared_results() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let (result, writes) = run_counted(&mut e, r#"(withs (rows (list (list "ab" 'first) (list "ab" 'ignored)
+                                                   (list "cd" 'last))
+                                           index nil history nil)
+            (let visits (each row rows
+                          (if (no (get (car row) index))
+                              (do (set index (cons row index))
+                                  (set history (cons index history)))))
+              (list (id (car rows) (cadr index)) (id (car visits) (cdr history))
+                    (cadr visits) (id (caddr visits) history)
+                    (id (car history) index) (id (cadr history) (cdr index)))))"#);
+        crate::assert_value(&result, "(t t nil t t t)");
+        assert_eq!(writes, 4, "two writes per new key, none on the duplicate");
+        if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(MAPPED.get(), 3); }
+
+        let (result, writes) = run_counted(&mut e, "(let prior nil
+            (let visits (map (fn (entry) (if entry (set prior (join entry prior)))) '(a nil b))
+              (list visits prior (id (car visits) (cdr prior)))))");
+        crate::assert_value(&result, "(((a) nil (b a)) (b a) t)");
+        assert_eq!(writes, 2);
+        if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(MAPPED.get(), 3); }
+    }
+
+    #[test]
+    fn local_map_duplicate_keys_keep_first_positions_and_original_last_rows() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let result = run(&mut e, r#"(let (rows rest) (std/json/reader/node-object-items
+                "\"active\":false,\"owner\":\"Ada\",\"active\":true}!")
+            (let kept (std/json/last-fields rows)
+              (list kept rest (id (car kept) (caddr rows)) (id (cadr kept) (cadr rows))
+                    (id (car (car kept)) (car (car rows))))))"#);
+        crate::assert_value(&result,
+            r#"((("active" ("boolean" t)) ("owner" ("string" "Ada"))) "!" t t nil)"#);
+        // The two opposite traversals each see all three input rows.
+        if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(MAPPED.get(), 6); }
+    }
+
+    #[test]
+    fn local_map_leaves_calls_visible_to_observers_and_queued_threads() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        run(&mut e, "(def local-map-add (item acc) (join item acc))");
+        let call = "(let out nil (each item '(a b) (if item (set out (local-map-add item out)))))";
+        crate::assert_value(&run(&mut e, call), "((a) (b a))");
+        if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(MAPPED.get(), 2); }
+
+        run(&mut e, "(std/profile/start)");
+        crate::assert_value(&run(&mut e, call), "((a) (b a))");
+        assert_eq!(MAPPED.get(), 0);
+        let report = crate::document_repl::bel_text(run(&mut e, "(std/profile/stop)")).unwrap();
+        assert!(report.contains("function\tlocal-map-add\t2\t2\t"), "{report}");
+
+        // Keep another Bel thread runnable throughout the same map.
+        run(&mut e, &format!("(do (set local-map-done nil)
+            (thread (while (no local-map-done) nil))
+            (let visits {call} (set local-map-result visits))
+            (set local-map-done t))"));
+        assert_eq!(MAPPED.get(), 0);
+        crate::assert_value(&run(&mut e, "local-map-result"), "((a) (b a))");
+    }
+
+    #[test]
+    fn local_map_replays_late_errors_and_control_transfers_once() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let result = run(&mut e, "(let out nil
+            (list (onerr 'caught (each item '((a) bad)
+                    (if item (set out (join (car item) out))))) out))");
+        crate::assert_value(&result, "(caught (a))");
+        assert_eq!(MAPPED.get(), 0);
+        let result = run(&mut e, "(let out nil
+            (list (catch (each item '(a nil)
+                    (if t (set out (if item (join item out) (throw 'stop)))))) out))");
+        crate::assert_value(&result, "(stop (a))");
+        assert_eq!(MAPPED.get(), 0);
+    }
+
+    #[test]
+    fn local_map_declines_observable_cells_and_shadowed_operations() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let result = run(&mut e, "(withs (out nil saved (car (where out)))
+            (each item '(a b) (if item (set out (join (cdr saved) out))))
+            out)");
+        crate::assert_value(&result, "((nil) nil)");
+        assert_eq!(MAPPED.get(), 0);
+        let result = run(&mut e, "(let out nil
+            (dyn out nil (each item '(a b) (if item (set out (join item out)))))
+            out)");
+        crate::assert_value(&result, "nil");
+        assert_eq!(MAPPED.get(), 0);
+        let result = run(&mut e, "(let out nil
+            (let set (macro args ''substitute)
+              (each item '(a b) (if item (set out item)))))");
+        crate::assert_value(&result, "(substitute substitute)");
+        assert_eq!(MAPPED.get(), 0);
+    }
+
+    #[test]
+    fn local_map_rechecks_shared_syntax_and_lookup_dependencies() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut other = Evaluator::for_stdin_document().unwrap();
+        let map = run(&mut e, "map");
+        let callback = run(&mut e, "(let out nil (fn (item)
+            (if (no (get (car item) out)) (set out (join item out)))))");
+        let [_, _, _, _, source] = fields(&callback).unwrap();
+        let [operator, _, _] = fields(&source).unwrap();
+        let rows = run(&mut e, "'((a) (b))");
+        let binding = Value::pair(symbol("lock"), symbol("t"));
+        let stack = list([list([list([e.globals["smark"].clone(), symbol("bind"), binding.clone()])])]);
+        let call = [map, list([callback, rows.clone()]), stack, e.globals["globe"].clone()];
+        crate::assert_value(&e.fast_library(&call).unwrap(), "((((a)) ((b) (a))))");
+        assert_eq!(MAPPED.get(), 2);
+        // Reuse the exact same stack after changing its dynamic binding.
+        other.runtime_call("xar", vec![binding.clone(), symbol("out")]).unwrap();
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        other.runtime_call("xar", vec![binding, symbol("lock")]).unwrap();
+        other.runtime_call("xar", vec![source.clone(), symbol("unknown-operation")]).unwrap();
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        other.runtime_call("xar", vec![source, operator]).unwrap();
+        other.runtime_call("xar", vec![rows, list([symbol("c")])]).unwrap();
+        crate::assert_value(&e.fast_library(&call).unwrap(), "((((c) (b) (a)) nil))");
+        assert_eq!(MAPPED.get(), 4);
+        let equal = run(&mut e, "(get '= globe id)");
+        other.runtime_call("xdr", vec![equal, Value::Nil]).unwrap();
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        assert_eq!(MAPPED.get(), 0);
     }
 
     #[test]

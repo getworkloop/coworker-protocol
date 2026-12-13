@@ -1,0 +1,16 @@
+codex-thread-start-decode	9536	immediate	quote	cdr
+codex-thread-start-decode	664	miss	fn	expired	restored	2	file
+codex-thread-start-decode	10929	miss	fn	new	runtime	2	synthetic
+codex-thread-start-decode	463	miss	if	expired	restored	2	file
+codex-thread-start-decode	6197	miss	if	expired	restored	3	file
+codex-thread-start-decode	171	miss	if	expired	restored	3	synthetic
+codex-thread-start-decode	92	miss	if	expired	restored	4	file
+codex-thread-start-decode	813	miss	if	expired	restored	5	file
+codex-thread-start-decode	200	miss	if	expired	restored	7	file
+codex-thread-start-decode	286	miss	if	expired	restored	9	file
+codex-thread-start-decode	2187	miss	if	new	runtime	3	synthetic
+codex-thread-start-decode	7162	miss	quote	expired	restored	1	file
+codex-thread-start-decode	5826	miss	quote	expired	restored	1	synthetic
+codex-thread-start-decode	1347	miss	quote	expired	runtime	1	synthetic
+codex-thread-start-decode	1355	miss	quote	new	runtime	1	synthetic
+codex-thread-start-decode	546	revision	xdr

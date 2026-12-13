@@ -562,6 +562,15 @@ impl Evaluator {
             | "mod" | "prs"));
         let map_scan = target.as_ref().is_some_and(|(name, _)| name.as_ref() == "map");
         let full_scan = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(), "keep" | "reduce"));
+        // A single-list map can keep ordered local assignments private
+        // until every callback succeeds. Its proof checks the operands
+        // actually inspected, so opaque payloads need no numeric scan.
+        #[cfg(rbel_startup_images)]
+        if map_scan && !callback_safe {
+            if let Some(value) = self.fold_local_map(args, stack, globe) {
+                return Ok(list([value]));
+            }
+        }
         if checked_root.is_none() && inspect_compact && !callback_safe &&
             (if map_scan { super::base::map_inputs_may_contain_compact(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }

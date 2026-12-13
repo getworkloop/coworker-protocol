@@ -1,0 +1,10 @@
+FUTURES calls=1 argument=9615 typed_body=82 typed_tail=82 operator=106 branch=4136 ```rbel id=codex-thread-start-decode example
+FUTURES calls=100 argument=1500 typed_body=0 typed_tail=0 operator=0 branch=1000 ```rbel id=json-decode-empty-object example calls=100
+FUTURES calls=10 argument=510 typed_body=0 typed_tail=0 operator=0 branch=340 ```rbel id=json-decode-true example calls=10
+FUTURES calls=10 argument=710 typed_body=0 typed_tail=0 operator=0 branch=430 ```rbel id=json-decode-true-boolean-schema example calls=10
+FUTURES calls=10 argument=480 typed_body=0 typed_tail=0 operator=0 branch=280 ```rbel id=json-decode-string-1 example calls=10
+FUTURES calls=10 argument=480 typed_body=0 typed_tail=0 operator=0 branch=280 ```rbel id=json-decode-string-8 example calls=10
+FUTURES calls=10 argument=580 typed_body=0 typed_tail=0 operator=0 branch=320 ```rbel id=json-decode-empty-object-schema example calls=10
+FUTURES calls=10 argument=1800 typed_body=0 typed_tail=0 operator=0 branch=850 ```rbel id=json-decode-one-field example calls=10
+FUTURES calls=10 argument=2000 typed_body=0 typed_tail=0 operator=0 branch=940 ```rbel id=json-decode-one-field-object-schema example calls=10
+FUTURES calls=10 argument=2540 typed_body=0 typed_tail=0 operator=0 branch=1180 ```rbel id=json-decode-one-field-property-schema example calls=10

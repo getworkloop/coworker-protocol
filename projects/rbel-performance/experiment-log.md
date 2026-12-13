@@ -6207,3 +6207,551 @@ Require the larger of 2% or twice control variation. Check
 the full suite, native, Wasm, original targets, caller harm
 and repository CI under material-v1 against d04264b5 and
 31fdaf43. Verify the tree and refresh after a successful merge.
+
+### December 12. Clean main after [#218](https://github.com/getworkloop/coworker-protocol/pull/218)
+
+[Verified comparison and fresh measurements](results/json-call-processing/README.md)
+cover 305 checked samples after rebuilding ca404a11 on
+the reference M4 Max. The root tree matched 6dfd2e5b. The
+full correctness run passed in 88.92 s. The exact
+verified suite supplied the comparison for the other workloads.
+No project target was lost. All 65 parity cases and CI passed.
+
+The five-sample median of the full 1,785-byte response with schema
+went from 242.042 to 170.744 ms, a reduction of 71.298 ms.
+The plain response took 169.697 ms and the notification
+took 7.377 ms. The original nine target count is 5 of 9.
+
+From 13:46:08 through 19:47:02 Eastern, 6.02 hours elapsed.
+The total reduction from 2128b04e is 2297.745 ms, or
+382.0 ms saved per elapsed hour. Individual gains do not add
+linearly. Only clean main measurements count toward this rate.
+
+
+The empty array took 10.4% longer in the first fresh sample.
+Four other scaling cases were more than 10% faster. All
+44 scaling cases stayed within 7.67% in ten matched pairs.
+The one-argument captured closure cost 7 ns more per call in
+the suite recheck against #217 and 6.5 ns more against #213.
+Keep watching it as later changes affect call handling.
+
+## December 12. Enter known targets with less repeated inspection
+
+On directproof2 the full replay entered dispatch of literal
+operators in 300 of 1,474 samples. The entry points into
+applications, their first action, the run loop and the
+preparation of the next operand remain visible on the stack.
+Try a general reduction of repeated dispatch by predecoding
+safe straight-line runs at live call sites or combining
+adjacent dispatch decisions. Preserve mutations, observable
+calls, errors, continuations, edits and cache contents.
+Use a VM compiler worker. Start on 07ff4846 plus directproof2
+and the fused1 preview. Expect 20% improvement on one field
+and the full response on the Studio. Use five A/A pairs and
+five A/B pairs on the complete checked response, four wins
+and the larger of twice variation or 10%. Record diagnostics
+under monomorphic1. Apply full acceptance on merged main.
+
+## December 12. Reduce work to tear down discarded values
+
+In the directproof2 trace 215 of 1,474 samples were spent
+directly in Value drop glue. Borrowed expression inspection
+and continuation chain changes already target part of it.
+Look beyond those at ephemeral frames, ordinary list and
+argument recycling, and transient call operands. Test a
+narrow general change retaining exact identity and drop
+semantics at any possible observation boundary. Do not use
+unsafe code or hold user data across arbitrary invocations.
+Start on 07ff4846 plus directproof2 and fused1. Target a
+further 12% on one field and the complete response. Measure
+the full checked response on the Studio with five A/A pairs
+and five A/B pairs. Require at least four wins with 10% or
+twice variation, whichever is greater. The data worker owns
+this patch. Retain results as allocfuture1 and verify any
+winner independently from merged main.
+
+## December 12. Measure lighter compiled future scopes
+
+Profile samples on joined1 placed 90 of 1,481 samples in
+hashing and 79 in insertions, across the VM. Inspect scope
+construction for argument, typed, operator and branch futures.
+Use fresh state and share only immutable names and empty
+layouts. Compare to fused1 on the M2 Max on top of directproof2
+from 07ff4846. If fused1 does not advance, compare separately
+on directproof2. Aim for 15% on the complete checked response
+and 10% on the one-field case. Use five control pairs, then
+five alternating pairs on the checked response. Require four
+wins and the greater of 10% or twice the control variation.
+The compiler worker owns the patch. The coordinator will
+collect actual counts before screening and retain results as
+layout1. Rerun on clean main with full acceptance if selected.
+
+## December 12. Compile a prefix of a public closure
+
+The older whole-call register experiment gained only 0.12%.
+It discarded a plan on the first unsupported operation. Trace4
+recorded 3,137 declined library calls, 2,854 direct scope
+entries and 25,777 handoffs. Measure the coverage of a
+smaller resumable block on hot ordinary closure entries.
+End the block at a transfer with the real Bel continuation.
+Do not retain mutable data or skip cold dispatch. Preserve
+stack observations, edits and exact effects on fallback.
+Begin with the common 07ff4846, directproof2 and fused1 preview.
+Use a high-effort compiler worker. Target a 20% reduction on
+one field and at least 20% on the complete checked response.
+Require five control pairs, then five alternating pairs and
+four wins exceeding the greater of 10% and twice variation on
+the complete checked response. Store M2 Max results under
+resumable1 and independently verify on current main.
+
+Use the updated bounded traversal and apply cell guards in
+fusedc. Before compiling blocks, count eligible transitions
+at actual entries on the checked workload. Drop the idea if
+runs of eight steps could eliminate less than one quarter of
+transitions. Use an instrumented build only for this screen.
+
+## December 12. Reduce macro call setup for repeated expansions
+
+The checked trace on joined1 still makes 1,457 public macro
+calls and 2,854 fast scope entries. The direct scope route
+accounts for some of the latter. Look for a more general way
+to execute common macro applications or their first instruction
+with less allocation and dispatch. Preserve each invocation,
+fresh symbols and pairs, captured and global reads, effects,
+live source and edits. Keep fallback before any observable
+work. Aim for 20% on the response and 12% on one field.
+
+Use a high-effort compiler worker on 8d4993c5 plus the measured
+joined1 combination. Use the checked 1,785-byte response on
+the M2 Max, with five control pairs then five alternating pairs.
+Require at least four wins and the larger of 10% or twice the
+control variation. Retain raw values and checks as expand1.
+Start any acceptance run fresh on merged main on the M4 Max.
+
+## December 12. Compile short private call sequences
+
+On the joined1 replay, 119 of 1,481 samples reach apply_operator,
+115 reach next_argument and 62 reach prepare_argument. Earlier
+reductions to argument handoff alone missed the threshold.
+Test a substantially broader change to the private compiler
+or machine that executes those instructions with less copying,
+dispatch and intermediate storage. Preserve live operands,
+binding, exact recovery, source, reentrancy and effects.
+Aim for 15% on the checked response and 10% on one field.
+
+Use a high-effort compiler worker on 8d4993c5 plus the measured
+joined1 combination. Use the checked 1,785-byte response on
+the M2 Max, with five control pairs then five alternating pairs.
+Require at least four wins and the larger of 10% or twice the
+control variation. Retain raw values and checks as eager1.
+Start any acceptance run fresh on merged main on the M4 Max.
+
+## December 12. Observe private closure body writes across evaluators
+
+Editing the body of the original private literal closure
+in another evaluator can leave the reader using the old
+compiled behavior. The same edit in the reading evaluator
+takes effect. The reproducer predates #218. Address the root
+cause independently of any speed improvement. Use the shared
+body write test and nearby mutation tests. Ensure shared
+syntax and ordinary data remain distinct.
+
+The compiler correctness worker starts with the exact #218
+preview 6dfd2e5b on d04264b5. Expect updated behavior in both
+cases, with less than 5% change on the checked response and
+one field. Run focused tests separately on the Studio and
+five control and five alternating checked pairs there.
+Keep evidence under editor1. Recheck on current main before
+integrating. No gain claimed for a corrective change.
+
+### December 12. Narrow the shared source guard
+
+Editor1 disposition is pending the unrelated template control.
+A shared revision covering every VM program could expire a
+cached primitive target after a third evaluator edits its own
+closure. Keep the original evidence under editor1.
+
+The compiler correctness worker starts editor2 on the same
+#218 preview 6dfd2e5b on d04264b5. Track writes to private
+native source and check the VM fallback where it compiles
+the same body. Preserve ordinary program and expansion cache
+behavior. Check literal edits, a shared bootstrap conditional
+and the unrelated template control. Expect less than 5% change
+on the checked response and one field. Run focused checks,
+five controls and five alternating pairs separately on the
+Studio. Keep results under editor2 and recheck on current main
+before integrating. No gain claimed for this correction.
+
+### December 12. Invalidate only evaluators using the edited source
+
+Editor2 passed 192 focused checks on the Studio. A separate
+review found that an edit in an unrelated evaluator can
+disable compiled reduce, warming a conditional that changes
+the result of a later shared edit. Keep editor2 evidence and
+test that sequence before considering the change.
+
+The compiler correctness worker starts editor3 from the same
+#218 preview 6dfd2e5b on d04264b5. Track each evaluator's
+attached private source cells by weak identity. Expect shared
+writes to retire plans in their owners while an unrelated
+evaluator retains compiled reduce. Check escaped closures,
+a shared source with multiple owners, the existing controls
+and startup image round trips after a private body edit.
+Expect less than 5% change on the checked response and one
+field. Run focused checks, five controls and five alternating
+pairs separately on the Studio. Keep results under editor3
+and recheck on current main before integrating. No gain
+claimed for this correction.
+
+## December 12. Specialize the busiest private instructions
+
+One replay on fusedc entered private closures 439,684 times.
+That dwarfs the approximately 6,000 public closure entries
+and 26,000 handoffs counted by the earlier observer. Locate
+the busiest edges by instruction and closure on the exact
+6dfd2e5b preview of d04264b5. Use a separate build and
+discard its timing. Cover all nested machines during one
+original call. Judge if combining VM instructions could cut
+more than 20% of the private transitions. Keep real scopes,
+continuations, source, live mutation and cache fills. Use a
+high-effort VM worker. Aim for 25% on the full response and
+12% on one field. Use the Studio for five controls and then
+five alternating pairs, four wins at the larger of twice
+variation or 10% on the complete response. Retain data as
+traffic1 and repeat any winner on merged main.
+
+### traffic1 counter result and proposed machine change
+
+The 6dfd2e5b replay counted 1,538,394 steps, including 406,011
+nested steps. The preview omitted the continuation chain on the
+earlier build. Here 523,931 calls reached private closures and
+361,056 took native plans. The one-field example took 24,303 steps.
+There were 310,797 adjacent evaluations, 218,013 closure-to-closure
+edges and 152,159 closure-to-return edges on the full input.
+The raw counters are in trafficcounter1/thread-start.tsv and
+trafficcounter1/one-field.tsv. Discard instrumented timings.
+
+Try a tight dispatch loop for consecutive evaluations, current
+compiled closure plans, descriptor calls and returns. Preserve
+the guards for earlier actions, live resolution and depth on
+every transfer. Keep the original slow paths on declines and
+verify that a plan never runs twice. Reuse the traffic1 Studio
+controls, threshold, primary and estimated savings above.
+
+## December 12. Avoid repeated private expansion after unrelated work
+
+The private VM on fusedc misses the expansion cache 37,692
+times and the immediate cache 9,536 times in one checked
+response. Measure what causes these misses, then try reducing
+them for general private forms. Keep the original expansion
+objects live, preserve all reads, edits and effects and stay
+out of the way of public macros. Check cross-evaluator edits.
+Try to save 25% on the response and 15% on one field. The
+compiler worker starts at 6dfd2e5b on d04264b5. Measure five
+control then five alternating pairs on the Studio. Require
+four wins and at least the higher of 10% or twice control
+variation on the complete response. Keep results under
+expirations1 and use full M4 verification on merged main.
+
+## December 12. Compile private case with projected keys
+
+On 6dfd2e5b, 546 xdr writes accompanied 14,335 expired quote
+sites, 8,222 expired conditionals and 664 expired fn sites.
+Of 10,929 fresh fn forms the repeated private case path constructs
+six for each of 1,166 calls. Its thunk builder and two recursive
+helpers each ran 5,830 times. Extend the private case compiler to
+pure field projections and arms whose computed operators cannot
+mark source. Require warmed shared caches, original dependencies,
+live argument selection, effects, scope and caller errors.
+
+The compiler worker starts independently at 6dfd2e5b. Aim for
+25% on the checked response and 15% on one field. Keep results
+under expirations2. Use five Studio controls and five alternating
+pairs on the checked response. Require four wins and the higher
+of 10% or twice control variation. Measure the incremental gain
+against expirations1 too. Verify any winner on refreshed main.
+
+## December 12. Compare earlier call dispatch on clean #218
+
+After merging ca404a11 the M4 Max sampled 371 of 1,387 ticks
+in the machine loop directly. Another 116 involved symbolic
+call prefixes. The Studio counted 218,013 direct compiled
+or ordinary closure-to-closure transitions. Two related
+versions attack this cost. The first threads VM transitions
+and shortens literal dispatch. The second resolves an
+eligible symbol operator before materializing its future.
+
+No new candidate has passed the Studio screen since #218.
+Use the idle M4 Max for an independent screen with identical
+standard builds on the merged revision. Use separate builds
+for the original, traffic2 and expandc. The coordinator owns
+the reference host. Require the focused checks first, then
+five control pairs and five alternating pairs on the checked
+response with four wins and the higher of 10% and twice the
+measured variation. Target 20% for each and 12% on one field.
+Rebuild for full optimized verification if either advances.
+Never reuse discovery measurements for acceptance.
+
+## December 12. Split execution by public operation on #218
+
+In 1,387 samples, 371 landed in the machine loop itself, 332
+included fast library dispatch and 324 reached the literal
+dispatcher. The profile includes nested frames. Use a separate
+observer replay and a diagnostic split of the public reader
+to see which stages explain the remaining 170.7445 ms. Keep
+the original full call as a control and confirm matching
+results. The coordinator owns these M4 Max measurements
+on ca404a11. No observed timings count for acceptance.
+
+### December 12. Time object field processing
+
+The public parser alone took 150.991 ms on the refreshed VM.
+In a separate call, converting the already parsed value with
+the original schema cost 17.896 ms. Check whether the two
+passes over 61 fields explain a substantial part of the parser
+time. Prepare the original seven field tables from actual nodes
+and measure first and last field processing directly. Both
+calls must produce all 61 keys in input order with the original
+rows. Include mapping overhead separately. Retain the full
+checked control. No diagnostic replaces an acceptance sample.
+
+## December 12. Reuse a location in a repeated identity search
+
+On the merged #218 VM the Studio observed 7,113 compiled
+three-argument lookup calls. The first binding in applyprim
+accounts for 6,743. Compare a weak location hint for repeated
+identity searches on the same list. The nearest matching pair
+wins even when keys repeat. Keep table mutations, shared writes,
+cycles, dynamic scope, malformed tails, closure updates and
+the separate primitive registry cache fully live. Never root
+arbitrary data.
+
+The data worker starts with ca404a11. Aim to remove 12% of
+the complete response and 8% of one field. Use the original
+checked response on the Studio for five A/A pairs followed
+by five alternating A/B pairs. Require four wins and at least
+10% or twice variation. Keep data as hint1. Recheck on the
+reference machine after refresh if selected.
+
+## December 12. Eliminate rest arguments consumed by a bounded fold
+
+In the checked response on the 6dfd2e5b Studio preview the
+private VM built 17,414 variadic argument lists that went
+straight to a two-argument right fold. Of these, 15,187 had
+two elements. Earlier prepared folds cost 462 ns for two
+elements in isolation, excluding wrapper overhead. Try
+compiling a single rest formal used only in a direct
+reduction with a primitive pair constructor. Require the
+same live proof as the bounded fold. Keep the existing
+arity bound and reuse the actual last element as the tail.
+Test rebinding, shared syntax edits, fresh identities, deep
+values and incomplete lists. No public function lookup or
+host shortcut.
+
+The coordinator will start with the 6dfd2e5b preview of
+d04264b5. On the Studio use five control pairs and five
+alternating pairs on the original checked response. Require
+four wins and 10% or twice variation, whichever is greater.
+Expect 12% on the full case and 8% on one field. Keep the
+results as splicefold1. Repeat on the reference machine
+after a fresh main build if selected.
+
+A source check of splicefold1 found that the fallback build
+without a compiler has no generated fold to compare against.
+Generate this new lowering together with its dependency in
+splicefold2. Keep the same trial design. No timing of the
+first version.
+
+The second trial passed 190 checks. One new test supplied two
+arguments to a unary primitive and incorrectly expected nil.
+Retain the error check and add a live binary replacement in
+splicefold3. The foreign edit and identity assertions passed.
+Keep the original limits and run a fresh test on the M4 Max
+when it is free of acceptance work.
+
+### December 12. Check the receiver of an escaped private call
+
+Both native builds return nil after replacing the pair
+constructor with identity, including the untouched ca404a11.
+The constructor is also used in the expander. Replacing the
+fold itself with a closure returning the first operand gives
+that operand on both builds. Test both cases.
+
+Review of the plan found that a changed wrapper can escape
+to a newly created evaluator. Its local compiler revision can
+coincide with that of the old plan. Require the original
+receiving binding in addition to ordinary live checks. Rerun
+the earlier arity and edit cases as well as the fresh peer
+case in splicefold4. Keep the same five controls, five pairs,
+threshold and primary on the M4 Max. No prior failed version
+is eligible to advance.
+
+## December 12. Recheck the lookup and rest fold
+
+On the new main the two earlier call-dispatch attempts
+improved the checked response by only 0.62% and 0.36%.
+The Studio is checking a change to private case selection.
+Use the free M4 Max for a fresh standard discovery cohort
+of hint1 and splicefold3 at ca404a11, with their previously
+declared checks, controls, targets and thresholds. Use a
+new baseline built alongside each candidate in this cohort.
+Keep all local sample sets separate from Studio timing.
+
+## December 12. Measure the cost of private expansion as a group
+
+On the ca404a11 runtime, faster cold preparation saved 3.25%
+and projecting a private case key saved 5.67% in separate
+comparisons. Each won five pairs and missed its floor. Do
+the two affect distinct work? Compare the two changes on
+the Studio as both27. Include a third reduction in argument
+materialization in group27 only if the corrected rest fold
+passes focused checks. The coordinator will measure both
+on the unchanged #218 preview reattach1. Compare both27
+directly to each part and group27 to both27 and to the
+standalone fold. Do not count a winner unless the whole
+improves the full response by the greater of 10% and twice
+variation, with four of five wins after five controls.
+Inspect the individual contributions and the smaller
+cases before selecting a candidate. Aim for 12% on the
+response and 10% on one field. Retain the originals.
+
+## December 12. Check a primitive rebind on both call paths
+
+In splicefold2 the final assertion expected a unary primitive
+to accept two arguments. The actual error was correct. The
+next edit kept that error and tried the binary identity
+predicate. A second failure now shows the return differs from
+the predicted truth symbol. It is a rebinding of the private
+pair constructor, also used inside the expander of the
+conditional in the original reduce. Run a direct diagnostic
+on ca404a11, then verify each output on the same code with
+the new fold plan installed. Also test substituting the fold
+itself without editing the private primitive. No timings
+of a failed arm can qualify. Keep the original test logs.
+
+## December 12. Compile the guarded case and rest reduction
+
+The two cold expansion changes together saved 6.99% on the
+response, only another 1.82% over the projected case form
+alone. Drop the unrelated cold descriptor change. Compare
+the guarded projections and bounded rest fold separately and
+together after fixing receiver validation. Use the same M4
+Max standard builds on ca404a11. Require at least 10% or
+twice variation and four wins on the complete response in
+five alternating pairs after five controls. Aim for 14% on
+the original response and 10% on one field. The coordinator
+will record this as fold218, including direct comparisons to
+each part before integration. Repeat the survivors with
+independent clean acceptance.
+
+## December 12. Compile a repeated local update in a public traversal
+
+On ca404a11 the seven object field tables consumed 32.553 ms
+out of 168.230 ms for a full checked control. That includes
+14.497 ms for the first-field pass. There are 122 callbacks
+and up to 244 scalar writes in the two passes. Processing
+them by compiling individual assignments was ineffective.
+Try compiling the traversal of a proper list with a guarded
+conditional and one or more local updates. Support ordinary
+programs. Keep original pairs and preserve each result,
+observability, errors, callbacks, dynamic scope, live writes,
+continuations and dependencies. Decline before visible work
+when any assumption fails. Do not move field handling into
+the host.
+
+Use a high-effort compiler worker on the merged ca404a11 tree.
+Aim to save 15% of the checked response and 10% on one field.
+On the Studio take five control pairs, then five alternating
+pairs on the checked response. Require four wins and 10% or
+twice variation. Check unrelated list programs, errors and
+shared edits. Store the results as each1. Recheck on the M4
+Max on current main before acceptance.
+
+## December 12. Delay a public argument frame until it can escape
+
+The merged equivalent Studio tree executes 9,831 compiled
+argument continuations and 19,389 marker instructions in
+the full replay. The M4 Max sampled 371 of 1,387 ticks in
+the step loop with 260 samples directly in pair release and
+the allocator. Earlier short instruction threading had little
+effect. Instead, avoid constructing an argument future at
+all when execution can finish the operand in the same VM
+activation. Use general lowering for nested, value-producing
+calls. If execution can expose the frame, retain the original
+scope, stack, already-resolved callable, completed operands
+and live source, exactly once. Never replay an effect.
+
+Start with ca404a11 and a high-effort VM worker. Try to save
+25% on the full replay and 15% on one field. Use the full
+checked response on the M2 Max for five A/A and five A/B
+pairs. Require four wins above the greater of twice measured
+variation and 10%. Retain samples under delay1. Use the usual
+fresh main and M4 Max verification before acceptance.
+
+### December 12. Check effects of a repeated lexical write
+
+The initial map change won five pairs with 15.53% on the
+Studio. A reviewer observed that a different evaluator could
+warm a shared closure while retaining another definition of
+a primitive. A coalesced write can change the revision checked
+on the next call. On the M4 Max compare ca404a11 to the trial
+directly with a shared warmed closure. Vary the number of
+visited and skipped rows. Check the control first. Retain
+the results and reject any change in behavior. Repeat the
+full discovery screen after any correction to the candidate.
+The coordinator owns the check under order218.
+
+### December 12. Measure the cost of the numeric suffix again
+
+At ca404a11 the prepared parser accounts for about 151 ms out
+of 171 ms for the complete checked response. Use five checks per
+size in the earlier numeric suffix document with the merged
+native binary. This varies the trailer behind the same ten
+digits, including all three suffix lengths from the full
+response. Use this diagnostic for attribution only. Expect
+three such numbers to account for at least 20 ms if this is
+still a major bottleneck. Keep the original target unchanged.
+
+### December 12. Split out the cost of a ten-digit integer
+
+The three suffix lengths from the full call took about 10.5 ms
+each on ca404a11. Removing each suffix saved only about 1.1 ms.
+Time the public number-end scan, digit selection, exponent split,
+integer construction and full value separately on the same ten
+digits. Keep the original result checks and take five samples
+on the reference machine. These calls overlap and are only
+diagnostics. Use them to select a reusable optimization if
+one part explains more than a quarter of the total.
+
+### December 12. Preserve each successful assignment
+
+A warmed literal returned a different result in three cases
+when two writes became one. Reject each1 and the same runtime
+with expanded tests (each2). Keep each update in order during
+proof, then perform exactly those writes on success. Check
+both peer revisions. Run each3 on the M4 Max against a fresh
+ca404a11 standard build. Require the same four wins at the
+greater of 10% and twice variation after five controls on the
+complete checked response. Use a separate verification for
+any acceptance. Compare full and smaller examples. Retain
+the failed probe for both earlier builds.
+
+## December 12. Verify ordered local updates in a traversal
+
+[Measurements, controls and rejected approaches](results/json-local-traversal/discovery/README.md)
+cover a new set of trials after #218. The caller trace led
+to a focused change for ordinary list traversal. The original
+trial changed the number of observable writes. Discard it
+and keep the corrected traversal separate from the other
+VM changes. Neither cold expansion, dispatch nor private
+closure tracking passed its own speed screen. In particular
+the private source consistency fix remains a separate issue.
+
+Use ca404a11 as the moving baseline and 31fdaf4 as the
+cumulative comparison. Keep the 1,785-byte response with
+its schema as primary. The exact candidate needs optimized
+builds, four wins in five screening pairs and eight wins in
+ten new pairs after swapping locations. Require the greater
+of 2% and twice variation, all existing correctness checks,
+parity, caller checks and repository CI. Rebuild main after
+merging before counting any saving toward a checkpoint.

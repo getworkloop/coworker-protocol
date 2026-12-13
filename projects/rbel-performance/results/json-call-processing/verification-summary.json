@@ -1,0 +1,110 @@
+{
+  "base": "d04264b5ccb6ab23f874429ff287b721faa7f195",
+  "baseline_native_sha256": "d2e95a540762c00594e8a86a4c0186e9d601354547c192b9d7232bd2c697441b",
+  "caller_review": null,
+  "ci_sha256": "3b630f2080a443d5e989bdbc431baf0503ac884d0abbb05f5a1794a8a481d40a",
+  "commit": "6dfd2e5b02fe76243ea9a7a1f88a86c9150d40a2",
+  "confirmation": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.248845125,
+        "median": 0.244314771,
+        "min": 0.239903375
+      },
+      "candidate": {
+        "max": 0.176565666,
+        "median": 0.17125775,
+        "min": 0.169388584
+      },
+      "gain_pct": 29.75236504481607,
+      "group_size": 1,
+      "groups": 10,
+      "losses": 0,
+      "saving_seconds": 0.072962854,
+      "ties": 0,
+      "variation_pct": 29.75236504481607,
+      "wins": 10
+    }
+  },
+  "document": "projects/rbel-performance/benchmarks/thread-start.rbel.md",
+  "frozen_commit": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "frozen_findings": [],
+  "frozen_native_sha256": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+  "frozen_regressions": [
+    "bel-catch-throw",
+    "bel-continuation-dynamic-abort",
+    "vm-captured-fixed-one"
+  ],
+  "frozen_suite_sha256": "158acfcf0c7a21dce23487e8fcccc1c0ffba75745f5c0ccbb41db3e0e2015a17",
+  "group_size": 1,
+  "local_sha256": "3cf34c369cf4b36e4cfb460984fb7a21bda234f06b48d4eae1040c9997151ff6",
+  "native_checks": {
+    "ci": 6,
+    "cli": 35,
+    "disabled": 4,
+    "examples": 29,
+    "focused": 87,
+    "pty": 11
+  },
+  "native_sha256": "29c4ca64083d37afd2d476dee8f6f24a308d812893cfc6d45d60afee27763eaa",
+  "noise_pct": {
+    "codex-thread-start-decode": 1.9793747465782605
+  },
+  "policy": "material-v1",
+  "pr": 218,
+  "primaries": [
+    "codex-thread-start-decode"
+  ],
+  "recheck": [],
+  "screening": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.251473416,
+        "median": 0.244736375,
+        "min": 0.242103458
+      },
+      "candidate": {
+        "max": 0.180826416,
+        "median": 0.172148666,
+        "min": 0.169853792
+      },
+      "gain_pct": 29.02344042645888,
+      "group_size": 1,
+      "groups": 5,
+      "losses": 0,
+      "saving_seconds": 0.071030916,
+      "ties": 0,
+      "variation_pct": 29.02344042645888,
+      "wins": 5
+    }
+  },
+  "stage_seconds": {
+    "Comparison and rechecks": 6.801,
+    "Correctness and five benchmark samples": 215.45,
+    "Native build": 155.345,
+    "Native checks": 26.024,
+    "Primary measurements": 72.926,
+    "Secondary measurements": 29.597,
+    "Test build and focused Rust checks": 161.537,
+    "Wasm build and checks": 131.433
+  },
+  "suite_sha256": "214ce5a7a19d4176491e08ed7f53a4505ab6ae72ef7675cc78284176b605dddc",
+  "thresholds": {
+    "codex-thread-start-decode": 3.96
+  },
+  "toolchain": {
+    "build": "native-pgo",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "tree": "6917c9682923abd9f8bfa95670a0040c0290a5d4",
+  "wasm_checks": {
+    "arithmetic": 18,
+    "cli": 65,
+    "dispatch": 35,
+    "json": 12
+  },
+  "wasm_sha256": "648b27a178fa69de30ddf142f18ec3f00f2d190b343a1a4cc4d5e8e0f0c8d284"
+}

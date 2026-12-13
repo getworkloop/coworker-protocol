@@ -1,0 +1,4 @@
+{"expression": "(let a 'outer (let b (list 'item) (list (dyn car (fn args a) ((compose idfn car) b)) (car b))))", "outputs": [[1, "", "rbel: Bel evaluator: malformed"], [1, "", "rbel: Bel evaluator: malformed"], [1, "", "rbel: Bel evaluator: malformed"]]}
+{"expression": "(let a 'outer (let b (list 'item) (list (dyn idfn (fn args a) ((compose idfn car) b)) (car b))))", "outputs": [[0, "(outer item)", ""], [0, "(outer item)", ""], [0, "(outer item)", ""]]}
+{"expression": "(let b (list 'item) (list (dyn probe/pick (fn args 'outer) ((compose idfn probe/pick) b)) (car b)))", "outputs": [[0, "(outer item)", ""], [0, "(outer item)", ""], [0, "(outer item)", ""]]}
+{"expression": "(let a 'outer (let b (list 'item) (dyn car (fn args a) (car b))))", "outputs": [[0, "outer", ""], [0, "outer", ""], [0, "outer", ""]]}
