@@ -77,7 +77,8 @@ impl RightInsertion {
         // Leave room for each suspended insertion, the primitive operands,
         // and the ordinary compiled dispatch of every copied prefix.
         const LIMIT: usize = 256;
-        if depth > 1024 || !e.stable_embedded_printer_spelling() || !e.library_definitions_current()
+        if !e.private_controls_current() || depth > 1024
+            || !e.stable_embedded_printer_spelling() || !e.library_definitions_current()
             || super::super::function_observer::active() || !plain(&self.root) || !plain(&self.push)
         { return None; }
         for (key, arity, code) in [("no", 1, self.empty_code), ("append", 2, self.append_code)] {

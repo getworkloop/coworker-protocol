@@ -1942,6 +1942,8 @@ impl Evaluator {
                 if let Some(history) = &mut self.library.expansion_history {
                     history.0.push(ExpansionChange::Immediate(pair.clone()));
                 }
+                #[cfg(rbel_startup_images)]
+                self.note_private_control_fill(pair);
                 call.target.set(Some(target));
                 target
             }
@@ -1967,6 +1969,8 @@ impl Evaluator {
                 if let Some(history) = &mut self.library.expansion_history {
                     history.0.push(ExpansionChange::Template(call.clone(), call.target.get()));
                 }
+                #[cfg(rbel_startup_images)]
+                if let Value::Pair(site) = &call.source { self.note_private_control_fill(site); }
                 call.target.set(Some((self.expansion_revision, target)));
                 target
             }
@@ -2391,6 +2395,8 @@ impl Evaluator {
             Continuation::Expansion { syntax, callable, starting_revision } => {
                 #[cfg(rbel_startup_images)]
                 crate::note_syntax_write();
+                #[cfg(rbel_startup_images)]
+                self.note_private_control_fill(&syntax);
                 let _stable = syntax.stable_expansion_shape.replace(starting_revision == self.expansion_revision);
                 let immediate_call = syntax.stable_expansion_shape.get().then(|| ImmediateCall::from_form(&value)).flatten();
                 let _previous = syntax.host_expansion.replace(Some(HostExpansion {

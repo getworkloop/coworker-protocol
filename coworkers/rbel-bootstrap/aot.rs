@@ -431,6 +431,7 @@ fn projection_expansion(site: &crate::Pair, operator: &str, form: &Value) -> Opt
 // eliminating it, including the case and or templates it constructs.
 #[cfg(rbel_startup_images)]
 pub(in crate::eval) fn projection_control_ready(e: &Evaluator, original_quote: &Rc<super::Closure>) -> Option<()> {
+    if !e.private_controls_current() { return None; }
     let (revision, resolved) = &e.primitive_resolution;
     if *revision != e.expansion_revision
         || !matches!(resolved.get("join"), Some(Value::Primitive(Primitive::Join)))
@@ -1132,6 +1133,7 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator, data_root: O
     super::super::library::Library::protect_snapshot(&evaluator.globals, &mut pending);
     let mut pairs = HashSet::new();
     let mut closures = HashSet::new();
+    let mut controls = Vec::new();
     while let Some(value) = pending.pop() {
         if identical(&value, &globe) || printer.is_some_and(|snapshot| identical(&value, snapshot)) {
             continue;
@@ -1139,6 +1141,7 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator, data_root: O
         match value {
             Value::Pair(pair) if pairs.insert(Rc::as_ptr(&pair)) => {
                 pair.compiled_syntax.set(true);
+                controls.push(Rc::downgrade(&pair));
                 let fields = pair.borrow();
                 pending.extend([fields.0.clone(), fields.1.clone()]);
             }
@@ -1151,6 +1154,7 @@ pub(in super::super) fn protect_dependencies(evaluator: &Evaluator, data_root: O
             _ => {}
         }
     }
+    evaluator.private_sources.owner.protect(controls);
     true
 }
 
@@ -2899,6 +2903,44 @@ mod tests {
             assert!(identical(&result, &call));
             crate::assert_value(&e.runtime_call("literal", vec![call]).unwrap(), "t");
         }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn foreign_control_fill_follows_only_the_owner_across_reattachments() {
+        if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut victim = Evaluator::for_stdin_document().unwrap();
+        let mut independent = Evaluator::for_stdin_document().unwrap();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let read = |s| Reader::new(s).read_one().unwrap();
+        let owner = victim.private_sources.owner.clone();
+        let Value::Closure(helper) = &victim.globals["okparms"] else { unreachable!() };
+        let site = helper.body.clone();
+        let Value::Pair(cell) = &site else { unreachable!() };
+        let size = owner.sites.borrow().len();
+        assert!(owner.sites.borrow().iter().any(|entry| entry.as_ptr() == Rc::as_ptr(cell)));
+        victim.activate_bundled_compiler(false);
+        assert!(Rc::ptr_eq(&owner, &victim.private_sources.owner));
+        assert_eq!(size, owner.sites.borrow().len());
+        let replacement = peer.runtime_form(read("(rbel-closure args nil)")).unwrap();
+        let registry = Value::pair(Value::pair(symbol("bootstrap-expand-if"), replacement),
+            peer.globals["bootstrap-primitives"].clone());
+        peer.runtime_call("rbel-bind", vec![symbol("if"), victim.globals["if"].clone()]).unwrap();
+        peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+        while peer.expansion_revision <= victim.expansion_revision {
+            peer.runtime_call("xar", vec![read("(data)"), symbol("other")]).unwrap();
+        }
+        assert!(matches!(peer.runtime_form(read("(if t a b)")).unwrap(), Value::Nil));
+        assert!(victim.private_controls_current() && independent.private_controls_current());
+        assert!(matches!(peer.runtime_form(site.clone()).unwrap(), Value::Nil));
+        assert!(peer.private_controls_current() && independent.private_controls_current());
+        assert!(!victim.private_controls_current());
+        drop(peer);
+        victim.activate_bundled_compiler(false);
+        independent.activate_bundled_compiler(false);
+        assert!(!victim.private_controls_current());
+        assert!(independent.private_controls_current());
+        assert!(victim.trusted_bundled_dependencies_current());
     }
 
     #[cfg(rbel_startup_images)]

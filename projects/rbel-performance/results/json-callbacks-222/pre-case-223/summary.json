@@ -1,0 +1,152 @@
+{
+  "base": "305a843f2a2f0576801d1a3e961a62547f79231e",
+  "commit": "37ab7d13bd5d9f602a241c719b514016a843b32e",
+  "tree": "90c33503ead845634257683b7d957f7a3e13530a",
+  "policy": "material-v1",
+  "frozen_commit": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "thresholds": {
+    "codex-thread-start-decode": 4.92
+  },
+  "confirmation": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.111360625,
+        "median": 0.102012583,
+        "min": 0.099209709
+      },
+      "candidate": {
+        "max": 0.09527875,
+        "median": 0.089122729,
+        "min": 0.086371291
+      },
+      "gain_pct": 13.647095815846788,
+      "group_size": 1,
+      "groups": 10,
+      "losses": 0,
+      "saving_seconds": 0.0137621255,
+      "ties": 0,
+      "variation_pct": 13.647095815846788,
+      "wins": 10
+    }
+  },
+  "screening": {
+    "codex-thread-start-decode": {
+      "baseline": {
+        "max": 0.107446708,
+        "median": 0.105173333,
+        "min": 0.101149208
+      },
+      "candidate": {
+        "max": 0.094389083,
+        "median": 0.090126958,
+        "min": 0.086714125
+      },
+      "gain_pct": 12.949733179987744,
+      "group_size": 1,
+      "groups": 5,
+      "losses": 0,
+      "saving_seconds": 0.013619666,
+      "ties": 0,
+      "variation_pct": 12.949733179987744,
+      "wins": 5
+    }
+  },
+  "group_size": 1,
+  "native_sha256": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+  "wasm_sha256": "204d508994eb11172d590ed561d312d685c33de5fe5a9ae8a4e2825ab3818905",
+  "suite_sha256": "cf5a63c62054fa5e2bb22ffe69765c0166d4a289ee7d0dffa2c39edec73f04bf",
+  "native_checks": {
+    "ci": 6,
+    "cli": 35,
+    "disabled": 4,
+    "examples": 29,
+    "focused": 91,
+    "pty": 11
+  },
+  "wasm_checks": {
+    "arithmetic": 18,
+    "cli": 65,
+    "dispatch": 35,
+    "json": 12
+  },
+  "correctness": {
+    "seconds": 89.38
+  },
+  "local_passed": true,
+  "local_sha256": "44f276ec2404aea279e4f32a5a1e02f89bd54c2b9ffbf0e1135769bdeeea8335",
+  "documents": {
+    "primary/confirm.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "primary/noise.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "primary/screen.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432"
+    },
+    "secondary/benchmark-json-decode-micro.rbel/pairs.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "681a4ba212d62fb2b94911d1ccc85c7c1a4d5c4e383013a0cfc72ca506fbb9b5"
+    },
+    "secondary/benchmark-json-decode.rbel/pairs.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "0c8661fd5c78a2495e45f2f007d6c1b53babf4dd8b521e5e4c8c67ba5f762c66"
+    },
+    "secondary/decode-scaling.rbel/pairs.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "2d85fba006ccd9bdbbc1a5ce390f1e54d4ee9e8bc3b95d6c2569f170adff8676"
+    },
+    "secondary/string-costs.rbel/pairs.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "902930323455c29a9771ee2ee33c07e05de063999cabf0aa9d818677fff4aea0"
+    },
+    "secondary/thread-start-plain.rbel/pairs.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "6a177d7a77d4015133fc6dedc79bdc54e5e02199d2620a5d31275cb78633ab7f"
+    },
+    "repeat/0/pairs.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "repeat/1/pairs.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    },
+    "repeat-frozen/0/pairs.jsonl": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "repeat-frozen/1/pairs.jsonl": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    },
+    "precheck/0/pairs.jsonl": {
+      "base": "4aafd564e4493c3dccf0329024a35ff03e6d912cc7f07c4df5761c201ce84050",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "24a55540c0cf4c758ecd30a580f4cbae9c797c317700d8e39df7d9dc7bbf077d"
+    },
+    "precheck_frozen/0/pairs.jsonl": {
+      "base": "78530feae3d91aa878bf2dfe099a82d9d57604cb47bd9518ae6d170bcbd5d1c2",
+      "candidate": "cd3654f50ca1d864acb1cf1a1728ca1d0efd52d864fed4276a9c97a2c4ac8a1f",
+      "document": "141d5da14852ae59ef61d2e485b6396e7c29859795cfd5567a453003056c7bcd"
+    }
+  },
+  "ci_sha256": "42cd48cb4168dc5f1bc0afe923d6468ffa82cac00e5024a746225a30edb91be0",
+  "pr": 223,
+  "caller_review": "The frozen #213 precheck flagged public-get-first-id at +23.59% (+188 ns per call). After the full suite its document repeat was +9.27% (+83.5 ns). I checked 25 caller replays per reference using five A/A pairs, five screening pairs and ten fresh location-swapped pairs. None crossed both material thresholds or lost a target. Replaying 8,000 first-row lookups saved 432 \u00b5s against #213 and 8 \u00b5s against #222. The same number of last-row lookups saved 356 \u00b5s against #213 and added 68 \u00b5s (+2.77%) against #222.\n\nAgainst #222 the five signals cleared on document repeats. The 8,000-miss scope replay was flat. The populated caller saved 92 \u00b5s. Eight thousand short appends saved 68 \u00b5s, 128 long appends added 17.15 \u00b5s (+0.45%), and 8,000 catch/throw calls added 16 \u00b5s (+1.15%). A thousand sixteen-cell traversals added 58 \u00b5s against #222 (+0.96%) and 354 \u00b5s against #213 (+6.20%). The #213 document repeat for this traversal added 562.5 ns (+9.12%) per call. No new budget was breached.\n\nThe frozen fixed-argument signal was +6.80% (+5 ns) on repeat. One thousand public maps using a closure with a capture and a branch saved 3.270 ms against #213 and 267 \u00b5s against #222. Eight thousand public sorts saved 540 \u00b5s against #213 and 1.596 ms against #222. The full response improved by 13.65% in confirmation, plain by 11.86% and the notification by 1.17%. All 34 additional native and Wasm comparisons and the complete checked Wasm response passed. No material harm was found in the measured callers."
+}

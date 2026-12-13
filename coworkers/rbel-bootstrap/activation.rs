@@ -1556,6 +1556,119 @@ mod projection_tests {
     }
 
     #[test]
+    fn projection_rechecks_private_case_sites() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        fn quote(form: &Value) -> Option<Value> {
+            let Value::Pair(p) = form else { return None };
+            let (head, tail) = p.borrow().clone();
+            if matches!(&head, Value::Symbol(name) if name.as_ref() == "quote") {
+                let [_, arg] = fields(form)?;
+                return (!matches!(arg, Value::Nil)).then(|| form.clone());
+            }
+            quote(&head).or_else(|| quote(&tail))
+        }
+        let mut differences = Vec::new();
+        for (target, edit) in [
+            ("case", "quote"),
+            ("bootstrap-case-select", "if"),
+            ("bootstrap-case-thunks", "if"),
+            ("bootstrap-case-thunks", "quote"),
+            ("bootstrap-case-value", "quote"),
+            ("bootstrap-case-tail", "quote"),
+            ("bootstrap-case-arm", "quote"),
+            ("bootstrap-case-function", "quote"),
+            ("bootstrap-thunk-form", "quote"),
+            ("bootstrap-case-function", "cdr"),
+            ("bootstrap-case-function", "join"),
+        ] {
+            let (mut e, callback) = fixture();
+            let args = read(r#"((a ("leaf" v)))"#);
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let helper = if target == "case" {
+                let [_, _, Value::Closure(transformer)] = fields(&e.globals[target]).unwrap() else { unreachable!() };
+                transformer
+            } else {
+                let Value::Closure(helper) = &e.globals[target] else { unreachable!() };
+                helper.clone()
+            };
+            let site = if edit == "if" { helper.body.clone() } else { quote(&helper.body).unwrap() };
+            let descriptor = if edit == "if" { "if" } else { "quote" };
+            let owner = e.globals[descriptor].clone();
+            let (key, replacement) = match edit {
+                "cdr" => ("cdr", Value::Primitive(Primitive::Car)),
+                "join" => ("join", Value::Primitive(Primitive::Id)),
+                macro_name => {
+                    let name = if macro_name == "if" { "bootstrap-expand-if" } else { "bootstrap-expand-quote" };
+                    (name, peer.runtime_form(read("(rbel-closure args nil)")).unwrap())
+                }
+            };
+            let registry = Value::pair(Value::pair(symbol(key), replacement),
+                peer.globals["bootstrap-primitives"].clone());
+            peer.runtime_call("rbel-bind", vec![symbol(descriptor), owner.clone()]).unwrap();
+            peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
+            while peer.expansion_revision >= e.expansion_revision {
+                e.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            eval(&mut e, r#"(map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
+            eval(&mut e, "(if 'x (if (and t t) t nil))");
+            assert!(project(&mut e, &callback, &args).is_some());
+            let revision = e.expansion_revision;
+            let fill = |peer: &mut Evaluator| {
+                if matches!(edit, "cdr" | "join") {
+                    for _ in 0..3 {
+                        peer.call(Value::Closure(helper.clone()), vec![symbol("body")], &Scope::default(), 0).unwrap();
+                    }
+                } else {
+                    assert!(matches!(peer.runtime_form(site.clone()), Ok(Value::Nil)));
+                }
+            };
+            fill(&mut peer);
+            while peer.expansion_revision < revision {
+                peer.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            assert_eq!(peer.expansion_revision, revision);
+            fill(&mut peer);
+            {
+                let Value::Pair(pair) = &site else { unreachable!() };
+                let cache = pair.host_expansion.borrow();
+                let entry = cache.as_ref().unwrap();
+                assert!(identical(&entry.callable, &owner));
+                assert_eq!(entry.revision, revision);
+                match edit {
+                    "cdr" => assert!(matches!(entry.immediate_call.as_ref().unwrap().target.get(), Some(Primitive::Car))),
+                    "join" => {}
+                    _ => assert!(matches!(entry.form, Value::Nil)),
+                }
+            }
+            let projected = project(&mut e, &callback, &args);
+            let globe = e.globals["globe"].clone();
+            let call = |e: &mut Evaluator| e.runtime_call("applyf", vec![
+                callback.clone(), args.clone(), Value::Nil, Value::Nil, Value::Nil,
+                list([Value::Nil, globe.clone()]),
+            ]);
+            let actual = call(&mut e);
+            e.library.projection_seal.take();
+            let normal = call(&mut e);
+            let show = |v:&std::result::Result<Value,String>| match v {
+                Ok(value) => { crate::assert_value(value, "(a v)"); "row".to_owned() },
+                Err(msg) => msg.clone(),
+            };
+            eprintln!("PROJECTION_PEER site={target} edit={edit} admitted={} actual={:?} normal={:?}", projected.is_some(), show(&actual), show(&normal));
+            if let Some(v) = &projected { crate::assert_value(v, "(a v)"); }
+            let expected = match (target, edit) {
+                ("bootstrap-case-thunks" | "bootstrap-case-value", "quote") => "row",
+                (_, "cdr") => "expected a proper list",
+                _ => "expected a callable value",
+            };
+            assert_eq!(show(&normal), expected, "{target} {edit}");
+            if show(&actual) != expected || (normal.is_err() && projected.is_some()) {
+                differences.push((target, edit));
+            }
+        }
+        assert!(differences.is_empty(), "skipped displaced expansions {differences:?}");
+    }
+
+    #[test]
     fn projection_keeps_opaque_aliases_and_rejects_cold_control() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let (mut e, callback) = fixture();

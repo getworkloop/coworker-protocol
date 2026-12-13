@@ -7282,3 +7282,21 @@ syntax and the dispatch worker will measure unary projections across
 the interpreter. Compare on the Studio, keeping all results separate
 from M4 acceptance. Test both successful calls and declines, including
 peer edits with matching local revisions and different registries.
+
+### December 13. Track shared private expansions by owner
+
+Reject 37ab7d1 despite ten confirmation wins and a 13.65% gain.
+A quote inside the private case transformer allowed a callback to
+return a pair instead of reporting `expected a callable value`.
+[Preserve the run](results/json-callbacks-222/pre-case-223/review.md).
+On #222 the ordinary case shortcut also skipped errors in 20 of 23
+comparisons. Preserve the exact inputs in the private case and
+projection tests. Retire the partial three-site correction.
+
+Measure the shared source check separately on #222, then with
+projection and reversal. In isolation on the Studio all original
+examples now pass with a 1.49% full response gain. Retaining 33,110
+weak identities warrants a check on cold startup. Verify the combined
+tree with the same M4 thresholds, prechecks, caller replays and CI.
+Expect a 10% full response gain. Include all 34 comparisons and
+independent evaluator and reattachment tests.

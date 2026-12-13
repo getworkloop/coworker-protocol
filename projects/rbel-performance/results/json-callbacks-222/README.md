@@ -162,3 +162,29 @@ reproducer. Check the branch structure and each operand's identity,
 including the original parameters and body of function expansions.
 All 310 projections still execute. The 601 histories and 48 examples
 match #222 after the repair. Use fresh acceptance on the changed tree.
+
+## Changes to private expansions in a second evaluator
+
+[The second measurement](pre-case-223/review.md) was rejected despite
+passing certification. A changed quote in the private case transformer
+allowed a callback to skip an error. Unchanged #222 already skipped
+changes to the same site in ordinary case selection.
+
+The [first correction](case-controls/case40-summary.tsv) checked three
+sites and passed six reproductions. The full response changed by 0.05%.
+Drop this trial because it missed template changes. The
+[separate Studio replay](case-controls/case-probe-222.txt) reproduced
+20 failures in 22 comparisons on #222.
+
+The shared check records a change from another evaluator when filling
+an expansion or its immediate or template targets. Keep weak references
+to the protected pairs with the image owner. The record survives
+reattachment and the other evaluator's exit. Independent evaluators
+still use the shortcuts. The measured image adds 33,110 weak entries,
+about 259 KiB on the M4. Pair size stays unchanged.
+
+After a shared change the case, callback and reversal shortcuts
+decline. All 34 [direct calls](pre-case-223/owner-check.jsonl) match
+ordinary evaluation, including the original errors. On its own on #222
+the shared check gained 1.49% in five Studio pairs on the full response.
+Its purpose is to preserve behavior.
