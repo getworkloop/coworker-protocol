@@ -1,0 +1,5 @@
+{"order": "AB", "A": {"codex-thread-start-decode": 0.4786805}, "B": {"codex-thread-start-decode": 0.400386792}}
+{"order": "BA", "B": {"codex-thread-start-decode": 0.402335583}, "A": {"codex-thread-start-decode": 0.479084375}}
+{"order": "AB", "A": {"codex-thread-start-decode": 0.478572}, "B": {"codex-thread-start-decode": 0.398451708}}
+{"order": "BA", "B": {"codex-thread-start-decode": 0.399203542}, "A": {"codex-thread-start-decode": 0.483793167}}
+{"order": "AB", "A": {"codex-thread-start-decode": 0.479641}, "B": {"codex-thread-start-decode": 0.3999605}}

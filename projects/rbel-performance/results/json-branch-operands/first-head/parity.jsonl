@@ -1,0 +1,3 @@
+{"expression": "(do (set probe/box (list 'before) probe/pick '(lit prim id)) (def probe/read () (if (id (probe/pick probe/box 'changed) 'changed) (car probe/box) 'miss)) (let initial (probe/read) (xar (cddr probe/pick) 'xar) (list initial (probe/read) (car probe/box))))", "output": "(miss changed changed)"}
+{"expression": "(do (set probe/alias '(lit prim car)) (def probe/test (xs) (list (probe/alias xs))) (let result (probe/test '(a b)) (xar (cddr probe/alias) 'cdr) (list result (probe/test '(a b)))))", "output": "((a) ((b)))"}
+{"expression": "(let x '(unchanged) (list (if (id (car x) 'unchanged) 'yes (xar x 'changed)) x))", "output": "(yes (unchanged))"}

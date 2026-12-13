@@ -827,35 +827,37 @@ fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, se
     fn named(value: &Value, expected: &str) -> bool {
         matches!(value, Value::Symbol(name) if name.as_ref() == expected)
     }
-    let mut pending = vec![value.clone()];
+    let Value::Pair(root) = value else { return false };
+    let mut pending = Vec::new();
+    let mut next = Some(root.clone());
     let mut ordinary_pairs = 0usize;
     let mut unary_pairs = 0usize;
-    while let Some(value) = pending.pop() {
-        let Value::Pair(pair) = value else { continue };
-        if !seen.insert(Rc::as_ptr(&pair)) { continue; }
-        let (head, tail) = pair.borrow().clone();
-        // Unary cells have atomic heads. Traverse their tails once, but give
-        // ordinary numbers their own budget in the bounded fast-path scan.
-        if named(&head, "t") {
+    while let Some(pair) = next.take().or_else(|| pending.pop()) {
+        // The original graph stays live throughout this walk. Besides this
+        // cursor, a join or cycle entry has at least two owning edges (the
+        // root counts as one). Map also retains the original argument lists
+        // while scanning cloned elements. Only these joins need deduplication.
+        if Rc::strong_count(&pair) > 2 && !seen.insert(Rc::as_ptr(&pair)) { continue; }
+        let (head, tail) = &*pair.borrow();
+        if named(head, "t") {
             unary_pairs += 1;
             if scan_limit.is_some() && unary_pairs > UNARY_LIMIT { return true; }
-            pending.push(tail);
-            continue;
-        }
-        ordinary_pairs += 1;
-        if scan_limit.is_some_and(|limit| ordinary_pairs > limit) { return true; }
-        if named(&head, "lit") {
-            if let Value::Pair(second) = &tail {
-                let (kind, rest) = second.borrow().clone();
-                if named(&kind, "num") {
-                    if let Value::Pair(third) = rest {
-                        if named(&third.borrow().0, "foreign") { return true; }
+        } else {
+            ordinary_pairs += 1;
+            if scan_limit.is_some_and(|limit| ordinary_pairs > limit) { return true; }
+            if named(head, "lit") {
+                if let Value::Pair(second) = tail {
+                    let (kind, rest) = &*second.borrow();
+                    if named(kind, "num") {
+                        if let Value::Pair(third) = rest {
+                            if named(&third.borrow().0, "foreign") { return true; }
+                        }
                     }
                 }
             }
+            if let Value::Pair(child) = head { pending.push(child.clone()); }
         }
-        pending.push(head);
-        pending.push(tail);
+        if let Value::Pair(child) = tail { next = Some(child.clone()); }
     }
     false
 }
@@ -2597,6 +2599,48 @@ thread_local! {
 mod tests {
     use super::*;
     use crate::Reader;
+
+    #[test]
+    fn compact_walk_counts_shared_cells_once_at_both_limits() {
+        let tail = list((0..511).map(|_| Value::Character('x')));
+        let shared = Value::pair(tail.clone(), tail);
+        assert!(!contains_compact_candidate(&shared));
+        assert!(contains_compact_candidate(&list([shared])));
+
+        let tail = list((0..4096).map(|_| symbol("t")));
+        let shared = Value::pair(tail.clone(), tail);
+        assert!(!contains_compact_candidate(&shared));
+        assert!(contains_compact_candidate(&Value::pair(symbol("t"), shared)));
+    }
+
+    #[test]
+    fn compact_walk_deduplicates_a_shared_parent_across_map_roots() {
+        let parent = Value::pair(symbol("inner"), text_value("single-owner tail"));
+        let left = list([parent.clone()]);
+        let right = list([parent]);
+        let mut seen = std::collections::HashSet::new();
+        assert!(!scan_compact_candidate_with_seen(&left, None, &mut seen));
+        // Only the new root counts against the second scan's budget.
+        assert!(!scan_compact_candidate_with_seen(&right, Some(1), &mut seen));
+        assert!(!map_inputs_may_contain_compact(&list([symbol("f"), list([left, right])])));
+    }
+
+    #[test]
+    fn compact_walk_rechecks_a_nested_cycle_for_live_edits() {
+        let entry = list([symbol("outer"), symbol("t")]);
+        let Value::Pair(cell) = &entry else { unreachable!() };
+        let Value::Pair(last) = cell.borrow().1.clone() else { unreachable!() };
+        last.borrow_mut().1 = entry.clone();
+        drop(last);
+        let root = list([entry]);
+        assert!(!scan_compact_candidate(&root, Some(2)));
+        assert!(scan_compact_candidate(&root, Some(1)));
+        let Value::Pair(link) = &root else { unreachable!() };
+        let Value::Pair(cell) = link.borrow().0.clone() else { unreachable!() };
+        cell.borrow_mut().1 = Value::pair(symbol("lit"),
+            Value::pair(symbol("num"), Value::pair(symbol("foreign"), symbol("malformed"))));
+        assert!(contains_compact_candidate(&root));
+    }
 
     #[test]
     fn codepoints_round_trip_and_invalid_inputs_fail() {

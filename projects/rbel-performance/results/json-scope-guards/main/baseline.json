@@ -1,0 +1,333 @@
+{
+  "commit": "a3f7b9a9d72e4fc04f14fe474821b299238e8c03",
+  "focus_seconds": {
+    "areas/rbel/benchmark-json-decode-micro.rbel.md": {
+      "json-decode-empty-object": {
+        "max": 0.000343546,
+        "median": 0.000312556,
+        "min": 0.000307286
+      },
+      "json-decode-empty-object-schema": {
+        "max": 0.000910633,
+        "median": 0.000877429,
+        "min": 0.000856008
+      },
+      "json-decode-one-field": {
+        "max": 0.003618267,
+        "median": 0.003480713,
+        "min": 0.003436133
+      },
+      "json-decode-one-field-object-schema": {
+        "max": 0.004028646,
+        "median": 0.003879017,
+        "min": 0.003761621
+      },
+      "json-decode-one-field-property-schema": {
+        "max": 0.00478625,
+        "median": 0.00472915,
+        "min": 0.004624192
+      },
+      "json-decode-string-1": {
+        "max": 0.001018213,
+        "median": 0.000978025,
+        "min": 0.000944813
+      },
+      "json-decode-string-8": {
+        "max": 0.001345608,
+        "median": 0.001326921,
+        "min": 0.001270358
+      },
+      "json-decode-true": {
+        "max": 0.000850521,
+        "median": 0.000802192,
+        "min": 0.000776171
+      },
+      "json-decode-true-boolean-schema": {
+        "max": 0.001149321,
+        "median": 0.001115692,
+        "min": 0.001083987
+      }
+    },
+    "areas/rbel/benchmark-json-decode.rbel.md": {
+      "json-decode-notification": {
+        "max": 0.011947958,
+        "median": 0.010626042,
+        "min": 0.010377834
+      }
+    },
+    "projects/rbel-performance/benchmarks/decode-scaling.rbel.md": {
+      "decode-deeper": {
+        "max": 0.011367375,
+        "median": 0.010992708,
+        "min": 0.010696541
+      },
+      "decode-deeper-schema": {
+        "max": 0.01151525,
+        "median": 0.011233291,
+        "min": 0.011032542
+      },
+      "decode-empty-array": {
+        "max": 0.000419875,
+        "median": 0.00034375,
+        "min": 0.000329
+      },
+      "decode-empty-array-schema": {
+        "max": 0.000957208,
+        "median": 0.000779458,
+        "min": 0.000761042
+      },
+      "decode-empty-object": {
+        "max": 0.000371625,
+        "median": 0.0003325,
+        "min": 0.000327625
+      },
+      "decode-empty-object-schema": {
+        "max": 0.001125333,
+        "median": 0.00103425,
+        "min": 0.000869125
+      },
+      "decode-false": {
+        "max": 0.00075725,
+        "median": 0.000719042,
+        "min": 0.000676708
+      },
+      "decode-false-schema": {
+        "max": 0.001134667,
+        "median": 0.001111375,
+        "min": 0.001080459
+      },
+      "decode-nested": {
+        "max": 0.009772709,
+        "median": 0.008121042,
+        "min": 0.008097833
+      },
+      "decode-nested-schema": {
+        "max": 0.009064166,
+        "median": 0.008732083,
+        "min": 0.00843425
+      },
+      "decode-null": {
+        "max": 0.00074425,
+        "median": 0.00068075,
+        "min": 0.000652209
+      },
+      "decode-null-schema": {
+        "max": 0.001269708,
+        "median": 0.001108833,
+        "min": 0.0010765
+      },
+      "decode-objects": {
+        "max": 0.008258833,
+        "median": 0.008214417,
+        "min": 0.0079215
+      },
+      "decode-objects-schema": {
+        "max": 0.009383625,
+        "median": 0.008533875,
+        "min": 0.008428083
+      },
+      "decode-one": {
+        "max": 0.004487417,
+        "median": 0.004276875,
+        "min": 0.004195542
+      },
+      "decode-one-schema": {
+        "max": 0.004950792,
+        "median": 0.004679291,
+        "min": 0.004503584
+      },
+      "decode-quote": {
+        "max": 0.002110875,
+        "median": 0.001822209,
+        "min": 0.001658666
+      },
+      "decode-quote-schema": {
+        "max": 0.002182167,
+        "median": 0.002175042,
+        "min": 0.002027417
+      },
+      "decode-string-0": {
+        "max": 0.000788583,
+        "median": 0.000737375,
+        "min": 0.000702583
+      },
+      "decode-string-0-schema": {
+        "max": 0.001358791,
+        "median": 0.001224333,
+        "min": 0.00120325
+      },
+      "decode-string-1": {
+        "max": 0.001097042,
+        "median": 0.0009255,
+        "min": 0.000909042
+      },
+      "decode-string-1-schema": {
+        "max": 0.001669917,
+        "median": 0.001373417,
+        "min": 0.001323958
+      },
+      "decode-string-8": {
+        "max": 0.00146875,
+        "median": 0.001403708,
+        "min": 0.001309541
+      },
+      "decode-string-8-schema": {
+        "max": 0.001844958,
+        "median": 0.001776417,
+        "min": 0.001576
+      },
+      "decode-three-digits": {
+        "max": 0.006594833,
+        "median": 0.006081875,
+        "min": 0.005825208
+      },
+      "decode-three-digits-schema": {
+        "max": 0.007356375,
+        "median": 0.006502,
+        "min": 0.006310542
+      },
+      "decode-true": {
+        "max": 0.000904917,
+        "median": 0.000850042,
+        "min": 0.000754792
+      },
+      "decode-true-schema": {
+        "max": 0.001259208,
+        "median": 0.001107167,
+        "min": 0.001057917
+      },
+      "decode-unicode": {
+        "max": 0.000979084,
+        "median": 0.000919875,
+        "min": 0.000899416
+      },
+      "decode-unicode-schema": {
+        "max": 0.001385166,
+        "median": 0.001292,
+        "min": 0.001231083
+      },
+      "decode-width-1": {
+        "max": 0.00341225,
+        "median": 0.003320417,
+        "min": 0.003168625
+      },
+      "decode-width-1-properties": {
+        "max": 0.005141666,
+        "median": 0.004534166,
+        "min": 0.004347708
+      },
+      "decode-width-1-schema": {
+        "max": 0.004328209,
+        "median": 0.003734375,
+        "min": 0.00357325
+      },
+      "decode-width-2": {
+        "max": 0.005846,
+        "median": 0.005674042,
+        "min": 0.005419833
+      },
+      "decode-width-2-properties": {
+        "max": 0.007862333,
+        "median": 0.007332166,
+        "min": 0.007020291
+      },
+      "decode-width-2-schema": {
+        "max": 0.00607275,
+        "median": 0.005964333,
+        "min": 0.005726625
+      },
+      "decode-width-4": {
+        "max": 0.0103715,
+        "median": 0.010028375,
+        "min": 0.009715084
+      },
+      "decode-width-4-properties": {
+        "max": 0.013103667,
+        "median": 0.01278425,
+        "min": 0.012479417
+      },
+      "decode-width-4-schema": {
+        "max": 0.011652292,
+        "median": 0.010684,
+        "min": 0.010411875
+      },
+      "decode-width-8": {
+        "max": 0.019701917,
+        "median": 0.019249833,
+        "min": 0.018338583
+      },
+      "decode-width-8-properties": {
+        "max": 0.02406425,
+        "median": 0.023349541,
+        "min": 0.023278542
+      },
+      "decode-width-8-schema": {
+        "max": 0.019839209,
+        "median": 0.019547708,
+        "min": 0.019228292
+      },
+      "decode-zero": {
+        "max": 0.00154575,
+        "median": 0.001496208,
+        "min": 0.001441583
+      },
+      "decode-zero-schema": {
+        "max": 0.001996958,
+        "median": 0.001955208,
+        "min": 0.001845916
+      }
+    },
+    "projects/rbel-performance/benchmarks/string-costs.rbel.md": {
+      "control-check": {
+        "max": 7.6583e-05,
+        "median": 7.1862e-05,
+        "min": 7.0392e-05
+      },
+      "control-prefix": {
+        "max": 0.000103358,
+        "median": 9.2192e-05,
+        "min": 8.7492e-05
+      },
+      "decode-one": {
+        "max": 0.001016467,
+        "median": 0.001005683,
+        "min": 0.000946033
+      },
+      "read-empty": {
+        "max": 0.000312775,
+        "median": 0.000295058,
+        "min": 0.000283442
+      },
+      "read-one": {
+        "max": 0.000363008,
+        "median": 0.000347283,
+        "min": 0.000341675
+      }
+    },
+    "projects/rbel-performance/benchmarks/thread-start-plain.rbel.md": {
+      "codex-thread-start-decode-plain": {
+        "max": 0.380025,
+        "median": 0.371557667,
+        "min": 0.370393542
+      }
+    },
+    "projects/rbel-performance/benchmarks/thread-start.rbel.md": {
+      "codex-thread-start-decode": {
+        "max": 0.376082708,
+        "median": 0.370399166,
+        "min": 0.368314875
+      }
+    }
+  },
+  "native_sha256": "e7d115d360edde0e9bd479060a0990a5a0b9d3c2226c97653c61777cdf8d0366",
+  "reused_suite_from": "6680cb8d0ee749ee70375bf990d802b4606b4b51",
+  "suite_sha256": "61f12adc71d86bfd68c9405198196ad4b30e33a358ad8de132910e47e6575d0d",
+  "toolchain": {
+    "build": "native-pgo",
+    "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
+    "machine": "arm64",
+    "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",
+    "system": "Darwin"
+  },
+  "tree": "78b1b7171e4d1176ecc634ee41260815a729f338"
+}

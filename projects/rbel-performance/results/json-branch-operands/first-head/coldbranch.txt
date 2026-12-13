@@ -1,0 +1,42 @@
+
+running 13 tests
+test eval::base::aot::leaf_operand_tests::primitive_operands_read_live_aliases_and_preserve_identity ... ok
+test eval::base::aot::leaf_operand_tests::primitive_operand_fallback_runs_handlers_and_side_effects_once ... ok
+test eval::base::aot::branch_predicate::tests::branch_predicate_leaves_shadows_locations_and_pending_threads_to_bel ... ok
+test eval::base::aot::leaf_operand_tests::primitive_operands_defer_effects_errors_forms_and_observed_calls ... ok
+test eval::base::aot::branch_predicate::tests::branch_predicate_replays_errors_and_effects_once ... ok
+test eval::base::aot::branch_predicate::tests::branch_predicate_enters_decoder_and_schedules_the_original_arm ... ok
+first=(if (car '(original)) t nil), path=ddda, cached=false, sees_edit=true
+
+thread 'eval::base::aot::public_dispatch_edit_tests::branch_keeps_both_dispatch_expansions' (1216856) panicked at coworkers/rbel-bootstrap/aot.rs:34:13:
+expected original
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+first=(if (nom t) t nil), cached=true, sees_edit=false
+
+thread 'eval::base::aot::public_dispatch_edit_tests::declined_branch_preserves_the_primitive_table' (1216857) panicked at coworkers/rbel-bootstrap/aot.rs:61:9:
+expected symbol
+first=(idfn (nom t)), cached=true, sees_edit=false
+
+thread 'eval::base::aot::public_dispatch_edit_tests::declined_operand_preserves_the_primitive_table' (1216858) panicked at coworkers/rbel-bootstrap/aot.rs:61:9:
+expected symbol
+test eval::base::aot::public_dispatch_edit_tests::branch_keeps_both_dispatch_expansions ... FAILED
+test eval::base::aot::public_dispatch_edit_tests::declined_operand_preserves_the_primitive_table ... FAILED
+test eval::base::aot::public_dispatch_edit_tests::declined_branch_preserves_the_primitive_table ... FAILED
+test eval::base::aot::branch_predicate::tests::branch_predicate_rechecks_shared_syntax_and_dispatch ... ok
+test eval::base::aot::leaf_operand_tests::primitive_operands_decline_after_shared_primitive_edits ... ok
+test eval::base::aot::branch_predicate::tests::branch_predicate_declines_an_edited_closure_before_writing ... ok
+first=(idfn (car '(original))), path=ddda, cached=false, sees_edit=true
+
+thread 'eval::base::aot::public_dispatch_edit_tests::operand_keeps_both_dispatch_expansions' (1216859) panicked at coworkers/rbel-bootstrap/aot.rs:34:13:
+expected original
+test eval::base::aot::public_dispatch_edit_tests::operand_keeps_both_dispatch_expansions ... FAILED
+
+failures:
+
+failures:
+    eval::base::aot::public_dispatch_edit_tests::branch_keeps_both_dispatch_expansions
+    eval::base::aot::public_dispatch_edit_tests::declined_branch_preserves_the_primitive_table
+    eval::base::aot::public_dispatch_edit_tests::declined_operand_preserves_the_primitive_table
+    eval::base::aot::public_dispatch_edit_tests::operand_keeps_both_dispatch_expansions
+
+test result: FAILED. 9 passed; 4 failed; 0 ignored; 0 measured; 522 filtered out; finished in 0.08s

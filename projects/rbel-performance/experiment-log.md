@@ -4853,3 +4853,734 @@ all call guards and the full fallback. The coordinator expects
 at least 15% on the public first-row hit and smaller savings on
 short append. Keep the same primary and checked response
 targets, verification on the M4 Max and grouped comparisons.
+
+### Throughput at the third hour, December 12
+
+Use the same hourly boundaries starting at 13:46:08 Eastern.
+From 15:46 to 16:46 the Studio completed 17 more paired screens
+and 11 cleared their floors. The total is 38 of 48, including
+combinations and checks after rebasing. That is 16 screens and
+one verified merge per elapsed hour. The three refreshed merges
+through 31fdaf43 cut the response from 2,468.490 to 620.194 ms.
+The first three hours saved 616.1 ms per elapsed hour. Merged
+main still needs to save 520.194 ms to reach the next checkpoint.
+
+The scope, branch and scan comparisons advanced. A pure suffix
+walk missed on the repeated character but passed on the actual
+strings. Five other trials missed their primary thresholds.
+Three more failed checks before timing. The stack fixture put
+a back edge in a head, the location test passed a single frame
+as the whole stack, and the register experiment used a dynamic
+name that produced the same error on the baseline. Independent
+review of that last trial also found that retaining a closure
+changed a later decimal alias result. Reproduced on the Studio
+with the same three expressions, this ruled out strong cache
+references. No timed gains are claimed for those versions.
+
+The first scope candidate passed the primary and failed the
+regression gate. The smaller scope revision is in verification.
+The coordinator used Max and high-effort workers covered compiler
+and VM design, implementation, diagnostic tracing and review.
+These describe reasoning settings. The rate uses elapsed time
+with the two hosts working in parallel.
+
+### Throughput at the fourth hour, December 12
+
+From 16:46:08 to 17:46:08 Eastern, fifteen new M2 Max screens
+finished and eight cleared the discovery floor. Across four
+hours 46 of 63 screens advanced. These totals include rebases
+and comparisons of combinations. Four runtime changes merged,
+one per elapsed hour. The fourth merged at 17:43:48. Its clean
+main rebuild was still running at the hourly boundary. At that
+time three refreshed changes had saved 1,848.296 ms, or 462.1
+ms per elapsed hour. The next measurement updates this rate.
+
+Seven Studio screens missed their thresholds. Earlier wrapper
+repairs and a branch source expectation needed correction before
+timing. Independent review exposed two stale expansion cache
+cases in the numeric fold. The fourth version passed. The
+reference candidate retained all unsuccessful reports, including
+four earlier percentage-based decisions and a Rust lifetime
+error in a test. The final percentage-only decision still flagged
+the short public lookup. A separate material-v1 reassessment
+of the exact revision and a direct seven-caller replay supported
+acceptance. Keep the smaller traversal slowdown under review.
+
+The coordinator used Max. High-effort workers investigated live
+calls, operator and argument handling, stack traversal, guards,
+and continuation and cache correctness. These are reasoning
+settings. Throughput counts elapsed time across both hosts.
+
+### December 12. Clean main after [#214](https://github.com/getworkloop/coworker-protocol/pull/214)
+
+[Verified comparison and fresh measurements](results/json-scope-guards/README.md)
+cover 305 checked samples after rebuilding a3f7b9a9 on
+the reference M4 Max. The root tree matched 6680cb8d. The
+full correctness run passed in 91.02 s. The exact
+verified suite supplied the comparison for the other workloads.
+No project target was lost. All 65 parity cases and CI passed.
+
+The five-sample median of the full 1,785-byte response with schema
+went from 620.194 to 370.399 ms, a reduction of 249.795 ms.
+The plain response took 371.558 ms and the notification
+took 10.626 ms. The original nine target count is 3 of 9.
+
+From 13:46:08 through 17:46:59 Eastern, 4.01 hours elapsed.
+The total reduction from 2128b04e is 2098.091 ms, or
+522.7 ms saved per elapsed hour. Individual gains do not add
+linearly. Only clean main measurements count toward this rate.
+
+The original ten paired lookup checks added 103.5 ns per call,
+a 13.36% increase. The previous percentage-only gate blocked
+the same revision. The [separate material-v1 reassessment and
+seven caller checks](results/json-scope-guards/callers/README.md)
+also used 31fdaf43 as the frozen reference. The loaded two-write
+caller improved 14.21%. Repeating the public lookup 8,000 times
+improved 19.79%. Keep tracking 16-item traversal, which added
+339.5 ns per call across the repeated 1,000-call batches.
+
+### December 12. Apply the material regression rule and review five merges
+
+[The verification runner](https://github.com/getworkloop/coworker-protocol/pull/215)
+merged as 07ff4846. All 46 runner tests and all three required
+repository checks passed on 975647a1. Only the tool, its tests and
+the corresponding project instructions changed. Credit no runtime
+gain. The different Git tree requires a fresh reference run. Keep
+31fdaf43 fixed for cumulative review. Use the new precheck option
+on a same-base retry after a failed run.
+
+Independent review of the five merges found no blocker. It
+confirmed the 6.66-fold gain through a3f7b9a9, the earlier lookup
+result and the 1,000-call traversal signal. The reviewer flagged
+the small margin on string-1, with a maximum of 1.018 ms. Use
+the median for the decision and keep the whole range. It also
+recommended reducing VM handoffs and repeated suffix traversal.
+The earlier instrumented build needed 25,777 handoffs for one
+response. At that count the entire 1 ms budget would allow
+only 39 ns per handoff, including the work between calls.
+Repeat the count after the pending compiler and traversal trials.
+
+## December 12. Evaluate simple predicates in a public branch
+
+After loops and counted walks the Studio still spends about 2 ms
+on true with no schema. Try removing machine frames for pure
+predicate work in the general public branch compiler. Preserve
+the actual public expansion, lexical and dynamic lookup, locations,
+thread boundaries, edits, observer behavior and errors. No names
+from the application may enter the host. The high-effort worker
+uses the #212 draft at ab53d8b3 as a staging point pending clean
+main. Check json-decode-true on the original micro document on
+the M2 Max. Expect 20% and at least 5% on the checked response.
+Use five A/A pairs and then five alternating discovery pairs.
+Require four wins and the larger of 10% or twice variation.
+
+## December 12. Extend leaf argument compilation to nested pure calls
+
+The latest whole-response profile shows 104 samples under ev,
+79 under apply_operator, 73 under try_symbol_call_prefix and 81
+under next_argument out of 1476, with overlap. Test a bounded
+expression walk before scheduling fresh argument frames. Limit
+this to pure primitive operands that cannot change live state.
+Preserve operator lookup, bindings, handlers, observers, scheduling,
+locations, edited primitives, error replay and pair identity.
+The high-effort VM worker starts at 3168d1da with the arithmetic,
+scope, iteration and guard changes staged. Test against this code
+on the M2 Max and save raw comparisons in the trial directory.
+Target 15% on json-decode-one-field and 10% on the checked
+response. Require four of five wins above 10% or the higher
+noise-based threshold from five matching control pairs. Run
+the full reference procedure if retained.
+
+## December 12. Combine nested operands and branch evaluation
+
+On the version with scope handoff and the two guard improvements,
+branch evaluation cut true by 39.64% and the full response by
+16.91%. Nested operands gained 11.85% on one field and 9.81% on
+the response separately. The coordinator will compare both
+against the same M2 Max base on true and one field. Target 30%
+and 20% respectively and expect 20% on the response. Require
+four wins above the noise-adjusted 10% discovery floor with five
+A/A and five real pairs. Check against the individual branch
+trial on the full response as well. Keep guards for both form
+registries, stack, compiler, effects, identity and alias updates.
+Use full M4 Max verification from clean main for retained code.
+
+Repeat the integrated test with both primaries from clean
+merged main on the M4 Max after scope and guard verification.
+Both must clear the 2% or noise-adjusted floor in screening
+and fresh confirmation. Preserve both public expansions and
+all fallback behavior. The coordinator will carry only the
+measured compiler diff onto the reviewed scope changes.
+
+The earlier draft scope checks flagged a prepared lookup. Carry
+the branch and operand changes onto 6680cb8d, including the
+smaller scope and captured reads. Repeat both primaries on
+clean main. Check all earlier signals in the full suite.
+
+### December 12. Select both compiler changes
+
+[Separate and combined comparisons](results/json-branch-operands/discovery/README.md)
+on the M2 Max show 40.38% on true and 35.56% on one field in
+five wins each. With the same input and schema the complete
+response went from 603.019 to 479.622 ms. Adding nested
+arguments after predicates saved a further 3.63% in three
+pairs. Review of both compiler paths found no blocking issue.
+Include separate parity checks for a live alias edited after
+one evaluation and for an effect in an unselected arm.
+
+The three changed compiler files match the combination on the
+Studio byte for byte. Earlier staging points 7e3b00c9 and
+ea0027d6 were superseded before verification. Include the full
+scope and captured read repairs from 6680cb8d on merged main.
+Use both primaries with one pair per group for the M4 Max
+decision.
+
+## December 12. Compare public primitive expansions after shared edits
+
+Review raised a concrete question about cold primitive dispatch
+inside a pure conditional and a nested operand. A second evaluator
+can modify the host conditional after a successful branch, without
+changing the first evaluator's local expansion revision. Compare
+the unmodified main and proposed code, starting with one unrelated
+pair edit and then overwriting the earlier expansion's selected
+arm in a second evaluator. Test both success sites. Check the same
+public entry again after another unrelated local mutation. Check
+primitive resolution before and after editing the private table.
+
+The coordinator will use isolated test-only builds on the M2 Max.
+Retain cold-main and cold-branch records. This is a correctness
+check with no timing credit. Keep any failing run intact. If the
+two trees disagree, block the draft until the original expansion,
+cache and shared-edit outcomes agree. Repeat the full M4 Max
+verification for any revised compiler.
+
+### Reject the first branch and operand revision
+
+The full suite passed on 83bc3b64 against 07ff4846. True
+improved 39.62% and one field improved 35.31% in ten wins
+each. The checked response measured 294.690 ms. No target
+was lost. The launch-apply-or repeat added 25 ns against
+moving main. First-row lookup added 229 ns against 31fdaf43.
+At 8,000 calls these changed by -0.30% and -17.55%
+respectively. Loaded writes improved against both references.
+
+Four additional checks of cross-evaluator edits all passed
+on main and failed on that draft. Skipping a cold applyprim
+left the two successful conditional expansions absent. Trying
+an unsupported primitive populated the unrelated literal
+resolution cache. The first change exposed a shared edit too
+early. The second hid a shared edit. These checks use internal
+evaluator access to the same pairs. The unmodified local run
+is in tmp/rapid/verify216. The isolated snapshots and logs
+are in tmp/rapid/studio-cold1. Reject the draft despite its
+timings. Do not carry over measurements or certify that run.
+
+### Preserve cold expansion and literal resolution behavior
+
+Let Bel fill the original two conditional expansions. Read
+the live registry without changing the private cache, including
+on declines. This fix passed all 13 focused cases on the M2
+Max, including the four new ones. Require them again in the
+reference suite. Retain the original primaries, expected savings,
+controls, win counts, rechecks and full procedure. Run the
+previous flagged documents before the full suite. Check against
+the same moving main and frozen 31fdaf43. Use verify216b for
+the new reference run.
+
+### December 12. Compare other cold handler sites
+
+After the primitive regression, independent review identified
+three more cases to test on 07ff4846 and 37ae742a. Start with
+an empty and, a quoted condition, and a pending symbol before a
+nonleaf argument. Compare the selected value after a shared
+handler edit. Inventory warm sites after these and other ordinary
+calls to identify any further reproducible differences. Test
+only, with no performance measurements. Keep both Studio logs
+and add permanent tests for observable changes.
+
+## December 12. Check cold public handlers before branch evaluation
+
+The additional comparison on the second draft (37ae742a)
+found that a quoted condition or an empty conjunction can
+also make an edit visible too early. A pending symbol led to
+different warm sites but returned the same value in that
+case. The census compared 17 expressions after a local write
+and included procedure entry and multi-operand conjunction.
+Do not merge the second draft. Preserve verify216b and the
+separate Studio logs in studio-cold2. The measured 301.636 ms
+median describes only the discarded revision.
+
+Require the original handler expansions, including both
+continuation sites of a longer conjunction. Leave private
+resolution to the VM until the ordinary procedure path is
+warm. Keep the original pending-symbol behavior in vref.
+Compare all the original probes against the pinned control.
+Add coverage for each new guard, shared writes, including
+after a successful hot call, and a redefined procedure.
+Use the same discovery criteria as before. Keep both main
+primaries and the original reference verification procedure.
+
+### December 12. Compare cache histories before another full run
+
+The handler prototype passed all 18 checks on the Studio. True
+improved 34.19% and one field improved 17.52%, both in five wins.
+The full response improved 10.18% in three wins. The discarded
+37ae742a also had one blocking timing. The repeat on the request
+ID printer was 10.68% slower than frozen 31fdaf43 and added 7,875
+ns per operation. Preserve the failure and require its precheck
+on the next head. Test the same guard plus permanent cases in
+formsafe2. Extend the earlier 17 observations to 49 calls in five
+initial cache states including partly warm dispatch with nested
+quoted operands. Start each path from a new evaluator and compare
+both the root expansion sites and the private literal cache. Use
+the same primary and secondary comparisons for any revision.
+
+### December 12. Keep the pending argument frames when needed
+
+The second version passed all 21 selected tests but 33 of 245
+paired cache inventories differed. All differences involved
+a nested argument with a quote or an atomic expression pending
+after another argument. Calls that previously took the full
+argument path can expand a quote, vref or applylit in its own
+frame after a primitive-only warmup. Retain that path for such
+calls until the relevant quote is warm. Decline mixed calls
+with a following atom. Keep the original leaf path unchanged.
+Run all the paired inventories and direct cross-evaluator
+edits against the control. Require four of five wins on true
+and one field at 10% or twice noise on the M2 Max. Check the
+full response in three pairs. Keep formsafe3 and any failures.
+
+### December 12. Set aside the branch and operand changes
+
+All 245 cache comparisons agreed with main in formsafe3. All 22
+selected tests passed. The five-pair gain on true was 11.11%.
+One field improved 4.77% and missed the 10% discovery floor.
+The checked response improved 3.77% in three pairs. Set this
+batch aside. No runtime code from [#216](https://github.com/getworkloop/coworker-protocol/pull/216)
+is included. The [evidence](results/json-branch-operands/README.md)
+retains both failed reference runs. A separate 60-pair
+diagnostic of the frozen printer signal showed a slowdown of
+1.88% with 1,437 ns added. Keep the runner's original verdict.
+
+### Throughput at the fifth hour, December 12
+
+From 17:46:08 through 18:46:08 Eastern, 17 Studio screens finished
+and nine passed their numerical threshold. Two reference revisions
+failed additional behavior checks. The second also failed a
+regression repeat. There was one tooling merge and no new runtime
+merge in this hour. Since 13:46:08, 55 of 80 Studio screens met
+their numerical criteria. Four runtime merges and one runner
+merge took the measured median from 2,468.490 to 366.950 ms.
+This is 2,101.540 ms saved over five hours or 420.31 ms per
+hour including time spent on discarded work. Attribute no speedup
+to tooling. The coordinator used up to three high-effort workers
+for compiler trials, focused coverage and independent review.
+
+## December 12. Reduce per-pair cost of data scans
+
+In a separate untimed run of the full benchmark document, the
+compact checks visited 8,046,620 pairs and the public region
+lookup check inspected 3,438,279 terms. These counts include setup,
+warmup and checking. The timed profile also identified both scans.
+An earlier bounded preliminary tree walk improved strings by just
+3.96%. Try a different approach to reduce the cost of checking
+large values, including when the checked bound rejects the call.
+Do not assume the absence of compact values or lookup aliases.
+The high-effort worker uses 3168d1da plus the staged arithmetic,
+scope, iteration and guard changes. Compare with the same base
+on the M2 Max using the complete checked response, five controls
+and five alternating pairs. Target 12% and require four wins
+above the higher of 10% and the noise floor. Keep the original
+scan semantics, exact limits, per-call liveness, Wasm and Rust
+safety. Save raw results for each trial and rebase and repeat
+the full reference procedure for any retained change.
+
+## December 12. Reduce the cost of each read-only callback
+
+A profile after the scope and iteration changes has 104 of 1476
+samples in the callback. Test a private Bel implementation that
+uses the compiler's existing recursion and identity operations to
+work with the actual live table and preserve the original suffix.
+Keep host code free of special cases for particular public functions.
+The high-effort callback worker starts at 3168d1da plus the staged
+arithmetic, scope, iteration and guard work. Use the same staged
+base and an isolated M2 Max build for discovery. Expect 25% on the
+checked replay of 89 original string suffixes, 15% on the 113-byte
+case and 5% on the full response. Use five A/A and five measured
+pairs on the 113-byte case with four wins above the adjusted 10%
+floor. Require a benefit on the actual strings. Save raw pairs in
+the trial directory. Full M4 Max acceptance follows on rebased code.
+
+### December 12. Confirm the scan and callback results on new code
+
+The isolated scan work gained 13.06% in five wins on the complete
+checked response. On the M2 Max add it to the combined branch and
+nested operands code as a separate trial. Use the same 10% or
+noise-adjusted threshold, four wins and the original response.
+The private Bel suffix changes gained only 2.23% on the repeated
+character, but 19.88% in five pairs on the 89 actual strings.
+Check that result with five independent controls and five fresh
+pairs, then check the original complete response. Aim for 15%
+on the string replay and keep the real case separate from the
+original string-length trial. The synthetic result stays below
+the discovery floor.
+
+## December 12. Test pure short arms with large unexamined tails
+
+Early counts from the warm response suggest 262 calls to skip
+whitespace. Many reject speculative execution only after a bounded
+scan of the input. Test whether a general closed call with fixed
+parameters can fold an effect-free portion without inspecting
+unread data. Use Bel or existing guarded primitives for membership.
+Preserve edited predicates, nil, identity, effect order, macros,
+aliases and malformed arguments. The high-effort worker starts with
+8d4993c5 plus both operand and branch changes. On the Studio use
+json-decode-true from the unchanged micro document for discovery.
+Target 15% on true and 10% on the checked response. Require at
+least four wins and the greater of 10% or twice the A/A variation.
+All data stays in the trial directory for acceptance on the M4.
+
+## December 12. Limit pure closure scans to proven dependencies
+
+The warmed trace on branch3 shows 637 repeated admitted calls of
+a unary callback with a captured comparison and key. Its lexical
+environment retains an unused large table, accounting for nearly
+all of the 1,616,975 term visits in the lookup guard. The second
+high-effort worker will try a separate, generic proof on a pure
+closure. Keep all live reads on the callable, key and argument.
+Do not skip a guard for reachable data or a code alias, including
+via quoted syntax. No mutation or ambient state may be hidden.
+Compare standard M2 Max builds on the branch and operand preview
+of 8d4993c5. Use the complete response with schema. Expect 15%
+there. Require four of five wins and a floor of 10% or twice
+A/A variation. Use focused controls and reset to full verification
+against refreshed merged main for any accepted work.
+
+## December 12. Keep unused values opaque in admitted comparisons
+
+A separate untimed trace of a warmed response on branch3 shows
+703 calls to some declining compact checks, and 637 visits to the
+public unary callback shaped like (f (car item) key) inspecting
+1,574,960 terms in the lookup guard. The high-effort worker will
+test whether the existing trusted Bel library bridge can inspect
+just the applicable arguments for a pure comparison. Preserve
+all ordinary dispatch, table materialization, edited helpers,
+callbacks, equality, numeric and compact behavior, identity and
+errors. Do not introduce host shortcuts for public names. Test
+on the M2 Max with the branch and operand code on 8d4993c5, using
+the original complete response with its schema. Expect 20% there
+and little on one field. Require four wins and the 10% or higher
+noise floor from five control and five measured pairs. Keep all
+data and rebase for full reference verification if retained.
+
+The first trial (keys1) gained 24.13% on the complete checked response
+on the M2 Max. Static review found that a repeated alias to a long
+string key could force a full validation at every row, even for an
+atomic query. For keys2, decline mixed atomic queries and pair keys
+before inspecting the pair, and bound the work on mismatching strings.
+Aim to retain the 24.13% gain on the same baseline and workload with
+the same noise floor and win requirements. Add focused checks for
+repeated aliases and a cyclic outer list with a compact payload.
+
+## December 12. Measure the interaction of the two payload scans
+
+On the M2 Max from the measured branch and nested operands version
+of 8d4993c5, the spine trial cut the response 16.61%. The private
+binary helper cut it 24.13%. A repeated fixed-branch test gained
+under 1% on true and the response so drop it. The coordinator
+will add only the first two patches to the same base and compare
+this combination on the original checked response. Expect at
+least 25% in total. Use five A/A and five A/B pairs at the higher
+of twice variation or 10%, with at least four wins. Compare the
+combination directly with keys alone to check for overlap. Keep
+the ordinary fallback on invalid or edited inputs. Inspect alias
+identity, callbacks, compact data, sharing and cycles before full
+acceptance. Trial directory payload1 on the Studio.
+
+## December 12. Walk live dynamic frames without copying unused values
+
+In the latest isolated CPU profile on the Studio, after branch,
+operand and list scan changes, 120 of 1,477 main-thread samples
+went to live_stack_cell, 30 under pair_field and 17 under
+identity. Also inspect adjacent stack checks. Try reducing
+temporary copies while retaining per-call live traversal and
+late malformed-frame checks. The high-effort VM worker starts
+from the same staged branch and operand version on 8d4993c5.
+Use the complete response with schema and the mixed nested
+notification, targeting 10% on each. Compare the original
+lane at five A/A and five A/B pairs. Require four wins and
+the higher of 10% or twice the A/A variation on the response.
+Keep sample records on the M2 Max and qualify on the M4 Max.
+
+Stack1 passed 80 of 81 Studio checks. The new lookup test expected
+a cyclic stack to decline, but put the back edge in a frame head
+on a finite spine. No timings were taken. For stack2, check both
+the finite spine and a true tail cycle, and exercise a three-link
+prefix into a five-link cycle in the unbounded library guard.
+Repeat the Studio checks before timing with the same criteria.
+
+## December 12. Finish pure initializers before building a future
+
+After compiling operands and branches, the Studio profile of the
+list-scan build still saw 118 next_argument and 125 apply_operator
+samples in 1,477. Try extending the same bounded compiler to
+lexical initializers or the result of a selected arm. Keep effects,
+locations, pending work, source, observation and mutation visible.
+The high-effort worker starts from the staged branch and operand
+version on 8d4993c5. Expect 15% on one-field with a property
+schema and 10% on the full checked response. Use the original
+micro document with five control and five discovery pairs, at
+least four wins above 10% or twice measured variation. Compare
+the response separately on the M2 Max, retaining the raw
+results in finish1. Require full verification on the M4 Max.
+
+## December 12. Bound repeated pair-key work before integrating
+
+On the Studio the combined key and scan trial cut the checked
+response by 32.37% in five wins. Static review of the key helper
+identified repeated long aliases as a scaling risk. Repeat keys
+alone and in combination with a per-key bound, early decline on
+pair candidates for atom keys and a cyclic table that exercises
+the spine check directly. Use the same staged branch and operand
+base, inputs, thresholds and tests for keys2 and payload2. Expect
+20% alone and 30% in combination. Save the Studio results under
+both trial names and compare the combined changes directly to
+each individual improvement before M4 Max acceptance.
+
+## December 12. Reduce repeated live form and lexical association work
+
+In a 1,477-sample Studio profile after branch and operand fusion
+and the list scan experiment, 95 samples went through identical,
+219 through form, 91 through try_start_public_branch and 103
+through try_symbol_call_prefix. These counts overlap. Explore
+faster general lookup on the hot path, without widening the set of
+admitted forms or weakening live edit checks. The high-effort
+worker starts from the branch and operand preview on 8d4993c5.
+Expect 12% on json-decode-true-boolean-schema and 8% on the
+checked response. Use the original micro document with five A/A
+then five A/B pairs for a minimum of four wins and the greater of
+10% or twice variation. Preserve lookup order, cycles, arbitrary
+identity, mutations and observers. Save trials under forms1 on the
+M2 Max. Qualify any winner on fresh M4 Max builds.
+
+## December 12. Compile repeated pure operations into register instructions
+
+The profile after the two payload scans found the local loop in
+269 of 1,465 samples. It accounts for about 18% of the remaining
+time. Speeding up only this loop cannot solve the full decode.
+Test the first reusable building block for compiling whole
+procedures and recursive groups from live Bel definitions.
+A high-effort VM worker will lower repeated pure expressions to
+a small register program in the existing isolated loop before
+considering broader entry. Decline before commit on unsupported
+selected branches. Preserve edits, the exact identity of results,
+live source and handler behavior. Keep all application logic in Bel.
+Start on 8d4993c5 with the branch and operand changes staged.
+Aim for 50% on the checked replay of 89 reader suffixes, 12% on
+the response and measure the impact of the preexisting callback
+separately. Require at least four wins at 10% or twice variation
+in the five-pair replay after five controls. Save program1 on the
+Studio, then use full M4 Max acceptance for any measured winner.
+
+### Revise program1 to compile closed public procedures
+
+Of the 269 samples in the local loop, 221 already fall inside the
+callback being measured independently. Keep the loop intact.
+Instead test register instructions across a whole public closure
+and closed calls after argument evaluation. Start with lexical
+bindings, multiple expressions, branches and selected pure paths.
+Keep the existing guarded library bridges and original public
+fallback. Measure actual coverage in focused checks. Use the
+original complete schema-checked response as primary on the Studio.
+Expect 20% and require at least four wins at 10% or twice variation
+in five discovery pairs after five controls. Compare the original
+micro cases and notification secondarily, without a suffix replay.
+
+### Program2. Release mutable program data after the last public reference
+
+Keep program1's scope and evaluated-argument entry. Its bounded
+cache could still retain mutable code and later attachments after
+the caller releases them. Test weak plan dependencies and constants,
+recheck dispatch and exclude immediately declining plans. Require
+a weak-payload regression test in addition to the procedure checks.
+Use the original schema-checked response as primary on the same
+Studio. Expect 20% and require at least four wins over the greater
+of 10% or twice variation in five discovery pairs after five A/A
+controls. Compare micro cases and the notification secondarily.
+
+## December 12. Carry resolved arguments into the called body
+
+The M2 Max profile of the combined scan trial has 158 samples at
+apply_operator, 133 at next_argument and 531 via literal dispatch
+out of 1,465. The high-effort compiler worker will try a general
+call handoff after the operand compiler. Reduce the intermediate
+private steps and temporary values built just to dispatch the same
+call. Require the live guard and original behavior for the stack,
+operator, forms, source, observation, scheduling and continuations.
+On the staged branch and nested operand code on 8d4993c5, target
+25% on the notification and 20% on the original checked response.
+Require four wins in five pairs above 10% or twice A/A variation
+on the notification. Compare the full response on the Studio and
+save results under call1 before fresh reference verification.
+
+Call1 stopped after 80 of 81 focused checks passed. The new guard
+test supplied a location frame where the evaluator expects a stack
+of frames. No timing samples were collected.
+
+## December 12. Verify the call handoff with a live location stack
+
+For call2, correct the stack fixture, check the identity of the
+returned globe and exercise a primitive descriptor edited while
+its operand runs. Keep the same VM implementation and comparison
+on the M2 Max against the staged branch and nested operand compiler
+on 8d4993c5. Target 25% on json-decode-notification and 20% on the
+original checked response. Require four notification wins in five
+pairs above the larger of 10% and twice the A/A variation. Save
+the Studio comparison under call2 before fresh reference verification.
+
+## December 12. Compile the remaining private callback loop
+
+The combined payload profile still spends 221 of 1,465 samples
+under callback. The prior pure Bel suffix helpers improved the
+actual strings 19.88% but the repeated character only 2.23%.
+Starting with the branch and operand changes on 8d4993c5 plus
+those helpers, try reducing the remaining private dispatch costs.
+Only general compiler transformations are in scope. Preserve
+the same Bel body, first matching suffix, nominally missing value,
+live writes, source and errors. The high-effort VM worker expects
+20% on the replay of 89 actual checked suffixes, 10% on the
+complete response. First repeat the helpers alone under this
+compiler. Use five controls then five real pairs on the replay
+for each trial. Require four wins at 10% or twice the noise
+floor on the M2 Max. Keep the full checked response separate.
+Directories memwalk2 and callback1 precede M4 Max acceptance.
+
+## December 12. Combine bounded lookups and repeated membership scans
+
+Both the new key handling and suffix helpers address the cost
+of checking list entries. On the same branch and operand build,
+the Studio found 33.43% on the entire checked response for the
+scan and key work and 9.76% for the suffix helpers alone. The
+helpers gained 22.27% on 89 string suffixes. The additional
+unary forwarder only gave 0.22% on its primary, so exclude it.
+
+The coordinator will test the two successful changes together
+using the same M2 Max base on 8d4993c5. Keep all table identity,
+alias, mutation, input and error rules. Expect 35% on the complete
+response. Require four wins above 10% or twice variation in five
+pairs after five controls. Compare against each change alone and
+omit any redundant change. Keep separate raw inputs and outputs
+under collection1. Rebase on clean main for M4 Max acceptance.
+
+### December 12. Keep the scan and suffix improvements
+
+[Studio comparisons](results/json-payload-scans/discovery/README.md)
+on the same compiler with branch and operand fusion show that
+the revised key handling alone improved the response by 24.29%.
+With the compact and character guard changes, it improved 33.43%
+in five wins. The additional gain over each change on its own
+was at least 12% in direct comparisons. Keep the bounded version
+and both independent improvements. Leave out lexical projection
+at 9.90%, the closed branch at 0.31% on true, the initializer
+at 2.48% and the borrowed stack walk at 8.78% on the response.
+
+On the same base the private Bel suffix helpers gained
+22.27% on 89 strings and 9.76% on the checked response.
+The complete combination gained 40.83% on the response
+in five wins. Its direct comparisons gained 15.91% after
+the other two improvements and 36.91% after the suffix
+helpers. Keep the combination. Drop the additional unary
+forwarder change, which gained only 0.22% on the strings.
+
+The coordinator will repeat full verification on merged main
+after the scope size repair and branch changes. Use the full
+response with its schema, one pair per group and the original
+runner floors. Expect a gain of 25% on the M4 Max. Check the
+notification, small workloads, plain response, full suite, live
+aliases, native and Wasm. Keep document boundaries unchanged.
+
+## December 12. Verify data, key and suffix traversal together
+
+The coordinator will rebase the seven measured files onto
+clean 07ff4846 without the branch and operand experiment. The Studio measured
+the three together, against the scan pair and against the suffix
+helpers. Each comparison won all five pairs. Recheck the same
+complete 1,785-byte response with schema on clean M4 Max main.
+Expect 25% on the checked response and a smaller benefit on
+a short string. Use one pair per group and the standard runner
+thresholds, five controls, five screening pairs, ten confirmation
+pairs and the full suite. Include dynamic defaults, table
+identity and redefinition with native and Wasm checks.
+
+The two drafts tested in #216 are ineligible. The first failed
+four additional shared edit tests. The second failed two more
+and a frozen timing. The last isolated prototype passed all
+245 site comparisons and 22 selected tests. It retained only
+4.77% of improvement on one field, below the 10% discovery
+threshold. Set those changes aside. Preserve both failed
+reports and require the same printer precheck on this base.
+
+### December 12. Carry the traversal checks into the standalone change
+
+The Studio's first directbase, directjoin and directproof builds
+all failed before testing. The seven-file change called a helper
+that the branch preview defined. The standalone checkout did not
+contain that helper. The first reference candidate was 94c7a40c.
+Keep the failed logs and give the run no timing credit.
+
+For the next attempt, inline the same conditions in the private
+binary lookup before the virtual table check. Require the live
+global and library identities, the embedded spelling, current
+definitions, an unobserved evaluation, an ordinary stack without
+a location, and presence of the expected form registry. Keep the
+normal dispatch fallback. Include no predicate compiler or change
+to the pending symbol rules. Use the same complete checked response
+primary, controls, regression precheck and parity gates.
+
+## December 12. Isolate reference precheck failures before retrying
+
+At 1df59692 the full checked M2 Max response gained 37.63%
+in five wins against the current main runtime. The M4 Max
+recorded 10.40% and 916 ns extra on the short string append
+against 31fdaf43. The previous branch trial also failed against
+that anchor, on request ID printing. Preserve both blocks.
+Compare 07ff4846 and 1df59692 against the anchor and each
+other for ten groups of three reversed pairs of the entire
+original micro suite. On the M4 Max split the changes into
+graph scanning alone and the complementary Bel library plus
+guard changes. Use the pinned optimized build on both.
+Collect separate control and paired samples on the same micro
+document. Check for an added 500 ns and over 10% on repeat.
+Remeasure the remainder before beginning any new acceptance
+run. Check first-hit cost on public tables up to 100,000 rows
+separately. The coordinator owns these trials. Retain results
+in isolate217b, isolate217parts and size217 under the run root.
+
+## December 12. Keep first-row admission work bounded
+
+Studio public first-hit checks up to 1,000 rows improved by
+8% to 87% on 1df59692. A separate 100,000-row check also
+benefited. Those public calls may take different paths. The
+private eligibility test still used two whole-spine checks,
+so measure a limited version which declines beyond 128 rows
+even for a first-row hit. Use one proper-list check with Bel
+fuel and keep the same public fallback on exhaustion. Test
+128, 129, cycles, improper tails and live helper edits.
+Use prior grouped reference isolation and a fresh check of
+the remaining patch on the M4 Max before any more full runs.
+Retain the original frozen precheck block. Compare the same
+checked response against clean main and monitor all siblings.
+
+The initial standalone extraction at 94c7a40c failed to compile
+on the Studio. Stop the reference build before sampling.
+The corrected 1df59692 gained 37.63% in five Studio pairs,
+but the reference precheck recorded +10.40% and +916 ns for
+five-character concatenation against frozen #213. Keep that
+failure. In ten groups of three pairs the scanner portion
+added 103.5 ns and the other five files added 208 ns in
+isolation. Together they added 291.5 ns. No material signal
+repeated in those grouped diagnostics. The version with the
+128-row guard added 291.5 ns in this case and gained
+35.30% on the checked response against current main.
+Require full verification using the previous failed precheck.
+[Isolation and raw pairs](results/json-payload-isolation/README.md).

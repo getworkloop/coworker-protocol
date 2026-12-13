@@ -1,0 +1,42 @@
+
+running 18 tests
+test eval::base::aot::branch_predicate::tests::branch_predicate_declines_an_edited_closure_before_writing ... ok
+test eval::base::aot::branch_predicate::tests::branch_predicate_enters_decoder_and_schedules_the_original_arm ... ok
+test eval::base::aot::branch_predicate::tests::branch_predicate_leaves_shadows_locations_and_pending_threads_to_bel ... ok
+test eval::base::aot::branch_predicate::tests::branch_predicate_rechecks_shared_syntax_and_dispatch ... ok
+test eval::base::aot::branch_predicate::tests::branch_predicate_replays_errors_and_effects_once ... ok
+test eval::base::aot::extra_expansion_tests::and_edit ... EDIT site=and warm=true edited=false
+ok
+test eval::base::aot::extra_expansion_tests::pending_symbol ... EDIT site=vref warm=true edited=false
+ok
+test eval::base::aot::extra_expansion_tests::quote_edit ... EDIT site=quote warm=true edited=false
+ok
+test eval::base::aot::extra_expansion_tests::sites ... CENSUS (if (and) t nil)	bel/dda bootstrap-and/ bootstrap-evaluator/dda form-and/ prim:bootstrap-expand-if
+CENSUS (if 'original t nil)	bel/dda bootstrap-evaluator/dda form-quote/ prim:bootstrap-expand-if
+CENSUS (list id t (if t t))	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if rbel/reference-vref/ddda rbel/reference-vref/dddadddaddda vref/
+CENSUS (if (car '(a)) t nil)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (id 'a 'a) t nil)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (idfn (car '(a)))	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if prim:car prim:cdr prim:id prim:type
+CENSUS (if (no nil) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (or nil t) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (and t t) t nil)	bel/dda bootstrap-and/ bootstrap-and/dddddadaddadda bootstrap-evaluator/dda form-and/ form-and/dddddadaddadda future-frame/dadda prim:bootstrap-expand-if prim:bootstrap-expand-quote prim:cdr prim:host-expand-pattern-fn
+CENSUS (if (if t t nil) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (id t nil) t nil)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (and (no nil) t) t nil)	bel/dda bootstrap-and/ bootstrap-and/dddddadaddadda bootstrap-evaluator/dda form-and/ form-and/dddddadaddadda future-frame/dadda prim:bootstrap-expand-if prim:bootstrap-expand-quote prim:cdr prim:host-expand-pattern-fn
+CENSUS (if (idfn t) t nil)	bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if prim:car prim:cdr prim:id prim:type
+CENSUS (if (cdr nil) t nil)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (list 'a 'b)	applyprim/ddda applyprim/dddaddaddda bel/dda bootstrap-evaluator/dda prim:bootstrap-expand-if
+CENSUS (if (and t nil t) t nil)	bel/dda bootstrap-and/ bootstrap-and/dddddadaddadda bootstrap-evaluator/dda form-and/ form-and/dddddadaddadda future-frame/dadda prim:bootstrap-expand-if prim:bootstrap-expand-quote prim:cdr prim:host-expand-pattern-fn
+CENSUS (if (and t t t) t nil)	bel/dda bootstrap-and/ bootstrap-and/dddddadaddadda bootstrap-evaluator/dda form-and/ form-and/dddddadaddadda future-frame/dadda prim:bootstrap-expand-if prim:bootstrap-expand-quote prim:cdr prim:host-expand-pattern-fn
+ok
+test eval::base::aot::leaf_operand_tests::primitive_operand_fallback_runs_handlers_and_side_effects_once ... ok
+test eval::base::aot::leaf_operand_tests::primitive_operands_decline_after_shared_primitive_edits ... ok
+test eval::base::aot::leaf_operand_tests::primitive_operands_defer_effects_errors_forms_and_observed_calls ... ok
+test eval::base::aot::leaf_operand_tests::primitive_operands_read_live_aliases_and_preserve_identity ... ok
+test eval::base::aot::public_dispatch_edit_tests::branch_keeps_both_dispatch_expansions ... ok
+test eval::base::aot::public_dispatch_edit_tests::declined_branch_preserves_the_primitive_table ... ok
+test eval::base::aot::public_dispatch_edit_tests::declined_operand_preserves_the_primitive_table ... ok
+test eval::base::aot::public_dispatch_edit_tests::operand_keeps_both_dispatch_expansions ... ok
+test eval::base::aot::resumable_branch_tests::public_branch_schedules_actual_predicate_and_reads_mutated_suffix_at_resume ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 521 filtered out; finished in 0.70s

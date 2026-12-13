@@ -1,0 +1,26 @@
+{
+  "baseline": "31fdaf4391196f55c854ac314e8bf0b8275a8462",
+  "calls": {
+    "repeat-bel-append-eight": 8000,
+    "repeat-bel-list-traversal-16": 1000,
+    "repeat-bel-list-traversal-32": 1000,
+    "repeat-bel-list-traversal-8": 1000,
+    "repeat-bel-nof-rand-ten": 128,
+    "repeat-bel-two-parameter-call": 8000,
+    "repeat-bootstrap-reduce-join-two": 8000,
+    "repeat-launch-apply-or": 8000,
+    "repeat-len-eight-symbols-dynamic": 128,
+    "repeat-loaded-sequential-writes": 128,
+    "repeat-public-get-first-id": 8000,
+    "repeat-runtime-append-eight": 8000,
+    "repeat-scope-overflow-miss-prepared": 8000
+  },
+  "candidate": "83bc3b64508dc8386f20b0de2a826e897af61ae9",
+  "document": "84c42ad503d46f09853923b9695d5741e9e9248b68bd80ee277568d7ca8954b7",
+  "policy": "10 percent trigger, above 10 percent and at least 500 ns per replay blocks on repeat. Review any other caller impact separately.",
+  "stages": {
+    "control": 5,
+    "repeat": 10,
+    "screen": 5
+  }
+}

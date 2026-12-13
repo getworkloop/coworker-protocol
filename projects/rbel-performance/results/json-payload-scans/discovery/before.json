@@ -1,0 +1,30 @@
+{
+  "samples": 1477,
+  "presence": {
+    "fold_cursor_loop": 204,
+    "callback": 169,
+    "run_step": 1472,
+    "fast_library": 642,
+    "try_dispatch_applylit": 628,
+    "apply_operator": 125,
+    "next_argument": 118,
+    "live_lookup_cell": 121,
+    "live_stack_cell": 120
+  },
+  "metadata": {
+    "binary": "6983d62eaa1d692816cc933f9b3735be828ecb5a8870a1c6dd0d1c9c30778f31",
+    "trace": "fa1ae3e8015a206343a4dbacd87003f449d8a1050506fb886db9e0fd571272a3",
+    "input": "bca150eb9af20c6675168c197013cfcf2ed886954582ffcd23a175d4b6fac432",
+    "repeat": "ee3db42f18c2f550d1e9c04da8bb708a6f332e57addad2cb9b78e7330e7edb3e",
+    "calls": 15,
+    "observed_window": [
+      3.663111250003567,
+      5.787915791006526
+    ],
+    "observed_wall": 8.420572832998005,
+    "control_wall": 8.260124249994988,
+    "control": 0.400747383,
+    "observed": 0.411509783,
+    "within": true
+  }
+}
