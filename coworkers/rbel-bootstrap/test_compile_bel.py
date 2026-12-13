@@ -10,6 +10,28 @@ import compile_bel
 from compile_bel import lower_symbol_tree_scan, parse, tokens
 
 
+class UnaryReadTests(unittest.TestCase):
+    def test_requires_pure_bounded_fixed_arity(self):
+        source = lambda text: parse(iter(tokens(text)))
+        read = compile_bel.unary_read
+        for text in ["(id x nil)", "(car (cdr x))", "(id (type x) (type nil))"]:
+            self.assertTrue(read(["x"], source(text)))
+        for text in ["(xar x nil)", "(id x y)", "(x)", "(car x nil)", "(id x)",
+                     "(car (car (car (car (car x)))))", "(car (quote x))", "(car (join x nil))"]:
+            self.assertFalse(read(["x"], source(text)))
+        for params in [["x", "y"], "x", ["nil"], ["id"], [["x"]]]:
+            self.assertFalse(read(params, source("(id x nil)")))
+
+    def test_only_certified_entries_are_exported(self):
+        generated = compile_bel.render()
+        reads = generated.split("const PRIVATE_READS:", 1)[1].split("];", 1)[0]
+        for name in ["no", "cadr", "cddr"]:
+            self.assertIn(f"({name}_unary_read, {name}),", reads)
+        self.assertNotIn("eval", reads)
+        self.assertNotIn("proper", reads)
+        self.assertNotIn("get", reads)
+
+
 class BorrowedIdentityTests(unittest.TestCase):
     def test_only_borrow_heads_of_evaluated_slots(self):
         lower = compile_bel.Lower("probe", ["key", "rows"])
@@ -18,6 +40,25 @@ class BorrowedIdentityTests(unittest.TestCase):
         self.assertEqual(test("(id key (car (car rows)))"), "identical_nested_head(&v_0, &v_1)?")
         self.assertNotIn("identical_nested_head", test("(id (car key) (car (car rows)))"))
         self.assertNotIn("identical_nested_head", test("(id key (car (car (cdr rows))))"))
+
+
+class HandoffTests(unittest.TestCase):
+    def test_effective_dependencies_and_machine_forwarding(self):
+        definitions = list(compile_bel.read_defs())
+        for name, body in [("no", "x"), ("evmark", ["mev", "s", "r", "m"]),
+                           ("mev", ["ev", "s", "r", "machine"])]:
+            changed = [(key, params, body if key == name else original) for key, params, original in definitions]
+            with self.subTest(name=name), patch.object(compile_bel, "read_defs", return_value=iter(changed)):
+                output = compile_bel.render()
+                self.assertIn("const HANDOFF: Option<handoff::Entries> = None;", output)
+                self.assertNotIn("fn handoff_ev(", output)
+        output = compile_bel.render()
+        self.assertIn("fn handoff_ev(", output)
+        self.assertIn("Transfer::Operation(", output)
+        self.assertIn("Transfer::Invoke(", output)
+        lower = compile_bel.Lower("ev", ["s", "r"], handoff=True)
+        with self.assertRaises(AssertionError):
+            lower.render(["mev", "s", "r", "nil"])
 
 
 class BorrowedInspectionTests(unittest.TestCase):

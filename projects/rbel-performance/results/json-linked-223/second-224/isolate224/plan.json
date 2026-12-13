@@ -1,0 +1,87 @@
+{
+  "commit": "fe5ba05dced1c7e3d9faa74497c41e31658a145a",
+  "arms": {
+    "linked": [
+      "slots-test-223.patch",
+      "combined-5657b32.patch",
+      "combined-peer.patch",
+      "v1-to-u.patch",
+      "recurrence-v2-9e791c8.patch",
+      "counted-5657-v1.patch",
+      "guarded-functions.patch",
+      "counted-supplement-hot6-all.patch",
+      "list-handoff-test.patch",
+      "static-wide-fix.patch",
+      "static-helpers.patch",
+      "site-peer-fix.patch",
+      "observer-test.patch",
+      "observer-guard.patch",
+      "first-fill.patch",
+      "public-fill.patch",
+      "first-branch.patch",
+      "first-hits.patch"
+    ],
+    "bounded": [
+      "slots-test-223.patch",
+      "static-wide-fix.patch",
+      "static-helpers.patch",
+      "site-peer-fix.patch",
+      "observer-test.patch",
+      "observer-guard.patch",
+      "first-fill.patch",
+      "public-fill.patch",
+      "first-branch.patch",
+      "first-hits.patch"
+    ],
+    "dispatch": [
+      "combined-5657b32.patch",
+      "combined-peer.patch",
+      "v1-to-u.patch",
+      "guarded-functions.patch",
+      "list-handoff-test.patch",
+      "static-wide-fix.patch",
+      "static-helpers.patch",
+      "site-peer-fix.patch",
+      "observer-test.patch",
+      "observer-guard.patch",
+      "first-fill.patch",
+      "public-fill.patch",
+      "first-branch.patch",
+      "first-hits.patch"
+    ]
+  },
+  "digest": {
+    "combined-5657b32.patch": "c68656ddbcbc93bf30a7fda4bc84542df721c059f5cbb671360075ba66c8ef57",
+    "combined-peer.patch": "86bb63936d39d498a626da7756b10104a52a4152a2496a8341b06c74dbc53d32",
+    "counted-5657-v1.patch": "d9a4bd1bb3eba48f01a132ff1ada6bb53023581777b8874093b004bdace11a54",
+    "counted-supplement-hot6-all.patch": "64858f96c3731993241338f7e62c996df4964e99963029b524d7a4b99db3162f",
+    "first-branch.patch": "71bb39518b379f001cdba4af345ce69640d5c0b830b1dd8c8d2ec01bf83abd95",
+    "first-fill.patch": "9dfb99d11e0e1260e6f40c2c606e5530cb62a3e96452638510f8dd8cdb93e8d3",
+    "first-hits.patch": "2fc9e528042642607e239e4b964d8757c7e4e900e37e951603f129bb2babb729",
+    "guarded-functions.patch": "03101b46ce6b5ead6e90b358f3ae5930d190632d2331acafc7ab91dfc477bf29",
+    "list-handoff-test.patch": "51b0802203cd74f7a65313a7bce5c90951f4f22e7b21c4623c51d3ce52f4fadf",
+    "observer-guard.patch": "1761cac920ef4cf3284d593361275f9949765bbe2841ce17694a9b7b808eae2f",
+    "observer-test.patch": "c87ceb054dde85999887d9d11c9adc3840742f1b65aeb25172d518890001711a",
+    "public-fill.patch": "99b3799acfe4f96bc4089339f282e06d0303c9b8e55a47196cfb778ac47eb27e",
+    "recurrence-v2-9e791c8.patch": "2faafe3190845f3ab8a679cf47fcbb5112593693cf430380c4aeb653b943bf95",
+    "site-peer-fix.patch": "e85d2b11a23a807ee0838e1d41375ef5e3aec79c48e257d84015a996024592a0",
+    "slots-test-223.patch": "22bcd8cab58d14fb6f5b5d26f91eb14da3e04c6d5090b3acb5d648cea0904028",
+    "static-helpers.patch": "76e49bc203a5f2763852d128ab28bc6b5fe3f7968757b3d2b292d294adada263",
+    "static-wide-fix.patch": "3ccbe9e10b4fcc34a0c2af70a5615187d156acb66821b66b41f7065f51879ff9",
+    "v1-to-u.patch": "fa13713caaee2aa1fcf0b41fb6255ec005adde9c9e7da05fb7425825aa4c31d0"
+  },
+  "goals": [
+    "dungeon-format-multiline-narration",
+    "append-prefix-512"
+  ],
+  "counts": {
+    "control": 5,
+    "screen": 5,
+    "repeat": 10
+  },
+  "lengths": [
+    8,
+    40
+  ],
+  "reason": "Isolate the original narration and prefix observations after separating bounded compilation, dispatch and integrated recurrence. Keep suite test inputs identical. Report all siblings, compare each to #223 with the same guards in every trial. No prior gate is superseded."
+}

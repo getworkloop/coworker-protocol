@@ -1,0 +1,4 @@
+variant	tree	standard_sha256	tests	changes_in_order
+together	befc38ea818600a80e9a9464b9195af83a33a12f	6612ffad09c052e8dbcff3416ece0baf4922c255772341d00f01a0a055d6d4c6	131	head223d.patch, slots-test-223.patch, combined.patch, combined-peer.patch
+recur	18fbbf83a3d305626bd5963d80259ef3dd43c8b0	98988d3fc0be8364fcae529496c8a7c9b076a2507f516105c93af1b4f9fee384	93	head223d.patch, recurrence-after-winner.patch
+linked	2ea907445cadc69490f4e342c71908c4fdcbbdec	4d6029b615f9815594129050e0a84f9c97135d84b7614df23faa22ce1d680b9b	132	head223d.patch, slots-test-223.patch, combined.patch, combined-peer.patch, recurrence-after-winner.patch

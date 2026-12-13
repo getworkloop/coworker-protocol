@@ -4,6 +4,7 @@ use crate::{eval::{value_for, Closure, Evaluator, Primitive, Scope}, Reader, Val
 
 pub(in crate::eval) struct PrivateCase {
     operator: Value,
+    quote: std::rc::Weak<Closure>,
 }
 
 fn read(source: &str) -> Value {
@@ -24,6 +25,120 @@ fn template_body(form: Value) -> Value {
     let (first, rest) = pair.borrow().clone();
     if named(&first, "unquote") { return car(&rest).unwrap(); }
     list([list([symbol("lit"), symbol("prim"), symbol("join")]), template_body(first), template_body(rest)])
+}
+
+#[cfg(test)]
+thread_local! {
+    pub(super) static PROJECTED_CASES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+// The caller invokes an unshadowed private unary accessor on a local.
+// Its attached source must consist only of primitive pair projections.
+// Derive the path from that live body, including the actual parameter.
+fn projection(e: &Evaluator, scope: &Scope, operator: &Value, input: &Value) -> Option<Value> {
+    let Value::Symbol(name) = operator else { return None };
+    if scope.get(name).is_some() { return None; }
+    let Value::Closure(closure) = e.globals.get(name)? else { return None };
+    if closure.aot.for_evaluator(e)?.arity != (1, 1) || closure.accumulator.is_some() { return None; }
+    let [Value::Symbol(parameter)] = super::fixed_fields(&closure.parameters)? else { return None };
+    if matches!(parameter.as_ref(), "car" | "cdr") { return None; }
+    fn read(form: &Value, name: &str, value: &Value, fuel: usize) -> Option<Value> {
+        if named(form, name) { return Some(value.clone()); }
+        let [Value::Symbol(op), next] = super::fixed_fields(form)? else { return None };
+        let operand = read(&next, name, value, fuel.checked_sub(1)?)?;
+        match op.as_ref() {
+            "car" => car(&operand).ok(),
+            "cdr" => super::cdr(&operand).ok(),
+            _ => None,
+        }
+    }
+    read(&closure.body, &parameter, input, 4)
+}
+
+// The caller's fn can compile a template for an unchosen arm. A computed
+// operator beginning with a symbol other than lit cannot be (lit prim ...).
+fn non_template_operator(pair: &crate::Pair) -> bool {
+    let fields = pair.borrow();
+    let Value::Pair(operator) = &fields.0 else { return false };
+    let operator = operator.borrow();
+    matches!(&operator.0, Value::Symbol(tag) if tag.as_ref() != "lit")
+}
+
+fn conditional_ready(e: &Evaluator, form: &Value, nested: bool) -> Option<()> {
+    let Value::Pair(site) = form else { return None };
+    let cache = site.host_expansion.borrow();
+    let expansion = cache.as_ref()?;
+    if !site.stable_expansion_shape.get() || expansion.revision != e.expansion_revision || expansion.immediate_call.is_some()
+        || !identical(&expansion.callable, e.globals.get("if")?)
+    { return None; }
+    let [tag, test, yes, no] = super::fixed_fields(&expansion.form)?;
+    if !named(&tag, "rbel-branch") { return None; }
+    if nested {
+        let [_, a, b, c, d, last] = super::fixed_fields(form)?;
+        let [branch, second, left, right] = super::fixed_fields(&no)?;
+        (identical(&test, &a) && identical(&yes, &b) && named(&branch, "rbel-branch")
+            && identical(&second, &c) && identical(&left, &d) && identical(&right, &last)).then_some(())
+    } else {
+        let [_, a, b, c] = super::fixed_fields(form)?;
+        (identical(&test, &a) && identical(&yes, &b) && identical(&no, &c)).then_some(())
+    }
+}
+
+// The original macro would touch these shared sources. Never omit a fill,
+// a displaced expansion or a primitive lookup a peer could later expose.
+// Fresh generated selectors also resolve fn, if and quote. Their omitted
+// static expansions live only on newly allocated, unreachable syntax.
+fn projected_sites_ready(
+    e: &Evaluator, operator: &Value, original_quote: &std::rc::Weak<Closure>,
+) -> Option<()> {
+    if !e.library_definitions_current() || e.trace.is_some() || super::super::function_observer::active()
+        || !e.library.canonical_host_if(&e.globals)
+    { return None; }
+    let (revision, resolved) = &e.primitive_resolution;
+    let Value::Closure(quote) = resolved.get("bootstrap-expand-quote")? else { return None };
+    if *revision != e.expansion_revision || original_quote.as_ptr() != std::rc::Rc::as_ptr(quote)
+        || !matches!(resolved.get("cdr"), Some(Value::Primitive(Primitive::Cdr)))
+        || !matches!(resolved.get("join"), Some(Value::Primitive(Primitive::Join)))
+    { return None; }
+    for (name, expected) in [("car", Primitive::Car), ("type", Primitive::Type), ("id", Primitive::Id)] {
+        if resolved.get(name).is_some_and(|actual|
+            !matches!(actual, Value::Primitive(p) if *p == expected))
+        { return None; }
+    }
+    for name in ["host-expand-pattern-fn", "bootstrap-expand-if"] {
+        let target = resolved.get(name)?;
+        if !identical(target, e.globals.get(name)?) { return None; }
+        let Value::Closure(helper) = target else { return None };
+        helper.aot.for_evaluator(e)?;
+    }
+    let helper = |name: &str| match e.globals.get(name)? {
+        Value::Closure(c) => Some(c),
+        _ => None,
+    };
+    let transformer = ordinary_macro_transformer(operator)?;
+    let [_, application, _] = super::fixed_fields(&transformer.body)?;
+    let [_, function, _] = super::fixed_fields(&application)?;
+    let [_, select] = super::fixed_fields(&function)?;
+    let [_, _, alternatives] = super::fixed_fields(&select)?;
+    let [_, expected] = super::fixed_fields(&alternatives)?;
+    let Value::Pair(site) = alternatives else { return None };
+    let cache = site.host_expansion.borrow();
+    let entry = cache.as_ref()?;
+    let immediate = entry.immediate_call.as_ref()?;
+    let Value::Pair(literal) = &immediate.operand else { return None };
+    let literal = literal.borrow();
+    if !site.stable_expansion_shape.get() || entry.revision != e.expansion_revision
+        || !identical(&entry.callable, e.globals.get("quote")?) || immediate.name.as_ref() != "cdr"
+        || immediate.target.get() != Some(Primitive::Cdr) || !named(&literal.0, "lit")
+        || !identical(&literal.1, &expected)
+    { return None; }
+    conditional_ready(e, &helper("bootstrap-case-select")?.body, false)?;
+    conditional_ready(e, &helper("bootstrap-case-thunks")?.body, true)?;
+    for name in ["bootstrap-case-arm", "bootstrap-case-tail", "bootstrap-case-value",
+                 "bootstrap-case-function", "bootstrap-thunk-form"] {
+        super::warm_template(e, name)?;
+    }
+    Some(())
 }
 
 impl PrivateCase {
@@ -73,7 +188,10 @@ impl PrivateCase {
             let Value::Closure(helper) = e.globals.get(name)? else { return None };
             if !matches_closure(helper, parameters, &template_body(read(template))) { return None; }
         }
-        Some(Self { operator: operator.clone() })
+        let Value::Closure(quote) = crate::eval::library::Library::private_static_macro_target(
+            &e.globals, "quote", "bootstrap-expand-quote",
+        )? else { return None };
+        Some(Self { operator: operator.clone(), quote: std::rc::Rc::downgrade(&quote) })
     }
 
     pub(in crate::eval) fn select(&self, e: &Evaluator, operator: &Value, args: &[Value],
@@ -87,22 +205,29 @@ impl PrivateCase {
             || ["fn", "if", "id", "car", "cdr", "quote"].iter().any(|name| scope.get(name).is_some())
         { return None; }
         let (key, rest) = args.split_first()?;
-        let key = match key {
-            Value::Symbol(name) => scope.get(name)?.clone(),
+        let (key, projected) = match key {
+            Value::Symbol(name) => (scope.get(name)?.clone(), false),
             Value::Pair(call) => {
                 let call = call.borrow();
-                if !named(&call.0, "car") { return None; }
                 let Value::Pair(operand) = &call.1 else { return None };
                 let operand = operand.borrow();
                 let (Value::Symbol(name), Value::Nil) = &*operand else { return None };
-                car(scope.get(name)?).ok()?
+                let input = scope.get(name)?;
+                if named(&call.0, "car") {
+                    (car(input).ok()?, false)
+                } else {
+                    let key = projection(e, scope, &call.0, input)?;
+                    projected_sites_ready(e, operator, &self.quote)?;
+                    (key, true)
+                }
             }
             _ => return None,
         };
         let (default, clauses) = rest.split_last()?;
         // Constructing even an unselected thunk may compile (and mark) its
         // source. Keep the ordinary path whenever this would be observable.
-        let may_mark = |arm: &Value| matches!(arm, Value::Pair(p) if super::super::Program::may_compile(p));
+        let may_mark = |arm: &Value| matches!(arm, Value::Pair(p)
+            if super::super::Program::may_compile(p) && !(projected && non_template_operator(p)));
         if may_mark(default) { return None; }
         let mut selected = None;
         for clause in clauses.chunks_exact(2) {
@@ -111,6 +236,8 @@ impl PrivateCase {
             if !matches!(label, Value::Symbol(_)) || may_mark(arm) { return None; }
             if selected.is_none() && identical(&key, label) { selected = Some(arm); }
         }
+        #[cfg(test)]
+        if projected { PROJECTED_CASES.set(PROJECTED_CASES.get() + 1); }
         Some(selected.unwrap_or(default).clone())
     }
 }
@@ -168,10 +295,11 @@ mod tests {
             let (mut e, forms) = probes(&[
                 "(case (car input) wanted 'ok 'other)",
                 "(case key wanted 'ok 'other)",
+                "(case (cadr input) wanted 'ok 'other)",
                 "(case missing wanted 'ok)",
             ]);
             let mut scope = Scope::default();
-            scope.insert("input".into(), if fallback { read("(unused)") } else { read("(wanted)") });
+            scope.insert("input".into(), if fallback { read("(unused unused)") } else { read("(wanted wanted)") });
             scope.insert("key".into(), if fallback { symbol("unused") } else { symbol("wanted") });
             scope.insert("missing".into(), symbol("unused"));
             let mut peer = Evaluator::for_stdin_document().unwrap();
@@ -205,6 +333,8 @@ mod tests {
             hits();
             crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), expected);
             assert_eq!(hits(), 1);
+            crate::assert_value(&warm(&mut e, &forms[2], &scope), expected);
+            assert!(e.private_controls_current());
             let revision = e.expansion_revision;
             let fill = |peer: &mut Evaluator| {
                 if matches!(edit, "cdr" | "join") {
@@ -237,7 +367,8 @@ mod tests {
                     _ => assert!(matches!(entry.form, Value::Nil)),
                 }
             }
-            let count = if target == "bootstrap-case-thunks" && edit == "quote" { 3 } else { 2 };
+            assert!(!e.private_controls_current());
+            let count = if target == "bootstrap-case-thunks" && edit == "quote" { 4 } else { 3 };
             for (index, form) in forms.iter().take(count).enumerate() {
                 hits();
                 let actual = e.eval(form.clone(), &scope, 0);
@@ -252,12 +383,12 @@ mod tests {
                 };
                 eprintln!("CASE_PEER site={target} edit={edit} car={} hits={admitted} actual={:?} normal={:?}", index == 0, show(&actual), show(&normal));
                 let expected = match (target, edit, index) {
-                    ("bootstrap-case-thunks", "quote", 0 | 1) => "symbol ok",
+                    ("bootstrap-case-thunks", "quote", 0 | 1 | 2) => "symbol ok",
                     (_, "cdr", _) => "err expected a proper list",
                     _ => "err expected a callable value",
                 };
                 assert_eq!(show(&normal), expected, "{target} {edit} {index}");
-                if show(&actual) != expected || (normal.is_err() && admitted != 0) {
+                if show(&actual) != expected || admitted != 0 || projected_hits() != 0 {
                     differences.push((target, edit, index));
                 }
             }
@@ -438,5 +569,201 @@ mod tests {
         Primitive::Xar.call(&mut e, &[body, original]).unwrap();
         crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "ok");
         assert_eq!(hits(), 0);
+    }
+
+    fn projected_hits() -> usize { PROJECTED_CASES.replace(0) }
+
+    fn warm(e: &mut Evaluator, form: &Value, scope: &Scope) -> Value {
+        let mut value = Value::Nil;
+        for _ in 0..3 {
+            projected_hits();
+            value = e.eval(form.clone(), scope, 0).unwrap();
+        }
+        assert_eq!(projected_hits(), 1, "projection should be warm");
+        value
+    }
+
+    #[test]
+    fn projected_case_keeps_real_private_dispatch_and_live_payload_identity() {
+        if !enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let held = read("(held)");
+        let machine = list([Value::Nil, e.globals["globe"].clone()]);
+        let arguments = vec![read("(lit prim car)"), list([list([held.clone()])]),
+                             Value::Nil, Value::Nil, Value::Nil, machine];
+        for _ in 0..3 {
+            projected_hits();
+            let value = e.runtime_call("rbel/builtin-applylit", arguments.clone()).unwrap();
+            assert!(identical(&value, &held));
+        }
+        assert_eq!(projected_hits(), 1);
+        let plan = e.private_case.take();
+        let ordinary = e.runtime_call("rbel/builtin-applylit", arguments).unwrap();
+        assert!(identical(&ordinary, &held));
+        assert_eq!(projected_hits(), 0);
+        e.private_case = plan;
+    }
+
+    #[test]
+    fn projected_case_observes_captures_effects_and_displaced_templates() {
+        if !enabled() { return; }
+        let (mut e, forms) = probes(&[
+            "(case (cadr source) wanted ((fn (v) v) cell) wanted (err 'duplicate) (err 'default))",
+            "(case (cadr source) wanted (xar cell 'selected) other (err 'wrong) (err 'default))",
+            "(case (cadr source) wanted cell other (rbel-branch t nil nil) nil)",
+            "(case (cadr source) wanted cell other ((lit prim join) nil nil) nil)",
+        ]);
+        let held = read("(held)");
+        let mut scope = Scope::default();
+        scope.insert("source".into(), read("(unused wanted)"));
+        scope.insert("cell".into(), held.clone());
+        assert!(identical(&warm(&mut e, &forms[0], &scope), &held));
+        e.eval(forms[1].clone(), &scope, 0).unwrap();
+        crate::assert_value(&held, "(selected)");
+        assert_eq!(projected_hits(), 1);
+        for form in &forms[2..] {
+            assert!(identical(&e.eval(form.clone(), &scope, 0).unwrap(), &held));
+            assert_eq!(projected_hits(), 0);
+        }
+        warm(&mut e, &forms[0], &scope);
+        let Value::Closure(helper) = e.globals["bootstrap-case-tail"].clone() else { unreachable!() };
+        let super::super::super::ControlForm::Template { call, .. } = &helper.program.get().unwrap().form
+            else { unreachable!() };
+        // A peer can refill a shared target at a different revision.
+        call.target.set(None);
+        assert!(identical(&e.eval(forms[0].clone(), &scope, 0).unwrap(), &held));
+        assert_eq!(projected_hits(), 0);
+        assert!(matches!(call.target.get(), Some((r, Primitive::Join)) if r == e.expansion_revision));
+        assert!(identical(&warm(&mut e, &forms[0], &scope), &held));
+    }
+
+    #[test]
+    fn projected_case_declines_live_shadows_observation_depth_and_malformed_keys() {
+        if !enabled() { return; }
+        use super::super::super::function_observer;
+        let (mut e, forms) = probes(&["(case (cadr input) wanted 'ok 'other)"]);
+        let mut scope = Scope::default();
+        scope.insert("input".into(), read("(unused wanted)"));
+        crate::assert_value(&warm(&mut e, &forms[0], &scope), "ok");
+        let mut shadow = scope.clone();
+        shadow.insert("cadr".into(), Value::Primitive(Primitive::Car));
+        crate::assert_value(&e.eval(forms[0].clone(), &shadow, 0).unwrap(), "other");
+        assert_eq!(projected_hits(), 0);
+        crate::assert_value(&e.eval(forms[0].clone(), &scope, 1800).unwrap(), "ok");
+        assert_eq!(projected_hits(), 0);
+        let _session = function_observer::EvaluationScope::enter(&e.profile_control);
+        function_observer::interactive_start(&e, Value::Nil).unwrap();
+        function_observer::refresh(&e);
+        assert!(function_observer::active());
+        crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "ok");
+        assert_eq!(projected_hits(), 0);
+        function_observer::interactive_stop(&e).unwrap();
+        scope.insert("input".into(), symbol("atom"));
+        assert_eq!(e.eval(forms[0].clone(), &scope, 0).err().as_deref(), Some("expected a pair"));
+        assert_eq!(projected_hits(), 0);
+    }
+
+    #[test]
+    fn projected_case_shared_edits_take_the_real_selector_and_accessor() {
+        if !enabled() { return; }
+        for edit_selector in [false, true] {
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let (mut e, forms) = probes(&["(case (cadr input) wanted 'ok 'other)"]);
+            let mut scope = Scope::default();
+            scope.insert("input".into(), read("(unused wanted)"));
+            crate::assert_value(&warm(&mut e, &forms[0], &scope), "ok");
+            let target = if edit_selector { "bootstrap-case-select" } else { "cadr" };
+            let Value::Closure(closure) = &e.globals[target] else { unreachable!() };
+            let body = closure.body.clone();
+            if edit_selector {
+                peer.runtime_call("xar", vec![body.clone(), symbol("quote")]).unwrap();
+                peer.runtime_call("xdr", vec![body, list([read("(car (cdr alternatives))")])]).unwrap();
+            } else {
+                peer.runtime_call("xar", vec![body, symbol("cdr")]).unwrap();
+            }
+            crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "other");
+            assert_eq!(projected_hits(), 0, "peer edited {target}");
+            e.activate_bundled_compiler(false);
+            crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "other");
+            assert_eq!(projected_hits(), 0, "reattached {target}");
+            e.private_case = None;
+            crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "other");
+        }
+    }
+
+    #[test]
+    fn projected_case_replays_displaced_quote_conditional_and_template_sites() {
+        if !enabled() { return; }
+        for name in ["quote", "bootstrap-case-select", "bootstrap-case-tail"] {
+            let (mut e, forms) = probes(&["(case (cadr input) wanted 'ok 'other)"]);
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let mut scope = Scope::default();
+            scope.insert("input".into(), read("(unused wanted)"));
+            if peer.expansion_revision == e.expansion_revision {
+                peer.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
+            }
+            let original = e.expansion_revision;
+            crate::assert_value(&warm(&mut e, &forms[0], &scope), "ok");
+            if name == "quote" {
+                let transformer = ordinary_macro_transformer(&e.globals["case"]).unwrap();
+                let [_, application, _] = super::super::fixed_fields(&transformer.body).unwrap();
+                let [_, function, _] = super::super::fixed_fields(&application).unwrap();
+                let [_, select] = super::super::fixed_fields(&function).unwrap();
+                let [_, _, alternatives] = super::super::fixed_fields(&select).unwrap();
+                peer.runtime_form(alternatives.clone()).unwrap();
+                let Value::Pair(site) = alternatives else { unreachable!() };
+                assert_eq!(site.host_expansion.borrow().as_ref().unwrap().revision, peer.expansion_revision);
+            } else {
+                let Value::Closure(helper) = e.globals[name].clone() else { unreachable!() };
+                let mut args = vec![symbol("alternatives")];
+                if name == "bootstrap-case-select" { args.insert(0, read("(key arm default)")); }
+                for _ in 0..3 {
+                    peer.call(Value::Closure(helper.clone()), args.clone(), &Scope::default(), 0).unwrap();
+                }
+                if name == "bootstrap-case-select" {
+                    let Value::Pair(site) = &helper.body else { unreachable!() };
+                    assert_eq!(site.host_expansion.borrow().as_ref().unwrap().revision, peer.expansion_revision);
+                } else {
+                    let super::super::super::ControlForm::Template { call, .. } =
+                        &helper.program.get().unwrap().form else { unreachable!() };
+                    assert!(matches!(call.target.get(), Some((r, Primitive::Join)) if r == peer.expansion_revision));
+                }
+            }
+            assert_eq!(e.expansion_revision, original);
+            crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "ok");
+            assert_eq!(projected_hits(), 0, "peer displaced {name}");
+            assert!(!e.private_controls_current());
+            drop(peer);
+            e.activate_bundled_compiler(false);
+            assert!(!e.private_controls_current());
+            crate::assert_value(&e.eval(forms[0].clone(), &scope, 0).unwrap(), "ok");
+            assert_eq!(projected_hits(), 0, "reattached after {name}");
+        }
+    }
+
+    #[test]
+    fn projected_case_keeps_missing_and_displaced_private_resolutions() {
+        if !enabled() { return; }
+        let (mut e, forms) = probes(&["(case (cadr input) wanted 'ok 'other)"]);
+        let mut scope = Scope::default();
+        scope.insert("input".into(), read("(unused wanted)"));
+        crate::assert_value(&warm(&mut e, &forms[0], &scope), "ok");
+        let form = proper_list(forms[0].clone()).unwrap();
+        let plan = e.private_case.as_ref().unwrap();
+        for name in ["bootstrap-expand-quote", "host-expand-pattern-fn", "bootstrap-expand-if",
+                     "join", "cdr", "id", "car", "type"] {
+            let old = e.primitive_resolution.1.remove(name);
+            let optional = matches!(name, "id" | "car" | "type");
+            assert_eq!(plan.select(&e, &e.globals["case"], &form[1..], &scope, 0).is_some(), optional);
+            assert!(!e.primitive_resolution.1.contains_key(name));
+            let replacement = e.globals[if name == "bootstrap-expand-if" {
+                "host-expand-pattern-fn"
+            } else { "bootstrap-expand-if" }].clone();
+            e.primitive_resolution.1.insert(name.into(), replacement.clone());
+            assert!(plan.select(&e, &e.globals["case"], &form[1..], &scope, 0).is_none());
+            assert!(identical(&e.primitive_resolution.1[name], &replacement));
+            e.primitive_resolution.1.remove(name);
+            if let Some(original) = old { e.primitive_resolution.1.insert(name.into(), original); }
+        }
     }
 }

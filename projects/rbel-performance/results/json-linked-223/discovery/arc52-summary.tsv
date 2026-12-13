@@ -1,0 +1,14 @@
+reference	trial	comparison	workload	A_ms	B_ms	paired_saving_ms	paired_gain_pct	wins
+main	final	probe/noise	codex-thread-start-decode	150.315625	149.617542	0.813916	0.54229	4
+main	final	probe/trial	codex-thread-start-decode	149.671583	130.7815	20.056667	13.40045	5
+main	final	notification	json-decode-notification	8.118709	7.76525	0.311917	3.85184	5
+main	final	micro	json-decode-empty-object	0.432345	0.425754	0.007268	1.68442	4
+main	final	micro	json-decode-empty-object-schema	1.1292	1.113117	0.016083	1.42428	5
+main	final	micro	json-decode-one-field	3.669325	3.642929	0.026425	0.72016	4
+main	final	micro	json-decode-one-field-object-schema	4.070558	4.0521	0.015162	0.37248	5
+main	final	micro	json-decode-one-field-property-schema	4.972387	4.946517	0.025687	0.51659	5
+main	final	micro	json-decode-string-1	1.038346	1.037021	-0.003746	-0.36254	2
+main	final	micro	json-decode-string-8	1.060067	1.041517	0.01278	1.21389	5
+main	final	micro	json-decode-true	0.997517	0.988758	0.007034	0.70637	3
+main	final	micro	json-decode-true-boolean-schema	1.407567	1.390296	0.016629	1.17969	4
+control	final	full	codex-thread-start-decode	131.515209	131.346167	0.588333	0.44473	4

@@ -49,9 +49,11 @@ const NATIVE: &[Entry] = &[];
 const OPTIONAL_NATIVE: &[Entry] = &[];
 const MACRO_NATIVE: &[Entry] = &[];
 #[cfg(test)] const PLANNER_DECLINE_TEST_HELPERS: &[(&str, PublicLowerer)] = &[];
+#[cfg(rbel_startup_images)] const HANDOFF: Option<handoff::Entries> = None;
 const PUBLIC_PLAN: Option<PublicLowerer> = None;
 const PUBLIC_REGION: Option<PublicLowerer> = None;
 const PUBLIC_LIBRARY: &[&str] = &[];
+const PRIVATE_READS: &[(Native, PublicLowerer)] = &[];
 RUST
 fi
 build_images() {

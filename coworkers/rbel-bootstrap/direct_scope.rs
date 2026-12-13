@@ -48,6 +48,13 @@ fn generated_operator(
 pub(super) fn enter(
     e: &mut Evaluator, args: &[Value], operator: &Value, forms: &Value, globe: &Value,
 ) -> Option<Step> {
+    enter_known(e, args, operator, forms, globe, None)
+}
+
+pub(super) fn enter_known(
+    e: &mut Evaluator, args: &[Value], operator: &Value, forms: &Value, globe: &Value,
+    ready: Option<(Value, Value)>,
+) -> Option<Step> {
     let [call, env, stack, results, _] = args else { return None };
     let is_sequence = identical(operator, e.globals.get("rbel/canonical-do")?);
     let is_nested = identical(operator, e.globals.get("rbel/canonical-withs")?);
@@ -75,6 +82,7 @@ pub(super) fn enter(
     let machine = list([Value::Nil, globe.clone()]);
     // Empty withs and zero/one-form sequences may return arbitrary caller
     // syntax. Don't mistake a user's immediate application for a fresh one.
+    let mut pending = false;
     let action = if (is_nested && matches!(car(&operands).ok()?, Value::Nil))
         || (is_sequence && matches!(cdr(&operands).ok()?, Value::Nil))
     {
@@ -96,11 +104,19 @@ pub(super) fn enter(
         let Value::Pair(spec) = cdr(&function).ok()? else { return None };
         let (pattern, bodies) = spec.borrow().clone();
         let body = public_function_body(site, function_body(bodies)?);
-        if let Some(value) = leaf_operand_value(e, &initializer, env, &stack, globe) {
+        let value = if let Some((expression, result)) = ready {
+            if !identical(&expression, &initializer) { return None; }
+            Some(result)
+        } else {
+            leaf_operand_value(e, &initializer, env, &stack, globe)
+        };
+        if let Some(value) = value {
             bind(e, &pattern, value, env, body, &stack, results, globe)?
         } else {
             // Keep the original private closure, captures and public stack.
             // An initializer may capture, yield, mutate syntax, or throw.
+            pending = e.library.expansion_history.is_none()
+                && e.group_entry(&initializer, env, &body, globe, is_nested);
             let op = list([symbol("lit"), symbol("clo"), env.clone(), pattern, body]);
             let operands = cdr(&expression).ok()?;
             let state = [expression, env.clone(), stack.clone(), Value::pair(op.clone(), results.clone()), machine.clone()];
@@ -112,6 +128,11 @@ pub(super) fn enter(
             dispatch_step(e, "mev", vec![next, results.clone(), machine])
         }
     };
+    // The original argument future is an exact fallback, even when a
+    // downstream call captures its continuation or edits the live pattern.
+    let action = if pending {
+        super::group_scope::continue_group(e, action)
+    } else { action };
     Some(Step::AtSource { source: call.clone(), action: Box::new(action) })
 }
 

@@ -241,6 +241,8 @@ impl ImageLetMacros {
 
 enum Continuation {
     Fold(Box<Fold>),
+    #[cfg(rbel_startup_images)]
+    Construct(Value, Vec<Value>),
     Operator { syntax: Rc<Pair>, operands: Vec<Value>, operand_revision: u64 },
     Arguments {
         callable: Value,
@@ -1845,7 +1847,7 @@ impl Evaluator {
                 {
                     let branch = ControlForm::decode_branch(&pair.borrow().1);
                     if let Some(ControlForm::Branch { test, yes, no }) = branch {
-                        if let Some(value) = self.try_native_expression(&test, &machine.scope, 8)? {
+                        if let Some(value) = self.try_native_expression(&test, &machine.scope, 8, machine.depth < 1799)? {
                             let selected = if matches!(value, Value::Nil) { no } else { yes };
                             return Ok(match selected {
                                 Value::Symbol(name) => Argument::Ready(self.lookup_symbol(&machine.scope, &name)?),
@@ -1860,7 +1862,7 @@ impl Evaluator {
                 let immediate = if machine.depth < 2048 - 10 {
                     match self.try_immediate_expansion(&form, &machine.scope, &mut None)? {
                         Some(value) => Some(value),
-                        None => self.try_native_expression(&form, &machine.scope, 8)?,
+                        None => self.try_native_expression(&form, &machine.scope, 8, machine.depth < 1800)?,
                     }
                 } else { None };
                 match immediate {
@@ -2003,9 +2005,11 @@ impl Evaluator {
         }
     }
 
-    // Only immutable native calls can enter this path. Every other callable
-    // uses ordinary dispatch, including rebinding a name to a macro.
-    fn try_native_expression(&mut self, form: &Value, scope: &Scope, depth: usize) -> Result<Option<Value>> {
+    // Immutable primitive expressions and compiler-certified unary reads
+    // can be prepared in the caller. Other names retain ordinary dispatch.
+    fn try_native_expression(
+        &mut self, form: &Value, scope: &Scope, depth: usize, allow_reads: bool,
+    ) -> Result<Option<Value>> {
         if depth == 0 { return Ok(None); }
         let Value::Pair(pair) = form else {
             return match form {
@@ -2020,7 +2024,22 @@ impl Evaluator {
             "rbel-at-source" | "rbel-host-call" | "rbel-branch" | "rbel-closure" | "rbel-accumulator-closure" => return Ok(None),
             _ => {}
         }
-        let Ok(Value::Primitive(primitive)) = self.lookup_symbol(scope, name) else { return Ok(None); };
+        let primitive = match self.lookup_symbol(scope, name) {
+            Ok(Value::Primitive(primitive)) => primitive,
+            #[cfg(rbel_startup_images)]
+            Ok(Value::Closure(closure)) if allow_reads => {
+                let Value::Pair(input) = &pair.1 else { return Ok(None) };
+                let input = input.borrow();
+                if !matches!(input.1, Value::Nil) { return Ok(None); }
+                let Some(read) = aot::unary_read(self, &closure) else { return Ok(None) };
+                let Some(value) = self.try_native_expression(&input.0, scope, depth - 1, allow_reads)?
+                    else { return Ok(None) };
+                #[cfg(test)]
+                aot::UNARY_READS.set(aot::UNARY_READS.get() + 1);
+                return read(self, &[value]).map(Some);
+            }
+            _ => return Ok(None),
+        };
         if !primitive.is_effect_free() {
             return Ok(None);
         }
@@ -2031,9 +2050,9 @@ impl Evaluator {
             Value::Pair(second) if matches!(second.borrow().1, Value::Nil) => Some(second.borrow()),
             _ => return Ok(None),
         };
-        let Some(left) = self.try_native_expression(&first.0, scope, depth - 1)? else { return Ok(None); };
+        let Some(left) = self.try_native_expression(&first.0, scope, depth - 1, allow_reads)? else { return Ok(None); };
         if let Some(right) = tail {
-            let Some(right) = self.try_native_expression(&right.0, scope, depth - 1)? else { return Ok(None); };
+            let Some(right) = self.try_native_expression(&right.0, scope, depth - 1, allow_reads)? else { return Ok(None); };
             primitive.call(self, &[left, right]).map(Some)
         } else {
             primitive.call(self, &[left]).map(Some)
@@ -2043,7 +2062,7 @@ impl Evaluator {
     fn start_control(&mut self, form: ControlForm, machine: &mut Machine) -> Result<Step> {
         if machine.depth < 2048 - 10 {
             if let ControlForm::Branch { test, yes, no } = &form {
-                if let Some(result) = self.try_native_expression(test, &machine.scope, 8)? {
+                if let Some(result) = self.try_native_expression(test, &machine.scope, 8, machine.depth < 1800)? {
                     return Ok(Step::Eval(if matches!(result, Value::Nil) { no } else { yes }.clone()));
                 }
             }
@@ -2367,6 +2386,8 @@ impl Evaluator {
 
     fn resume(&mut self, machine: &mut Machine, next: Continuation, value: Value) -> Result<Step> {
         Ok(match next {
+            #[cfg(rbel_startup_images)]
+            Continuation::Construct(callable, heads) => aot::counted::finish(self, machine, callable, heads, value),
             Continuation::Fold(mut fold) => {
                 if self.compiler_dependencies() == fold.dependencies {
                     fold.items = pair_field(&fold.items, false)?;
@@ -2588,6 +2609,11 @@ impl Evaluator {
                 }
                 Step::Call(Value::Closure(closure), mut arguments) => {
                     function_observer::step(&closure, &arguments);
+                    #[cfg(rbel_startup_images)]
+                    if arguments.len() == 3 && matches!(&arguments[0], Value::Closure(f)
+                        if Rc::ptr_eq(f, &closure)) {
+                        let _ = aot::counted::enter(self, &closure, &mut arguments, &mut machine);
+                    }
                     // The operator of an immediate application may be a fold
                     // that produces a chain of short-lived wrapper closures.
                     #[cfg(rbel_startup_images)]
