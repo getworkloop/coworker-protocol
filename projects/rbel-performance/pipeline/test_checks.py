@@ -3,6 +3,7 @@ import errno
 import io
 import os
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -29,6 +30,44 @@ class CheckTests(unittest.TestCase):
             common.run(out / "test.log", common.BOOTSTRAP / "build.sh", out / "tests", "--test")
             self.assertEqual(run.call_args.kwargs["env"]["RBEL_IMAGE_CACHE"], "")
 
+    def test_rust_warning_between_ok_and_newline_stays_in_diagnostics(self):
+        with (tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"RUST_TEST_THREADS": "3"}),
+              patch.object(checks, "FOCUSED", {"focus": 1}),
+              patch.object(checks, "DISABLED", {"disabled": 1})):
+            os.environ.pop("RBEL_AOT_DISABLE", None)
+            root = Path(tmp)
+            tests = root / "test binary"
+            tests.write_text("""#!/bin/sh
+set -eu
+test "$RUST_TEST_THREADS" = 3
+if test "$1" = disabled; then test "$RBEL_AOT_DISABLE" = 1; else test -z "${RBEL_AOT_DISABLE-}"; fi
+printf 'test group::%s ... ok' "$1"
+echo 'warning: with was first assigned in bel.rbel.md:2455' >&2
+echo
+echo 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 707 filtered out;'
+""")
+            tests.chmod(0o700)
+            self.assertEqual(checks.rust_preflight(root, ["preflight"], tests)["passed"], 1)
+            self.assertEqual(checks.rust_checks(tests, root / "rust"), dict(focused=1, disabled=1))
+            self.assertNotIn("RBEL_AOT_DISABLE", os.environ)
+            for path in (root / "preflight", root / "rust/focus", root / "rust/disabled"):
+                self.assertEqual(path.with_suffix(".log").read_text().splitlines()[0],
+                                 f"test group::{path.name} ... ok")
+                self.assertEqual(path.with_suffix(".err").read_text(),
+                                 "warning: with was first assigned in bel.rbel.md:2455\n")
+
+    def test_rust_failure_keeps_both_logs_and_stops(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / "test binary"
+            tests.write_text("#!/bin/sh\necho 'test target ... FAILED'\necho 'panic' >&2\nexit 101\n")
+            tests.chmod(0o700)
+            with self.assertRaises(subprocess.CalledProcessError):
+                checks.rust_preflight(root, ["target"], tests)
+            self.assertIn("FAILED", (root / "preflight.log").read_text())
+            self.assertIn("panic", (root / "preflight.err").read_text())
+            self.assertFalse((root / "preflight.json").exists())
+
     def test_targeted_tests_reject_missing_filter_or_option(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -52,8 +91,10 @@ class CheckTests(unittest.TestCase):
                  "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;\n")
         self.assertEqual(checks.rust_count(valid, {"group": 2}), 2)
         for text in ["", valid.split("\n", 1)[1], valid.replace("second", "first"),
+                     valid.replace("0 failed", "1 failed"), valid.replace("ok\n", "okwarning:\n"),
+                     valid.split("\n", 1)[1].replace("2 passed", "1 passed").replace("0 filtered", "1 filtered"),
                      valid.replace("0 ignored", "1 ignored"), valid.replace("group", "other")]:
-            with self.assertRaises(ValueError):
+            with self.subTest(text=text), self.assertRaises(ValueError):
                 checks.rust_count(text, {"group": 2})
 
     def test_checked_examples_require_each_expected_id(self):
