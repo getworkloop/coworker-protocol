@@ -8,7 +8,7 @@ from . import regressions as policy
 from .accept import finish, load_run, regression_blockers
 from .ci import validate_checks
 from .common import digest, git, require
-from .pairs import _summarize, workloads
+from .pairs import _summarize, read_pairs, workloads
 from .suite import compare_suites, parse_suite
 
 
@@ -21,16 +21,9 @@ def replay_repeats(source, record, base_hash, required):
         inputs = json.loads((root / "inputs.json").read_text())
         require(inputs == dict(base=base_hash, candidate=record["native_sha256"],
                                document=digest(Path(doc))), f"Different repeat inputs for {doc}")
-        rows = [json.loads(line) for line in (root / "pairs.jsonl").read_text().splitlines()]
         names = workloads(Path(doc))
-        require(len(rows) == 10 and required[doc] <= names == saved[doc].keys(),
-                "Incomplete repeat evidence")
-        for i, row in enumerate(rows):
-            require(row["order"] == ("BA" if i % 2 else "AB"), "Incorrect pair order")
-            for arm in ("A", "B"):
-                require(row[arm].keys() == names and all(
-                    type(x) in (float, int) and math.isfinite(x) and x > 0
-                    for x in row[arm].values()), "Invalid repeat readings")
+        require(required[doc] <= names == saved[doc].keys(), "Incomplete repeat evidence")
+        rows = read_pairs(root / "pairs.jsonl", names, 10)
         result = {key: _summarize(rows, key, 1) for key in sorted(names)}
         for key, summary in result.items():
             # Legacy runners subtracted binary floats, which can differ at 500 ns.

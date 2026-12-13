@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run from the repo root inside direnv. Measurements are serial and never push or merge."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import fcntl
 from pathlib import Path
 import subprocess
@@ -11,6 +11,7 @@ sys.dont_write_bytecode = True
 
 from pipeline.common import MICRO, check_power, require, save
 from pipeline.accept import local_run
+from pipeline import callers
 from pipeline.checks import rust_preflight
 from pipeline.ci import certify
 from pipeline.pairs import measure_pairs, workloads
@@ -56,6 +57,14 @@ def main():
     baseline = cmds.add_parser("refresh", help="Build and measure clean merged main")
     baseline.add_argument("--verified", type=Path, help="Successful pre-merge run directory")
     baseline.add_argument("--out", type=Path, required=True)
+    baseline.add_argument("--previous", type=Path, help="Check drift against the verified build and this prior main")
+    drift = cmds.add_parser("drift", help="Check saved clean main and drift evidence without measuring")
+    for name in ("--source", "--verified", "--previous", "--out"):
+        drift.add_argument(name, type=Path, required=True)
+    drift.add_argument("--accepted-pairs", type=Path, help="Existing same-tree repeat directory")
+    drift.add_argument("--previous-pairs", type=Path, help="Existing previous-main repeat directory")
+    for cmd in (baseline, drift):
+        cmd.add_argument("--repeat-all", action="store_true", help="Include all documents for both references")
     verify = cmds.add_parser("verify", help="Build and evaluate one committed candidate against main")
     preflight = cmds.add_parser("preflight", help="Run targeted Rust tests without timing or certification")
     preflight.add_argument("--out", type=Path, required=True)
@@ -85,6 +94,13 @@ def main():
     finish = cmds.add_parser("certify", help="Check CI for an existing successful local run")
     finish.add_argument("--out", type=Path, required=True, help="Existing verification run directory")
     finish.add_argument("--pr", type=int, required=True)
+    review = cmds.add_parser("callers", help="Measure supplementary callers or check their saved pairs")
+    review.add_argument("--source", type=Path, required=True, help="Local verification directory")
+    review.add_argument("--baseline", type=Path, required=True)
+    review.add_argument("--frozen", type=Path, help="Pinned #213 baseline (default sibling base213)")
+    review.add_argument("--family", choices=callers.FAMILIES, action="append", help="Repeat to select families")
+    review.add_argument("--saved", type=Path, help="Read existing caller runs here without measuring")
+    review.add_argument("--out", type=Path, required=True)
     for cmd in (verify, finish):
         cmd.add_argument("--caller-review", help="Evidence that advisory findings do not harm affected callers")
     args = parser.parse_args()
@@ -95,6 +111,16 @@ def main():
     if args.action == "certify":
         certify(args.out, args.pr, args.caller_review)
         return 0
+    if args.action == "callers":
+        with nullcontext() if args.saved else measurement_lock():
+            callers.replay(args.source, args.baseline, args.out, frozen=args.frozen,
+                           families=args.family, saved=args.saved)
+        return 0
+    if args.action == "drift":
+        from pipeline.drift import diagnose
+        ok = diagnose(args.source, args.verified, args.previous, args.out, repeat_all=args.repeat_all,
+                      accepted_pairs=args.accepted_pairs, previous_pairs=args.previous_pairs)
+        return 0 if ok else 1
     with measurement_lock():
         if args.action == "preflight":
             args.out.mkdir(parents=True)
@@ -105,7 +131,8 @@ def main():
             probe(args)
             return 0
         if args.action == "refresh":
-            result = refresh(args.out, args.verified, jobs=args.jobs)
+            result = refresh(args.out, args.verified, jobs=args.jobs,
+                             previous=args.previous, repeat_all=args.repeat_all)
             print(f"Baseline {result['commit']} ready in {args.out}")
             return 0
         result = local_run(args.baseline, args.out, args.document, args.primary,

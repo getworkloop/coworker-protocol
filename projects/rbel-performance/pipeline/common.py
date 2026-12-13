@@ -107,3 +107,14 @@ def prepare(tasks, jobs, durations):
 def build_native(out):
     run(out / "build.log", BOOTSTRAP / "build.sh", out / "native")
     return digest(out / "native")
+
+
+def check_build(root, record, info):
+    """Check a saved native build against the reference environment, even offline."""
+    commit = record["commit"]
+    require(len(commit) == 40 and all(ch in "0123456789abcdef" for ch in commit)
+            and git("rev-parse", commit + "^{tree}") == record["tree"], f"Tree mismatch in {root}")
+    require(info.get("reference") and info["build"] == "native-pgo" and record["toolchain"] == info,
+            f"Host or toolchain mismatch in {root}")
+    require(digest(root / "native") == record["native_sha256"] and
+            digest(root / "suite.txt") == record["suite_sha256"], f"Binary or suite changed in {root}")

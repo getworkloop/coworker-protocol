@@ -222,6 +222,42 @@ merging. Include the measurements in the PR description. Record the outcome in
 the project log at the next commit. Changing the proposed commit requires a
 new verification.
 
+## Replay callers before certification
+
+After a successful local verification, run this optional check in the same
+clean candidate checkout on the reference host. Supply the same moving and
+frozen baselines. Use a fresh output directory outside the original runs.
+
+```sh
+direnv exec . python3 -B "$runner" callers --source "$runs/trial-1" \
+  --baseline "$runs/main-1" --frozen "$runs/base213" --out "$runs/callers-1"
+```
+
+This runs the [seven checked documents from #225](../results/json-segments-225/verified-225/)
+against each reference. Repeat `--family` to narrow the selection, for
+example `--family callers --family somecall`. The runner holds the measurement
+lock across all families. It checks power, binaries, documents and call counts,
+then uses five A/A pairs, five screening pairs and ten fresh pairs with
+executable locations exchanged. Each stage alternates AB and BA. A is the
+reference. B is a second reference copy for A/A and the candidate otherwise.
+
+Inspect `report.md` and `summary.json`. Each family and reference retains its
+design, inputs, diagnostics, raw pairs, summaries and totals. The reports
+check raw seconds per operation against the saved summaries. To regenerate a
+report offline, add `--saved "$runs/callers-1"` and change `--out` to a new
+directory. For the original `arch-*.py` runs use their common parent as
+`--saved`. Retain the original build directories and Git objects. Offline
+replay compares the recorded host identities without taking the lock.
+
+The legacy `material` field in each totals file describes the entire timed
+loop. Review per-operation cost separately. For example, 8,000 repetitions
+of a single map end test are a stress check. The public eight-item map runs
+eight callbacks per invocation. Use its directly measured time. Never add
+the end-test cost to the map result or infer production volume from the
+benchmark count. Check additional affected callers, realistic frequencies,
+target losses and budgets separately. Record gaps and the reviewer's
+conclusion in `--caller-review`. The command never certifies a run.
+
 ## Refresh merged main
 
 ```sh
@@ -240,6 +276,56 @@ files in a supplied run stop the command. Investigate and refresh without
 remeasure the focused workloads. Compare them with the candidate before
 starting another experiment. Count each merge toward the five-merge review.
 
+### Check for drift during refresh
+
+On clean, up-to-date main, add the previous clean baseline used by the
+verified candidate. Keep all three original builds and their raw records.
+
+```sh
+direnv exec . python3 -B "$runner" refresh --verified "$runs/trial-1" \
+  --previous "$runs/main-1" --out "$runs/main-2"
+```
+
+With exact suite reuse, this checks the host, trees, binaries, suite hashes,
+accepted confirmation and secondary pairs, and previous five-sample logs.
+It rebuilds main and records five fresh observations of each workload.
+The first comparison uses those medians against two distinct references,
+the accepted executable and previous clean main. A different verified tree
+or environment still takes the full refresh path without comparing unrelated
+builds. Omit `--previous` for the original manual comparison workflow.
+
+- A slowdown over 10% or newly lost JSON target against the accepted
+  executable triggers a matched comparison across all focused documents.
+  Against previous main, the same signals select entire affected documents.
+  Add `--repeat-all` to request every document against both. The report
+  records that choice.
+- Under the same lock, each comparison takes five A/A pairs, ten direct
+  pairs and ten with locations swapped. Only the latter two contribute to
+  the combined column. Examine each placement and sibling separately.
+  These diagnostics never supply discovery, verification or clean samples.
+- A lost target stays visible even if the repeat improves. A target loss
+  or a slowdown over 10% on either placement or their combined result
+  holds back `baseline.json` for investigation. Keep the failed output and
+  establish a fresh full baseline in a new directory without `--verified`
+  or `--previous`. This check concerns baseline reliability. Candidate
+  regression rules remain unchanged.
+
+See `drift/report.md`, `drift/initial.json` and `drift/summary.json`. The
+initial file records all clean ranges and the selected documents before
+paired checks begin. A successful refresh retains its original five samples
+even if the repeats differ. To check saved results without acquiring the
+measurement lock, running an executable or publishing a baseline, use
+
+```sh
+python3 -B "$runner" drift --source "$runs/main-2" --verified "$runs/trial-1" \
+  --previous "$runs/main-1" --out "$runs/review-2"
+```
+
+For earlier separate captures, point `--accepted-pairs` and
+`--previous-pairs` at the roots containing the per-document pair logs.
+Keep both references distinct. Missing required samples or inconsistent
+hashes stop the replay. A saved repeat failure exits 1.
+
 ## Test the runner
 
 ```sh
@@ -249,3 +335,10 @@ python3 -B -m unittest discover -s coworkers/rbel-bootstrap -p test_cache_images
 
 The unit tests use temporary executables and saved benchmark data. They run
 without building RBel or contacting GitHub.
+
+## Backlog
+
+- Reuse named Rust filter sets while preserving per-filter match checks.
+- Generate a draft PR evidence section with links to the raw runs and gaps
+  for reviewer decisions. Keep private host metadata local.
+- Show the current stage, elapsed time and first failure from existing logs.

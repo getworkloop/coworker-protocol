@@ -60,9 +60,8 @@ def rust_preflight(out, filters, tests=None):
         tests = out / "tests"
         run(out / "test-build.log", BOOTSTRAP / "build.sh", tests, "--test")
     before = digest(tests)
-    log = out / "preflight.log"
-    run(log, tests.absolute(), *filters)
-    count = rust_count(log.read_text(), dict.fromkeys(filters, 1))
+    text = capture(out / "preflight.log", tests.absolute(), *filters)
+    count = rust_count(text, dict.fromkeys(filters, 1))
     require(digest(tests) == before, "Test binary changed during preflight")
     result = dict(filters=filters, passed=count, tests_sha256=before)
     save(out / "preflight.json", result)
@@ -219,10 +218,10 @@ def rust_checks(tests: Path, out: Path) -> dict:
     require("RBEL_AOT_DISABLE" not in os.environ, "Native checks require default AOT")
     tests = tests.absolute()
     out.mkdir(parents=True)
-    run(out / "focus.log", tests, *FOCUSED)
-    focused = rust_count((out / "focus.log").read_text(), FOCUSED)
-    run(out / "disabled.log", "env", "RBEL_AOT_DISABLE=1", tests, *DISABLED)
-    disabled = rust_count((out / "disabled.log").read_text(), DISABLED)
+    # A diagnostic can arrive between libtest's "ok" and its newline.
+    focused = rust_count(capture(out / "focus.log", tests, *FOCUSED), FOCUSED)
+    text = capture(out / "disabled.log", "env", "RBEL_AOT_DISABLE=1", tests, *DISABLED)
+    disabled = rust_count(text, DISABLED)
     return dict(focused=focused, disabled=disabled)
 
 
