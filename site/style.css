@@ -1,59 +1,128 @@
-*{box-sizing:border-box}
-:root{--ink:#19222b;--paper:#faf8f1;--accent:#ea4823;--rule:#c7c6bd}
-body{margin:0 auto;width:min(1160px,90%);background:var(--paper);color:var(--ink);font:17px/1.55 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
-header,nav,.brand,.actions,footer{display:flex;align-items:center;gap:30px}
-header,footer{justify-content:space-between;padding:24px 0;border-bottom:1px solid var(--ink);font-size:15px}
-.brand{font-size:19px;font-weight:650;letter-spacing:-.6px;gap:10px}
-a{color:inherit;text-underline-offset:4px}
-header a,.parts a,.button,footer a{text-decoration:none}
-a:hover,summary:hover,nav [aria-current]{color:#bc3211}
-.hero{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;padding:clamp(50px,6vw,92px) 0;gap:3%}
-.diagram{width:100%;display:block}
-h1,h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;margin:0;line-height:1.04;letter-spacing:-.045em}
-.hero h1{font-size:clamp(78px,8.6vw,118px);line-height:.9;letter-spacing:-.065em;margin:30px 0}
-h1 span{color:var(--accent)}
-.label,small,aside{font:12px/1.6 ui-monospace,Menlo,monospace;text-transform:uppercase;letter-spacing:1.25px;margin:0}
-i{display:inline-block;background:var(--accent);width:9px;height:9px;margin-right:7px;border-radius:50%}
-.lead{font-size:clamp(19px,1.6vw,23px);max-width:490px;line-height:1.45;letter-spacing:-.4px}
-.actions{margin-top:32px;font-size:15px;flex-wrap:wrap;gap:22px}
-.button{padding:14px 21px;background:var(--ink);color:white;border-radius:5px;font-weight:600}
-.button:hover{background:#b63513;color:white}
-.button b{padding-left:15px}
-.parts{border-block:1px solid;display:grid;grid-template-columns:repeat(3,1fr);padding:30px 0}
-.parts a{padding:0 32px;border-left:1px solid var(--rule);font-size:16px}
-.parts a:first-child{padding-left:0;border:0}
-.parts a:last-child{padding-right:0}
-.parts h2{margin:12px 0;font-size:44px}
-.parts b{float:right;font:24px sans-serif}
-#run,article{max-width:780px;margin:80px auto;font-size:19px;overflow-wrap:anywhere}
-#run h2,article h1{font-size:clamp(43px,5vw,67px);margin:20px 0 32px}
-article h2{font-size:37px;margin:52px 0 18px}
-article h3,#run h3{margin-top:36px}
-aside{margin-bottom:28px}
-aside a{margin-right:14px}
-code{font-size:.86em;background:#ecebe3;padding:2px 4px}
-pre{background:var(--ink);border-radius:6px;padding:22px;overflow:auto;line-height:1.45;font-size:17px;color:#f8f6ec}
-pre code{padding:0;background:none}
-pre:focus-visible{outline:3px solid var(--accent)}
-table{display:block;overflow:auto;border-collapse:collapse}
-th,td{text-align:left;border:1px solid var(--rule);padding:9px}
-.steps{border-top:1px solid;margin-top:32px}
-details{border-bottom:1px solid var(--rule);padding:16px 0}
-summary{cursor:pointer;font-weight:550}
-strong{font-weight:650}
-details strong{display:block;color:#b33817;margin-top:14px}
-footer{border-top:1px solid;border-bottom:0;font-size:14px}
-@media(max-width:820px){
-header{flex-direction:column;align-items:start;gap:16px;padding:18px 0}
-nav{gap:18px;flex-wrap:wrap;font-size:14px}
-.hero{display:block;padding:45px 0 24px}
-.hero h1{font-size:clamp(60px,16vw,96px)}
-.diagram{margin:38px auto 0;max-width:420px}
-.parts{display:block;padding:0}
-.parts a,.parts a:first-child{display:block;padding:22px 0;border:0}
-.parts a+a{border-top:1px solid var(--rule)}
-article,#run{font-size:17px;margin:46px 0}
-.actions{gap:16px;font-size:14px}
-.button{padding:12px 14px}
+@font-face { font-family: Source; src: url('/serif-normal.woff2'); font-weight: 200 900; font-display: swap }
+@font-face { font-family: Source; src: url('/serif-italic.woff2'); font-weight: 200 900; font-style: italic; font-display: swap }
+@font-face { font-family: Recursive; src: url('/recursive.woff2'); font-weight: 300 1000; font-display: swap }
+:root {
+  --paper: white;
+  --ink: #272622;
+  --muted: #64635e;
+  --rust: #b43816;
+  --rule: color-mix(in oklab, var(--ink) 18%, white);
+  --ui: 450 15px/1.5 Recursive, sans-serif;
+  font: clamp(18px,1.6vw,21px)/1.56 Source, serif;
+  color: var(--ink);
+  background: white;
+  scroll-padding-top: 2rem;
 }
-@media(max-width:390px){nav{gap:12px;font-size:13px}.actions{font-size:13px}.button b{padding-left:4px}}
+* { box-sizing: border-box }
+body { margin: 0 }
+a { color: inherit; text-decoration-color: var(--rust); text-underline-offset: .17em; text-decoration-thickness: 1px }
+a:hover,#docs summary:hover { color: var(--rust) }
+:focus-visible { outline: 2px solid #2462aa; outline-offset: 4px }
+::selection { background: #ffdfbc }
+.skip { position: absolute; top: -100px; background: white }
+.skip:focus { top: 0 }
+body > header,footer,aside:not(.rbel-repl),.byline,.links,.actions { display: flex; align-items: center; gap: 1.4em; font: var(--ui); flex-wrap: wrap }
+body > header,footer { width: min(90%,1200px); margin: auto; padding-block: 1.1rem }
+body > header a,footer a { text-decoration: none }
+.brand { display: flex; align-items: center; gap: .6em; font-weight: 720; font-size: 17px; letter-spacing: -.04em; margin-right: auto }
+.brand img { width: 122px; height: auto }
+@media (width > 680px) { .brand img { transform: translateY(-2px) } }
+@media (max-width: 680px) { .brand span { display: none } }
+details { position: relative }
+#docs summary { cursor: pointer; list-style: none; padding-block: 11px }
+#docs summary::-webkit-details-marker { display: none }
+#docs summary::after { content: ' +'; color: var(--rust) }
+#docs[open] summary::after { content: ' −' }
+#docs nav { position: absolute; right: 0; z-index: 3; background: white; padding: 8px 20px; width: 235px; border: 1px solid var(--line); box-shadow: 0 10px 30px #34210e12 }
+#docs nav a { display: block; padding: 11px 0 }
+[aria-current] { color: var(--rust); font-weight: 680 }
+footer { justify-content: space-between; color: var(--muted); margin-top: 4rem }
+main { width: min(88%, 33rem); margin: clamp(20px,2.1vw,48px) auto; overflow-wrap: anywhere }
+p,li { text-wrap: pretty }
+h1,h2,h3 { font-weight: 540; line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; margin: 1.9em 0 .5em }
+h1 { margin-top: 0; font-size: clamp(36px,4vw,56px) }
+h2 { font-size: 1.62rem }
+.opening h1 { font-size: clamp(36px,4.1vw,58px); line-height: 1.09; font-weight: 440; letter-spacing: -.044em; text-wrap: pretty }
+[hidden] { display: none !important }
+.byline { color: var(--muted); margin: .9rem 0 1.3rem; font-size: 14px }
+.byline a { color: var(--ink) }
+.experiment { container-type: inline-size; margin-block: .9rem 1rem; --signal: #00715b }
+.experiment[data-state=refused] { --signal: var(--rust) }
+.experiment[data-state=ready] { --signal: var(--muted) }
+figure { margin: .35rem auto; color: var(--signal) }
+figure svg { display: block; width: 100%; overflow: visible }
+figcaption { display: grid; grid-template-columns: 30% 1fr 30%; font: var(--ui); font-size: clamp(12px,3.5cqi,15px); color: var(--muted) }
+figcaption span:nth-child(2) { justify-self: center; translate: 15cqi; color: var(--signal) }
+figcaption span:last-child { justify-self: end }
+.continuation { stroke: currentColor }
+.packet { visibility: hidden; font: 650 19px Recursive, sans-serif }
+.stop,.replay { display: none }
+[data-state=replay] .replay { display: block }
+[data-state=replay] .pass { display: none }
+form:not([data-state=booked]) .continuation { stroke: #bcbcb6; stroke-dasharray: 4 5 }
+[data-state=refused] .stop { display: block }
+form:not([data-state=booked]) .pass,form:not([data-booked]) .event { display: none }
+@media(prefers-reduced-motion:no-preference) {
+  form:not([data-state=ready]) figure { transition: color .15s }
+  [data-state=booked] .continuation { animation: connect .36s .08s linear both }
+  @keyframes connect { from { stroke-dasharray: 0 250 } to { stroke-dasharray: 250 250 } }
+  [data-state=replay] .replay { transform-origin: 520px 106px; animation: rewind .5s ease-out }
+  @keyframes rewind { from { transform: rotate(360deg) } }
+  @keyframes appear { from { opacity: .2; transform: translateY(5px) } }
+  tbody tr, details[open] nav { animation: appear .25s ease-out }
+
+}
+fieldset { border: 0; min-width: 0; padding: 0; margin: 0; line-height: 2.3 }
+legend { font: var(--ui); color: var(--muted); padding: 0 }
+fieldset span { white-space: nowrap; display: inline-block }
+select,button { font: inherit; color: var(--ink); border: none; background: transparent; cursor: pointer; padding: 0; min-height: 44px }
+select { font-style: italic; text-decoration: underline; text-decoration-color: var(--rust); text-underline-offset: .2em }
+form[data-booked] select { opacity: 1; text-decoration: none; cursor: default }
+button { font: var(--ui); text-decoration: underline; text-underline-offset: 4px }
+#send { font-weight: 700; color: var(--rust) }
+[role=status]:has(strong:empty) { margin: 0 }
+button:hover,select:enabled:hover { color: var(--rust) }
+[role=status] { margin-top: .6rem }
+[role=status] strong,code { font-family: Recursive, monospace; font-variation-settings: 'MONO' 1; font-size: .8em }
+[role=status] strong { color: var(--signal) }
+[role=status] p { margin: .15rem 0 }
+.actions,.links { gap: 0 1.6em }
+.links a { padding-block: .55em }
+table { display: block; overflow: auto; border-collapse: collapse; font: var(--ui); margin-top: 1em }
+td,th { padding: .65em .6em .65em 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+.experiment table { display: table; width: 100%; table-layout: fixed }
+.experiment tr > :first-child { width: 3.2em }
+.experiment tr > :last-child { width: 5.5em; text-align: right; padding-right: 0 }
+@container(max-width: 450px) {
+  table { font-size: 13px }
+  figcaption span:nth-child(2) { translate: 10cqi }
+  fieldset span { display: block }
+  .experiment tr > :first-child { width: 2.6em }
+  .experiment tr > :last-child { width: 5em }
+  .experiment tr > :nth-child(3) { width: 5.8em }
+  .packet { font-size: 30px }
+}
+pre { background: #f6f5f1; padding: 1em; overflow: auto; font-size: .93em; line-height: 1.4 }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+article img { max-width: 100% }
+blockquote { margin: 1rem 0; color: var(--muted); font-style: italic }
+aside:not(.rbel-repl) { margin-top: 2rem }
+@media(max-width: 600px) {
+  body > header { gap: 12px; font-size: 13px; padding-block: .75rem }
+  .brand img { width: clamp(80px, 26vw, 108px) }
+  .git { display: none }
+  #docs nav { font-size: 16px }
+  .byline { font-size: 13px; gap: 12px; margin: .85rem 0 1.1rem }
+  footer { font-size: 13px }
+}
+form[data-booked] select { appearance: none }
+
+@media (min-width: 801px) and (max-height: 780px) {
+  body > header { padding-block: .55rem }
+  main { margin-top: .7rem }
+  .opening h1 { font-size: min(4vw, 48px) }
+  .byline { margin-block: .7rem 1rem }
+  figure { width: min(100%, 73vh) }
+  figcaption span:nth-child(2) { translate: 10vh }
+}
+.experiment td small { display: block; color: var(--muted); margin-top: .25em }
