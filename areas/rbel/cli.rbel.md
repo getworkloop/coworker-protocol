@@ -9,6 +9,10 @@ For example, `rbel demo.rbel.md --check "" "two words"` supplies
 `("--check" nil "two words")`. A Bel string is a list of characters, so the
 empty string prints as `nil` and still occupies one position. Without document
 arguments, `rbel/args` is `nil`. Options before the path belong to the CLI.
+File programs can use `rbel/executable`, the invocation's first word
+(`argv[0]`), to show a command using the same CLI. Quote it for the shell
+when displaying a command. A document that calls `err` stops evaluation,
+reports the error on stderr and exits 1. Successful execution exits 0.
 
 Bel, RBel, the `std/` standard library, and `load` are available before the first block runs. Documents need no setup block. [Startup and loading](rbel.rbel.md#startup-and-loading) defines explicit loading and source resolution.
 
