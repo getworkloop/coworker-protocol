@@ -16,7 +16,7 @@ check record structure, distinct names, and executable function values.
        (no (dups value))))
 
 (def cwp/function? (value)
-  (and (pair value) (id 'lit (car value)) (mem (cadr value) '(clo prim))))
+  (and (pair value) (id 'lit (car value)) (pair (cdr value)) (mem (cadr value) '(clo prim))))
 ```
 
 ## Actions
