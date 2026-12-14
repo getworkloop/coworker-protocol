@@ -3,7 +3,9 @@
 Extend [Scheduler's office](scheduler.rbel.md) with Facilities and two
 people. Dan and Alice answer independently of their calendars. Randall
 participates both as organizer and as an attendee. The host supplies
-scripted replies for the offline walkthrough.
+scripted replies for the offline walkthrough. The [live office](live.rbel.md)
+supplies functions for Scheduler, the attendees and Chief, and calls
+a separate reviewer after the round closes.
 
 ```rbel code=consultation-team
 (namespace scenarios)
@@ -32,6 +34,7 @@ scripted replies for the offline walkthrough.
           team (append (map (record/get base 'coworkers) extend--role)
                  (list (invite 'dan-person 'dan-repl 'share--preference)
                        (invite 'alice-person 'alice-repl 'share--preference)
+                       (invite 'reviewer 'reviewer-repl 'review--recommendation)
                        (invite 'facilities 'facilities-repl 'assess--rooms)))
           pack (cwp/define--pack
                  (record/with base 'coworkers team
@@ -39,6 +42,7 @@ scripted replies for the offline walkthrough.
                      'plan (record/create 'readers '(facilities) 'data plan))))
           week (scenarios/office/configure--scheduler nil)
           grants (append '((organize randall (consult execute--invocation complete--invocation))
+                           (review reviewer (read-resource execute--invocation complete--invocation))
                            (routes scheduler (consult))
                            (assess facilities (read-resource execute--invocation complete--invocation))
                            (dan-feedback dan-person (execute--invocation complete--invocation))
@@ -70,11 +74,11 @@ private plan and responds with aggregate walks and permitted suggestions.
 Scheduler can rank those options without knowing anybody’s starting point.
 
 ```rbel code=consult-facilities
-(def compare--rooms (graph chief parent)
+(def compare--rooms (graph chief parent advise rooms)
   (withs (scheduler (cwr/open--session graph 'scheduler)
           facilities (cwr/open--session graph 'facilities)
           work (ask chief 'scheduler 'rank--rooms
-                 (record/create 'calendars scenarios/office/calendars 'rooms scenarios/office/rooms)
+                 (record/create 'calendars scenarios/office/calendars 'rooms rooms)
                  "rank" parent)
           query (receive scheduler work)
           task (ask scheduler 'facilities 'assess--rooms query "walks" work)
@@ -82,8 +86,8 @@ Scheduler can rank those options without knowing anybody’s starting point.
           plan (cwr/read--resource facilities (cwr/get--graph-resource-ref graph 'plan))
           options (scenarios/office/assess--rooms plan (record/get input 'calendars) (record/get input 'rooms))
           reply (answer facilities task (record/create 'options options)))
-    (answer scheduler work
-      (scenarios/office/rank--rooms (record/get (result scheduler reply) 'options)))))
+    (let ranked (scenarios/office/rank--rooms (record/get (result scheduler reply) 'options))
+      (answer scheduler work (if advise (advise ranked) ranked)))))
 ```
 
 ## Ask once, then decide
@@ -94,11 +98,11 @@ and otherwise keeps the walking order. A suggestion to join virtually
 stays separate even when somebody requests it.
 
 ```rbel code=consult-attendees
-(def consult (graph chief parent shortlist person replies)
+(def consult (graph chief parent shortlist person replies respond)
   (withs (work (ask chief person 'share--preference shortlist (prs person) parent)
           session (cwr/open--session graph person)
           question (receive session work)
-          preference (record/get replies person))
+          preference (if respond (respond person question) (record/get replies person)))
     (list person (if preference
       (record/get (result chief (answer session work (record/create 'choice preference))) 'choice)))))
 
@@ -118,19 +122,48 @@ stays separate even when somebody requests it.
       'missing_replies (map (keep (fn (reply) (no (cadr reply))) feedback) first)
       'virtual_requests (map (keep (fn (reply) (id (cadr reply) 'virtual)) feedback) first))))
 (export office/decide--room)
-(def office/run--consultation (replies (o plan scenarios/office/floor-plan))
+(def office/run--consultation (replies (o plan scenarios/office/floor-plan)
+                                        (o advise) (o respond) (o decide scenarios/office/decide--room)
+                                        (o rooms scenarios/office/rooms))
   (withs (graph (create--office plan)
           organizer (cwr/open--session graph 'randall)
           chief (cwr/open--session graph 'chief)
           parent (ask organizer 'chief 'recommend--room '((minutes 30)) "recommend")
           request (receive chief parent)
-          ranking (compare--rooms graph chief parent)
+          ranking (compare--rooms graph chief parent advise rooms)
           shortlist (result chief ranking)
           feedback (map (map scenarios/office/calendars first)
-                     (fn (person) (consult graph chief parent shortlist person replies)))
-          decision (scenarios/office/decide--room shortlist feedback)
+                     (fn (person) (consult graph chief parent shortlist person replies respond)))
+          decision (decide shortlist feedback)
           recommendation (answer chief parent decision))
-    (record/create 'organizer organizer 'chief chief 'ranking ranking 'shortlist shortlist
+    (record/create 'organizer organizer 'chief chief 'replay_rooms rooms 'ranking ranking 'shortlist shortlist
       'feedback feedback 'recommendation recommendation 'decision (result organizer recommendation))))
 (export office/run--consultation)
+```
+
+## Share the recommendation for review
+
+Randall submits a copy of the recommendation and its supporting evidence
+to the reviewer. Both can grade the same completed review request. Its
+input links to Chief's original outcome. The reviewer receives no access
+to the original private exchanges.
+
+```rbel code=office-review
+(def office/request--review (run evaluate)
+  (withs (organizer (record/get run 'organizer)
+          graph (cadr (cwr/resolve--session organizer))
+          reviewer (cwr/open--session graph 'reviewer)
+          subject (record/get run 'recommendation)
+          evidence (record/create 'shortlist (record/get run 'shortlist)
+                     'replies (record/get run 'feedback) 'decision (result organizer subject))
+          work (ask organizer 'reviewer 'review--recommendation
+                 (record/create 'source_ref subject 'evidence evidence) "review")
+          packet (receive reviewer work)
+          assessment (evaluate (record/get packet 'evidence))
+          receipt (answer reviewer work assessment)
+          grade (cwr/grade--resource reviewer work (record/get assessment 'score)
+                  (record/get assessment 'reason) 'office-judgment-v1))
+    (record/create 'organizer organizer 'subject work 'review_ref receipt
+      'grade_ref grade 'evidence evidence)))
+(export office/request--review)
 ```
