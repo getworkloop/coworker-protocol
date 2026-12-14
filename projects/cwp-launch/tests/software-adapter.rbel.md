@@ -54,9 +54,9 @@ bound to its coworker, integration, and action.
                              (list 'input (list '(sides 20) (list 'seed seed)))) '(roll))
           executor (cwr/open-session 'software-check-runtime software-check/graph actor integration)
           outcome (cwr/run-invocation executor invocation (list grant))
-          data (std/field (cwr/read-resource software-check/caller outcome 'latest '(read)) 'data))
-    (if (no (and (= 200 (std/field data 'status_code))
-                 (= expected (std/field (std/field data 'result) 'value))))
+          data (record/get (cwr/read-resource software-check/caller outcome 'latest '(read)) 'data))
+    (if (no (and (= 200 (record/get data 'status_code))
+                 (= expected (record/get (record/get data 'result) 'value))))
         (err 'wrong-software-result))
     (if (no (= outcome (cwr/run-invocation executor invocation (list grant))))
         (err 'completed-software-repeated))))
@@ -72,7 +72,7 @@ A malformed handler is rejected before graph creation can execute any work.
 (set software-check/invalid
   (put 'coworkers
     (list (list (put 'action_bindings '(((one/software roll--die invalid)))
-                    (car (std/field software-check/pack 'coworkers))))) software-check/pack))
+                    (car (record/get software-check/pack 'coworkers))))) software-check/pack))
 (if (safe (list (cwp/define-pack software-check/invalid)))
     (err 'invalid-software-handler-defined))
 (if (safe (list (cwr/create-graph software-check/invalid software-check/setup software-check/adapters)))
@@ -106,7 +106,7 @@ the runtime checkpoint unchanged.
 (def text-adventuring/codex-tool-turn (session parent source conversation)
   (set scripted-roller/parent parent)
   (withs (tool (cwr/resolve-tool session)
-          name (append "cwp." (std/field tool 'name))
+          name (append "cwp." (record/get tool 'name))
           before (car (cwr/demo-state pocket-monster/graph)))
     (if (or (safe (scripted-roller/call session parent "cwp.undeclared--roll--die" "unknown"))
             (no (= before (car (cwr/demo-state pocket-monster/graph)))))
@@ -114,14 +114,14 @@ the runtime checkpoint unchanged.
     (withs (first (scripted-roller/call session parent name "1")
             checkpoint (car (cwr/demo-state pocket-monster/graph))
             repeated (scripted-roller/call session parent name "1")
-            invocation (std/field (cwr/read-resource session
-                         (std/field first 'invocation_ref) 'latest '(gm-read-grant)) 'data))
+            invocation (record/get (cwr/read-resource session
+                         (record/get first 'invocation_ref) 'latest '(gm-read-grant)) 'data))
       (if (and (= first repeated)
                (= checkpoint (car (cwr/demo-state pocket-monster/graph)))
-               (id 'gm (std/field invocation 'caller_ref))
-               (= parent (std/field invocation 'parent_invocation_ref))
-               (= 200 (std/field first 'status_code))
-               (<= 1 (std/field (std/field first 'result) 'value) 6))
+               (id 'gm (record/get invocation 'caller_ref))
+               (= parent (record/get invocation 'parent_invocation_ref))
+               (= 200 (record/get first 'status_code))
+               (<= 1 (record/get (record/get first 'result) 'value) 6))
           "Verified one @gm Roller invocation and one recorded unseeded result"
           (err 'unexpected-scripted-tool-outcome)))))
 ```

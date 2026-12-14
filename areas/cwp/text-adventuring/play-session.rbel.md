@@ -8,12 +8,12 @@ and Codex thread. Loading the functions performs no game turns.
 (load "runtime-demo.rbel.md")
 
 (def text-adventuring/open-play (graph)
-  (withs (session (cwr/open-session (std/field (car graph) 'runtime_ref) graph 'you 'you-rbel-session)
+  (withs (session (cwr/open-session (record/get (car graph) 'runtime_ref) graph 'you 'you-rbel-session)
           creation (cwr/invoke session (cwr/graph-resource-ref graph 'conversations)
                               'create--conversation nil '(you-invocation-grant))
-          outcome (std/field (cwr/read-resource session (cwr/await-outcome session creation)
+          outcome (record/get (cwr/read-resource session (cwr/await-outcome session creation)
                                               'latest '(you-read-grant)) 'data))
-    (list session (std/field (std/field outcome 'result) 'conversation_ref) (list 0))))
+    (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 
 (def text-adventuring/move (play text)
   (if (no (and text (string text))) (err 'expected-player-move))
@@ -25,15 +25,15 @@ and Codex thread. Loading the functions performs no game turns.
                      '(you-invocation-grant))
               invocation (cwr/request-invocation session 'gm 'respond_to--message
                            (list (list 'request_id (append "play-response-" (prs (car counter))))
-                                 (list 'source_message_ref (std/field post 'message_ref))
+                                 (list 'source_message_ref (record/get post 'message_ref))
                                  '(required_execution_integration_ref gm-codex-integration))
                            '(you-request-response-grant))
-              outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
+              outcome (record/get (cwr/read-resource session (cwr/await-outcome session invocation)
                                                   'latest '(you-read-grant)) 'data))
-        (if (= 200 (std/field outcome 'status_code))
-            (std/field
-              (std/field (cwr/read-resource session
-                            (std/field (std/field outcome 'result) 'reply_message_ref)
+        (if (= 200 (record/get outcome 'status_code))
+            (record/get
+              (record/get (cwr/read-resource session
+                            (record/get (record/get outcome 'result) 'reply_message_ref)
                             'latest '(you-read-grant)) 'data) 'text)
             (err 'game-master-turn-failed))))))
 ```

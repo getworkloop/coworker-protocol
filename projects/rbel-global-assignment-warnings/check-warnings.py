@@ -96,13 +96,13 @@ with TemporaryDirectory() as temporary:
         directory, "--eval",
         "(if (id (set prnice 'rebound) 'rebound) \"assigned prnice\")",
         "(if (id (set car 'rebound) 'rebound) \"assigned car\")",
-        "(if (id (set std/field 'rebound) 'rebound) \"assigned std/field\")",
+        "(if (id (set record/get 'rebound) 'rebound) \"assigned record/get\")",
         "(if (no (rbel/warn \"message on stderr\")) \"printed string\")",
         "(if (no (rbel/warn \\a)) \"printed char\")",
         "(if (no (rbel/warn '(\\a . \\b))) \"printed pair\")",
     )
     assert result.stdout.splitlines() == [
-        '"assigned prnice"', '"assigned car"', '"assigned std/field"',
+        '"assigned prnice"', '"assigned car"', '"assigned record/get"',
         '"printed string"', '"printed char"', '"printed pair"',
     ], result
     lines = result.stderr.splitlines()
@@ -110,7 +110,7 @@ with TemporaryDirectory() as temporary:
     check_warnings(lines[:-3], [
         ("prnice", "bel.rbel.md:", "an unknown source"),
         ("car", "bel.rbel.md", "an unknown source"),
-        ("std/field", "stdlib.rbel.md:", "an unknown source"),
+        ("record/get", "stdlib.rbel.md:", "an unknown source"),
     ])
 
     result = run(

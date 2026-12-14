@@ -12,7 +12,7 @@ that reading a line and decoding it are distinguishable.
 (let real-send codex-app-server/send
   (dyn codex-app-server/send
        (fn (message)
-         (codex-probe/trace (append "send " (std/field message "method")))
+         (codex-probe/trace (append "send " (record/get message "method")))
          (real-send message)
          (codex-probe/trace "sent"))
     (dyn codex-app-server/receive

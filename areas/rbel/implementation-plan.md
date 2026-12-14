@@ -4,7 +4,7 @@
 
 Loaded files share one program global environment. Loading a file evaluates its active code again; it is not a cached import. Later global assignments replace earlier values. Lexical bindings and the evaluator’s internal environment remain separate from program globals.
 
-Bel’s `get` and its dependency `find` are available to programs. The [standard library](stdlib.rbel.md) supplies `std/field` for records represented as lists of `(key value)` entries. It preserves an explicit `nil` value and uses the optional default only when the key is absent. Every execution starts with Bel, RBel, and `std/` available before user code runs; documents and libraries need no setup load. Explicit `load` remains available for application code and optional libraries.
+Bel’s `get` and its dependency `find` are available to programs. The [standard library](stdlib.rbel.md) supplies `record/get` for records represented as lists of `(key value)` entries. It preserves an explicit `nil` value and uses the optional default only when the key is absent. Every execution starts with Bel, RBel, and `std/` available before user code runs; documents and libraries need no setup load. Explicit `load` remains available for application code and optional libraries.
 
 The VM also has a fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
 
@@ -17,7 +17,7 @@ The [library naming intent](../../projects/rbel-library-naming/INTENT.md) define
 Use `/` between a library and a name, with kebab-case within each segment:
 
 - Keep original Bel names unchanged, such as `get`, `car`, and `cdr`.
-- Use `std/…` for general library helpers, including `std/field`.
+- Use `std/…` for general library helpers, including `record/get`.
 - Use `rbel/…` for operations specific to RBel documents, the REPL, and VM access.
 - Use `cwp/…` for protocol definitions and `text-adventuring/…` for the game library.
 
@@ -71,7 +71,7 @@ The language guide specifies attribution for source-less REPL forms and macro-ge
 2. Verify `rbel/warn` writes to diagnostics without changing program results.
 3. Check same-file reloads, cross-file `set`/`def`/`mac`, lexical updates, owner-defined setters called by another file, and macro-generated writes. Ensure assignment still succeeds and diagnostics identify both sources.
 4. Verify `unsafeset` suppression stays confined to its writes, including when a value expression performs another assignment.
-5. Verify the slash-prefixed names across definitions and callers, including `std/field`. Check that original Bel names still work.
+5. Verify the slash-prefixed names across definitions and callers, including `record/get`. Check that original Bel names still work.
 6. Run bootstrap, startup-image, document-loading, CLI, and REPL checks. Use the runnable Pocket Monsters walkthrough to verify the Text Adventuring load chain.
 
 Load application dependencies before their first use. RBel and `std/` come from startup, so instance and pack setup load only their application dependencies. Omit redundant RBel setup loads, which re-evaluate definitions and can replace bindings a program has customized. Explicit imports, exports, and static dependency analysis remain possible later work.

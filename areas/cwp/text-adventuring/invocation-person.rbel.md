@@ -53,7 +53,7 @@ caller a completion capability alone must not let it impersonate Roller.
 (set person-example/executor
   (cwr/open-session 'local-runtime person-example/graph 'roller/coworker 'roller/coworker/integration/person))
 (def person-example/read (ref)
-  (std/field (cwr/read-resource person-example/caller ref 'latest '(you-read)) 'data))
+  (record/get (cwr/read-resource person-example/caller ref 'latest '(you-read)) 'data))
 ```
 
 ## Request and inspect pending work
@@ -70,17 +70,17 @@ outcome. Reading pending work does not start it.
 (set person-example/invocation
   (cwr/request-invocation person-example/caller 'roller/coworker 'roll--die
     person-example/request '(you-roll)))
-(if (no (id 'pending (std/field (person-example/read person-example/invocation) 'state)))
+(if (no (id 'pending (record/get (person-example/read person-example/invocation) 'state)))
     (err 'request-did-not-remain-pending))
 (if (safe (cwr/await-outcome person-example/caller person-example/invocation))
     (err 'pending-work-has-final-outcome))
 ```
 
 ```rbel example=pending-person-roll
-(std/field (person-example/read person-example/invocation) 'execution_integration_ref)
+(record/get (person-example/read person-example/invocation) 'execution_integration_ref)
 => roller/coworker/integration/person
 
-(std/field (person-example/read person-example/invocation) 'state)
+(record/get (person-example/read person-example/invocation) 'state)
 => pending
 ```
 
@@ -93,9 +93,9 @@ receives of running work only read its context.
 ```rbel code=receive-person-roll
 (set person-example/context
   (cwr/receive-invocation person-example/executor person-example/invocation '(roller-work)))
-(if (no (= '((sides 20) (seed 7)) (std/field person-example/context 'input)))
+(if (no (= '((sides 20) (seed 7)) (record/get person-example/context 'input)))
     (err 'wrong-executor-input))
-(if (no (= person-example/invocation (std/field person-example/context 'invocation_ref)))
+(if (no (= person-example/invocation (record/get person-example/context 'invocation_ref)))
     (err 'wrong-executor-invocation))
 ```
 
@@ -109,10 +109,10 @@ runtime accepts the valid result and records final completion.
 (set person-example/invalid
   (cwr/submit-result person-example/executor person-example/invocation
     '((submission_id "answer-1") (result ((value 9)))) '(roller-work)))
-(if (std/field person-example/invalid 'complete) (err 'invalid-result-completed-work))
-(if (std/field (person-example/read person-example/invocation) 'final_outcome_ref)
+(if (record/get person-example/invalid 'complete) (err 'invalid-result-completed-work))
+(if (record/get (person-example/read person-example/invocation) 'final_outcome_ref)
     (err 'rejection-closed-invocation))
-(if (no (= 400 (std/field (person-example/read (std/field person-example/invalid 'outcome_ref))
+(if (no (= 400 (record/get (person-example/read (record/get person-example/invalid 'outcome_ref))
                         'status_code)))
     (err 'missing-rejection-outcome))
 (set person-example/result
@@ -122,18 +122,18 @@ runtime accepts the valid result and records final completion.
     person-example/result '(roller-work)))
 (set person-example/outcome
   (cwr/await-outcome person-example/caller person-example/invocation))
-(if (no (and (std/field person-example/completed 'complete)
-             (= person-example/outcome (std/field person-example/completed 'outcome_ref))
-             (= 8 (std/field (std/field (person-example/read person-example/outcome) 'result) 'value))
-             (= 2 (len (std/field (person-example/read person-example/invocation) 'outcome_refs)))))
+(if (no (and (record/get person-example/completed 'complete)
+             (= person-example/outcome (record/get person-example/completed 'outcome_ref))
+             (= 8 (record/get (record/get (person-example/read person-example/outcome) 'result) 'value))
+             (= 2 (len (record/get (person-example/read person-example/invocation) 'outcome_refs)))))
     (err 'incorrect-person-completion))
 ```
 
 ```rbel example=completed-person-roll
-(std/field (person-example/read person-example/invocation) 'state)
+(record/get (person-example/read person-example/invocation) 'state)
 => completed
 
-(std/field (std/field (person-example/read person-example/outcome) 'result) 'value)
+(record/get (record/get (person-example/read person-example/outcome) 'result) 'value)
 => 8
 ```
 

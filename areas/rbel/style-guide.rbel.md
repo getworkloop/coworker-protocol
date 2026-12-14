@@ -57,6 +57,19 @@ a reader can recognize the question at the call site. For example, `(cwp/record?
 
 The question mark is part of the name. The function defines the test.
 
+## Name constructors with `create`
+
+Use `create` for a function that builds a value from its parts. The prefix
+names the kind of value it returns. For example, `(record/create 'minutes 30)`
+builds a record with one field.
+
+## Prefer immutable updates
+
+Prefer functions that return a new value and leave their inputs unchanged.
+Callers can then keep both versions and compare them. If a meeting lasts
+30 minutes, `(record/with meeting 'minutes 60)` returns an hour-long meeting.
+The original `meeting` still lasts 30 minutes.
+
 ## Let examples carry the explanation
 
 Put small, runnable examples beside the concepts and definitions they

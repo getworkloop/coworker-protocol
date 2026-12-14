@@ -22,7 +22,7 @@ starts Codex nor exercises JSON decoding or transport.
   (if (no (= responses '("Fictional finding: benchmark improvement example."
                           "Fictional finding: benchmark improvement example.")))
       (err 'wrong-codex-replies)))
-(if (no (= (map (fn (request) (std/field request "method"))
+(if (no (= (map (fn (request) (record/get request "method"))
                 (rev mocks/codex-requests))
            '("initialize" "initialized" "thread/start" "turn/start"
              "initialize" "initialized" "thread/start" "turn/start")))
@@ -32,10 +32,10 @@ starts Codex nor exercises JSON decoding or transport.
       text (check/contains (cdr text) part)
       nil))
 (withs (request (car mocks/codex-requests)
-        params (std/field request "params")
-        input (car (std/field params "input"))
-        text (std/field input "text"))
-  (if (no (and (= (std/field params "threadId") "mock-thread")
+        params (record/get request "params")
+        input (car (record/get params "input"))
+        text (record/get input "text"))
+  (if (no (and (= (record/get params "threadId") "mock-thread")
                (check/contains text "Please review The New Stack benchmark.")
                (check/contains text "Fictional finding: benchmark improvement example.")
                (check/contains text "Explain the proposed improvement.")))

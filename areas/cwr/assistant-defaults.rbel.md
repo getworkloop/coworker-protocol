@@ -26,7 +26,7 @@ provider can use them when reading and replying.
 ```
 
 ```rbel example=assistant-grants
-(std/field (cwr/local-assistant-setup 'graph 'runtime 'you 'assistant 'assistant/codex) 'grants)
+(record/get (cwr/local-assistant-setup 'graph 'runtime 'you 'assistant 'assistant/codex) 'grants)
 => ((coworker-access you (create--conversation send-message read-resource respond_to--message)) (assistant-read assistant (read-resource)) (assistant-reply assistant (reply_to--message)) (assistant-execute assistant (execute--invocation complete--invocation)))
 ```
 

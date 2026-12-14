@@ -74,7 +74,7 @@ synthetic Codex initialization response using the adapter's response schema:
 
 ```sh
 RBEL_FUNCTION_PROFILE=/tmp/rbel-functions.tsv \
-RBEL_PROFILE_NAMES=std/json/decode,std/json/reader/node,std/json/reader/node-value,std/json/reader/check-schema,std/field \
+RBEL_PROFILE_NAMES=std/json/decode,std/json/reader/node,std/json/reader/node-value,std/json/reader/check-schema,record/get \
   ./coworkers/bin/rbel --eval-with areas/cwr/adapters/codex-function-trace-check.rbel.md '(trace-check/decode)'
 ```
 

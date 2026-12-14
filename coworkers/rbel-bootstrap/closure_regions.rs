@@ -1667,10 +1667,10 @@ mod tests {
     fn real_optional_field_is_admitted_not_just_interpreted() {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
-        let source = e.evaluate_bel(symbol("std/field")).unwrap();
+        let source = e.evaluate_bel(symbol("record/get")).unwrap();
         let target = e
             .pure_public_closure(&source, &globe)
-            .expect("real std/field admission");
+            .expect("real record/get admission");
         let record = crate::Reader::new("((status ready) (owner gm))")
             .read_one()
             .unwrap();

@@ -10,7 +10,7 @@
             '((request_id "custom-live") (input ((text "Please change the heading to Abracadabra Live.")))) '(caller-invoke))
           executor (cwr/open-session 'abracadabra-runtime graph 'proposer probe/choice)
           outcome (cwr/run-invocation executor invocation '(proposal-execute))
-          result (std/field (cwr/read-resource session outcome 'latest '(caller-invoke)) 'data))
+          result (record/get (cwr/read-resource session outcome 'latest '(caller-invoke)) 'data))
     (rbel/write-text (prs result) rbel/stdout)))
 (apple/shutdown)
 (codex/shutdown)

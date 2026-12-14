@@ -34,10 +34,10 @@ returns the result of submitting `reply_to--message`.
 
 (def cwr/model-respond (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
   (trace "response_start")
-  (withs (thread (std/field (cwr/read-resource session conversation 'latest read-grants) 'data)
+  (withs (thread (record/get (cwr/read-resource session conversation 'latest read-grants) 'data)
           history (map (fn (ref)
-            (std/field (cwr/read-resource session ref 'latest read-grants) 'data))
-            (cwr/history-through (std/field thread 'message_refs) source))
+            (record/get (cwr/read-resource session ref 'latest read-grants) 'data))
+            (cwr/history-through (record/get thread 'message_refs) source))
           traced (trace "history_ready")
           history-text (prs history)
           history-serialized (trace "history_serialized")
@@ -68,7 +68,7 @@ are not yet a model-readable schema.
   (fn (session invocation action input contract)
     (if (id action 'respond_to--message)
         (cwr/model-respond model-turn session-id session invocation
-          (std/field input 'source_message_ref) (std/field input 'conversation_ref)
+          (record/get input 'source_message_ref) (record/get input 'conversation_ref)
           instructions read-grants reply-grants trace)
         (list (list 'text
           (model-turn (prs (list 'model-action session-id invocation))

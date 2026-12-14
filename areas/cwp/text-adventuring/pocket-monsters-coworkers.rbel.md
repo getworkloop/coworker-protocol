@@ -23,7 +23,7 @@ Loading this definition does not change any graph or run an adapter.
 
 (def pocket-monster/add-coworkers (owner)
   (let (actor graph) (cwr/demo-session owner)
-    (let resources (std/field (car (std/field (car graph) 'assembly_inputs)) 'resources)
+    (let resources (record/get (car (record/get (car graph) 'assembly_inputs)) 'resources)
       (cwr/extend-graph owner
         (list (list 'coworkers (list pocket-monster/gm-definition))
               (list 'resources
@@ -34,9 +34,9 @@ Loading this definition does not change any graph or run an adapter.
                             (inboxes ((gm (cwr/resource gm-inbox))))))
                      (readers (you))))
                   (list 'scenario
-                    (put 'readers '((gm monsterGM)) (std/field resources 'scenario)))
+                    (put 'readers '((gm monsterGM)) (record/get resources 'scenario)))
                   (list 'game-state
-                    (put 'readers '((gm monsterGM)) (std/field resources 'game-state))))))
+                    (put 'readers '((gm monsterGM)) (record/get resources 'game-state))))))
         '((grants ((software-gm-read-grant monsterGM (read-resource))
                    (software-gm-reply-grant monsterGM (reply_to--message))
                    (software-gm-roll-grant monsterGM (roll--die)))))

@@ -30,10 +30,10 @@ integrations using the same adapter need runtime support.
 
 ```rbel code=open-conversation
 (def abracadabra/open ((o model-turn nil) (o session-id abracadabra/session-id)
-                       (o selected-integration (std/field abracadabra/proposer 'default_integration))
+                       (o selected-integration (record/get abracadabra/proposer 'default_integration))
                        (o apple-turn apple/turn))
-  (withs (all-preferences (std/field abracadabra/proposer 'integration_preferences)
-          overrides (std/field abracadabra/proposer 'integration_instructions)
+  (withs (all-preferences (record/get abracadabra/proposer 'integration_preferences)
+          overrides (record/get abracadabra/proposer 'integration_instructions)
           factories
             (list
               (list 'codex-response
@@ -53,23 +53,23 @@ integrations using the same adapter need runtime support.
                 (let factory (cadr (get adapter factories))
                   (if (no factory) (err 'unavailable-provider-adapter))
                   (list adapter 'provider
-                    (cwr/model-provider (factory (std/field all-preferences ref)) session-id
-                      (or (std/field overrides ref) (std/field abracadabra/proposer 'instructions))
+                    (cwr/model-provider (factory (record/get all-preferences ref)) session-id
+                      (or (record/get overrides ref) (record/get abracadabra/proposer 'instructions))
                       '(proposal-read) '(proposal-reply) cwr/trace))))
-                (std/field abracadabra/proposer 'integrations)))
+                (record/get abracadabra/proposer 'integrations)))
           pack (put 'coworkers
                  (list (map (fn (coworker)
-                   (if (id (std/field coworker 'ref) 'proposer)
+                   (if (id (record/get coworker 'ref) 'proposer)
                        (put 'default_integration (list selected-integration) coworker)
-                       coworker)) (std/field abracadabra/pack 'coworkers)))
+                       coworker)) (record/get abracadabra/pack 'coworkers)))
                  abracadabra/pack)
           graph (cwr/create-graph pack abracadabra/setup adapters)
           session (cwr/open-session 'abracadabra-runtime graph 'user 'user-session)
           creation (cwr/invoke session (cwr/graph-resource-ref graph 'conversations)
                                'create--conversation nil '(caller-invoke))
-          outcome (std/field (cwr/read-resource session (cwr/await-outcome session creation)
+          outcome (record/get (cwr/read-resource session (cwr/await-outcome session creation)
                                                'latest '(caller-invoke)) 'data))
-    (list session (std/field (std/field outcome 'result) 'conversation_ref) (list 0))))
+    (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 ```
 
 ```rbel code=propose
@@ -83,14 +83,14 @@ integrations using the same adapter need runtime support.
               sent (cwr/trace "transcript_saved")
               invocation (cwr/request-invocation session 'proposer 'respond_to--message
                            (list (list 'request_id (append "proposal-" (prs (car counter))))
-                                 (list 'source_message_ref (std/field post 'message_ref)))
+                                 (list 'source_message_ref (record/get post 'message_ref)))
                            '(caller-invoke))
               dispatched (cwr/trace "invocation_returned")
-              outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
+              outcome (record/get (cwr/read-resource session (cwr/await-outcome session invocation)
                                                   'latest '(caller-invoke)) 'data))
-        (if (no (= 200 (std/field outcome 'status_code))) (err 'proposal-turn-failed))
-        (std/field
-          (std/field (cwr/read-resource session
-            (std/field (std/field outcome 'result) 'reply_message_ref)
+        (if (no (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
+        (record/get
+          (record/get (cwr/read-resource session
+            (record/get (record/get outcome 'result) 'reply_message_ref)
             'latest '(caller-invoke)) 'data) 'text)))))
 ```

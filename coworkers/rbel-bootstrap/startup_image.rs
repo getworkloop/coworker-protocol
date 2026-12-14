@@ -501,9 +501,9 @@ mod tests {
     fn restored_library_keeps_setup_and_globals_independent() {
         let mut first = Evaluator::for_stdin_document().unwrap();
         let mut second = Evaluator::for_stdin_document().unwrap();
-        let lookup = Reader::new("(std/field '((state ready)) 'state)").read_one().unwrap();
+        let lookup = Reader::new("(record/get '((state ready)) 'state)").read_one().unwrap();
         crate::assert_value(&first.evaluate_bel(lookup.clone()).unwrap(), "ready");
-        let replace = Reader::new("(unsafeset std/field (fn args 'changed))").read_one().unwrap();
+        let replace = Reader::new("(unsafeset record/get (fn args 'changed))").read_one().unwrap();
         first.evaluate_bel(replace).unwrap();
         crate::assert_value(&first.evaluate_bel(lookup.clone()).unwrap(), "changed");
         crate::assert_value(&second.evaluate_bel(lookup).unwrap(), "ready");

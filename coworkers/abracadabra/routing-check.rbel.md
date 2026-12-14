@@ -2,9 +2,9 @@
 
 ```rbel code=check
 (load "action-fixture.rbel.md")
-(set probe/preferences (std/field (std/field abracadabra/proposer 'integration_preferences) 'proposer-codex))
-(if (no (= (std/field probe/preferences 'model) "gpt-6.1-terra")) (err 'model-preference-lost))
-(if (no (id (std/field probe/preferences 'reasoning-effort) 'low)) (err 'effort-preference-lost))
+(set probe/preferences (record/get (record/get abracadabra/proposer 'integration_preferences) 'proposer-codex))
+(if (no (= (record/get probe/preferences 'model) "gpt-6.1-terra")) (err 'model-preference-lost))
+(if (no (id (record/get probe/preferences 'reasoning-effort) 'low)) (err 'effort-preference-lost))
 (set probe/override "Apple-specific instructions")
 (set probe/declared
   (cwp/define-coworker
@@ -13,10 +13,10 @@
             (list (list 'test-apple '(adapter apple-response) '(config)
                         (list 'instructions probe/override))))
           '(default_integration test-apple))))
-(if (no (= (std/field (std/field probe/declared 'integration_instructions) 'test-apple) probe/override))
+(if (no (= (record/get (record/get probe/declared 'integration_instructions) 'test-apple) probe/override))
     (err 'integration-instructions-lost))
 (set probe/apple-instructions
-  (std/field (std/field abracadabra/proposer 'integration_instructions) 'proposer-apple))
+  (record/get (record/get abracadabra/proposer 'integration_instructions) 'proposer-apple))
 (if (or (no probe/apple-instructions) (= probe/apple-instructions abracadabra/instructions))
     (err 'missing-apple-override))
 (def probe/codex (key prompt instructions)
@@ -37,16 +37,16 @@
               '((request_id "custom-1") (input ((text "example")))) '(caller-invoke))
             executor (cwr/open-session 'abracadabra-runtime graph 'proposer integration)
             outcome (cwr/run-invocation executor invocation '(proposal-execute))
-            result (std/field (std/field (cwr/read-resource session outcome 'latest '(caller-invoke)) 'data) 'result))
-      (if (no (= (std/field result 'text) expected)) (err 'wrong-custom-route)))))
+            result (record/get (record/get (cwr/read-resource session outcome 'latest '(caller-invoke)) 'data) 'result))
+      (if (no (= (record/get result 'text) expected)) (err 'wrong-custom-route)))))
 (probe/custom probe/codex-graph 'proposer-codex "codex-route")
 (probe/custom probe/apple-graph 'proposer-apple "apple-route")
 (let (session thread counter) probe/codex-graph
   (withs (bad (cwr/request-invocation session 'proposer 'propose--work
                  '((request_id "invalid-input") (input ((text 7)))) '(caller-invoke))
           outcome (cwr/await-outcome session bad)
-          result (std/field (cwr/read-resource session outcome 'latest '(caller-invoke)) 'data))
-    (if (no (= 400 (std/field result 'status_code))) (err 'invalid-input-accepted))))
+          result (record/get (cwr/read-resource session outcome 'latest '(caller-invoke)) 'data))
+    (if (no (= 400 (record/get result 'status_code))) (err 'invalid-input-accepted))))
 (def probe/bad-output (key prompt instructions) 7)
 (set probe/bad-graph (abracadabra/open probe/bad-output "bad-output"))
 (let (session thread counter) probe/bad-graph
@@ -55,7 +55,7 @@
               '((request_id "invalid-output") (input ((text "example")))) '(caller-invoke))
           executor (cwr/open-session 'abracadabra-runtime graph 'proposer 'proposer-codex)
           outcome (cwr/run-invocation executor invocation '(proposal-execute))
-          result (std/field (cwr/read-resource session outcome 'latest '(caller-invoke)) 'data))
-    (if (no (= 500 (std/field result 'status_code))) (err 'invalid-output-accepted))))
+          result (record/get (cwr/read-resource session outcome 'latest '(caller-invoke)) 'data))
+    (if (no (= 500 (record/get result 'status_code))) (err 'invalid-output-accepted))))
 (rbel/write-text "routing-check-passed\n" rbel/stdout)
 ```

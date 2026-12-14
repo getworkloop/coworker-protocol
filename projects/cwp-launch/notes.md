@@ -6,7 +6,7 @@ The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.
 
 The runnable [Pocket Monsters walkthrough](../../areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) opens with a person as @gm, then asks the custom @monsterGM coworker for the berry turn. @monsterGM’s reply links to the player’s offer and Roller’s stored result of 8. Both turns run with an in-memory graph.
 
-The [live Pocket Monsters demo](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) opens a fresh watchtower conversation in the RBel REPL. Each player move uses the same Codex thread. Continuing directly from the prepared transcript into live play remains part of the walkthrough plan. In-memory pack inclusion is implemented: Text Adventuring includes Roller. Saved adventures remain planned. RBel’s standard library supplies `std/field`, which the walkthrough uses to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
+The [live Pocket Monsters demo](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md) opens a fresh watchtower conversation in the RBel REPL. Each player move uses the same Codex thread. Continuing directly from the prepared transcript into live play remains part of the walkthrough plan. In-memory pack inclusion is implemented: Text Adventuring includes Roller. Saved adventures remain planned. RBel’s standard library supplies `record/get`, which the walkthrough uses to read protocol records. [RBel implementation plan](../../areas/rbel/implementation-plan.md)
 
 The [Roller lifecycle](../../areas/cwp/text-adventuring/invocation-roller.rbel.md)
 traces one software action through the shared [in-memory runtime](../../areas/cwr/runtime.rbel.md).

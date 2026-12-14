@@ -131,20 +131,20 @@ at the action boundary.
 (set abracadabra/response-action cwp/respond-to-message-action)
 (set abracadabra/propose-action
   (list '(capability propose--work)
-        (list 'input_valid (fn (input) (string (std/field input 'text))))
-        (list 'output_valid (fn (input output) (string (std/field output 'text))))))
+        (list 'input_valid (fn (input) (string (record/get input 'text))))
+        (list 'output_valid (fn (input output) (string (record/get output 'text))))))
 (def abracadabra/run-custom (model-turn session-id session invocation input)
-  (let context (std/field (cwr/read-resource session invocation 'latest '(proposal-read)) 'data)
+  (let context (record/get (cwr/read-resource session invocation 'latest '(proposal-read)) 'data)
     (list (list 'text
       (model-turn (prs (list 'abracadabra session-id invocation))
-        (append "Action: " (prs (std/field context 'action)) " Input: " (prs input))
+        (append "Action: " (prs (record/get context 'action)) " Input: " (prs input))
         abracadabra/prompt)))))
 ```
 
 For example, the declared capability is the action the caller requests.
 
 ```rbel example=response-capability
-(std/field abracadabra/response-action 'capability)
+(record/get abracadabra/response-action 'capability)
 => respond_to--message
 ```
 
@@ -248,27 +248,27 @@ the caller does not require a specific integration.
                       (fn (session invocation action input contract)
                         (if (id action 'respond_to--message)
                             (abracadabra/respond model-turn session-id session invocation
-                              (std/field input 'source_message_ref) (std/field input 'conversation_ref))
+                              (record/get input 'source_message_ref) (record/get input 'conversation_ref))
                             (abracadabra/run-custom model-turn session-id session invocation input))))
                     (list 'apple-response 'provider
                       (fn (session invocation action input contract)
                         (if (id action 'respond_to--message)
                             (abracadabra/respond apple-turn session-id session invocation
-                              (std/field input 'source_message_ref) (std/field input 'conversation_ref))
+                              (record/get input 'source_message_ref) (record/get input 'conversation_ref))
                             (abracadabra/run-custom apple-turn session-id session invocation input)))))
           pack (put 'coworkers
                  (list (map (fn (coworker)
-                   (if (id (std/field coworker 'ref) 'proposer)
+                   (if (id (record/get coworker 'ref) 'proposer)
                        (put 'default_integration (list selected-integration) coworker)
-                       coworker)) (std/field abracadabra/pack 'coworkers)))
+                       coworker)) (record/get abracadabra/pack 'coworkers)))
                  abracadabra/pack)
           graph (cwr/create-graph pack abracadabra/setup adapters)
           session (cwr/open-session 'abracadabra-runtime graph 'caller 'caller-session)
           creation (cwr/invoke session (cwr/graph-resource-ref graph 'conversations)
                                'create--conversation nil '(caller-invoke))
-          outcome (std/field (cwr/read-resource session (cwr/await-outcome session creation)
+          outcome (record/get (cwr/read-resource session (cwr/await-outcome session creation)
                                                'latest '(caller-invoke)) 'data))
-    (list session (std/field (std/field outcome 'result) 'conversation_ref) (list 0))))
+    (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 ```
 
 ## Ask for a proposal
@@ -288,15 +288,15 @@ include earlier messages and replies. A host can validate and display the JSON r
               sent (abracadabra/trace-stage "transcript_saved")
               invocation (cwr/request-invocation session 'proposer 'respond_to--message
                            (list (list 'request_id (append "proposal-" (prs (car counter))))
-                                 (list 'source_message_ref (std/field post 'message_ref)))
+                                 (list 'source_message_ref (record/get post 'message_ref)))
                            '(caller-invoke))
               dispatched (abracadabra/trace-stage "invocation_returned")
-              outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
+              outcome (record/get (cwr/read-resource session (cwr/await-outcome session invocation)
                                                   'latest '(caller-invoke)) 'data))
-        (if (no (= 200 (std/field outcome 'status_code))) (err 'proposal-turn-failed))
-        (std/field
-          (std/field (cwr/read-resource session
-            (std/field (std/field outcome 'result) 'reply_message_ref)
+        (if (no (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
+        (record/get
+          (record/get (cwr/read-resource session
+            (record/get (record/get outcome 'result) 'reply_message_ref)
             'latest '(caller-invoke)) 'data) 'text)))))
 ```
 

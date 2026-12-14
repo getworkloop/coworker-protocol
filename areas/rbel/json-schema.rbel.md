@@ -32,7 +32,7 @@ unknown or repeated keys, and accepts an omitted optional field.
               (let entry (get name input)
                 (if entry
                     (let value (cadr entry)
-                      (and (get 'integer rules) (int value) (<= (std/field rules 'minimum) value)))
+                      (and (get 'integer rules) (int value) (<= (record/get rules 'minimum) value)))
                     (no (get 'required rules)))))
             fields)))
 ```
@@ -60,8 +60,8 @@ Schema shape.
 
 ```rbel code=validate-integer-record-output
 (def json-schema/integer-record-output-valid (output input result)
-  (and (json-schema/integer-record-valid (std/field output 'fields) result)
-       ((std/field output 'check) input result)))
+  (and (json-schema/integer-record-valid (record/get output 'fields) result)
+       ((record/get output 'check) input result)))
 ```
 
 A result can have the right shape and still exceed the request’s limit.
@@ -70,7 +70,7 @@ A result can have the right shape and still exceed the request’s limit.
 (json-schema/integer-record-output-valid
   (list '(fields ((value (integer) (required) (minimum 1))))
         (list 'check (fn (input result)
-                       (<= (std/field result 'value) (std/field input 'limit)))))
+                       (<= (record/get result 'value) (record/get input 'limit)))))
   '((limit 6)) '((value 7)))
 => nil
 ```
@@ -91,7 +91,7 @@ validator.
                (if (no (get 'integer rules)) (err 'unsupported-schema-field))
                (list (nom name)
                  (list 'object '("type" "integer")
-                   (list "minimum" (std/field rules 'minimum)))))
+                   (list "minimum" (record/get rules 'minimum)))))
              fields)))
     (list "required"
       (cons 'array
@@ -100,7 +100,7 @@ validator.
 ```
 
 ```rbel example=integer-record-schema
-(std/field (cdr (json-schema/integer-record-schema
+(record/get (cdr (json-schema/integer-record-schema
   '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0)))))
   "required")
 => (array "sides")

@@ -875,7 +875,7 @@ mod tests {
         let source = concat!(
             " ; leading trivia\n'(a . b) => (a . b)\n",
             "[id _ nil] ~=> nil\n",
-            "'(std/field rbel/repl-read cwp/invoke text-adventuring/pack /)\n",
+            "'(record/get rbel/repl-read cwp/invoke text-adventuring/pack /)\n",
             "left =>suffix right ~=>>\n",
             "joined=>name =>(a)\n",
             "read; before marker\n ~=> ; after marker\n nil\n",

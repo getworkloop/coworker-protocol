@@ -78,7 +78,7 @@ outcome; successful completion then closes the same invocation.
 (set pending-check/completed
   (cwr/submit-result person-example/executor pending-check/invocation
     '((submission_id "valid-2") (result ((value 8)))) '(roller-work)))
-(if (no (std/field pending-check/completed 'complete)) (err 'corrected-work-not-completed))
+(if (no (record/get pending-check/completed 'complete)) (err 'corrected-work-not-completed))
 (set pending-check/checkpoint (car (cwr/demo-state person-example/graph)))
 (if (safe (list (cwr/receive-invocation person-example/executor pending-check/invocation
                   '(roller-work)))) (err 'completed-work-received-again))

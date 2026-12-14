@@ -10,8 +10,8 @@ and checks its identifier and result. It does not run the Codex app server.
   (let response
     (std/json/decode "{\"id\":\"initialize\",\"result\":{\"userAgent\":\"synthetic\",\"platformFamily\":\"unix\"}}"
                      (list (std/json/schema/types/object)))
-    (if (or (no (= (std/field response "id") "initialize"))
-            (no (std/field response "result")))
+    (if (or (no (= (record/get response "id") "initialize"))
+            (no (record/get response "result")))
         (err 'trace-check-invalid-response))
     'trace-check-ok))
 
