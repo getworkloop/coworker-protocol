@@ -1,0 +1,24 @@
+<p>I approved one 30-minute meeting with Dan and Alice on Tuesday at 10. That permission is called a <em>grant</em>. Try Friday, then Tuesday.</p>
+<form class="experiment">
+  <fieldset>
+    <legend>Simulated request</legend>
+    <span>Book <select id="duration" aria-label="Duration"><option>30 minutes</option><option>60 minutes</option></select></span>
+    <span>with <select id="guests" aria-label="Guests"><option>Dan and Alice</option><option>Dan only</option></select></span>
+    <span>on <select id="day" aria-label="Day and time"><option>Tuesday at 10</option><option selected>Friday at 3</option></select></span>
+  </fieldset>
+  <div class="actions">
+    <button id="send" type="submit">Try this request</button>
+    <button type="button" id="retry" hidden>Retry with the same ID</button>
+    <button type="button" id="another" hidden>Try a new ID</button>
+    <button type="button" id="restart">Start over</button>
+  </div>
+  <figure>
+    <!-- diagram -->
+    <figcaption><span>Agent</span><span>Grant</span><span>No meeting</span></figcaption>
+  </figure>
+  <div role="status" aria-atomic="true"><strong></strong><p></p></div>
+  <table hidden aria-label="Simulated booking history">
+    <thead><tr><th>ID</th><th>What changed</th><th>Result</th><th>Meetings</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</form>

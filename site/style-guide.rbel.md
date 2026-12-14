@@ -126,11 +126,28 @@ sideways scrolling. With reduced motion enabled, show the same result
 immediately. A reader should be able to follow the whole example from
 the words and the history alone.
 
+## Reuse the booking demo
+
+Run `node build.mjs` from `site/` after installing the site dependencies
+and building the runtime. Copy `wave-demo.js` from `infra/cloudflare/public/`
+to the page’s directory. Load it once and add an element wherever the
+reader should be able to try a booking.
+
+```html
+<script type="module" src="./wave-demo.js"></script>
+<cwp-wave-demo></cwp-wave-demo>
+```
+
+Each copy has its own grant, request IDs and history. Try booking in one
+copy and check that the other still offers Friday with an empty calendar.
+
 ## Where to make changes
 
 Use [site styles](style.css) for type, color, layout, and responsive
-behavior. The [site builder](build.mjs) generates the strands and shared
-header. The [home page](home.html) handles requests and motion.
+behavior. The [wave component](wave-demo.js) draws the strands and
+handles requests and motion. Edit its [controls](wave-demo.html) and
+[styles](wave-demo.css) alongside it. The [site builder](build.mjs)
+bundles the component for the [home page](home.html).
 [Tool styles](tools/style.css) cover the runnable examples and REPL.
 
 See the [shared writing guide](../memos/policies/writing-style.md) for
