@@ -5,7 +5,7 @@ suite. The required CI workflow still runs every test. No prediction can
 change a check or merge a PR.
 
 Use the module-qualified Rust test names as the catalog. Sort the names so
-completion order gives no hint about failures. Jev sees only those names and
+completion order gives no hint about failures. By default Jev sees those names and
 the tested merge diff against its first parent, excluding archived benchmark
 results and the performance experiment log. It receives no test output.
 The trial runs after CI so it can include generated tests and work without a
@@ -18,6 +18,20 @@ Send up to four Decisions requests concurrently with 64 questions per batch.
 Select everything for an empty diff, over 96,000 bytes of diff, over 20
 batches, no provider, or any incomplete batch. Exclude fallback runs from
 accuracy measurements. Reject partial logs and filtered suites.
+
+## Include RBel examples
+
+For a checkout matching the tested revision, run
+`coworkers/bin/rbel --test --catalog > tmp/examples.json` and add
+`--catalog tmp/examples.json` to the shadow command below. Jev receives
+the description and executable example for each uniquely matching native
+test name. Inspect the examples along with the diff before live scoring.
+The catalog is optional and never changes the list of native tests.
+
+To score standalone examples (including cases with no Rust counterpart),
+supply stdout from the full `coworkers/bin/rbel --test` run as the log
+and its matching catalog. The reported time sums the individual example
+times and excludes discovery. A partial run or mismatched name list fails.
 
 ## Replay a PR
 

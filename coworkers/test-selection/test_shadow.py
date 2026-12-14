@@ -2,7 +2,7 @@ from threading import Barrier
 import unittest
 
 from prepare import revisions
-from shadow import predict, read_suite, score, SMOKE
+from shadow import predict, read_examples, read_suite, score, SMOKE
 
 LOG = """running 3 tests
 test example::first ... ok
@@ -35,6 +35,28 @@ class Trial(unittest.TestCase):
         self.assertEqual(calls[0]["state"], {"diff": "patch"})
         self.assertNotIn("FAILED", str(calls))
         self.assertEqual(score(results, plan), ([], ["example::second"]))
+
+    def test_catalog_only_enriches_unique_matches(self):
+        calls = []
+        catalog = [dict(name="check-one", description="Unicode", example="λ", result="FAILED"),
+                   dict(name="other", description="ambiguous", example="hidden")]
+        names = ["a::check_one", "b::other", "c::other"]
+        plan = predict("patch", names, lambda payload: calls.append(payload) or skip(payload), catalog)
+        self.assertEqual(sorted(plan["choices"]), names)
+        questions = calls[0]["questions"]
+        self.assertIn("Unicode\nλ", questions["test_0"]["instructions"])
+        self.assertNotIn("hidden", str(calls))
+        self.assertNotIn("FAILED", str(calls))
+
+    def test_standalone_run_must_match_catalog(self):
+        catalog = [{"name": "live-case"}, {"name": "second"}]
+        log = ("test live-case ... ok (1.25 ms)\ntest second ... FAILED (2.75 ms)\n"
+               "1 passed, 1 failed\n")
+        self.assertEqual(read_examples(log, catalog),
+                         ({"live-case": "ok", "second": "FAILED"}, 0.004))
+        for invalid in (log + log, log.split("\n", 1)[1], log.replace("second", "wrong")):
+            with self.assertRaises(ValueError):
+                read_examples(invalid, catalog)
 
     def test_parallel_batches(self):
         barrier = Barrier(2, timeout=5)

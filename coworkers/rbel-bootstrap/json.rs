@@ -282,7 +282,7 @@ fn collection(
     Ok(())
 }
 
-fn write_string(text: &str, output: &mut String) {
+pub(super) fn write_string(text: &str, output: &mut String) {
     output.push('"');
     for ch in text.chars() {
         match ch {

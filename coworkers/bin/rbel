@@ -23,6 +23,8 @@ sources=(
   "$repo"/areas/cwr/{builtin,runtime,adapters/software}.rbel.md(N)
   "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md
 )
+# Standalone example suites are read at test time.
+sources=("${(@)sources:#$repo/areas/rbel/test-*.rbel.md}")
 if [[ $rbel_build_mode == pgo ]]; then
   sources+=("$bootstrap/pgo/train.sh" "$bootstrap/pgo/SHA256SUMS"
             "$bootstrap/pgo/training-zero-nano.rbel.md" "$bootstrap/pgo/training.rbel.md"

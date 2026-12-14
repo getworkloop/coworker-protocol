@@ -121,6 +121,8 @@ macro_rules! rbel_examples {
 mod wasm_host;
 mod observe;
 mod benchmark;
+#[cfg(not(rbel_startup_builder))]
+mod test_runner;
 mod document;
 mod document_repl;
 mod eval;
@@ -622,6 +624,7 @@ fn main() -> ExitCode {
         return ExitCode::FAILURE;
     };
     let result = match (action.as_ref(), args.as_slice()) {
+        ("test", [_, rest @ ..]) => test_runner::run(rest),
         ("stdin", []) => run_stdin(),
         ("read", [_, source]) => cli_evaluator().and_then(|mut evaluator| {
             let value = document_repl::read_one(&mut evaluator, source)?;
@@ -634,7 +637,7 @@ fn main() -> ExitCode {
         ("benchmark", [_, path]) => benchmark::run(path),
         ("file", [path, rest @ ..]) => load_document(path, rest, print_result).map(|_| ()),
         ("usage", _) => {
-            eprintln!("usage: rbel [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file>");
+            eprintln!("usage: rbel [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file> | --test [--dir DIR] [NAME | --list | --catalog]");
             return ExitCode::from(2);
         }
         _ => Err(format!("CLI router returned an invalid action for these arguments: {action}")),
@@ -741,6 +744,8 @@ mod tests {
             (&[], false, "stdin"),
             (&["file.rbel.md"], false, "file"),
             (&["file.rbel.md", "--check", "", "two words"], false, "file"),
+            (&["--test"], false, "test"),
+            (&["--test", "--list"], true, "test"),
             (&["--unknown"], false, "usage"),
             (&["--eval", "t", "nil"], true, "eval"),
             (&["--eval-with", "file.rbel.md", "t"], false, "eval-with"),

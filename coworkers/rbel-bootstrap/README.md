@@ -21,21 +21,25 @@ image generator runs on the build host.
 
 ### Run a behavior example
 
-Write the input and expected result in a named RBel example, like the
+Add a named example to `areas/rbel/test-*.rbel.md`, like the
 [character lookup cases](../../areas/rbel/test-character-lookup.rbel.md).
-Register the name in the nearest Rust test module with `rbel_examples!`,
-replacing hyphens with underscores. Each registered test starts a fresh
-evaluator and checks every expectation in its block. Rust handles host
-fixtures and assertions about implementation details.
-
-The test binary embeds the examples. Rebuild after editing one, then use
-the test name to run it in isolation.
+From the repository root, run the full suite or one exact name.
 
 ```sh
-mkdir -p tmp
-sh coworkers/rbel-bootstrap/build.sh tmp/tests --test
-tmp/tests nested_aliased_character_lookup_reuses_row
+coworkers/bin/rbel --test
+coworkers/bin/rbel --test nested-aliased-character-lookup-reuses-row
+coworkers/bin/rbel --test --list
+coworkers/bin/rbel --test --catalog
 ```
+
+The runner reads the files on each invocation. New examples need no Rust
+registration or rebuild. Each named example gets a fresh evaluator, and
+each form needs an expectation. See the [CLI policy](../../areas/rbel/cli.rbel.md)
+for custom directories and catalog output.
+
+The existing Rust tests still embed their fixtures for native coverage,
+including REPL rendering and reload checks. Rebuild the Rust test binary
+when checking those host assertions after editing a fixture.
 
 ### Share startup images across builds
 

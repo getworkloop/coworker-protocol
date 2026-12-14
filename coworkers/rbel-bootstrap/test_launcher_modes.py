@@ -89,6 +89,10 @@ esac
             self.assertFalse(builds.exists())
             check(None, 1)
             self.assertEqual(builds.read_text().splitlines(), ["--pgo"])
+            example = root / "areas/rbel/test-live.rbel.md"
+            example.write_text("first")
+            check("pgo", 1)
+            example.write_text("edited")
             check("pgo", 1)
             check("no-pgo", 2)
             self.assertEqual(builds.read_text().splitlines()[-1], "--no-pgo")

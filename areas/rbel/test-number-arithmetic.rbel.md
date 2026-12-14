@@ -114,6 +114,8 @@ decimals. A true comparison must survive conversion between representations.
 => t
 ```
 
+Decimal equality works across fractions, lists and table keys and rejects malformed input.
+
 ```rbel example=experimental-decimal-public-equality
 (if (number (rbel/decimal/from-text "0.5")) t nil)
 => t

@@ -1,5 +1,19 @@
 # RBel CLI policy
 
+## Running tests
+
+From the repository root, `coworkers/bin/rbel --test` runs every named
+example in `areas/rbel/test-*.rbel.md`. Use `--test --list` to see names,
+`--test NAME` for one exact name, or `--test --catalog` for JSON including
+the source, line, description and executable example. Put `--dir DIR`
+immediately after `--test` to use another directory.
+
+Each example starts in a fresh environment. Forms inside it share state.
+Keep setup inside the example. The runner checks every expectation, reports
+elapsed time and exits unsuccessfully for a failure or an empty selection.
+Use unique names. Prose immediately above an example describes the case.
+The normal file command still executes code blocks.
+
 ## Running a document
 
 `rbel <file> [args ...]` evaluates the document's code blocks in order in one Bel environment and prints the results of its top-level expressions.
@@ -36,7 +50,8 @@ environment. Actions that evaluate user code initialize the public evaluator.
 
 ```rbel code bootstrap
 (def rbel/cli-command-action (command operands)
-  (if (if command (id (car command) \-) nil)
+  (if (= command "--test") 'test
+      (if command (id (car command) \-) nil)
       (if operands (rbel/cli-operands-action command (cdr operands)) 'usage)
       'file))
 
