@@ -1,23 +1,23 @@
 #!/bin/sh
 set -eu
 
+usage() {
+    echo 'usage: build.sh OUTPUT [--pgo|--no-pgo] or build.sh OUTPUT RUSTC_FLAGS...' >&2
+    exit 2
+}
+[ "$#" -gt 0 ] || usage
 output=$1
 shift
 bootstrap=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
-# A plain native executable uses PGO. Extra rustc flags select the standard
-# build, so cross-target, test, and library invocations keep working.
+# Extra rustc flags (tests, libraries, cross targets) skip PGO.
 native_pgo=false
 if [ "$#" -eq 0 ]; then
     native_pgo=true
-elif [ "$1" = --native-pgo ] || [ "$1" = --standard ]; then
-    if [ "$#" -ne 1 ]; then
-        echo 'usage: build.sh OUTPUT [--native-pgo|--standard]' >&2
-        exit 2
-    fi
-    if [ "$1" = --native-pgo ]; then
-        native_pgo=true
-    fi
-    shift
+else
+    case "$1" in
+        --pgo) [ "$#" -eq 1 ] || usage; native_pgo=true; shift ;;
+        --no-pgo) [ "$#" -eq 1 ] || usage; shift ;;
+    esac
 fi
 if "$native_pgo"; then
     . "$bootstrap/pgo/train.sh"

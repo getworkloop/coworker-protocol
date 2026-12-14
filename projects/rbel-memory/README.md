@@ -13,7 +13,7 @@ RSS is affected by allocator caches, page sizes, and the OS. A drop in live allo
 
 ## Build and run
 
-Use Python 3.12+, a native Rust toolchain, `ps`, and an optimized, **prebuilt native executable**. Record the revision, build options, compiler and machine separately. Build matching baseline and candidate binaries from isolated checkouts before running the memory tests; do not point at a shell launcher or mix PGO and non-PGO builds. The common document and source tree must be frozen and compatible with both binaries. The harness hashes binaries and selected fixtures but does not prove a binary was built from the supplied source tree, hash every transitive document dependency, or enforce machine idleness.
+Use Python 3.12+, a native Rust toolchain, `ps`, and an optimized, **prebuilt native executable**. Record the revision, build options, compiler and machine separately. Build matching baseline and candidate binaries from isolated checkouts before running the memory tests; do not point at a shell launcher or mix `pgo` and `no-pgo` builds. The common document and source tree must be frozen and compatible with both binaries. The harness hashes binaries and selected fixtures but does not prove a binary was built from the supplied source tree, hash every transitive document dependency, or enforce machine idleness.
 
 ```sh
 python3 projects/rbel-memory/paired.py \

@@ -25,7 +25,7 @@ class PrecheckTests(unittest.TestCase):
             (folder / "native").chmod(0o700)
         self.commit = "c" * 40
         head = "a" * 40
-        info = dict(build="native-pgo", reference="host")
+        info = dict(build="pgo", reference="host")
         for doc in FOCUS:
             refresh.focus_path(self.main, doc).write_text(
                 "".join(f"{key} 0.001\n" for key in pairs.workloads(doc)) * 5)

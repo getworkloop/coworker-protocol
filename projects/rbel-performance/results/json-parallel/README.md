@@ -39,7 +39,7 @@ On the M4 Max, pre-expanding private two-operand calls improved
 [eight-character decode](bridge/discovery.jsonl) by 0.31%. Drop
 this change. The control measures a narrower operation than decoding.
 
-Use standard builds for separate and combined trials on one M2 Max.
+Use `no-pgo` builds for separate and combined trials on one M2 Max.
 Each uses the same baseline executable with SHA-256
 `4eed020baeef7e7b6399c0a64df0d423c6fc0e18bc362559681d1eef4cd83337`.
 Report median paired gains and wins on the two public examples from
@@ -127,7 +127,7 @@ requires addressing the repeated work along the character loop.
 
 ### Profile of the remaining work
 
-On the M2 Max with the standard combined build, sample only the
+On the M2 Max with the `no-pgo` combined build, sample only the
 checked response process for two seconds at a requested 1 ms interval.
 Start after the initial correctness evaluation using the midpoint
 of the timed call projected from the [control](studio-combined/control.txt).
@@ -200,7 +200,7 @@ bootstrap closure from 145 to 150 ns. Two rows slowed more than 10%.
 
 **Initial decision to reject.** Fraction addition slowed in all ten groups.
 The independent suite build recorded a 4.10% improvement for the
-same workload. In ten pairs per standard build on the Studio the
+same workload. In ten pairs per `no-pgo` build on the Studio the
 changes were −0.20% for [typed](studio-typed/arithmetic.jsonl),
 +1.67% for [optional](studio-binding/arithmetic.jsonl) and +0.20%
 for [combined](studio-combined/arithmetic.jsonl) validation.

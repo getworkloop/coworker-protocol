@@ -323,7 +323,7 @@
   "reused_suite_from": "6dfd2e5b02fe76243ea9a7a1f88a86c9150d40a2",
   "suite_sha256": "214ce5a7a19d4176491e08ed7f53a4505ab6ae72ef7675cc78284176b605dddc",
   "toolchain": {
-    "build": "native-pgo",
+    "build": "pgo",
     "lock": "ef95ead853929758030e2a45f0f5ebae9f8e5df2da8b72bb79b4d47d73b07fcf",
     "machine": "arm64",
     "rustc": "rustc 1.100.0 (0ef1bc386 2026-11-09)\nbinary: rustc\ncommit-hash: 0ef1bc386059596dada8fb65b50425aab2ea637a\ncommit-date: 2026-11-09\nhost: aarch64-apple-darwin\nrelease: 1.100.0\nLLVM version: 23.1.5",

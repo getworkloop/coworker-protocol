@@ -1,6 +1,6 @@
 # Arithmetic discovery
 
-Use standard builds on one M2 Max for these comparisons. Each
+Use `no-pgo` builds on one M2 Max for these comparisons. Each
 link provides alternating paired readings in seconds. The control
 is an A/A comparison. The reported threshold is the greater of
 10% and twice the median absolute variation. The full response

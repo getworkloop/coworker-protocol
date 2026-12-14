@@ -36,7 +36,7 @@ Both compute strings in memory. These markers do not measure terminal rendering,
 
 ## Provider-free reproduction on current main
 
-The tested executable was built at `ab9065894e20b4eb1cd6985b652fbe68f046edcd` with the repository's optimized standard build, embedded images, and the pinned Nix toolchain. It uses AOT support and no native PGO. [Manifest](manifest.json), [toolchain](toolchain.txt)
+The tested executable was built at `ab9065894e20b4eb1cd6985b652fbe68f046edcd` with the repository's optimized `no-pgo` build, embedded images, and the pinned Nix toolchain. It uses AOT support and no native PGO. [Manifest](manifest.json), [toolchain](toolchain.txt)
 
 [capture-fixtures.rbel.md](capture-fixtures.rbel.md) reconstructs the supplied graph using this checkout's CWR. It replaces the model call with fixed synthetic proposal JSON and fixes the recording path to `/tmp/abracadabra-latency-fixture`. The original code-fence definitions and prompt were extracted from the supplied proposal document. The source timestamps came from a different machine, so agreement in scale is a reproduction of the problem, not a cross-machine performance comparison.
 

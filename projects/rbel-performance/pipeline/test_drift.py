@@ -53,7 +53,7 @@ class RefreshIntegrationTests(unittest.TestCase):
         self.accepted = self.root / "accepted"
         self.prior = self.root / "prior"
         self.key = "codex-thread-start-decode"
-        self.env = dict(reference="test-host", build="native-pgo")
+        self.env = dict(reference="test-host", build="pgo")
         self.start = dict(commit="a" * 40, tree="b" * 40)
         for folder in (self.prior, self.accepted):
             folder.mkdir()

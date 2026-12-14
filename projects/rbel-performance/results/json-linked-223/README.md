@@ -61,7 +61,7 @@ flag in the raw totals.
 The public decode reads all 1,785 bytes, including LF, with the original
 response schema. Input and schema preparation stay outside timing.
 The warmup and exact result check are unchanged. M4 Max runs on AC use
-profile-guided builds. Studio comparisons each use matching standard
+profile-guided builds. Studio comparisons each use matching `no-pgo`
 builds on that host and are for discovery only. CPU samples and
 diagnostic counters come from separate passes.
 
@@ -169,6 +169,6 @@ They are separate from the linked acceptance candidate.
 
 ## Discovery on clean merged #223
 
-The [four builds](discovery/arc44-builds.tsv) used the same fresh #223 Studio standard baseline. Separate five-pair comparisons gained 33.14% with bounded calls and 9.63% with dispatch alone. Dispatch alone fell short of the 10% discovery target. Together they gained 39.97%, winning all five pairs against each component. Adding recursive returns saved another 12.15% relative to the combination. The complete build improved from 133.797 to 71.613 ms (46.56%, five wins). The one-field case improved 27.23% and notification improved 46.98%. See [all controls and comparisons](discovery/arc44-summary.tsv) and the [raw pairs](discovery/arc44-pairs.tsv).
+The [four builds](discovery/arc44-builds.tsv) used the same fresh #223 Studio `no-pgo` baseline. Separate five-pair comparisons gained 33.14% with bounded calls and 9.63% with dispatch alone. Dispatch alone fell short of the 10% discovery target. Together they gained 39.97%, winning all five pairs against each component. Adding recursive returns saved another 12.15% relative to the combination. The complete build improved from 133.797 to 71.613 ms (46.56%, five wins). The one-field case improved 27.23% and notification improved 46.98%. See [all controls and comparisons](discovery/arc44-summary.tsv) and the [raw pairs](discovery/arc44-pairs.tsv).
 
 The complete build passed 196 targeted tests on the Studio. A separate M4 run matched 1,742 outputs in eleven groups. The 14 new three-way parity inputs include a print check that preserves the two shared tails after a mutation. Hold separate map and membership trials for a fresh baseline.

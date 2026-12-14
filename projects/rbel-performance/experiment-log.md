@@ -3821,7 +3821,7 @@ The [counter probe](results/json-parallel/studio-typed/screen-counter.jsonl)
 gained 17.92% on the full table. Eight focused checks passed.
 Promote to reference exploration. The second Studio could not access
 its Nix daemon. Queue the binding trial on the first Studio after
-the VM trial finishes. Keep the verified standard baseline unchanged.
+the VM trial finishes. Keep the verified `no-pgo` baseline unchanged.
 
 **Drop the private expansion.** On the M4 Max, 66 focused tests,
 18 decoder cases, five callback checks and 14 native comparisons passed.
@@ -3830,7 +3830,7 @@ the VM trial finishes. Keep the verified standard baseline unchanged.
 slowed 0.31% with two wins. That misses the discovery target.
 
 The [optional binding trial](results/json-parallel/studio-binding/screen.jsonl)
-on the first Studio used the same standard baseline binary as the
+on the first Studio used the same `no-pgo` baseline binary as the
 typed trial. Five checks and three additional runs with compilation
 disabled passed. The schema-checked empty object went from 2.226 to
 1.947 ms, a 12.85% paired reduction with five wins. Baseline variation
@@ -4043,13 +4043,13 @@ found 90 of 1,475 stacks in field extraction during character lookup
 checks. The discovery agent on the first Studio will try a bounded
 five-field read for literal closure candidates. Aim for 5–10% on the
 checked 113-character string and roughly 0.1 s off the full response
-if the profile transfers. Use the same standard build flags on both
+if the profile transfers. Use the same `no-pgo` build flags on both
 sides. Recheck ordinary data, captures, shadowing, malformed lists,
 cycles, edits and character-table identity. Keep rejection before
 any lookup effects. If the gain is small, only pursue the change
 as part of a measured improvement to the full guard traversal.
 
-**Rejected.** The standard-build [five pairs](results/json-pipeline/guard/screen.jsonl)
+**Rejected.** The `no-pgo` [five pairs](results/json-pipeline/guard/screen.jsonl)
 improved 0.45% with three wins, less than the 0.56% median absolute
 [A/A change](results/json-pipeline/guard/noise.jsonl). This did not
 justify a full response run. All 64 focused tests, five with compilation
@@ -4064,7 +4064,7 @@ bounded binder for plain patterns inside the general evaluator's
 evaluation and continuation. Test argument errors, captures, sharing,
 mutation, shadowing and pending threads. Aim for 10% on the checked
 one-character string, which builds a control table with 33 typed
-calls, and 3% on the complete response. Use separate standard builds
+calls, and 3% on the complete response. Use separate `no-pgo` builds
 for discovery and compare five A/A and five A/B pairs before deciding
 whether to continue.
 
@@ -4078,7 +4078,7 @@ change if those calls are present. Try general tail calls with a dynamic
 operator and the existing private dispatcher source. Aim for 10% on
 `ordinary-string-113` and about 6% on the response if half the measured
 captured-call gap closes. Keep live binding, alias, arity, compact input,
-mutation and fallback behavior. Use matching standard builds, five A/A
+mutation and fallback behavior. Use matching `no-pgo` builds, five A/A
 pairs and five A/B pairs on the original document. Avoid other local
 builds or timings while the agent has the machine.
 
@@ -4118,7 +4118,7 @@ complete response made 43,773 calls. Count the original private
 closure by identity only while evaluating the checked expression.
 Omit instrumented elapsed times from performance comparisons.
 
-The standard native M4 Max builds with counters removed passed six
+The `no-pgo` native M4 Max builds with counters removed passed six
 compiler tests, 11 focused Rust tests, 35 command-line comparisons
 and 23 checked examples. One additional rest-list test with all
 compilation disabled ran for five minutes. It was stopped and excluded
@@ -4129,7 +4129,7 @@ had median absolute variation of 2.24%. Both builds checked all
 eight lengths with identical inputs.
 
 On the [checked response](results/json-pipeline/response/trial.jsonl)
-the same standard builds showed a 10.16% median paired
+the same `no-pgo` builds showed a 10.16% median paired
 gain with 5 wins in five comparisons. The arm medians were
 3,953.679 and 3,552.176 ms.
 [A/A variation](results/json-pipeline/response/noise.jsonl) was
@@ -4168,7 +4168,7 @@ from #210 for a clean reference on the M4 Max and one full correctness
 run per candidate with five samples per workload.
 
 Start three isolated trials. Use one timing job per host, serial
-standard builds for discovery on the M2 Max, then the M4 Max for
+`no-pgo` builds for discovery on the M2 Max, then the M4 Max for
 reference checks. Check the same complete response with every
 promising change. Record each outcome before integrating winners.
 
@@ -4193,7 +4193,7 @@ Only the separate reference run can qualify a candidate for merge.
 
 The calls trial combined the previous plain suffix and predicate
 handoffs with direct entry into the first predicate. The reasoning
-effort was medium. On the standard M2 Max builds the one-character
+effort was medium. On the `no-pgo` M2 Max builds the one-character
 input improved in all five discovery pairs by a median of 14.59%.
 The full schema response gained 4.67% in three of three early pairs
 (3,623.43 to 3,454.24 ms). These are discovery measurements only.
@@ -4215,7 +4215,7 @@ checks before merging. Report the other two trials separately.
 
 ## December 12. Compare typed traversal and callback binding together
 
-Use the M2 Max with standard builds at 2128b04e to test the loop,
+Use the M2 Max with `no-pgo` builds at 2128b04e to test the loop,
 callback and compact scan patches separately and in combination.
 The loop trial lost a test when replacing every cons also changed
 the code constructed by the and macro. Replacing just the traversal
@@ -4272,7 +4272,7 @@ recheck](results/json-handoff/main/recheck-scaling.jsonl).
 
 ## December 12. Verify typed traversals and captured callbacks on 371ce045
 
-On the M2 Max, standard builds of the merged tree and the combined
+On the M2 Max, `no-pgo` builds of the merged tree and the combined
 change passed focused tests, including the nine new tests. The
 one-character decode gained 36.85% and ordinary-string-113 gained
 14.74%, both with five wins against a 10% floor. The response gained
@@ -4346,7 +4346,7 @@ tag guards when extending this to other call sites.
 Measure both approaches on the tree for #212. Expect 20% on
 ordinary-string-113 from the supplied-argument proof, 50% in
 combination with the loop and 20% or more on the checked response.
-Use standard builds with five A/A and five discovery pairs. Require
+Use `no-pgo` builds with five A/A and five discovery pairs. Require
 the larger of 10% and twice the median absolute variation, at least
 four wins and unchanged results. Check each promising approach on
 the complete 1,785-byte response. Qualify only the selected combined
@@ -4451,13 +4451,13 @@ even though its traversal check declines. The predicate itself can
 still replay. The shared write check at library entry addresses
 both calls. All 17 targeted checks on the combined M4 Max test
 build passed, including the original public input after the edit.
-Measure that fix alone on 371ce045 with matched standard builds
+Measure that fix alone on 371ce045 with matched `no-pgo` builds
 and five micro pairs before accepting the combined experiment.
 
 ### December 12. Retain compiler reattachment after a local restoration
 
 The isolated #211 fix passed the public case and two related checks.
-Against matched standard builds on the M4 Max it cost 2.95% for
+Against matched `no-pgo` builds on the M4 Max it cost 2.95% for
 one character in five slower pairs, with all nine micro deltas
 between 0.34% and 4.12% slower. These are discovery measurements.
 
@@ -4550,7 +4550,7 @@ The total reduction from 2128b04e is 1575.755 ms, or
 linearly. Only clean main measurements count toward this rate.
 
 ## December 12. Test list length costs during number reading
-Use the M2 Max and standard builds at 371ce045 for the numeric
+Use the M2 Max and `no-pgo` builds at 371ce045 for the numeric
 traversal agent at high effort. The prepared ten-digit number took
 about 14 ms without a tail and 73 ms with 1,140 unread characters in
 a preliminary M4 Max probe. The complete response contains three
@@ -4592,7 +4592,7 @@ Keep it for testing alongside the loop and counted walk.
 
 On the code for f81cfbe3 with the loop experiment, compare private
 counts and pending addition singly, then together. Respect the
-limits of discovery with standard builds. Counted walks and
+limits of discovery with `no-pgo` builds. Counted walks and
 addition passed 24 targeted tests separately and 27 together.
 Each complete comparison used three pairs with three wins.
 
@@ -5250,7 +5250,7 @@ high-effort worker will try a separate, generic proof on a pure
 closure. Keep all live reads on the callable, key and argument.
 Do not skip a guard for reachable data or a code alias, including
 via quoted syntax. No mutation or ambient state may be hidden.
-Compare standard M2 Max builds on the branch and operand preview
+Compare `no-pgo` M2 Max builds on the branch and operand preview
 of 8d4993c5. Use the complete response with schema. Expect 15%
 there. Require four of five wins and a floor of 10% or twice
 A/A variation. Use focused controls and reset to full verification
@@ -6483,7 +6483,7 @@ eligible symbol operator before materializing its future.
 
 No new candidate has passed the Studio screen since #218.
 Use the idle M4 Max for an independent screen with identical
-standard builds on the merged revision. Use separate builds
+`no-pgo` builds on the merged revision. Use separate builds
 for the original, traffic2 and expandc. The coordinator owns
 the reference host. Require the focused checks first, then
 five control pairs and five alternating pairs on the checked
@@ -6591,7 +6591,7 @@ is eligible to advance.
 On the new main the two earlier call-dispatch attempts
 improved the checked response by only 0.62% and 0.36%.
 The Studio is checking a change to private case selection.
-Use the free M4 Max for a fresh standard discovery cohort
+Use the free M4 Max for a fresh `no-pgo` discovery cohort
 of hint1 and splicefold3 at ca404a11, with their previously
 declared checks, controls, targets and thresholds. Use a
 new baseline built alongside each candidate in this cohort.
@@ -6636,7 +6636,7 @@ response, only another 1.82% over the projected case form
 alone. Drop the unrelated cold descriptor change. Compare
 the guarded projections and bounded rest fold separately and
 together after fixing receiver validation. Use the same M4
-Max standard builds on ca404a11. Require at least 10% or
+Max `no-pgo` builds on ca404a11. Require at least 10% or
 twice variation and four wins on the complete response in
 five alternating pairs after five controls. Aim for 14% on
 the original response and 10% on one field. The coordinator
@@ -6730,7 +6730,7 @@ when two writes became one. Reject each1 and the same runtime
 with expanded tests (each2). Keep each update in order during
 proof, then perform exactly those writes on success. Check
 both peer revisions. Run each3 on the M4 Max against a fresh
-ca404a11 standard build. Require the same four wins at the
+ca404a11 `no-pgo` build. Require the same four wins at the
 greater of 10% and twice variation after five controls on the
 complete checked response. Use a separate verification for
 any acceptance. Compare full and smaller examples. Retain
@@ -6938,7 +6938,7 @@ interpreted order and literal controls were also exercised separately.
 
 ### December 12. Follow-ups against the corrected traversal sources
 
-Use Studio standard builds against the same #220 base, then repeat
+Use Studio `no-pgo` builds against the same #220 base, then repeat
 eligible comparisons on the refreshed main after a merge. Keep the
 earlier full and small estimates, five A/A controls and five alternating
 pairs. Treat each subsequent step as an independent delta.
@@ -7091,7 +7091,7 @@ added 4.86% on prepared node conversion. Recheck both on clean main.
 ### December 12. Compile across a guarded writing call
 
 Start all three tracks at 9dbe072e. Use the Studio's separate clean
-standard build for serial discovery. The coordinator owns acceptance
+`no-pgo` build for serial discovery. The coordinator owns acceptance
 on the M4 Max with #213 still frozen. The complete public schema
 response with its LF and checked result decides each trial. Include
 the plain control, all nine original cases and the phase probes.
@@ -7522,7 +7522,7 @@ controls. Keep all target, caller and live semantics checks.
 
 ### December 13. Verify linked calls and recursive returns together
 
-On clean #223 the Studio standard build took 132.053 ms with schema
+On clean #223 the Studio `no-pgo` build took 132.053 ms with schema
 and 132.038 ms plain. All four arms passed their focused tests.
 The bounded compiler won five pairs at 33.14%. Dispatch alone won
 five at 9.63%. Joining them gained 39.97%. With recursive returns
@@ -7755,7 +7755,7 @@ of 79 checked calls has 274 exclusive run_step samples among 1,422.
 Free and tiny allocation account for 182 more. Inclusive stacks
 include 422 in fast_library, 402 in symbol_call_prefix and 367
 in try_dispatch_applylit. They overlap. Target the repeated crossings.
-The [Studio](results/json-continuations-224/studio-224.tsv) standard
+The [Studio](results/json-continuations-224/studio-224.tsv) `no-pgo`
 build on the same tree measured 72.384583 ms full, 70.859084 ms plain.
 Keep each machine independent.
 
@@ -7879,7 +7879,7 @@ The real three-cdr expression replaced an unbound cdddr in the
 first attempt. Retain the common error. The registry and private
 selector [trial](results/json-continuations-224/discovery/arc107-summary.tsv)
 did not advance. Combined they won only 2/5 pairs under drifting
-standard-build timings. Recheck the earlier flags and run the
+`no-pgo` timings. Recheck the earlier flags and run the
 predeclared grouped primary, all callers, live and cross-target
 checks and fresh CI on the smaller candidate.
 

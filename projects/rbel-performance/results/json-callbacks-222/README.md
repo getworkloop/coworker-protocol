@@ -97,7 +97,7 @@ pending adversarial checks for edits, scope and return order.
 ## Earlier Studio comparisons
 
 All [raw pairs, summaries and build fingerprints](discovery) here
-use standard native builds and five alternating process pairs.
+use `no-pgo` native builds and five alternating process pairs.
 The two machines have separate controls. All timing excludes counters.
 
 - The [deferred continuation](discovery/arc13-summary.tsv) used the
@@ -129,7 +129,7 @@ before reference verification. No data from these checks contributed
 to the timing samples.
 
 The [clean #222 Studio repeat](discovery/arc25-summary.tsv) used
-standard executable SHA-256
+`no-pgo` executable SHA-256
 `f9e080cfd915695a12427a88cb9ccd6357e7d2b138bd7c8e040bd95d4419b4c2`.
 See [raw pairs](discovery/arc25-pairs.tsv) and
 [builds and test counts](discovery/arc25-builds.tsv). The same

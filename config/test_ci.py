@@ -1,4 +1,4 @@
-"""Run with python3 config/test_ci.py after building the standard CLI."""
+"""Run with python3 config/test_ci.py after building the CLI with --no-pgo."""
 import os
 from pathlib import Path
 import shlex

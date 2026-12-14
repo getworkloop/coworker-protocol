@@ -103,7 +103,7 @@ secondary measurements finish, which can save work on a failed screen.
 Record the pinned commit, owner, machine, proposed change, expected gain,
 primary IDs and behavior at risk before editing. In an isolated checkout,
 build two executables on the same machine with identical flags. Check the
-affected behavior first. Standard builds work for discovery.
+affected behavior first. `no-pgo` builds work for discovery.
 
 ```sh
 direnv exec . python3 -B "$runner" probe \

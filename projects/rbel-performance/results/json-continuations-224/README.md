@@ -42,9 +42,9 @@ Time in symbol lookup, literal calls and the library overlaps.
 
 ## Independent Studio exploration
 
-The [fresh Studio measurements](studio-224.tsv) used standard builds
+The [fresh Studio measurements](studio-224.tsv) used `no-pgo` builds
 on the same tree. Only compare arms within each machine and build
-configuration. Standard builds inform discovery.
+configuration. `no-pgo` builds inform discovery.
 
 Before the refresh, the [separate and incremental results](discovery/arc98-summary.tsv)
 used #223. The final [linked build](discovery/arc100-summary.tsv)
