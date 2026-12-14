@@ -1,6 +1,6 @@
 # A blind reading room
 
-The host supplies raw text for passage verification and HTML-escaped strings
+The host supplies source excerpts for passage verification and HTML-escaped strings
 for display. The room chooses what a reader sees in each stage.
 
 ```rbel code=room
@@ -37,8 +37,8 @@ for display. The room chooses what a reader sees in each stage.
         (if saved (if (= (caddr saved) "try") "Selected" "Declined") "Undecided")
         "</b></p></form>"))))
 
-(def atlas/room (title samples marks texts notes decisions)
-  (let proposals (atlas/assess samples marks)
+(def atlas/room (title excerpts marks texts notes decisions)
+  (let proposals (atlas/assess excerpts marks)
     (atlas/out "<nav><strong>Atlas</strong> <span>Grading room</span><button id='read'>Read</button>"
       "<button id='review'>Review marks · " (len marks) "</button></nav><h1>" title "</h1>"
       "<main><p>Choose two takes. Select a passage to mark what works or falls short.</p><div class='pair'>")
@@ -64,8 +64,8 @@ for display. The room chooses what a reader sees in each stage.
       (do (atlas/example notes index) (atlas/examples notes (+ index 1)))))
 
 (def atlas/read-room ()
-  (let (tag title samples marks texts notes decisions)
+  (let (tag title excerpts marks texts notes decisions)
        (rbel/json (list 'decode (rbel/read-line rbel/stdin)))
-    (atlas/room title (cdr samples) (map (cdr marks) cdr) (cdr texts)
+    (atlas/room title (cdr excerpts) (map (cdr marks) cdr) (cdr texts)
       (map (cdr notes) cdr) (map (cdr decisions) cdr))))
 ```

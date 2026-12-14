@@ -1,6 +1,6 @@
 # From passages to trial criteria
 
-A round replays the host’s ordered marks against its frozen samples. The
+A round replays the host’s ordered marks against its frozen excerpts. The
 sample index and Unicode offsets identify the exact passage within that round.
 The same mark index always names the same passage when the log grows.
 Offsets use decimal text so pack expansion avoids traversing large Bel numbers.
@@ -9,21 +9,21 @@ Offsets use decimal text so pack expansion avoids traversing large Bel numbers.
 (namespace nil)
 (load "~@/areas/cwr/runtime.rbel.md")
 
-(def atlas/passages (samples marks index)
+(def atlas/passages (excerpts marks index)
   (if marks
       (let (sample start end quote score comment feature) (car marks)
-        (if (no (= quote (take (drop start (nth (+ sample 1) samples)) (- end start))))
+        (if (no (= quote (car excerpts)))
             (err 'passage-changed))
         (cons
           (list (sym (append "passage-" (rbel/integer/to-text index)))
             (record/create 'readers '(randall)
               'data (record/create 'sample sample 'index index 'quote quote
-                                   'start (rbel/integer/to-text start)
-                                   'end (rbel/integer/to-text end))))
-          (atlas/passages samples (cdr marks) (+ 1 index))))))
+                                   'start start
+                                   'end end)))
+          (atlas/passages (cdr excerpts) (cdr marks) (+ 1 index))))))
 
-(def atlas/record-grades (samples marks)
-  (withs (passages (atlas/passages samples marks 0)
+(def atlas/record-grades (excerpts marks)
+  (withs (passages (atlas/passages excerpts marks 0)
           reader (cwp/define--coworker
                    '((ref randall) (integrations ((room rbel-session session)))
                      (default_integration room)))
@@ -64,9 +64,9 @@ every opposing example. The reader can revise or reject any question.
           (atlas/repeats? dislikes)
           (list feature question (atlas/mark-indices dislikes) (atlas/mark-indices likes))))))
 
-(def atlas/assess (samples marks)
+(def atlas/assess (excerpts marks)
   (if marks
-      (let grades (atlas/record-grades samples marks)
+      (let grades (atlas/record-grades excerpts marks)
         (filter
           (map '(("Opening" "Does the opening give readers a reason to care about this organization?")
                  ("Explanation" "Can readers explain how a decision produced a result?")

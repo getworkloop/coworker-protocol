@@ -22,7 +22,10 @@ def display(value):
 def render(state):
     texts = [x["text"] for x in state["samples"]]
     marks = state["marks"]
-    args = [display(state["title"]), texts, marks, display(texts),
+    # Slice the immutable source again on replay, independently of the saved quote.
+    excerpts = [texts[i][a:b] for i, a, b, *_ in marks]
+    marks = [[i, str(a), str(b), *rest] for i, a, b, *rest in marks]
+    args = [display(state["title"]), excerpts, marks, display(texts),
             display(marks), display(state["decisions"])]
     run = subprocess.run([os.environ.get("RBEL", "rbel"), "--eval-with",
                           "projects/atlas/room.rbel.md", "(atlas/read-room)"],
