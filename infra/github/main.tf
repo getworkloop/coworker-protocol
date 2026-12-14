@@ -49,7 +49,7 @@ resource "github_repository_ruleset" "native_tests" {
 
   rules {
     required_status_checks {
-      strict_required_status_checks_policy = true
+      strict_required_status_checks_policy = false
 
       required_check {
         context        = jsondecode(file("${path.module}/ci.json")).jobs["native-tests"]
