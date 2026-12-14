@@ -37,38 +37,38 @@ RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in on
 
 Even for experienced programmers, all those parentheses can make Lisp look intimidating at first.
 
-One reason we chose Lisp is that we can give the ideas we use to run a company their own syntax. The parentheses group code into lists, and Lisp programs can read and write those lists. For example, we can teach Lisp what an approval rule means, then write new rules by naming the expense and setting a limit.
+One reason we chose Lisp is that we can give the ideas we use to run a company their own syntax. The parentheses group code into lists, and Lisp programs can read and write those lists. For example, we can teach Lisp what an approval rule means, then use it to express a customer support policy. Refunds over $100 need a manager’s approval.
 
 In JavaScript, we could write the rule as a function.
 
 ```js
-function travelNeedsApproval(amount) {
+function refundNeedsApproval(amount) {
   return amount > 100
 }
 
-travelNeedsApproval(125)
+refundNeedsApproval(125)
 ```
 
-Or we could make it a method on the expense itself.
+Or we could make it a method on the refund itself.
 
 ```js
-class TravelExpense {
+class Refund {
   constructor(amount) { this.amount = amount }
   needsApproval() { return this.amount > 100 }
 }
 
-const ticket = new TravelExpense(125)
-ticket.needsApproval()
+const refund = new Refund(125)
+refund.needsApproval()
 ```
 
 In [RBel](areas/rbel/rbel.rbel.md), we can give the company a way to define approval rules.
 
 ```lisp
-(define-approval-rule travel-needs-approval? 100)
-(travel-needs-approval? 125)
+(define-approval-rule refund-needs-approval? 100)
+(refund-needs-approval? 125)
 ```
 
-All three agree that the $125 expense needs approval. Where does `define-approval-rule` come from? We wrote it for this example.
+All three agree that the $125 refund needs approval. Where does `define-approval-rule` come from? We wrote it for this example.
 
 In Lisp, the parentheses group things into lists. The first list above describes a rule. The second calls a function. A Lisp macro can take the first list apart and build the function the second one calls.
 
@@ -77,13 +77,13 @@ In Lisp, the parentheses group things into lists. The first list above describes
   `(def ,name (amount) (> amount ,limit)))
 ```
 
-This macro goes before the travel rule. The backtick marks a template, and the commas mark where the rule's name and limit go. With those filled in, the travel rule expands to the same function we started with, written in RBel.
+This macro goes before the refund rule. The backtick marks a template, and the commas mark where the rule's name and limit go. With those filled in, the refund rule expands to the same function we started with, written in RBel.
 
 ```lisp
-(def travel-needs-approval? (amount) (> amount 100))
+(def refund-needs-approval? (amount) (> amount 100))
 ```
 
-The distinction between “over $100” and “$100 or more” matters to the person submitting a $100 receipt. The `>` in the macro settles that question for every rule we define with it. If the company raises the travel limit to $150, only the travel rule changes.
+A refund of exactly $100 can go through without a manager’s approval. The `>` in the macro settles that question for every rule we define with it. If the company raises the limit to $150, only the number in the refund rule changes.
 
 That's what drew us to Lisp. We can decide what an approval rule looks like, give it meaning in the same language, and use it alongside the words that explain why the company adopted it.
 
@@ -91,49 +91,45 @@ We originally built Coworker Protocol in Rust. We kept repeating ourselves in th
 
 ## Coworker Protocol (CWP)
 
-The travel rule tells us when a trip needs approval. Who can approve it? What would make the trip worth taking?
+The rule tells us that a $125 refund needs approval. Should the customer get their money back?
 
-We built Coworker Protocol to describe how we delegate work. Some decisions we can write down as rules. Others we leave to a coworker's judgment. What does that coworker need to know to make a good decision?
+When a startup has two founders, the person answering that question may also be the person who wrote the billing code. By the time the founders hire someone to handle support, they've made that decision hundreds of times.
 
-Two founders hire someone to take over customer support. For months, every time a customer wanted to import contacts, one founder cleaned up a spreadsheet and the other called the customer back.
+They could write down every reason they've ever issued a refund. The next customer will probably come up with a new one.
 
-The new hire writes an importer. An hour of work now takes 30 seconds. The calls stop.
+What the founders know, and the new hire needs to know, is why they issued those refunds. In this company, the founders decided early on that customers shouldn't pay for a service they couldn't use.
 
-The founders had a reason for calling. They wanted to see what customers did the first time they opened the product with their own data. That's how they found out what people expected the product to do.
+A customer paid $125 for a month of service. A bug locked them out for the entire month. The support coworker can investigate what happened, recommend a full refund, and ask a manager to approve it. The founders never had to anticipate that particular bug.
 
-If the founders had explained that up front, the new hire might have built the same importer and invited customers to try it over a screen share. The founders would have learned something about the import process, too.
+That's what we mean by strategic precision and tactical ambiguity. We want to give an AI coworker the same room to exercise judgment. We also want the same $100 limit to apply.
 
-That's what we mean by strategic precision and tactical ambiguity. The founders know what they want to learn. The person they hired gets to figure out how best to learn it.
-
-We run into the same problem with AI agents. It's easy to give an agent every step of the import process and leave out the reason for the call. Even a perfect run can miss the point.
-
-[Coworker Protocol](areas/cwp/cwp.rbel.md) gives people, AI, and software a common way to ask each other for work, delegate authority, and review the results. The support agent can decide how to help a customer. How much access should it have to the customer's account?
+[Coworker Protocol](areas/cwp/cwp.rbel.md) gives people, AI, and software a common way to delegate work. In this example, support makes the recommendation, a manager approves the refund, and the billing software returns the money.
 
 ## Coworker Runtime (CWR)
 
-The spreadsheet contains a dozen contacts already on file. We could put "Never overwrite an existing contact" in the agent's prompt. We could also limit the agent's permissions to adding contacts.
+We could put “Ask a manager before issuing a refund over $100” in the agent's prompt. As long as the agent asks, it's hard to tell whether anything would stop it from issuing the refund on its own.
 
-On a run where the agent skips the duplicates, both approaches look identical. The difference shows up the first time the agent tries to replace one.
+The test is simple. Have the agent try to issue the $125 refund before the manager approves it.
 
-The application can expose two actions, one to add contacts and one to replace them. The team gives the agent permission to add contacts to a particular account. We call that permission a **grant**.
+In this example, the billing application uses `refund-needs-approval?` to decide which refunds support can handle independently. For larger refunds, support needs permission to issue that particular refund. We call that permission a **grant**.
 
-[Coworker Runtime](areas/cwr/runtime.rbel.md) checks the grant before it passes a request to the importer. If the agent asks to replace contacts, the runtime denies the request. It records who asked, what they asked for, and the result.
+[Coworker Runtime](areas/cwr/runtime.rbel.md) checks for the grant before passing the request to billing. Without it, the request stops there. Once the manager approves, the manager can give support a one-time grant to refund $125 on that customer's payment.
 
-There's a separate test for the importer. What happens when the add action gets an email address that's already on file? If the implementation silently overwrites the old record, the runtime has authorized an add and the application has performed a replacement. The importer has to keep its end of the agreement.
+The distinction matters when something goes wrong. If the agent changes the amount to $150, the grant for $125 no longer covers the request. If billing receives an authorized request for $125 and pays it twice, that's a bug in billing. We'd want a test for each.
 
 ## Autonomous AI organizations
 
-We can test the permission check by deliberately requesting a replacement. How do we test whether a new version of the agent does a better job of helping customers?
+Now ten customers have asked for refunds because of the same bug. How many more paid for a month of service they couldn't use?
 
-Consider two versions of the support agent. One emails a confirmation when the import finishes. The other invites the customer to share their screen for the first few minutes. Both import the same contacts in 30 seconds.
+We'd expect a good support coworker to bring the cases to engineering and help find everyone affected. That's a consequence of the founders' decision about what customers should pay for. It applies just as much to the people who never asked for a refund.
 
-By the clock, they tie. From the screen share, the founders might learn that the first thing every customer does is look for a way to undo the import. How much is that worth?
+How would we know whether a change to the agent's instructions helped? We could give both versions the same ten requests. Both might get every refund right. Only one might think to ask engineering who else got locked out.
 
-Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to spot problems in their own work, propose changes, and test them against the cases that led to earlier decisions.
+Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to notice patterns in their own work, propose changes, and test those changes against earlier cases before adopting them.
 
 ## Running The Office
 
-[The Office](areas/cwr/scenarios/office/README.md) uses a calendar to test the same question. What happens when a coworker asks to do something just outside the permission it received?
+A grant for a $125 refund shouldn't cover a $150 refund. [The Office](areas/cwr/scenarios/office/README.md) makes that same idea executable with a simulated calendar. Does permission to book Tuesday cover Friday?
 
 Randall approves a 30-minute meeting with Dan and Alice for Tuesday at 10. Chief gives Scheduler a grant for that exact booking. Scheduler can check the calendars again and suggest Friday. What if it tries to book Friday anyway?
 
