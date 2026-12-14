@@ -164,7 +164,7 @@ fn named_writes_do_not_invent_a_source_for_anonymous_input() {
 fn startup_provides_std_without_loading_a_local_setup() {
     let files = Files::new();
     files.document("rbel.rbel.md", "(err 'local-setup-must-be-explicit)");
-    let path = files.document("caller.rbel.md", "(set startup-state (std/field '((state ready)) 'state))");
+    let path = files.document("caller.rbel.md", "(set startup-state (record/get '((state ready)) 'state))");
     let mut evaluator = run(&path);
     super::assert_value(&value(&mut evaluator, "startup-state").unwrap(), "ready");
     assert!(value(&mut evaluator, r#"(load "rbel.rbel.md")"#).is_err());
@@ -223,7 +223,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     files.write("stdlib/json/schema.rbel.md", include_str!("../../areas/rbel/stdlib/json/schema.rbel.md"));
     let path = files.document("caller.rbel.md", "(load \"rbel.rbel.md\")");
     let mut evaluator = run_with_recorded_warnings(&path);
-    super::assert_value(&value(&mut evaluator, "(std/field '((name useful)) 'name)").unwrap(), "useful");
+    super::assert_value(&value(&mut evaluator, "(record/get '((name useful)) 'name)").unwrap(), "useful");
     super::assert_value(&value(&mut evaluator, "(std/json/decode \"true\")").unwrap(), "t");
     super::assert_value(&value(&mut evaluator, "(deprecated/json/decode \"[true]\")").unwrap(), "(array t)");
     super::assert_value(&value(&mut evaluator, "(json/decode \"[true]\")").unwrap(), "(array t)");
@@ -238,7 +238,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
             Path::new(&path).file_name().and_then(|name| name.to_str()),
             Some("stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md")
         ), "unexpected assignment from {path}");
-        affected_field |= matches!(&event[0], super::Value::Symbol(name) if name.as_ref() == "std/field");
+        affected_field |= matches!(&event[0], super::Value::Symbol(name) if name.as_ref() == "record/get");
     }
     assert!(affected_field);
 }

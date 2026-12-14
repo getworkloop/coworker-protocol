@@ -1,5 +1,5 @@
 # Inspect preferences
 ```rbel code=check
 (load "host.rbel.md")
-(rbel/write-text (prs (std/field abracadabra/proposer 'integration_preferences)) rbel/stdout)
+(rbel/write-text (prs (record/get abracadabra/proposer 'integration_preferences)) rbel/stdout)
 ```

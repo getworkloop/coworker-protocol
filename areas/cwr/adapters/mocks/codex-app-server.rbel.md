@@ -11,14 +11,14 @@ before the response to `turn/start`.
 (def mocks/codex-stop () nil)
 (def mocks/codex-send (message)
   (set mocks/codex-requests (cons message mocks/codex-requests))
-  (with (method (std/field message "method") id (std/field message "id"))
+  (with (method (record/get message "method") id (record/get message "id"))
     (if (= method "initialize")
           (set mocks/codex-queue (list (list (list "id" id) '("result" (("ready" t))))))
         (= method "thread/start")
           (set mocks/codex-queue (list (list (list "id" id) '("result" (("thread" (("id" "mock-thread"))))))))
         (= method "turn/start")
-          (withs (params (std/field message "params")
-                  thread (std/field params "threadId"))
+          (withs (params (record/get message "params")
+                  thread (record/get params "threadId"))
             (set mocks/codex-queue
               (list
                 (list '("method" "item/completed")

@@ -30,27 +30,27 @@ replays the recorded conversation, including replies from other game masters.
     (set text-adventuring/gm-seen nil))
 
 (def text-adventuring/gm-opening (session graph grants)
-  (let state (std/field (cwr/read-resource session (cwr/graph-resource-ref graph 'game-state)
+  (let state (record/get (cwr/read-resource session (cwr/graph-resource-ref graph 'game-state)
                             'latest grants) 'data)
-    (append "Scenario: " (std/field (text-adventuring/scenario session grants) 'text)
+    (append "Scenario: " (record/get (text-adventuring/scenario session grants) 'text)
             (list \lf) "Opening game state: " (prs state) (list \lf))))
 
 (def text-adventuring/gm-events (session refs previous-response grants)
   (apply append
     (map (fn (ref)
-           (let message (std/field (cwr/read-resource session ref 'latest grants) 'data)
+           (let message (record/get (cwr/read-resource session ref 'latest grants) 'data)
              (if (or (no previous-response)
-                     (no (= previous-response (std/field message 'fulfilled_invocation_ref))))
-                 (append "@" (prs (std/field message 'author_ref)) ": "
-                         (std/field message 'text) (list \lf)))))
+                     (no (= previous-response (record/get message 'fulfilled_invocation_ref))))
+                 (append "@" (prs (record/get message 'author_ref)) ": "
+                         (record/get message 'text) (list \lf)))))
          refs)))
 
 (def text-adventuring/gm-live-reply (live session invocation conversation grants)
   (let (actor graph) (cwr/demo-session session)
-    (withs (key (prs (list (std/field (car graph) 'runtime_ref) conversation))
-            record (std/field (cwr/read-resource session conversation 'latest grants) 'data)
-            refs (std/field record 'message_refs)
-            seen (std/field text-adventuring/gm-seen key)
+    (withs (key (prs (list (record/get (car graph) 'runtime_ref) conversation))
+            record (record/get (cwr/read-resource session conversation 'latest grants) 'data)
+            refs (record/get record 'message_refs)
+            seen (record/get text-adventuring/gm-seen key)
             used-thread nil
             reply (live key
                     (fn (thread fresh)
@@ -83,7 +83,7 @@ prepared reply. Each path must return nonempty text before CWR submits it.
                   (tool-turn session invocation source conversation)
                   live
                   (text-adventuring/gm-live-reply live session invocation conversation (list read-grant))
-                  (std/field (text-adventuring/scenario session (list read-grant)) 'prepared_reply))
+                  (record/get (text-adventuring/scenario session (list read-grant)) 'prepared_reply))
       (if (and text (string text))
           (text-adventuring/submit-reply session invocation conversation text nil (list reply-grant))
           (err 'missing-codex-reply)))))

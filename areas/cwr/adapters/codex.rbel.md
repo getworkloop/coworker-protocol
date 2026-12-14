@@ -64,7 +64,7 @@ a Bel integer. It reverses the digits when sending the ID.
 ```rbel code=codex-request
 (def codex/field (object key)
   (if (and (pair object) (id (car object) 'object))
-      (std/field (cdr object) key)))
+      (record/get (cdr object) key)))
 
 (def codex/send (message)
   (let encoded (deprecated/json/encode message)
@@ -245,7 +245,7 @@ call ID with different input produces an unsuccessful result.
 (def codex/tool-deliveries (callback)
   (let calls nil
     (fn (name call-id arguments)
-      (let known (std/field calls call-id)
+      (let known (record/get calls call-id)
         (if known
             (if (= (car known) (list name arguments))
                 (cadr known)
@@ -320,16 +320,16 @@ returns a reply, the adapter marks the child healthy for reuse.
     (set codex/healthy nil)
     (withs (tools (or declarations '(array))
             key (list conversation-key tools instructions preferences)
-            existing (std/field codex/threads key)
+            existing (record/get codex/threads key)
             thread (or existing
                      (do (if (no cold) (codex/invoke-callback progress '("I’m working through what happens next.")))
-                         (let opened (codex/start-thread tools instructions (std/field preferences 'model))
+                         (let opened (codex/start-thread tools instructions (record/get preferences 'model))
                            (set codex/threads (cons (list key opened) codex/threads))
                            opened)))
             input (if (string prompt) prompt
                       (codex/invoke-callback prompt (list thread (no existing))))
             request (codex/start-turn thread input output-schema
-                      (let effort (std/field preferences 'reasoning-effort)
+                      (let effort (record/get preferences 'reasoning-effort)
                         (if effort (if (symbol effort) (prs effort) effort))))
             reply (codex/receive-turn thread request tools
                     (if (and callback (cdr tools)) (codex/tool-deliveries callback))

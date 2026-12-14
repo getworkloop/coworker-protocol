@@ -42,25 +42,25 @@ An optional trace reports the admission and outcome with both invocation IDs.
   (withs (tool (cwr/resolve-tool session)
           input (cwr/model-tool-input arguments)
           invocation (cwr/request-tool session parent name call-id input request-grants)
-          record (std/field (cwr/read-resource session invocation 'latest read-grants) 'data)
+          record (record/get (cwr/read-resource session invocation 'latest read-grants) 'data)
           actor (car (cwr/demo-session session)))
-    (if (no (and (= parent (std/field record 'parent_invocation_ref))
-                 (id actor (std/field record 'caller_ref))))
+    (if (no (and (= parent (record/get record 'parent_invocation_ref))
+                 (id actor (record/get record 'caller_ref))))
         (err 'tool-invocation-context-mismatch))
     (if trace
         (trace (list 'resolved name 'input input
-                     'admission (std/field record 'state)
+                     'admission (record/get record 'state)
                      'response parent 'invocation invocation)))
-    (if (id 'pending (std/field record 'state))
+    (if (id 'pending (record/get record 'state))
         (let (actor graph integration) (cwr/demo-session-binding session)
-          (let executor (cwr/open-session (std/field (car graph) 'runtime_ref) graph
-                          (std/field tool 'target) (std/field tool 'integration))
+          (let executor (cwr/open-session (record/get (car graph) 'runtime_ref) graph
+                          (record/get tool 'target) (record/get tool 'integration))
             (cwr/run-invocation executor invocation execution-grants))))
     (let outcome
-         (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
+         (record/get (cwr/read-resource session (cwr/await-outcome session invocation)
                        'latest read-grants) 'data)
-      (if trace (trace (list 'outcome (std/field outcome 'status_code)
-                              'result (std/field outcome 'result)
+      (if trace (trace (list 'outcome (record/get outcome 'status_code)
+                              'result (record/get outcome 'result)
                               'response parent 'invocation invocation)))
       outcome)))
 ```

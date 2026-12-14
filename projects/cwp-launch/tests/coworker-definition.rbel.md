@@ -26,11 +26,11 @@ handler binding. Invalid contracts or connections are rejected before execution.
   (put 'action_bindings '(((coworker/integration/software roll--die invalid))) roller/coworker))
 (coworker-check/reject
   (put 'action_bindings
-    (list (list (car (std/field roller/coworker 'action_bindings))
-                (car (std/field roller/coworker 'action_bindings)))) roller/coworker))
+    (list (list (car (record/get roller/coworker 'action_bindings))
+                (car (record/get roller/coworker 'action_bindings)))) roller/coworker))
 (set coworker-check/minimal-pack
   (cwp/define-pack (list '(ref minimal-roller) (list 'coworkers (list roller/coworker)))))
-(if (no (mem 'roll--die (std/field (cwp/compose-pack coworker-check/minimal-pack) 'capabilities)))
+(if (no (mem 'roll--die (record/get (cwp/compose-pack coworker-check/minimal-pack) 'capabilities)))
     (err 'coworker-capability-not-derived))
 'coworker-definition-checks-passed
 ```

@@ -105,8 +105,8 @@ try:
 (load "areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")
 ```
 ```rbel example
-(map car (std/field (car dungeon-crawler/graph) 'bindings))
-(map car (std/field (car pocket-monster/graph) 'bindings))
+(map car (record/get (car dungeon-crawler/graph) 'bindings))
+(map car (record/get (car pocket-monster/graph) 'bindings))
 ''')
     submit('dungeon_live_opening', '(dungeon-crawler/move "Let\'s play. I am Mira, and I carry a torch and a rope.")\n', live=True)
     if not args.door_continuity_only:
@@ -119,20 +119,20 @@ try:
                    (list '(send_id "dogfood-rule") (list 'text text)) '(you-invocation-grant))
             invocation (cwr/request-invocation session target 'respond_to--message
                          (list '(request_id "dogfood-rule-response")
-                               (list 'source_message_ref (std/field post 'message_ref))
+                               (list 'source_message_ref (record/get post 'message_ref))
                                (list 'required_execution_integration_ref integration))
                          '(you-request-response-grant))
-            outcome (std/field (cwr/read-resource session (cwr/await-outcome session invocation)
+            outcome (record/get (cwr/read-resource session (cwr/await-outcome session invocation)
                                                 'latest '(you-read-grant)) 'data)
-            reply (std/field (cwr/read-resource session
-                              (std/field (std/field outcome 'result) 'reply_message_ref)
+            reply (record/get (cwr/read-resource session
+                              (record/get (record/get outcome 'result) 'reply_message_ref)
                               'latest '(you-read-grant)) 'data)
-            roll (std/field (cwr/read-resource session (car (std/field reply 'evidence_refs))
+            roll (record/get (cwr/read-resource session (car (record/get reply 'evidence_refs))
                                               'latest '(you-read-grant)) 'data))
-      (list (list 'author (std/field reply 'author_ref))
-            (list 'text (std/field reply 'text))
-            (list 'roll (std/field (std/field roll 'result) 'value))
-            (list 'reply_to (std/field reply 'reply_to_message_ref))))))
+      (list (list 'author (record/get reply 'author_ref))
+            (list 'text (record/get reply 'text))
+            (list 'roll (record/get (record/get roll 'result) 'value))
+            (list 'reply_to (record/get reply 'reply_to_message_ref))))))
 ```
 ```rbel example
 ''')
@@ -152,7 +152,7 @@ try:
 ''', live=True)
         submit('pocket_live_recall', '''(pocket-monster/move "Before entering, I pause beside my companion. Remind me how we met and what we know about this tower so far.")
 ''', live=True)
-        submit('inspect_records_and_state', '''(map (fn (play) (let (session conversation counter) play (let data (std/field (cwr/read-resource session conversation 'latest '(you-read-grant)) 'data) (list (len (std/field data 'message_refs)) (map (fn (ref) (std/field (std/field (cwr/read-resource session ref 'latest '(you-read-grant)) 'data) 'author_ref)) (std/field data 'message_refs)))))) (list dungeon-crawler/play pocket-monster/play))
+        submit('inspect_records_and_state', '''(map (fn (play) (let (session conversation counter) play (let data (record/get (cwr/read-resource session conversation 'latest '(you-read-grant)) 'data) (list (len (record/get data 'message_refs)) (map (fn (ref) (record/get (record/get (cwr/read-resource session ref 'latest '(you-read-grant)) 'data) 'author_ref)) (record/get data 'message_refs)))))) (list dungeon-crawler/play pocket-monster/play))
 (dungeon-crawler/scene)
 (pocket-monster/scene)
 ''')

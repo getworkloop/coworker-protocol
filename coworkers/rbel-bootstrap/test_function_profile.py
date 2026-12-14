@@ -108,7 +108,7 @@ class FunctionProfile(unittest.TestCase):
             self.assertNotEqual(rows[0][1], rows[1][1])
 
     def test_synthetic_codex_response(self):
-        names = "std/json/decode,std/json/reader/node,std/json/reader/node-value,std/json/reader/check-schema,std/field"
+        names = "std/json/decode,std/json/reader/node,std/json/reader/node-value,std/json/reader/check-schema,record/get"
         end, functions, rows = self.profile(names, "(trace-check/decode)", "trace-check-ok", CODEX_FIXTURE)
         self.assertIn("inconsistent=false", end)
         self.assertEqual(functions["std/json/decode"][:2], (1, 1))

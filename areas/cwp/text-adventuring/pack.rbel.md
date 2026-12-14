@@ -20,8 +20,8 @@ reference and returns a reply message reference.
 ```rbel code=respond-to-message-action
 (set text-adventuring/respond-to-message-action
   (list '(capability respond_to--message)
-        (list 'input_valid (fn (input) (std/field input 'source_message_ref)))
-        (list 'output_valid (fn (input output) (std/field output 'reply_message_ref)))))
+        (list 'input_valid (fn (input) (record/get input 'source_message_ref)))
+        (list 'output_valid (fn (input output) (record/get output 'reply_message_ref)))))
 ```
 
 ## Coworkers
@@ -131,10 +131,10 @@ integration. The result names the tool, the Roller coworker, and its action.
 
 ```rbel example=adventure-codex-tool
 (let pack (cwp/compose-pack text-adventuring/pack)
-  (let gm (std/field (std/field pack 'coworker_resources) 'gm)
-    (let tool (std/field (std/field gm 'native_tools) 'gm-codex-integration)
-      (list (std/field tool 'name) (std/field tool 'target)
-            (std/field tool 'action)))))
+  (let gm (record/get (record/get pack 'coworker_resources) 'gm)
+    (let tool (record/get (record/get gm 'native_tools) 'gm-codex-integration)
+      (list (record/get tool 'name) (record/get tool 'target)
+            (record/get tool 'action)))))
 => ("roller--roll--die" roller/coworker roll--die)
 ```
 

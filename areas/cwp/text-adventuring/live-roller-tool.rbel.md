@@ -62,8 +62,8 @@ recorded die value as text for Codex.
         (let outcome (safe (cwr/run-model-tool session parent name call-id arguments
                              '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)
                              roller-demo/trace))
-          (if (and outcome (= 200 (std/field outcome 'status_code)))
-              (do (set roller-demo/value (std/field (std/field outcome 'result) 'value))
+          (if (and outcome (= 200 (record/get outcome 'status_code)))
+              (do (set roller-demo/value (record/get (record/get outcome 'result) 'value))
                   (list t (prs roller-demo/value)))
               (list nil "CWR rejected the roll."))))))
 
@@ -78,10 +78,10 @@ The game master passes the declaration and the roll callback with the prompt.
 ```rbel code=codex-roller-turn
 (def text-adventuring/codex-tool-turn (session parent source conversation)
   (withs (tool (cwr/resolve-tool session)
-          message (std/field (cwr/read-resource session source 'latest '(gm-read-grant)) 'data)
-          schema (json-schema/integer-record-schema (std/field tool 'input))
+          message (record/get (cwr/read-resource session source 'latest '(gm-read-grant)) 'data)
+          schema (json-schema/integer-record-schema (record/get tool 'input))
           declaration (list 'object '("type" "function")
-                        (list "name" (std/field tool 'name))
+                        (list "name" (record/get tool 'name))
                         '("description" "Roll a die with an optional seed.")
                         (list "inputSchema" schema))
           tools (list 'array
@@ -90,7 +90,7 @@ The game master passes the declaration and the roll callback with the prompt.
                     (list "tools" (list 'array declaration)))))
     (text-adventuring/codex-live-text
       (prs (list pocket-monster/runtime conversation))
-      (append (std/field message 'text)
+      (append (record/get message 'text)
               " Use Roller. Reply with exactly the returned die value as digits.")
       tools
       (fn (name call-id arguments)
@@ -112,11 +112,11 @@ seed 7 on a d20 and returns 8.
     (if (no roller-demo/invocation) (err 'missing-roller-invocation))
     (let session (cwr/open-session pocket-monster/runtime pocket-monster/graph 'gm 'gm-codex-integration)
       (let record
-           (std/field (cwr/read-resource session roller-demo/invocation 'latest '(gm-read-grant)) 'data)
+           (record/get (cwr/read-resource session roller-demo/invocation 'latest '(gm-read-grant)) 'data)
         (if (and (= reply (prs roller-demo/value))
-                 (roller/roll-input-valid (std/field record 'input))
-                 (all (fn ((key value)) (= value (std/field (std/field record 'input) key))) expected-input)
-                 (= (len expected-input) (len (std/field record 'input))))
+                 (roller/roll-input-valid (record/get record 'input))
+                 (all (fn ((key value)) (= value (record/get (record/get record 'input) key))) expected-input)
+                 (= (len expected-input) (len (record/get record 'input))))
             "Verified live Codex reply matches CWR's recorded Roller result"
             (err 'roller-reply-mismatch))))))
 ```

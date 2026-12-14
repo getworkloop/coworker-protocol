@@ -88,8 +88,8 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
     '(("id" "initialize") ("method" "initialize")
       ("params" (("clientInfo" (("name" "rbel") ("version" "0.1.0")))))))
   (let response (codex-app-server/receive (rbel/deadline 30))
-    (if (or (no (= (std/field response "id") "initialize"))
-            (no (std/field response "result")))
+    (if (or (no (= (record/get response "id") "initialize"))
+            (no (record/get response "result")))
         (err 'codex-initialization-failed))
     (codex-app-server/send '(("method" "initialized")))
     response))
@@ -112,8 +112,8 @@ Here we'll start the server, and run its initialize handshake.
 ```rbel example=initialize-server
 (codex-app-server/start)
 (let response (codex-app-server/initialize)
-  (list (std/field response "id")
-        (no (no (std/field response "result")))))
+  (list (record/get response "id")
+        (no (no (record/get response "result")))))
 => ("initialize" t)
 ```
 
@@ -127,14 +127,14 @@ Codex mostly operates through conversation threads. These are typical LLM chats,
     (list (list "id" method) (list "method" method) (list "params" params)))
   (withs (deadline (rbel/deadline 300)
           response (codex-app-server/receive deadline))
-    (while (and (std/field response "method")
-                (no (std/field response "id")))
+    (while (and (record/get response "method")
+                (no (record/get response "id")))
       (set response (codex-app-server/receive deadline)))
-    (if (or (std/field response "method")
-            (no (= (std/field response "id") method))
-            (no (std/field response "result")))
+    (if (or (record/get response "method")
+            (no (= (record/get response "id") method))
+            (no (record/get response "result")))
         (err 'codex-thread-request-failed))
-    (std/field response "result")))
+    (record/get response "result")))
 
 (def codex-app-server/start-thread ()
   (codex-app-server/thread-request "thread/start" nil))
@@ -147,7 +147,7 @@ association list; names used within an example can stay local.
 ```rbel example=start-thread
 (let thread (codex-app-server/start-thread)
   (set codex-app-server/example-state (list (list 'thread thread)))
-  (no (no (std/field (std/field thread "thread") "id"))))
+  (no (no (record/get (record/get thread "thread") "id"))))
 => t
 ```
 
@@ -170,8 +170,8 @@ Once we have a thread, the next thing is to send a message to it. When we cede c
 So this is us starting a turn with Codex.
 
 ```rbel example=start-turn
-(let thread (std/field (std/field codex-app-server/example-state 'thread) "thread")
-  (codex-app-server/start-turn (std/field thread "id") "Hello Codex!"))
+(let thread (record/get (record/get codex-app-server/example-state 'thread) "thread")
+  (codex-app-server/start-turn (record/get thread "id") "Hello Codex!"))
 => "turn/start"
 ```
 
@@ -184,24 +184,24 @@ Now that we started our thread, it's time to get some completions! This lets us 
   (with (turn-id nil completions nil completed nil)
     (while (no completed)
       (let message (codex-app-server/receive nil)
-        (with (method (std/field message "method")
-               id (std/field message "id")
-               params (std/field message "params"))
+        (with (method (record/get message "method")
+               id (record/get message "id")
+               params (record/get message "params"))
           (if (and method id)
                 (err 'codex-server-request-unhandled)
               (and id (= id request-id))
-                (let result (std/field message "result")
-                  (set turn-id (std/field
-                                 (std/field result "turn") "id"))
+                (let result (record/get message "result")
+                  (set turn-id (record/get
+                                 (record/get result "turn") "id"))
                   (if (no turn-id) (err 'codex-turn-start-failed)))
               (and (= method "turn/completed")
-                   (= (std/field params "threadId") thread-id))
+                   (= (record/get params "threadId") thread-id))
                 (set completions
-                     (cons (std/field params "turn") completions)))))
+                     (cons (record/get params "turn") completions)))))
       (if turn-id
           (set completed
                (car (some (fn (turn)
-                            (= (std/field turn "id") turn-id))
+                            (= (record/get turn "id") turn-id))
                           completions)))))
     completed))
 ```
@@ -209,9 +209,9 @@ Now that we started our thread, it's time to get some completions! This lets us 
 Quick example of the completed turn
 
 ```rbel example=await-turn
-(let thread (std/field (std/field codex-app-server/example-state 'thread) "thread")
-  (let turn (codex-app-server/await-turn (std/field thread "id") "turn/start")
-    (std/field turn "status")))
+(let thread (record/get (record/get codex-app-server/example-state 'thread) "thread")
+  (let turn (codex-app-server/await-turn (record/get thread "id") "turn/start")
+    (record/get turn "status")))
 => "completed"
 ```
 
@@ -231,9 +231,9 @@ Sometimes during the middle of a turn, we'll want to interrupt it.
 First, we start a turn on our example thread.
 
 ```rbel example=interrupt-start-turn
-(let thread (std/field
-              (std/field codex-app-server/example-state 'thread) "thread")
-  (let thread-id (std/field thread "id")
+(let thread (record/get
+              (record/get codex-app-server/example-state 'thread) "thread")
+  (let thread-id (record/get thread "id")
     (codex-app-server/start-turn thread-id
       "Count from 1 to 1000, explaining every number.")))
 => "turn/start"
@@ -245,23 +245,23 @@ can read until that event arrives.
 
 ```rbel example=interrupt-wait-for-start
 (with (event nil deadline (rbel/deadline 300))
-  (while (no (= (std/field event "method") "turn/started"))
+  (while (no (= (record/get event "method") "turn/started"))
     (set event (codex-app-server/receive deadline))
-    (if (std/field event "error")
+    (if (record/get event "error")
         (err 'codex-turn-start-failed)))
   (set codex-app-server/example-state
     (cons (list 'started event) codex-app-server/example-state))
-  (= (std/field event "method") "turn/started"))
+  (= (record/get event "method") "turn/started"))
 => t
 ```
 
 The event contains a turn object with the ID we'll use in the request.
 
 ```rbel example=interrupt-get-turn-id
-(withs (event (std/field codex-app-server/example-state 'started)
-        params (std/field event "params")
-        turn (std/field params "turn")
-        turn-id (std/field turn "id"))
+(withs (event (record/get codex-app-server/example-state 'started)
+        params (record/get event "params")
+        turn (record/get params "turn")
+        turn-id (record/get turn "id"))
   (set codex-app-server/example-state
     (cons (list 'turn-id turn-id) codex-app-server/example-state))
   (no (no turn-id)))
@@ -271,10 +271,10 @@ The event contains a turn object with the ID we'll use in the request.
 Now we send the interrupt for that thread and turn.
 
 ```rbel example=interrupt-send
-(withs (thread (std/field
-                 (std/field codex-app-server/example-state 'thread) "thread")
-        thread-id (std/field thread "id")
-        turn-id (std/field codex-app-server/example-state 'turn-id))
+(withs (thread (record/get
+                 (record/get codex-app-server/example-state 'thread) "thread")
+        thread-id (record/get thread "id")
+        turn-id (record/get codex-app-server/example-state 'turn-id))
   (codex-app-server/interrupt-turn thread-id turn-id))
 => "turn/interrupt"
 ```
@@ -286,10 +286,10 @@ us the outcome. They can arrive in either order, so we collect both.
 (with (response nil completion nil deadline (rbel/deadline 300))
   (while (or (no response) (no completion))
     (let message (codex-app-server/receive deadline)
-      (if (and (no (std/field message "method"))
-               (= (std/field message "id") "turn/interrupt"))
+      (if (and (no (record/get message "method"))
+               (= (record/get message "id") "turn/interrupt"))
           (set response message))
-      (if (= (std/field message "method") "turn/completed")
+      (if (= (record/get message "method") "turn/completed")
           (set completion message))))
   (set codex-app-server/example-state
     (cons (list 'response response)
@@ -302,20 +302,20 @@ The response should contain a result, and the completion should refer to our
 turn. We can then read the turn's status.
 
 ```rbel example=interrupt-result
-(withs (response (std/field codex-app-server/example-state 'response)
-        completion (std/field codex-app-server/example-state 'completion)
-        params (std/field completion "params")
-        turn (std/field params "turn")
-        thread (std/field
-                 (std/field codex-app-server/example-state 'thread) "thread")
-        thread-id (std/field thread "id")
-        turn-id (std/field codex-app-server/example-state 'turn-id))
-  (if (no (std/field response "result"))
+(withs (response (record/get codex-app-server/example-state 'response)
+        completion (record/get codex-app-server/example-state 'completion)
+        params (record/get completion "params")
+        turn (record/get params "turn")
+        thread (record/get
+                 (record/get codex-app-server/example-state 'thread) "thread")
+        thread-id (record/get thread "id")
+        turn-id (record/get codex-app-server/example-state 'turn-id))
+  (if (no (record/get response "result"))
       (err 'codex-turn-interrupt-failed))
-  (if (or (no (= (std/field params "threadId") thread-id))
-          (no (= (std/field turn "id") turn-id)))
+  (if (or (no (= (record/get params "threadId") thread-id))
+          (no (= (record/get turn "id") turn-id)))
       (err 'codex-turn-id-mismatch))
-  (std/field turn "status"))
+  (record/get turn "status"))
 => "interrupted"
 ```
 

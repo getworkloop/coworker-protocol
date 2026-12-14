@@ -447,7 +447,7 @@ Return to @you’s session. Read the conversation for the story, then inspect th
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/opening-reply-ref
-  (std/field (std/field pocket-monster/@you/opening-response-outcome 'result)
+  (record/get (record/get pocket-monster/@you/opening-response-outcome 'result)
     'reply_message_ref))
 
 (cwp/read-resource pocket-monster/@you/session pocket-monster/opening-reply-ref
@@ -481,7 +481,7 @@ Create the next player message with the same conversation action and capability 
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/berry-message-ref
-  (std/field (std/field pocket-monster/@you/berry-post-outcome 'result)
+  (record/get (record/get pocket-monster/@you/berry-post-outcome 'result)
     'message_ref))
 ```
 
@@ -504,7 +504,7 @@ Request the same response action, this time explicitly selecting the software ex
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/berry-reply-ref
-  (std/field (std/field pocket-monster/@you/berry-response-outcome 'result)
+  (record/get (record/get pocket-monster/@you/berry-response-outcome 'result)
     'reply_message_ref))
 
 (cwp/read-resource pocket-monster/@you/session pocket-monster/berry-reply-ref
@@ -538,7 +538,7 @@ With the proposed roll of 8, the creature has joined you. Send the next message,
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/trail-message-ref
-  (std/field (std/field pocket-monster/@you/trail-post-outcome 'result)
+  (record/get (record/get pocket-monster/@you/trail-post-outcome 'result)
     'message_ref))
 ```
 
@@ -561,7 +561,7 @@ Select the AI integration for the same response action. It receives the scenario
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/trail-reply-ref
-  (std/field (std/field pocket-monster/@you/trail-response-outcome 'result)
+  (record/get (record/get pocket-monster/@you/trail-response-outcome 'result)
     'reply_message_ref))
 
 (cwp/read-resource pocket-monster/@you/session pocket-monster/trail-reply-ref
@@ -592,14 +592,14 @@ For the software turn, propose that an invocation exposes `child_invocation_refs
 
 ```rbel code pending
 (set pocket-monster/@you/roll-invocation-ref
-  (car (std/field pocket-monster/@you/berry-response 'child_invocation_refs)))
+  (car (record/get pocket-monster/@you/berry-response 'child_invocation_refs)))
 
 (set pocket-monster/@you/roll-invocation
   (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/roll-invocation-ref
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/roll-outcome-ref
-  (std/field pocket-monster/@you/roll-invocation 'outcome_ref))
+  (record/get pocket-monster/@you/roll-invocation 'outcome_ref))
 
 (cwp/read-resource pocket-monster/@you/session pocket-monster/@you/roll-outcome-ref
   (list pocket-monster/@you/read-grant-ref))
@@ -632,7 +632,7 @@ The adventure is still running. Replace the text below with your next move, then
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/next-message-ref
-  (std/field (std/field pocket-monster/@you/next-post-outcome 'result)
+  (record/get (record/get pocket-monster/@you/next-post-outcome 'result)
     'message_ref))
 
 (set pocket-monster/@you/next-response-ref
@@ -649,7 +649,7 @@ The adventure is still running. Replace the text below with your next move, then
     (list pocket-monster/@you/read-grant-ref)))
 
 (cwp/read-resource pocket-monster/@you/session
-  (std/field (std/field pocket-monster/@you/next-response-outcome 'result)
+  (record/get (record/get pocket-monster/@you/next-response-outcome 'result)
     'reply_message_ref)
   (list pocket-monster/@you/read-grant-ref))
 ```

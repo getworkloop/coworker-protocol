@@ -381,7 +381,7 @@ and keep the returned observable. Each move uses its own request ID.
     (list
       '(request_id "observable-response-1")
       (list 'source_message_ref
-        (std/field observables-demo/move 'message_ref))
+        (record/get observables-demo/move 'message_ref))
       (list 'required_execution_integration_ref
         pocket-monster/@gm/codex-integration-ref))
     (list pocket-monster/@you/request-response-grant-ref)
@@ -410,12 +410,12 @@ The caller can inspect their status and result. For a successful @gm response,
 follow the outcome's reply reference to read the text.
 
 ```rbel code=read-adventure-reply pending
-(if (= (std/field observables-demo/outcome 'status_code) 200)
+(if (= (record/get observables-demo/outcome 'status_code) 200)
     (let reply-ref
-         (std/field (std/field observables-demo/outcome 'result)
+         (record/get (record/get observables-demo/outcome 'result)
            'reply_message_ref)
-      (std/field
-        (std/field
+      (record/get
+        (record/get
           (cwr/read-resource pocket-monster/@you/session reply-ref 'latest
             (list pocket-monster/@you/read-grant-ref))
           'data)

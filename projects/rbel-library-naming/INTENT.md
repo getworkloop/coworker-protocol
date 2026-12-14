@@ -6,7 +6,7 @@ Make the owner and purpose of a global binding apparent from its name. Reduce ac
 
 ## Current State
 
-The standard library supplies `std/field`. Document, reader, REPL, and CLI bindings use `rbel/` across Bel definitions, host registrations, generated forms, and startup images. CWP and Text Adventuring sketches use their respective prefixes and retain their pending status.
+The standard library supplies `record/get`. Document, reader, REPL, and CLI bindings use `rbel/` across Bel definitions, host registrations, generated forms, and startup images. CWP and Text Adventuring sketches use their respective prefixes and retain their pending status.
 
 Original Bel names and protocol identifiers retain their meaning. The migration’s verification notes list the retained private bootstrap names and the checks run so far. [Implementation plan](../../areas/rbel/implementation-plan.md) · [Naming verification](verification.md)
 
@@ -17,7 +17,7 @@ Library globals use `/` between the library and name, and kebab-case within each
 | Binding belongs to | Convention | Example |
 | --- | --- | --- |
 | Original Bel | Original name | `get`, `car`, `cdr` |
-| General library additions | `std/…` | `std/field` |
+| General library additions | `std/…` | `record/get` |
 | RBel document, REPL, or VM behavior | `rbel/…` | `rbel/warn` |
 | Coworker Protocol | `cwp/…` | `cwp/open-session` |
 | Text Adventuring | `text-adventuring/…` | `text-adventuring/respond-to-message` |
@@ -52,7 +52,7 @@ Raise uncertain ownership of a public binding, a rename that would break a shipp
 
 ## Verification Steps
 
-- Rename `field` to `std/field` and update its definition, examples, and actual invocation callers. Verify absent keys, defaults, explicit `nil`, first-match behavior, and nested lookup remain correct.
+- Rename `field` to `record/get` and update its definition, examples, and actual invocation callers. Verify absent keys, defaults, explicit `nil`, first-match behavior, and nested lookup remain correct.
 - Check each migrated library’s definitions, references, host registrations, generated forms, and bundled source setup. Confirm intentional old-name removals do not leave unresolved calls.
 - Read, evaluate, print, and read back slash-containing symbols. Verify `/` still behaves as Bel arithmetic and symbols retain identity across repeated reads.
 - Run representative documents through file loads, CLI expressions, stdin, and the REPL. Confirm dependent definitions are available before use and both fresh startup and restored images use the migrated names.

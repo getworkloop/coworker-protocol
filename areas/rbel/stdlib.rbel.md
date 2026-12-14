@@ -1,7 +1,7 @@
 # Standard library
 
 The standard library provides reusable functions for working with files,
-records, and other RBel values. Load it when a program needs these helpers.
+records, and other RBel values. RBel loads it at startup.
 
 ## Read a text file
 
@@ -20,33 +20,194 @@ available memory. Opening or reading a file can raise an error. For example,
   (from path (drain (rdc))))
 ```
 
-`std/field` retrieves the first matching value from a record represented as a list of `(key value)` entries. An absent key returns the optional default, which is `nil` when omitted. An entry whose value is `nil` retains that value. Bel’s `get` supplies the entry lookup.
+## Create a record
+
+A record is a list of key-value pairs. Each key appears once.
+`record/create` takes alternating keys and values in field order.
 
 ```rbel code
-(def std/field (record key (o default))
+(def record/create fields
+  (if (no fields) nil
+      (no (cdr fields)) (err 'missing-record-value)
+      (let rest (apply record/create (cddr fields))
+        (if (get (car fields) rest) (err 'duplicate-record-key)
+            (cons (list (car fields) (cadr fields)) rest)))))
+```
+
+```rbel example=record-create
+(record/create 'start 'tuesday-10 'minutes 30)
+=> ((start tuesday-10) (minutes 30))
+
+(record/create)
+=> nil
+
+(record/create 'guests '(dan alice) 'room nil)
+=> ((guests (dan alice)) (room nil))
+
+(safe (record/create 'start))
+=> nil
+
+(safe (record/create 'room 'office 'room nil))
+=> nil
+```
+
+`record?` checks the same structure when a value comes from another source.
+
+```rbel code
+(def record? (value)
+  (and (proper value)
+       (all (fn (entry) (and (proper entry) (= 2 (len entry)))) value)
+       (no (dups (map car value)))))
+```
+
+```rbel example=record-shape
+(record? (record/create 'minutes 30))
+=> t
+
+(record? '((minutes 30) (minutes 45)))
+=> nil
+
+(record? '((minutes)))
+=> nil
+```
+
+## Read a field
+
+`record/get` retrieves the first matching value from a record represented as a list of `(key value)` entries. An absent key returns the optional default, which is `nil` when omitted. An entry whose value is `nil` retains that value. Bel’s `get` supplies the entry lookup.
+
+```rbel code
+(def record/get (record key (o default))
   (let entry (get key record)
     (if entry (cadr entry) default)))
 ```
 
 ```rbel example=field
-(std/field '((state completed)) 'state)
+(record/get '((state completed)) 'state)
 => completed
 
-(std/field '((state completed)) 'missing)
+(record/get '((state completed)) 'missing)
 => nil
 
-(std/field nil 'state 'pending)
+(record/get nil 'state 'pending)
 => pending
 
-(std/field '((state nil)) 'state 'pending)
+(record/get '((state nil)) 'state 'pending)
 => nil
 
-(std/field '((state completed) (state pending)) 'state)
+(record/get '((state completed) (state pending)) 'state)
 => completed
 
-(std/field (std/field '((result ((message_ref "message-123")))) 'result) 'message_ref)
+(record/get (record/get '((result ((message_ref "message-123")))) 'result) 'message_ref)
 => "message-123"
 ```
+
+## Update a record
+
+`record/with` takes a record followed by the same key-value pairs as
+`record/create`. A meeting can change length and move to a new room
+in one call. The original meeting keeps its duration and location.
+Each key in the update must appear once and have a value.
+
+Each update replaces the first matching field or adds a new field at
+the end. Unchanged entries can be shared between the two records.
+
+```rbel code
+(def record/with-entry (entry record)
+  (if (no record) (list entry)
+      (= (car (car record)) (car entry)) (cons entry (cdr record))
+      (cons (car record) (record/with-entry entry (cdr record)))))
+
+(def record/with (record . fields)
+  (foldl record/with-entry record (apply record/create fields)))
+```
+
+```rbel example=record-with
+(let meeting (record/create 'minutes 30 'room 'office)
+  (let revised (record/with meeting 'minutes 60 'room 'lobby 'guests '(dan alice))
+    (list revised meeting)))
+=> (((minutes 60) (room lobby) (guests (dan alice))) ((minutes 30) (room office)))
+
+(safe (record/with nil 'minutes 30 'room))
+=> nil
+
+(safe (record/with nil 'minutes 30 'minutes 60))
+=> nil
+
+(let meeting '((start tuesday-10) (minutes 30))
+  (let longer (record/with meeting 'minutes 60)
+    (list longer (record/get meeting 'minutes))))
+=> (((start tuesday-10) (minutes 60)) 30)
+
+(record/with '((start tuesday-10)) 'minutes 30)
+=> ((start tuesday-10) (minutes 30))
+
+(record/with nil 'minutes 30)
+=> ((minutes 30))
+
+(record/get (record/with '((start tuesday-10)) 'start nil) 'start 'missing)
+=> nil
+
+(record/with '((minutes 30) (minutes 45)) 'minutes 60)
+=> ((minutes 60) (minutes 45))
+```
+
+`record/without` drops the named fields and preserves the order of the
+remaining fields. Missing keys have no effect.
+
+```rbel code
+(def record/without (record . keys)
+  (keep (fn (entry) (no (mem (car entry) keys))) record))
+```
+
+```rbel example=record-without
+(let meeting (record/create 'start 'tuesday-10 'minutes 30 'room 'office)
+  (list (record/without meeting 'room 'minutes 'guests) (map car meeting)))
+=> (((start tuesday-10)) (start minutes room))
+
+(let meeting (record/create 'minutes 30 'room 'office)
+  (list (record/without meeting 'room) (record/get meeting 'room)))
+=> (((minutes 30)) office)
+
+(record/without '((minutes 30)) 'room)
+=> ((minutes 30))
+```
+
+## Merge records
+
+`record/merge` combines records from left to right. The first occurrence
+of a key determines its position. The last supplies its value, even when
+that value is `nil`. A nested record replaces the entire previous value.
+
+```rbel code
+(def record/merge records
+  (foldl (fn (record result)
+           (if (record? record) (foldl record/with-entry result record)
+               (err 'invalid-record)))
+         nil records))
+```
+
+```rbel example=record-merge
+(let defaults (record/create 'minutes 30 'room 'office)
+  (let preferences (record/create 'minutes 45 'guests '(dan alice))
+    (let overrides (record/create 'room nil 'minutes 60)
+      (list (record/merge defaults preferences overrides)
+            (record/get defaults 'minutes) (record/get preferences 'minutes)))))
+=> (((minutes 60) (room nil) (guests (dan alice))) 30 45)
+
+(record/merge '((options ((room office) (minutes 30)))) '((options ((minutes 45)))))
+=> ((options ((minutes 45))))
+
+(record/merge)
+=> nil
+
+(record/merge nil '((minutes 30)) nil)
+=> ((minutes 30))
+
+(safe (record/merge '((room office)) '((minutes))))
+=> nil
+```
+
+## Child processes
 
 The child-process library supplies the `subprocess/` functions at startup.
 Loading the library defines functions without opening any OS resources.

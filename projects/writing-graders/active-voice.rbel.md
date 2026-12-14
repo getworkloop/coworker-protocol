@@ -7,7 +7,7 @@ HTTP, credentials and endpoint access.
 ```rbel code=active-voice
 (def voice/field (object key)
   (if (and (pair object) (id (car object) 'object))
-      (std/field (cdr object) key)))
+      (record/get (cdr object) key)))
 
 (def voice/find-message (items)
   (if (no items) (err 'missing-model-message)

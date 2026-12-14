@@ -720,7 +720,7 @@ mod tests {
         let expected = r#""a \"quoted\" word and a \\ path""#;
         assert_eq!(evaluator.format_value(eval::text_value(text)).unwrap(), expected);
         assert_eq!(evaluator.format_value(Value::Character('a')).unwrap(), "\\a");
-        for (value, expected) in [(eval::symbol("std/field"), "std/field"), (eval::symbol("/"), "/"), (Value::Nil, "nil")] {
+        for (value, expected) in [(eval::symbol("record/get"), "record/get"), (eval::symbol("/"), "/"), (Value::Nil, "nil")] {
             assert_eq!(evaluator.format_value(value).unwrap(), expected);
         }
 

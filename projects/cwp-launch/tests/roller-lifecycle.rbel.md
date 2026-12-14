@@ -8,9 +8,9 @@ These checks use disposable in-memory state and no provider.
 
 (def roller-check/status (request grants)
   (let invocation (cwr/request-invocation roller-example/session 'roller/coworker 'roll--die request grants)
-    (if (id 'pending (std/field (roller-example/read invocation) 'state))
+    (if (id 'pending (record/get (roller-example/read invocation) 'state))
         (cwr/run-invocation roller-example/executor-session invocation '(roller-execute)))
-    (std/field (roller-example/read (cwr/await-outcome roller-example/session invocation)) 'status_code)))
+    (record/get (roller-example/read (cwr/await-outcome roller-example/session invocation)) 'status_code)))
 
 (if (no (= 400 (roller-check/status
   '((request_id "bad-input") (input ((sides 0) (seed 7)))) '(you-roll))))
@@ -54,7 +54,7 @@ outcomes. They must never be recorded as successful dice actions.
 
 (set roller-check/other (cwr/create-graph roller-example/pack roller-example/setup roller-example/adapters))
 (if (no (= 0 (car (cwr/demo-state roller-check/other)))) (err 'graph-state-shared))
-(if (some (fn ((ref version readers data)) (std/field data 'state))
+(if (some (fn ((ref version readers data)) (record/get data 'state))
           (cadr (cwr/demo-state roller-check/other)))
     (err 'graph-records-shared))
 'roller-failure-checks-passed

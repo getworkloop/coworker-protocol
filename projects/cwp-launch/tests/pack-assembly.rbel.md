@@ -38,9 +38,9 @@ them: graph readiness must not dispatch software or contact a provider.
   (cwr/open-session pocket-monster/runtime assembly-check/second 'gm 'gm-person-integration))
 
 (def assembly-check/read (session ref)
-  (std/field (cwr/read-resource session ref 'latest '(gm-read-grant)) 'data))
+  (record/get (cwr/read-resource session ref 'latest '(gm-read-grant)) 'data))
 (if (no (= "Explore an old forest."
-           (std/field (assembly-check/read assembly-check/gm-second pocket-monster/scenario-ref) 'text)))
+           (record/get (assembly-check/read assembly-check/gm-second pocket-monster/scenario-ref) 'text)))
     (err 'second-scenario-not-used))
 (if (= (assembly-check/read assembly-check/gm-first pocket-monster/scenario-ref)
        (assembly-check/read assembly-check/gm-second pocket-monster/scenario-ref))
@@ -70,8 +70,8 @@ the reusable setup data. Both use the same resource names within separate scopes
 (if (no (= '((scene "You stand beside an old oak tree."))
            (assembly-check/read assembly-check/gm-second pocket-monster/game-state-ref)))
     (err 'initial-state-shared))
-(if (no (= (std/field text-adventuring/pocket-monsters/scenario 'opening_scene)
-           (std/field (std/field (std/field pocket-monster/setup 'parameters) 'scenario) 'opening_scene)))
+(if (no (= (record/get text-adventuring/pocket-monsters/scenario 'opening_scene)
+           (record/get (record/get (record/get pocket-monster/setup 'parameters) 'scenario) 'opening_scene)))
     (err 'setup-mutated))
 (set assembly-check/first-inbox
   (assembly-check/read assembly-check/gm-first pocket-monster/@gm/inbox-ref))
@@ -115,7 +115,7 @@ adapter. Unknown explicit resource references are rejected during expansion.
   (put 'resources
     (list (put 'scenario
       (list '((data ((text (cwr/resource missing)))) (readers (gm))))
-      (std/field assembly-check/pack 'resources)))
+      (record/get assembly-check/pack 'resources)))
     assembly-check/pack))
 (if (no (cwr/assembly-valid assembly-check/dangling-pack pocket-monster/setup assembly-check/adapters))
     (err 'dangling-ref-check-did-not-reach-expansion))

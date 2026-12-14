@@ -532,10 +532,10 @@ their last value.
 
 ```rbel code=json-required-properties
 (def std/json/check-required (object schema)
-  (each name (std/field schema "required")
+  (each name (record/get schema "required")
     (if (no (get name object)) (err 'missing-required-json-property))))
 
-(set std/json/reader/default-field std/field
+(set std/json/reader/default-field record/get
      std/json/reader/default-check-required std/json/check-required)
 ```
 
@@ -610,7 +610,7 @@ their last value.
   (if (id schema 'false) (err 'json-schema-mismatch))
   (if (id schema t) (set schema nil))
   (withs ((kind raw) node
-          expected (std/field schema "type"))
+          expected (record/get schema "type"))
     (if (and expected (no (= expected kind))
              (no (and (= expected "integer") (= kind "number")
                       (or (rbel/integer/compact? raw) (int raw)))))
@@ -618,18 +618,18 @@ their last value.
     (let value
          (if (= kind "array")
              (map (fn (item)
-                    (std/json/reader/node-value item (std/field schema "items")
-                                                (std/field conversion 'items)))
+                    (std/json/reader/node-value item (record/get schema "items")
+                                                (record/get conversion 'items)))
                   raw)
              (= kind "object")
              (map (fn ((key item))
                     (list key (std/json/reader/node-value
-                                item (std/field (std/field schema "properties") key)
-                                (std/field (std/field conversion 'properties) key))))
+                                item (record/get (record/get schema "properties") key)
+                                (record/get (record/get conversion 'properties) key))))
                   raw)
              raw)
       (if (= kind "object") (std/json/check-required value schema))
-      (let revive (std/field conversion 'on-read)
+      (let revive (record/get conversion 'on-read)
         (if revive (revive value) value)))))
 
 (set std/json/reader/default-node-value std/json/reader/node-value)
@@ -683,8 +683,8 @@ and conversion for that key.
 (def std/json/reader/object-field (text (o schema) (o conversion))
   (withs ((key remaining) (std/json/reader/object-key text)
           value-text (std/json/reader/after-object-colon remaining)
-          property-schema (std/field (std/field schema "properties") key)
-          property-conversion (std/field (std/field conversion 'properties) key)
+          property-schema (record/get (record/get schema "properties") key)
+          property-conversion (record/get (record/get conversion 'properties) key)
           (value rest) (std/json/reader/value value-text property-schema property-conversion))
     (list (list key value) rest)))
 ```
@@ -799,7 +799,7 @@ Check the full value before applying conversions.
         (err "Unexpected text after the JSON value")
         (if (and (no schema) (no conversion) (no (cadr node))
                  (id std/json/reader/node-value std/json/reader/default-node-value)
-                 (id std/field std/json/reader/default-field)
+                 (id record/get std/json/reader/default-field)
                  (id std/json/check-required std/json/reader/default-check-required))
             nil
             (let value (std/json/reader/node-value node schema)
@@ -852,14 +852,14 @@ Replacing a reader or schema checker remains observable for empty values.
 
 ```rbel example=json-empty-custom-validation
 (withs (calls nil
-        field std/field
+        field record/get
         required std/json/check-required)
-  (set std/field (fn args (push 'field calls) (apply field args))
+  (set record/get (fn args (push 'field calls) (apply field args))
        std/json/check-required (fn (object schema)
                                  (push 'required calls)
                                  (required object schema)))
   (std/json/decode "{}")
-  (set std/field field std/json/check-required required)
+  (set record/get field std/json/check-required required)
   (list (if (mem 'field calls) t nil) (if (mem 'required calls) t nil)))
 => (t t)
 ```
@@ -1001,7 +1001,7 @@ A JSON array becomes an RBel list.
 A field can be looked up in the record produced from an object.
 
 ```rbel example=decode-json-3
-(std/field (std/json/decode "{\"name\":\"Ada\"}") "name")
+(record/get (std/json/decode "{\"name\":\"Ada\"}") "name")
 => "Ada"
 ```
 
@@ -1194,7 +1194,7 @@ The schema selects how to turn an RBel value into a JSON value.
 (def std/json/writer/value (value schema)
   (if (id schema 'false) (err 'json-schema-mismatch))
   (if (id schema t) (set schema nil))
-  (let type (std/field schema "type")
+  (let type (record/get schema "type")
     (if (= type "string")
         (if (string value) value (err 'json-schema-mismatch))
         (= type "boolean")
@@ -1207,7 +1207,7 @@ The schema selects how to turn an RBel value into a JSON value.
         (= type "null")
         (if (no value) 'null (err 'json-schema-mismatch))
         (= type "array")
-        (std/json/writer/array value (std/field schema "items"))
+        (std/json/writer/array value (record/get schema "items"))
         (= type "object")
         (std/json/writer/object value schema)
         (err 'unsupported-json-encoding-schema))))
@@ -1273,7 +1273,7 @@ Encode each property using its schema, rejecting duplicate or undescribed names.
 (def std/json/writer/object (value schema)
   (if (no (proper value)) (err 'json-schema-mismatch))
   (withs (seen nil
-          properties (std/field schema "properties")
+          properties (record/get schema "properties")
           fields (map (fn (entry)
                         (if (no (and (proper entry) (= (len entry) 2) (string (car entry))))
                             (err 'json-schema-mismatch))

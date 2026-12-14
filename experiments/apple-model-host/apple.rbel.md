@@ -20,7 +20,7 @@ are JSON lines. The caller supplies instructions and prompt text.
 
 (def apple/field (object key)
   (if (and (pair object) (id (car object) 'object))
-      (std/field (cdr object) key)))
+      (record/get (cdr object) key)))
 
 (def apple/turn (key prompt instructions)
   (eif result (apple/run-turn key prompt instructions)

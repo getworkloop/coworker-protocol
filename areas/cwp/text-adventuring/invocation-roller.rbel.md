@@ -26,8 +26,8 @@ also checks that it receives a running invocation under Roller's session.
 (set roller-example/executions 0)
 (def roller-example/execute (session invocation input)
   (let (actor graph) (cwr/demo-session session)
-    (let data (std/field (cwr/read-resource session invocation 'latest '(roller-read)) 'data)
-      (if (no (and (id actor 'roller/coworker) (id 'running (std/field data 'state))))
+    (let data (record/get (cwr/read-resource session invocation 'latest '(roller-read)) 'data)
+      (if (no (and (id actor 'roller/coworker) (id 'running (record/get data 'state))))
           (err 'executor-context-missing))
       (set roller-example/executions (+ 1 roller-example/executions))
       (text-adventuring/roll-action session invocation input))))
@@ -64,7 +64,7 @@ also checks that it receives a running invocation under Roller's session.
   (cwr/open-session 'local-runtime roller-example/graph 'you 'repl))
 
 (def roller-example/read (ref)
-  (std/field (cwr/read-resource roller-example/session ref 'latest '(you-read)) 'data))
+  (record/get (cwr/read-resource roller-example/session ref 'latest '(you-read)) 'data))
 ```
 
 ## Request the roll
@@ -82,7 +82,7 @@ and submits its result; the final outcome contains the die value.
 (set roller-example/invocation
   (cwr/request-invocation roller-example/session 'roller/coworker 'roll--die
     roller-example/request '(you-roll)))
-(if (no (and (id 'pending (std/field (roller-example/read roller-example/invocation) 'state))
+(if (no (and (id 'pending (record/get (roller-example/read roller-example/invocation) 'state))
                (= 0 roller-example/executions)
                (no (safe (cwr/await-outcome roller-example/session roller-example/invocation)))))
     (err 'request-executed-before-dispatch))
@@ -121,8 +121,8 @@ latest record is completed. Repeating the same request recovers its original
 invocation; reading either version does not roll again.
 
 ```rbel example=inspect-and-recover
-(std/field
-  (std/field (cwr/read-resource roller-example/session roller-example/invocation
+(record/get
+  (record/get (cwr/read-resource roller-example/session roller-example/invocation
                 1 '(you-read)) 'data)
   'state)
 => pending
@@ -131,7 +131,7 @@ invocation; reading either version does not roll again.
   roller-example/request '(you-roll))
 => (roller-lifecycle invocation 1)
 
-(std/field (roller-example/read roller-example/invocation) 'final_outcome_ref)
+(record/get (roller-example/read roller-example/invocation) 'final_outcome_ref)
 => (roller-lifecycle outcome 4)
 
 roller-example/executions
@@ -156,7 +156,7 @@ no executor and performs no roll.
     (invocation_ref (roller-lifecycle invocation 5)) (checkpoint_ref 6)
     (result ((reason permission-denied))))
 
-(std/field (roller-example/read roller-example/denied) 'execution_integration_ref)
+(record/get (roller-example/read roller-example/denied) 'execution_integration_ref)
 => nil
 
 roller-example/executions
@@ -180,28 +180,28 @@ they do not dispatch more work.
 
 ```rbel code=verify-roller-lifecycle
 (let completed (roller-example/read roller-example/invocation)
-  (if (no (and (id 'completed (std/field completed 'state))
-               (id 'you (std/field completed 'caller_ref))
-               (id 'roller/coworker (std/field completed 'executor_ref))
-               (id 'roller/coworker/integration/software (std/field completed 'execution_integration_ref))
-               (= '((sides 20) (seed 7)) (std/field completed 'input))
-               (= roller-example/outcome (std/field completed 'final_outcome_ref))))
+  (if (no (and (id 'completed (record/get completed 'state))
+               (id 'you (record/get completed 'caller_ref))
+               (id 'roller/coworker (record/get completed 'executor_ref))
+               (id 'roller/coworker/integration/software (record/get completed 'execution_integration_ref))
+               (= '((sides 20) (seed 7)) (record/get completed 'input))
+               (= roller-example/outcome (record/get completed 'final_outcome_ref))))
       (err 'incorrect-completed-invocation)))
 (let result (roller-example/read roller-example/outcome)
-  (if (no (and (= 200 (std/field result 'status_code))
-               (std/field result 'complete)
-               (= roller-example/invocation (std/field result 'invocation_ref))
-               (= 8 (std/field (std/field result 'result) 'value))))
+  (if (no (and (= 200 (record/get result 'status_code))
+               (record/get result 'complete)
+               (= roller-example/invocation (record/get result 'invocation_ref))
+               (= 8 (record/get (record/get result 'result) 'value))))
       (err 'incorrect-roll-outcome)))
 (if (no (id 'pending
-  (std/field (std/field (cwr/read-resource roller-example/session
+  (record/get (record/get (cwr/read-resource roller-example/session
     roller-example/invocation 1 '(you-read)) 'data) 'state)))
     (err 'admission-not-retained))
 (let denied (roller-example/read
               (cwr/await-outcome roller-example/session roller-example/denied))
-  (if (no (and (= 403 (std/field denied 'status_code))
-               (id 'permission-denied (std/field (std/field denied 'result) 'reason))
-               (no (std/field (roller-example/read roller-example/denied)
+  (if (no (and (= 403 (record/get denied 'status_code))
+               (id 'permission-denied (record/get (record/get denied 'result) 'reason))
+               (no (record/get (roller-example/read roller-example/denied)
                               'execution_integration_ref))))
       (err 'denial-executed)))
 (if (no (= roller-example/invocation

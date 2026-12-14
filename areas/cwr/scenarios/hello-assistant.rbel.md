@@ -50,7 +50,7 @@ reference and returns a reply message reference.
 ```
 
 ```rbel example=coworker-identities
-(list (std/field hello/coworker 'ref) (std/field hello/assistant 'ref))
+(list (record/get hello/coworker 'ref) (record/get hello/assistant 'ref))
 => (you assistant)
 ```
 
@@ -113,7 +113,7 @@ permission or start an assistant.
 ```
 
 ```rbel example=pack-name
-(std/field hello/pack 'ref)
+(record/get hello/pack 'ref)
 => hello-pack
 ```
 
@@ -135,7 +135,7 @@ replaced before graph creation.
 ```
 
 ```rbel example=graph-owner
-(std/field hello/setup 'owner_ref)
+(record/get hello/setup 'owner_ref)
 => you
 ```
 
