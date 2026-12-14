@@ -197,6 +197,50 @@ fn std_io_read_text_reads_file_contents_without_evaluating_them() {
 }
 
 #[test]
+fn std_io_read_text_preserves_macro_scope_and_dynamic_reader() {
+    let files = Files::new();
+    let document = files.shared_document("caller.rbel.md", "nil");
+    let path = files.write("input.txt", "ab");
+    let read = format!("(std/io/read-text {:?})", path.to_str().unwrap());
+    let mut evaluator = run(&document);
+    let dynamic = format!("(dyn rdc (fn args nil) {read})");
+    assert!(matches!(value(&mut evaluator, &dynamic).unwrap(), Value::Nil));
+    let mut from = run(&document);
+    let body = format!("(do (mac from (name . body) (list 'quote body)) {read})");
+    super::assert_value(&value(&mut from, &body).unwrap(), "((drain (rdc)))");
+    let lexical = format!("(do (mac drain args 'path) {read})");
+    let result = value(&mut evaluator, &lexical).unwrap();
+    assert_eq!(super::document_repl::bel_text(result).unwrap(), path.to_str().unwrap());
+}
+
+#[test]
+fn std_io_read_text_preserves_virtual_row_order_and_edits() {
+    let files = Files::new();
+    let document = files.shared_document("caller.rbel.md", "nil");
+    let path = files.write("input.txt", "雪");
+    let read = format!("(std/io/read-text {:?})", path.to_str().unwrap());
+    let mut evaluator = run(&document);
+    let order = format!(r#"(do {read} (let x (car "雪") (let row (get (car "🛸") chars)
+        (do (xar row x) (id row (get x chars))))))"#);
+    assert!(matches!(value(&mut evaluator, &order).unwrap(), Value::Nil));
+    let edited = format!(r#"(do (xar (get (car "雪") chars) (car "z")) {read})"#);
+    let result = value(&mut evaluator, &edited).unwrap();
+    assert_eq!(super::document_repl::bel_text(result).unwrap(), "z");
+}
+
+#[test]
+fn std_io_read_text_replays_incomplete_utf8_from_the_start() {
+    let files = Files::new();
+    let document = files.shared_document("caller.rbel.md", "nil");
+    let path = files.write("input.txt", "");
+    fs::write(&path, b"A\xe2\x82").unwrap();
+    let mut evaluator = run(&document);
+    let read = format!("(std/io/read-text {:?})", path.to_str().unwrap());
+    let result = value(&mut evaluator, &read).unwrap();
+    assert_eq!(super::document_repl::bel_text(result).unwrap(), "A");
+}
+
+#[test]
 fn std_io_read_text_observes_rebound_drain() {
     let files = Files::new();
     let document = files.shared_document("caller.rbel.md", "nil");

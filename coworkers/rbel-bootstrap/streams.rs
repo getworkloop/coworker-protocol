@@ -342,6 +342,24 @@ impl Streams {
         }
     }
 
+    // Bel still owns open/close. A failed decode must leave the original
+    // bytes for rdc, including its handling of incomplete characters at EOF.
+    pub(super) fn try_read_text(&mut self, input: &Value) -> Result<Option<String>, String> {
+        use std::io::Seek;
+        let Value::Stream(id) = input else { return Ok(None) };
+        let Some(stream) = self.open.get_mut(id) else { return Ok(None) };
+        if !matches!(stream.read_mode, ReadMode::Unused) { return Ok(None); }
+        let Port::Input(file, true) = &mut stream.port else { return Ok(None) };
+        let Ok(start) = file.stream_position() else { return Ok(None) };
+        let mut text = String::new();
+        if file.read_to_string(&mut text).is_err() {
+            file.seek(io::SeekFrom::Start(start)).map_err(|e| e.to_string())?;
+            return Ok(None);
+        }
+        stream.read_mode = ReadMode::Bits;
+        Ok(Some(text))
+    }
+
     pub(super) fn read_bit(&mut self, input: &Value) -> Result<Value, String> {
         let stream = self.stream(input, STDIN)?;
         if matches!(stream.read_mode, ReadMode::Lines(_)) {
@@ -423,6 +441,12 @@ fn stdin_read(buf: &mut [u8], timeout: i32) -> io::Result<usize> {
     }
 }
 
+pub(super) fn physical_characters() -> &'static std::collections::BTreeSet<char> {
+    static CHARS: std::sync::OnceLock<std::collections::BTreeSet<char>> = std::sync::OnceLock::new();
+    CHARS.get_or_init(|| (0..=255).map(|n| char::from(n as u8))
+        .chain(include_str!("../../areas/rbel/bel.rbel.md").chars()).collect())
+}
+
 // Supply an implicit UTF-8 mapping only for the intact standard table.  The
 // public list remains authoritative after any change, including edits inside
 // entries. This avoids allocating a list containing every Unicode scalar.
@@ -430,9 +454,7 @@ pub(super) fn standard_characters_intact(mut table: Value) -> bool {
     use std::sync::OnceLock;
     static EXPECTED: OnceLock<Vec<(char, String)>> = OnceLock::new();
     let expected = EXPECTED.get_or_init(|| {
-        let chars: std::collections::BTreeSet<_> = (0..=255).map(|n| char::from(n as u8))
-            .chain(include_str!("../../areas/rbel/bel.rbel.md").chars()).collect();
-        chars.into_iter().map(|c| {
+        physical_characters().iter().copied().map(|c| {
             let bits = c.to_string().bytes().flat_map(|byte| (0..8).rev().map(move |shift|
                 if byte & (1 << shift) == 0 { '0' } else { '1' })).collect();
             (c, bits)
@@ -494,9 +516,7 @@ pub(super) fn unicode_stream_entry(operation: &Value, input: &Value, chars: &Val
 pub(super) fn characters() -> Value {
     // Latin-1 covers the reference reader's syntax (including broken bar).
     // Include other characters present in the bundled guide as well.
-    let characters: std::collections::BTreeSet<_> = (0..=255).map(|n| char::from(n as u8))
-        .chain(include_str!("../../areas/rbel/bel.rbel.md").chars()).collect();
-    Value::list(characters.into_iter().map(|c| {
+    Value::list(physical_characters().iter().copied().map(|c| {
         let bits: String = c.to_string().bytes().flat_map(|b| (0..8).rev().map(move |shift|
             if b & (1 << shift) == 0 { '0' } else { '1' })).collect();
         Value::pair(Value::Character(c), text_value(&bits))

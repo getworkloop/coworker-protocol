@@ -313,12 +313,25 @@ impl CharacterGuard {
         };
         // An edited row must not silently regenerate its original mapping.
         if self.materialized.contains(&character) { return Some((list([Value::Nil]), None)); }
+        Some((list([self.materialize(character)]), None))
+    }
+
+    // Preserve first-lookup order, observable when a program edits cached rows.
+    pub(super) fn remember_text(&mut self, text: &str) {
+        for c in text.chars().filter(|c| *c as u32 > 255) {
+            if !self.materialized.contains(&c) && !super::super::streams::physical_characters().contains(&c) {
+                self.materialize(c);
+            }
+        }
+    }
+
+    fn materialize(&mut self, character: char) -> Value {
         let bits: String = character.to_string().bytes().flat_map(|byte| (0..8).rev().map(move |shift|
             if byte & (1 << shift) == 0 { '0' } else { '1' })).collect();
         let entry = Value::pair(Value::Character(character), text_value(&bits));
         self.materialized.insert(character);
         self.rows.push(entry.clone());
-        Some((list([entry]), None))
+        entry
     }
 
     // A cached row may have user-edited bits that are not valid UTF-8.
@@ -504,6 +517,18 @@ impl CharacterGuard {
     // it consumes any bit. Later denial cannot safely replay an input stream.
     pub(super) fn permits_stream(&self, stack: &Value, globe: &Value) -> bool {
         self.matches(globe, stack) && nodes_match(&self.table_nodes)
+    }
+
+    pub(super) fn permits_utf8(&self, stack: &Value, globe: &Value) -> bool {
+        if !self.permits_stream(stack, globe) { return false; }
+        // Virtual Unicode rows can be edited independently of chars.
+        let mut seen = HashSet::new();
+        self.rows.iter().all(|entry| {
+            let Value::Pair(row) = entry else { return false };
+            let (key, bits) = row.borrow().clone();
+            let Value::Character(c) = key else { return false };
+            self.materialized.contains(&c) && seen.insert(c) && complete_scalar_bits(bits) == Some(c)
+        })
     }
 
     pub(super) fn binding(&self, name: &str) -> Option<Value> {
