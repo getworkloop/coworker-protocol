@@ -22,6 +22,7 @@ class LocalCLI(unittest.TestCase):
         self.cache = self.home / "cache"
         self.data = self.home / "data"
         self.graphs = self.data / "coworker-protocol/cwr/graphs"
+        self.bundle = self.home / "ChatGPT bundle" / "codex"
         self.checkout = self.project("first")
         # Even an unexpected permission regression must not invoke real Codex.
         self.env = dict(os.environ, XDG_DATA_HOME=str(self.data),
@@ -32,6 +33,12 @@ class LocalCLI(unittest.TestCase):
         path.mkdir()
         shutil.copyfile(ROOT / "cwr.rbel.md", path / "cwr.rbel.md")
         shutil.copytree(ROOT / "areas/cwr", path / "areas/cwr")
+        # Keep the macOS fallback isolated from the installed ChatGPT app.
+        adapter = path / "areas/cwr/adapters/codex-app-server.rbel.md"
+        source = adapter.read_text()
+        bundled = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"
+        self.assertIn(bundled, source)
+        adapter.write_text(source.replace(bundled, str(self.bundle)))
         return path
 
     def call(self, *args, cwd=None, error=None):
