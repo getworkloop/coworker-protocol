@@ -74,7 +74,15 @@ impl RightInsertion {
         if depth > 1024 { return None; }
         plan.live(e)?;
         plan.expanded(e)?;
-        Self::reverse(items, 1896 - depth)
+        // A recursive retry loses one cell and one frame of budget.
+        // Reject the whole spine before allocating any speculative pairs.
+        let mut tail = items.clone();
+        for _ in 0..(1896 - depth) {
+            let Value::Pair(cell) = tail else { break };
+            tail = cell.borrow().1.clone();
+        }
+        if !matches!(tail, Value::Nil) { return None; }
+        Self::reverse(items)
     }
 
     // Only the checked public library bridge can make this call. Its
@@ -86,7 +94,7 @@ impl RightInsertion {
         let plan = e.library.insertions.iter().find(|p| Rc::ptr_eq(&p.root, target))?;
         plan.live(e)?;
         if plan.expanded(e).is_some() {
-            return Self::reverse(items, usize::MAX);
+            return Self::reverse(items);
         }
 
         // On a cold site, run the actual base case of this proper list
@@ -96,7 +104,7 @@ impl RightInsertion {
         let Value::Pair(site) = &target.body else { return None };
         if site.host_expansion.borrow().as_ref().is_some_and(|x| x.revision == e.expansion_revision)
             || !super::canonical_private_if(e) { return None; }
-        let result = Self::reverse(items, usize::MAX)?;
+        let result = Self::reverse(items)?;
         let Value::Nil = e.call(Value::Closure(target.clone()), vec![Value::Nil],
                                 &super::Scope::default(), 0).ok()? else { return None };
         let plan = e.library.insertions.iter().find(|p| Rc::ptr_eq(&p.root, target))?;
@@ -137,7 +145,7 @@ impl RightInsertion {
         Some(())
     }
 
-    fn reverse(items: &Value, limit: usize) -> Option<Value> {
+    fn reverse(items: &Value) -> Option<Value> {
         // No continuation can see an intermediate prefix. Read the
         // spine only. Never inspect or copy an element's contents.
         let mut current = items.clone();
@@ -147,16 +155,18 @@ impl RightInsertion {
         let mut checkpoint = std::ptr::null();
         let mut count = 0usize;
         while let Value::Pair(cell) = current {
-            if count == limit || Rc::as_ptr(&cell) == checkpoint { return None; }
+            if Rc::as_ptr(&cell) == checkpoint { return None; }
             count += 1;
             if count.is_power_of_two() { checkpoint = Rc::as_ptr(&cell); }
             let pair = cell.borrow();
             result = Value::pair(pair.0.clone(), result);
+            #[cfg(test)]
+            CELLS.set(CELLS.get() + 1); // Include pairs discarded on a failed attempt.
             current = pair.1.clone();
         }
         if !matches!(current, Value::Nil) { return None; }
         #[cfg(test)]
-        { HITS.set(HITS.get() + 1); CELLS.set(CELLS.get() + count); }
+        HITS.set(HITS.get() + 1);
         Some(result)
     }
 }
@@ -235,7 +245,11 @@ mod tests {
             let plans = std::mem::take(&mut e.library.insertions);
             let reference = run(&mut e);
             e.library.insertions = plans;
+            counts();
             assert_eq!(run(&mut e), reference, "depth {depth}, length {n}");
+            // Count the entire call, including retries on shorter suffixes.
+            let expected = if admitted { (1, n) } else { (0, 0) };
+            assert_eq!(counts(), expected, "depth {depth}, length {n}");
             if depth + n >= 2048 {
                 assert_eq!(reference.unwrap_err(), "bootstrap evaluation depth exceeded");
             } else {
@@ -292,7 +306,7 @@ mod tests {
         assert!(identical(&opaque, &cycle));
         assert!(direct(&cycle, 0).is_none());
         let prefix = (0..3000).fold(cycle.clone(), |xs, _| Value::pair(Value::Nil, xs));
-        assert!(RightInsertion::reverse(&prefix, usize::MAX).is_none());
+        assert!(RightInsertion::reverse(&prefix).is_none());
         cell.borrow_mut().1 = Value::Nil;
         assert!(direct(&read("(left . right)"), 0).is_none());
         assert!(direct(&read("(x)"), 1025).is_none());
