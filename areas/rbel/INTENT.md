@@ -4,17 +4,17 @@
 
 Give people, AI, and software a shared source for understanding why a program exists, running it, and checking its behavior. RBel (Readable Bel, pronounced “rebel”) brings explanations, Bel code, and executable examples together in one document. It lets readers follow Coworker Protocol’s rules into the code that carries them out.
 
-## Current State
-
-The CLI and interactive REPL run RBel documents and expressions, and a test harness checks executable examples. The workspace contains the Bel source, RBel reader and execution rules, and host code.
-
-The [Motherboard milestone](../../projects/motherboard/INTENT.md) needs the evaluator and host operations to run one AI coworker through CWR. This workflow needs end-to-end verification.
-
-## End State
+## Desired outcome
 
 A reader can understand a program’s purpose from its prose, run its active code, and check its examples against their stated results. The same definitions behave consistently when loaded from a document, evaluated through the CLI, or used interactively.
 
 Coworkers can change how the implementation executes a program without changing what the program means. Explanations and runnable examples make those meanings available to people, AI, and software working from the same source.
+
+## Context
+
+The CLI and interactive REPL run RBel documents and expressions, and a test harness checks executable examples. The workspace contains the Bel source, RBel reader and execution rules, and host code.
+
+The [Motherboard milestone](../../projects/motherboard/INTENT.md) needs the evaluator and host operations to run one AI coworker through CWR. This workflow needs end-to-end verification.
 
 ## Constraints
 
@@ -26,17 +26,17 @@ Coworkers can change how the implementation executes a program without changing 
 - Follow the [RBel style guide](./style-guide.rbel.md): introduce ideas before their code, define dependencies before use, and place runnable examples beside the rules they illustrate.
 - Make host operations and the resources they can affect clear before asking someone to run a document. Use disposable resources in examples that exercise file effects.
 
-## Judgement Guidance
+### Decisions to raise
+
+Raise proposed changes to Bel compatibility, the separation of prose and execution, or behavior that existing programs depend on with Randall. Explain the program or example affected and the decision needed. Resolve disagreements between the language’s explanation and intended executable behavior before treating either as settled.
+
+## Judgment
 
 Prioritize execution and host operations needed for the Motherboard acceptance case. Use existing language behavior where it suffices. Keep language behavior in shared definitions where practical and host I/O in adapters.
 
 Use the concrete workflow to judge a language change: it should help express the work, understand its execution, or verify the result. Preserve the behavior established by Bel and the RBel examples.
 
-## Escalation Conditions
-
-Raise proposed changes to Bel compatibility, the separation of prose and execution, or behavior that existing programs depend on with Randall. Explain the program or example affected and the decision needed. Resolve disagreements between the language’s explanation and intended executable behavior before treating either as settled.
-
-## Verification Steps
+## Measures
 
 - Run a document with dependent code blocks and confirm they evaluate in order with the expected bindings and results.
 - Run it normally and in example-checking mode. Confirm ordinary execution skips examples, checking mode verifies their expectations, and both skip pending blocks.
@@ -45,9 +45,13 @@ Raise proposed changes to Bel compatibility, the separation of prose and executi
 - Run the Bel language examples against the available evaluators and investigate differences before accepting an optimization.
 - Use RBel definitions in a complete CWP example so readers can follow its explanation, execution, and recorded result together.
 
-## Activation / Revalidation
+## Activation
 
-This intent is active. Use this intent when changing RBel’s language rules, document reader, CLI, REPL, or execution implementation. Revisit it when a real program cannot express its purpose clearly, an implementation changes observable language behavior, or examples no longer support the explanations beside them.
+This intent is active. Use this intent when changing RBel’s language rules, document reader, CLI, REPL, or execution implementation.
+
+## Revalidation
+
+Revisit this intent when a real program cannot express its purpose clearly, an implementation changes observable language behavior, or examples no longer support the explanations beside them.
 
 ## Appendix
 

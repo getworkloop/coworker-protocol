@@ -1,19 +1,45 @@
-# INTENT.md policy
+# Writing and applying an intent
 
-An `INTENT.md` creates strategic precision and clarity while allowing tactical ambiguity. State why the work matters, what outcome to achieve, and which constraints apply. Give coworkers room to adapt their approach as conditions change.
+Place `INTENT.md` at the root of the workspace, area, or project it guides.
+Use the [template](../../resources/templates/INTENT.md). Keep the two required
+sections and omit optional sections that add nothing to a coworker’s decisions.
 
-Place the file at the root of the workspace or project it governs. Use the [intent template](../../resources/templates/INTENT.md) and keep each section concise.
+## Required headings
 
-## Writing the intent
+- **Purpose** explains why the work matters and who benefits.
+- **Desired outcome** describes what a coworker could observe if the work
+  succeeds. For ongoing work, describe the condition to maintain.
 
-- **Purpose, Current State, and End State** explain why the work matters, where it stands, and what will be true when it succeeds.
-- **Constraints** state boundaries.
-- **Judgement Guidance** explains how to choose within those boundaries, including how to weigh competing objectives. Prescribe a tactic only when the method itself matters to the outcome or enforces a constraint. Coworkers exercise judgment within their applicable grants.
-- **Escalation Conditions** identify the decisions that need to be raised. The primary trigger is a decision with irreversible or hard-to-reverse consequences that could materially change the strategy. Raise decisions that require additional authority with whoever can grant it.
-- **Verification Steps** identify the observable evidence that would establish the end state. Specify a particular check when the method matters to what the evidence proves. Otherwise, leave the method to the coworker.
-- **Activation / Revalidation** states when the intent applies and what should prompt review. Revalidate when new evidence calls a strategic assumption into question or changes what success looks like. Coworkers can adapt tactics within the active intent.
-- **Appendix** links to the parent intent, related intents, and supporting references as applicable. List subprojects here and link to their intents when available.
+## Optional headings
 
-A subproject intent states the outcome it owns and how that outcome advances the parent intent. Use the parent intent for shared constraints and raise proposed changes to the parent’s outcome or constraints at the parent level.
+- **Context** supplies relevant facts, current conditions, and gaps in knowledge.
+- **Constraints** sets boundaries, including decisions that require authorization.
+- **Judgment** helps coworkers weigh tradeoffs and decide when to seek advice.
+- **Measures** identifies evidence of progress or success. Name a particular
+  check when the method affects what the evidence proves.
+- **Activation** says when the intent starts to apply.
+- **Revalidation** identifies changes that warrant another look.
+- **Deactivation** says when the intent stops applying. Work can end through
+  success, withdrawal, or a missed opportunity.
+- **Appendix** comes last. Include supporting examples and links to related
+  work. Keep the intent understandable on its own.
 
-Follow the [INTENT.md style guide](intent-style.md) for section placement, direct wording, and activation status.
+## Working within a parent intent
+
+Link the parent when one exists. Explain how the local outcome advances it.
+Respect shared constraints unless someone with authority grants an exception.
+Use the parent’s guidance when making local tradeoffs. Raise proposed changes
+to shared outcomes or constraints with whoever owns that decision. Authority
+comes from applicable grants.
+
+A coworker can find relevant intents through a role, a request, a resource,
+a parent link, or search. Connect work to the versions that guided it so
+another coworker can understand the decision later. The same standing intent
+can apply to several requests. Each can finish independently.
+
+Use judgment when timing is obvious. A new version alone leaves existing work
+intact. Review affected decisions when circumstances or assumptions change.
+A review may confirm the original plan.
+
+See the [style guide](intent-style.md) and the
+[worked scheduling example](../../areas/cwp/memos/intents-roles-and-grading.md).

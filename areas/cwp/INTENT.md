@@ -4,15 +4,15 @@
 
 Let people, AI, and deterministic software work together as coworkers. Give each coworker a common way to understand why work matters, receive and delegate authority, act within that authority, and verify what happened.
 
-## Current State
-
-The CWP draft defines the cooperation model and introduces resources and references. Core definitions remain incomplete. The [Motherboard workflow](../../projects/motherboard/INTENT.md) needs a request, AI execution, Gmail tool calls and results, and a reply that readers can trace back to the request.
-
-## End State
+## Desired outcome
 
 A coworker can receive a request, understand its purpose and the limits of its authority, choose how to carry it out, and return a result another coworker can inspect. The record connects that result to the participant, request, and authority under which the work happened.
 
 People, AI, and software can perform the same action through a shared contract that defines its required inputs and results. Changing how a coworker performs an action preserves its identity and the meaning of that contract. Different hosts can implement the protocol while preserving these meanings.
+
+## Context
+
+The CWP draft defines the cooperation model and introduces resources and references. Core definitions remain incomplete. The [Motherboard workflow](../../projects/motherboard/INTENT.md) needs a request, AI execution, Gmail tool calls and results, and a reply that readers can trace back to the request.
 
 ## Constraints
 
@@ -22,7 +22,11 @@ People, AI, and software can perform the same action through a shared contract t
 - Keep requests, actions, results, and their relationships identifiable so coworkers can verify completed work without repeating it.
 - Explain protocol rules alongside executable RBel definitions and examples. Use consistent names so readers can follow the same participant, request, grant, and result through each example.
 
-## Judgement Guidance
+### Decisions to raise
+
+Raise proposed changes to coworker identity, the meaning of authority, or guarantees that other coworkers or hosts depend on with Randall. Identify the affected behavior and the decision needed. Seek authority from whoever can grant it when a requested action exceeds the current grant.
+
+## Judgment
 
 Use the Motherboard workflow to judge a proposed rule. Ask whether the coworker can understand the request, determine its authority, call the tools, and return an inspectable answer. Define the rules needed for those interactions.
 
@@ -60,20 +64,20 @@ who acted and the grant used. For Scheduler’s booking, include the grant
 Chief issued and the authority to issue it. Respect each reader’s access
 to the underlying records. Reviewing the trace must never repeat the work.
 
-## Escalation Conditions
-
-Raise proposed changes to coworker identity, the meaning of authority, or guarantees that other coworkers or hosts depend on with Randall. Identify the affected behavior and the decision needed. Seek authority from whoever can grant it when a requested action exceeds the current grant.
-
-## Verification Steps
+## Measures
 
 - Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) through RBel CWR with a real AI coworker and saved Gmail results.
 - Follow the answer to its question, invocation, selected executor, tool calls, results, and applicable authority.
 - Inspect completed records again and verify that the actions do not repeat.
 - Verify that requests outside the applicable authority are rejected before dispatch.
 
-## Activation / Revalidation
+## Activation
 
-This intent is active. Use this intent when defining CWP resources, actions, authority, and the behavior hosts must preserve. Revisit it when an example exposes an ambiguity or when coworkers cannot cooperate through the existing rules.
+This intent is active. Use this intent when defining CWP resources, actions, authority, and the behavior hosts must preserve.
+
+## Revalidation
+
+Revisit this intent when an example exposes an ambiguity or when coworkers cannot cooperate through the existing rules.
 
 ## Appendix
 

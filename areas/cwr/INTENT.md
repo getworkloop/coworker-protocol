@@ -4,13 +4,7 @@
 
 Make Coworker Protocol usable for real work. Coworker Runtime (CWR) gives people, AI, and software a shared place to receive work, act within their authority, and inspect what happened. It operates the graph of coworkers, conversations, resources, invocations, and outcomes that connects a request to its result.
 
-## Current State
-
-The [in-memory runtime](runtime.rbel.md) supplies participant-bound sessions, versioned resource reads, conversations, and action execution. It separates admitting work, receiving it as the selected executor, and submitting a result. Pack assembly combines included in-memory pack values before creating a graph.
-
-The current runtime keeps state only for its lifetime. Durable storage and reopening the Motherboard conversation remain to be implemented and verified. Grants are fixture operation allowlists. The complete [Motherboard workflow](../../projects/motherboard/INTENT.md) needs verification through RBel CWR.
-
-## End State
+## Desired outcome
 
 People, AI, and software can collaborate through CWR, receiving and performing work within their authority. A graph describes coworkers, their integrations, conversations, and other resources; CWR operates the graph and makes the resulting work available to inspect.
 
@@ -22,6 +16,12 @@ The first acceptance case is Hello Assistant: a person defines an in-memory grap
 
 Motherboard is a later acceptance case for tools and recovery: a real AI coworker answers the ParentSquare question by requesting Gmail search and read operations against saved results, then replies in the original conversation. The conversation and its work records survive a restart without repeating completed effects.
 
+## Context
+
+The [in-memory runtime](runtime.rbel.md) supplies participant-bound sessions, versioned resource reads, conversations, and action execution. It separates admitting work, receiving it as the selected executor, and submitting a result. Pack assembly combines included in-memory pack values before creating a graph.
+
+The current runtime keeps state only for its lifetime. Durable storage and reopening the Motherboard conversation remain to be implemented and verified. Grants are fixture operation allowlists. The complete [Motherboard workflow](../../projects/motherboard/INTENT.md) needs verification through RBel CWR.
+
 ## Constraints
 
 - Store the Motherboard workflow’s records durably. Reopening stored state must preserve identities and must not rerun completed work.
@@ -32,11 +32,15 @@ Motherboard is a later acceptance case for tools and recovery: a real AI coworke
 - Keep requests, progress, replies, invocations, and outcomes identifiable and linked. Reading history or recovering a completed request must not rerun its effects.
 - Describe implemented enforcement and demonstrated behavior accurately. Keep planned protocol guarantees distinct from the fixture's current capabilities.
 
-## Judgement Guidance
+### Decisions to raise
+
+Raise proposed changes to coworker identity, authority boundaries, action contracts, or the meaning of recorded history with Randall when they would change guarantees that other coworkers rely on. Explain the affected workflow and decision needed. Seek additional authority from whoever can grant it when work exceeds the current scope.
+
+## Judgment
 
 Choose the smallest runtime and adapter changes that make each acceptance case work, starting with Hello Assistant. Keep shared conversation and execution behavior in RBel and host I/O in adapters. Use repeatable checks for routing and records, and a real AI coworker for acceptance. Choose the simplest storage implementation that preserves work across restarts when persistence is introduced.
 
-## Assistant graph direction
+### Assistant graph direction
 
 The Hello Assistant example should make the essential graph visible: the person,
 the assistant and its Codex integration, and their conversation. Reusable,
@@ -58,11 +62,7 @@ particular, the in-memory Hello Assistant currently starts a fresh Codex thread
 for each response. The representation and recovery of tool activity and other
 context beyond conversation messages remain to be worked out.
 
-## Escalation Conditions
-
-Raise proposed changes to coworker identity, authority boundaries, action contracts, or the meaning of recorded history with Randall when they would change guarantees that other coworkers rely on. Explain the affected workflow and decision needed. Seek additional authority from whoever can grant it when work exceeds the current scope.
-
-## Verification Steps
+## Measures
 
 - In Hello Assistant, define the person, assistant, Codex integration, and conversation; use inspectable defaults for routine setup. Exchange multiple messages with a real assistant and verify message authorship and the links from replies to their requests. This first case is in memory.
 - Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) with a real AI coworker, saved Gmail tool results, and a reply visible in the original Motherboard conversation.
@@ -72,9 +72,13 @@ Raise proposed changes to coworker identity, authority boundaries, action contra
 - Stop and restart the runtime after completing the exchange. Reopen the same conversation and verify that its records, identities, and reply links are intact, with no repeated tool calls or replies.
 - Send a follow-up after reopening and verify that the coworker can use the stored conversation context.
 
-## Activation / Revalidation
+## Activation
 
-This intent is active. Use this intent when changing CWR's graph operations, pack assembly, sessions, execution, storage, or adapter boundaries. Revisit it when a real workflow exposes missing behavior or a protocol change affects runtime guarantees.
+This intent is active. Use this intent when changing CWR's graph operations, pack assembly, sessions, execution, storage, or adapter boundaries.
+
+## Revalidation
+
+Revisit this intent when a real workflow exposes missing behavior or a protocol change affects runtime guarantees.
 
 ## Appendix
 
