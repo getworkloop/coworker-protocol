@@ -1,77 +1,121 @@
 # CWP and RBel writing style
 
-Write so a coworker can understand a decision, see how it applies, and verify an example. Use this guide for technical explanations, worked examples, and walkthroughs. Try the techniques that fit the reader's task.
+This guide explains how we write and review CWP and RBel documentation.
 
-Use the [CWP reader persona](../cwp-reader-persona.md) when writing an introductory protocol explanation or walkthrough.
+Picture one reader. What brought them here? What will they be able to
+understand, decide, or do after reading that they couldn’t before?
+
+That change is how we judge the writing. The [CWP reader persona](../cwp-reader-persona.md)
+describes a reader encountering Coworker Protocol for the first time.
+
+## Say what the document is about up front
+
+Most documents benefit from a short opening that names the subject and
+says what the reader will learn. When a walkthrough uses a story or an
+example, say what it illustrates before the story begins. That gives
+readers a reason to pay attention to the details that follow.
 
 ## Tone and voice
 
-Write as a capable coworker helping someone understand, decide, or act. Be direct, welcoming, concrete, and candid. Give readers the context they need and trust them to use it.
+Write as a coworker who takes the reader’s problem seriously. Clarity,
+candor, and respect show up in what a writer includes and what they leave out.
 
-### Candid and accountable
+### Keep the roles clear
 
-State what happened, what you know, and what remains uncertain. Explain a limitation when it affects the reader's decision, and name the next useful action. This is the alternative to **defensive** writing: qualifications, justifications, or preemptive rebuttals that protect the writer's position without helping the reader.
+In ordinary documentation, name the people and systems doing the work.
+Writing for a specific reader doesn’t mean casting that reader in the
+story. When several coworkers act, “you” can obscure whose decision or
+permission matters.
 
-- Encourage: “The example checks one document edit. We still need to check edits across multiple documents.”
-- Avoid: “This was only ever intended as a limited example, so it should not be judged as a complete implementation.”
+In an AI prompt, use “you” to address the coworker responsible for the
+task. Direct address also works in instructions when the reader actually
+performs the step.
 
-### Welcoming and self-contained
+### Be candid about what happened
 
-Give enough context for a reader who did not attend the meeting or follow the earlier conversation. Introduce names, decisions, and references where they matter. This is the alternative to **insidery** writing: shorthand, allusions, or assumed shared history that make readers depend on membership in the group to understand the point.
+State what happened, the evidence for it, and what remains uncertain. Keep a
+qualification when it changes what the reader can reasonably conclude or
+do next. Cut it when its only purpose is to shield the writer from criticism.
+That’s where careful writing turns **defensive**.
 
-- Encourage: “The runtime checks the grant before sending the edit to the document editor.”
-- Avoid: “We use the approach from last week's discussion, with the usual checks.”
+### Welcome someone who missed the conversation
 
-### Focused on the work
+**Insidery** writing makes the reader reconstruct a discussion they
+weren’t part of. Give them the context behind a decision where it matters.
+Knowing the reason for a choice lets them judge whether it fits their own
+circumstances.
 
-Describe the behavior, decision, or consequence the reader came to understand. Discuss the document or writing process when that process is itself relevant to their task. This is the alternative to **meta** commentary: talking about the explanation, discussion, or framing instead of explaining the subject.
+### Focus on the work
 
-- Encourage: “The grant permits edits to Room 3's document.”
-- Avoid: “This section aims to provide clarity around how we frame the scope of the grant.”
+Once readers know what the document covers, get to the work. **Meta**
+commentary gets in the way when it keeps announcing what the writer
+plans to explain. Give readers the behavior, decision, or consequence
+they came for.
 
-### Plain and precise
+### Be plain and precise
 
-Use familiar words and name specific actors, actions, and outcomes. Keep technical terms when they carry a useful distinction, define them near their first use, and use them consistently. This is the alternative to **jargon**: specialized or inflated language that adds decoding work without adding meaning for the intended reader.
-
-- Encourage: “The runtime checks whether the grant permits the requested edit.”
-- Avoid: “The orchestration layer operationalizes authorization alignment for the mutation workflow.”
+Use familiar words until the subject calls for a finer distinction.
+Introduce a technical term where that distinction first matters and keep
+its meaning consistent. A term becomes **jargon** when the reader has
+to decode it without gaining any precision.
 
 ## Active voice and sentence order
 
-Use active voice when the reader needs to know who acts. Put the subject first, then the verb and its object when the verb takes one. “The runtime checks the grant” names the actor, the action, and what the action applies to. Keep conditions close to the action they govern.
+When responsibility matters, name the actor first, then say what they
+do and what they act on. Active voice helps readers see who makes a
+decision and who carries it out. Keep each condition close to the action
+it governs so the reader can tell when the rule applies.
 
-Use the same words in prose, code, and traces when they refer to the same thing. In a CWP walkthrough, keep the request, grant, invocation, and outcome identifiable as the reader follows the action.
+## Choose a structure that serves the reader
 
-## Inverted pyramid
+### Inverted pyramid
 
-Try the inverted pyramid when readers may skim or need an answer quickly. Start with the rule, decision, or result they came for. Follow with the context needed to use it, then give supporting detail and references.
+When readers need an answer quickly, lead with the rule, decision, or
+result. Follow with the context they need to use it, then supporting
+detail and references. Readers can stop as soon as they have enough
+to act.
 
-An edit-scope explanation could start with “An edit is in scope when its editor, operation, and resolved target match the grant.” The meeting-room example can then show why that rule matters and how to check it.
+### Three-act structure
 
-## Three-act structure
+When readers need to understand how something happened, follow the
+work through setup, decision, and outcome. Establish what someone wanted
+and what constrained them. Show the choice that mattered and what
+followed from it. Give the most space to the part the reader will find
+hardest to understand.
 
-Try three acts when the reader needs to follow what happens over time. Give each act as much space as the events require.
-
-1. **Setup.** A person asks an AI coworker to change Room 3 to Room 4 and grants the editor permission to patch one document.
-2. **Decision.** The AI submits the patch. The runtime resolves the target and checks the grant.
-3. **Outcome.** The runtime dispatches the matching edit and records the diff. In a second attempt, it denies the edit to a different document before dispatch.
-
-A walkthrough can give the outcome in its opening paragraph and use the three acts to explain how it happened.
+The two structures work together. A walkthrough can lead with the outcome and
+then walk through the three acts that explain it.
 
 ## Prose and executable examples
 
-Introduce a definition close to the code. Explain why it exists, what assumptions it makes, and how to interpret its result. The Bel guide's examples for `atom` state the rule once and use several inputs to show its boundaries.
+Readers should be able to follow the reasoning in the prose and check
+it in the code. Introduce a definition where the reader needs it.
+Explain its purpose, the assumptions it depends on, and how to interpret
+its result.
 
-For a worked example, establish shared setup once. Show the ordinary case first, then vary one relevant input at a time when that isolates a condition. Add prose between checks when it helps the reader see a consequence or assumption the inputs and outputs leave implicit.
+Establish shared setup once. Show the ordinary case first, then vary
+one relevant input at a time to make the cause of a change easy to see.
+Explain any consequence the inputs and outputs leave implicit.
 
-Keep the sequence of requests, grants, checks, and outcomes in the trace when the sequence matters. Link the executable example so the reader can verify the decision it illustrates.
+Use the same names in prose, code, and traces. In a CWP walkthrough,
+the reader should be able to follow the request, grant, invocation, and
+outcome across all three. Preserve the order of events when it affects
+the result. Link to the runnable example so readers can check the claim
+themselves.
 
-## Workspace examples
+## Judging a draft
 
+Return to the reader’s original question. What can they do now? Watch
+someone try to use the draft. Where they hesitate, what they misunderstand,
+and what they can work out on their own reveal where a revision would help.
+
+When giving feedback, describe the difficulty the reader
+will face and why it matters. Leave the writer room to solve it.
+
+## Further reading
+
+- [Writing examples](writing-techniques.md)
 - [INTENT.md style guide](intent-style.md)
-
 - [CWP style guide](../../areas/cwp/style-guide.md)
-
+- [RBel style guide](../../areas/rbel/style-guide.rbel.md)
 - [CWP draft](../../areas/cwp/cwp.rbel.md)
-- [Bel guide](../../areas/rbel/bel.rbel.md)
-- [Runnable document-edit walkthrough](../../projects/cwp-launch/examples/document-edit/trace.rbel.md)

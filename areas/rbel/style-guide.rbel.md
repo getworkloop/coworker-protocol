@@ -39,6 +39,17 @@ decision that affects its callers in the prose immediately before the code.
 Use comments for details someone needs while working inside a definition.
 Keep the same names in prose, examples, and implementation.
 
+## Introduce Lisp conventions as they come up
+
+Assume the reader knows how to call a function in another language.
+Lisp is a family of programming languages that write function calls as
+lists. RBel follows that convention. Where a reader might expect
+`f(x, y)`, RBel writes `(f x y)`. The function comes first, followed by
+its arguments.
+
+A short explanation at the first unfamiliar expression lets the reader
+use what they already know to follow the rest of the program.
+
 ## Let examples carry the explanation
 
 Put small, runnable examples beside the concepts and definitions they
