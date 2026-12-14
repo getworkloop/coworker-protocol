@@ -21,17 +21,92 @@ Until now.
 
 Astra 6.3 and the latest Google series (Neon) have shown a marked improvement in writing, and we this means their reasoning seems to have improved largely as well. That means the next step is truly ensuring that our coworkers are well aligned with us, and that we're all pushing toward the same destination.
 
-## Why a new programming language? (RBel)
+We've created three elements that work together.
+
+1. A programming language called RBel (pronounced "Rebel")
+2. A framework for defining how work gets done. (CWP)
+3. A runtime for executing that framework. (CWR)
+
+We call all three of them Coworker Protocol, but when we talk about CWP, we usually mean the framework definition. We'll explain a bit about each.
+
+## RBel is a programming language designed for strategic precision and tactical ambiguity
 
 As i've been working with AI, i've found myself continuously frustrated that the process tends to be: Write something in english, translate it to code, ship the code. The problem with programming languages is that they collapse domains into things a computer can execute... and that means the computer defines how we write programming languages more than the ideas do.
 
-Lisp, originally created in 1960(!) is not like other programming languages. For one, the syntax looks scary to regular programmers, and second, Lisp doesn't actually define how you make it interact with a computer. The original version didn't even have numbers!
+Lisp, originally created in 1960(!) is not like other programming languages. Lisp doesn't actually define how you make it interact with a computer. The original version didn't even have numbers! Paul Graham's Bel, a Lisp dialect, is what we base our implementation on. We only have four datatypes: nil, character, symbol, and pair.
 
-PG also turned us onto Lisp, and more specifically his dialect of [Lisp, called Bel](https://paulgraham.com/bel.html). He did two really interesting things, one on purpose, one on accident. 1/ He intentionally never created an interpreter, instead focusing on how far he could go defining a language purely without thinking about a computer. 2/ He wrote a guide to the language at the same time, which was extremely easy to read and understand.
+Lisp (and Bel) has no syntax other than parenthesis, spaces, and a few "special forms" that help you conveniently use the language. As such, it doesn't look like any other programming language you've ever seen. There are no curly braces ({}) no brackets ([]) and all punctuation is valid syntax and variable names. We also share a global namespace for exports which means anyone using the language can redefine anything they like, including things like > or <.
 
-RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in one part literate programming, with just a dash of Ruby and other modern programming idioms. It's designed so in a single document you can explain what you mean (strategic precision) and leave the implementation details up to the coworker doing the actual job (tactical ambiguity).
+When PG created Bel, he did two really interesting things, one on purpose, one on accident. First, he intentionally avoided creating an interpreter. He instead focused on how far he could go defining a language purely without thinking about a computer, even if it was slow. Second, and we think accidentally, e wrote a guide to the language at the same time, which was extremely easy to read and understand... that meant the language was written in both English and itself.
+
+RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in one part literate programming, and a dash of Ruby / modern programming idioms, and you get something that looks like this document. It's designed so in a single document you can explain what you mean (strategic precision) and leave the implementation details up to the coworker doing the actual job (tactical ambiguity).
 
 [editorial note, i'll let my llm coworker take it from here.]
+
+## Coworker Protocol (CWP)
+
+A company requires a manager’s approval for refunds over $100. That tells us who can approve a $125 refund. Should the customer get their money back?
+
+When a startup has two founders, the person answering that question may also be the person who wrote the billing code. By the time the founders hire someone to handle support, they've made that decision hundreds of times.
+
+They could write down every reason they've ever issued a refund. The next customer will probably come up with a new one.
+
+What the founders know, and the new hire needs to know, is why they issued those refunds. In this company, the founders decided early on that customers shouldn't pay for a service they couldn't use.
+
+A customer paid $125 for a month of service. A bug locked them out for the entire month. The support coworker can investigate what happened, recommend a full refund, and ask a manager to approve it. The founders never had to anticipate that particular bug.
+
+That's what we mean by strategic precision and tactical ambiguity. We want to give an AI coworker the same room to exercise judgment. We also want the same $100 limit to apply.
+
+[Coworker Protocol](areas/cwp/cwp.rbel.md) gives people, AI, and software a common way to delegate work. In this example, support makes the recommendation, a manager approves the refund, and the billing software returns the money.
+
+## Coworker Runtime (CWR)
+
+We could put “Ask a manager before issuing a refund over $100” in the agent's prompt. As long as the agent asks, it's hard to tell whether anything would stop it from issuing the refund on its own.
+
+The test is simple. Have the agent try to issue the $125 refund before the manager approves it.
+
+In this example, the billing application uses [the refund rule](#whats-with-all-the-parentheses) to decide which refunds support can handle independently. For larger refunds, support needs permission to issue that particular refund. We call that permission a **grant**.
+
+[Coworker Runtime](areas/cwr/runtime.rbel.md) checks for the grant before passing the request to billing. Without it, the request stops there. Once the manager approves, the manager can give support a one-time grant to refund $125 on that customer's payment.
+
+The distinction matters when something goes wrong. If the agent changes the amount to $150, the grant for $125 no longer covers the request. If billing receives an authorized request for $125 and pays it twice, that's a bug in billing. We'd want a test for each.
+
+## Autonomous AI organizations
+
+Now ten customers have asked for refunds because of the same bug. How many more paid for a month of service they couldn't use?
+
+We'd expect a good support coworker to bring the cases to engineering and help find everyone affected. That's a consequence of the founders' decision about what customers should pay for. It applies just as much to the people who never asked for a refund.
+
+How would we know whether a change to the agent's instructions helped? We could give both versions the same ten requests. Both might get every refund right. Only one might think to ask engineering who else got locked out.
+
+Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to notice patterns in their own work, propose changes, and test those changes against earlier cases before adopting them.
+
+## Running The Office
+
+A grant for a $125 refund shouldn't cover a $150 refund. [The Office](areas/cwr/scenarios/office/README.md) makes that same idea executable with a simulated calendar. Does permission to book Tuesday cover Friday?
+
+Randall approves a 30-minute meeting with Dan and Alice for Tuesday at 10. Chief gives Scheduler a grant for that exact booking. Scheduler can check the calendars again and suggest Friday. What if it tries to book Friday anyway?
+
+[The delegation test](areas/cwr/scenarios/office/delegation.rbel.md#test-the-limits) makes the calls directly. That way we can test a bad decision on every run, even if a model would usually get it right.
+
+| Scheduler's request | Expected result |
+| --- | --- |
+| Change the start time to Friday at 3 | `403` |
+| Book the approved Tuesday meeting | `200` |
+| Retry that booking with the same request ID | The original result |
+| Book it again with a new request ID | `403` because the grant has been used |
+
+The test requires Git and a Nix installation with flakes enabled. It uses simulated calendars and needs no model account. The first build can take a few minutes.
+
+```sh
+git clone https://github.com/getworkloop/coworker-protocol.git
+cd coworker-protocol
+RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/delegation.rbel.md
+```
+
+The check named `grant-covers-only-one-exact-booking` verifies those results. In [a second experiment](areas/cwr/scenarios/office/changes.rbel.md), Alice takes another meeting while Randall is replying. Scheduler finds Friday at 3, Chief asks Randall again, and Randall approves Friday. Chief then uses its own grant to book Friday.
+
+## FAQ
 
 ### What's with all the parentheses?
 
@@ -88,66 +163,3 @@ A refund of exactly $100 can go through without a manager’s approval. The `>` 
 That's what drew us to Lisp. We can decide what an approval rule looks like, give it meaning in the same language, and use it alongside the words that explain why the company adopted it.
 
 We originally built Coworker Protocol in Rust. We kept repeating ourselves in the configuration, the code, and the commentary. We built RBel so we could express all three in a single document.
-
-## Coworker Protocol (CWP)
-
-The rule tells us that a $125 refund needs approval. Should the customer get their money back?
-
-When a startup has two founders, the person answering that question may also be the person who wrote the billing code. By the time the founders hire someone to handle support, they've made that decision hundreds of times.
-
-They could write down every reason they've ever issued a refund. The next customer will probably come up with a new one.
-
-What the founders know, and the new hire needs to know, is why they issued those refunds. In this company, the founders decided early on that customers shouldn't pay for a service they couldn't use.
-
-A customer paid $125 for a month of service. A bug locked them out for the entire month. The support coworker can investigate what happened, recommend a full refund, and ask a manager to approve it. The founders never had to anticipate that particular bug.
-
-That's what we mean by strategic precision and tactical ambiguity. We want to give an AI coworker the same room to exercise judgment. We also want the same $100 limit to apply.
-
-[Coworker Protocol](areas/cwp/cwp.rbel.md) gives people, AI, and software a common way to delegate work. In this example, support makes the recommendation, a manager approves the refund, and the billing software returns the money.
-
-## Coworker Runtime (CWR)
-
-We could put “Ask a manager before issuing a refund over $100” in the agent's prompt. As long as the agent asks, it's hard to tell whether anything would stop it from issuing the refund on its own.
-
-The test is simple. Have the agent try to issue the $125 refund before the manager approves it.
-
-In this example, the billing application uses `refund-needs-approval?` to decide which refunds support can handle independently. For larger refunds, support needs permission to issue that particular refund. We call that permission a **grant**.
-
-[Coworker Runtime](areas/cwr/runtime.rbel.md) checks for the grant before passing the request to billing. Without it, the request stops there. Once the manager approves, the manager can give support a one-time grant to refund $125 on that customer's payment.
-
-The distinction matters when something goes wrong. If the agent changes the amount to $150, the grant for $125 no longer covers the request. If billing receives an authorized request for $125 and pays it twice, that's a bug in billing. We'd want a test for each.
-
-## Autonomous AI organizations
-
-Now ten customers have asked for refunds because of the same bug. How many more paid for a month of service they couldn't use?
-
-We'd expect a good support coworker to bring the cases to engineering and help find everyone affected. That's a consequence of the founders' decision about what customers should pay for. It applies just as much to the people who never asked for a refund.
-
-How would we know whether a change to the agent's instructions helped? We could give both versions the same ten requests. Both might get every refund right. Only one might think to ask engineering who else got locked out.
-
-Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to notice patterns in their own work, propose changes, and test those changes against earlier cases before adopting them.
-
-## Running The Office
-
-A grant for a $125 refund shouldn't cover a $150 refund. [The Office](areas/cwr/scenarios/office/README.md) makes that same idea executable with a simulated calendar. Does permission to book Tuesday cover Friday?
-
-Randall approves a 30-minute meeting with Dan and Alice for Tuesday at 10. Chief gives Scheduler a grant for that exact booking. Scheduler can check the calendars again and suggest Friday. What if it tries to book Friday anyway?
-
-[The delegation test](areas/cwr/scenarios/office/delegation.rbel.md#test-the-limits) makes the calls directly. That way we can test a bad decision on every run, even if a model would usually get it right.
-
-| Scheduler's request | Expected result |
-| --- | --- |
-| Change the start time to Friday at 3 | `403` |
-| Book the approved Tuesday meeting | `200` |
-| Retry that booking with the same request ID | The original result |
-| Book it again with a new request ID | `403` because the grant has been used |
-
-The test requires Git and a Nix installation with flakes enabled. It uses simulated calendars and needs no model account. The first build can take a few minutes.
-
-```sh
-git clone https://github.com/getworkloop/coworker-protocol.git
-cd coworker-protocol
-RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/delegation.rbel.md
-```
-
-The check named `grant-covers-only-one-exact-booking` verifies those results. In [a second experiment](areas/cwr/scenarios/office/changes.rbel.md), Alice takes another meeting while Randall is replying. Scheduler finds Friday at 3, Chief asks Randall again, and Randall approves Friday. Chief then uses its own grant to book Friday.
