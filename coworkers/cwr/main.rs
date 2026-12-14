@@ -84,9 +84,7 @@ fn run() -> Result<bool, String> {
         storage::Graph::select(None, writing)
             .map_err(|e| e.to_string())?
             .attach(&mut host);
-        host.eval_json(&format!(
-            "(chat/main terminal/actor {flag})"
-        ))?
+        host.eval_json(&format!("(chat/main terminal/actor {flag})"))?
     } else {
         if local && help {
             host.eval_json(
@@ -98,9 +96,12 @@ fn run() -> Result<bool, String> {
         } else {
             "(rev terminal/args)"
         };
-        host.eval_json(&format!(
-            "(terminal/main (cwr/open--session (project/open) 'person) {command})"
-        ))?
+        let session = if explicit {
+            "nil"
+        } else {
+            "(cwr/open--session (project/open) 'person)"
+        };
+        host.eval_json(&format!("(terminal/main {session} {command})"))?
     };
     Ok(status == "\"ok\"")
 }

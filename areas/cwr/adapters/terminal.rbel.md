@@ -161,7 +161,7 @@ so an unavailable action cannot reveal its fields through errors.
           args (if json (cdr argv) argv)
           help (and (<= (len args) 3) (= (car (rev args)) "--help"))
           path (if help (rev (cdr (rev args))) args)
-          entries (keep (fn (entry) (terminal/matches path entry)) (append (terminal/actions session) terminal/extra)))
+          entries (keep (fn (entry) (terminal/matches path entry)) (append (and session (terminal/actions session)) terminal/extra)))
     (if help (terminal/help entries path json)
         (terminal/run session entries args json))))
 ```

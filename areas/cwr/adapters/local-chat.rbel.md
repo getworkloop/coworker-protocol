@@ -44,6 +44,7 @@ participant. Preserve message references and reply links for JSON clients.
                   (list "reply_to" (if reply (prs reply) 'null)))))
 
 (def chat/history (session thread json)
+  (rbel/capability "cwr.unlock" 'null)
   (let messages (map (record/get thread 'message_refs) (fn (ref) (chat/message session ref)))
     (if json (terminal/line (rbel/json (list 'encode (cons 'array messages))))
         (map messages (fn ((tag . fields))
@@ -73,6 +74,7 @@ participant. Preserve message references and reply links for JSON clients.
               ref (if ask (chat/response session source key grants)
                       (do (persistent/save hello/graph) source))
               message (chat/message session ref))
+        (rbel/capability "cwr.unlock" 'null)
         (terminal/line (if json (rbel/json (list 'encode message))
                            (record/get (cdr message) "text")))))))
 ```
