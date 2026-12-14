@@ -129,6 +129,9 @@
         "name": "Check generated CI configuration"
         "run": "\"$RUNNER_TEMP/rbel\" config/ci.rbel.md --check"
       -
+        "name": "Check generated site definition"
+        "run": "\"$RUNNER_TEMP/rbel\" site/site.rbel.md --check"
+      -
         "name": "Test document arguments and read-only checks"
         "run": "RBEL_TEST_BINARY=\"$RUNNER_TEMP/rbel\" python3 config/test_ci.py"
       -
