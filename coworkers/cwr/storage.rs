@@ -35,6 +35,21 @@ fn lock(dir: &Path) -> Result<File> {
     Ok(file)
 }
 
+pub const UNBOUND: &str = "no graph bound yet; send a message or use cwr graph bind --id ID";
+
+// The lock remains held until after unlink. An interrupted worker can
+// leave a file behind, but the kernel releases its lock for the retry.
+struct ResponseLock {
+    _file: File,
+    path: PathBuf,
+}
+
+impl Drop for ResponseLock {
+    fn drop(&mut self) {
+        let _ = fs::remove_file(&self.path);
+    }
+}
+
 pub struct Graph {
     pub id: String,
     dir: PathBuf,
@@ -79,11 +94,7 @@ impl Graph {
                 File::open("/dev/urandom")?.read_exact(&mut bytes)?;
                 format!("{:032x}", u128::from_be_bytes(bytes))
             }
-            None => {
-                return Err(
-                    "no graph bound yet; send a message or use cwr graph bind --id ID".into(),
-                )
-            }
+            None => return Err(UNBOUND.into()),
         };
         let dir = base.join("graphs").join(&id);
         let db = dir.join("graph.sqlite");
@@ -206,6 +217,28 @@ impl Graph {
     }
 
     pub fn attach(self, host: &mut RbelHost) {
+        // Hold one response lock across the unlocked provider call. A
+        // second client can still post, but cannot retry this live turn.
+        let dir = self.dir.clone();
+        let claim = RefCell::new(None);
+        host.bind("cwr.claim", move |input| {
+            let number: String = serde_json::from_str(input).map_err(|e| e.to_string())?;
+            let id = number.parse::<u64>().map_err(|e| e.to_string())?;
+            let path = dir.join(format!("response-{id}.lock"));
+            let file = File::options()
+                .create(true)
+                .append(true)
+                .open(&path)
+                .map_err(|e| e.to_string())?;
+            match file.try_lock() {
+                Ok(()) => {
+                    claim.replace(Some(ResponseLock { _file: file, path }));
+                    Ok("true".into())
+                }
+                Err(std::fs::TryLockError::WouldBlock) => Ok("false".into()),
+                Err(e) => Err(e.to_string()),
+            }
+        });
         let state = Rc::new(RefCell::new(self));
         let reader = state.clone();
         host.bind("cwr.load", move |_| {

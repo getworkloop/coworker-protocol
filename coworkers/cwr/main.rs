@@ -1,3 +1,4 @@
+mod chat;
 mod storage;
 use rbel_host::RbelHost;
 use std::{env, path::Path, process::ExitCode};
@@ -79,6 +80,19 @@ fn run() -> Result<bool, String> {
         host.load_document(Path::new("areas/cwr/scenarios/hello-assistant.rbel.md"))?;
         host.load_document(Path::new("areas/cwr/adapters/persistence.rbel.md"))?;
         host.load_document(Path::new("areas/cwr/adapters/local-chat.rbel.md"))?;
+        if matches!(args, [_, action] if group == "assistant" && action == "chat") {
+            if actor != "you" {
+                return Err("permission-denied".into());
+            }
+            if json {
+                return Err("use --json assistant say for structured output".into());
+            }
+            if env::var_os("CWR_CHAT_WORKER").is_some() {
+                return chat::worker(host);
+            }
+            drop(host);
+            return chat::run().map(|_| true).map_err(|e| e.to_string());
+        }
         let writing =
             host.eval_json("(chat/prepare terminal/actor (rev terminal/args))")? == "true";
         storage::Graph::select(None, writing)

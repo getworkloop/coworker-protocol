@@ -125,6 +125,21 @@ A retry with the same ID and text returns the recorded answer. An interrupted
 invocation can remain pending. Recovery never automatically calls Codex
 again. Use a new ID to request another turn after a failure.
 
+## Interactive chat
+
+Run `cwr assistant chat` as `you`. The terminal displays the current
+conversation. Type a message and press Return to stream the answer.
+Use `/history` to refresh the transcript, including messages from other
+clients. Use `/quit` or Ctrl-D to exit. Opening chat alone creates no graph.
+
+Press Ctrl-C during a reply to stop that turn and keep chatting. Only
+finished replies enter the transcript. If the question was saved before
+interruption, `/history` and the next session show a pending request with
+a command such as `/retry 3`. Run that command to ask Codex again using
+the original question and its history. CWR refuses retries of active or
+completed replies. A retry starts a new provider call and cannot undo or
+deduplicate external effects from the interrupted call.
+
 ## Verify
 
 With the host built, use a compiled RBel interpreter for the isolated tests.
