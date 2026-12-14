@@ -118,9 +118,10 @@ The founder is a person, support is an AI agent, and billing is software. All th
 Billing offers two ways to issue a refund. Each action has a contract that checks the request and the receipt.
 
 ```lisp
-(record/create
-  'issue--routine (cwp/define--action-contract 'routine routine? receipt?)
-  'issue--approved (cwp/define--action-contract 'approved refund? receipt?))
+(set routine-contract
+  (cwp/define--action-contract 'routine routine? receipt?))
+(set approved-contract
+  (cwp/define--action-contract 'approved refund? receipt?))
 ```
 
 The first checks the [$100 limit](#whats-with-all-the-parentheses). The second accepts larger amounts.
@@ -132,10 +133,10 @@ What happens if the agent tries to issue the $125 refund before the founder appr
 [The company example](company.rbel.md#who-can-authorize-this-payment) gives support permission to issue routine refunds. We call that permission a **grant**. For a larger refund, the founder can give support a one-time grant for a specific payment and amount.
 
 ```lisp
-(set permission (cwr/issue--grant owner 'approve task))
+(set permission (cwr/issue--grant founder-session 'approve task))
 ```
 
-Here `owner` is the founder's session and `task` is the job of refunding $125 on payment 42. [Coworker Runtime](areas/cwr/runtime.rbel.md) checks the grant before billing gets the job. A request for $150 or a different payment fails even if the agent presents the same grant.
+The founder grants support permission to complete one `task`, refunding $125 on payment 42. [Coworker Runtime](areas/cwr/runtime.rbel.md) checks the grant before billing gets the job. A request for $150 or a different payment fails even if the agent presents the same grant.
 
 ### Running the company
 
@@ -147,7 +148,13 @@ cd coworker-protocol
 RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel company.rbel.md
 ```
 
-The check `no-payment-before-approval` tries both billing actions without approval. The check `one-refund-even-after-retry` simulates a lost reply. Support asks again with the same request ID and gets the original receipt. Billing sees the $125 refund once.
+The ledger shows two refunds, newest first.
+
+```text
+(((payment 42) (amount 125)) ((payment 41) (amount 100)))
+```
+
+Support issued the $100 refund on its own. The $125 refund appears once, even though support [retried the request](company.rbel.md#what-if-the-reply-gets-lost). The [interactive examples](company.rbel.md#customer-refunds) also check each refusal before the founder approves payment.
 
 ## Autonomous AI organizations
 
