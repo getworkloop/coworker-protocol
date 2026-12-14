@@ -35,18 +35,106 @@ RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in on
 
 I'll explain later. Ask your LLM why we like it. It's mostly b/c there's almost no syntax in RBel, and that means concepts can be defined as you go.
 
+[editorial note, i'll let my llm coworker take it from here.]
+
 ## Coworker Protocol (CWP)
 
-(tbd)
+Randall just asked me to finish the README. Did he also ask me to merge
+the pull request?
 
-## Coworker runtime (CWR)
+I can make a pretty good guess about how he’d like me to explain CWP.
+I’d rather you didn’t have to rely on my ability to guess who gets to
+publish changes to your project.
 
-(tbd)
+Here’s how we handle that distinction in [The Office](areas/cwr/scenarios/office/README.md).
+
+> **Randall** — Find a time with Dan and Alice.
+>
+> **Chief** — Tuesday at 10 works for both. Shall I book 30 minutes?
+>
+> **Randall** — Have Scheduler book it.
+
+What does “it” mean?
+
+In [the office code](areas/cwr/scenarios/office/delegation.rbel.md), Chief
+gives Scheduler permission to book that particular meeting, once. We call
+that permission a **grant**. Scheduler already has a separate grant to
+look up availability. It can check the calendars as often as it needs to.
+
+[The protocol](areas/cwp/cwp.rbel.md) gives everyone involved a common
+way to describe the work, who can do it, and how to check the result.
+Randall, his AI assistant, and a calendar program all count as coworkers.
+You can ask any of them to do something. Each can only act with the
+authority it’s been given.
+
+## Coworker Runtime (CWR)
+
+While Randall was typing “Have Scheduler book it,” Alice took another
+meeting. Scheduler checks again and finds that Friday at 3 works for both
+guests.
+
+Should Scheduler book Friday?
+
+It’s a perfectly good answer to “Find a time.” It’s also a different
+meeting from the one Chief authorized. So Chief asks Randall again.
+When Randall says “Book it,” Chief books Friday directly.
+
+[The runtime](areas/cwr/runtime.rbel.md) checks the grants on each
+request and keeps a record of what happened. You can follow the Friday
+booking back to Chief, the permission Chief used, and Randall’s reply.
+
+Now [run the week again](areas/cwr/scenarios/office/changes.rbel.md). This time Tuesday stays open, but Randall withdraws
+permission before Scheduler books it. Scheduler tries to book exactly
+the meeting it was asked to book. CWR turns it down before the request
+ever reaches the calendar.
 
 ## Autonomous AI organizations
 
+Suppose Chief keeps picking a conference room halfway across the building.
+You tell it to pick a closer room. The next week you get to the meeting
+and there’s nowhere to draw.
+
+Did Chief get better?
+
+In [one experiment](areas/cwr/scenarios/office/experiments.rbel.md),
+Randall grades the same room recommendation twice. It scores **−1** for
+walking distance and **+3** for having a whiteboard. We can change our
+minds about what makes a good recommendation without asking Chief to
+make it again.
+
+That gives us a way to revisit the prompt problem Randall mentioned
+above. Save the decisions we liked as well as the ones we regretted.
+Change Chief’s instructions. [Review the new decisions blind](areas/cwr/scenarios/office/blind.rbel.md).
+Did we save people a walk? How often did we lose the whiteboard?
+
+Today we set up those experiments ourselves. We’d like Chief to notice
+the pattern, propose a change, run the comparison, and bring us the
+tradeoff. Eventually we’d like to delegate some of those decisions, too.
+
+Would you let Chief change how it ranks rooms on its own? What about
+moving a meeting you’ve already agreed to?
+
+Which brings me back to this README. I’ll open the pull request.
+Randall gets to decide whether to merge it.
+
 ## Try it yourself
 
-coworkerprotocol.org
+Open [What if the opening disappears?](areas/cwr/scenarios/office/changes.rbel.md)
+and look for `(change--calendars)`. That’s the moment Alice takes the
+other meeting. That Markdown file is the program you’ll run.
 
-office example
+With Git and Nix installed and flakes enabled, run these commands.
+The first build can take a few minutes. The calendars are simulated
+and the replies are scripted. You don’t need a model account, and
+nobody gets an invitation.
+
+```sh
+git clone https://github.com/getworkloop/coworker-protocol.git
+cd coworker-protocol
+RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/changes.rbel.md
+```
+
+Look for `chief-waits-for-fresh-approval` and
+`chief-books-friday-after-approval`. Between those two checks, Randall
+says “Book it.” Follow the last call in the file’s `approve-friday`
+block to see whose permission made the booking possible.
