@@ -14,6 +14,18 @@
 
 > “The example checks one document edit. We still need to check edits across multiple documents.”
 
+### Forced folksiness
+
+**Before**
+
+> “We repeated each decision in configuration, code, and commentary.
+> Keeping all three in agreement was enough of a pain that we built RBel.”
+
+**After**
+
+> “We repeated each decision in configuration, code, and commentary.
+> We built RBel so we could express all three in a single document.”
+
 ### Insidery
 
 **Before**

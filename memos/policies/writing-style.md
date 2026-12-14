@@ -38,6 +38,13 @@ qualification when it changes what the reader can reasonably conclude or
 do next. Cut it when its only purpose is to shield the writer from criticism.
 That’s where careful writing turns **defensive**.
 
+### Avoid forced folksiness
+
+A casual phrase can make a point clearer. When it’s there just to make
+the writer sound relatable, it’s **forced folksiness**. If a phrase like
+“enough of a pain” takes the place of an explanation, describe what made
+the work difficult and what changed.
+
 ### Welcome someone who missed the conversation
 
 **Insidery** writing makes the reader reconstruct a discussion they
