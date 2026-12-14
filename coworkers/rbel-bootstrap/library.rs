@@ -99,6 +99,7 @@ pub(super) struct Library {
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
     characters: LibraryGuard,
+    drain_text: LibraryGuard,
     binding_template: LibraryGuard,
     cursor: LibraryGuard,
     source_templates: LibraryGuard,
@@ -477,6 +478,8 @@ impl Library {
         let syntax_helpers = ["letu", "bquote", "uvar", "vmark", "cons", "append", "spa", "spd"];
         library.source_templates.expected = reachable_bindings(&bindings,
             base::aot::SOURCE_MACRO_TEMPLATES.iter().map(|(name, _)| *name).chain(syntax_helpers));
+        library.drain_text.expected = reachable_bindings(&bindings,
+            ["drain", "rdc", "forms", "locfns", "virfns"].into_iter());
         library.characters.expected = reachable_bindings(&bindings,
             ["rdc", "peek", "bitc", "forms", "locfns", "virfns"].into_iter());
         if let (Some(Value::Pair(callable)), Some(Value::Closure(host))) =
@@ -508,6 +511,7 @@ impl Library {
         }
         let library = Self::prepare(globals);
         pending.extend(library.all.expected.into_values());
+        pending.extend(library.drain_text.expected.into_values());
         pending.extend(library.cursor.expected.into_values());
         pending.extend(library.binding_template.expected.into_values());
         pending.extend(library.source_templates.expected.into_values());
@@ -894,6 +898,32 @@ impl Evaluator {
             });
         }
         None
+    }
+
+    pub(in crate::eval) fn is_drain(&self, mac: &Value) -> bool {
+        self.library.drain_text.expected.get("drain").is_some_and(|value| identical(value, mac))
+    }
+
+    pub(in crate::eval) fn try_drain_text(&mut self, stream: &Value, stack: &Value, globe: &Value) -> Result<Option<Value>> {
+        let marker = &self.globals["smark"];
+        if !self.library_definitions_current()
+            || !identical(globe, &self.globals["globe"])
+            || !StackWalk::guard_except(stack.clone(), marker, 512, Some(&self.globals["rbel/source-mark"]),
+                |key| matches!(key, Value::Symbol(name) if name.as_ref() == "ins"))
+            || !self.library.drain_text.matches(globe)
+            || !self.character_guard.as_ref().is_some_and(|guard| guard.permits_utf8(stack, globe))
+            || !matches!(value_for(&symbol("bbuf"), globe.clone()), Some(Value::Nil))
+        { return Ok(None); }
+        let Some(Value::Pair(cell)) = StackWalk::first_cell(&symbol("ins"), stack.clone(), marker, 512)
+            else { return Ok(None) };
+        if !identical(&cell.borrow().1, stream) { return Ok(None); }
+        let Some(Value::Pair(ports)) = value_for(&symbol("cbuf"), globe.clone()) else { return Ok(None) };
+        let Value::Pair(head) = &ports.borrow().0 else { return Ok(None) };
+        let (key, saved) = head.borrow().clone();
+        if !identical(&key, stream) || !matches!(saved, Value::Nil) { return Ok(None); }
+        let Some(text) = self.streams.try_read_text(stream)? else { return Ok(None) };
+        self.character_guard.as_mut().unwrap().remember_text(&text);
+        Ok(Some(text_value(&text)))
     }
 
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
