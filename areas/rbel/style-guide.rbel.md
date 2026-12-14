@@ -50,12 +50,32 @@ its arguments.
 A short explanation at the first unfamiliar expression lets the reader
 use what they already know to follow the rest of the program.
 
+## Lisp origins, Ruby ergonomics
+
+Keep Lisp’s simple call structure and take a cue from Ruby when naming
+operations. Read a call aloud. Can you tell who does what, and what
+the caller gets back?
+
+- Use `actor/verb--object` when the module acts on something else.
+  In `cwr/open--session`, the runtime opens a session. In
+  `cwp/define--action-contract`, the object is an action contract.
+  A single hyphen joins words within the verb or object.
+- Use `object/verb` when the module already names the object.
+  `record/create` creates a record and `record/get` reads a field.
+- Give values names like `booking-calendar`. Use `def-local` and
+  `set-local` for helpers and values that belong to one document.
+  When the actor is clear, `define--availability-calendar` is enough.
+
+These are naming conventions. The evaluator treats the separators as
+part of the name. Keep familiar language operations like `map` and
+`first` short.
+
 ## Name predicates as questions
 
 A predicate answers a yes-or-no question. End its name with `?` so
 a reader can recognize the question at the call site. In the
 [graph walkthrough](../cwr/scenarios/graph-walkthrough.rbel.md),
-`(graph-walkthrough/meeting? value)` asks whether the value describes a
+`(meeting? value)` asks whether the value describes a
 meeting. Inside that function, `(record? value)` asks whether it’s
 a record.
 
