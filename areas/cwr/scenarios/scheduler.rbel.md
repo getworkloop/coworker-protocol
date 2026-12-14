@@ -76,14 +76,17 @@ answer. The individual guests’ calendar replies stay with Scheduler.
                  (record/create 'submission_id (prs task) 'result answer) '(assist))
     (record/get (office/read--resource chief (record/get receipt 'outcome_ref) '(respond)) 'result)))
 
+(def-local check--openings (session task query)
+  (withs (dan (chief/ask--calendar session task 'dan 'check--availability query '(lookup) '(assist))
+          alice (chief/ask--calendar session task 'alice 'check--availability query '(lookup) '(assist)))
+    (common dan alice)))
+
 (def office/find--time (chief parent)
   (withs (session (office/open--scheduler chief)
           task (office/request--task chief parent 'find--time office/query)
           work (cwr/receive--invocation session task '(assist))
-          query (record/get work 'input)
-          dan (chief/ask--calendar session task 'dan 'check--availability query '(lookup) '(assist))
-          alice (chief/ask--calendar session task 'alice 'check--availability query '(lookup) '(assist)))
-    (finish--task chief session task (common dan alice))))
+          slots (check--openings session task (record/get work 'input)))
+    (finish--task chief session task slots)))
 ```
 
 ## Book under the selected coworker’s authority
@@ -105,14 +108,41 @@ Randall and leaves the calendar alone.
                         work '(calendar-run))))
     (office/read--resource session outcome reads)))
 
+; A new task gives both calendar reads fresh request IDs.
+(def-local reserve--opening (session task meeting grant)
+  (let slots (check--openings session task office/query)
+    (if (mem (record/get meeting 'start) slots)
+        (record/get (office/book--meeting session task meeting (list grant) (prs task)) 'result)
+        (record/create 'reason 'unavailable 'openings slots))))
+
 (def office/delegate--booking (chief parent meeting)
   (withs (session (office/open--scheduler chief)
           task (office/request--task chief parent 'arrange--booking meeting)
           grant (safe (cwr/issue--grant chief 'share task))
           work (cwr/receive--invocation session task '(assist))
           result (if grant
-                    (record/get (office/book--meeting session task (record/get work 'input)
-                                  (list grant) (prs task)) 'result)
+                    (reserve--opening session task (record/get work 'input) grant)
                     '((reason delegation-denied))))
     (finish--task chief session task result)))
+```
+
+## Start an offline request
+
+For the offline examples, open fresh sessions and let Scheduler find the
+shared opening before Randall decides who books.
+
+```rbel code=scheduler-start
+(def office/start--request (delegate)
+  (withs (graph (cwr/create--graph office/team (office/configure--team delegate)
+                 (list '(rbel-session session nil)
+                       (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))
+          owner (cwr/open--session 'local graph 'randall 'randall-repl)
+          chief (cwr/open--session 'local graph 'chief 'chief-repl)
+          input (record/create 'source_message_ref (cwr/get--graph-resource-ref graph 'message))
+          parent (cwr/request--invocation owner 'chief 'schedule--meeting
+                   (record/create 'request_id "sync" 'input input) '(ask))
+          work (cwr/receive--invocation chief parent '(respond))
+          slots (office/find--time chief parent))
+    (office/check--result 'shared-time slots '(tuesday-10))
+    (list owner chief parent (record/with office/query 'start (first slots) 'guests '(dan alice)))))
 ```

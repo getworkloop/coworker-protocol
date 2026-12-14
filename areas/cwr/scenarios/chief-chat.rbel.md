@@ -74,7 +74,8 @@ of Chief’s replies from the selected time and the actual calendar outcome.
 ```rbel code=chat-provider
 (def-local format--time (meeting)
   (let slot (record/get meeting 'start)
-    (if (id slot 'tuesday-10) "Tuesday at 10" (prs slot))))
+    (if (id slot 'tuesday-10) "Tuesday at 10"
+        (id slot 'friday-3) "Friday at 3" (prs slot))))
 
 (def-local create--provider (turn)
   (with (proposal nil booked nil)
@@ -103,6 +104,13 @@ of Chief’s replies from the selected time and the actual calendar outcome.
                           (do (set booked t)
                               (append (if delegated "Scheduler booked " "Booked ")
                                       (format--time result) " with Dan and Alice for 30 minutes."))
+                          (id 'unavailable (record/get result 'reason))
+                          (let next (first (record/get result 'openings))
+                            (set proposal (if next (record/with proposal 'start next)))
+                            (if proposal
+                                (append "That time is no longer available. " (format--time proposal)
+                                        " now works for both. Should I book it?")
+                                "There are no shared openings left. Nothing was booked."))
                           delegated "I couldn’t authorize Scheduler to book this meeting. Nothing was booked."
                           (id 'permission-denied (record/get result 'reason))
                           "I can see the opening, but I don’t have permission to book on your calendar."
@@ -118,9 +126,8 @@ Randall and Chief share a conversation. Each fresh graph gets its own
 handler and grants. The calendars keep their original software integrations.
 
 ```rbel code=chat-open
-(def chat/open (turn (o reserve t) (o delegate nil))
-  (withs (base office/team
-          assistant (cwp/define--coworker
+(def chat/open (turn (o reserve t) (o delegate nil) (o base office/team))
+  (withs (assistant (cwp/define--coworker
             (record/create 'ref 'chief 'actions (record/create 'respond_to--message cwp/respond-to-message-action)
               'integrations '((chief-ai model provider)) 'default_integration 'chief-ai))
           pack (cwp/define--pack
