@@ -572,6 +572,61 @@ same invocation; changed inputs under an existing ID are conflicts.
 
 ```
 
+## Issue one grant for a pending task
+
+A graph owner can give an issuer permission to authorize one exact call.
+Each entry in `delegations` names the issuer, recipient, target, action
+and input. An issuer presents the pending task it sent to the recipient.
+The task must carry the agreed input. The resulting grant only authorizes
+a child of that task. It confers no right to issue another grant.
+
+The authority has one stable grant reference in this graph. A repeat
+issuance for the same task returns the same grant, even after use.
+Only the issuer, recipient and graph owner can read this record, and
+each still needs read permission.
+
+```rbel code=issue-grant
+(def cwr/issue--grant (session authority task)
+  (let (issuer graph) (cwr/resolve--session session)
+    (let (latest records requests) (cwr/get--graph-state graph)
+      (withs (policy (record/get (record/get (car graph) 'delegations) authority)
+              recipient (record/get policy 'recipient)
+              ref (cwr/create--ref graph 'issued-grant authority)
+              prior (cwr/find--record graph ref latest))
+        (if (no (id issuer (record/get policy 'issuer))) (err 'permission-denied))
+        (let (key version readers work) (cwr/read--record graph issuer task latest)
+          (if (no (and (id (cadr task) 'invocation)
+                       (id issuer (record/get work 'caller_ref))
+                       (id recipient (record/get work 'executor_ref))
+                       (= (record/get policy 'input) (record/get work 'input))))
+              (err 'permission-denied))
+          (if prior
+              (if (and (< 0 (cadr prior))
+                       (= task (record/get (caddr (cdr prior)) 'task_ref)))
+                  ref (err 'permission-denied))
+              (no (id 'pending (record/get work 'state))) (err 'permission-denied)
+              (let grant (record/with policy 'authority_ref authority 'task_ref task)
+                (cwr/commit--checkpoint graph (+ latest 1)
+                  (list (list ref (+ latest 1)
+                          (list issuer recipient (record/get (car graph) 'owner_ref)) grant))
+                  requests)
+                ref)))))))
+
+(def cwr/find--issued-grant (graph actor target action request grants)
+  (if (and (pair grants) (no (cdr grants)) (pair (car grants))
+           (id (cadr (car grants)) 'issued-grant))
+      (let entry (cwr/find--record graph (car grants) (car (cwr/get--graph-state graph)))
+        (if (and entry (< 0 (cadr entry)))
+            (let grant (caddr (cdr entry))
+              (if (and (no (record/get grant 'used_by))
+                       (id actor (record/get grant 'recipient))
+                       (id target (record/get grant 'target))
+                       (id action (record/get grant 'action))
+                       (= (record/get request 'parent_invocation_ref) (record/get grant 'task_ref))
+                       (= (record/get request 'input) (record/get grant 'input)))
+                  entry))))))
+```
+
 ## Request work while executing an action
 
 Only the selected executor can link new work to an active parent. A
@@ -619,13 +674,18 @@ input and grants. The outcome keeps the same readers as the invocation.
           (cons (list key (list target request grants) invocation) requests))
         invocation))))
 
-(def cwr/select--action (graph actor invocation integration)
+; Assign the executor and consume the grant at the same checkpoint.
+(def cwr/select--action (graph actor invocation integration issued)
   (let (latest records requests) (cwr/get--graph-state graph)
     (let (ref version readers data) (cwr/read--record graph actor invocation latest)
       (cwr/commit--checkpoint graph (+ latest 1)
-        (list (list invocation (+ latest 1) readers
-          (put 'execution_integration_ref (list integration)
-            (put 'executor_ref (list (record/get data 'target_ref)) data))))
+        (cons (list invocation (+ latest 1) readers
+                (put 'execution_integration_ref (list integration)
+                  (put 'executor_ref (list (record/get data 'target_ref)) data)))
+          (if issued
+              (let (grant-ref version audience grant) issued
+                (list (list grant-ref (+ latest 1) audience
+                        (record/with grant 'used_by invocation))))))
         requests)
       invocation)))
 
@@ -669,17 +729,18 @@ need a handler for the requested action.
           (let invocation (cwr/admit--action session graph actor target action request grants key)
             (with (input (record/get request 'input)
                    contract (cwr/get--action-contract graph target action)
+                   issued (cwr/find--issued-grant graph actor target action request grants)
                    integration (cwr/select--action-integration (car graph) target action
                                  (record/get request 'required_execution_integration_ref)))
               (if (no contract)
                   (cwr/finish--action graph actor invocation 404 '((reason action-unavailable)))
                   (no (safe ((record/get contract 'input_valid) input)))
                   (cwr/finish--action graph actor invocation 400 '((reason invalid-action-input)))
-                  (no (cwr/action-permitted? graph actor (record/get contract 'capability) grants))
+                  (no (or issued (cwr/action-permitted? graph actor (record/get contract 'capability) grants)))
                   (cwr/finish--action graph actor invocation 403 '((reason permission-denied)))
                   (no integration)
                   (cwr/finish--action graph actor invocation 422 '((reason integration-unavailable)))
-                  (cwr/select--action graph actor invocation integration))))))))
+                  (cwr/select--action graph actor invocation integration issued))))))))
 
 (def cwr/request--invocation (session target action request grants)
   (if (mem action '(reply_to--message respond_to--message))
@@ -1121,6 +1182,15 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (cwr/assembly-record? (record/get setup 'resource_refs))
          (all (fn ((slot ref)) (and (get slot resources) ref (no (mem ref actors))))
               (record/get setup 'resource_refs))
+         (cwr/assembly-record? (record/get setup 'delegations))
+         (all (fn ((name policy))
+                (and name (symbol name) (cwr/assembly-record? policy)
+                     (= 5 (len policy)) (get 'input policy)
+                     (mem (record/get policy 'issuer) actors)
+                     (mem (record/get policy 'recipient) actors)
+                     (mem (record/get policy 'target) actors)
+                     (record/get actions (list (record/get policy 'target) (record/get policy 'action)))))
+              (record/get setup 'delegations))
          (proper grants) (no (dups (map grants first)))
          (all (fn (grant)
                 (and (proper grant) (= 3 (len grant)) (car grant)
@@ -1207,6 +1277,7 @@ does not register sessions or publish a partially usable graph.
                  (list 'resource_refs refs)
                  (list 'bindings (cwr/copy--data (record/get pack 'bindings)))
                  (list 'grants (cwr/copy--data (record/get setup 'grants)))
+                 (list 'delegations (cwr/copy--data (record/get setup 'delegations)))
                  (list 'resources resources)
                  (list 'actions
                    (map (record/get pack 'actions)
