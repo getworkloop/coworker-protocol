@@ -36,6 +36,30 @@ If Chief asks another coworker to help, that coworker can use its own applicable
 
 When Randall reviews the booking, show the triggering message, the authority Chief used, and the result. Check Randall’s read permissions for each underlying calendar exchange. A link to the booking alone gives no additional access.
 
+### Walkthrough — Who books the meeting?
+
+Start with the [offline delegation example](../cwr/scenarios/delegation.rbel.md).
+In two fresh runs, Scheduler uses its own availability grants to find the
+same opening for Dan and Alice. Randall chooses who books it. Then let
+readers make the same choice in [Chief’s live chat](../cwr/scenarios/chief-chat.rbel.md)
+with simulated calendars.
+
+- **“Book it.”** Chief uses its own booking grant. Scheduler only recommends a time.
+- **“Have Scheduler book it.”** Chief needs separate authority to issue
+  Scheduler a grant. For this example, the grant covers one booking on
+  Randall’s calendar for the agreed guests, start time and duration.
+  Scheduler books under its own new grant. It cannot pass that authority on.
+
+Check that CWR denies issuance without delegation authority and prevents
+a changed booking, a second booking or onward delegation. When Randall
+asks Scheduler to book and permission is missing, explain the denial
+without silently switching to Chief.
+
+Let readers trace each outcome to Randall’s instruction, the coworker
+who acted and the grant used. For Scheduler’s booking, include the grant
+Chief issued and the authority to issue it. Respect each reader’s access
+to the underlying records. Reviewing the trace must never repeat the work.
+
 ## Escalation Conditions
 
 Raise proposed changes to coworker identity, the meaning of authority, or guarantees that other coworkers or hosts depend on with Randall. Identify the affected behavior and the decision needed. Seek authority from whoever can grant it when a requested action exceeds the current grant.

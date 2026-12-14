@@ -437,8 +437,9 @@ even though Chief also holds a grant that would have worked.
 
 The helper knows the meeting details and the name of the right grant.
 The runtime checks the helper’s session and denies the request. Giving
-the helper booking authority would require a grant of its own. This
-runtime can’t issue one while the job is underway.
+the helper booking authority would require a grant of its own. This graph gives
+Chief no delegation authority. [Who books the meeting?](delegation.rbel.md)
+shows how Chief can issue a limited grant when authorized.
 
 ```rbel code=graph-walkthrough-helper
 (office/check--result 'graph-walkthrough-helper

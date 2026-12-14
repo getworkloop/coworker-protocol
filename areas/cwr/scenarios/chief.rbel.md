@@ -42,7 +42,7 @@ an action. The program supplies the session, grant and link to Randall’s
 request. Each calendar runs under its own grant.
 
 ```rbel code=chief-calendar
-(def ask--calendar (session parent target action input grants)
+(def ask--calendar (session parent target action input grants (o reads '(respond)))
   (let (actor graph) (cwr/resolve--session session)
     (withs (route (record/get (record/get (car graph) 'bindings) target)
             execution (record/get (record/get (car graph) 'execution_grants) (list target route))
@@ -50,7 +50,7 @@ request. Each calendar runs under its own grant.
                    (record/create 'request_id (prs (list parent target))
                                   'input input 'parent_invocation_ref parent) grants)
             outcome (cwr/run--invocation (cwr/open--session 'local graph target route) work execution)
-            data (office/read--resource session outcome '(respond)))
+            data (office/read--resource session outcome reads))
       (if (no (= 200 (record/get data 'status_code))) (err 'calendar-failed))
       (record/get data 'result))))
 (export ask--calendar)
