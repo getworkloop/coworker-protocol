@@ -1,4 +1,11 @@
-# Which checks count for RBel?
+# RBel CI
+
+RBel CI helps developers see the effects of a change while the work is
+still fresh. When we choose which checks to run and when to run them,
+we prioritize a fast development feedback loop first, correctness second,
+and runtime performance third.
+
+## Workflow and job names
 
 GitHub reports a workflow name and a display name for each job. The performance
 runner looks for all three under this workflow. The GitHub ruleset requires
