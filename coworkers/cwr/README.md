@@ -23,6 +23,32 @@ then `rbel` on PATH). A current checkout returns
 `((target "ci") (exit_code 0))`. A stale output fails the command and
 leaves both files untouched. The calendar needs no separate interpreter.
 
+## Discover local actions
+
+In a trusted project, start with the full list, then narrow it to one
+coworker or action. Help loads the project without running any handlers.
+
+```sh
+cwr --help
+cwr config --help
+cwr config check --help
+```
+
+The list includes actions with a software handler on the default route
+when the caller has the action capability and can read outcomes. Brackets
+mark optional flags. Add a string `description` to the action contract and
+an `(example "ci")` entry to each input field to show a complete example.
+The project still validates the actual values at invocation time.
+
+Put `--json` first to get an array of matching action descriptions or
+a result object. The examples use flat result records with string and
+integer values. Errors go to stderr and the exit status indicates failure.
+
+```sh
+cwr --json config check --help
+cwr --json calendar find-time --minutes 30
+```
+
 ## Project contract
 
 Running the executable loads [cwr.rbel.md](../../cwr.rbel.md) in the

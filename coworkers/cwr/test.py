@@ -1,6 +1,8 @@
 """Exercise the built host against isolated local projects."""
+import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -73,9 +75,59 @@ class Terminal(unittest.TestCase):
         self.project.write_text(source.replace("(session invocation input)",
                                                "(session invocation input) (err 'unexpected-dispatch)"))
 
+    def test_help(self):
+        self.trap_handlers()
+        root = self.call("--help")
+        self.assertIn("cwr config check --target <string>", root)
+        self.assertIn("cwr calendar find-time --minutes <integer>", root)
+        group = self.call("config", "--help")
+        self.assertIn("Check generated CI files", group)
+        self.assertNotIn("calendar", group)
+        self.assertIn("Example: cwr config check --target ci",
+                      self.call("config", "check", "--help"))
+        self.call("config", "missing", "--help", error="try cwr --help")
+        self.call(*CI[:-1], "--help", error="invalid-action-input")
+
+    def test_filtered_help(self):
+        self.trap_handlers()
+        self.project.write_text(self.project.read_text().replace(
+            "(ask person (check find-time))", "(ask person (find-time))"
+        ).replace("find-time", "suggest").replace("(required) (example \"30\")", "(example \"30\")"))
+        root = self.call("--help")
+        self.assertIn("calendar suggest [--minutes <integer>]", root)
+        self.assertNotIn("config", root)
+        for path in [("config",), ("config", "check")]:
+            self.assertEqual(self.call(*path, "--help", error="try cwr --help"), "")
+        actions = json.loads(self.call("--json", "--help"))
+        self.assertEqual(len(actions), 1)
+        self.assertEqual(actions[0]["action"], "suggest")
+        self.assertEqual(actions[0]["input"], [
+            dict(name="minutes", type="integer", required=False, example="30")])
+
+    def test_help_quotes_examples(self):
+        example = "Sam's day"
+        self.project.write_text(self.project.read_text().replace(
+            '(example "ci")', f'(example "{example}")'))
+        line = self.call("config", "check", "--help").splitlines()[-1]
+        self.assertEqual(shlex.split(line), ["Example:", "cwr", *CI[:-1], example])
+
+    def test_no_handler(self):
+        self.project.write_text(self.project.read_text().replace(
+            "(list (list route action handler))", "nil"))
+        self.assertEqual(json.loads(self.call("--json", "--help")), [])
+
+    def test_json(self):
+        self.assertEqual(json.loads(self.call("--json", *CALENDAR)),
+                         dict(start="Tuesday 10 am", minutes=30))
+        self.assertEqual(json.loads(self.call("--json", *CI)), dict(target="ci", exit_code=0))
+        action, = json.loads(self.call("--json", "config", "check", "--help"))
+        self.assertEqual(action["coworker"], "config")
+        self.assertTrue(action["input"][0]["required"])
+
     def test_denied(self):
         self.trap_handlers()
         self.project.write_text(self.project.read_text().replace("(ask person (check find-time))", ""))
+        self.assertEqual(json.loads(self.call("--json", "--help")), [])
         for args in (CI, CALENDAR):
             self.assertEqual(self.call(*args, error="permission-denied"), "")
 

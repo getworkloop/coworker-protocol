@@ -16,9 +16,9 @@ The checker uses the same RBel program as CI and never regenerates files.
 (def project/calendar (session invocation input)
   (record/create 'start "Tuesday 10 am" 'minutes (record/get input 'minutes)))
 
-(def project/software (actor action route fields accepts answers handler)
-  (let contract (put 'input (list fields)
-                   (cwp/define--action-contract action accepts answers))
+(def project/software (actor action route description fields accepts answers handler)
+  (let contract (record/with (cwp/define--action-contract action accepts answers)
+                   'description description 'input fields)
     (cwp/define--coworker
       (record/create 'ref actor 'actions (list (list action contract))
         'integrations (list (list route 'cwr/adapters/software 'action))
@@ -26,14 +26,18 @@ The checker uses the same RBel program as CI and never regenerates files.
         'action_bindings (list (list route action handler))))))
 
 (set project/config
-  (project/software 'config 'check 'checker '((target (string) (required)))
+  (project/software 'config 'check 'checker
+    "Check generated CI files without changing them."
+    '((target (string) (required) (example "ci")))
     (fn (input) (= input '((target "ci"))))
     (fn (input result)
       (and (= (record/get result 'target) "ci") (int (record/get result 'exit_code))))
     project/check))
 
 (set project/schedule
-  (project/software 'calendar 'find-time 'scheduler '((minutes (integer) (required)))
+  (project/software 'calendar 'find-time 'scheduler
+    "Find a fictional meeting slot for 30 or 60 minutes."
+    '((minutes (integer) (required) (example "30")))
     (fn (input) (or (= input '((minutes 30))) (= input '((minutes 60)))))
     (fn (input result)
       (and (string (record/get result 'start))

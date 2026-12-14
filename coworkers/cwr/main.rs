@@ -45,7 +45,12 @@ fn main() -> ExitCode {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::FAILURE,
         Err(error) => {
-            eprintln!("cwr: {error}");
+            let message = error.strip_prefix("Bel evaluator: ").unwrap_or(&error);
+            let message = message
+                .strip_prefix('"')
+                .and_then(|text| text.strip_suffix('"'))
+                .unwrap_or(message);
+            eprintln!("cwr: {message}");
             ExitCode::FAILURE
         }
     }
