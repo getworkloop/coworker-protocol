@@ -31,63 +31,71 @@ PG also turned us onto Lisp, and more specifically his dialect of [Lisp, called 
 
 RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in one part literate programming, with just a dash of Ruby and other modern programming idioms. It's designed so in a single document you can explain what you mean (strategic precision) and leave the implementation details up to the coworker doing the actual job (tactical ambiguity).
 
-### What's with all the parenthesis? Where's my curly braces?
-
-I'll explain later. Ask your LLM why we like it. It's mostly b/c there's almost no syntax in RBel, and that means concepts can be defined as you go.
-
 [editorial note, i'll let my llm coworker take it from here.]
+
+### What's with all the parentheses?
+
+If you're used to writing `multiply(a, b)`, move the opening parenthesis one word to the left and drop the comma. That's how we call a function in [RBel](areas/rbel/rbel.rbel.md). The function that multiplies two numbers is called `*`.
+
+```lisp
+(* 2/3 2/3)
+```
+
+That gives us `4/9`. Once you've [loaded the protocol](areas/cwp/cwp.rbel.md), you can use the same syntax to define a coworker named `support`.
+
+```lisp
+(cwp/define--coworker '((ref support)))
+```
+
+The single quote tells RBel to treat the list that follows as data. So far all we've given this coworker is a name.
+
+The part we like about Lisp is how little the language has to know about our particular problem. We got to decide what a coworker is, what makes a valid definition, and what happens when somebody gives a coworker two different names. We wrote those rules in RBel right alongside the explanation of why they exist.
+
+We originally built Coworker Protocol in Rust. We kept repeating ourselves in three places, once in the configuration, once in the code, and once in the commentary. We built RBel so we could express all three in a single document.
 
 ## Coworker Protocol (CWP)
 
-We originally wrote Coworker Protocol in Rust. Every time we changed how something worked, we ended up saying the same thing in three places... configuration, code, and commentary. Keeping all three in agreement was enough of a pain that we built RBel.
+When two people start a company they do everything. By the time they hire somebody to take over customer support, they've probably answered hundreds of questions themselves. They've also spent months talking to each other about what they learned from those conversations.
 
-Some of the hardest things to write down are the things two people who've worked together for a long time take for granted.
+The questions and answers are easy to hand off. A lot of what the founders learned is still in their heads.
 
-Take a startup. Initially the two founders do pretty much everything. By the time they hire their first employee, they've spent hundreds of hours talking about the company. They've talked to the same customers, tried a bunch of things that didn't work, and changed their minds about what to build.
+Suppose the most common question is "How do we import our contacts?" The founders have been asking customers to send them a spreadsheet. One of them spends an hour cleaning it up and importing it, and the other calls the customer back.
 
-The new hire missed all of those conversations.
+It would be fairly easy to teach somebody else to do that. It would also be fairly easy to leave out the reason for the phone call. The founders want to be on the phone the first time a customer tries to use the product with their own data. That's when they find out what the customer expected it to do.
 
-It's relatively easy for the founders to write down exactly how they've been doing the job. The problem is that every time something new comes up, the founders still have to figure out what to do. And figuring out what to do was probably the part of the job the new hire was most excited about.
+The new hire might figure out how to do the import in 30 seconds. Now everybody can spend the rest of the hour talking to customers.
 
-We do this all the time with AI agents. We spend hours working out why something matters, then write a prompt that tells the agent which buttons to click.
+People like figuring these things out. It's a big part of the reason to hire them. And yet when we give the same job to an AI agent, we tend to write down every step the founders took and leave out the reason for the call.
 
-Suppose a customer paid for a month of service and a bug kept them from using it. A founder might tell the person handling support to refund the customer. It's worth writing down the reason, too. We don't want to charge people for a service we couldn't deliver.
+That's where strategic precision and tactical ambiguity come in. Be very specific about what we want to learn from customers. Give the coworker doing the work room to come up with a better way to learn it.
 
-Now the person handling support has a pretty good idea what to do for the other customers who ran into the same bug, including the ones who haven't complained.
-
-That's what we mean by strategic precision, tactical ambiguity.
-
-[Coworker Protocol](areas/cwp/cwp.rbel.md) gives people, AI, and software a common way to describe the work they're responsible for, who they can ask for help, and what they're authorized to do on someone else's behalf.
+[Coworker Protocol](areas/cwp/cwp.rbel.md) lets us describe an organization in those terms. People, AI, and software can all be coworkers. Each can ask others for help, delegate some of their authority, and review the work that comes back.
 
 ## Coworker Runtime (CWR)
 
-The founders might give everyone in support permission to issue refunds up to $100. We call that permission a **grant**.
+Suppose the support coworker asks a program to import a spreadsheet. Which customer's account can the program write to? Can it replace contacts that are already there?
 
-A customer who paid $150 has just as good a reason to get their money back as one who paid $50. The support coworker can recommend both refunds. Someone with more authority has to approve the $150 one.
+Those are decisions we can make once and have software enforce every time. We call the permission to perform an action a **grant**. In this case we could give the importer permission to add contacts to one account. Replacing existing contacts would require a separate grant.
 
-[Coworker Runtime](areas/cwr/runtime.rbel.md) checks grants before a coworker acts. In this example it would record who requested the refund, which grant they used, and what the billing software did. The same limit applies whether a person or an AI handles the request.
+[Coworker Runtime](areas/cwr/runtime.rbel.md) checks the permission when a coworker asks another to act. It keeps the request, the grant used, and the result together so the team can trace a change in a customer's account back to the request that authorized it.
 
 ## Autonomous AI organizations
 
-Suppose the bug affected 300 customers. How long should it take for the company to figure that out? Who's going to find the other 299?
+Suppose we automate the import and the phone calls stop.
 
-An AI coworker could ask engineering which accounts the bug affected, compare that list with the refunds already issued, and suggest a change to the way the team handles the next report.
+If we grade the support coworker on how quickly contacts show up in the product, that's a great result. How would we know we'd lost the most useful conversation we have with a new customer?
 
-A change to a prompt can fix the last case and break three others. How would the coworker know?
+This is one reason we're interested in letting coworkers grade each other's work. Support can tell us whether the import succeeded. The founders can tell us what they learned. A month from now, when somebody proposes a change to the way we handle imports, we can go back to those same cases and see which of those results we'd keep.
 
-The work itself gives us a place to start. Save the requests, the decisions, and the feedback people gave on those decisions. Try both versions of the prompt on the same requests. In the refund example, we'd want to know which customers the new version caught, who it missed, and whether it recommended refunding anybody twice.
-
-Today we set up the experiments and [grade the decisions without knowing which version produced them](areas/cwr/scenarios/office/blind.rbel.md). The next step is for the coworker proposing a change to run the experiment and show the team where the change helped and where it made things worse.
+Today we can run two versions of a coworker on the same problem and [grade the decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run the experiments. We'd like the coworkers doing the work to propose improvements, test them against past decisions, and use the results to decide which changes to keep.
 
 ## Try it yourself
 
-In [The Office](areas/cwr/scenarios/office/README.md), Scheduler can find another time for a meeting on its own. Whether it can book that time depends on what Randall approved.
+[The Office](areas/cwr/scenarios/office/README.md) is a small organization written in RBel. Here's one decision its coworkers face. If Randall approves a meeting for Tuesday and that time disappears, how much can they figure out without asking him again?
 
-Randall asks Chief to have Scheduler book Tuesday at 10 with Dan and Alice. Open [the walkthrough](areas/cwr/scenarios/office/changes.rbel.md) and look for `(change--calendars)`. That's where Alice takes another meeting. Scheduler checks both calendars again and finds an opening on Friday at 3.
+In [the walkthrough](areas/cwr/scenarios/office/changes.rbel.md), Chief suggests Tuesday at 10. Look for `(change--calendars)`. While Randall is replying, Alice takes another meeting and Dan frees up Friday afternoon. Randall asks Chief to have Scheduler book Tuesday. Chief gives Scheduler a grant for that meeting.
 
-Chief gave Scheduler a grant for Tuesday at 10. To see what happens when that time disappears, run the Markdown file itself.
-
-You'll need Git and Nix with flakes enabled. The first build can take a few minutes. The example uses simulated calendars and scripted replies, so you don't need a model account and nobody gets an invitation.
+Run the walkthrough from a fresh checkout with Git and Nix installed and flakes enabled. The first build can take a few minutes. The conversation is scripted and the calendars are simulated. You don't need a model account, and nobody gets an invitation.
 
 ```sh
 git clone https://github.com/getworkloop/coworker-protocol.git
@@ -95,4 +103,6 @@ cd coworker-protocol
 RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/changes.rbel.md
 ```
 
-Look for `chief-waits-for-fresh-approval` and `chief-books-friday-after-approval` in the output. Between those two checks, Randall approves Friday. Chief then books the meeting using its own grant.
+Look for `chief-waits-for-fresh-approval` and `chief-books-friday-after-approval`. Scheduler checks both calendars again and finds Friday at 3 on its own. Its grant only covers Tuesday. Once Randall approves Friday, Chief books it directly.
+
+Open the same Markdown file you just ran. The conversation, the code that changes the calendars, and the checks on who booked the meeting are all there.
