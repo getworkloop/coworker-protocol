@@ -201,9 +201,8 @@ for booking. Each calendar has permission to receive and complete its
 own work.
 
 ```rbel code=graph-walkthrough-graph
-(set graph-walkthrough/graph
-  (cwr/create-graph graph-walkthrough/pack
-    '((ref week) (runtime_ref local) (owner_ref randall) (parameters nil)
+(set graph-walkthrough/setup
+  '((ref week) (runtime_ref local) (owner_ref randall) (parameters nil)
       (grants ((ask randall (schedule read-resource)) (inspect helper (read-resource))
                (respond chief (execute--invocation complete--invocation read-resource))
                (check chief (availability)) (reserve chief (book))
@@ -211,7 +210,10 @@ own work.
                (alice-run alice (execute--invocation complete--invocation))
                (calendar-run randall-calendar (execute--invocation complete--invocation))))
       (execution_grants (((dan dan-app) (dan-run)) ((alice alice-app) (alice-run))
-                         ((randall-calendar booking-app) (calendar-run)))))
+                         ((randall-calendar booking-app) (calendar-run))))))
+
+(set graph-walkthrough/graph
+  (cwr/create-graph graph-walkthrough/pack graph-walkthrough/setup
     (list '(rbel-session session nil)
           (list 'cwr/adapters/software 'action cwr/adapters/software))))
 ```
@@ -466,3 +468,6 @@ To try it, run this command from the repository root in the
 
 The two `load` calls each print `nil`. A successful run then prints the
 names of all eight checks, from `graph-walkthrough-receive` to `graph-walkthrough-helper`.
+
+[Let Codex play Chief](chief.rbel.md) to see how a model chooses which
+calendar to ask first and which opening to book.
