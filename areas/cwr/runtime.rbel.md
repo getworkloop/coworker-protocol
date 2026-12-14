@@ -612,6 +612,32 @@ each still needs read permission.
                   requests)
                 ref)))))))
 
+```
+
+### Withdraw permission before admission
+
+The graph owner may revoke an unused issued grant. Keep its previous
+versions for review. Repeating the withdrawal leaves the checkpoint
+unchanged. Once CWR selects the executor the grant is spent, so revocation
+cannot cancel an admitted call or undo a completed booking.
+
+```rbel code=revoke-grant
+(def cwr/revoke--grant (session ref)
+  (let (actor graph) (cwr/resolve--session session)
+    (if (no (and (id actor (record/get (car graph) 'owner_ref))
+                 (pair ref) (id (cadr ref) 'issued-grant)))
+        (err 'permission-denied))
+    (let (latest records requests) (cwr/get--graph-state graph)
+      (let (key version readers grant) (cwr/read--record graph actor ref latest)
+        (if (no (< 0 version)) (err 'permission-denied)
+            (record/get grant 'used_by) (err 'grant-already-used)
+            (no (record/get grant 'revoked_by))
+            (cwr/commit--checkpoint graph (+ latest 1)
+              (list (list key (+ latest 1) readers
+                      (record/with grant 'revoked_by actor 'revoked_at (+ latest 1))))
+              requests))
+        ref))))
+
 (def cwr/find--issued-grant (graph actor target action request grants)
   (if (and (pair grants) (no (cdr grants)) (pair (car grants))
            (id (cadr (car grants)) 'issued-grant))
@@ -619,6 +645,7 @@ each still needs read permission.
         (if (and entry (< 0 (cadr entry)))
             (let grant (caddr (cdr entry))
               (if (and (no (record/get grant 'used_by))
+                       (no (record/get grant 'revoked_by))
                        (id actor (record/get grant 'recipient))
                        (id target (record/get grant 'target))
                        (id action (record/get grant 'action))
