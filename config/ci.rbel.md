@@ -5,6 +5,20 @@ still fresh. When we choose which checks to run and when to run them,
 we prioritize a fast development feedback loop first, correctness second,
 and runtime performance third.
 
+## Generate or check
+
+Run this document from the repository root. With no arguments it writes
+`.github/workflows/rbel-tests.yml` and `infra/github/ci.json`. Only
+`--check` selects a read-only comparison. Reject other arguments before
+starting the renderer.
+
+```rbel code=mode
+(set ci/mode
+  (if (no rbel/args) "generate"
+      (= rbel/args '("--check")) "check"
+      (err "Usage: rbel config/ci.rbel.md [--check]")))
+```
+
 ## Workflow and job names
 
 GitHub reports a workflow name and a display name for each job. The performance
@@ -35,8 +49,20 @@ including when a name happens to look like a YAML boolean.
             (std/json/schema/types/object)
             (apply std/json/schema/properties
                    (map (record/get ci/names "jobs") ci/job-property))))))
-(set written
-  (rbel/write-text (snoc (std/json/encode ci/names ci/schema) \lf) rbel/stdout))
+(set ci/json (std/json/encode ci/names ci/schema))
+```
+
+Python still renders the YAML template and handles file access. Pass the
+mode and JSON as separate arguments and propagate a failed comparison.
+
+```rbel code=render
+(set ci/renderer
+  (car (subprocess/start 'inherit 'inherit 'inherit
+                         "python3" "config/render_ci.py" ci/mode ci/json)))
+(set ci/status
+  (do (subprocess/wait ci/renderer)
+      (subprocess/status ci/renderer)))
+(set ci/ok (or (= ci/status 0) (err "CI rendering failed")))
 ```
 
 From the repository root, build the standard CLI and regenerate both files.
@@ -44,8 +70,8 @@ From the repository root, build the standard CLI and regenerate both files.
 ```sh
 mkdir -p tmp
 sh coworkers/rbel-bootstrap/build.sh tmp/rbel --standard
-python3 config/ci.py tmp/rbel
-python3 config/ci.py tmp/rbel --check
+tmp/rbel config/ci.rbel.md
+tmp/rbel config/ci.rbel.md --check
 ```
 
 Edit [the workflow template](rbel-tests.yml.in) for job steps. Commit the

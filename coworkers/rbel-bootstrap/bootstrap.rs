@@ -572,12 +572,12 @@ fn main() -> ExitCode {
         }),
         ("eval", [_, sources @ ..]) => cli_evaluator().and_then(|evaluator| print_evaluations(evaluator, sources)),
         ("eval-with", [_, path, sources @ ..]) => {
-            load_document(path, |_, _| Ok(())).and_then(|evaluator| print_evaluations(evaluator, sources))
+            load_document(path, &[], |_, _| Ok(())).and_then(|evaluator| print_evaluations(evaluator, sources))
         }
         ("benchmark", [_, path]) => benchmark::run(path),
-        ("file", [path]) => load_document(path, print_result).map(|_| ()),
+        ("file", [path, rest @ ..]) => load_document(path, rest, print_result).map(|_| ()),
         ("usage", _) => {
-            eprintln!("usage: rbel [<file>] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file>");
+            eprintln!("usage: rbel [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file>");
             return ExitCode::from(2);
         }
         _ => Err(format!("CLI router returned an invalid action for these arguments: {action}")),
@@ -591,9 +591,15 @@ fn main() -> ExitCode {
     }
 }
 
-fn load_document(path: &str, report: impl FnMut(&mut eval::Evaluator, Value) -> Result<(), String>) -> Result<eval::Evaluator, String> {
+fn load_document(path: &str, args: &[String], report: impl FnMut(&mut eval::Evaluator, Value) -> Result<(), String>) -> Result<eval::Evaluator, String> {
     let document = std::fs::read_to_string(path).map_err(|error| format!("{path}: {error}"))?;
-    let evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
+    let mut evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
+    if !args.is_empty() {
+        // Fill the public binding without redefining a bootstrap function.
+        let cell = evaluator.evaluate_bel(Reader::new("(get 'rbel/args globe id)").read_one()?)?;
+        let values = eval::list(args.iter().map(|arg| eval::text_value(arg)));
+        evaluator.runtime_call("xdr", vec![cell, values])?;
+    }
     evaluate_document(path, &document, evaluator, report)
 }
 
@@ -673,6 +679,8 @@ mod tests {
             (&[], true, r#"(repl "repl-start.rbel.md")"#),
             (&[], false, "stdin"),
             (&["file.rbel.md"], false, "file"),
+            (&["file.rbel.md", "--check", "", "two words"], false, "file"),
+            (&["--unknown"], false, "usage"),
             (&["--eval", "t", "nil"], true, "eval"),
             (&["--eval-with", "file.rbel.md", "t"], false, "eval-with"),
             (&["--eval-with", "file.rbel.md"], false, "usage"),
