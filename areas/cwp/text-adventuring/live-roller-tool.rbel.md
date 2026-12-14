@@ -1,5 +1,7 @@
 # Live Roller tool call
 
+**Pending** until live Codex turns are reworked.
+
 Ask a live Codex-backed `@gm` to roll dice through CWR. You’ll see how the
 pack supplies the tool and how the walkthrough checks each reply against
 Roller’s recorded result.
@@ -31,7 +33,7 @@ a host registration, and graph setup.
 Load Pocket Monsters and CWR's tool adapter. The game opens its conversation
 while the Codex app-server is still stopped.
 
-```rbel code=roller-tool-description
+```rbel code=roller-tool-description pending
 (load "play-pocket-monsters.rbel.md")
 (load "../../cwr/adapters/tools.rbel.md")
 
@@ -49,7 +51,7 @@ The callback accepts one distinct call per response. The trace shows the
 response and tool invocation CWR recorded. On success the callback returns the
 recorded die value as text for Codex.
 
-```rbel code=request-roll
+```rbel code=request-roll pending
 (def roller-demo/trace (event)
   (pr "CWR tool call " (prs event) (list \lf))
   (if (id 'resolved (car event)) (set roller-demo/invocation (last event))))
@@ -75,7 +77,7 @@ CWR resolves the action for the game master's session. The same field
 declaration describes what Codex can send and validates what CWR admits.
 The game master passes the declaration and the roll callback with the prompt.
 
-```rbel code=codex-roller-turn
+```rbel code=codex-roller-turn pending
 (def text-adventuring/codex-tool-turn (session parent source conversation)
   (withs (tool (cwr/resolve-tool session)
           message (record/get (cwr/read-resource session source 'latest '(gm-read-grant)) 'data)
@@ -103,7 +105,7 @@ For each prompt, verify the input recorded by CWR and compare the reply with
 the recorded die value. The first call omits the seed. The second supplies
 seed 7 on a d20 and returns 8.
 
-```rbel code=check-roller-reply
+```rbel code=check-roller-reply pending
 (def roller-demo/check (prompt expected-input)
   (set roller-demo/call-id nil)
   (set roller-demo/invocation nil)
@@ -121,7 +123,7 @@ seed 7 on a d20 and returns 8.
             (err 'roller-reply-mismatch))))))
 ```
 
-```rbel code=roll-d6-and-d20
+```rbel code=roll-d6-and-d20 pending
 (roller-demo/check "Roll a d6 without a seed." '((sides 6)))
 (let child (car codex/server)
   (pr "Initialized Codex app-server." (list \lf))

@@ -94,4 +94,4 @@ Existing CWR authorization, source attribution and conversation access apply.
 
 ### Related code
 
-[CWR model response](../../areas/cwr/adapters/model-response.rbel.md) and [Codex adapter](../../areas/cwr/adapters/codex.rbel.md) are starting points; inspect current main before implementation.
+[CWR model response](../../areas/cwr/adapters/model-response.rbel.md) and [Codex adapter](../../areas/cwr/adapters/codex-app-server.rbel.md) are starting points; inspect current main before implementation.

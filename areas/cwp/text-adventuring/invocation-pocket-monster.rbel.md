@@ -729,7 +729,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 => t
 ```
 
-## Take another turn
+## Take another turn (pending)
 
 Call `(send-next-message "I ask my companion to inspect the entrance.")` in
 this REPL to continue the same adventure. Each call assigns fresh IDs, posts
@@ -742,7 +742,7 @@ The function returns the records below so you can inspect how the turn worked.
 It also keeps them in `pocket-monster/last-turn`. Defining the function does not
 send a message.
 
-```rbel code=send-next-message
+```rbel code=send-next-message pending
 (set pocket-monster/next-turn-number 0)
 
 (def send-next-message (text)

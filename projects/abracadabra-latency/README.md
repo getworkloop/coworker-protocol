@@ -6,6 +6,8 @@ The external merged-repro snapshot supplies synthetic inputs, patched Callrec, a
 
 ## Paired comparison
 
+The Codex worker and thread check are pending. Use two checkouts that still include the legacy adapter for this experiment.
+
 Install the repro's patched Callrec environment using its README. Both checkouts must be frozen and use the merged graph/worker. Run on an idle benchmark machine with Rust and Python on PATH:
 
 ```sh

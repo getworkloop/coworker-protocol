@@ -6,7 +6,7 @@ RBel hosts supply general services such as HTTP, process and stream I/O, and fil
 
 - **OpenResponses:** constructs non-streaming requests and returns responses through host HTTP. Streaming and tool loops are future work.
 - **OpenRouter Decisions:** constructs provider-specific decision requests over host HTTP. Jev is a model accessed through that API.
-- **Codex app-server:** [speaks its process protocol](../../../cwr/adapters/codex.rbel.md) and currently uses native process and stream I/O.
+- **Codex app-server:** [speaks its process protocol](../../../cwr/adapters/codex-app-server.rbel.md) and currently uses native process and stream I/O.
 
 ## Embedding
 

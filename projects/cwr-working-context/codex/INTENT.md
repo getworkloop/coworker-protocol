@@ -101,4 +101,4 @@ Existing CWR action and conversation permissions apply.
 
 ### Related code
 
-Start with [model response](../../../areas/cwr/adapters/model-response.rbel.md), [Codex adapter](../../../areas/cwr/adapters/codex.rbel.md), and [runtime](../../../areas/cwr/runtime.rbel.md). The [analysis](../analysis.md) describes wlp-mono precedents.
+Start with [model response](../../../areas/cwr/adapters/model-response.rbel.md), [Codex adapter](../../../areas/cwr/adapters/codex-app-server.rbel.md), and [runtime](../../../areas/cwr/runtime.rbel.md). The [analysis](../analysis.md) describes wlp-mono precedents.

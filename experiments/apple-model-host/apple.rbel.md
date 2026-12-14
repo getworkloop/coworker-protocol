@@ -27,11 +27,16 @@ are JSON lines. The caller supplies instructions and prompt text.
     (do (apple/shutdown) (err result))
     result))
 
+(def apple/next-id (digits)
+  (if (no digits) "1"
+      (id (car digits) \9) (cons \0 (apple/next-id (cdr digits)))
+      (cons (cadr (mem (car digits) "0123456789")) (cdr digits))))
+
 (def apple/run-turn (key prompt instructions)
   (if (no apple/server)
       (set apple/server (subprocess/start nil nil 'inherit
                           (or (rbel/getenv "RBEL_APPLE_HOST") (err 'missing-apple-host)))))
-  (set apple/request-number (codex/next-id apple/request-number))
+  (set apple/request-number (apple/next-id apple/request-number))
   (let request-id (append "apple-" (rev apple/request-number))
     (let request (list 'object (list "id" request-id) (list "key" key)
                        (list "instructions" instructions) (list "prompt" prompt))

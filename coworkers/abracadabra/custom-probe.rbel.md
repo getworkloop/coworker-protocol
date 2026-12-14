@@ -13,5 +13,4 @@
           result (record/get (cwr/read-resource session outcome 'latest '(caller-invoke)) 'data))
     (rbel/write-text (prs result) rbel/stdout)))
 (apple/shutdown)
-(codex/shutdown)
 ```
