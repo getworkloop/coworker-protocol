@@ -1151,6 +1151,12 @@ impl Evaluator {
             return result;
         }
         let mut args = proper_list(args.clone())?;
+        #[cfg(rbel_startup_images)]
+        if let (Value::Closure(root), [items]) = (&target, args.as_slice()) {
+            if let Some(value) = base::aot::RightInsertion::public(self, root, items) {
+                return Ok(list([value]));
+            }
+        }
         let predicate = match name.as_ref() {
             name if FIRST_CALLBACK.contains(&name) => Some(0),
             _ if optional_predicate && args.len() > 2 => Some(2),
