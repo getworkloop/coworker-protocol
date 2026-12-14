@@ -19,6 +19,12 @@ def skip(payload):
 
 
 class Trial(unittest.TestCase):
+    def test_split_diagnostic_bytes_do_not_hide_failures(self):
+        raw = LOG.encode().replace(b"test example::second", b"\xcetest example::second") + b"\xbb"
+        self.assertEqual(read_suite(raw.decode(errors="replace")), read_suite(LOG))
+        with self.assertRaises(ValueError):
+            read_suite(LOG.replace("example::second", "example::first"))
+
     def test_results_not_sent(self):
         results, seconds = read_suite(LOG)
         self.assertEqual(seconds, 2.35)

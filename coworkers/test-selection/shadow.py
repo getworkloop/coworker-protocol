@@ -146,7 +146,9 @@ def main():
     args = parser.parse_args()
     live = args.live and os.environ.get("OPENROUTER_API_KEY")
     catalog = json.loads(args.catalog.read_text()) if args.catalog else ()
-    log = args.log.read_text()
+    # Concurrent native diagnostics can split UTF-8 bytes across result lines.
+    # Both readers still require complete, uniquely identified test results.
+    log = args.log.read_text(errors="replace")
     if catalog and "test result:" not in log:
         results, seconds = read_examples(log, catalog)
     else:
