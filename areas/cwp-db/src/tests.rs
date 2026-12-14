@@ -54,7 +54,7 @@ fn competing_creators_commit_only_one_create() {
 #[test]
 fn conditional_writes_and_failed_batches_preserve_identity() {
     let mut db = store();
-    let note = json!({"ref":"cwp://demo/n","kind":"note","props":{"text":"初","a":[null,true]}});
+    let note = json!({"ref":"cwp://demo/n","kind":"note","props":{"text":"初","exact":100000000000000000001u128,"a":[null,true]}});
     let create = json!({"op":"batch","records":[note]});
     assert_eq!(query(&mut db, create), json!([1]));
     let read = json!({"op":"get","ref":"cwp://demo/n"});
