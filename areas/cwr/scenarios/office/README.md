@@ -11,6 +11,13 @@ a message to a confirmed booking, then change who can act and when.
 6. [Who books the meeting?](delegation.rbel.md) — Compare direct booking with a grant for one exact meeting.
 7. [What if the opening disappears?](changes.rbel.md) — Change the calendars or withdraw an unused grant.
 8. [Grade a proposal](grading.rbel.md) — Compare advice with required review and test authority separately.
+9. [Walk the office](facilities.rbel.md) — Compare offices, routes and rooms without publishing desk locations.
+10. [Ask everyone once](consultation.rbel.md) — Add the attendees and Facilities to Scheduler’s graph.
+11. [Maple or Cedar?](rooms.rbel.md) — Compare the ranking with the recommendation and grade both.
+
+Each chapter loads the definitions it needs. Running a later example
+starts a fresh graph. The room example uses scripted replies and does
+not reserve a room or put anything on a calendar.
 
 From the repository root in the [development shell](../../../../README.md), run the first booking.
 
