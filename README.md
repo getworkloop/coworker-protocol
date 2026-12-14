@@ -35,21 +35,42 @@ RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in on
 
 ### What's with all the parentheses?
 
-A function call like `multiply(a, b)` looks like `(multiply a b)` in [RBel](areas/rbel/rbel.rbel.md). The opening parenthesis goes before the function name and spaces separate the arguments. Multiplication works the same way as any other function call. Its name is `*`.
+JavaScript has an operator for multiplication. A math library might also offer a function or a method on a number object.
 
-```lisp
-(* 2/3 2/3)
+```js
+a * b
+multiply(a, b)
+a.multiply(b)
 ```
 
-That returns `4/9`. The next call takes one argument and uses a function defined in [Coworker Protocol](areas/cwp/cwp.rbel.md).
+In [RBel](areas/rbel/rbel.rbel.md), multiplication is a function. The built-in function and one we write ourselves look much the same.
+
+```lisp
+(* a b)
+(multiply a b)
+```
+
+The difference matters when we multiply a whole list of numbers. JavaScript's `reduce` takes a function. To use the built-in operator, we wrap it in one.
+
+```js
+[2, 3, 7].reduce((a, b) => a * b, 1)
+```
+
+RBel's equivalent, `foldl`, can take `*` directly.
+
+```lisp
+(foldl * 1 '(2 3 7))
+```
+
+Both expressions return `42`. The quote marks `(2 3 7)` as a list of numbers. The unquoted `*` is the same function we called earlier.
+
+We can extend that vocabulary to the work we do. Here's how we [define a coworker](areas/cwp/cwp.rbel.md) named `support`.
 
 ```lisp
 (cwp/define--coworker '((ref support)))
 ```
 
-The function is `cwp/define--coworker`. The quote tells RBel to pass the list that follows as data. The outer list holds the coworker's fields. So far there's only one, `(ref support)`, which gives the coworker the name `support`.
-
-We wrote [the function that checks those fields](areas/cwp/cwp.rbel.md) in RBel. The same Markdown file explains why a coworker needs a unique identity and shows what happens when a declaration contains two `ref` fields.
+RBel knows how to call a function and pass it a list. What makes a coworker definition valid is something we decide in Coworker Protocol. The Markdown file that explains why each coworker needs a single identity also defines the function and tests what happens when a coworker has two names.
 
 We originally built Coworker Protocol in Rust. We kept repeating ourselves in the configuration, the code, and the commentary. We built RBel so we could express all three in a single document.
 
@@ -71,9 +92,9 @@ We run into the same problem with AI agents. It's easy to give an agent every st
 
 ## Coworker Runtime (CWR)
 
-Suppose the agent finds a dozen contacts that already exist. On one run it skips them. On another it asks the importer to overwrite them.
+The spreadsheet contains a dozen contacts already on file. We could put "Never overwrite an existing contact" in the agent's prompt. We could also limit the agent's permissions to adding contacts.
 
-We want to be able to change the prompt, the model, or the entire agent and still know that existing contacts are safe.
+On a run where the agent skips the duplicates, both approaches look identical. The difference shows up the first time the agent tries to replace one.
 
 The application can expose two actions, one to add contacts and one to replace them. The team gives the agent permission to add contacts to a particular account. We call that permission a **grant**.
 
@@ -85,7 +106,9 @@ There's a separate test for the importer. What happens when the add action gets 
 
 We can test the permission check by deliberately requesting a replacement. How do we test whether a new version of the agent does a better job of helping customers?
 
-For the founders, a useful comparison would include both how often customers finished importing their contacts and what the team learned from watching them. Timing the import alone would have made the first change look like an unqualified success.
+Consider two versions of the support agent. One emails a confirmation when the import finishes. The other invites the customer to share their screen for the first few minutes. Both import the same contacts in 30 seconds.
+
+By the clock, they tie. From the screen share, the founders might learn that the first thing every customer does is look for a way to undo the import. How much is that worth?
 
 Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to spot problems in their own work, propose changes, and test them against the cases that led to earlier decisions.
 
