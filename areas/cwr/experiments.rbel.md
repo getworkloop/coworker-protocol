@@ -77,17 +77,18 @@ leaves the completed cases available for inspection.
   path)
 (export run--experiment)
 
-(def grade (key entry)
+(def grade (key entry (o experiment-rubric))
   (let (grader rubric assessment) (decode entry)
     (if assessment
       (record/with (cwp/define--grade key 1 grader (record/get assessment 'score)
-                     (record/get assessment 'reason) rubric) 'assessment assessment))))
+                     (record/get assessment 'reason) (or experiment-rubric rubric)) 'assessment assessment))))
 (def read--experiment (path)
-  (let (definition rows) (store path "archive" nil)
-    (record/create 'definition (decode definition)
+  (withs ((definition rows) (store path "archive" nil)
+          experiment (decode definition))
+    (record/create 'definition experiment
       'cases (map rows (fn ((key evidence metadata answer reviews))
         (record/with (decode metadata) 'id key 'evidence (decode evidence)
-          'human (if answer (grade key answer))
+          'human (if answer (grade key answer (record/get experiment 'rubric)))
           'reviews (map reviews (fn (entry) (grade key entry)))))))))
 (export read--experiment)
 (def regrade--experiment (path grader rubric evaluate)
@@ -105,6 +106,8 @@ leaves the completed cases available for inspection.
 
 Start explicitly. Continue with next after a restart. An opaque token
 ties the reply to the displayed case even if a command is repeated.
+Human answers inherit the experiment rubric when the archive is read.
+Independent reviews retain the rubric recorded with each assessment.
 
 ```rbel code=blind-batch
 (def next--case (path (o start))
@@ -114,7 +117,7 @@ ties the reply to the displayed case even if a command is repeated.
 (def answer--case (path packet reviewer score (o reason))
   (if (and score (no (cwp/score? score))) (err 'invalid-score))
   (store path "answer" (list (record/get packet 'token)
-    (encode (list reviewer 'ship-v1 (if score (record/create 'score score 'reason reason)))))))
+    (encode (list reviewer nil (if score (record/create 'score score 'reason reason)))))))
 (export answer--case)
 ```
 

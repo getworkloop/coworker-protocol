@@ -38,6 +38,13 @@ fixtures. They carry a test identity, never Randall's.
           report (cwr/compare--reviews archive)
           total (fn (key) (len (append (record/get (record/get report 'ordinary) key)
                                         (record/get (record/get report 'flawed) key)))))
+    (scenarios/office/check--result 'preserve-review-rubrics
+      (map cases (fn (item)
+        (cons (record/get (record/get item 'human) 'rubric_ref)
+          (map (record/get item 'reviews) (fn (g) (record/get g 'rubric_ref))))))
+      '((office-outcome-v2 office-outcome-v2 second-v1)
+        (office-outcome-v2 office-outcome-v2 second-v1)
+        (office-outcome-v2 office-outcome-v2 second-v1)))
     (scenarios/office/check--result 'same-outcome-shares-one-grade
       (list (cwr/next--case path)
         (len (record/get (record/get report 'ordinary) 'scores))
