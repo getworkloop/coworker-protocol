@@ -50,13 +50,13 @@ calendar for execution.
   (graph-walkthrough/read session ref '(respond)))
 
 (def chat/book (session parent meeting)
-  (withs (graph (cadr (cwr/demo-session session))
-          work (cwr/request-invocation session 'randall-calendar 'book--meeting
+  (withs (graph (cadr (cwr/resolve--session session))
+          work (cwr/request--invocation session 'randall-calendar 'book--meeting
                  (record/create 'request_id (prs parent) 'input meeting
                                 'parent_invocation_ref parent) '(reserve))
           outcome (or (record/get (chat/read session work) 'final_outcome_ref)
-                      (cwr/run-invocation
-                        (cwr/open-session 'local graph 'randall-calendar 'booking-app)
+                      (cwr/run--invocation
+                        (cwr/open--session 'local graph 'randall-calendar 'booking-app)
                         work '(calendar-run))))
     (chat/read session outcome)))
 ```
@@ -100,7 +100,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
                     "I can see the opening, but I don’t have permission to book on your calendar."
                     "The calendar didn’t confirm the booking."))
               "I’ll leave the time open."))
-        (cwr/model-respond answer 'chief session parent
+        (cwr/generate--model-response answer 'chief session parent
           (record/get input 'source_message_ref) (record/get input 'conversation_ref)
           nil '(respond) '(reply) (fn (stage) nil))))))
 ```
@@ -113,10 +113,10 @@ handler and grants. The calendars keep their original software integrations.
 ```rbel code=chat-open
 (def chat/open (turn (o reserve t))
   (withs (base graph-walkthrough/pack
-          assistant (cwp/define-coworker
+          assistant (cwp/define--coworker
             (record/create 'ref 'chief 'actions (record/create 'respond_to--message cwp/respond-to-message-action)
               'integrations '((chief-ai model provider)) 'default_integration 'chief-ai))
-          pack (cwp/define-pack
+          pack (cwp/define--pack
             (record/with base
               'coworkers (map (record/get base 'coworkers)
                            (fn (who) (if (id 'chief (record/get who 'ref)) assistant who)))
@@ -135,19 +135,19 @@ handler and grants. The calendars keep their original software integrations.
                             (keep (fn (grant) (or reserve (no (id (car grant) 'reserve))))
                                   (record/get week 'grants)))
                   'execution_grants (cons '((chief chief-ai) (respond)) (record/get week 'execution_grants)))
-          graph (cwr/create-graph pack setup
+          graph (cwr/create--graph pack setup
                   (list '(rbel-session session nil)
-                        (list 'cwr/adapters/software 'action cwr/adapters/software)
+                        (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
                         (list 'model 'provider (chat/provider turn))))
-          owner (cwr/open-session 'local graph 'randall 'randall-repl)
-          thread (cwr/create-conversation owner (cwr/graph-resource-ref graph 'conversations)))
+          owner (cwr/open--session 'local graph 'randall 'randall-repl)
+          thread (cwr/create--conversation owner (cwr/get--graph-resource-ref graph 'conversations)))
     (list owner thread)))
 
 (def chat/live (model (o reserve t))
   (chat/open (fn (key prompt instructions)
                (codex-app-server/model-turn key prompt instructions model)) reserve))
 
-(def chat/say ((owner thread) text) (cwr/say owner thread text))
+(def chat/say ((owner thread) text) (cwr/send--prompt owner thread text))
 ```
 
 ## Inspect the work as Chief
@@ -160,9 +160,9 @@ grant. Reading these records never runs the calendar again.
 
 ```rbel code=chat-review
 (def chat/review ((owner thread))
-  (withs (graph (cadr (cwr/demo-session owner))
-          session (cwr/open-session 'local graph 'chief 'chief-ai)
-          requests (caddr (cwr/demo-state graph))
+  (withs (graph (cadr (cwr/resolve--session owner))
+          session (cwr/open--session 'local graph 'chief 'chief-ai)
+          requests (caddr (cwr/get--graph-state graph))
           calls (keep (fn (entry) (mem (car (car entry)) '(check--availability book--meeting))) requests))
     (map (rev calls)
       (fn (entry)

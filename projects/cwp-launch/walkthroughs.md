@@ -37,7 +37,7 @@ nix develop -c ./coworkers/bin/rbel projects/cwp-launch/tests/pending-invocation
 The [Text Adventuring pack](../../areas/cwp/text-adventuring/pack.rbel.md),
 [Pocket Monsters setup](../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md),
 and [local adapter bindings](../../areas/cwp/text-adventuring/runtime-bindings.rbel.md)
-are separate inputs to `cwr/create-graph`. Assembly validates local configuration
+are separate inputs to `cwr/create--graph`. Assembly validates local configuration
 and creates fresh resources without running adapters.
 
 ```sh

@@ -20,7 +20,7 @@ OK, let's create a session that will be @you's graph session. Your coworker defi
 
 ```rbel code=open-you-session
 (set pocket-monster/@you/session
-  (cwr/open-session
+  (cwr/open--session
     pocket-monster/runtime
     pocket-monster/instance
     pocket-monster/@you/ref
@@ -32,7 +32,7 @@ Now, we'll do the same thing for @gm. @gm is a coworker with three integrations,
 
 ```rbel code=open-gm-person-session
 (set pocket-monster/@gm/session
-  (cwr/open-session
+  (cwr/open--session
     pocket-monster/runtime
     pocket-monster/instance
     pocket-monster/@gm/ref
@@ -47,16 +47,16 @@ By default, our graph already adds @gm as a default in our conversation.
 
 ```rbel code=create-opening-conversation
 (set pocket-monster/@you/conversation-create-ref
-  (cwr/invoke pocket-monster/@you/session pocket-monster/conversations-ref
+  (cwr/invoke--action pocket-monster/@you/session pocket-monster/conversations-ref
     'create--conversation nil
     (list pocket-monster/@you/invocation-grant-ref)))
 
 (set pocket-monster/@you/conversation-create-outcome-ref
-  (cwr/await-outcome pocket-monster/@you/session pocket-monster/@you/conversation-create-ref))
+  (cwr/await--outcome pocket-monster/@you/session pocket-monster/@you/conversation-create-ref))
 
 (set pocket-monster/@you/conversation-create-outcome
   (record/get
-    (cwr/read-resource pocket-monster/@you/session pocket-monster/@you/conversation-create-outcome-ref
+    (cwr/read--resource pocket-monster/@you/session pocket-monster/@you/conversation-create-outcome-ref
       'latest (list pocket-monster/@you/invocation-grant-ref))
     'data))
 
@@ -69,7 +69,7 @@ By default, our graph already adds @gm as a default in our conversation.
     'conversation_ref))
 
 (set pocket-monster/@you/conversation-read
-  (cwr/read-resource pocket-monster/@you/session pocket-monster/conversation-ref 'latest
+  (cwr/read--resource pocket-monster/@you/session pocket-monster/conversation-ref 'latest
     (list pocket-monster/@you/invocation-grant-ref)))
 ```
 
@@ -79,7 +79,7 @@ Let's send our first message to the conversation. We'll start by creating a mess
 
 ```rbel code=send-opening-message
 (set pocket-monster/@you/opening-post-receipt
-  (cwr/send-message
+  (cwr/send--message
     pocket-monster/@you/session
     pocket-monster/conversation-ref
     (list
@@ -106,7 +106,7 @@ Using @gm’s session, we can check their inbox for notifications and action req
 
 ```rbel code=read-gm-inbox
 (set pocket-monster/@gm/opening-inbox-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@gm/session
     pocket-monster/@gm/inbox-ref
     'latest
@@ -138,7 +138,7 @@ OK, for this one, let's read the message and reply.
       'items)))
 
 (set pocket-monster/@gm/opening-source-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@gm/session
     (record/get pocket-monster/@gm/opening-inbox-item 'source_message_ref)
     (record/get pocket-monster/@gm/opening-inbox-item 'source_checkpoint_ref)
@@ -161,7 +161,7 @@ Cool. Now we (@gm the human) know that @you is ready to play. We'll let them kno
 
 ```rbel code=publish-opening-read-receipt
 (set pocket-monster/@gm/opening-read-receipt
-  (cwr/publish-read-receipt
+  (cwr/publish--read-receipt
     pocket-monster/@gm/session
     (record/get pocket-monster/@gm/opening-inbox-item 'source_message_ref)
     (list
@@ -185,7 +185,7 @@ Just like a normal conversation, @gm can acknowledge the message with an emoji r
 
 ```rbel code=react-to-opening-message
 (set pocket-monster/@gm/opening-reaction-receipt
-  (cwr/add-reaction
+  (cwr/add--reaction
     pocket-monster/@gm/session
     (record/get pocket-monster/@gm/opening-inbox-item 'source_message_ref)
     (list
@@ -208,7 +208,7 @@ OK, we want to let everyone know we're about to respond, and we're responding to
 
 ```rbel code=start-opening-response
 (set pocket-monster/@gm/opening-response-receipt
-  (cwr/start-response
+  (cwr/start--response
     pocket-monster/@gm/session
     pocket-monster/@gm/ref
     (list
@@ -230,7 +230,7 @@ pocket-monster/@gm/opening-response-receipt
 
 ```rbel code=publish-opening-responding
 (set pocket-monster/@gm/opening-responding-receipt
-  (cwr/publish-progress
+  (cwr/publish--progress
     pocket-monster/@gm/session
     (record/get pocket-monster/@gm/opening-response-receipt 'invocation_ref)
     (list
@@ -274,18 +274,18 @@ pocket-monster/@gm/opening-responding-receipt
 (set pocket-monster/@you/opening-activity
   (withs (session pocket-monster/@you/session
           grants (list pocket-monster/@you/read-grant-ref)
-          read (cwr/read-resource session pocket-monster/conversation-ref 'latest grants)
+          read (cwr/read--resource session pocket-monster/conversation-ref 'latest grants)
           checkpoint (record/get read 'checkpoint_ref)
           thread (record/get read 'data)
           activity (fn (field)
-                     (record/get (cwr/read-resource session
+                     (record/get (cwr/read--resource session
                                   (car (record/get thread field)) checkpoint grants)
                        'data))
           receipt (activity 'read_receipt_refs)
           reaction (activity 'reaction_refs)
           progress (activity 'progress_outcome_refs)
           response (record/get
-                     (cwr/read-resource session (record/get progress 'invocation_ref) checkpoint grants)
+                     (cwr/read--resource session (record/get progress 'invocation_ref) checkpoint grants)
                      'data))
     (list (list 'read_receipt receipt)
           (list 'reaction reaction)
@@ -323,14 +323,14 @@ Now @gm (the human) will read through the graph's brief so we know how to plan o
   (record/get pocket-monster/@gm/opening-response-receipt 'checkpoint_ref))
 
 (set pocket-monster/@gm/opening-scenario-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@gm/session
     pocket-monster/scenario-ref
     pocket-monster/@gm/opening-context-checkpoint
     (list pocket-monster/@gm/read-grant-ref)))
 
 (set pocket-monster/@gm/opening-game-state-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@gm/session
     pocket-monster/game-state-ref
     pocket-monster/@gm/opening-context-checkpoint
@@ -355,7 +355,7 @@ Great. @gm (the human) sends the first reply.
 
 ```rbel code=request-opening-reply
 (set pocket-monster/@gm/opening-reply-invocation-ref
-  (cwr/request-invocation
+  (cwr/request--invocation
     pocket-monster/@gm/session
     pocket-monster/conversation-ref
     'reply_to--message
@@ -384,7 +384,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=inspect-opening-reply-invocation
 (set pocket-monster/@gm/opening-reply-invocation-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@gm/session
     pocket-monster/@gm/opening-reply-invocation-ref
     'latest
@@ -399,7 +399,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=inspect-opening-reply-action-outcome
 (set pocket-monster/@gm/opening-reply-action-outcome-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@gm/session
     (record/get
       (record/get pocket-monster/@gm/opening-reply-invocation-read 'data)
@@ -424,7 +424,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=inspect-opening-completion
 (set pocket-monster/@you/conversation-after-reply
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@you/session pocket-monster/conversation-ref 'latest
     (list pocket-monster/@you/read-grant-ref)))
 
@@ -435,14 +435,14 @@ pocket-monster/@gm/opening-reply-invocation-ref
       'message_refs)))
 
 (set pocket-monster/@you/opening-reply-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@you/session
     pocket-monster/opening-reply-ref
     (record/get pocket-monster/@you/conversation-after-reply 'checkpoint_ref)
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/opening-source-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@you/session
     (record/get (record/get pocket-monster/@you/opening-reply-read 'data)
       'reply_to_message_ref)
@@ -450,7 +450,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/opening-response-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@you/session
     (record/get (record/get pocket-monster/@you/opening-reply-read 'data)
       'fulfilled_invocation_ref)
@@ -458,7 +458,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/opening-response-outcome-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@you/session
     (record/get
       (record/get pocket-monster/@you/opening-response-read 'data)
@@ -467,7 +467,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/opening-progress-after-reply
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@you/session
     (record/get (record/get pocket-monster/@you/opening-response-read 'data)
       'progress_outcome_ref)
@@ -519,7 +519,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=send-berry-offer
 (set pocket-monster/@you/berry-post-receipt
-  (cwr/send-message
+  (cwr/send--message
     pocket-monster/@you/session
     pocket-monster/conversation-ref
     (list
@@ -535,7 +535,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=request-software-response
 (set pocket-monster/@you/berry-response-ref
-  (cwr/request-invocation
+  (cwr/request--invocation
     pocket-monster/@you/session
     pocket-monster/software-gm-ref
     'respond_to--message
@@ -546,14 +546,14 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/request-response-grant-ref)))
 
 (set pocket-monster/@you/berry-response-outcome-ref
-  (cwr/await-outcome pocket-monster/@you/session pocket-monster/@you/berry-response-ref))
+  (cwr/await--outcome pocket-monster/@you/session pocket-monster/@you/berry-response-ref))
 ```
 
 ### @you reads @gm’s reply and checks which integration ran
 
 ```rbel code=inspect-software-response
 (set pocket-monster/@you/berry-response-outcome-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@you/session pocket-monster/@you/berry-response-outcome-ref
     'latest (list pocket-monster/@you/read-grant-ref)))
 
@@ -562,7 +562,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/berry-response
   (record/get
-    (cwr/read-resource
+    (cwr/read--resource
       pocket-monster/@you/session pocket-monster/@you/berry-response-ref
       pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
     'data))
@@ -574,7 +574,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/berry-reply
   (record/get
-    (cwr/read-resource
+    (cwr/read--resource
       pocket-monster/@you/session pocket-monster/berry-reply-ref
       pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
     'data))
@@ -601,7 +601,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 ```rbel code=inspect-berry-roll
 (set pocket-monster/@you/berry-roll-outcome
   (record/get
-    (cwr/read-resource
+    (cwr/read--resource
       pocket-monster/@you/session
       (car (record/get pocket-monster/@you/berry-reply 'evidence_refs))
       pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
@@ -609,7 +609,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/berry-roll-invocation
   (record/get
-    (cwr/read-resource
+    (cwr/read--resource
       pocket-monster/@you/session
       (record/get pocket-monster/@you/berry-roll-outcome 'invocation_ref)
       pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
@@ -647,7 +647,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=send-trail-message
 (set pocket-monster/@you/trail-post-receipt
-  (cwr/send-message
+  (cwr/send--message
     pocket-monster/@you/session
     pocket-monster/conversation-ref
     (list
@@ -663,7 +663,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=request-codex-response
 (set pocket-monster/@you/trail-response-ref
-  (cwr/request-invocation
+  (cwr/request--invocation
     pocket-monster/@you/session
     pocket-monster/@gm/ref
     'respond_to--message
@@ -674,9 +674,9 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/request-response-grant-ref)))
 
 (set pocket-monster/@you/trail-response-outcome-read
-  (cwr/read-resource
+  (cwr/read--resource
     pocket-monster/@you/session
-    (cwr/await-outcome pocket-monster/@you/session pocket-monster/@you/trail-response-ref)
+    (cwr/await--outcome pocket-monster/@you/session pocket-monster/@you/trail-response-ref)
     'latest (list pocket-monster/@you/read-grant-ref)))
 ```
 
@@ -688,7 +688,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/trail-response
   (record/get
-    (cwr/read-resource
+    (cwr/read--resource
       pocket-monster/@you/session pocket-monster/@you/trail-response-ref
       pocket-monster/@you/trail-checkpoint (list pocket-monster/@you/read-grant-ref))
     'data))
@@ -700,7 +700,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/trail-reply
   (record/get
-    (cwr/read-resource
+    (cwr/read--resource
       pocket-monster/@you/session pocket-monster/trail-reply-ref
       pocket-monster/@you/trail-checkpoint (list pocket-monster/@you/read-grant-ref))
     'data))
@@ -758,14 +758,14 @@ send a message.
                  conversation pocket-monster/conversation-ref
                  read-grants (list pocket-monster/@you/read-grant-ref))
             (let receipt
-                 (cwr/send-message session conversation
+                 (cwr/send--message session conversation
                    (list
                      (list 'send_id (append "next-message-" (prs number)))
                      (list 'text text))
                    (list pocket-monster/@you/invocation-grant-ref))
               (let message-ref (record/get receipt 'message_ref)
                 (let invocation-ref
-                     (cwr/request-invocation session pocket-monster/@gm/ref
+                     (cwr/request--invocation session pocket-monster/@gm/ref
                        'respond_to--message
                        (list
                          (list 'request_id (append "next-response-" (prs number)))
@@ -774,8 +774,8 @@ send a message.
                            pocket-monster/@gm/codex-integration-ref))
                        (list pocket-monster/@you/request-response-grant-ref))
                   (let outcome-read
-                       (cwr/read-resource session
-                         (cwr/await-outcome session invocation-ref)
+                       (cwr/read--resource session
+                         (cwr/await--outcome session invocation-ref)
                          'latest read-grants)
                     (let outcome (record/get outcome-read 'data)
                       (let reply-ref
@@ -783,7 +783,7 @@ send a message.
                         (let reply
                              (if reply-ref
                                  (record/get
-                                   (cwr/read-resource session reply-ref
+                                   (cwr/read--resource session reply-ref
                                      (record/get outcome-read 'checkpoint_ref)
                                      read-grants)
                                    'data))

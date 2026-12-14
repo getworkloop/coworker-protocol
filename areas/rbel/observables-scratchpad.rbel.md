@@ -353,7 +353,7 @@ execution integration. Read grants authorize observation.
 (def observables-demo/request-response
      (session target request request-grants read-grants)
   (let invocation
-       (cwr/request-invocation session target 'respond_to--message
+       (cwr/request--invocation session target 'respond_to--message
          request request-grants)
     (cwr/observe-invocation session invocation read-grants)))
 ```
@@ -368,7 +368,7 @@ and keep the returned observable. Each move uses its own request ID.
 
 ```rbel code=start-observable-adventure-turn pending
 (set observables-demo/move
-  (cwr/send-message pocket-monster/@you/session
+  (cwr/send--message pocket-monster/@you/session
     pocket-monster/conversation-ref
     '((send_id "observable-move-1")
       (text "I look through the watchtower doorway."))
@@ -416,7 +416,7 @@ follow the outcome's reply reference to read the text.
            'reply_message_ref)
       (record/get
         (record/get
-          (cwr/read-resource pocket-monster/@you/session reply-ref 'latest
+          (cwr/read--resource pocket-monster/@you/session reply-ref 'latest
             (list pocket-monster/@you/read-grant-ref))
           'data)
         'text))

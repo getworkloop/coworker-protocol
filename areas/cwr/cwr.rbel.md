@@ -24,7 +24,7 @@ with scripted model answers. Its last section shows how to use live models.
 
 ### Who received the work?
 
-`cwr/request-invocation` returns a reference the organizer can use to
+`cwr/request--invocation` returns a reference the organizer can use to
 follow the work. The organizer can require a particular integration.
 Here the request went to the calendar through its person integration.
 
@@ -37,26 +37,26 @@ Here the request went to the calendar through its person integration.
 
 ### Who can answer?
 
-`cwr/receive-invocation` checks the session against the selected coworker
+`cwr/receive--invocation` checks the session against the selected coworker
 and integration and checks its execution grant. Receiving pending work
 marks it running. The executor gets the recorded input, which in this
 case asks for 30 minutes.
 
-`cwr/submit-result` checks the completion grant and validates the answer.
+`cwr/submit--result` checks the completion grant and validates the answer.
 A person can correct an invalid answer with a new submission ID.
-`cwr/run-invocation` performs these same steps for a handler and submits
+`cwr/run--invocation` performs these same steps for a handler and submits
 a failure if the handler fails or produces an invalid result.
 
 ### How does the organizer get the answer?
 
-`cwr/await-outcome` returns the final outcome reference. In the
+`cwr/await--outcome` returns the final outcome reference. In the
 [in-memory runtime](runtime.rbel.md), it reports an error if the answer
 is still pending. The organizer can check again later. The outcome points
 back to the original request.
 
 ```rbel example=calendar-receipt
 (let receipt (schedule/read schedule/caller
-                (cwr/await-outcome schedule/caller schedule/work))
+                (cwr/await--outcome schedule/caller schedule/work))
   (list (= schedule/work (record/get receipt 'invocation_ref))
         (record/get receipt 'result)))
 => (t ((start "Tuesday 10 am") (minutes 30)))

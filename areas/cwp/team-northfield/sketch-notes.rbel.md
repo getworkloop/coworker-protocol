@@ -33,17 +33,17 @@ Chief of Staff checks availability through get-a-room. The customer-sized room r
      cwp/northfield-bound-ref '~meetings/team/booking
      cwp/northfield-other-ref '~meetings/other/booking)
 
-(def cwp/northfield-booking-address (ref)
+(def cwp/get--northfield-booking-address (ref)
   (if (or (id ref cwp/northfield-graph-ref) (id ref cwp/northfield-bound-ref)) cwp/northfield-team-booking
       (id ref cwp/northfield-other-ref) cwp/northfield-other-booking
       nil))
 ```
 
 ```rbel example=equivalent-refs pending
-(id (cwp/northfield-booking-address cwp/northfield-graph-ref) cwp/northfield-team-booking)
+(id (cwp/get--northfield-booking-address cwp/northfield-graph-ref) cwp/northfield-team-booking)
 => t
 
-(id (cwp/northfield-booking-address cwp/northfield-bound-ref) cwp/northfield-team-booking)
+(id (cwp/get--northfield-booking-address cwp/northfield-bound-ref) cwp/northfield-team-booking)
 => t
 ```
 
@@ -55,7 +55,7 @@ Chief of Staff checks availability through get-a-room. The customer-sized room r
 (set cwp/northfield-grant (list 'meeting-room-grant cwp/northfield-morgan (car cwp/northfield-request) cwp/northfield-chief-of-staff
                  cwp/northfield-booking-permission cwp/northfield-calendar-permission))
 
-(def cwp/northfield-booking-allowed (granted-target target)
+(def cwp/northfield-booking-allowed? (granted-target target)
   (and target (id granted-target target)))
 ```
 
@@ -69,34 +69,34 @@ Chief of Staff checks availability through get-a-room. The customer-sized room r
 (set cwp/northfield-calendar-update (list 'update-team-event (car cwp/northfield-request) cwp/northfield-chief-of-staff
                            cwp/northfield-google-calendar 'update-location cwp/northfield-team-event))
 
-(set cwp/northfield-team-allowed (cwp/northfield-booking-allowed cwp/northfield-team-booking (cwp/northfield-booking-address cwp/northfield-graph-ref)))
-(set cwp/northfield-bound-allowed (cwp/northfield-booking-allowed cwp/northfield-team-booking (cwp/northfield-booking-address cwp/northfield-bound-ref)))
-(set cwp/northfield-other-allowed (cwp/northfield-booking-allowed cwp/northfield-team-booking (cwp/northfield-booking-address cwp/northfield-other-ref)))
+(set cwp/northfield-team-allowed (cwp/northfield-booking-allowed? cwp/northfield-team-booking (cwp/get--northfield-booking-address cwp/northfield-graph-ref)))
+(set cwp/northfield-bound-allowed (cwp/northfield-booking-allowed? cwp/northfield-team-booking (cwp/get--northfield-booking-address cwp/northfield-bound-ref)))
+(set cwp/northfield-other-allowed (cwp/northfield-booking-allowed? cwp/northfield-team-booking (cwp/get--northfield-booking-address cwp/northfield-other-ref)))
 
-(def cwp/northfield-booking-outcome (invocation-id allowed)
+(def cwp/create--northfield-booking-outcome (invocation-id allowed)
   (if allowed
       (list invocation-id (car cwp/northfield-grant) '(booked "Room 4"))
       (list invocation-id (car cwp/northfield-grant) '(denied outside-grant))))
 
-(def cwp/northfield-calendar-outcome (booking-confirmed)
+(def cwp/create--northfield-calendar-outcome (booking-confirmed)
   (if booking-confirmed
       (list (car cwp/northfield-calendar-update) (car cwp/northfield-grant) '(location-updated "Room 4"))
       nil))
 ```
 
 ```rbel example=room-change-outcomes pending
-(cwp/northfield-booking-outcome (car cwp/northfield-team-change) cwp/northfield-team-allowed)
+(cwp/create--northfield-booking-outcome (car cwp/northfield-team-change) cwp/northfield-team-allowed)
 => (change-team meeting-room-grant (booked "Room 4"))
 
-(cwp/northfield-booking-outcome (car cwp/northfield-bound-change) cwp/northfield-bound-allowed)
+(cwp/create--northfield-booking-outcome (car cwp/northfield-bound-change) cwp/northfield-bound-allowed)
 => (change-bound meeting-room-grant (booked "Room 4"))
 
-(cwp/northfield-booking-outcome (car cwp/northfield-other-change) cwp/northfield-other-allowed)
+(cwp/create--northfield-booking-outcome (car cwp/northfield-other-change) cwp/northfield-other-allowed)
 => (change-other meeting-room-grant (denied outside-grant))
 
-(cwp/northfield-calendar-outcome cwp/northfield-team-allowed)
+(cwp/create--northfield-calendar-outcome cwp/northfield-team-allowed)
 => (update-team-event meeting-room-grant (location-updated "Room 4"))
 
-(cwp/northfield-calendar-outcome cwp/northfield-other-allowed)
+(cwp/create--northfield-calendar-outcome cwp/northfield-other-allowed)
 => nil
 ```

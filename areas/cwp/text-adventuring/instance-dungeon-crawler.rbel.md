@@ -16,9 +16,9 @@ Loading this document assembles checkpoint zero without starting game turns.
   (text-adventuring/setup 'dungeon-crawler dungeon-crawler/runtime
     text-adventuring/dungeon-crawler/scenario))
 (set dungeon-crawler/graph
-  (cwr/create-graph text-adventuring/pack dungeon-crawler/setup text-adventuring/local-adapters))
-(set dungeon-crawler/conversations-ref (cwr/graph-resource-ref dungeon-crawler/graph 'conversations))
-(set dungeon-crawler/inbox-ref (cwr/graph-resource-ref dungeon-crawler/graph 'gm-inbox))
-(set dungeon-crawler/scenario-ref (cwr/graph-resource-ref dungeon-crawler/graph 'scenario))
-(set dungeon-crawler/game-state-ref (cwr/graph-resource-ref dungeon-crawler/graph 'game-state))
+  (cwr/create--graph text-adventuring/pack dungeon-crawler/setup text-adventuring/local-adapters))
+(set dungeon-crawler/conversations-ref (cwr/get--graph-resource-ref dungeon-crawler/graph 'conversations))
+(set dungeon-crawler/inbox-ref (cwr/get--graph-resource-ref dungeon-crawler/graph 'gm-inbox))
+(set dungeon-crawler/scenario-ref (cwr/get--graph-resource-ref dungeon-crawler/graph 'scenario))
+(set dungeon-crawler/game-state-ref (cwr/get--graph-resource-ref dungeon-crawler/graph 'game-state))
 ```

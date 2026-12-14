@@ -10,7 +10,7 @@ Only one graph gives Chief booking permission.
 (def chat/check (reserve expected)
   (withs (labels '("tuesday-10" "wait" "book")
           office (chat/open (fn (key prompt instructions) (pop labels)) reserve)
-          graph (cadr (cwr/demo-session (car office)))
+          graph (cadr (cwr/resolve--session (car office)))
           question "Find a time with Dan and Alice."
           confirmation "Go ahead and book it."
           suggestion (chat/say office question)
@@ -18,7 +18,7 @@ Only one graph gives Chief booking permission.
           pause (chat/say office "Wait, don’t book yet.")
           second-review (chat/review office)
           reply (chat/say office confirmation)
-          checkpoint (car (cwr/demo-state graph))
+          checkpoint (car (cwr/get--graph-state graph))
           calls (chat/review office)
           booking (caddr calls)
           session (car office)
@@ -33,7 +33,7 @@ Only one graph gives Chief booking permission.
             (record/get booking 'result) reply
             (record/get last-reply 'author_ref)
             (= (record/get last-reply 'reply_to_message_ref) (cadr (rev refs)))
-            (= checkpoint (car (cwr/demo-state graph))))
+            (= checkpoint (car (cwr/get--graph-state graph))))
       (list "Tuesday at 10 works for both. Shall I book 30 minutes?" '(dan alice)
             "I’ll leave the time open." t
             (list question question confirmation) 'chief '(reserve)

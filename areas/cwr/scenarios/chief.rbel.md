@@ -20,8 +20,8 @@ checks permission again when Chief makes the request.
 (load "graph-walkthrough.rbel.md")
 
 (def chief/allowed? (graph target action grants)
-  (let contract (cwr/action-contract graph target action)
-    (and contract (cwr/action-permitted graph 'chief (record/get contract 'capability) grants))))
+  (let contract (cwr/get--action-contract graph target action)
+    (and contract (cwr/action-permitted? graph 'chief (record/get contract 'capability) grants))))
 
 (def chief/options (graph answers)
   (if (and (get 'dan answers) (get 'alice answers))
@@ -43,13 +43,13 @@ request. Each calendar runs under its own grant.
 
 ```rbel code=chief-calendar
 (def chief/call (session parent target action input grants)
-  (let (actor graph) (cwr/demo-session session)
+  (let (actor graph) (cwr/resolve--session session)
     (withs (route (record/get (record/get (car graph) 'bindings) target)
             execution (record/get (record/get (car graph) 'execution_grants) (list target route))
-            work (cwr/request-invocation session target action
+            work (cwr/request--invocation session target action
                    (record/create 'request_id (prs (list parent target))
                                   'input input 'parent_invocation_ref parent) grants)
-            outcome (cwr/run-invocation (cwr/open-session 'local graph target route) work execution)
+            outcome (cwr/run--invocation (cwr/open--session 'local graph target route) work execution)
             data (graph-walkthrough/read session outcome '(respond)))
       (if (no (= 200 (record/get data 'status_code))) (err 'calendar-failed))
       (record/get data 'result))))
@@ -63,7 +63,7 @@ for both. We check the choice before sending it to Randall’s calendar.
 
 ```rbel code=chief-decide
 (def chief/decide (turn session parent message answers)
-  (let (actor graph) (cwr/demo-session session)
+  (let (actor graph) (cwr/resolve--session session)
     (let options (chief/options graph answers)
       (if (no options) (err 'no-calendar-action))
       (withs (prompt (append "Randall: " message
@@ -92,29 +92,29 @@ final answer from CWR after Chief finishes.
 
 ```rbel code=chief-run
 (def chief/open (turn (o week graph-walkthrough/setup))
-  (withs (assistant (cwp/define-coworker
+  (withs (assistant (cwp/define--coworker
                       (record/with graph-walkthrough/assistant 'integrations
                         '((chief-repl rbel-session session) (chief-ai model provider))))
-          pack (cwp/define-pack
+          pack (cwp/define--pack
                  (record/with graph-walkthrough/pack 'coworkers
                    (map (record/get graph-walkthrough/pack 'coworkers)
                         (fn (coworker) (if (id (record/get coworker 'ref) 'chief) assistant coworker)))))
           setup (record/with week 'execution_grants
                   (cons '((chief chief-ai) (respond)) (record/get week 'execution_grants))))
-    (cwr/create-graph pack setup
+    (cwr/create--graph pack setup
       (list '(rbel-session session nil)
-            (list 'cwr/adapters/software 'action cwr/adapters/software)
+            (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
             (list 'model 'provider
               (fn (session parent action input contract)
                 (let source (graph-walkthrough/read session (record/get input 'source_message_ref) '(respond))
                   (chief/decide turn session parent (record/get source 'text) nil))))))))
 
 (def chief/run (graph)
-  (withs (owner (cwr/open-session 'local graph 'randall 'randall-repl)
-          input (record/create 'source_message_ref (cwr/graph-resource-ref graph 'message))
-          work (cwr/request-invocation owner 'chief 'schedule--meeting
+  (withs (owner (cwr/open--session 'local graph 'randall 'randall-repl)
+          input (record/create 'source_message_ref (cwr/get--graph-resource-ref graph 'message))
+          work (cwr/request--invocation owner 'chief 'schedule--meeting
                  (record/create 'request_id "sync" 'input input 'required_execution_integration_ref 'chief-ai) '(ask))
-          outcome (cwr/run-invocation (cwr/open-session 'local graph 'chief 'chief-ai) work '(respond)))
+          outcome (cwr/run--invocation (cwr/open--session 'local graph 'chief 'chief-ai) work '(respond)))
     (record/get (graph-walkthrough/read owner outcome '(ask)) 'result)))
 ```
 

@@ -13,7 +13,7 @@ provider can use them when reading and replying.
 
 ```rbel code=assistant-setup
 (namespace nil)
-(def cwr/local-assistant-setup (graph runtime person assistant integration)
+(def cwr/create--local-assistant-setup (graph runtime person assistant integration)
   (list (list 'ref graph) (list 'runtime_ref runtime) (list 'owner_ref person)
         '(parameters nil)
         (list 'grants
@@ -27,7 +27,7 @@ provider can use them when reading and replying.
 ```
 
 ```rbel example=assistant-grants
-(record/get (cwr/local-assistant-setup 'graph 'runtime 'you 'assistant 'assistant/codex) 'grants)
+(record/get (cwr/create--local-assistant-setup 'graph 'runtime 'you 'assistant 'assistant/codex) 'grants)
 => ((coworker-access you (create--conversation send-message read-resource respond_to--message)) (assistant-read assistant (read-resource)) (assistant-reply assistant (reply_to--message)) (assistant-execute assistant (execute--invocation complete--invocation)))
 ```
 
@@ -37,10 +37,10 @@ The provider's read and reply grants match the setup above.
 
 ```rbel code=assistant-adapters
 (load "adapters/model-response.rbel.md")
-(def cwr/local-assistant-trace (stage) nil)
-(def cwr/local-assistant-adapters (provider model-turn session-id instructions)
+(def cwr/trace--assistant-stage (stage) nil)
+(def cwr/create--local-assistant-adapters (provider model-turn session-id instructions)
   (list '(rbel-session session nil)
         (list provider 'provider
-          (cwr/model-provider model-turn session-id instructions
-            '(assistant-read) '(assistant-reply) cwr/local-assistant-trace))))
+          (cwr/create--model-provider model-turn session-id instructions
+            '(assistant-read) '(assistant-reply) cwr/trace--assistant-stage))))
 ```

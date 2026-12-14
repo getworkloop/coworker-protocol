@@ -91,8 +91,8 @@ The constructor checks that the actions, integrations and bindings fit together.
               (cwp/integrations-valid? integrations (record/get declaration 'default_integration))
               (cwp/bindings-valid? (record/get declaration 'action_bindings) integrations actions)))))
 
-(def cwp/define-coworker (declaration)
-  (let normalized (cwp/normalize-coworker declaration)
+(def cwp/define--coworker (declaration)
+  (let normalized (cwp/normalize--coworker declaration)
     (if (cwp/coworker-valid? normalized) normalized
         (err 'invalid-coworker-declaration))))
 ```
@@ -100,7 +100,7 @@ The constructor checks that the actions, integrations and bindings fit together.
 Two references in the same declaration would make the calendar’s identity ambiguous.
 
 ```rbel example=one-identity
-(cwp/define-coworker '((ref calendar)))
+(cwp/define--coworker '((ref calendar)))
 => ((ref calendar))
 
 (cwp/coworker-valid? '((ref calendar) (ref organizer)))
@@ -112,6 +112,17 @@ Two references in the same declaration would make the calendar’s identity ambi
 An action names work a coworker offers. You supply the target, `calendar`,
 separately from the action, `find--time`. The action contract names the
 capability you need and checks the request and the answer.
+
+Use `cwp/define--action-contract` to pair the required capability with
+two predicates. The first checks the input. The second receives both
+the input and the proposed answer so it can check that they agree.
+
+```rbel code=define-action-contract
+(def cwp/define--action-contract (capability accepts answers)
+  (record/create 'capability capability
+                 'input_valid accepts
+                 'output_valid answers))
+```
 
 For this example the calendar offers two meeting lengths. Ask for 30 or
 60 minutes and it will suggest a start time for that duration.
@@ -135,9 +146,7 @@ Here’s the contract that both the organizer and the calendar rely on.
            (string (record/get result 'start))
            (= (record/get input 'minutes) (record/get result 'minutes))))
     (set meeting/contract
-      (list '(capability find--time)
-            (list 'input_valid meeting/input-valid)
-            (list 'output_valid meeting/output-valid)))
+      (cwp/define--action-contract 'find--time meeting/input-valid meeting/output-valid))
     (record/get meeting/contract 'capability))
 => find--time
 ```
@@ -151,9 +160,9 @@ The same contract applies whichever integration responds.
 
 ```rbel code=respond-to-message-contract
 (set cwp/respond-to-message-action
-  (list '(capability respond_to--message)
-        (list 'input_valid (fn (input) (record/get input 'source_message_ref)))
-        (list 'output_valid (fn (input output) (record/get output 'reply_message_ref)))))
+  (cwp/define--action-contract 'respond_to--message
+    (fn (input) (record/get input 'source_message_ref))
+    (fn (input output) (record/get output 'reply_message_ref))))
 ```
 
 ```rbel example=source-message
@@ -173,7 +182,7 @@ you request work and read the answer.
 
 ```rbel example=meeting-organizer
 (do (set meeting/organizer
-      (cwp/define-coworker
+      (cwp/define--coworker
         '((ref organizer) (integrations ((desk rbel-session session)))
           (default_integration desk))))
     (record/get meeting/organizer 'integrations))
@@ -209,7 +218,7 @@ call `meeting/suggest` when it selects the `automatic` integration.
 
 ```rbel example=calendar-integrations
 (do (set meeting/calendar
-      (cwp/define-coworker
+      (cwp/define--coworker
         (list '(ref calendar)
               (list 'actions (list (list 'find--time meeting/contract)))
               '(integrations ((by-hand rbel-session session)
@@ -284,8 +293,8 @@ The constructor checks the combined declarations and returns the original pack.
 ```rbel code=pack-constructor
 (load "pack-composition.rbel.md")
 
-(def cwp/define-pack (declaration)
-  (let combined (cwp/compose-pack declaration)
+(def cwp/define--pack (declaration)
+  (let combined (cwp/compose--pack declaration)
     (if (no (and (cwp/pack-authoring-valid? declaration)
                  (cwp/compiled-pack-valid? combined)
                  (cwp/unique-grants-and-bindings? combined)))
@@ -298,7 +307,7 @@ It lists the capabilities they need. The setup below assigns them.
 
 ```rbel example=meeting-pack
 (do (set meeting/pack
-      (cwp/define-pack
+      (cwp/define--pack
         (list '(ref scheduling) (list 'coworkers (list meeting/organizer meeting/calendar))
               '(parameters nil) '(resources nil)
               '(capabilities (read-resource find--time execute--invocation complete--invocation)))))
@@ -320,17 +329,17 @@ until the calendar receives it.
 => nil
 
 (do (set meeting/graph
-      (cwr/create-graph meeting/pack
+      (cwr/create--graph meeting/pack
         (list '(ref meeting) '(runtime_ref local) '(owner_ref organizer) '(parameters nil)
               (list 'grants meeting/grants)
               '(execution_grants (((calendar automatic) (search)))))
         (list '(rbel-session session nil)
-              (list 'cwr/adapters/software 'action cwr/adapters/software))))
-    (set meeting/caller (cwr/open-session 'local meeting/graph 'organizer 'desk))
+              (list 'cwr/adapters/software 'action cwr/adapters/software/run--action))))
+    (set meeting/caller (cwr/open--session 'local meeting/graph 'organizer 'desk))
     (def meeting/read (ref)
-      (record/get (cwr/read-resource meeting/caller ref 'latest '(inspect)) 'data))
+      (record/get (cwr/read--resource meeting/caller ref 'latest '(inspect)) 'data))
     (set meeting/work
-      (cwr/request-invocation meeting/caller 'calendar 'find--time meeting/request '(ask)))
+      (cwr/request--invocation meeting/caller 'calendar 'find--time meeting/request '(ask)))
     (record/get (meeting/read meeting/work) 'state))
 => pending
 ```
@@ -339,9 +348,9 @@ The calendar receives the request and submits a suggestion. The organizer
 looks up the answer using the same invocation reference.
 
 ```rbel example=calendar-answer
-(do (set meeting/executor (cwr/open-session 'local meeting/graph 'calendar 'automatic))
-    (cwr/run-invocation meeting/executor meeting/work '(search))
-    (let outcome (cwr/await-outcome meeting/caller meeting/work)
+(do (set meeting/executor (cwr/open--session 'local meeting/graph 'calendar 'automatic))
+    (cwr/run--invocation meeting/executor meeting/work '(search))
+    (let outcome (cwr/await--outcome meeting/caller meeting/work)
       (record/get (meeting/read outcome) 'result)))
 => ((start "Tuesday 10 am") (minutes 30))
 ```
@@ -351,7 +360,7 @@ runtime returns the original invocation.
 
 ```rbel example=same-request
 (= meeting/work
-   (cwr/request-invocation meeting/caller 'calendar 'find--time meeting/request '(ask)))
+   (cwr/request--invocation meeting/caller 'calendar 'find--time meeting/request '(ask)))
 => t
 ```
 
@@ -360,9 +369,9 @@ Try a new request with just the `inspect` grant. The runtime records a
 denial before the calendar gets the request.
 
 ```rbel example=read-only
-(let denied (cwr/request-invocation meeting/caller 'calendar 'find--time
+(let denied (cwr/request--invocation meeting/caller 'calendar 'find--time
                '((request_id "another-time") (input ((minutes 60)))) '(inspect))
-  (let outcome (cwr/await-outcome meeting/caller denied)
+  (let outcome (cwr/await--outcome meeting/caller denied)
     (record/get (record/get (meeting/read outcome) 'result) 'reason)))
 => permission-denied
 ```

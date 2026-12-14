@@ -23,7 +23,7 @@ a host registration, and graph setup.
 2. The [host registers the matching adapter](runtime-bindings.rbel.md)
    as `(gm-codex response handler)`. Its handler receives the session,
    invocation, source message, and conversation.
-3. The [instance calls `cwr/create-graph`](instance-pocket-monster.rbel.md)
+3. The [instance calls `cwr/create--graph`](instance-pocket-monster.rbel.md)
    with the pack, setup, and registered adapters. CWR checks that the
    registration matches the declared mode. Selecting that integration for a
    response invokes the registered handler.
@@ -61,7 +61,7 @@ recorded die value as text for Codex.
       (list nil "Only one roll is available for this response.")
       (do
         (set roller-demo/call-id call-id)
-        (let outcome (safe (cwr/run-model-tool session parent name call-id arguments
+        (let outcome (safe (cwr/run--model-tool session parent name call-id arguments
                              '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)
                              roller-demo/trace))
           (if (and outcome (= 200 (record/get outcome 'status_code)))
@@ -79,8 +79,8 @@ The game master passes the declaration and the roll callback with the prompt.
 
 ```rbel code=codex-roller-turn pending
 (def text-adventuring/codex-tool-turn (session parent source conversation)
-  (withs (tool (cwr/resolve-tool session)
-          message (record/get (cwr/read-resource session source 'latest '(gm-read-grant)) 'data)
+  (withs (tool (cwr/resolve--tool session)
+          message (record/get (cwr/read--resource session source 'latest '(gm-read-grant)) 'data)
           schema (json-schema/integer-record-schema (record/get tool 'input))
           declaration (list 'object '("type" "function")
                         (list "name" (record/get tool 'name))
@@ -112,9 +112,9 @@ seed 7 on a d20 and returns 8.
   (set roller-demo/value nil)
   (let reply (pocket-monster/move prompt)
     (if (no roller-demo/invocation) (err 'missing-roller-invocation))
-    (let session (cwr/open-session pocket-monster/runtime pocket-monster/graph 'gm 'gm-codex-integration)
+    (let session (cwr/open--session pocket-monster/runtime pocket-monster/graph 'gm 'gm-codex-integration)
       (let record
-           (record/get (cwr/read-resource session roller-demo/invocation 'latest '(gm-read-grant)) 'data)
+           (record/get (cwr/read--resource session roller-demo/invocation 'latest '(gm-read-grant)) 'data)
         (if (and (= reply (prs roller-demo/value))
                  (roller/roll-input-valid (record/get record 'input))
                  (all (fn ((key value)) (= value (record/get (record/get record 'input) key))) expected-input)

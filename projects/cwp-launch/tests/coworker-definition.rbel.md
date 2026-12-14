@@ -5,10 +5,10 @@ handler binding. Invalid contracts or connections are rejected before execution.
 
 ```rbel code=coworker-definition-checks
 (load "../../../areas/cwp/roller/pack.rbel.md")
-(if (no (id roller/coworker (cwp/define-coworker roller/coworker)))
+(if (no (id roller/coworker (cwp/define--coworker roller/coworker)))
     (err 'coworker-constructor-replaced-value))
 (def coworker-check/reject (declaration)
-  (if (safe (list (cwp/define-coworker declaration)))
+  (if (safe (list (cwp/define--coworker declaration)))
       (err 'invalid-coworker-accepted)))
 (coworker-check/reject nil)
 (coworker-check/reject (join '(ref duplicate) roller/coworker))
@@ -29,8 +29,8 @@ handler binding. Invalid contracts or connections are rejected before execution.
     (list (list (car (record/get roller/coworker 'action_bindings))
                 (car (record/get roller/coworker 'action_bindings)))) roller/coworker))
 (set coworker-check/minimal-pack
-  (cwp/define-pack (list '(ref minimal-roller) (list 'coworkers (list roller/coworker)))))
-(if (no (mem 'roll--die (record/get (cwp/compose-pack coworker-check/minimal-pack) 'capabilities)))
+  (cwp/define--pack (list '(ref minimal-roller) (list 'coworkers (list roller/coworker)))))
+(if (no (mem 'roll--die (record/get (cwp/compose--pack coworker-check/minimal-pack) 'capabilities)))
     (err 'coworker-capability-not-derived))
 'coworker-definition-checks-passed
 ```

@@ -19,5 +19,5 @@ assembly does not start Codex or inspect account credentials.
           (fn (session invocation source conversation)
             (text-adventuring/gm-codex-respond session invocation source conversation
               'gm-read-grant 'gm-fulfill-grant)))
-        (list 'cwr/adapters/software 'action cwr/adapters/software))))
+        (list 'cwr/adapters/software 'action cwr/adapters/software/run--action))))
 ```

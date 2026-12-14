@@ -1521,7 +1521,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/stdlib/json/json.rbel.md': '4331fb6cceac3f40d82d22cf2b59d3b550064cb5b626295224fc02398d30606a',
     'areas/rbel/stdlib/json/schema.rbel.md': 'ac3ab482d197c998e834ffa12ecf7c9562e971eab2ace2dfcfbc09fbbc0b4fea',
     'areas/rbel/subprocess.rbel.md': '09b39a7217a1309328a7b88741b628b4c7395bc1818a2c254d54bbedbdf9952c',
-    'projects/cwp-launch/examples/document-edit/trace.rbel.md': 'fc47dfab1e74ebed56259e8f7ee951e83346ecadefe8c43d1340c4c5c405a10f',
+    'projects/cwp-launch/examples/document-edit/trace.rbel.md': '8093d3c9f85d0b6f15a4881402ee245e5c8d428e6e1e735e9195d934bd9da92d',
 }
 
 
