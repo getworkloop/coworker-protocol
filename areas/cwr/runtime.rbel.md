@@ -111,6 +111,69 @@ returns data with the checkpoint and version for a historical or latest read.
             (err 'unknown-checkpoint))))))
 ```
 
+## Grade a resource
+
+Supply a subject reference and optionally the checkpoint you read.
+CWR resolves the actual version and copies its audience onto a new
+grade resource. History is newest first. A workflow reads the latest
+matching assessment from its reviewer for that version and rubric.
+Other grades remain available for context.
+
+```rbel code=resource-grades
+(def cwr/grade--resource (session subject score (o reason) (o rubric) (o at 'latest))
+  (withs (receipt (cwr/read--resource-version session subject at (cwr/get--session-grants session))
+          version (record/get receipt 'version_ref)
+          binding (cwr/resolve--session session)
+          actor (first binding)
+          graph (cadr binding)
+          state (cwr/get--graph-state graph)
+          next (+ 1 (first state))
+          ref (cwr/create--ref graph 'grade next)
+          readers (caddr (cwr/read--record graph actor subject version))
+          data (cwp/define--grade subject version actor score reason rubric))
+    (if (cwr/find--record graph ref next) (err 'duplicate-resource-ref))
+    (cwr/commit--checkpoint graph next (list (list ref next readers data)) (caddr state))
+    ref))
+
+(def cwr/list--grades (session subject (o at 'latest))
+  (withs (receipt (cwr/read--resource-version session subject at (cwr/get--session-grants session))
+          version (record/get receipt 'version_ref)
+          graph (cadr (cwr/resolve--session session)))
+    (map (keep (fn ((ref checkpoint readers data))
+                 (and (> checkpoint 0)
+                      (= ref (cwr/create--ref graph 'grade checkpoint))
+                      (= subject (record/get data 'subject_ref))
+                      (= version (record/get data 'version_ref))))
+               (cadr (cwr/get--graph-state graph)))
+         (fn ((ref checkpoint readers data)) (record/with data 'grade_ref ref)))))
+
+(def cwr/review--resource (session subject rule (o at 'latest))
+  (withs (grades (cwr/list--grades session subject at)
+          grade (find (fn (item)
+                        (and (= (record/get item 'grader_ref) (record/get rule 'reviewer_ref))
+                             (= (record/get item 'rubric_ref) (record/get rule 'rubric_ref)))) grades)
+          score (if grade (record/get grade 'score)))
+    (record/create 'requirement rule 'grade grade
+      'status (if (no grade) 'missing (= score 0) 'ungradable
+                  (>= score (record/get rule 'minimum)) 'passed 'below-threshold))))
+```
+
+For configured actions the host maps each target and action to a proposal
+slot and review rule in setup. The current proposal must equal the input.
+Until the review passes, retrying the request leaves no invocation or
+consumed grant. Already admitted requests retain normal retry semantics.
+
+```rbel code=require-review
+(def cwr/check--review (session graph target action input)
+  (let policy (record/get (record/get (car graph) 'reviews) (list target action))
+    (if policy
+        (let subject (cwr/get--graph-resource-ref graph (record/get policy 'slot))
+          (if (no (= input (cwr/read--resource session subject))) (err 'different-proposal))
+          (let review (cwr/review--resource session subject (record/get policy 'rule))
+            (if (no (id 'passed (record/get review 'status)))
+                (err (list 'review-required (record/get review 'status)))))))))
+```
+
 Creating a conversation copies the collection's participants and inbox
 subscriptions. The runtime stores the conversation, invocation, and final
 outcome together. `cwr/invoke--action` returns the invocation ref, which the caller
@@ -759,21 +822,22 @@ need a handler for the requested action.
   (let (actor graph) (cwr/resolve--session session)
     (let key (cwr/create--request-key action actor (record/get request 'request_id))
       (or (cwr/retry--request key (list target request grants) (caddr (cwr/get--graph-state graph)))
-          (let invocation (cwr/admit--action session graph actor target action request grants key)
-            (with (input (record/get request 'input)
-                   contract (cwr/get--action-contract graph target action)
-                   issued (cwr/find--issued-grant graph actor target action request grants)
-                   integration (cwr/select--action-integration (car graph) target action
-                                 (record/get request 'required_execution_integration_ref)))
-              (if (no contract)
-                  (cwr/finish--action graph actor invocation 404 '((reason action-unavailable)))
-                  (no (safe ((record/get contract 'input_valid) input)))
-                  (cwr/finish--action graph actor invocation 400 '((reason invalid-action-input)))
-                  (no (or issued (cwr/action-permitted? graph actor (record/get contract 'capability) grants)))
-                  (cwr/finish--action graph actor invocation 403 '((reason permission-denied)))
-                  (no integration)
-                  (cwr/finish--action graph actor invocation 422 '((reason integration-unavailable)))
-                  (cwr/select--action graph actor invocation integration issued))))))))
+          (do (cwr/check--review session graph target action (record/get request 'input))
+            (let invocation (cwr/admit--action session graph actor target action request grants key)
+              (with (input (record/get request 'input)
+                     contract (cwr/get--action-contract graph target action)
+                     issued (cwr/find--issued-grant graph actor target action request grants)
+                     integration (cwr/select--action-integration (car graph) target action
+                                   (record/get request 'required_execution_integration_ref)))
+                (if (no contract)
+                    (cwr/finish--action graph actor invocation 404 '((reason action-unavailable)))
+                    (no (safe ((record/get contract 'input_valid) input)))
+                    (cwr/finish--action graph actor invocation 400 '((reason invalid-action-input)))
+                    (no (or issued (cwr/action-permitted? graph actor (record/get contract 'capability) grants)))
+                    (cwr/finish--action graph actor invocation 403 '((reason permission-denied)))
+                    (no integration)
+                    (cwr/finish--action graph actor invocation 422 '((reason integration-unavailable)))
+                    (cwr/select--action graph actor invocation integration issued)))))))))
 
 (def cwr/request--invocation (session target action request grants)
   (if (mem action '(reply_to--message respond_to--message))
@@ -1213,6 +1277,15 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (cwr/assembly-record? (record/get setup 'resource_refs))
          (all (fn ((slot ref)) (and (get slot resources) ref (no (mem ref actors))))
               (record/get setup 'resource_refs))
+         (cwr/assembly-record? (record/get setup 'reviews))
+         (all (fn ((key policy))
+                (with (rule (record/get policy 'rule)
+                       template (record/get resources (record/get policy 'slot)))
+                  (and (record/get actions key)
+                       (no (mem (cadr key) '(reply_to--message respond_to--message)))
+                       (mem (record/get rule 'reviewer_ref) (record/get template 'readers))
+                       (mem (record/get rule 'minimum) '(1 2 3)))))
+              (record/get setup 'reviews))
          (cwr/assembly-record? (record/get setup 'delegations))
          (all (fn ((name policy))
                 (and name (symbol name) (cwr/assembly-record? policy)
@@ -1284,6 +1357,12 @@ does not register sessions or publish a partially usable graph.
 
 (def cwr/assemble--graph (pack setup adapters)
   (if (no (safe (cwr/assembly-valid? pack setup adapters))) (err 'invalid-graph-configuration))
+  (each review (record/get setup 'reviews)
+    (let reviewer (record/get (record/get (cadr review) 'rule) 'reviewer_ref)
+      (if (no (some (fn ((ref grantee operations))
+                      (and (id grantee reviewer) (mem 'read-resource operations)))
+                    (record/get setup 'grants)))
+          (err 'reviewer-cannot-read-proposal))))
   (with (integrations (record/get pack 'integrations)
          refs (map (record/get pack 'resources)
                    (fn ((slot template))
@@ -1310,6 +1389,7 @@ does not register sessions or publish a partially usable graph.
                  (list 'resource_refs refs)
                  (list 'bindings (cwr/copy--data (record/get pack 'bindings)))
                  (list 'grants (cwr/copy--data (record/get setup 'grants)))
+                 (list 'reviews (cwr/copy--data (record/get setup 'reviews)))
                  (list 'delegations (cwr/copy--data (record/get setup 'delegations)))
                  (list 'resources resources)
                  (list 'actions
