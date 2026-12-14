@@ -35,74 +35,81 @@ RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in on
 
 ### What's with all the parentheses?
 
-In [RBel](areas/rbel/rbel.rbel.md), the parentheses enclose the entire function call. The function comes first, followed by its arguments. For example, `*` multiplies two numbers.
+A function call like `multiply(a, b)` looks like `(multiply a b)` in [RBel](areas/rbel/rbel.rbel.md). The opening parenthesis goes before the function name and spaces separate the arguments. Multiplication works the same way as any other function call. Its name is `*`.
 
 ```lisp
 (* 2/3 2/3)
 ```
 
-The result is `4/9`. [Coworker Protocol](areas/cwp/cwp.rbel.md) uses the same syntax to define a coworker named `support`.
+That returns `4/9`. The next call takes one argument and uses a function defined in [Coworker Protocol](areas/cwp/cwp.rbel.md).
 
 ```lisp
 (cwp/define--coworker '((ref support)))
 ```
 
-The single quote tells RBel to treat the list that follows as data. So far all we've given this coworker is a name.
+The function is `cwp/define--coworker`. The quote tells RBel to pass the list that follows as data. The outer list holds the coworker's fields. So far there's only one, `(ref support)`, which gives the coworker the name `support`.
 
-The part we like about Lisp is how little the language has to know about our particular problem. We got to decide what a coworker is, what makes a valid definition, and what happens when somebody gives a coworker two different names. We wrote those rules in RBel right alongside the explanation of why they exist.
+We wrote [the function that checks those fields](areas/cwp/cwp.rbel.md) in RBel. The same Markdown file explains why a coworker needs a unique identity and shows what happens when a declaration contains two `ref` fields.
 
-We originally built Coworker Protocol in Rust. We kept repeating ourselves in three places, once in the configuration, once in the code, and once in the commentary. We built RBel so we could express all three in a single document.
+We originally built Coworker Protocol in Rust. We kept repeating ourselves in the configuration, the code, and the commentary. We built RBel so we could express all three in a single document.
 
 ## Coworker Protocol (CWP)
 
-When two people start a company they do everything. By the time they hire somebody to take over customer support, they've probably answered hundreds of questions themselves. They've also spent months talking to each other about what they learned from those conversations.
+Two founders hire someone to take over customer support. For months, every time a customer wanted to import contacts, one founder cleaned up a spreadsheet and the other called the customer back.
 
-The questions and answers are easy to hand off. A lot of what the founders learned is still in their heads.
+The new hire writes an importer. An hour of work now takes 30 seconds. The calls stop.
 
-A question the founders hear all the time is "How do we import our contacts?" The founders ask customers to send them a spreadsheet. One founder spends an hour cleaning it up and importing it, and the other calls the customer back.
+The founders had a reason for calling. They wanted to see what customers did the first time they opened the product with their own data. That's how they found out what people expected the product to do.
 
-It would be fairly easy to teach somebody else to do that. It would also be fairly easy to leave out the reason for the phone call. The founders want to be on the phone the first time a customer tries to use the product with their own data. That's when they find out what the customer expected it to do.
+If the founders had explained that up front, the new hire might have built the same importer and invited customers to try it over a screen share. The founders would have learned something about the import process, too.
 
-The new hire might figure out how to do the import in 30 seconds. Now everybody can spend the rest of the hour talking to customers.
+That's what we mean by strategic precision and tactical ambiguity. The founders know what they want to learn. The person they hired gets to figure out how best to learn it.
 
-People like figuring these things out. It's a big part of the reason to hire them. And yet when we give the same job to an AI agent, we tend to write down every step the founders took and leave out the reason for the call.
+We run into the same problem with AI agents. It's easy to give an agent every step of the import process and leave out the reason for the call. Even a perfect run can miss the point.
 
-That's where strategic precision and tactical ambiguity come in. The founders know exactly what they want to learn from customers. The new hire gets to figure out how best to learn it.
-
-[Coworker Protocol](areas/cwp/cwp.rbel.md) lets us describe an organization in those terms. People, AI, and software can all be coworkers. Each can ask others for help, delegate some of their authority, and review the work that comes back.
+[Coworker Protocol](areas/cwp/cwp.rbel.md) gives people, AI, and software a common way to ask each other for work, delegate authority, and review the results. The support agent can decide how to help a customer. How much access should it have to the customer's account?
 
 ## Coworker Runtime (CWR)
 
-When the support coworker asks a program to import a spreadsheet, which customer's account can the program write to? Can it replace contacts that are already there?
+Suppose the agent finds a dozen contacts that already exist. On one run it skips them. On another it asks the importer to overwrite them.
 
-Those are decisions we can make once and have software enforce every time. We call the permission to perform an action a **grant**. In this case we could give the importer permission to add contacts to one account. Replacing existing contacts would require a separate grant.
+We want to be able to change the prompt, the model, or the entire agent and still know that existing contacts are safe.
 
-[Coworker Runtime](areas/cwr/runtime.rbel.md) checks the permission when a coworker asks another to act. It keeps the request, the grant used, and the result together so the team can trace a change in a customer's account back to the request that authorized it.
+The application can expose two actions, one to add contacts and one to replace them. The team gives the agent permission to add contacts to a particular account. We call that permission a **grant**.
+
+[Coworker Runtime](areas/cwr/runtime.rbel.md) checks the grant before it passes a request to the importer. If the agent asks to replace contacts, the runtime denies the request. It records who asked, what they asked for, and the result.
+
+There's a separate test for the importer. What happens when the add action gets an email address that's already on file? If the implementation silently overwrites the old record, the runtime has authorized an add and the application has performed a replacement. The importer has to keep its end of the agreement.
 
 ## Autonomous AI organizations
 
-What happens if we automate the import and the phone calls stop?
+We can test the permission check by deliberately requesting a replacement. How do we test whether a new version of the agent does a better job of helping customers?
 
-If we grade the support coworker on how quickly contacts show up in the product, that's a great result. How would we know we'd lost the most useful conversation we have with a new customer?
+For the founders, a useful comparison would include both how often customers finished importing their contacts and what the team learned from watching them. Timing the import alone would have made the first change look like an unqualified success.
 
-This is one reason we're interested in letting coworkers grade each other's work. Support can tell us whether the import succeeded. The founders can tell us what they learned. A month from now, when somebody proposes a change to the way we handle imports, we can go back to those same cases and see which of those results we'd keep.
-
-Today we can run two versions of a coworker on the same problem and [grade the decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run the experiments. We'd like the coworkers doing the work to propose improvements, test them against past decisions, and use the results to decide which changes to keep.
+Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to spot problems in their own work, propose changes, and test them against the cases that led to earlier decisions.
 
 ## Running The Office
 
-[The Office](areas/cwr/scenarios/office/README.md) is a small organization written in RBel. Here's one decision its coworkers face. If Randall approves a meeting for Tuesday and that time disappears, how much can they figure out without asking him again?
+[The Office](areas/cwr/scenarios/office/README.md) uses a calendar to test the same question. What happens when a coworker asks to do something just outside the permission it received?
 
-In [the walkthrough](areas/cwr/scenarios/office/changes.rbel.md), Chief suggests Tuesday at 10. The call to `(change--calendars)` changes both calendars while Randall is replying. Alice takes another meeting and Dan frees up Friday afternoon. Randall asks Chief to have Scheduler book Tuesday. Chief gives Scheduler a grant for that meeting.
+Randall approves a 30-minute meeting with Dan and Alice for Tuesday at 10. Chief gives Scheduler a grant for that exact booking. Scheduler can check the calendars again and suggest Friday. What if it tries to book Friday anyway?
 
-The walkthrough requires Git and Nix with flakes enabled. The first build can take a few minutes. It uses scripted replies and simulated calendars, so it runs without a model account and sends no invitations.
+[The delegation test](areas/cwr/scenarios/office/delegation.rbel.md#test-the-limits) makes the calls directly. That way we can test a bad decision on every run, even if a model would usually get it right.
+
+| Scheduler's request | Expected result |
+| --- | --- |
+| Change the start time to Friday at 3 | `403` |
+| Book the approved Tuesday meeting | `200` |
+| Retry that booking with the same request ID | The original result |
+| Book it again with a new request ID | `403` because the grant has been used |
+
+The test requires Git and a Nix installation with flakes enabled. It uses simulated calendars and needs no model account. The first build can take a few minutes.
 
 ```sh
 git clone https://github.com/getworkloop/coworker-protocol.git
 cd coworker-protocol
-RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/changes.rbel.md
+RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/delegation.rbel.md
 ```
 
-Scheduler checks both calendars again and finds Friday at 3 on its own. Its grant only covers Tuesday. The output shows when Chief waits for Randall’s approval (`chief-waits-for-fresh-approval`) and when Chief books Friday (`chief-books-friday-after-approval`).
-
-The Markdown file contains the conversation, the code that changes the calendars, and the checks on who booked the meeting.
+The check named `grant-covers-only-one-exact-booking` verifies those results. In [a second experiment](areas/cwr/scenarios/office/changes.rbel.md), Alice takes another meeting while Randall is replying. Scheduler finds Friday at 3, Chief asks Randall again, and Randall approves Friday. Chief then uses its own grant to book Friday.
