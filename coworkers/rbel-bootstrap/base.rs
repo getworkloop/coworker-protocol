@@ -1779,6 +1779,7 @@ impl Evaluator {
         }
         for (name, value) in [
             ("ins", Value::Nil), ("outs", Value::Nil), ("chars", super::super::streams::characters()),
+            ("rbel/args", Value::Nil),
             ("rbel/stdin", Value::Stream(super::super::streams::STDIN)),
             ("rbel/stdout", Value::Stream(super::super::streams::STDOUT)),
             ("rbel/stderr", Value::Stream(super::super::streams::STDERR)),

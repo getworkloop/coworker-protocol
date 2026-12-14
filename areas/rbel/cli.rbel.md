@@ -2,7 +2,13 @@
 
 ## Running a document
 
-`rbel <file>` evaluates the document's code blocks in order in one Bel environment and prints the results of its top-level expressions.
+`rbel <file> [args ...]` evaluates the document's code blocks in order in one Bel environment and prints the results of its top-level expressions.
+
+The entry document sees the strings after its path in `rbel/args`, in order.
+For example, `rbel demo.rbel.md --check "" "two words"` supplies
+`("--check" nil "two words")`. A Bel string is a list of characters, so the
+empty string prints as `nil` and still occupies one position. Without document
+arguments, `rbel/args` is `nil`. Options before the path belong to the CLI.
 
 Bel, RBel, the `std/` standard library, and `load` are available before the first block runs. Documents need no setup block. [Startup and loading](rbel.rbel.md#startup-and-loading) defines explicit loading and source resolution.
 
@@ -26,9 +32,9 @@ environment. Actions that evaluate user code initialize the public evaluator.
 
 ```rbel code bootstrap
 (def rbel/cli-command-action (command operands)
-  (if (no operands)
-      (if (if command (id (car command) \-) nil) 'usage 'file)
-      (rbel/cli-operands-action command (cdr operands))))
+  (if (if command (id (car command) \-) nil)
+      (if operands (rbel/cli-operands-action command (cdr operands)) 'usage)
+      'file))
 
 (def rbel/cli-operands-action (command rest)
   (if (= command "--read")
