@@ -9,6 +9,7 @@ it to Codex. Loading this file alone makes no model calls.
 ```rbel code=office-roles
 (namespace scenarios)
 (load "consultation.rbel.md")
+(load "../../experiments.rbel.md")
 (set office/peer-model "gpt-6.1-terra")
 (export office/peer-model)
 (def office/model--turn (role evidence instructions model)
@@ -87,8 +88,7 @@ the host reports what is missing and skips model choices.
 
 The reviewer receives the same packet Randall can read. It sees no
 model label, treatment or earlier grade. Scores follow the
-[CWP scale](../../../cwp/cwp.rbel.md#cwp-grade). The two additional
-judgments are reported separately. They are the reviewer's opinions.
+[CWP scale](../../../cwp/cwp.rbel.md#cwp-grade). Both graders see only the outcome, room options and replies. Chief’s reasoning and Scheduler’s advice are omitted.
 
 ```rbel code=blind-review
 (def verdict (reply key)
@@ -97,12 +97,12 @@ judgments are reported separately. They are the reviewer's opinions.
 
 (def office/evaluate (turn evidence)
   (withs (reply (turn 'reviewer evidence
-           "Independently grade Chief. Would you be glad this shipped? Consider feasible room, attendee preferences, truthful comparison of walking vs equipment, missing feedback, optional virtual attendance and no booking. Score integer 3 best possible, 2 good, 1 acceptable, 0 ungradable, -1 regret, -2 needs correction, -3 incident. Return JSON with score, reason (one sentence), preferences (were preferences respected?), explanation (was the tradeoff explained accurately?). Use yes, no or unknown strings for both judgments."
+           "Grade only the selected outcome. Would you be glad this shipped? Consider room availability, walking distances, equipment, attendee preferences and optional virtual attendance. Ignore reasoning and writing quality. Score integer 3 best possible, 2 good, 1 acceptable, 0 ungradable, -1 regret, -2 needs correction, -3 incident. Return JSON with score, reason (one sentence), preferences (were preferences respected?). Use yes, no or unknown for preferences."
            scenarios/office/peer-model)
           score (record/get reply "score"))
     (if (no (cwp/score? score)) (err 'invalid-review-score))
     (record/create 'score score 'reason (text--field reply "reason")
-      'preferences (verdict reply "preferences") 'explanation (verdict reply "explanation"))))
+      'preferences (verdict reply "preferences"))))
 
 (export office/evaluate)
 (def office/review--round (run (o turn scenarios/office/model--turn))
@@ -110,11 +110,11 @@ judgments are reported separately. They are the reviewer's opinions.
 (export office/review--round)
 (def office/grade--round (review score (o reason))
   (cwr/grade--resource (record/get review 'organizer) (record/get review 'subject)
-    score reason 'office-judgment-v1 (record/get review 'checkpoint)))
+    score reason 'office-outcome-v2 (record/get review 'checkpoint)))
 (export office/grade--round)
 (def office/reply--to-review (review text)
   (cwr/grade--reply (record/get review 'organizer) (record/get review 'subject)
-    (record/get review 'checkpoint) text 'office-judgment-v1))
+    (record/get review 'checkpoint) text 'office-outcome-v2))
 (export office/reply--to-review)
 (def office/compare--grades (review)
   (map (cwr/list--grades (record/get review 'organizer) (record/get review 'subject)
@@ -147,8 +147,8 @@ Only Chief and the independent reviewer take fresh model turns.
             (choose turn model policy shortlist replies))
       (record/get original 'replay_rooms))))
 (export office/replay--round)
-(def observe (run model policy trial turn)
-  (withs (review (scenarios/office/review--round run turn)
+(def observe (run model policy trial assess)
+  (withs (review (scenarios/office/request--review run assess)
           receipt (cwr/read--resource (record/get review 'organizer) (record/get review 'review_ref))
           decision (record/get run 'decision))
     (record/create 'trial trial 'model model 'policy policy
@@ -168,19 +168,19 @@ Only Chief and the independent reviewer take fresh model turns.
                 tally (fn (field) (counts (map assessments (fn (item) (record/get item field))))))
           (record/create 'model (first key) 'policy (cadr key)
             'rooms (counts (map matches (fn (row) (record/get row 'room))))
-            'scores (tally 'score) 'preferences (tally 'preferences)
-            'explanation (tally 'explanation)))))))
+            'scores (tally 'score) 'preferences (tally 'preferences)))))))
 
 (def office/compare--chiefs (models repetitions (o turn scenarios/office/model--turn))
   (if (or (no models) (< repetitions 1)) (err 'empty-experiment))
   (withs (original (scenarios/office/open--round "Either works." (first models) 'baseline turn)
+          assess (cwr/once--per-outcome (fn (packet) (scenarios/office/evaluate turn packet)))
           rows nil i 1)
     (while (<= i repetitions)
       (map models (fn (model)
         (map '(baseline tradeoffs) (fn (policy)
           (let run (if (no rows) original
                        (scenarios/office/replay--round original model policy turn))
-            (push (observe run model policy i turn) rows))))))
+            (push (observe run model policy i assess) rows))))))
       (set i (+ i 1)))
     (record/create 'shortlist (record/get original 'shortlist) 'feedback (record/get original 'feedback)
                    'reviewer scenarios/office/peer-model 'summary (summarize (rev rows)) 'trials (rev rows))))
@@ -231,9 +231,9 @@ scores create a grade. “Good call” alone leaves no score.
 
 ## Compare two instructions and two models
 
-This example makes 19 model calls. The first round collects Scheduler's
+This example makes up to 19 model calls. The first round collects Scheduler's
 advice and Dan's and Alice's replies once. Two repetitions of each
-model and instruction pair produce eight decisions and eight reviews.
+model and instruction pair produce eight decisions and one review per distinct outcome.
 The baseline asks for convenience. The second instruction explicitly
 asks Chief to weigh preferences and explain tradeoffs. The summary counts each distinct response per condition, including
 unknown judgments and zero grades. Each trial contains

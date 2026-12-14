@@ -10,9 +10,11 @@ fixtures. They carry a test identity, never Randall's.
   (if (id role 'scheduler) '(("reason" "Maple minimizes walking."))
       (id role 'dan-person) '(("preference" "Whiteboard"))
       (id role 'alice-person) '(("preference" "Virtual"))
-      (id role 'chief) '(("index" 2) ("reason" "Cedar has the whiteboard."))
+      (id role 'chief) (list '("index" 2) (list "reason" instructions))
       (id role 'reviewer)
         (do (if (or (record/get evidence 'model) (record/get evidence 'origin)
+                    (record/get (record/get evidence 'decision) 'reason)
+                    (record/get (record/get evidence 'shortlist) 'advice)
                     (record/get evidence 'policy) (record/get evidence 'plan))
                 (err 'unexpected-evidence))
             '(("score" 2) ("reason" "Good choice.") ("preferences" "yes") ("explanation" "yes")))
@@ -28,7 +30,7 @@ fixtures. They carry a test identity, never Randall's.
     (scenarios/office/check--result 'cannot-reuse-reply
       (safe (cwr/answer--case path item 'test-human 1)) nil))
   (cwr/answer--case path (cwr/next--case path) 'test-human 0)
-  (cwr/answer--case path (cwr/next--case path) 'test-human nil)
+  (scenarios/office/check--result 'two-distinct-outcomes (cwr/next--case path) nil)
   (cwr/regrade--experiment path 'test-grader 'second-v1
     (fn (packet) (record/create 'score (if (record/get packet 'decision) -1 0))))
   (withs (archive (cwr/read--experiment path)
@@ -36,13 +38,13 @@ fixtures. They carry a test identity, never Randall's.
           report (cwr/compare--reviews archive)
           total (fn (key) (len (append (record/get (record/get report 'ordinary) key)
                                         (record/get (record/get report 'flawed) key)))))
-    (scenarios/office/check--result 'misses-and-skips-stay-distinct
+    (scenarios/office/check--result 'same-outcome-shares-one-grade
       (list (cwr/next--case path)
         (len (record/get (record/get report 'ordinary) 'scores))
         (len (record/get (record/get report 'flawed) 'scores))
         (total 'missed) (total 'severe) (total 'ungradable) (total 'missing)
         (map cases (fn (item) (map (record/get item 'reviews) (fn (g) (record/get g 'score))))))
-      '(nil 2 1 1 1 1 1 ((2 -1) (2 -1) (2 -1))))))
+      '(nil 1 1 1 1 1 0 ((2 -1) (2 -1) (2 -1))))))
 (export office/test--batch)
 ```
 
@@ -59,7 +61,7 @@ The missing assessment cannot count as a positive AI judgment.
 
 ```rbel code=disagreements
 (def example (key human ai)
-  (record/create 'id key 'origin 'ordinary 'human (record/create 'score human)
+  (record/create 'id key 'evidence key 'origin 'ordinary 'human (record/create 'score human)
     'reviews (list (if ai (record/create 'score ai)))))
 (let ordinary (record/get (cwr/compare--reviews
       (record/create 'cases (list (example 1 3 -2) (example 2 -1 nil)

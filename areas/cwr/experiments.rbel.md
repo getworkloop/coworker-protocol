@@ -48,6 +48,15 @@ Save each complete trial before starting the next. An interrupted run
 leaves the completed cases available for inspection.
 
 ```rbel code=experiment-run
+(def once--per-outcome (evaluate)
+  (let seen nil
+    (fn (packet)
+      (let prior (get packet seen)
+        (if prior (cadr prior)
+          (let assessment (evaluate packet)
+            (push (list packet assessment) seen)
+            assessment))))))
+(export once--per-outcome)
 (def save--case (path item grader rubric evaluate)
   (withs (evidence (record/get item 'evidence)
           metadata (record/with item 'evidence nil)
@@ -58,12 +67,12 @@ leaves the completed cases available for inspection.
 (export save--case)
 (def run--experiment (path experiment decide evaluate)
   (store path "create" (list (encode experiment)))
-  (let i 1
+  (with (i 1 assess (once--per-outcome evaluate))
     (while (<= i (record/get experiment 'repetitions))
       (map (record/get experiment 'conditions)
         (fn (condition)
           (save--case path (cwp/define--case condition i 'ordinary (decide condition i))
-            (record/get experiment 'reviewer) (record/get experiment 'rubric) evaluate)))
+            (record/get experiment 'reviewer) (record/get experiment 'rubric) assess)))
       (set i (+ 1 i))))
   path)
 (export run--experiment)
@@ -82,12 +91,13 @@ leaves the completed cases available for inspection.
           'reviews (map reviews (fn (entry) (grade key entry)))))))))
 (export read--experiment)
 (def regrade--experiment (path grader rubric evaluate)
-  (map (record/get (read--experiment path) 'cases)
-    (fn (item)
-      (let assessment (evaluate (record/get item 'evidence))
-        (if (no (cwp/score? (record/get assessment 'score))) (err 'invalid-score))
-        (store path "regrade" (list (record/get item 'id)
-          (encode (list grader rubric assessment))))))))
+  (let assess (once--per-outcome evaluate)
+    (map (record/get (read--experiment path) 'cases)
+      (fn (item)
+        (let assessment (assess (record/get item 'evidence))
+          (if (no (cwp/score? (record/get assessment 'score))) (err 'invalid-score))
+          (store path "regrade" (list (record/get item 'id)
+            (encode (list grader rubric assessment)))))))))
 (export regrade--experiment)
 ```
 
@@ -110,7 +120,9 @@ ties the reply to the displayed case even if a command is repeated.
 
 ## Where did the reviewer miss a regret?
 
-Compare the first independent review with the human judgment. Use all
+Compare the first independent review with the human judgment once
+per distinct outcome and context in each group. Repeated trials retain
+their individual records in the condition report. Use all
 human regrets as the denominator. A missing or ungradable review never
 counts as agreement. Keep original work and planted mistakes separate.
 
@@ -135,7 +147,9 @@ counts as agreement. Keep original work and planted mistakes separate.
       'missed (ids 'missed) 'severe (ids 'severe) 'reverse (ids 'reverse)
       'ungradable (ids 'ungradable) 'missing (ids 'missing) 'scores rows)))
 (def compare--reviews (archive)
-  (let items (record/get archive 'cases)
+  (let items (dedup (record/get archive 'cases)
+               (fn (a b) (and (= (record/get a 'origin) (record/get b 'origin))
+                              (= (record/get a 'evidence) (record/get b 'evidence)))))
     (record/create 'ordinary (compare--group items 'ordinary)
                    'flawed (compare--group items 'flawed))))
 (export compare--reviews)

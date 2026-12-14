@@ -23,19 +23,19 @@ def operate(db, command, args):
         db.execute("insert into reviews values (?,?)", (key, assessment))
         return key
     if command == "start" and not started:
-        ids = [row[0] for row in db.execute("select id from cases")]
+        ids = [row[0] for row in db.execute("select min(id) from cases group by evidence")]
         if not ids:
             raise ValueError("empty batch")
         secrets.SystemRandom().shuffle(ids)
         db.executemany("update cases set position=? where id=?", enumerate(ids))
         db.execute("update experiment set started=1")
         started = True
-    current = db.execute("select token,evidence from cases where answer is null "
+    current = db.execute("select token,evidence from cases where position is not null and answer is null "
                          "order by position limit 1").fetchone()
     if command in ("next", "start") and started:
         return list(current) if current else []
     if command == "answer" and started and current and args[0] == current[0]:
-        db.execute("update cases set answer=? where token=?", (args[1], args[0]))
+        db.execute("update cases set answer=? where evidence=?", (args[1], current[1]))
         return "saved"
     if started and current:
         raise ValueError("blind review in progress")

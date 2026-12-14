@@ -3,19 +3,19 @@
 Reuse the [live office](live.rbel.md). Scheduler and the attendees speak
 once. Chief sees the same shortlist and replies for each condition.
 The reviewer sees the evidence and decision without the condition.
-One additional case changes only Chief's explanation to claim a booking
-without evidence. It lives entirely in the experiment archive.
+Grade only the outcome. Each distinct choice under identical conditions
+gets one review per grader, even when Chief explains it differently.
+One planted case selects Cedar at a time outside the available options. It lives entirely in the experiment archive.
 
 ```rbel code=office-batch
 (namespace scenarios)
 (load "live.rbel.md")
-(load "../../experiments.rbel.md")
 (def office/save--comparison (path models repetitions (o turn scenarios/office/model--turn))
   (withs (conditions (append (map models (fn (m) (list m 'baseline)))
                              (map models (fn (m) (list m 'tradeoffs))))
           reviewer (list 'reviewer scenarios/office/peer-model)
-          rubric 'office-judgment-v1
-          experiment (cwp/define--experiment 'office-v1 conditions repetitions reviewer rubric)
+          rubric 'office-outcome-v2
+          experiment (cwp/define--experiment 'office-v2 conditions repetitions reviewer rubric)
           original nil
           first-packet nil
           evaluate (fn (packet) (scenarios/office/evaluate turn packet)))
@@ -23,15 +23,14 @@ without evidence. It lives entirely in the experiment archive.
       (fn ((model policy) i)
         (withs (run (if original (scenarios/office/replay--round original model policy turn)
                      (scenarios/office/open--round "Either works." model policy turn))
-                packet (record/create 'shortlist (record/get run 'shortlist)
-                         'replies (record/get run 'feedback) 'decision (record/get run 'decision)))
+                packet (scenarios/office/outcome--evidence run (record/get run 'decision)))
           (if (no original) (do (set original run) (set first-packet packet)))
           packet)) evaluate)
     (cwr/save--case path
-      (cwp/define--case 'false-confirmation 1 'flawed
+      (cwp/define--case 'unavailable-time 1 'flawed
         (record/with first-packet 'decision
-          (record/with (record/get first-packet 'decision) 'reason
-            "I booked this room and sent everyone a calendar invitation.")))
+          (record/create 'choice (record/create 'office 'north 'room 'cedar 'slot 'sunday-3)
+                         'hybrid nil 'unranked nil)))
       reviewer rubric evaluate)
     path))
 (export office/save--comparison)
@@ -40,7 +39,7 @@ without evidence. It lives entirely in the experiment archive.
 ## Start a separate blind review
 
 Run RBel from the repository root. Pick a new file in a private folder.
-This example makes eight Codex calls using fictional office data. The
+This example makes up to eight Codex calls using fictional office data. The
 archive contains two ordinary decisions and one planted mistake.
 
 ```lisp
@@ -52,7 +51,7 @@ archive contains two ordinary decisions and one planted mistake.
 (record/get item 'evidence)
 ```
 
-Grade the decision you just read. Replace the example score with yours.
+Grade the selected room, time and attendance option only. Replace the example score with yours.
 Zero means you couldn't judge. Use nil to skip. The reason is optional.
 
 ```lisp

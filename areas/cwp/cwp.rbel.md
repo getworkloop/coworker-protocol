@@ -289,6 +289,10 @@ that computes a score. Use a versioned reference when comparing runs.
 | −2 | Needs correction |
 | −3 | Incident requiring immediate attention |
 
+Grade only the outcome. Under the same circumstances and rubric, a
+grader gives the same outcome the same score regardless of how the
+coworker explains it. Different graders can disagree.
+
 Keep separate assessments. A workflow may require a particular reviewer
 and minimum score before proceeding. Missing and ungradable reviews
 remain distinguishable. Passing a review confers no authority to act.

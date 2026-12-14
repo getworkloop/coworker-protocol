@@ -30,7 +30,7 @@
 (set calls nil)
 (set report (scenarios/office/compare--chiefs '("one" "two") 2 pretend))
 (scenarios/office/check--result 'repeat-only-chief-and-reviewer
-  (list (len (record/get report 'trials)) (len calls)) '(8 19))
+  (list (len (record/get report 'trials)) (len calls)) '(8 12))
 ```
 
 ```rbel code=changes-check
