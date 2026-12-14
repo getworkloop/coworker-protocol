@@ -1,0 +1,83 @@
+from threading import Barrier
+import unittest
+
+from prepare import revisions
+from shadow import predict, read_suite, score, SMOKE
+
+LOG = """running 3 tests
+test example::first ... ok
+test example::second ... FAILED
+test example::third ... ignored
+
+test result: FAILED. 1 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.35s
+"""
+
+
+def skip(payload):
+    return {"answers": {k: {"type": "choice", "choice": "skip"}
+                        for k in payload["questions"]}, "usage": {"cost": 0.01}}
+
+
+class Trial(unittest.TestCase):
+    def test_results_not_sent(self):
+        results, seconds = read_suite(LOG)
+        self.assertEqual(seconds, 2.35)
+        self.assertEqual(len(results), 2)
+        calls = []
+
+        def send(payload):
+            calls.append(payload)
+            return skip(payload)
+
+        plan = predict("patch", results.keys(), send)
+        predict("patch", reversed(list(results)), send)
+        self.assertEqual(calls[0], calls[1])
+        self.assertEqual(calls[0]["state"], {"diff": "patch"})
+        self.assertNotIn("FAILED", str(calls))
+        self.assertEqual(score(results, plan), ([], ["example::second"]))
+
+    def test_parallel_batches(self):
+        barrier = Barrier(2, timeout=5)
+
+        def send(payload):
+            barrier.wait()
+            return skip(payload)
+
+        names = [f"name{i}" for i in range(65)]
+        plan = predict("patch", names, send)
+        self.assertEqual(set(plan["choices"]), set(names))
+        self.assertEqual(plan["cost"], 0.02)
+
+    def test_keep_uncertain_run_and_smoke(self):
+        smoke = "module::" + sorted(SMOKE)[0]
+        choices = {"a": "uncertain", "b": "run", "c": "skip", smoke: "skip"}
+        self.assertEqual(score(dict.fromkeys(choices, "ok"),
+                               dict(choices=choices, fallback=None)), (["a", "b", smoke], []))
+
+    def test_bad_or_unavailable_batch_keeps_everything(self):
+        def unavailable(_):
+            raise TimeoutError
+
+        def partial(payload):
+            return skip(payload) if len(payload["questions"]) > 1 else {"answers": {}}
+
+        results = {f"test{i}": "FAILED" for i in range(65)}
+        for send in (None, unavailable, partial, lambda _: {"answers": None}):
+            plan = predict("diff", results, send)
+            self.assertTrue(plan["fallback"])
+            self.assertEqual(score(results, plan), (sorted(results), []))
+        self.assertEqual(predict("x" * 96001, results, skip)["requests"], 0)
+
+    def test_reject_bad_logs(self):
+        for log in (LOG[:-10], LOG + LOG, LOG.replace("first", "second"),
+                    LOG.replace("1 failed", "0 failed"), LOG.replace("0 filtered", "2 filtered")):
+            with self.assertRaises(ValueError):
+                read_suite(log)
+
+    def test_exact_merge(self):
+        head, base, merge = "a"*40, "b"*40, "c"*40
+        log = (f"HEAD is now at ccccccc Merge {head} into {base}\n"
+               f"git log -1 --format=%H\nTIME {merge}\n")
+        self.assertEqual(revisions(log, head), (base, merge))
+        with self.assertRaises(ValueError):
+            revisions(log, base)

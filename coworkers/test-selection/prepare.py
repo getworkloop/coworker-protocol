@@ -1,0 +1,55 @@
+"""Get the exact tested change and native log without checking out PR code."""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+
+REPO = "getworkloop/coworker-protocol"
+
+
+def api(path):
+    return subprocess.check_output(["gh", "api", f"repos/{REPO}/actions/{path}"])
+
+
+def revisions(log, head):
+    checkout = log.split("##[group]Removing auth", 1)[0]
+    match = re.search(r"HEAD is now at ([a-f0-9]+) Merge ([a-f0-9]{40}) into ([a-f0-9]{40})", checkout)
+    sha = re.search(r"git log -1 --format=%H\n\S+ ([a-f0-9]{40})\b", checkout)
+    if not match or not sha or match[2] != head or not sha[1].startswith(match[1]):
+        raise ValueError("No matching PR merge checkout")
+    return match[3], sha[1]
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("run", type=int)
+    parser.add_argument("directory", type=Path)
+    args = parser.parse_args()
+    path = f"runs/{args.run}"
+    run = json.loads(api(path))
+    if (run["event"] != "pull_request" or run["path"] != ".github/workflows/rbel-tests.yml"
+            or run["head_repository"]["full_name"] != REPO):
+        raise ValueError("Expected a same-repository RBel PR run")
+    jobs = json.loads(api(path + "/jobs"))["jobs"]
+    native, = [j for j in jobs if any(s["name"] == "Run native tests"
+                                      and s["conclusion"] in ("success", "failure")
+                                      for s in j["steps"])]
+    log = api(f"jobs/{native['id']}/logs")
+    base, merge = revisions(log.decode(), run["head_sha"])
+    args.directory.mkdir(parents=True, exist_ok=True)
+    (args.directory / "suite.log").write_bytes(log)
+    # Only read Git objects. Never run or import anything from the candidate.
+    for sha in (base, merge):
+        if subprocess.run(["git", "cat-file", "-e", sha], stderr=subprocess.DEVNULL).returncode:
+            subprocess.run(["git", "fetch", "--no-tags", "origin", sha], check=True)
+    diff = subprocess.check_output(["git", "diff", "--no-ext-diff", "--no-textconv",
+                                    "-U1", base, merge, "--", ".",
+                                    ":!projects/rbel-performance/results/**",
+                                    ":!projects/rbel-performance/experiment-log.md"])
+    (args.directory / "change.diff").write_bytes(diff)
+    print(f"PR run {args.run}: {base}..{merge}")
+
+
+if __name__ == "__main__":
+    main()
