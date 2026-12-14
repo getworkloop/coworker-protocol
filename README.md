@@ -105,7 +105,9 @@ That's what we mean by strategic precision and tactical ambiguity. We want to gi
 
 The founder is a person, support is an AI agent, and billing is software. In [Coworker Protocol](areas/cwp/cwp.rbel.md), all three are **coworkers**. The work each offers is an **action**.
 
-Billing offers two actions. Each [contract](company.rbel.md#contracts) names the permission the caller needs, the requests billing accepts and the receipt it promises.
+A change to the agent's prompt might improve how it handles complaints. Should it also be able to change how much money the agent can spend?
+
+Billing offers two ways to issue a refund. Each has a [contract](company.rbel.md#contracts) that specifies the permission it requires, which requests it accepts and what it promises in return.
 
 ```lisp
 (set routine-contract
@@ -114,7 +116,7 @@ Billing offers two actions. Each [contract](company.rbel.md#contracts) names the
   (cwp/define--action-contract 'approved refund? receipt?))
 ```
 
-The first checks the [$100 limit](#whats-with-all-the-parentheses). The second accepts larger amounts. Both return the same kind of receipt.
+Support can try to use the first action for $125, but billing checks the [$100 limit](#whats-with-all-the-parentheses). The second action accepts the amount and requires a different permission.
 
 A **pack** brings the coworkers and their actions together. The [company pack](company.rbel.md#putting-the-pack-together) lists the permissions, or capabilities, that the company can grant.
 
@@ -125,8 +127,6 @@ A **pack** brings the coworkers and their actions together. The [company pack](c
       'capabilities capabilities
       'coworkers (list founder support billing))))
 ```
-
-Who gets those permissions? Two offices could use the same pack and have different people approve refunds.
 
 ## Coworker Runtime (CWR)
 
@@ -156,7 +156,7 @@ The ledger shows two refunds, newest first.
 (((payment 42) (amount 125)) ((payment 41) (amount 100)))
 ```
 
-Support issued the $100 refund on its own. The $125 refund appears once, even though support [retried the request](company.rbel.md#what-if-the-reply-gets-lost). The [interactive examples](company.rbel.md#building-a-coworker-protocol-pack) also check each refusal before the founder approves payment.
+Support issued the $100 refund on its own. The $125 refund appears once, even though support [retried the request](company.rbel.md#what-if-the-reply-gets-lost). The [interactive examples](company.rbel.md#running-the-example) show which requests the runtime refused and why.
 
 ## Autonomous AI organizations
 
