@@ -101,7 +101,7 @@ Keep each provider's preferences and instructions under its integration name.
 This gives every integration the same three fields for routing.
 
 ```rbel code=normalize-providers
-(def cwp/normalize-coworker (declaration)
+(def cwp/normalize--coworker (declaration)
   (withs (original (record/get declaration 'integrations)
           named (keep (fn (entry) (and (pair (cdr entry)) (pair (cadr entry)))) original))
     (if (no named) declaration

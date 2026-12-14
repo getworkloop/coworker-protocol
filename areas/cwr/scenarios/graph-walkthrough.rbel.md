@@ -67,7 +67,7 @@ the whole list.
 
 ```rbel code=graph-walkthrough-randall
 (set graph-walkthrough/randall
-  (cwp/define-coworker
+  (cwp/define--coworker
     (record/create
       'ref 'randall
       'integrations '((randall-repl rbel-session session))
@@ -113,7 +113,7 @@ and `graph-walkthrough/meeting?` to check the answer.
 
 ```rbel code=graph-walkthrough-assistant
 (set graph-walkthrough/assistant
-  (cwp/define-coworker
+  (cwp/define--coworker
     (record/create
       'ref 'chief
       'integrations '((chief-repl rbel-session session))
@@ -132,7 +132,7 @@ that action to the function that performs it.
 
 ```rbel code=graph-walkthrough-calendars
 (def graph-walkthrough/calendar (name route action contract handler)
-  (cwp/define-coworker
+  (cwp/define--coworker
     (record/create
       'ref name
       'actions (record/create action contract)
@@ -173,7 +173,7 @@ tries to book with Chief’s permission.
 
 ```rbel code=graph-walkthrough-pack
 (set graph-walkthrough/pack
-  (cwp/define-pack
+  (cwp/define--pack
     (record/create
       'ref 'office
       'parameters nil
@@ -186,7 +186,7 @@ tries to book with Chief’s permission.
               (graph-walkthrough/free 'dan 'dan-app '(monday-9 tuesday-10))
               (graph-walkthrough/free 'alice 'alice-app '(tuesday-10 friday-3))
               graph-walkthrough/booking-calendar
-              (cwp/define-coworker
+              (cwp/define--coworker
                 (record/create
                   'ref 'helper
                   'integrations '((helper-repl rbel-session session))
@@ -214,9 +214,9 @@ own work.
                          ((randall-calendar booking-app) (calendar-run))))))
 
 (set graph-walkthrough/graph
-  (cwr/create-graph graph-walkthrough/pack graph-walkthrough/setup
+  (cwr/create--graph graph-walkthrough/pack graph-walkthrough/setup
     (list '(rbel-session session nil)
-          (list 'cwr/adapters/software 'action cwr/adapters/software))))
+          (list 'cwr/adapters/software 'action cwr/adapters/software/run--action))))
 ```
 
 The runtime opens a **session** for Randall through `randall-repl` and
@@ -226,11 +226,11 @@ coworker making a request. We’ll use
 them as Randall. That lets us compare what each can see afterward.
 
 ```rbel code=graph-walkthrough-sessions
-(def graph-walkthrough/open (actor route) (cwr/open-session 'local graph-walkthrough/graph actor route))
+(def graph-walkthrough/open (actor route) (cwr/open--session 'local graph-walkthrough/graph actor route))
 (set graph-walkthrough/owner (graph-walkthrough/open 'randall 'randall-repl))
 (set graph-walkthrough/session (graph-walkthrough/open 'chief 'chief-repl))
 (def graph-walkthrough/read (session ref grants)
-  (record/get (cwr/read-resource session ref 'latest grants) 'data))
+  (record/get (cwr/read--resource session ref 'latest grants) 'data))
 (def graph-walkthrough/inspect (ref) (graph-walkthrough/read graph-walkthrough/session ref '(respond)))
 (def graph-walkthrough/review (ref) (graph-walkthrough/read graph-walkthrough/owner ref '(ask)))
 ```
@@ -268,13 +268,13 @@ The second reads the message reference from that input.
     (record/get 'source_message_ref)))
 
 (set graph-walkthrough/input
-  (record/create 'source_message_ref (cwr/graph-resource-ref graph-walkthrough/graph 'message)))
+  (record/create 'source_message_ref (cwr/get--graph-resource-ref graph-walkthrough/graph 'message)))
 (set graph-walkthrough/work
-  (cwr/request-invocation graph-walkthrough/owner 'chief 'schedule--meeting
+  (cwr/request--invocation graph-walkthrough/owner 'chief 'schedule--meeting
     (record/create 'request_id "sync" 'input graph-walkthrough/input) '(ask)))
 
 (graph-walkthrough/expect 'graph-walkthrough-receive
-  (pipe (cwr/receive-invocation graph-walkthrough/session graph-walkthrough/work '(respond))
+  (pipe (cwr/receive--invocation graph-walkthrough/session graph-walkthrough/work '(respond))
     (graph-walkthrough/message-ref)
     (graph-walkthrough/inspect)
     (record/get 'text))
@@ -289,12 +289,12 @@ its own permission to receive the work and return an answer.
 
 ```rbel code=graph-walkthrough-children
 (def graph-walkthrough/request (target action key input grants)
-  (cwr/request-invocation graph-walkthrough/session target action
+  (cwr/request--invocation graph-walkthrough/session target action
     (record/create 'request_id key 'input input
                    'parent_invocation_ref graph-walkthrough/work) grants))
 
 (def graph-walkthrough/run (work actor route grant)
-  (let outcome (cwr/run-invocation (graph-walkthrough/open actor route) work (list grant))
+  (let outcome (cwr/run--invocation (graph-walkthrough/open actor route) work (list grant))
     (record/get (graph-walkthrough/inspect outcome) 'result)))
 ```
 
@@ -358,7 +358,7 @@ original scheduling request.
 
 ```rbel code=graph-walkthrough-complete
 (graph-walkthrough/expect 'graph-walkthrough-complete
-  (record/get (cwr/submit-result graph-walkthrough/session graph-walkthrough/work
+  (record/get (cwr/submit--result graph-walkthrough/session graph-walkthrough/work
                (record/create 'submission_id "booked" 'result graph-walkthrough/booked) '(respond)) 'complete)
   't)
 ```
@@ -392,7 +392,7 @@ those reads to confirm that reviewing the work leaves the graph unchanged.
 
 ```rbel code=graph-walkthrough-access
 (graph-walkthrough/expect 'graph-walkthrough-access
-  (let before (first (cwr/demo-state graph-walkthrough/graph))
+  (let before (first (cwr/get--graph-state graph-walkthrough/graph))
     (and (all (fn (work)
                 (let record (graph-walkthrough/inspect work)
                   (let reply (record/get record 'final_outcome_ref)
@@ -401,7 +401,7 @@ those reads to confirm that reviewing the work leaves the graph unchanged.
                          (no (safe (list (graph-walkthrough/review work))))
                          (no (safe (list (graph-walkthrough/review reply))))))))
               (list graph-walkthrough/dan graph-walkthrough/alice graph-walkthrough/booking))
-         (= before (first (cwr/demo-state graph-walkthrough/graph)))))
+         (= before (first (cwr/get--graph-state graph-walkthrough/graph)))))
   't)
 ```
 
@@ -421,10 +421,10 @@ even though Chief also holds a grant that would have worked.
 ```rbel code=graph-walkthrough-denial
 (graph-walkthrough/expect 'graph-walkthrough-denial
   (let graph-walkthrough/denied
-       (cwr/request-invocation graph-walkthrough/session 'randall-calendar 'book--meeting
+       (cwr/request--invocation graph-walkthrough/session 'randall-calendar 'book--meeting
          (record/create 'request_id "check-only" 'input graph-walkthrough/choice) '(check))
       (list (record/get (graph-walkthrough/inspect graph-walkthrough/denied) 'executor_ref)
-            (record/get (graph-walkthrough/inspect (cwr/await-outcome graph-walkthrough/session graph-walkthrough/denied)) 'result)))
+            (record/get (graph-walkthrough/inspect (cwr/await--outcome graph-walkthrough/session graph-walkthrough/denied)) 'result)))
   '(nil ((reason permission-denied))))
 ```
 
@@ -438,9 +438,9 @@ runtime can’t issue one while the job is underway.
 ```rbel code=graph-walkthrough-helper
 (graph-walkthrough/expect 'graph-walkthrough-helper
   (let helper (graph-walkthrough/open 'helper 'helper-repl)
-    (let work (cwr/request-invocation helper 'randall-calendar 'book--meeting
+    (let work (cwr/request--invocation helper 'randall-calendar 'book--meeting
                  (record/create 'request_id "helper" 'input graph-walkthrough/choice) '(reserve))
-      (record/get (graph-walkthrough/read helper (cwr/await-outcome helper work) '(inspect)) 'result)))
+      (record/get (graph-walkthrough/read helper (cwr/await--outcome helper work) '(inspect)) 'result)))
   '((reason permission-denied)))
 ```
 

@@ -75,7 +75,7 @@ In a separate test, the AI submits a well-formed patch targeting `other-meeting.
 ## Stock and custom coworkers
 
 Dungeon Crawler uses the stock @you, @gm, and Roller. Pocket Monsters creates
-that same stock graph, then its owner adds @monsterGM using `cwr/extend-graph`.
+that same stock graph, then its owner adds @monsterGM using `cwr/extend--graph`.
 The pack does not name either adventure or choose coworkers from scenario data.
 Extension validates the full configuration before replacing checkpoint zero;
 a graph that has started play cannot be extended by this setup operation.

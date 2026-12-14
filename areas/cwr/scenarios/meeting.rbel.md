@@ -24,12 +24,12 @@ completion grant. The organizer can still only ask for times and read results.
 ```rbel code=calendar-pack
 (def schedule/pack ()
   (let calendar
-       (cwp/define-coworker
+       (cwp/define--coworker
          (put 'integrations
            (list (append (record/get meeting/calendar 'integrations)
                          '((codex codex-model provider) (apple apple-model provider))))
            meeting/calendar))
-    (cwp/define-pack
+    (cwp/define--pack
       (put 'coworkers (list (list meeting/organizer calendar)) meeting/pack))))
 ```
 
@@ -61,13 +61,13 @@ the graph makes no model requests.
 
 ```rbel code=calendar-graph
 (def schedule/open (codex-turn apple-turn)
-  (cwr/create-graph (schedule/pack)
+  (cwr/create--graph (schedule/pack)
     (list '(ref week) '(runtime_ref local) '(owner_ref organizer) '(parameters nil)
           (list 'grants meeting/grants)
           (list 'execution_grants
             (map '(by-hand automatic codex apple) (fn (route) (list (list 'calendar route) '(search))))))
     (list '(rbel-session session nil)
-          (list 'cwr/adapters/software 'action cwr/adapters/software)
+          (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
           (list 'codex-model 'provider (schedule/provider codex-turn))
           (list 'apple-model 'provider (schedule/provider apple-turn)))))
 ```
@@ -80,16 +80,16 @@ change a request the runtime already recorded.
 
 ```rbel code=calendar-request
 (def schedule/ask (caller route request-id)
-  (cwr/request-invocation caller 'calendar 'find--time
+  (cwr/request--invocation caller 'calendar 'find--time
     (list (list 'request_id request-id)
           (list 'required_execution_integration_ref route)
           (list 'input (record/get meeting/request 'input))) '(ask)))
 
 (def schedule/read (caller ref)
-  (record/get (cwr/read-resource caller ref 'latest '(inspect)) 'data))
+  (record/get (cwr/read--resource caller ref 'latest '(inspect)) 'data))
 
 (def schedule/result (caller work)
-  (record/get (schedule/read caller (cwr/await-outcome caller work)) 'result))
+  (record/get (schedule/read caller (cwr/await--outcome caller work)) 'result))
 ```
 
 The scripted providers choose different valid times so we can see which
@@ -99,7 +99,7 @@ one answered. Start by assigning the request to the person.
 (do (set schedule/graph
       (schedule/open (fn (key prompt instructions) "Monday")
                      (fn (key prompt instructions) "Tuesday")))
-    (set schedule/caller (cwr/open-session 'local schedule/graph 'organizer 'desk))
+    (set schedule/caller (cwr/open--session 'local schedule/graph 'organizer 'desk))
     (set schedule/work (schedule/ask schedule/caller 'by-hand "manual"))
     (record/get (schedule/read schedule/caller schedule/work) 'state))
 => pending
@@ -108,8 +108,8 @@ one answered. Start by assigning the request to the person.
 A software session for the same calendar cannot take the person's work.
 
 ```rbel example=wrong-session
-(safe (list (cwr/receive-invocation
-              (cwr/open-session 'local schedule/graph 'calendar 'automatic)
+(safe (list (cwr/receive--invocation
+              (cwr/open--session 'local schedule/graph 'calendar 'automatic)
               schedule/work '(search))))
 => nil
 ```
@@ -120,8 +120,8 @@ In the calendar's session, receive the request to see how long the meeting
 needs to be. You can pause here in the REPL while you check the week.
 
 ```rbel example=receive-by-hand
-(do (set schedule/person (cwr/open-session 'local schedule/graph 'calendar 'by-hand))
-    (record/get (cwr/receive-invocation schedule/person schedule/work '(search)) 'input))
+(do (set schedule/person (cwr/open--session 'local schedule/graph 'calendar 'by-hand))
+    (record/get (cwr/receive--invocation schedule/person schedule/work '(search)) 'input))
 => ((minutes 30))
 ```
 
@@ -129,7 +129,7 @@ Suppose you choose Tuesday. Submit your answer, then read it from the
 organizer's session.
 
 ```rbel example=answer-by-hand
-(do (cwr/submit-result schedule/person schedule/work
+(do (cwr/submit--result schedule/person schedule/work
       '((submission_id "manual-answer") (result ((start "Tuesday 10 am") (minutes 30))))
       '(search))
     (schedule/result schedule/caller schedule/work))
@@ -147,7 +147,7 @@ the result in exactly the same way.
   (let work (schedule/ask caller route request-id)
     (if (no (id route (record/get (schedule/read caller work) 'execution_integration_ref)))
         (err 'unexpected-calendar-route))
-    (cwr/run-invocation (cwr/open-session 'local graph 'calendar route) work '(search))
+    (cwr/run--invocation (cwr/open--session 'local graph 'calendar route) work '(search))
     (schedule/result caller work)))
 ```
 
@@ -184,7 +184,7 @@ sample availability, duration and instructions to its provider.
 (def schedule/codex (key prompt instructions)
   (codex-app-server/model-turn key prompt instructions "gpt-6.1-terra"))
 (set schedule/live (schedule/open schedule/codex apple/turn))
-(set schedule/organizer (cwr/open-session 'local schedule/live 'organizer 'desk))
+(set schedule/organizer (cwr/open--session 'local schedule/live 'organizer 'desk))
 (schedule/run schedule/live schedule/organizer 'apple "local")
 (apple/shutdown)
 (schedule/run schedule/live schedule/organizer 'codex "remote")

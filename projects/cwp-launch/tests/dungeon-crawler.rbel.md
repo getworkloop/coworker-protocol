@@ -7,9 +7,9 @@ checkpoint zero. Dungeon narration and dice evidence belong to its own graph.
 ```rbel code=two-adventure-setup
 (load "../../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
 (set dungeon-check/pocket-session
-  (cwr/open-session pocket-monster/runtime pocket-monster/graph 'gm 'gm-person-integration))
+  (cwr/open--session pocket-monster/runtime pocket-monster/graph 'gm 'gm-person-integration))
 (set dungeon-check/pocket-state
-  (record/get (cwr/read-resource dungeon-check/pocket-session pocket-monster/game-state-ref
+  (record/get (cwr/read--resource dungeon-check/pocket-session pocket-monster/game-state-ref
                 'latest '(gm-read-grant)) 'data))
 (load "../../../areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")
 
@@ -18,9 +18,9 @@ checkpoint zero. Dungeon narration and dice evidence belong to its own graph.
 (if (no (and (= 'gm (record/get dungeon-crawler/roll-invocation 'caller_ref))
              (= 8 (record/get (record/get dungeon-crawler/roll-outcome 'result) 'value))))
     (err 'stock-gm-dice-evidence-lost))
-(if (no (= 0 (car (cwr/demo-state pocket-monster/graph)))) (err 'dungeon-changed-pocket-checkpoint))
+(if (no (= 0 (car (cwr/get--graph-state pocket-monster/graph)))) (err 'dungeon-changed-pocket-checkpoint))
 (if (no (= dungeon-check/pocket-state
-  (record/get (cwr/read-resource dungeon-check/pocket-session pocket-monster/game-state-ref
+  (record/get (cwr/read--resource dungeon-check/pocket-session pocket-monster/game-state-ref
                 'latest '(gm-read-grant)) 'data)))
     (err 'dungeon-replaced-pocket-session-or-state))
 (if (= pocket-monster/scenario-ref dungeon-crawler/scenario-ref) (err 'scenario-refs-collided))
@@ -57,15 +57,15 @@ new work. Inspection must not run the software door handler again.
 (if (no (= 8 (len (record/get
   (dungeon-crawler/read dungeon-crawler/you dungeon-crawler/conversation-ref '(you-read-grant))
   'message_refs)))) (err 'continuation-created-another-conversation))
-(set dungeon-check/checkpoint (car (cwr/demo-state dungeon-crawler/graph)))
+(set dungeon-check/checkpoint (car (cwr/get--graph-state dungeon-crawler/graph)))
 (if (safe (list (dungeon-crawler/person-turn nil "Missing move")))
     (err 'invalid-player-move-accepted))
 (set dungeon-check/inspection
   (dungeon-crawler/read dungeon-crawler/you
     (record/get dungeon-crawler/roll-outcome 'invocation_ref) '(you-read-grant)))
-(if (no (= dungeon-check/checkpoint (car (cwr/demo-state dungeon-crawler/graph))))
+(if (no (= dungeon-check/checkpoint (car (cwr/get--graph-state dungeon-crawler/graph))))
     (err 'inspection-or-invalid-input-changed-dungeon))
-(if (no (= 0 (car (cwr/demo-state pocket-monster/graph))))
+(if (no (= 0 (car (cwr/get--graph-state pocket-monster/graph))))
     (err 'continuation-changed-other-adventure))
 'dungeon-isolation-checks-passed
 ```

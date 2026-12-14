@@ -34,12 +34,12 @@ conversation collection adds both coworkers and subscribes @gm's inbox.
 (namespace nil)
 (load "instance-dungeon-crawler.rbel.md")
 (set dungeon-crawler/you
-  (cwr/open-session dungeon-crawler/runtime dungeon-crawler/graph 'you 'you-rbel-session))
+  (cwr/open--session dungeon-crawler/runtime dungeon-crawler/graph 'you 'you-rbel-session))
 (set dungeon-crawler/gm
-  (cwr/open-session dungeon-crawler/runtime dungeon-crawler/graph 'gm 'gm-person-integration))
+  (cwr/open--session dungeon-crawler/runtime dungeon-crawler/graph 'gm 'gm-person-integration))
 
 (def dungeon-crawler/read (session ref grants)
-  (record/get (cwr/read-resource session ref 'latest grants) 'data))
+  (record/get (cwr/read--resource session ref 'latest grants) 'data))
 
 ```
 
@@ -49,12 +49,12 @@ target.
 
 ```rbel code=create-dungeon-conversation
 (set dungeon-crawler/create-ref
-  (cwr/invoke dungeon-crawler/you dungeon-crawler/conversations-ref
+  (cwr/invoke--action dungeon-crawler/you dungeon-crawler/conversations-ref
     'create--conversation nil '(you-invocation-grant)))
 (set dungeon-crawler/conversation-ref
   (record/get
     (record/get (dungeon-crawler/read dungeon-crawler/you
-      (cwr/await-outcome dungeon-crawler/you dungeon-crawler/create-ref) '(you-read-grant)) 'result)
+      (cwr/await--outcome dungeon-crawler/you dungeon-crawler/create-ref) '(you-read-grant)) 'result)
     'conversation_ref))
 ```
 
@@ -66,7 +66,7 @@ intact; starting the response acknowledges that item in the admission commit.
 
 ```rbel code=person-opens-dungeon
 (set dungeon-crawler/opening-post
-  (cwr/send-message dungeon-crawler/you dungeon-crawler/conversation-ref
+  (cwr/send--message dungeon-crawler/you dungeon-crawler/conversation-ref
     '((send_id "dungeon-opening") (text "Let's explore the crypt.")) '(you-invocation-grant)))
 (set dungeon-crawler/opening-message (record/get dungeon-crawler/opening-post 'message_ref))
 (set dungeon-crawler/inbox
@@ -84,7 +84,7 @@ that response invocation with the opening scene.
 ```rbel code=reply-with-dungeon-opening
 (set dungeon-crawler/opening-response
   (record/get
-    (cwr/start-response dungeon-crawler/gm 'gm
+    (cwr/start--response dungeon-crawler/gm 'gm
       (list '(request_id "dungeon-opening-response")
             (list 'source_message_ref dungeon-crawler/opening-message)
             (list 'acknowledge_inbox_item_ref
@@ -105,18 +105,18 @@ an opening-door reply with the stored roll outcome as evidence.
 
 ```rbel code=software-door-turn
 (set dungeon-crawler/door-post
-  (cwr/send-message dungeon-crawler/you dungeon-crawler/conversation-ref
+  (cwr/send--message dungeon-crawler/you dungeon-crawler/conversation-ref
     '((send_id "dungeon-door") (text "I push the stone door open.")) '(you-invocation-grant)))
 (set dungeon-crawler/door-message (record/get dungeon-crawler/door-post 'message_ref))
 (set dungeon-crawler/door-response
-  (cwr/request-invocation dungeon-crawler/you 'gm 'respond_to--message
+  (cwr/request--invocation dungeon-crawler/you 'gm 'respond_to--message
     (list '(request_id "dungeon-door-response")
           (list 'source_message_ref dungeon-crawler/door-message)
           '(required_execution_integration_ref gm-software-integration))
     '(you-request-response-grant)))
 (set dungeon-crawler/door-outcome
   (dungeon-crawler/read dungeon-crawler/you
-    (cwr/await-outcome dungeon-crawler/you dungeon-crawler/door-response) '(you-read-grant)))
+    (cwr/await--outcome dungeon-crawler/you dungeon-crawler/door-response) '(you-read-grant)))
 (set dungeon-crawler/last-reply
   (dungeon-crawler/read dungeon-crawler/you
     (record/get (record/get dungeon-crawler/door-outcome 'result) 'reply_message_ref) '(you-read-grant)))
@@ -171,10 +171,10 @@ Inspecting the invocation again leaves the graph's checkpoint unchanged. The
 read retrieves stored work without executing the door check again.
 
 ```rbel example=inspect-dungeon-without-replay
-(let checkpoint (car (cwr/demo-state dungeon-crawler/graph))
+(let checkpoint (car (cwr/get--graph-state dungeon-crawler/graph))
   (dungeon-crawler/read dungeon-crawler/you
     (record/get dungeon-crawler/roll-outcome 'invocation_ref) '(you-read-grant))
-  (= checkpoint (car (cwr/demo-state dungeon-crawler/graph))))
+  (= checkpoint (car (cwr/get--graph-state dungeon-crawler/graph))))
 => t
 ```
 
@@ -193,19 +193,19 @@ initial scene.
   (if (no (and move (string move) narration (string narration)))
       (err 'expected-player-move-and-gm-narration))
   (let number (set dungeon-crawler/next-turn (+ 1 dungeon-crawler/next-turn))
-    (let post (cwr/send-message dungeon-crawler/you dungeon-crawler/conversation-ref
+    (let post (cwr/send--message dungeon-crawler/you dungeon-crawler/conversation-ref
                 (list (list 'send_id (append "dungeon-move-" (prs number))) (list 'text move))
                 '(you-invocation-grant))
       (let response
            (record/get
-             (cwr/start-response dungeon-crawler/gm 'gm
+             (cwr/start--response dungeon-crawler/gm 'gm
                (list (list 'request_id (append "dungeon-person-" (prs number)))
                      (list 'source_message_ref (record/get post 'message_ref)))
                '(gm-respond-grant)) 'invocation_ref)
         (text-adventuring/submit-reply dungeon-crawler/gm response
           dungeon-crawler/conversation-ref narration nil '(gm-fulfill-grant))
         (dungeon-crawler/read dungeon-crawler/you
-          (cwr/await-outcome dungeon-crawler/you response) '(you-read-grant))))))
+          (cwr/await--outcome dungeon-crawler/you response) '(you-read-grant))))))
 ```
 
 The person supplies narration for a third player move. The outcome reports

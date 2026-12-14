@@ -47,7 +47,7 @@ HTTP, credentials and endpoint access.
             (let clauses (voice/field parsed "clauses")
               (if (no (and (pair clauses) (id (car clauses) 'array) (cdr clauses)))
                   (err 'invalid-clauses))
-              (let result (cwr/adapters/openrouter/decisions
+              (let result (cwr/adapters/openrouter/request--decisions
                     "https://openrouter.ai/api/alpha/decisions"
                     (list 'object
                       (list "model" "typesafe/jev-1.14-20261014")

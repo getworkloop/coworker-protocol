@@ -21,7 +21,7 @@ loaded in the same REPL; each conversation retains its own thread. Call `(codex/
 (def pocket-monster/move (text)
   (text-adventuring/move pocket-monster/play text))
 (def pocket-monster/scene ()
-  (record/get (record/get (cwr/read-resource
-    (cwr/open-session pocket-monster/runtime pocket-monster/graph 'gm 'gm-person-integration)
-    (cwr/graph-resource-ref pocket-monster/graph 'game-state) 'latest '(gm-read-grant)) 'data) 'scene))
+  (record/get (record/get (cwr/read--resource
+    (cwr/open--session pocket-monster/runtime pocket-monster/graph 'gm 'gm-person-integration)
+    (cwr/get--graph-resource-ref pocket-monster/graph 'game-state) 'latest '(gm-read-grant)) 'data) 'scene))
 ```

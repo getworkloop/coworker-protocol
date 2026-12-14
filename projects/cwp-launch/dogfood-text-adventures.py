@@ -116,19 +116,19 @@ try:
 ```rbel code
 (def dogfood/rule-turn (play target integration text)
   (let (session conversation counter) play
-    (withs (post (cwr/send-message session conversation
+    (withs (post (cwr/send--message session conversation
                    (list '(send_id "dogfood-rule") (list 'text text)) '(you-invocation-grant))
-            invocation (cwr/request-invocation session target 'respond_to--message
+            invocation (cwr/request--invocation session target 'respond_to--message
                          (list '(request_id "dogfood-rule-response")
                                (list 'source_message_ref (record/get post 'message_ref))
                                (list 'required_execution_integration_ref integration))
                          '(you-request-response-grant))
-            outcome (record/get (cwr/read-resource session (cwr/await-outcome session invocation)
+            outcome (record/get (cwr/read--resource session (cwr/await--outcome session invocation)
                                                 'latest '(you-read-grant)) 'data)
-            reply (record/get (cwr/read-resource session
+            reply (record/get (cwr/read--resource session
                               (record/get (record/get outcome 'result) 'reply_message_ref)
                               'latest '(you-read-grant)) 'data)
-            roll (record/get (cwr/read-resource session (car (record/get reply 'evidence_refs))
+            roll (record/get (cwr/read--resource session (car (record/get reply 'evidence_refs))
                                               'latest '(you-read-grant)) 'data))
       (list (list 'author (record/get reply 'author_ref))
             (list 'text (record/get reply 'text))
@@ -153,7 +153,7 @@ try:
 ''', live=True)
         submit('pocket_live_recall', '''(pocket-monster/move "Before entering, I pause beside my companion. Remind me how we met and what we know about this tower so far.")
 ''', live=True)
-        submit('inspect_records_and_state', '''(bel/map (fn (play) (let (session conversation counter) play (let data (record/get (cwr/read-resource session conversation 'latest '(you-read-grant)) 'data) (list (len (record/get data 'message_refs)) (bel/map (fn (ref) (record/get (record/get (cwr/read-resource session ref 'latest '(you-read-grant)) 'data) 'author_ref)) (record/get data 'message_refs)))))) (list dungeon-crawler/play pocket-monster/play))
+        submit('inspect_records_and_state', '''(bel/map (fn (play) (let (session conversation counter) play (let data (record/get (cwr/read--resource session conversation 'latest '(you-read-grant)) 'data) (list (len (record/get data 'message_refs)) (bel/map (fn (ref) (record/get (record/get (cwr/read--resource session ref 'latest '(you-read-grant)) 'data) 'author_ref)) (record/get data 'message_refs)))))) (list dungeon-crawler/play pocket-monster/play))
 (dungeon-crawler/scene)
 (pocket-monster/scene)
 ''')
