@@ -52,6 +52,26 @@ rbel/args
             return path.read_bytes(), stat.st_ino, stat.st_mtime_ns
         return [state(self.root / path) for path in OUTPUTS]
 
+    def test_output_validation(self):
+        document = self.prepare_ci()
+        before = self.snapshot()
+        pair = '("infra/github/ci.json" "updated")'
+        for outputs, expected in [
+            ('()', "Expected a list of output files"),
+            (f'({pair} ("missing text"))', "Expected a nonempty output path and text"),
+            (f'({pair} {pair})', "Duplicate output path: infra/github/ci.json"),
+        ]:
+            document.write_text(f"""```rbel code
+(set generator (load "generate.rbel.md"))
+(set result (config/run "config/ci.rbel.md" (fn () '{outputs})))
+```
+""")
+            for args in [(), ("--check",)]:
+                with self.subTest(outputs=outputs, args=args):
+                    failure = self.invoke("config/ci.rbel.md", *args, status=1)
+                    self.assertIn(expected, failure.stderr)
+                    self.assertEqual(self.snapshot(), before)
+
     def test_invalid_configuration(self):
         document = self.prepare_ci()
         source = document.read_text()
@@ -117,6 +137,21 @@ rbel/args
             self.assertIn(str(OUTPUTS[1]), result.stderr)
             self.assertTrue(second.is_symlink())
             self.assertEqual(self.snapshot(), before)
+
+    def test_wrangler(self):
+        shutil.copytree(ROOT / "config", self.root / "config")
+        document = "config/wrangler.rbel.md"
+        path = Path("experiments/async-host/wrangler.toml")
+        target = self.root / path
+        target.parent.mkdir(parents=True)
+        target.write_bytes(b"local edits")
+        stale = self.invoke(document, "--check", status=1)
+        self.assertIn(f"Stale: {path}", stale.stderr)
+        self.assertIn(document, stale.stderr)
+        self.assertEqual(target.read_bytes(), b"local edits")
+        self.assertEqual(self.invoke(document).stdout, "")
+        self.assertEqual(target.read_bytes(), (ROOT / path).read_bytes())
+        self.assertEqual(self.invoke(document, "--check").stdout, "")
 
     def test_ci(self):
         shutil.copytree(ROOT / "config", self.root / "config")

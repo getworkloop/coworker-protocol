@@ -269,6 +269,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     files.write("subprocess.rbel.md", include_str!("../../areas/rbel/subprocess.rbel.md"));
     files.write("stdlib/json/json.rbel.md", include_str!("../../areas/rbel/stdlib/json/json.rbel.md"));
     files.write("stdlib/json/schema.rbel.md", include_str!("../../areas/rbel/stdlib/json/schema.rbel.md"));
+    files.write("stdlib/toml.rbel.md", include_str!("../../areas/rbel/stdlib/toml.rbel.md"));
     files.write("stdlib/yaml.rbel.md", include_str!("../../areas/rbel/stdlib/yaml.rbel.md"));
     let path = files.shared_document("caller.rbel.md", "(load \"rbel.rbel.md\")");
     let mut evaluator = run_with_recorded_warnings(&path);
@@ -287,7 +288,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
         let path = super::document_repl::bel_text(writer[0].clone()).unwrap();
         assert!(matches!(
             Path::new(&path).file_name().and_then(|name| name.to_str()),
-            Some("stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md" | "yaml.rbel.md")
+            Some("stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md" | "toml.rbel.md" | "yaml.rbel.md")
         ), "unexpected assignment from {path}");
         affected_field |= matches!(&event[0], super::Value::Symbol(name) if name.as_ref() == "record/get");
     }
@@ -806,4 +807,44 @@ fn hosted_top_level_loads_start_fresh_and_preserve_the_last_good_origin() {
     assert!(host.load_document(Path::new("missing.bel")).is_err());
     value(&mut host.evaluator, r#"(load "./sibling.bel")"#).unwrap();
     host.load_document(Path::new("other.bel")).unwrap();
+}
+
+#[test]
+fn bundled_toml_encodes_worker_settings_and_cargo_dependencies() {
+    let files = Files::new();
+    let mut evaluator = run(&files.document("toml.rbel.md", ""));
+    let worker = value(&mut evaluator, r#"(std/toml/encode
+        '(object ("name" "sample") ("main" "worker.mjs") ("compatibility_date" "2026-04-01")))"#).unwrap();
+    assert_eq!(super::document_repl::bel_text(worker).unwrap(),
+        "name = \"sample\"\nmain = \"worker.mjs\"\ncompatibility_date = \"2026-04-01\"\n");
+
+    // The bootstrap Reader treats numeric tokens as symbols. Construct the
+    // signed integer explicitly, as the document reader would.
+    let cargo = value(&mut evaluator, r#"(std/toml/encode
+        (list 'object '("package" (object ("name" "demo")))
+                 '("dependencies" (object
+                   ("reqwest" (object ("version" "0.12") ("default-features" false)
+                                      ("features" (array "json" "blocking"))))
+                   ("serde_json" "1")))
+                 (list "dotted.key" (rbel/integer/from-text "-42"))))"#).unwrap();
+    assert_eq!(super::document_repl::bel_text(cargo).unwrap(),
+        r#""dotted.key" = -42
+
+[package]
+name = "demo"
+
+[dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json", "blocking"] }
+serde_json = "1"
+"#);
+    let duplicate = value(&mut evaluator,
+        r#"(std/toml/encode '(object ("a" (object ("x" "") ("x" "second")))))"#);
+    assert!(matches!(duplicate, Err(message) if message.contains("duplicate-toml-key")));
+    for invalid in [
+        "'(array)", r#"'(object (bad-key "value"))"#, r#"'(object ("a" null))"#,
+        r#"(list 'object (list "n" (rbel/integer/from-text "9223372036854775808")))"#,
+    ] {
+        let expression = format!("(onerr 'rejected (std/toml/encode {invalid}))");
+        super::assert_value(&value(&mut evaluator, &expression).unwrap(), "rejected");
+    }
 }

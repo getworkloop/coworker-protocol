@@ -380,6 +380,26 @@ parsing the YAML implementation.
 => t
 ```
 
+## TOML output
+
+[Encode an ordered object](stdlib/toml.rbel.md) with `std/toml/encode`.
+Load the writer on first use, just like the YAML writer.
+
+```rbel code
+(let loaded nil
+  (def std/toml/encode (value)
+    (unless loaded
+      (load "stdlib/toml.rbel.md")
+      (set loaded t))
+    (std/toml/document value)))
+```
+
+```rbel example=toml-types
+(= (std/toml/encode '(object ("name" "demo") ("build" (object ("debug" false)))))
+   (append "name = \"demo\"" (list \lf \lf) "[build]" (list \lf) "debug = false" (list \lf)))
+=> t
+```
+
 ## Live runtime trace
 
 Run `(std/trace/start "/path/to/new-trace.tsv")` in the REPL, then run

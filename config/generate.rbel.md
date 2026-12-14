@@ -1,0 +1,63 @@
+# Generate or check repository files
+
+Load this helper from a configuration document. Call `config/run` with its
+repository-relative document path and a function of no arguments. The
+function validates the configuration and returns a list of `(path text)`
+pairs. Keep it free of writes so `--check` stays read-only.
+
+Reject malformed outputs and repeated paths before comparing or publishing.
+
+```rbel code=validate
+(namespace nil)
+
+(def config/validate (outputs seen)
+  (when outputs
+    (let entry (car outputs)
+      (unless (and (proper entry) (= (len entry) 2)
+                   (car entry) (string (car entry)) (string (cadr entry)))
+        (err "Expected a nonempty output path and text"))
+      (when (mem (car entry) seen)
+        (err (append "Duplicate output path: " (car entry))))
+      (config/validate (cdr outputs) (join (car entry) seen)))))
+```
+
+Compare bytes and report all stale or missing files together. Quote both
+paths in the regeneration command for shells that interpret apostrophes
+and spaces.
+
+```rbel code=compare
+(def config/escape (path)
+  (if (no path) nil
+      (id (car path) (car "'")) (append "'\"'\"'" (config/escape (cdr path)))
+      (join (car path) (config/escape (cdr path)))))
+
+(def config/stale (outputs)
+  (when outputs
+    (let (path content) (car outputs)
+      (let rest (config/stale (cdr outputs))
+        (if (rbel/file-matches? path content) rest
+            rest (append path ", " rest)
+            path)))))
+```
+
+Generation stages all files beside their destinations. The host keeps
+hard links to originals for rollback if a later rename fails. This
+requires hard link support and a single writer. Readers can observe
+individual replacements. Both modes reject non-regular files and symlinks.
+
+```rbel code=run
+(def config/run (document render)
+  (unless (or (no rbel/args) (= rbel/args '("--check")))
+    (err (append "Usage: rbel " document " [--check]")))
+  (let outputs (render)
+    (unless (and outputs (proper outputs)) (err "Expected a list of output files"))
+    (config/validate outputs nil)
+    (if (no rbel/args) (rbel/replace-files outputs)
+        (let stale (config/stale outputs)
+          (when stale
+            (rbel/warn (append "Stale: " stale (list \lf)
+                               "Regenerate from the repository root: '"
+                               (config/escape rbel/executable) "' '"
+                               (config/escape document) "'"))
+            (err "Configuration is stale"))))))
+```
