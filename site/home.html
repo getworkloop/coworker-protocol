@@ -70,6 +70,8 @@
   let bookedID = null
 
   let previous = null
+  const strands = form.querySelectorAll('.strands path')
+  let bookedPath
   const route = form.querySelector('.route')
   const packet = form.querySelector('.packet')
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -99,6 +101,10 @@
 
   function trace(id, state, finish) {
     clearResult()
+    const path = state === 'replay' ? bookedPath
+      : strands[Math.floor(Math.random() * strands.length)].getAttribute('d')
+    if (state === 'booked') bookedPath = path
+    route.setAttribute('d', path)
     const length = route.getTotalLength()
     const gate = route.getPointAtLength(length)
     const start = performance.now()
@@ -210,6 +216,8 @@
   function resetExample() {
     form.reset()
     calendar.clear()
+    bookedPath = null
+    route.removeAttribute('d')
     previous = null
     sequence = 0
     bookedID = null

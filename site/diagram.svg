@@ -1,9 +1,9 @@
 <svg viewBox="0 0 800 212" fill="none" aria-hidden="true">
-  <g stroke="currentColor" stroke-width=".9" opacity=".73">
+  <g class="strands" stroke="currentColor" stroke-width=".9" opacity=".73">
     <!-- strands -->
   </g>
   <path class="continuation" d="M530 106H768" stroke-width="2"/>
-  <path class="route" d="M32 106C155 -22 170 234 284 106S425 -22 520 106" stroke="currentColor" stroke-width="1.5"/>
+  <path class="route" stroke="currentColor" stroke-width="1.5"/>
   <circle cx="32" cy="106" r="9" fill="currentColor"/>
   <path d="M520 32V180" stroke="currentColor" stroke-dasharray="2 5" stroke-width="2"/>
   <g class="packet" fill="currentColor">
