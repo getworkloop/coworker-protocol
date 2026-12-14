@@ -1,54 +1,52 @@
 # Coworker Protocol
 
-[Coworker Protocol (CWP)](areas/cwp/INTENT.md) defines how people, AI, and software work together.
-The [Coworker Runtime](areas/cwr/runtime.rbel.md) runs actions and records what happened.
-[RBel](areas/rbel/rbel.rbel.md) is a programming language built for people, ai, and software to work together.
-An RBel document can explain a rule, define it in executable code, and put a runnable example beside it.
+> By Randall Bennett, originally published 2026-12-14
 
-## Try RBel on macOS
+Coworker Protocol is a programming language, framework, and runtime for building, aligning, and autonomously improving AI organizations.
 
-[Download RBel for macOS](https://getworkloop.com/download/rbel/mac) and unzip it.
-[Download the RBel quickstart document](https://randallb.com/projects/rbel/quickstart.rbel.md)
-and save it next to the `rbel` executable. From that folder, run:
+AI agents are now good enough to do essentially anything a person can do, so it's time to organize them to work in a way where we can all trust, verify, and improve together.
 
-```sh
-./rbel --eval-with quickstart.rbel.md '(score 5)'
-```
+Coworker Protocol is designed to make it so all coworkers, AI, people, or software, have a single source of truth about how something works. The aim of that source of truth is strategic precision, tactical ambiguity.
 
-The command prints `7`. Change the bonus in the document from `2` to `3` and run it again to get `8`.
+Most of this repo has materialized over the last few weeks, but it's been a project we've been building for about three years. When we've built agents in the past, a few things keep happening:
 
-## Run Pocket Monsters
+1. Agents work really well 80-95% of the time, and then catastrophically fail 5%.
+2. When we update prompts, other parts of the agent stop working.
+3. We don't build any sort of evaluation because it's really hard.
+4. We don't look at the code the agents write because it's sufficiently complex that we just merge yolo.
 
-A person opens the adventure as the game master. On the next turn, software
-takes over the same role and asks a dice roller what happens when you offer a
-berry. You can follow the game master's reply back to the stored roll.
+All of these issues stem to a single issue: Communication. AI has been notoriously terrible at writing, and we'd argue as a result, terrible at thinking. PG put us onto the idea that [thinking is writing](https://paulgraham.com/writes.html), and since AI can't write effectively, it can't really think effectively.
 
-[Download the demo source that matches the macOS preview](https://github.com/getworkloop/coworker-protocol/archive/9490e3459f549682ba50de9b13bf793f2c9934bc.zip).
-Unzip it next to the extracted `rbel` executable. In Terminal, enter the
-extracted `coworker-protocol-…` folder and run:
+Until now.
 
-```sh
-../rbel areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md
-```
+Astra 6.3 and the latest Google series (Neon) have shown a marked improvement in writing, and we this means their reasoning seems to have improved largely as well. That means the next step is truly ensuring that our coworkers are well aligned with us, and that we're all pushing toward the same destination.
 
-The walkthrough runs in memory and ends with a prepared watchtower reply.
-To continue the scene with a live AI game master, follow the
-[Codex setup guide](areas/cwp/text-adventuring/play-pocket-monsters.rbel.md).
+## Why a new programming language? (RBel)
 
-## Go deeper
+As i've been working with AI, i've found myself continuously frustrated that the process tends to be: Write something in english, translate it to code, ship the code. The problem with programming languages is that they collapse domains into things a computer can execute... and that means the computer defines how we write programming languages more than the ideas do.
 
-- [Why Coworker Protocol](memos/why-coworker-protocol.md): Randall Bennett’s essay on cooperation, authority, and room for judgment.
-- [Read the Coworker Protocol draft](areas/cwp/cwp.rbel.md) for the coworker definition.
-- [Explore proposed extensions](areas/cwp/proposals.rbel.md) and the criteria for adding them to the core.
-- [Open the Pocket Monsters walkthrough](areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md) to follow the messages and roll in the source.
-- [Known adventure REPL failures](projects/cwp-launch/regressions/adventure-repl-2026-12-03/README.md), with captured inputs, transcripts, and an opt-in rerun.
-- [Run more walkthroughs and checks](projects/cwp-launch/walkthroughs.md), including the dice-roll lifecycle, pack assembly, and Dungeon Crawler.
+Lisp, originally created in 1960(!) is not like other programming languages. For one, the syntax looks scary to regular programmers, and second, Lisp doesn't actually define how you make it interact with a computer. The original version didn't even have numbers!
 
-## Build from source
+PG also turned us onto Lisp, and more specifically his dialect of [Lisp, called Bel](https://paulgraham.com/bel.html). He did two really interesting things, one on purpose, one on accident. 1/ He intentionally never created an interpreter, instead focusing on how far he could go defining a language purely without thinking about a computer. 2/ He wrote a guide to the language at the same time, which was extremely easy to read and understand.
 
-Use the Nix development shell when working on the repository or running
-examples from your checkout. With flakes enabled, run this from the repo root:
+RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in one part literate programming, with just a dash of Ruby and other modern programming idioms. It's designed so in a single document you can explain what you mean (strategic precision) and leave the implementation details up to the coworker doing the actual job (tactical ambiguity).
 
-```sh
-nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md
-```
+### What's with all the parenthesis? Where's my curly braces?
+
+I'll explain later. Ask your LLM why we like it. It's mostly b/c there's almost no syntax in RBel, and that means concepts can be defined as you go.
+
+## Coworker Protocol (CWP)
+
+(tbd)
+
+## Coworker runtime (CWR)
+
+(tbd)
+
+## Autonomous AI organizations
+
+## Try it yourself
+
+coworkerprotocol.org
+
+office example
