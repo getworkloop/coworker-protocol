@@ -1,46 +1,79 @@
 # The Coworker Protocol
 
-## CWP Adapter
+We cooperate because we can do things together that none of us could do
+alone. One of the costs of working together is the time we spend telling
+each other what to do. If I have to make every decision about a job I’ve
+asked you to do, how much of the work have I really handed over?
 
-An adapter connects a coworker to the system that carries its messages or
-performs its actions. The host resolves the named adapter to an implementation.
+Suppose I ask you to find a time next week when our whole team can meet.
+You notice that the only hour we’re all free falls during dinner for one
+of us. You find half an hour that works for everybody. I’m glad you used
+your judgment. That’s part of why I asked you.
 
-- A **communication adapter** carries messages between CWR and a surface such
-  as Slack or Gmail.
-- An **execution adapter** performs an action CWR assigned to a coworker.
-  It can hand the work to a person, software, or an AI provider.
+Now suppose you make room for the meeting by canceling someone else’s
+appointment. You’ve solved the scheduling problem. Who gave you permission
+to do that?
 
-For example, a Slack adapter can deliver a player's message to CWR. CWR can
-select Codex to run the game master's response action, then deliver the reply
-through Slack. The game master keeps the same identity throughout.
+We want coworkers to understand why the work matters and have room to
+decide how to do it. How much room depends in part on how easily we can
+undo a decision. You can revise a list of suggested times as often as you
+like. Once you send a cancellation, someone may change their plans before
+you can take it back.
 
-## CWP Integration
+## Why a protocol?
 
-An integration is a configured connection between a coworker and an adapter.
-It identifies the coworker, names the adapter, and describes how the
-connection is used. The host associates the coworker with the authenticated
-identity for that connection. Grants govern what the coworker may do.
+Suppose you hand the scheduling job to an AI assistant. It asks a
+calendar program when everyone is free. How far does the permission
+I gave you travel?
 
-See [the Codex wiring walkthrough](text-adventuring/live-roller-tool.rbel.md#wire-an-execution-adapter)
-for the pack declaration, host registration, and graph setup.
+The Coworker Protocol (CWP) gives people, AI and software a common way
+to answer that question. We call each of them a **coworker**. Any of
+them can ask for work, carry it out and ask another coworker for help.
+The same rules govern who can act, what they can do and how the rest
+of us can check the result.
+
+For instance, I might let you delegate permission to read my availability.
+The assistant can then ask the calendar for open times. Moving an
+appointment is a separate action that requires its own permission.
+If I wonder why an appointment moved, I should be able to follow the
+change back to the request, see who made it and find the authority
+they used.
+
+The rules we want to share are precise enough for software to follow and
+clear enough for a person to question. That’s why this document uses
+RBel (pronounced “rebel”). You can read a rule, run the example beside it
+and change an assumption to see what follows.
+
+For the longer argument about cooperation and the value of leaving room
+for judgment, see Randall Bennett’s original essay,
+[Why Coworker Protocol](../../memos/why-coworker-protocol.md).
+
+## Find a time to meet
+
+Let’s follow one part of that conversation. You ask the team calendar,
+“When can we all meet for half an hour next week?” The calendar can suggest
+a time. You decide whether to send an invitation.
+
+The example uses a made-up week and never contacts a calendar service.
+From the repository root, start `nix develop -c ./coworkers/bin/rbel` and enter
+`(load "areas/cwp/cwp.rbel.md")` in an example fence. The examples run
+locally in memory. Loading the file from a code fence installs the definitions
+without running the scheduling example.
 
 ## CWP Coworker
 
-A coworker is a person, AI, or deterministic software participant that can
-receive action requests and request further work. Its identity is independent
-of its execution integration. The same action contract governs its inputs
-and results when that integration changes.
+A coworker is a person, AI or software participant that can request work
+and perform actions. A reference identifies the coworker within the graph.
+Here is the smallest declaration for the calendar.
 
-`cwp/define-coworker` declares a coworker's identity, actions, integrations,
-and default integration. Actions are keyed by their action names. Each
-integration names its ref, host adapter, and execution mode; its owner is the
-coworker containing it. An action binding connects an integration and action to
-an optional software handler. Named provider integrations may supply `instructions`
-to replace the coworker instructions for that integration. An omitted override
-uses the coworker instructions.
+```rbel example=calendar-identity
+(record/get '((ref calendar)) 'ref)
+=> calendar
+```
 
-Coworker declarations use named fields with one value per name. These helpers
-check record structure, distinct names, and executable function values.
+A declaration uses named fields. Each name occurs once. The
+[declaration checks](declarations.rbel.md) cover the shape of each field.
+The constructor checks that the actions, integrations and bindings fit together.
 
 ```rbel code=coworker-declaration
 (load "declarations.rbel.md")
@@ -60,10 +93,57 @@ check record structure, distinct names, and executable function values.
         (err 'invalid-coworker-declaration))))
 ```
 
-## Shared response contract
+Two references in the same declaration would make the calendar’s identity ambiguous.
 
-This contract describes the existing response request and reply references.
-Adapter-provided action discovery is not implemented yet.
+```rbel example=one-identity
+(cwp/define-coworker '((ref calendar)))
+=> ((ref calendar))
+
+(cwp/coworker-valid? '((ref calendar) (ref organizer)))
+=> nil
+```
+
+## CWP Action
+
+An action names work a coworker offers. You supply the target, `calendar`,
+separately from the action, `find--time`. The action contract names the
+capability you need and checks the request and the answer.
+
+For this example the calendar offers two meeting lengths. Ask for 30 or
+60 minutes and it will suggest a start time for that duration.
+
+```rbel example=meeting-length
+(do (def meeting/input-valid (input)
+      (or (= input '((minutes 30))) (= input '((minutes 60)))))
+    (meeting/input-valid '((minutes 30))))
+=> t
+
+(meeting/input-valid '((minutes 0)))
+=> nil
+```
+
+The result must include a start time and match the requested duration.
+Here’s the contract that both the organizer and the calendar rely on.
+
+```rbel example=availability-contract
+(do (def meeting/output-valid (input result)
+      (and (cwp/record? result)
+           (string (record/get result 'start))
+           (= (record/get input 'minutes) (record/get result 'minutes))))
+    (set meeting/contract
+      (list '(capability find--time)
+            (list 'input_valid meeting/input-valid)
+            (list 'output_valid meeting/output-valid)))
+    (record/get meeting/contract 'capability))
+=> find--time
+```
+
+### Shared response contract
+
+When you reply to the teammate who asked you to find a time, you use
+a different action. For `respond_to--message`,
+the input identifies the source message and the result identifies the reply.
+The same contract applies whichever integration responds.
 
 ```rbel code=respond-to-message-contract
 (set cwp/respond-to-message-action
@@ -72,18 +152,130 @@ Adapter-provided action discovery is not implemented yet.
         (list 'output_valid (fn (input output) (record/get output 'reply_message_ref)))))
 ```
 
+```rbel example=source-message
+((record/get cwp/respond-to-message-action 'input_valid) '((source_message_ref question)))
+=> question
+```
+
+## CWP Adapter
+
+A communication adapter carries messages between a surface such as Slack
+and the runtime. An execution adapter connects assigned work to a person,
+software or an AI provider. The host supplies the implementation for each
+adapter name.
+
+You’ll use the REPL as the meeting organizer. The session adapter lets
+you request work and read the answer.
+
+```rbel example=meeting-organizer
+(do (set meeting/organizer
+      (cwp/define-coworker
+        '((ref organizer) (integrations ((desk rbel-session session)))
+          (default_integration desk))))
+    (record/get meeting/organizer 'integrations))
+=> ((desk rbel-session session))
+```
+
+## CWP Integration
+
+An integration gives a coworker's connection to an adapter a name.
+In `(desk rbel-session session)`, the name is `desk`, the adapter is
+`rbel-session` and the mode is `session`. The host associates the connection
+with an authenticated identity. A named provider integration can supply
+configuration and override the coworker's instructions.
+
+A person can check the team’s calendars by hand. Software can do the
+same job. Either way, the organizer asks `calendar` for the same action
+and gets the same kind of answer.
+
+In our sample week, everyone has an hour free on Monday at 6 pm and half
+an hour on Tuesday at 10 am. The software suggests Tuesday when it can.
+
+```rbel example=sample-week
+(do (def meeting/suggest (session invocation input)
+      (if (= 30 (record/get input 'minutes))
+          '((start "Tuesday 10 am") (minutes 30))
+          '((start "Monday 6 pm") (minutes 60))))
+    (meeting/suggest nil nil '((minutes 60))))
+=> ((start "Monday 6 pm") (minutes 60))
+```
+
+We choose software by default. The action binding tells the runtime to
+call `meeting/suggest` when it selects the `automatic` integration.
+
+```rbel example=calendar-integrations
+(do (set meeting/calendar
+      (cwp/define-coworker
+        (list '(ref calendar)
+              (list 'actions (list (list 'find--time meeting/contract)))
+              '(integrations ((by-hand rbel-session session)
+                              (automatic cwr/adapters/software action)))
+              '(default_integration automatic)
+              (list 'action_bindings
+                (list (list 'automatic 'find--time meeting/suggest))))))
+    (record/get meeting/calendar 'default_integration))
+=> automatic
+```
+
+## CWP Invocation
+
+An invocation records one attempt to perform an action. The organizer
+supplies a request ID and the input. The runtime records the caller, target,
+action and input, checks authority and records the selected integration
+for accepted work. A required integration must be honored or the request
+rejected.
+
+```rbel example=meeting-request
+(do (set meeting/request '((request_id "team-sync") (input ((minutes 30)))))
+    (meeting/input-valid (record/get meeting/request 'input)))
+=> t
+```
+
+The request can remain pending until the selected executor receives it.
+Execution is the part of the invocation where the executor uses the
+authorized context to do the work. The executor may request further
+actions under its own grants. Reading the invocation does not run the search again.
+
+## CWP Outcome
+
+An outcome records what happened to an invocation. A final outcome closes
+it. If the runtime rejects an invalid result, the executor can correct it
+on the same invocation. An hour at dinner time would be a valid answer
+to a different request. Here the organizer asked for half an hour.
+
+```rbel example=check-duration
+(meeting/output-valid (record/get meeting/request 'input)
+                      '((start "Monday 6 pm") (minutes 60)))
+=> nil
+
+(meeting/output-valid (record/get meeting/request 'input)
+                      '((start "Tuesday 10 am") (minutes 30)))
+=> t
+```
+
+## CWP Grant
+
+A grant authorizes a coworker to perform operations. The organizer can
+ask for a time and read the outcome. The calendar can receive and complete
+the request. Moving an appointment would require a separate grant.
+The runtime checks the coworker and the selected integration when the
+executor receives or completes work.
+
+```rbel example=meeting-grants
+(do (set meeting/grants
+      '((ask organizer (find--time)) (inspect organizer (read-resource))
+        (search calendar (execute--invocation complete--invocation))))
+    (get 'ask meeting/grants))
+=> (ask organizer (find--time))
+```
+
 ## CWP Pack
 
-A pack bundles reusable declarations and resource templates. Runtime setup
-supplies parameters, grants, and installed adapters to create a graph. Packs
-can include other packs under distinct namespaces.
-
-`cwp/define-pack` accepts a declaration and returns its pack value. It checks
-field shapes, unique names, and action validators. The runtime uses that value
-with instance setup and installed adapters to create a graph.
-
-A declaration uses a list of named fields. Each field has one value, and each
-name appears once. Name lists contain distinct, nonempty symbols.
+A pack bundles coworkers, resource templates and setup parameters for reuse.
+The host supplies grants and installed adapters when it creates a graph.
+[Pack composition](pack-composition.rbel.md) gives included packs distinct
+namespaces and collects the actions and integrations declared by coworkers.
+The constructor checks the combined declarations and returns the original pack.
 
 ```rbel code=pack-constructor
 (load "pack-composition.rbel.md")
@@ -96,3 +288,80 @@ name appears once. Name lists contain distinct, nonempty symbols.
         (err 'invalid-pack-declaration))
     declaration))
 ```
+
+The meeting pack brings the organizer and the team calendar together.
+It lists the capabilities they need. The setup below assigns them.
+
+```rbel example=meeting-pack
+(do (set meeting/pack
+      (cwp/define-pack
+        (list '(ref scheduling) (list 'coworkers (list meeting/organizer meeting/calendar))
+              '(parameters nil) '(resources nil)
+              '(capabilities (read-resource find--time execute--invocation complete--invocation)))))
+    (map (record/get meeting/pack 'coworkers) (fn (coworker) (record/get coworker 'ref))))
+=> (organizer calendar)
+```
+
+## Putting it together
+
+The [in-memory runtime](../cwr/runtime.rbel.md) opens a session for each
+coworker. The organizer asks for half an hour. The request stays pending
+until the calendar receives it.
+
+```rbel example=ask-calendar
+(load "../cwr/runtime.rbel.md")
+=> nil
+
+(load "../cwr/adapters/software.rbel.md")
+=> nil
+
+(do (set meeting/graph
+      (cwr/create-graph meeting/pack
+        (list '(ref meeting) '(runtime_ref local) '(owner_ref organizer) '(parameters nil)
+              (list 'grants meeting/grants)
+              '(execution_grants (((calendar automatic) (search)))))
+        (list '(rbel-session session nil)
+              (list 'cwr/adapters/software 'action cwr/adapters/software))))
+    (set meeting/caller (cwr/open-session 'local meeting/graph 'organizer 'desk))
+    (def meeting/read (ref)
+      (record/get (cwr/read-resource meeting/caller ref 'latest '(inspect)) 'data))
+    (set meeting/work
+      (cwr/request-invocation meeting/caller 'calendar 'find--time meeting/request '(ask)))
+    (record/get (meeting/read meeting/work) 'state))
+=> pending
+```
+
+The calendar receives the request and submits a suggestion. The organizer
+looks up the answer using the same invocation reference.
+
+```rbel example=calendar-answer
+(do (set meeting/executor (cwr/open-session 'local meeting/graph 'calendar 'automatic))
+    (cwr/run-invocation meeting/executor meeting/work '(search))
+    (let outcome (cwr/await-outcome meeting/caller meeting/work)
+      (record/get (meeting/read outcome) 'result)))
+=> ((start "Tuesday 10 am") (minutes 30))
+```
+
+If the organizer repeats the request with the same ID and input, the
+runtime returns the original invocation.
+
+```rbel example=same-request
+(= meeting/work
+   (cwr/request-invocation meeting/caller 'calendar 'find--time meeting/request '(ask)))
+=> t
+```
+
+What if the organizer has permission only to read an existing result?
+Try a new request with just the `inspect` grant. The runtime records a
+denial before the calendar gets the request.
+
+```rbel example=read-only
+(let denied (cwr/request-invocation meeting/caller 'calendar 'find--time
+               '((request_id "another-time") (input ((minutes 60)))) '(inspect))
+  (let outcome (cwr/await-outcome meeting/caller denied)
+    (record/get (record/get (meeting/read outcome) 'result) 'reason)))
+=> permission-denied
+```
+
+You can now tell your teammate, “Tuesday at 10 works for everyone.
+Should I send the invite?” Everyone’s calendar is still exactly as it was.
