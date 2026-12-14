@@ -1,0 +1,30 @@
+{
+  "title": "Bellhaven’s night ferry",
+  "source": "demo.json",
+  "samples": [
+    {
+      "author": "Original",
+      "text": "Bellhaven’s last ferry departed at ten each night. The boatyard’s late shift ended at the same hour, a seven-minute walk from the pier. By the time the workers reached the landing, the ferry was gone.\n\nThe council moved the last sailing to ten past ten for a month. The ferry carried an average of eighteen passengers a night instead of two."
+    },
+    {
+      "author": "Clock",
+      "text": "At ten, the yard whistle blew. At ten, the ferry sailed. At seven minutes past, the people who needed the ferry reached the pier.\n\nBellhaven tried a month of departures at ten past ten. Those three minutes on the pier made room for an entire shift to catch the boat. Average nightly ridership rose from two to eighteen."
+    },
+    {
+      "author": "Ledger",
+      "text": "Two passengers a night made Bellhaven’s last crossing look expendable. The council tried changing one figure on the timetable before deciding what the passenger count meant.\n\nA month of sailings ten minutes later brought the average to eighteen. The old schedule had given workers exactly zero minutes to make the seven-minute walk from the boatyard."
+    },
+    {
+      "author": "Distance",
+      "text": "How far was Bellhaven’s boatyard from the ferry? Seven minutes on foot, or one missed boat if you worked the late shift. The ferry left at ten, just as the yard let out.\n\nFor a month the council gave workers ten minutes to make the walk. Eighteen passengers took the last boat on an average night, up from two."
+    },
+    {
+      "author": "Decision",
+      "text": "Bellhaven’s council ran a one-month experiment. It shifted the last ferry departure from ten to ten past ten, leaving the boatyard’s shift schedule alone. The average passenger count increased ninefold, from two to eighteen per night.\n\nThe two schedules had agreed perfectly on ten o’clock. Neither had allowed for the seven-minute walk between the gates and the landing."
+    },
+    {
+      "author": "Counterfactual",
+      "text": "Imagine counting demand at the pier just as Bellhaven’s last ferry leaves. You count two people on a typical night. Everyone finishing the late shift at the boatyard is still seven minutes away.\n\nNow hold the boat for ten minutes. Bellhaven tried that change every night for a month and averaged eighteen riders. How much could the original count tell the council about who wanted to cross?"
+    }
+  ]
+}
