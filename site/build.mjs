@@ -53,6 +53,7 @@ const header = `<header>
 <a class="git" href="${repo}">GitHub</a>
 <details id="docs"><summary id="menu">Documentation</summary>
 <nav aria-label="Documentation">
+<a href="/#download">Download RBel for macOS</a>
 ${pages.map(({route,label}) => `<a href="${escape(hrefFor(route))}">${escape(label)}</a>`).join('\n')}
 <a href="${repo}">GitHub</a>
 </nav></details>

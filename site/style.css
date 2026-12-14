@@ -53,6 +53,9 @@ h2 { font-size: 1.62rem }
 button { font: var(--ui); color: var(--ink); border: none; background: transparent; cursor: pointer; padding: 0; min-height: 44px; text-decoration: underline; text-underline-offset: 4px }
 button:hover { color: var(--rust) }
 code { font-family: Recursive, monospace; font-variation-settings: 'MONO' 1; font-size: .8em }
+.mac-download { display: inline-block; padding: .75em 1.1em; border-radius: .3em; background: var(--rust); color: white; font: var(--ui); font-weight: 630; text-decoration: none }
+.mac-download:hover { background: var(--ink); color: white }
+.mac-download span { margin-left: .5em }
 .links { gap: 0 1.6em }
 .links a { padding-block: .55em }
 table { display: block; overflow: auto; border-collapse: collapse; font: var(--ui); margin-top: 1em }

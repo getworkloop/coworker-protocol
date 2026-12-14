@@ -23,7 +23,13 @@
   <p>Open the <a href="/office/#test-the-limits">booking test</a> and choose <b>Page tools</b>, then <b>Literate</b>, to see the code. Look for the names on the left. The quoted words are request IDs. The test calls the same booking function three times.</p>
   <pre><code><!-- attempts --></code></pre>
   <p><code>booking</code> succeeds with status 200. The check <code>(= booking retry)</code> asks whether the retry returned the same result. It must be true. For <code>again</code>, the expected status is 403, even after the assistant asks for the grant again.</p>
-  <h2>Run the test locally</h2>
+  <h2 id="download">Try RBel on your Mac</h2>
+  <p>RBel runs the code in these documents. The ZIP includes a signed and notarized command-line tool for Apple Silicon and Intel Macs.</p>
+  <p><a class="mac-download" href="https://getworkloop.com/download/rbel/mac">Download RBel for macOS <span aria-hidden="true">↓</span></a></p>
+  <p>Unzip the download. In Terminal, open the folder containing <code>rbel</code> and compare two request IDs.</p>
+  <pre><code>./rbel --eval "(= 'request-42 'request-42)"</code></pre>
+  <p>Matching IDs return <code>t</code>. Change the second ID to <code>request-43</code> and you’ll get <code>nil</code>.</p>
+  <h2>Run the full booking test from source</h2>
   <p>Use Git and <a href="https://nixos.org/download/">Nix</a> with flakes enabled. The test uses simulated calendars and needs no model account.</p>
   <pre><code><!-- commands --></code></pre>
   <p>Look for <code>grant-covers-only-one-exact-booking</code> in the results. The first build can take a few minutes.</p>
