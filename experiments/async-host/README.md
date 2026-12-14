@@ -4,6 +4,8 @@ This experiment tests whether an RBel continuation can return control to a JavaS
 
 ## Run
 
+To change Worker settings, edit [the RBel configuration](../../config/wrangler.rbel.md) and run `rbel config/wrangler.rbel.md` from the repository root. The generated `wrangler.toml` is checked in.
+
 From the repository root in the development shell:
 
 ```sh

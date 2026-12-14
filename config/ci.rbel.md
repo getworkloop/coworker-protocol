@@ -12,11 +12,8 @@ Run this document from the repository root. With no arguments it writes
 `--check` selects a read-only comparison. Reject other arguments before
 rendering either output.
 
-```rbel code=mode
-(set ci/mode
-  (if (no rbel/args) "generate"
-      (= rbel/args '("--check")) "check"
-      (err "Usage: rbel config/ci.rbel.md [--check]")))
+```rbel code=load
+(set ci/generator (load "generate.rbel.md"))
 ```
 
 ## Workflow and job names
@@ -67,8 +64,6 @@ building the JSON schema so a repeated key can still be identified.
 
 (set ci/jobs (record/get ci/names "jobs"))
 (set ci/title (record/get ci/names "workflow"))
-(set ci/valid (do (ci/check-name "workflow name" ci/title)
-                  (ci/check-jobs ci/jobs nil)))
 ```
 
 Encode the same ordered names for Terraform and the performance runner.
@@ -77,7 +72,7 @@ Encode the same ordered names for Terraform and the performance runner.
 (def ci/job-property (job)
   (std/json/schema/property (car job) (std/json/schema/types/string)))
 
-(set ci/schema
+(def ci/schema ()
   (list (std/json/schema/types/object)
         (std/json/schema/properties
           (std/json/schema/property "workflow" (std/json/schema/types/string))
@@ -85,7 +80,6 @@ Encode the same ordered names for Terraform and the performance runner.
             (std/json/schema/types/object)
             (apply std/json/schema/properties
                    (map ci/jobs ci/job-property))))))
-(set ci/json (std/json/encode ci/names ci/schema))
 ```
 
 ## Workflow
@@ -170,12 +164,14 @@ both introduce an unknown job and leave a required job without a name.
         (append (unless (mem key expected) (append problem " job ID '" key "'" (list \lf)))
                 (ci/check-ids (cdr entries) expected problem)))))
 
-(set ci/errors (append (ci/check-ids ci/jobs (map ci/specs car) "Invalid")
-                       (ci/check-ids ci/specs (map ci/jobs car) "Missing")))
-(set ci/checked
-  (do (when ci/errors (err ci/errors))
-      (unless (record/get ci/jobs "native-tests")
-        (err "Missing job ID 'native-tests' required by infra/github/main.tf"))))
+(def ci/validate ()
+  (ci/check-name "workflow name" ci/title)
+  (ci/check-jobs ci/jobs nil)
+  (let errors (append (ci/check-ids ci/jobs (map ci/specs car) "Invalid")
+                      (ci/check-ids ci/specs (map ci/jobs car) "Missing"))
+    (when errors (err errors)))
+  (unless (record/get ci/jobs "native-tests")
+    (err "Missing job ID 'native-tests' required by infra/github/main.tf")))
 
 (def ci/job ((key minutes steps))
   (list key
@@ -184,55 +180,29 @@ both introduce an unknown job and leave a required job without a name.
             (when minutes (list (list "timeout-minutes" minutes)))
             (list (list "steps" steps)))))
 
-(set ci/workflow
+(def ci/workflow ()
   (list 'object
     (list "name" ci/title)
     '("on" (object ("pull_request" null) ("push" (object ("branches" (array "main"))))))
     '("permissions" (object ("contents" "read")))
     (list "jobs" (cons 'object (map ci/specs ci/job)))))
-
-(set ci/yaml (append "# Generated from config/ci.rbel.md." (list \lf)
-                     (std/yaml/encode ci/workflow)))
 ```
 
 ## Publish or compare
 
-The host operation `rbel/replace-files` takes a list of path and UTF-8 text
-pairs. It stages each file beside its destination and keeps a hard link to
-each original for rollback if a later rename fails. This requires hard link
-support and a single writer. Readers can see individual replacements.
-
-In check mode, `rbel/file-matches?` compares bytes without writing and
-returns false for a missing file. Both operations reject symlinks and
-non-regular destinations. Report all stale
-paths together and quote the executable so the command works with spaces
-and apostrophes in the path.
+Validate names and IDs before rendering either file. The [shared generator](generate.rbel.md)
+compares both files in check mode or stages both for replacement with rollback.
 
 ```rbel code=outputs
-(set ci/outputs (list (list "infra/github/ci.json" (append ci/json (list \lf)))
-                      (list ".github/workflows/rbel-tests.yml" ci/yaml)))
+(def ci/outputs ()
+  (ci/validate)
+  (list (list "infra/github/ci.json"
+              (append (std/json/encode ci/names (ci/schema)) (list \lf)))
+        (list ".github/workflows/rbel-tests.yml"
+              (append "# Generated from config/ci.rbel.md." (list \lf)
+                      (std/yaml/encode (ci/workflow))))))
 
-(def ci/escape (path)
-  (if (no path) nil
-      (id (car path) (car "'")) (append "'\"'\"'" (ci/escape (cdr path)))
-      (join (car path) (ci/escape (cdr path)))))
-
-(def ci/stale (outputs)
-  (when outputs
-    (let (path content) (car outputs)
-      (let rest (ci/stale (cdr outputs))
-        (if (rbel/file-matches? path content) rest
-            rest (append path ", " rest)
-            path)))))
-
-(set ci/result
-  (if (= ci/mode "generate") (rbel/replace-files ci/outputs)
-      (let stale (ci/stale ci/outputs)
-        (when stale
-          (rbel/warn (append "Stale: " stale (list \lf)
-                             "Regenerate from the repository root: '"
-                             (ci/escape rbel/executable) "' config/ci.rbel.md"))
-          (err "CI configuration is stale")))))
+(set ci/result (config/run "config/ci.rbel.md" ci/outputs))
 ```
 
 From the repository root, build the standard CLI and regenerate both files.
