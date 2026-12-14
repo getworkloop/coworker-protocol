@@ -14,7 +14,7 @@ Loading this definition does not change any graph or run an adapter.
     '(software-gm-read-grant) '(software-gm-reply-grant) '(software-gm-roll-grant)))
 
 (set pocket-monster/gm-definition
-  (cwp/define-coworker
+  (cwp/define--coworker
     (list '(ref monsterGM)
           (list 'actions
             (list (list 'respond_to--message text-adventuring/respond-to-message-action)))
@@ -22,9 +22,9 @@ Loading this definition does not change any graph or run an adapter.
           '(default_integration software-gm-integration))))
 
 (def pocket-monster/add-coworkers (owner)
-  (let (actor graph) (cwr/demo-session owner)
+  (let (actor graph) (cwr/resolve--session owner)
     (let resources (record/get (car (record/get (car graph) 'assembly_inputs)) 'resources)
-      (cwr/extend-graph owner
+      (cwr/extend--graph owner
         (list (list 'coworkers (list pocket-monster/gm-definition))
               (list 'resources
                 (list

@@ -9,8 +9,8 @@ to distinguish a rejected choice from a booking followed by an error.
 (def chief/check (name choices expected targets (o week graph-walkthrough/setup))
   (withs (graph (chief/open (fn (key prompt instructions) (pop choices)) week)
           result (chief/run graph)
-          requests (caddr (cwr/demo-state graph))
-          session (cwr/open-session 'local graph 'chief 'chief-ai)
+          requests (caddr (cwr/get--graph-state graph))
+          session (cwr/open--session 'local graph 'chief 'chief-ai)
           parent (caddr (get '(schedule--meeting randall "sync") requests))
           children (keep (fn (entry) (mem (car (car entry)) '(check--availability book--meeting))) requests))
     (graph-walkthrough/expect name

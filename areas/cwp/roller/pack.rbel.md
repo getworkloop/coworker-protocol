@@ -5,7 +5,7 @@ provides the number of sides and can provide a seed for a repeatable result.
 Without a seed, Roller chooses a random die value.
 
 Use this pack wherever a coworker needs a repeatable dice roll. The host
-installs `cwr/adapters/software` to execute the handler selected by Roller's
+installs `cwr/adapters/software/run--action` to execute the handler selected by Roller's
 integration. Instance setup chooses the graph owner and supplies the grants
 for requesting rolls and executing them.
 
@@ -29,12 +29,12 @@ the operations used to request a roll, execute it, submit the result, and read
 the recorded outcome.
 The runtime checks the caller's and executor's grants for those operations.
 `roller/roll-action` supplies the dice behavior in the coworker's action binding.
-`cwp/define-pack` checks the declaration and returns the value stored in
+`cwp/define--pack` checks the declaration and returns the value stored in
 `roller/pack`.
 
 ```rbel code=roller-coworker
 (set roller/coworker
-  (cwp/define-coworker
+  (cwp/define--coworker
     (list '(ref coworker)
           (list 'actions (list (list 'roll--die roller/roll-contract)))
           '(integrations ((coworker/integration/software cwr/adapters/software action)))
@@ -48,7 +48,7 @@ read and execute its work.
 
 ```rbel code=roller-pack
 (set roller/pack
-  (cwp/define-pack
+  (cwp/define--pack
     (list '(ref roller-pack)
           (list 'coworkers (list roller/coworker))
           '(parameters nil) '(resources nil)

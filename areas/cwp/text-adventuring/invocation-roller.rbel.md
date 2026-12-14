@@ -25,22 +25,22 @@ also checks that it receives a running invocation under Roller's session.
 
 (set roller-example/executions 0)
 (def roller-example/execute (session invocation input)
-  (let (actor graph) (cwr/demo-session session)
-    (let data (record/get (cwr/read-resource session invocation 'latest '(roller-read)) 'data)
+  (let (actor graph) (cwr/resolve--session session)
+    (let data (record/get (cwr/read--resource session invocation 'latest '(roller-read)) 'data)
       (if (no (and (id actor 'roller/coworker) (id 'running (record/get data 'state))))
           (err 'executor-context-missing))
       (set roller-example/executions (+ 1 roller-example/executions))
       (text-adventuring/roll-action session invocation input))))
 
 (set roller-example/pack
-  (cwp/define-pack
+  (cwp/define--pack
     (list '(ref roller-pack)
           (list 'coworkers
             (list
-              (cwp/define-coworker
+              (cwp/define--coworker
                 '((ref you) (integrations ((repl rbel-session session)))
                   (default_integration repl)))
-              (cwp/define-coworker
+              (cwp/define--coworker
                 (list '(ref roller/coworker)
                       (list 'actions (list (list 'roll--die text-adventuring/roll-contract)))
                       '(integrations ((roller/coworker/integration/software cwr/adapters/software action)))
@@ -57,14 +57,14 @@ also checks that it receives a running invocation under Roller's session.
              (roller-execute roller/coworker (execute--invocation complete--invocation))))
     (execution_grants (((roller/coworker roller/coworker/integration/software) (roller-execute))))))
 (set roller-example/adapters
-  (list '(rbel-session session nil) (list 'cwr/adapters/software 'action cwr/adapters/software)))
+  (list '(rbel-session session nil) (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))
 (set roller-example/graph
-  (cwr/create-graph roller-example/pack roller-example/setup roller-example/adapters))
+  (cwr/create--graph roller-example/pack roller-example/setup roller-example/adapters))
 (set roller-example/session
-  (cwr/open-session 'local-runtime roller-example/graph 'you 'repl))
+  (cwr/open--session 'local-runtime roller-example/graph 'you 'repl))
 
 (def roller-example/read (ref)
-  (record/get (cwr/read-resource roller-example/session ref 'latest '(you-read)) 'data))
+  (record/get (cwr/read--resource roller-example/session ref 'latest '(you-read)) 'data))
 ```
 
 ## Request the roll
@@ -80,18 +80,18 @@ and submits its result; the final outcome contains the die value.
     (required_execution_integration_ref roller/coworker/integration/software)
     (input ((sides 20) (seed 7)))))
 (set roller-example/invocation
-  (cwr/request-invocation roller-example/session 'roller/coworker 'roll--die
+  (cwr/request--invocation roller-example/session 'roller/coworker 'roll--die
     roller-example/request '(you-roll)))
 (if (no (and (id 'pending (record/get (roller-example/read roller-example/invocation) 'state))
                (= 0 roller-example/executions)
-               (no (safe (cwr/await-outcome roller-example/session roller-example/invocation)))))
+               (no (safe (cwr/await--outcome roller-example/session roller-example/invocation)))))
     (err 'request-executed-before-dispatch))
 (set roller-example/executor-session
-  (cwr/open-session 'local-runtime roller-example/graph 'roller/coworker 'roller/coworker/integration/software))
+  (cwr/open--session 'local-runtime roller-example/graph 'roller/coworker 'roller/coworker/integration/software))
 (set roller-example/execution
-  (cwr/run-invocation roller-example/executor-session roller-example/invocation '(roller-execute)))
+  (cwr/run--invocation roller-example/executor-session roller-example/invocation '(roller-execute)))
 (set roller-example/outcome
-  (cwr/await-outcome roller-example/session roller-example/invocation))
+  (cwr/await--outcome roller-example/session roller-example/invocation))
 ```
 
 ```rbel example=completed-roll
@@ -122,12 +122,12 @@ invocation; reading either version does not roll again.
 
 ```rbel example=inspect-and-recover
 (record/get
-  (record/get (cwr/read-resource roller-example/session roller-example/invocation
+  (record/get (cwr/read--resource roller-example/session roller-example/invocation
                 1 '(you-read)) 'data)
   'state)
 => pending
 
-(cwr/request-invocation roller-example/session 'roller/coworker 'roll--die
+(cwr/request--invocation roller-example/session 'roller/coworker 'roll--die
   roller-example/request '(you-roll))
 => (roller-lifecycle invocation 1)
 
@@ -146,12 +146,12 @@ no executor and performs no roll.
 
 ```rbel code=deny-roll
 (set roller-example/denied
-  (cwr/request-invocation roller-example/session 'roller/coworker 'roll--die
+  (cwr/request--invocation roller-example/session 'roller/coworker 'roll--die
     '((request_id "denied-1") (input ((sides 20) (seed 7)))) '(you-read)))
 ```
 
 ```rbel example=denied-roll
-(roller-example/read (cwr/await-outcome roller-example/session roller-example/denied))
+(roller-example/read (cwr/await--outcome roller-example/session roller-example/denied))
 => ((status_code 403) (complete t)
     (invocation_ref (roller-lifecycle invocation 5)) (checkpoint_ref 6)
     (result ((reason permission-denied))))
@@ -194,25 +194,25 @@ they do not dispatch more work.
                (= 8 (record/get (record/get result 'result) 'value))))
       (err 'incorrect-roll-outcome)))
 (if (no (id 'pending
-  (record/get (record/get (cwr/read-resource roller-example/session
+  (record/get (record/get (cwr/read--resource roller-example/session
     roller-example/invocation 1 '(you-read)) 'data) 'state)))
     (err 'admission-not-retained))
 (let denied (roller-example/read
-              (cwr/await-outcome roller-example/session roller-example/denied))
+              (cwr/await--outcome roller-example/session roller-example/denied))
   (if (no (and (= 403 (record/get denied 'status_code))
                (id 'permission-denied (record/get (record/get denied 'result) 'reason))
                (no (record/get (roller-example/read roller-example/denied)
                               'execution_integration_ref))))
       (err 'denial-executed)))
 (if (no (= roller-example/invocation
-           (cwr/request-invocation roller-example/session 'roller/coworker 'roll--die
+           (cwr/request--invocation roller-example/session 'roller/coworker 'roll--die
              roller-example/request '(you-roll))))
     (err 'duplicate-invocation))
-(set roller-example/final-checkpoint (car (cwr/demo-state roller-example/graph)))
+(set roller-example/final-checkpoint (car (cwr/get--graph-state roller-example/graph)))
 (if (no (= roller-example/outcome
-  (cwr/run-invocation roller-example/executor-session roller-example/invocation '(roller-execute))))
+  (cwr/run--invocation roller-example/executor-session roller-example/invocation '(roller-execute))))
     (err 'completed-software-result-changed))
-(if (no (= roller-example/final-checkpoint (car (cwr/demo-state roller-example/graph))))
+(if (no (= roller-example/final-checkpoint (car (cwr/get--graph-state roller-example/graph))))
     (err 'completed-software-work-replayed))
 (if (no (= 1 roller-example/executions)) (err 'unexpected-roll-dispatch))
 'roller-lifecycle-passed

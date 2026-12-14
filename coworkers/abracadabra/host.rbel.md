@@ -54,43 +54,43 @@ pending. Supply a model function or select Apple.
                 (let factory (cadr (get adapter factories))
                   (if (no factory) (err 'unavailable-provider-adapter))
                   (list adapter 'provider
-                    (cwr/model-provider (factory (record/get all-preferences ref)) session-id
+                    (cwr/create--model-provider (factory (record/get all-preferences ref)) session-id
                       (or (record/get overrides ref) (record/get abracadabra/proposer 'instructions))
-                      '(proposal-read) '(proposal-reply) cwr/trace))))))
+                      '(proposal-read) '(proposal-reply) cwr/trace--event))))))
           pack (put 'coworkers
                  (list (map (record/get abracadabra/pack 'coworkers) (fn (coworker)
                    (if (id (record/get coworker 'ref) 'proposer)
                        (put 'default_integration (list selected-integration) coworker)
                        coworker))))
                  abracadabra/pack)
-          graph (cwr/create-graph pack abracadabra/setup adapters)
-          session (cwr/open-session 'abracadabra-runtime graph 'user 'user-session)
-          creation (cwr/invoke session (cwr/graph-resource-ref graph 'conversations)
+          graph (cwr/create--graph pack abracadabra/setup adapters)
+          session (cwr/open--session 'abracadabra-runtime graph 'user 'user-session)
+          creation (cwr/invoke--action session (cwr/get--graph-resource-ref graph 'conversations)
                                'create--conversation nil '(caller-invoke))
-          outcome (record/get (cwr/read-resource session (cwr/await-outcome session creation)
+          outcome (record/get (cwr/read--resource session (cwr/await--outcome session creation)
                                                'latest '(caller-invoke)) 'data))
     (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 ```
 
 ```rbel code=propose
 (def abracadabra/propose (conversation text)
-  (cwr/trace "propose_start")
+  (cwr/trace--event "propose_start")
   (let (session ref counter) conversation
     (let number (xar counter (+ 1 (car counter)))
-      (withs (post (cwr/send-message session ref
+      (withs (post (cwr/send--message session ref
                      (list (list 'send_id (append "transcript-" (prs (car counter))))
                            (list 'text text)) '(caller-invoke))
-              sent (cwr/trace "transcript_saved")
-              invocation (cwr/request-invocation session 'proposer 'respond_to--message
+              sent (cwr/trace--event "transcript_saved")
+              invocation (cwr/request--invocation session 'proposer 'respond_to--message
                            (list (list 'request_id (append "proposal-" (prs (car counter))))
                                  (list 'source_message_ref (record/get post 'message_ref)))
                            '(caller-invoke))
-              dispatched (cwr/trace "invocation_returned")
-              outcome (record/get (cwr/read-resource session (cwr/await-outcome session invocation)
+              dispatched (cwr/trace--event "invocation_returned")
+              outcome (record/get (cwr/read--resource session (cwr/await--outcome session invocation)
                                                   'latest '(caller-invoke)) 'data))
         (if (no (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
         (record/get
-          (record/get (cwr/read-resource session
+          (record/get (cwr/read--resource session
             (record/get (record/get outcome 'result) 'reply_message_ref)
             'latest '(caller-invoke)) 'data) 'text)))))
 ```

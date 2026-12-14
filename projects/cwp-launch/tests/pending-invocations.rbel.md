@@ -9,24 +9,24 @@ receives. They run in memory with no external provider.
 
 (set pending-check/request '((request_id "another-roll") (input ((sides 20) (seed 7)))))
 (set pending-check/invocation
-  (cwr/request-invocation person-example/caller 'roller/coworker 'roll--die
+  (cwr/request--invocation person-example/caller 'roller/coworker 'roll--die
     pending-check/request '(you-roll)))
-(set pending-check/checkpoint (car (cwr/demo-state person-example/graph)))
+(set pending-check/checkpoint (car (cwr/get--graph-state person-example/graph)))
 (if (no (= pending-check/invocation
-  (cwr/request-invocation person-example/caller 'roller/coworker 'roll--die
+  (cwr/request--invocation person-example/caller 'roller/coworker 'roll--die
     pending-check/request '(you-roll)))) (err 'pending-request-duplicated))
-(if (safe (list (cwr/submit-result person-example/caller pending-check/invocation
+(if (safe (list (cwr/submit--result person-example/caller pending-check/invocation
   '((submission_id "caller-answer") (result ((value 8)))) '(you-complete))))
     (err 'caller-completed-executor-work))
-(if (safe (list (cwr/submit-result person-example/executor pending-check/invocation
+(if (safe (list (cwr/submit--result person-example/executor pending-check/invocation
   '((submission_id "early-answer") (result ((value 8)))) '(roller-work))))
     (err 'unreceived-work-completed))
-(if (safe (list (cwr/submit-result person-example/executor pending-check/invocation
+(if (safe (list (cwr/submit--result person-example/executor pending-check/invocation
   '((submission_id "ungranted-answer") (result ((value 8)))) nil)))
     (err 'missing-completion-grant-accepted))
-(if (safe (list (cwr/receive-invocation person-example/executor pending-check/invocation nil)))
+(if (safe (list (cwr/receive--invocation person-example/executor pending-check/invocation nil)))
     (err 'missing-execution-grant-accepted))
-(if (no (= pending-check/checkpoint (car (cwr/demo-state person-example/graph))))
+(if (no (= pending-check/checkpoint (car (cwr/get--graph-state person-example/graph))))
     (err 'rejected-operation-changed-pending-work))
 ```
 
@@ -41,14 +41,14 @@ its session is valid, but it is not this invocation's selected executor route.
       (list (list (list '(roller/coworker other-repl) (fn args nil))))
       (car person-example/graph))))
 (set pending-check/other-session
-  (cwr/open-session 'local-runtime person-example/graph 'roller/coworker 'other-repl))
-(if (safe (list (cwr/receive-invocation pending-check/other-session
+  (cwr/open--session 'local-runtime person-example/graph 'roller/coworker 'other-repl))
+(if (safe (list (cwr/receive--invocation pending-check/other-session
                   pending-check/invocation '(roller-work))))
     (err 'wrong-integration-received-work))
-(if (safe (list (cwr/submit-result pending-check/other-session pending-check/invocation
+(if (safe (list (cwr/submit--result pending-check/other-session pending-check/invocation
   '((submission_id "other-integration-answer") (result ((value 8)))) '(roller-work))))
     (err 'wrong-integration-completed-work))
-(if (no (= pending-check/checkpoint (car (cwr/demo-state person-example/graph))))
+(if (no (= pending-check/checkpoint (car (cwr/get--graph-state person-example/graph))))
     (err 'wrong-integration-changed-work))
 ```
 
@@ -58,31 +58,31 @@ outcome; successful completion then closes the same invocation.
 
 ```rbel code=receive-and-correct
 (set pending-check/context
-  (cwr/receive-invocation person-example/executor pending-check/invocation '(roller-work)))
-(set pending-check/checkpoint (car (cwr/demo-state person-example/graph)))
+  (cwr/receive--invocation person-example/executor pending-check/invocation '(roller-work)))
+(set pending-check/checkpoint (car (cwr/get--graph-state person-example/graph)))
 (if (no (= pending-check/context
-  (cwr/receive-invocation person-example/executor pending-check/invocation '(roller-work))))
+  (cwr/receive--invocation person-example/executor pending-check/invocation '(roller-work))))
     (err 'receive-context-changed))
-(if (no (= pending-check/checkpoint (car (cwr/demo-state person-example/graph))))
+(if (no (= pending-check/checkpoint (car (cwr/get--graph-state person-example/graph))))
     (err 'receive-replayed))
 (set pending-check/rejection
-  (cwr/submit-result person-example/executor pending-check/invocation
+  (cwr/submit--result person-example/executor pending-check/invocation
     '((submission_id "invalid-1") (result ((value 0)))) '(roller-work)))
-(set pending-check/checkpoint (car (cwr/demo-state person-example/graph)))
+(set pending-check/checkpoint (car (cwr/get--graph-state person-example/graph)))
 (if (no (= pending-check/rejection
-  (cwr/submit-result person-example/executor pending-check/invocation
+  (cwr/submit--result person-example/executor pending-check/invocation
     '((submission_id "invalid-1") (result ((value 0)))) '(roller-work))))
     (err 'rejection-receipt-changed))
-(if (no (= pending-check/checkpoint (car (cwr/demo-state person-example/graph))))
+(if (no (= pending-check/checkpoint (car (cwr/get--graph-state person-example/graph))))
     (err 'rejected-submission-replayed))
 (set pending-check/completed
-  (cwr/submit-result person-example/executor pending-check/invocation
+  (cwr/submit--result person-example/executor pending-check/invocation
     '((submission_id "valid-2") (result ((value 8)))) '(roller-work)))
 (if (no (record/get pending-check/completed 'complete)) (err 'corrected-work-not-completed))
-(set pending-check/checkpoint (car (cwr/demo-state person-example/graph)))
-(if (safe (list (cwr/receive-invocation person-example/executor pending-check/invocation
+(set pending-check/checkpoint (car (cwr/get--graph-state person-example/graph)))
+(if (safe (list (cwr/receive--invocation person-example/executor pending-check/invocation
                   '(roller-work)))) (err 'completed-work-received-again))
-(if (no (= pending-check/checkpoint (car (cwr/demo-state person-example/graph))))
+(if (no (= pending-check/checkpoint (car (cwr/get--graph-state person-example/graph))))
     (err 'completed-work-reopened))
 'pending-boundary-checks-passed
 ```

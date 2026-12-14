@@ -46,11 +46,11 @@ integration. CWR checks `@gm`’s grant when the model calls the tool.
 
 ```rbel code=adventure-coworkers
 (set text-adventuring/you-definition
-  (cwp/define-coworker
+  (cwp/define--coworker
     '((ref you) (integrations ((you-rbel-session rbel-session session)))
       (default_integration you-rbel-session))))
 (set text-adventuring/gm-definition
-  (cwp/define-coworker
+  (cwp/define--coworker
     (list '(ref gm)
           '(native_tools
             ((gm-codex-integration
@@ -112,7 +112,7 @@ entry points; their migration to the generic executor remains separate work.
     (gm-roll-grant gm (roll--die))))
 
 (set text-adventuring/pack
-  (cwp/define-pack
+  (cwp/define--pack
     (list '(ref text-adventuring)
           (list 'includes (list (list 'roller roller/pack)))
           (list 'coworkers (list text-adventuring/you-definition text-adventuring/gm-definition))
@@ -130,7 +130,7 @@ Compose the pack to inspect the tool declared for the game master’s Codex
 integration. The result names the tool, the Roller coworker, and its action.
 
 ```rbel example=adventure-codex-tool
-(let pack (cwp/compose-pack text-adventuring/pack)
+(let pack (cwp/compose--pack text-adventuring/pack)
   (let gm (record/get (record/get pack 'coworker_resources) 'gm)
     (let tool (record/get (record/get gm 'native_tools) 'gm-codex-integration)
       (list (record/get tool 'name) (record/get tool 'target)

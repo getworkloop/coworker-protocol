@@ -37,12 +37,12 @@ reference and returns a reply message reference.
 
 ```rbel code=coworkers
 (set hello/coworker
-  (cwp/define-coworker
+  (cwp/define--coworker
     '((ref you)
       (integrations ((you/repl rbel-session session)))
       (default_integration you/repl))))
 (set hello/assistant
-  (cwp/define-coworker
+  (cwp/define--coworker
     (list '(ref assistant)
           (list 'actions (list (list 'respond_to--message cwp/respond-to-message-action)))
           '(integrations ((assistant/codex codex-response provider)))
@@ -85,7 +85,7 @@ fails, it stops the server; the next call starts a fresh one.
 (set hello/model-turn codex-app-server/reusing-model-turn)
 (set hello/instructions "You are the assistant. Respond helpfully to the conversation.")
 (set hello/adapters
-  (cwr/local-assistant-adapters 'codex-response
+  (cwr/create--local-assistant-adapters 'codex-response
     (fn (key prompt instructions) (hello/model-turn key prompt instructions))
     'hello hello/instructions))
 ```
@@ -102,7 +102,7 @@ permission or start an assistant.
 
 ```rbel code=pack
 (set hello/pack
-  (cwp/define-pack
+  (cwp/define--pack
     (list '(ref hello-pack)
           (list 'coworkers (list hello/coworker hello/assistant))
           '(parameters nil)
@@ -131,7 +131,7 @@ replaced before graph creation.
 
 ```rbel code=setup
 (set hello/setup
-  (cwr/local-assistant-setup 'hello-graph 'hello-runtime 'you 'assistant 'assistant/codex))
+  (cwr/create--local-assistant-setup 'hello-graph 'hello-runtime 'you 'assistant 'assistant/codex))
 ```
 
 ```rbel example=graph-owner
@@ -144,11 +144,11 @@ replaced before graph creation.
 Create the graph, open the person's session, and create a shared conversation.
 
 ```rbel code=graph
-(set hello/graph (cwr/create-graph hello/pack hello/setup hello/adapters))
-(set hello/session (cwr/open-session 'hello-runtime hello/graph 'you 'you/repl))
+(set hello/graph (cwr/create--graph hello/pack hello/setup hello/adapters))
+(set hello/session (cwr/open--session 'hello-runtime hello/graph 'you 'you/repl))
 (set hello/conversation
-  (cwr/create-conversation hello/session
-    (cwr/graph-resource-ref hello/graph 'conversations)))
+  (cwr/create--conversation hello/session
+    (cwr/get--graph-resource-ref hello/graph 'conversations)))
 ```
 
 Let's make sure we have a conversation to use.
@@ -165,7 +165,7 @@ The assistant receives the conversation through the current message.
 
 ```rbel code=say
 (def hello/say (text)
-  (cwr/say hello/session hello/conversation text))
+  (cwr/send--prompt hello/session hello/conversation text))
 ```
 
 Try `(hello/say "Hello!")`, then `(hello/say "What did I just say?")`.

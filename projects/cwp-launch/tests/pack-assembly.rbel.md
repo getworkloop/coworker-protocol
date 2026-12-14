@@ -6,7 +6,7 @@ them: graph readiness must not dispatch software or contact a provider.
 
 ```rbel code=assemble-two-adventures
 (load "../../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
-(set assembly-check/pack (cwp/compose-pack text-adventuring/pack))
+(set assembly-check/pack (cwp/compose--pack text-adventuring/pack))
 
 (set assembly-check/calls 0)
 (set assembly-check/adapters
@@ -18,7 +18,7 @@ them: graph readiness must not dispatch software or contact a provider.
                  (set assembly-check/calls (+ 1 assembly-check/calls))
                  (err 'adapter-called-during-assembly)))))))
 (set assembly-check/first
-  (cwr/create-graph assembly-check/pack pocket-monster/setup assembly-check/adapters))
+  (cwr/create--graph assembly-check/pack pocket-monster/setup assembly-check/adapters))
 (set assembly-check/second-setup
   (put 'ref '(second-adventure)
     (put 'parameters
@@ -28,27 +28,27 @@ them: graph readiness must not dispatch software or contact a provider.
             text-adventuring/pocket-monsters/scenario)))))
       pocket-monster/setup)))
 (set assembly-check/second
-  (cwr/create-graph assembly-check/pack assembly-check/second-setup assembly-check/adapters))
+  (cwr/create--graph assembly-check/pack assembly-check/second-setup assembly-check/adapters))
 
 (set assembly-check/you-first
-  (cwr/open-session pocket-monster/runtime assembly-check/first 'you 'you-rbel-session))
+  (cwr/open--session pocket-monster/runtime assembly-check/first 'you 'you-rbel-session))
 (set assembly-check/gm-first
-  (cwr/open-session pocket-monster/runtime assembly-check/first 'gm 'gm-person-integration))
+  (cwr/open--session pocket-monster/runtime assembly-check/first 'gm 'gm-person-integration))
 (set assembly-check/gm-second
-  (cwr/open-session pocket-monster/runtime assembly-check/second 'gm 'gm-person-integration))
+  (cwr/open--session pocket-monster/runtime assembly-check/second 'gm 'gm-person-integration))
 
 (def assembly-check/read (session ref)
-  (record/get (cwr/read-resource session ref 'latest '(gm-read-grant)) 'data))
+  (record/get (cwr/read--resource session ref 'latest '(gm-read-grant)) 'data))
 (if (no (= "Explore an old forest."
            (record/get (assembly-check/read assembly-check/gm-second pocket-monster/scenario-ref) 'text)))
     (err 'second-scenario-not-used))
 (if (= (assembly-check/read assembly-check/gm-first pocket-monster/scenario-ref)
        (assembly-check/read assembly-check/gm-second pocket-monster/scenario-ref))
     (err 'scenario-data-shared))
-(if (no (= pocket-monster/scenario-ref (cwr/graph-resource-ref assembly-check/first 'scenario)))
+(if (no (= pocket-monster/scenario-ref (cwr/get--graph-resource-ref assembly-check/first 'scenario)))
     (err 'resource-export-missing))
-(if (no (and (= 0 (car (cwr/demo-state assembly-check/first)))
-             (= 0 (car (cwr/demo-state assembly-check/second)))
+(if (no (and (= 0 (car (cwr/get--graph-state assembly-check/first)))
+             (= 0 (car (cwr/get--graph-state assembly-check/second)))
              (= 0 assembly-check/calls)))
     (err 'assembly-started-work))
 ```
@@ -59,10 +59,10 @@ the reusable setup data. Both use the same resource names within separate scopes
 
 ```rbel code=graph-isolation
 (set assembly-check/conversation
-  (cwr/invoke assembly-check/you-first pocket-monster/conversations-ref
+  (cwr/invoke--action assembly-check/you-first pocket-monster/conversations-ref
     'create--conversation nil '(you-invocation-grant)))
-(if (no (and (= 1 (car (cwr/demo-state assembly-check/first)))
-             (= 0 (car (cwr/demo-state assembly-check/second)))))
+(if (no (and (= 1 (car (cwr/get--graph-state assembly-check/first)))
+             (= 0 (car (cwr/get--graph-state assembly-check/second)))))
     (err 'graph-checkpoints-shared))
 (set assembly-check/first-state
   (assembly-check/read assembly-check/gm-first pocket-monster/game-state-ref))
@@ -88,7 +88,7 @@ adapter. Unknown explicit resource references are rejected during expansion.
 ```rbel code=reject-invalid-assembly
 (def assembly-check/reject (pack setup adapters)
   (let sessions cwr/demo-sessions
-    (if (safe (list (cwr/create-graph pack setup adapters)))
+    (if (safe (list (cwr/create--graph pack setup adapters)))
         (err 'invalid-assembly-accepted))
     (if (no (id sessions cwr/demo-sessions)) (err 'failed-assembly-created-session))
     nil))
@@ -117,7 +117,7 @@ adapter. Unknown explicit resource references are rejected during expansion.
       (list '((data ((text (cwr/resource missing)))) (readers (gm))))
       (record/get assembly-check/pack 'resources)))
     assembly-check/pack))
-(if (no (cwr/assembly-valid assembly-check/dangling-pack pocket-monster/setup assembly-check/adapters))
+(if (no (cwr/assembly-valid? assembly-check/dangling-pack pocket-monster/setup assembly-check/adapters))
     (err 'dangling-ref-check-did-not-reach-expansion))
 (assembly-check/reject assembly-check/dangling-pack pocket-monster/setup assembly-check/adapters)
 (assembly-check/reject assembly-check/pack pocket-monster/setup
@@ -125,19 +125,19 @@ adapter. Unknown explicit resource references are rejected during expansion.
 (assembly-check/reject assembly-check/pack pocket-monster/setup
   (put 'cwr/adapters/software (list 'response (fn args nil)) assembly-check/adapters))
 (if (no (and (= 0 assembly-check/calls)
-             (= 1 (car (cwr/demo-state assembly-check/first)))
-             (= 0 (car (cwr/demo-state assembly-check/second)))))
+             (= 1 (car (cwr/get--graph-state assembly-check/first)))
+             (= 0 (car (cwr/get--graph-state assembly-check/second)))))
     (err 'failed-assembly-changed-existing-graphs))
 (set assembly-check/configuration (car pocket-monster/graph))
 (if (safe (list (pocket-monster/add-coworkers pocket-monster/setup-owner)))
     (err 'duplicate-custom-coworker-accepted))
 (if (no (id assembly-check/configuration (car pocket-monster/graph)))
     (err 'failed-extension-changed-graph))
-(if (safe (list (cwr/extend-graph assembly-check/gm-second nil nil nil)))
+(if (safe (list (cwr/extend--graph assembly-check/gm-second nil nil nil)))
     (err 'non-owner-extension-accepted))
-(if (safe (list (cwr/extend-graph assembly-check/you-first nil nil nil)))
+(if (safe (list (cwr/extend--graph assembly-check/you-first nil nil nil)))
     (err 'running-graph-extension-accepted))
-(if (no (= 0 (car (cwr/demo-state pocket-monster/graph))))
+(if (no (= 0 (car (cwr/get--graph-state pocket-monster/graph))))
     (err 'custom-setup-started-play))
 'pack-assembly-checks-passed
 ```

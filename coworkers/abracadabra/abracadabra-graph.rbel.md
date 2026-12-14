@@ -46,7 +46,7 @@ execution preferences.
 
 ```rbel code=coworker
 (set abracadabra/proposer
-  (cwp/define-coworker
+  (cwp/define--coworker
   (list '(ref proposer)
         (list 'instructions abracadabra/instructions)
         (list 'integrations
@@ -82,11 +82,11 @@ is separate and need not identify a known person.
 
 ```rbel code=participants
 (set abracadabra/user
-  (cwp/define-coworker '((ref user) (integrations ((user-session rbel-session session))) (default_integration user-session))))
+  (cwp/define--coworker '((ref user) (integrations ((user-session rbel-session session))) (default_integration user-session))))
 (set abracadabra/local-mic
-  (cwp/define-coworker '((ref local-mic))))
+  (cwp/define--coworker '((ref local-mic))))
 (set abracadabra/system-mic
-  (cwp/define-coworker '((ref system-mic))))
+  (cwp/define--coworker '((ref system-mic))))
 ```
 
 ## Assemble and use the graph
@@ -97,7 +97,7 @@ the older `participants` field.
 
 ```rbel code=pack
 (set abracadabra/pack
-  (cwp/define-pack
+  (cwp/define--pack
     (list '(ref abracadabra)
       (list 'coworkers (list abracadabra/user abracadabra/local-mic abracadabra/system-mic abracadabra/proposer))
       '(parameters nil)

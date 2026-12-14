@@ -7,7 +7,7 @@ Use the prepared adventure graph and Dungeon lock and error handler. The authori
 ```
 
 ```rbel id=dungeon-read-resource-lock-err example calls=20
-(dyn lock t (dyn err (fn (message) 'caught) (cwr/read-resource bench-gm dungeon-crawler/inbox-ref 'latest '(gm-read-grant))))
+(dyn lock t (dyn err (fn (message) 'caught) (cwr/read--resource bench-gm dungeon-crawler/inbox-ref 'latest '(gm-read-grant))))
 => ((checkpoint_ref (lit num (+ nil (t)) (+ nil (t)))) (version_ref (lit num (+ nil (t)) (+ nil (t)))) (data ((items nil))))
 ```
 
@@ -18,6 +18,6 @@ Use the prepared adventure graph and Dungeon lock and error handler. The authori
 ```
 
 ```rbel id=authorize-gm-read-resource-lock-err example calls=20
-(dyn lock t (dyn err (fn (message) 'caught) (let (actor instance) (cwr/demo-authorize auth/gm auth/operation auth/gm-grants) (list actor (id instance dungeon-crawler/graph)))))
+(dyn lock t (dyn err (fn (message) 'caught) (let (actor instance) (cwr/authorize--operation auth/gm auth/operation auth/gm-grants) (list actor (id instance dungeon-crawler/graph)))))
 => (gm t)
 ```

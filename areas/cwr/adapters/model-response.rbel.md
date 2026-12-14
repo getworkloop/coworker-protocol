@@ -1,6 +1,6 @@
 # Model conversation response
 
-`cwr/model-respond` produces a coworker reply from a conversation and a model
+`cwr/generate--model-response` produces a coworker reply from a conversation and a model
 turn function. A response adapter calls it with the invocation and source
 conversation, the coworker's instructions, and the grants needed to read the
 conversation and submit the reply. The model function receives a session key,
@@ -27,17 +27,17 @@ corresponding CWR operations; `trace` accepts one stage name. A successful call
 returns the result of submitting `reply_to--message`.
 
 ```rbel code=model-response
-(def cwr/history-through (refs source)
+(def cwr/collect--history (refs source)
   (if (no refs) (err 'source-message-not-in-conversation)
       (if (= (car refs) source) (list (car refs))
-          (cons (car refs) (cwr/history-through (cdr refs) source)))))
+          (cons (car refs) (cwr/collect--history (cdr refs) source)))))
 
-(def cwr/model-respond (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
+(def cwr/generate--model-response (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
   (trace "response_start")
-  (withs (thread (record/get (cwr/read-resource session conversation 'latest read-grants) 'data)
-          history (map (cwr/history-through (record/get thread 'message_refs) source)
+  (withs (thread (record/get (cwr/read--resource session conversation 'latest read-grants) 'data)
+          history (map (cwr/collect--history (record/get thread 'message_refs) source)
             (fn (ref)
-            (record/get (cwr/read-resource session ref 'latest read-grants) 'data)))
+            (record/get (cwr/read--resource session ref 'latest read-grants) 'data)))
           traced (trace "history_ready")
           history-text (prs history)
           history-serialized (trace "history_serialized")
@@ -48,7 +48,7 @@ returns the result of submitting `reply_to--message`.
           text (model-turn key prompt instructions))
     (trace "model_returned")
     (if (no (and text (string text))) (err 'missing-proposal-response))
-    (cwr/request-invocation session conversation 'reply_to--message
+    (cwr/request--invocation session conversation 'reply_to--message
       (list (list 'request_id (prs invocation))
             (list 'fulfills_invocation_ref invocation)
             (list 'reply (list (list 'text text))))
@@ -64,10 +64,10 @@ the coworker's contract. The contract's predicates remain runtime checks; they
 are not yet a model-readable schema.
 
 ```rbel code=model-provider
-(def cwr/model-provider (model-turn session-id instructions read-grants reply-grants trace)
+(def cwr/create--model-provider (model-turn session-id instructions read-grants reply-grants trace)
   (fn (session invocation action input contract)
     (if (id action 'respond_to--message)
-        (cwr/model-respond model-turn session-id session invocation
+        (cwr/generate--model-response model-turn session-id session invocation
           (record/get input 'source_message_ref) (record/get input 'conversation_ref)
           instructions read-grants reply-grants trace)
         (list (list 'text

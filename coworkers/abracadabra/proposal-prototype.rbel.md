@@ -118,7 +118,7 @@ the turn.
 ```rbel code=respond-to-transcript
 (load "../../areas/cwr/adapters/model-response.rbel.md")
 (def abracadabra/respond (model-turn session-id session invocation source conversation)
-  (cwr/model-respond model-turn session-id session invocation source conversation
+  (cwr/generate--model-response model-turn session-id session invocation source conversation
     abracadabra/prompt '(proposal-read) '(proposal-reply) abracadabra/trace-stage))
 ```
 
@@ -135,7 +135,7 @@ at the action boundary.
         (list 'input_valid (fn (input) (string (record/get input 'text))))
         (list 'output_valid (fn (input output) (string (record/get output 'text))))))
 (def abracadabra/run-custom (model-turn session-id session invocation input)
-  (let context (record/get (cwr/read-resource session invocation 'latest '(proposal-read)) 'data)
+  (let context (record/get (cwr/read--resource session invocation 'latest '(proposal-read)) 'data)
     (list (list 'text
       (model-turn (prs (list 'abracadabra session-id invocation))
         (append "Action: " (prs (record/get context 'action)) " Input: " (prs input))
@@ -157,7 +157,7 @@ runtime. The host offers compatible integrations and CWR selects one for each
 invocation according to policy, caller choice, and this coworker's hint.
 
 ```rbel pending=proposer-definition
-(cwp/define-coworker
+(cwp/define--coworker
   (list '(ref proposer)
         (list 'actions (list (list 'respond_to--message abracadabra/response-action)))
         '(integrations
@@ -188,15 +188,15 @@ provides grants for this instance.
 
 ```rbel pending=proposal-pack
 (set abracadabra/pack
-  (cwp/define-pack
+  (cwp/define--pack
     (list '(ref abracadabra)
           (list 'coworkers
-            (list (cwp/define-coworker '((ref local-mic)))
-                  (cwp/define-coworker '((ref system-mic)))
-                  (cwp/define-coworker
+            (list (cwp/define--coworker '((ref local-mic)))
+                  (cwp/define--coworker '((ref system-mic)))
+                  (cwp/define--coworker
                     '((ref caller) (integrations ((caller-session rbel-session session)))
                       (default_integration caller-session)))
-                  (cwp/define-coworker
+                  (cwp/define--coworker
                     (list '(ref proposer)
                           (list 'actions (list (list 'respond_to--message abracadabra/response-action)
                                               (list 'propose--work abracadabra/propose-action)))
@@ -263,11 +263,11 @@ the caller does not require a specific integration.
                        (put 'default_integration (list selected-integration) coworker)
                        coworker))))
                  abracadabra/pack)
-          graph (cwr/create-graph pack abracadabra/setup adapters)
-          session (cwr/open-session 'abracadabra-runtime graph 'caller 'caller-session)
-          creation (cwr/invoke session (cwr/graph-resource-ref graph 'conversations)
+          graph (cwr/create--graph pack abracadabra/setup adapters)
+          session (cwr/open--session 'abracadabra-runtime graph 'caller 'caller-session)
+          creation (cwr/invoke--action session (cwr/get--graph-resource-ref graph 'conversations)
                                'create--conversation nil '(caller-invoke))
-          outcome (record/get (cwr/read-resource session (cwr/await-outcome session creation)
+          outcome (record/get (cwr/read--resource session (cwr/await--outcome session creation)
                                                'latest '(caller-invoke)) 'data))
     (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 ```
@@ -283,20 +283,20 @@ include earlier messages and replies. A host can validate and display the JSON r
   (abracadabra/trace-stage "propose_start")
   (let (session ref counter) conversation
     (let number (xar counter (+ 1 (car counter)))
-      (withs (post (cwr/send-message session ref
+      (withs (post (cwr/send--message session ref
                      (list (list 'send_id (append "transcript-" (prs (car counter))))
                            (list 'text text)) '(caller-invoke))
               sent (abracadabra/trace-stage "transcript_saved")
-              invocation (cwr/request-invocation session 'proposer 'respond_to--message
+              invocation (cwr/request--invocation session 'proposer 'respond_to--message
                            (list (list 'request_id (append "proposal-" (prs (car counter))))
                                  (list 'source_message_ref (record/get post 'message_ref)))
                            '(caller-invoke))
               dispatched (abracadabra/trace-stage "invocation_returned")
-              outcome (record/get (cwr/read-resource session (cwr/await-outcome session invocation)
+              outcome (record/get (cwr/read--resource session (cwr/await--outcome session invocation)
                                                   'latest '(caller-invoke)) 'data))
         (if (no (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
         (record/get
-          (record/get (cwr/read-resource session
+          (record/get (cwr/read--resource session
             (record/get (record/get outcome 'result) 'reply_message_ref)
             'latest '(caller-invoke)) 'data) 'text)))))
 ```

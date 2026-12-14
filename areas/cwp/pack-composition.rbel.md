@@ -65,7 +65,7 @@ resources, included packs, resource templates, setup parameters, and authority
 requirements. The compiler derives dispatch tables from those coworker edges.
 
 ```rbel code=compile-coworker-edges
-(def cwp/coworker-field-values (field coworkers)
+(def cwp/get--coworker-field-values (field coworkers)
   (if (no coworkers) nil
       (let coworker (car coworkers)
         (append
@@ -76,9 +76,9 @@ requirements. The compiler derives dispatch tables from those coworker edges.
                      (id field 'integrations)
                        (cons (car entry) (cons (record/get coworker 'ref) (cdr entry)))
                      (cons (record/get coworker 'ref) entry))))
-          (cwp/coworker-field-values field (cdr coworkers))))))
+          (cwp/get--coworker-field-values field (cdr coworkers))))))
 
-(def cwp/compile-coworkers (pack)
+(def cwp/compile--coworkers (pack)
   (let coworkers (record/get pack 'coworkers)
     (if (no (some pair coworkers)) pack
         (do
@@ -92,10 +92,10 @@ requirements. The compiler derives dispatch tables from those coworker edges.
                 (map coworkers (fn (coworker) (list (record/get coworker 'ref) coworker))))
               (list 'capabilities
                 (dedup (append (record/get pack 'capabilities)
-                  (map (cwp/coworker-field-values 'actions coworkers) (fn ((key contract)) (record/get contract 'capability))))))
-              (list 'actions (cwp/coworker-field-values 'actions coworkers))
-              (list 'integrations (cwp/coworker-field-values 'integrations coworkers))
-              (list 'action_bindings (cwp/coworker-field-values 'action_bindings coworkers))
+                  (map (cwp/get--coworker-field-values 'actions coworkers) (fn ((key contract)) (record/get contract 'capability))))))
+              (list 'actions (cwp/get--coworker-field-values 'actions coworkers))
+              (list 'integrations (cwp/get--coworker-field-values 'integrations coworkers))
+              (list 'action_bindings (cwp/get--coworker-field-values 'action_bindings coworkers))
               (list 'bindings
                 (map coworkers (fn (coworker) (list (record/get coworker 'ref)
                                          (record/get coworker 'default_integration)))))))))))
@@ -115,44 +115,44 @@ their declarations too. A reference outside the included declarations stays
 unchanged.
 
 ```rbel code=pack-local-names
-(def cwp/pack-name (namespace name)
+(def cwp/get--pack-name (namespace name)
   (if namespace (sym (append (nom namespace) "/" (nom name))) name))
 
-(def cwp/pack-reference (namespace names name)
-  (if (mem name names) (cwp/pack-name namespace name) name))
+(def cwp/create--pack-reference (namespace names name)
+  (if (mem name names) (cwp/get--pack-name namespace name) name))
 
-(def cwp/pack-data (value namespace names parameters resources)
+(def cwp/scope--pack-data (value namespace names parameters resources)
   (if (atom value) value
       (id (car value) 'cwp/ref)
         (if (and (proper value) (= 2 (len value)))
-            (list 'cwp/ref (cwp/pack-reference namespace names (cadr value)))
+            (list 'cwp/ref (cwp/create--pack-reference namespace names (cadr value)))
             (err 'invalid-pack-reference))
       (id (car value) 'cwr/resource)
         (if (and (proper value) (= 2 (len value)))
-            (list 'cwr/resource (cwp/pack-reference namespace resources (cadr value)))
+            (list 'cwr/resource (cwp/create--pack-reference namespace resources (cadr value)))
             (err 'invalid-pack-reference))
       (id (car value) 'cwr/parameter)
         (if (and (proper value) (cdr value))
             (cons 'cwr/parameter
-              (cons (cwp/pack-reference namespace parameters (cadr value)) (cddr value)))
+              (cons (cwp/create--pack-reference namespace parameters (cadr value)) (cddr value)))
             (err 'invalid-pack-reference))
-      (cons (cwp/pack-data (car value) namespace names parameters resources)
-            (cwp/pack-data (cdr value) namespace names parameters resources))))
+      (cons (cwp/scope--pack-data (car value) namespace names parameters resources)
+            (cwp/scope--pack-data (cdr value) namespace names parameters resources))))
 
-(def cwp/pack-resolve-data (value)
+(def cwp/resolve--pack-data (value)
   (if (atom value) value
       (id (car value) 'cwp/ref) (cadr value)
-      (cons (cwp/pack-resolve-data (car value)) (cwp/pack-resolve-data (cdr value)))))
+      (cons (cwp/resolve--pack-data (car value)) (cwp/resolve--pack-data (cdr value)))))
 ```
 
 Only local references acquire the namespace. Both packs can still refer to
 the same game master outside the pack.
 
 ```rbel example=local-reference
-(cwp/pack-reference 'combat-dice '(coworker) 'coworker)
+(cwp/create--pack-reference 'combat-dice '(coworker) 'coworker)
 => combat-dice/coworker
 
-(cwp/pack-reference 'combat-dice '(coworker) 'gm)
+(cwp/create--pack-reference 'combat-dice '(coworker) 'gm)
 => gm
 ```
 
@@ -161,65 +161,65 @@ are passed through as function values, so inclusion preserves their code and
 lexical bindings.
 
 ```rbel code=scope-pack-declarations
-(def cwp/scope-coworker (coworker namespace names)
-  (put 'ref (list (cwp/pack-name namespace (record/get coworker 'ref)))
+(def cwp/scope--coworker (coworker namespace names)
+  (put 'ref (list (cwp/get--pack-name namespace (record/get coworker 'ref)))
     (put 'integrations
-      (list (map (record/get coworker 'integrations) (fn (entry) (cons (cwp/pack-name namespace (car entry)) (cdr entry)))))
+      (list (map (record/get coworker 'integrations) (fn (entry) (cons (cwp/get--pack-name namespace (car entry)) (cdr entry)))))
       (put 'default_integration
-        (list (cwp/pack-reference namespace names (record/get coworker 'default_integration)))
+        (list (cwp/create--pack-reference namespace names (record/get coworker 'default_integration)))
         (put 'action_bindings
-          (list (map (record/get coworker 'action_bindings) (fn (entry) (cons (cwp/pack-reference namespace names (car entry)) (cdr entry))))) coworker)))))
+          (list (map (record/get coworker 'action_bindings) (fn (entry) (cons (cwp/create--pack-reference namespace names (car entry)) (cdr entry))))) coworker)))))
 
-(def cwp/scope-pack (pack namespace)
+(def cwp/scope--pack (pack namespace)
   (withs (actors (record/get pack 'coworkers)
           integrations (map (record/get pack 'integrations) first)
           resources (map (record/get pack 'resources) first)
           parameters (map (record/get pack 'parameters) first)
           names (append actors integrations resources))
     (list
-      (list 'coworkers (map actors (fn (name) (cwp/pack-name namespace name))))
+      (list 'coworkers (map actors (fn (name) (cwp/get--pack-name namespace name))))
       (list 'coworker_resources
         (map (record/get pack 'coworker_resources)
              (fn ((name coworker))
-               (list (cwp/pack-name namespace name) (cwp/scope-coworker coworker namespace names)))))
+               (list (cwp/get--pack-name namespace name) (cwp/scope--coworker coworker namespace names)))))
       (list 'integrations
         (map (record/get pack 'integrations)
              (fn ((ref actor adapter mode))
-               (list (cwp/pack-name namespace ref)
-                     (cwp/pack-reference namespace names actor) adapter mode))))
+               (list (cwp/get--pack-name namespace ref)
+                     (cwp/create--pack-reference namespace names actor) adapter mode))))
       (list 'bindings
         (map (record/get pack 'bindings)
              (fn ((actor integration))
-               (list (cwp/pack-reference namespace names actor)
-                     (cwp/pack-reference namespace names integration)))))
+               (list (cwp/create--pack-reference namespace names actor)
+                     (cwp/create--pack-reference namespace names integration)))))
       (list 'parameters
-        (map (record/get pack 'parameters) (fn ((name schema)) (list (cwp/pack-name namespace name) schema))))
+        (map (record/get pack 'parameters) (fn ((name schema)) (list (cwp/get--pack-name namespace name) schema))))
       (list 'resources
         (map (record/get pack 'resources)
              (fn ((name template))
                (if (no (and (cwp/record? template) (get 'data template)))
                    (err 'invalid-pack-declaration))
-               (list (cwp/pack-name namespace name)
+               (list (cwp/get--pack-name namespace name)
                  (put 'readers
-                   (list (map (record/get template 'readers) (fn (actor) (cwp/pack-reference namespace names actor))))
+                   (list (map (record/get template 'readers) (fn (actor) (cwp/create--pack-reference namespace names actor))))
                    (put 'data
-                     (list (cwp/pack-data (record/get template 'data)
+                     (list (cwp/scope--pack-data (record/get template 'data)
                                          namespace names parameters resources)) template))))))
       (list 'actions
         (map (record/get pack 'actions)
              (fn ((key contract))
-               (list (list (cwp/pack-reference namespace names (car key)) (cadr key)) contract))))
+               (list (list (cwp/create--pack-reference namespace names (car key)) (cadr key)) contract))))
       (list 'action_bindings
         (map (record/get pack 'action_bindings)
              (fn (entry)
-               (cons (cwp/pack-reference namespace names (car entry))
-                 (cons (cwp/pack-reference namespace names (cadr entry)) (cddr entry))))))
+               (cons (cwp/create--pack-reference namespace names (car entry))
+                 (cons (cwp/create--pack-reference namespace names (cadr entry)) (cddr entry))))))
       (list 'capabilities (record/get pack 'capabilities))
       (list 'required_grants
         (map (record/get pack 'required_grants)
              (fn ((ref actor operations))
-               (list (cwp/pack-name namespace ref)
-                     (cwp/pack-reference namespace names actor) operations)))))))
+               (list (cwp/get--pack-name namespace ref)
+                     (cwp/create--pack-reference namespace names actor) operations)))))))
 ```
 
 The constructor checks combined declarations and returns the original pack
@@ -228,12 +228,12 @@ including pack. Conflicting declarations fail validation. Reusing a pack under
 different namespaces is allowed; recursive inclusion is an error.
 
 ```rbel code=pack-inclusion
-(def cwp/pack-field-values (field declarations)
+(def cwp/get--pack-field-values (field declarations)
   (if (no declarations) nil
       (append (record/get (car declarations) field)
-              (cwp/pack-field-values field (cdr declarations)))))
+              (cwp/get--pack-field-values field (cdr declarations)))))
 
-(def cwp/compose-pack-tree (declaration ancestors)
+(def cwp/compose--pack-tree (declaration ancestors)
   (if (no (and (cwp/record? declaration)
                (record/get declaration 'ref) (symbol (record/get declaration 'ref))
                (cwp/record? (record/get declaration 'includes))
@@ -241,18 +241,18 @@ different namespaces is allowed; recursive inclusion is an error.
                     (record/get declaration 'includes))))
       (err 'invalid-pack-declaration))
   (if (mem declaration ancestors id) (err 'recursive-pack-inclusion))
-  (withs (local (cwp/compile-coworkers declaration)
+  (withs (local (cwp/compile--coworkers declaration)
           parts
            (cons local
              (map (record/get declaration 'includes)
                   (fn ((namespace pack))
-                    (cwp/scope-pack
-                      (cwp/compose-pack-tree pack (cons declaration ancestors)) namespace))))
+                    (cwp/scope--pack
+                      (cwp/compose--pack-tree pack (cons declaration ancestors)) namespace))))
           fields '(coworkers coworker_resources integrations bindings parameters resources actions
                    action_bindings capabilities required_grants)
           combined (keep (fn ((key value)) (no (mem key (join 'includes fields)))) local))
     (map fields (fn (field)
-           (let values (cwp/pack-field-values field parts)
+           (let values (cwp/get--pack-field-values field parts)
              (set combined
                (append combined (list (list field
                  (if (id field 'capabilities) (dedup values) values))))))))
@@ -262,14 +262,14 @@ different namespaces is allowed; recursive inclusion is an error.
 Resolve resource references after all included packs have their final names.
 
 ```rbel code=resolve-pack
-(def cwp/compose-pack (declaration)
-  (let combined (cwp/compose-pack-tree declaration nil)
+(def cwp/compose--pack (declaration)
+  (let combined (cwp/compose--pack-tree declaration nil)
     (put 'resources
       (list (map (record/get combined 'resources)
                  (fn ((name template))
                    (if (no (and (cwp/record? template) (get 'data template)))
                        (err 'invalid-pack-declaration))
-                   (list name (put 'data (list (cwp/pack-resolve-data (record/get template 'data))) template)))))
+                   (list name (put 'data (list (cwp/resolve--pack-data (record/get template 'data))) template)))))
       combined)))
 ```
 

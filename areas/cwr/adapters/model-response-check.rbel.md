@@ -2,9 +2,9 @@
 
 ```rbel code=check
 (load "model-response.rbel.md")
-(if (no (= (cwr/history-through '(earlier source later) 'source) '(earlier source)))
+(if (no (= (cwr/collect--history '(earlier source later) 'source) '(earlier source)))
     (err 'wrong-source-boundary))
-(eif problem (cwr/history-through '(earlier later) 'source)
+(eif problem (cwr/collect--history '(earlier later) 'source)
   nil
   (err 'missing-source-accepted))
 (rbel/write-text "response-source-check-passed

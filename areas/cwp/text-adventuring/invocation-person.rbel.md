@@ -26,14 +26,14 @@ caller a completion capability alone must not let it impersonate Roller.
 (load "coworker-roller-software.rbel.md")
 
 (set person-example/pack
-  (cwp/define-pack
+  (cwp/define--pack
     (list '(ref person-pack)
           (list 'coworkers
             (list
-              (cwp/define-coworker
+              (cwp/define--coworker
                 '((ref you) (integrations ((repl rbel-session session)))
                   (default_integration repl)))
-              (cwp/define-coworker
+              (cwp/define--coworker
                 (list '(ref roller/coworker)
                       (list 'actions (list (list 'roll--die text-adventuring/roll-contract)))
                       '(integrations ((roller/coworker/integration/person rbel-session session)))
@@ -47,13 +47,13 @@ caller a completion capability alone must not let it impersonate Roller.
              (roller-work roller/coworker (execute--invocation complete--invocation))))))
 (set person-example/adapters '((rbel-session session nil)))
 (set person-example/graph
-  (cwr/create-graph person-example/pack person-example/setup person-example/adapters))
+  (cwr/create--graph person-example/pack person-example/setup person-example/adapters))
 (set person-example/caller
-  (cwr/open-session 'local-runtime person-example/graph 'you 'repl))
+  (cwr/open--session 'local-runtime person-example/graph 'you 'repl))
 (set person-example/executor
-  (cwr/open-session 'local-runtime person-example/graph 'roller/coworker 'roller/coworker/integration/person))
+  (cwr/open--session 'local-runtime person-example/graph 'roller/coworker 'roller/coworker/integration/person))
 (def person-example/read (ref)
-  (record/get (cwr/read-resource person-example/caller ref 'latest '(you-read)) 'data))
+  (record/get (cwr/read--resource person-example/caller ref 'latest '(you-read)) 'data))
 ```
 
 ## Request and inspect pending work
@@ -68,11 +68,11 @@ outcome. Reading pending work does not start it.
     (required_execution_integration_ref roller/coworker/integration/person)
     (input ((sides 20) (seed 7)))))
 (set person-example/invocation
-  (cwr/request-invocation person-example/caller 'roller/coworker 'roll--die
+  (cwr/request--invocation person-example/caller 'roller/coworker 'roll--die
     person-example/request '(you-roll)))
 (if (no (id 'pending (record/get (person-example/read person-example/invocation) 'state)))
     (err 'request-did-not-remain-pending))
-(if (safe (cwr/await-outcome person-example/caller person-example/invocation))
+(if (safe (cwr/await--outcome person-example/caller person-example/invocation))
     (err 'pending-work-has-final-outcome))
 ```
 
@@ -92,7 +92,7 @@ receives of running work only read its context.
 
 ```rbel code=receive-person-roll
 (set person-example/context
-  (cwr/receive-invocation person-example/executor person-example/invocation '(roller-work)))
+  (cwr/receive--invocation person-example/executor person-example/invocation '(roller-work)))
 (if (no (= '((sides 20) (seed 7)) (record/get person-example/context 'input)))
     (err 'wrong-executor-input))
 (if (no (= person-example/invocation (record/get person-example/context 'invocation_ref)))
@@ -107,7 +107,7 @@ runtime accepts the valid result and records final completion.
 
 ```rbel code=submit-person-roll
 (set person-example/invalid
-  (cwr/submit-result person-example/executor person-example/invocation
+  (cwr/submit--result person-example/executor person-example/invocation
     '((submission_id "answer-1") (result ((value 9)))) '(roller-work)))
 (if (record/get person-example/invalid 'complete) (err 'invalid-result-completed-work))
 (if (record/get (person-example/read person-example/invocation) 'final_outcome_ref)
@@ -118,10 +118,10 @@ runtime accepts the valid result and records final completion.
 (set person-example/result
   '((submission_id "answer-2") (result ((value 8)))))
 (set person-example/completed
-  (cwr/submit-result person-example/executor person-example/invocation
+  (cwr/submit--result person-example/executor person-example/invocation
     person-example/result '(roller-work)))
 (set person-example/outcome
-  (cwr/await-outcome person-example/caller person-example/invocation))
+  (cwr/await--outcome person-example/caller person-example/invocation))
 (if (no (and (record/get person-example/completed 'complete)
              (= person-example/outcome (record/get person-example/completed 'outcome_ref))
              (= 8 (record/get (record/get (person-example/read person-example/outcome) 'result) 'value))
@@ -145,21 +145,21 @@ completion grant, the caller cannot complete work assigned to Roller. These
 attempts must leave the graph checkpoint unchanged.
 
 ```rbel code=verify-person-completion
-(set person-example/checkpoint (car (cwr/demo-state person-example/graph)))
+(set person-example/checkpoint (car (cwr/get--graph-state person-example/graph)))
 (if (no (= person-example/completed
-  (cwr/submit-result person-example/executor person-example/invocation
+  (cwr/submit--result person-example/executor person-example/invocation
     person-example/result '(roller-work))))
     (err 'completion-replayed))
-(if (safe (list (cwr/submit-result person-example/executor person-example/invocation
+(if (safe (list (cwr/submit--result person-example/executor person-example/invocation
   '((submission_id "answer-2") (result ((value 9)))) '(roller-work))))
     (err 'changed-submission-accepted))
-(if (safe (list (cwr/submit-result person-example/executor person-example/invocation
+(if (safe (list (cwr/submit--result person-example/executor person-example/invocation
   '((submission_id "answer-3") (result ((value 9)))) '(roller-work))))
     (err 'completed-work-reopened))
-(if (safe (list (cwr/submit-result person-example/caller person-example/invocation
+(if (safe (list (cwr/submit--result person-example/caller person-example/invocation
   '((submission_id "forged-answer") (result ((value 8)))) '(you-complete))))
     (err 'wrong-executor-accepted))
-(if (no (= person-example/checkpoint (car (cwr/demo-state person-example/graph))))
+(if (no (= person-example/checkpoint (car (cwr/get--graph-state person-example/graph))))
     (err 'repeated-or-rejected-submit-changed-graph))
 'person-lifecycle-passed
 ```
