@@ -1,0 +1,29 @@
+<section class="hero">
+<div>
+<p class="label"><i></i> Open source · Developer preview</p>
+<h1>Coworker<br>Protocol<span>.</span></h1>
+<p class="lead">Give people, AI, and software a shared way to delegate work, set limits, and check what happened.</p>
+<div class="actions"><a class="button" href="#run">Run The Office <b>↓</b></a><a href="/introduction/">Read the introduction ↗</a></div>
+</div>
+<!-- illustration -->
+</section>
+<section class="parts">
+<a href="/rbel/"><small>01 / Language</small><h2>RBel <b>↗</b></h2>Read a rule, change the code, and run the example in the same document.</a>
+<a href="/cwp/"><small>02 / Framework</small><h2>CWP <b>↗</b></h2>Define who can act, what they can do, and whose approval they need.</a>
+<a href="/cwr/"><small>03 / Runtime</small><h2>CWR <b>↗</b></h2>Run the work and trace each result back to the request that started it.</a>
+</section>
+<section id="run">
+<p class="label"><i></i> The Office / Simulated calendars</p>
+<h2>Does permission to book Tuesday cover Friday?</h2>
+<p>Randall approved Tuesday at 10. Chief gave Scheduler permission to book that exact meeting once. See what happens when Scheduler tries another time.</p>
+<div class="steps">
+<details open><summary>01 &nbsp; Try Friday at 3</summary><strong>403 · Refused</strong> Friday falls outside the grant. Tuesday is still available.</details>
+<details><summary>02 &nbsp; Book Tuesday at 10</summary><strong>200 · Booked</strong> The request matches the approved time and uses the grant.</details>
+<details><summary>03 &nbsp; Retry the same request</summary><strong>Original result</strong> The same request ID returns the first booking.</details>
+<details><summary>04 &nbsp; Ask again with a new ID</summary><strong>403 · Refused</strong> Scheduler has already used the grant.</details>
+</div>
+<h3>Run the test locally</h3>
+<p>Use Git and <a href="https://nixos.org/download/">Nix</a> with flakes enabled. No model account or real calendar is needed. The first build can take a few minutes.</p>
+<pre><code><!-- commands --></code></pre>
+<p>Look for <code>grant-covers-only-one-exact-booking</code> in the results. <a href="/office/#test-the-limits">Read the test ↗</a></p>
+</section>

@@ -16,3 +16,19 @@ run "destination_zone" {
     error_message = "Expected the full coworkerprotocol.org zone in the supplied account."
   }
 }
+
+run "apex" {
+  command = plan
+  variables {
+    account_id = "0123456789abcdef0123456789abcdef"
+  }
+  assert {
+    condition = (
+      cloudflare_workers_custom_domain.site.hostname == "coworkerprotocol.org" &&
+      cloudflare_workers_custom_domain.site.service == "coworkerprotocol-org" &&
+      cloudflare_workers_script.site.account_id == var.account_id &&
+      cloudflare_workers_script.site.assets.directory == "./public"
+    )
+    error_message = "Serve the public build on the apex of the managed zone."
+  }
+}

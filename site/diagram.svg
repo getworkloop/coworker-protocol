@@ -1,0 +1,29 @@
+<svg class="diagram" viewBox="0 0 520 440" role="img" aria-label="People, AI, and software connected through a shared protocol" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="10" cy="10" r="1" fill="#c9c7bb"/></pattern>
+<pattern id="lines" width="4" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><path d="M0 0V5" stroke="#121f29" stroke-width="1.7"/></pattern>
+<g id="tile" stroke="#17212b" stroke-width="2" stroke-linejoin="round">
+<path d="M-83 0 0 46 83 0V24L0 70 -83 24Z" fill="#fffcf0"/>
+<path d="M0 46 83 0V24L0 70Z" fill="url(#lines)"/>
+<path d="M-83 0 0-46 83 0 0 46Z" fill="currentColor"/>
+</g>
+<g id="port" fill="#faf7ed" stroke="#16212a" stroke-width="2"><circle r="6"/><circle r="1.6" fill="#16212a"/></g>
+</defs>
+<rect width="520" height="440" fill="url(#grid)"/>
+<g stroke="#17212b" stroke-width="2" fill="none">
+<path d="M260 98 54 214v68l206 116 206-116v-68Z" stroke-dasharray="5 6"/>
+<path d="M260 127V232L105 318M260 232 415 318M105 318H415"/>
+</g>
+<use href="#port" x="260" y="232"/><use href="#port" x="260" y="318"/>
+<g transform="translate(260 98)" color="#fc643b">
+<use href="#tile" y="13"/><use href="#tile"/>
+<g fill="#fff3dc" stroke="#19212a" stroke-width="2.5">
+<path d="M-38 6Q-35-20-14-20T10 6Q-14 23-38 6Z"/><circle cx="-14" cy="-29" r="13"/>
+<path d="M-5 11Q-2-12 17-12T39 11Q17 26-5 11Z"/><circle cx="17" cy="-20" r="12"/>
+</g></g>
+<g transform="translate(119 271)" color="#a69aff"><use href="#tile" y="13"/><use href="#tile"/>
+<path d="M0-47Q4-10 39-4Q4 1 0 31Q-4 1-39-4Q-4-10 0-47Z" fill="#fff9e6" stroke="#19212a" stroke-width="2.5"/></g>
+<g transform="translate(401 271)" color="#efce54"><use href="#tile" y="13"/><use href="#tile"/>
+<path d="m-18-14-19 12 19 12M18-14 37-2 18 10M9-22-9 18" fill="none" stroke="#17212b" stroke-width="5"/></g>
+<g text-anchor="middle" fill="#17212b" font-family="monospace" font-size="15" letter-spacing="2"><text x="260" y="25">PEOPLE</text><text x="119" y="386">AI</text><text x="401" y="386">SOFTWARE</text></g>
+</svg>
