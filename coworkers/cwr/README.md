@@ -56,10 +56,10 @@ current directory as trusted code with your local access. Only run it in a
 project you trust. It does not search parent directories or ask for confirmation.
 
 The [host](main.rs) embeds RBel, CWP, CWR, the software adapter and the
-[terminal adapter](../../areas/cwr/adapters/terminal.rbel.md). The project
+[terminal adapter](../../areas/cwr/adapters/terminal.rbel.md). For software actions, the project
 defines `project/open`, returning a fresh graph with a `person` participant.
 The host opens that session. The example uses local fixture grants and
-synchronous software handlers. No graph history survives exit.
+synchronous software handlers. These example software actions run in memory.
 
 Use `cwr COWORKER ACTION [--field value ...]` with exact declared names.
 The adapter reads the contract's `input` fields, currently strings and
@@ -68,10 +68,43 @@ CWR checks the grants and validates the resulting record. The command
 prints the result record and fails on a request error or nonzero
 `exit_code`. Only the project defines the actions and their execution routes.
 
+## Continue a local conversation
+
+In this checkout, the first post creates a graph with one conversation.
+Two terminals on the same machine can use different declared participants.
+
+```sh
+cwr conversation send --text "Ready for review" --request-id review-1
+cwr --as assistant conversation send --text "Reading now"
+cwr --json conversation history
+cwr graph status
+```
+
+The default chat participant is `you`. Anyone who controls this trusted
+local account can select either participant. CWR checks that participant's
+grants and resource access. This example offers no login or isolation
+between operators of the same local account.
+
+Use the same request ID and text to recover a receipt after restart.
+Reusing the ID with different text fails. Without an ID each post is new.
+To share a graph with another trusted checkout on this host, run
+`cwr graph bind --id ID` there with the ID printed by `graph status`.
+This replaces that checkout's selection and keeps its previous database.
+
+The host keeps checkout paths in `bindings.json` and databases in
+`graphs/<id>/graph.sqlite` under `$XDG_DATA_HOME/coworker-protocol/cwr`
+(default `~/.local/share/coworker-protocol/cwr`). Reusing the same canonical
+directory path reuses its binding. A missing bound database is an error.
+Keep SQLite files on a local filesystem. The host serializes graph changes,
+stores the latest records and receipts together, and restores them over
+the project's initial declarations. The adapter currently loads the complete
+local conversation and its work records on each command.
+
 ## Verify
 
 With the host built, use a compiled RBel interpreter for the isolated tests.
 
 ```sh
 python3 -B coworkers/cwr/test.py -v
+python3 -B coworkers/cwr/test_local.py -v
 ```

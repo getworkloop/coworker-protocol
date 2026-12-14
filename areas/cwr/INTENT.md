@@ -12,7 +12,7 @@ Each completed result can be followed back to its request, executor, and applica
 
 Conversations, coworker identities, requests, invocations, tool results, and replies can survive a runtime restart. Reopened conversations retain their authorship and reply links and can continue with the same coworkers.
 
-The first acceptance case is Hello Assistant: a person defines an in-memory graph and exchanges multiple messages with a real Codex-backed assistant. CWR records who said what and links replies to the requests they fulfill. Tool use and restart recovery follow as later work.
+The first acceptance case is Hello Assistant: a person defines an in-memory graph and exchanges multiple messages with a real Codex-backed assistant. CWR records who said what and links replies to the requests they fulfill. Next, let the person continue that conversation after closing the terminal. Tool use follows in Motherboard.
 
 Motherboard is a later acceptance case for tools and recovery: a real AI coworker answers the ParentSquare question by requesting Gmail search and read operations against saved results, then replies in the original conversation. The conversation and its work records survive a restart without repeating completed effects.
 
@@ -62,9 +62,67 @@ particular, the in-memory Hello Assistant currently starts a fresh Codex thread
 for each response. The representation and recovery of tool activity and other
 context beyond conversation messages remain to be worked out.
 
+### Continue Hello Assistant after restart
+
+The [local CLI](../../coworkers/cwr/README.md) currently creates a fresh
+graph for each command. The next milestone is to reopen the single
+[Hello Assistant](scenarios/hello-assistant.rbel.md) conversation automatically
+when the same person returns to the same graph.
+
+The local CWR host binds a checkout to a graph. Two checkouts share history
+when they connect to the same graph. Copying the project declarations alone
+does not give a checkout access to that history. The graph owns the conversation.
+In a shared graph, membership and permissions determine what each person can see.
+
+Keep Hello Assistant focused on one person, one real assistant and one
+conversation. In v1, multiple clients on the same trusted host can use
+the graph concurrently as different declared coworkers. Each client selects
+a coworker when opening its session. CWR derives authorship from that session
+and checks the selected coworker's membership and grants on each operation.
+
+Local identity selection assumes a trusted operator. It does not authenticate
+the person at the terminal. Defer authentication, enrolling new people and
+choosing among threads.
+
+CWR supplies the visible exchange with authors and reply links. A fresh
+assistant session must be able to continue from those messages alone.
+Opening the conversation must not repeat completed work.
+
+### Local graph storage
+
+Build CWR on **CWP-DB**, the working name for reusable graph storage in
+this repository. Adapt the essential SQLite primitives from
+`wlp-mono/packages/cwpdb` and expose them to RBel. Other applications
+should be able to store and traverse nodes and ordered relationships
+using canonical CWP references without running CWR. CWR checks permissions
+and decides how messages, replies, invocations and outcomes relate.
+
+CWP-DB v1 persists the current graph. Keep messages, authorship, reply
+links, outcomes and retry receipts across restarts. Mutable records retain
+their latest committed state. Defer reopening earlier graph checkpoints.
+Measure storage growth and read time as the conversation grows.
+
+The local CWR host manages one SQLite database per graph. Keep the database
+and the checkout binding outside the source tree. Use the [XDG user data
+directory](https://specifications.freedesktop.org/basedir/latest/) for the
+original records. The proposed graph directory is
+`$XDG_DATA_HOME/coworker-protocol/cwr/graphs/<graph-id>/`, with
+`~/.local/share` as the default data root. Clearing caches or deleting a
+checkout must leave the graph intact.
+
+On the first message from an unbound checkout, create a graph and remember
+the binding. Reading help leaves storage untouched. A person can explicitly
+connect another checkout to an existing graph. If a bound graph is missing
+or unreadable, report the problem so the person can recover their history.
+
 ## Measures
 
 - In Hello Assistant, define the person, assistant, Codex integration, and conversation; use inspectable defaults for routine setup. Exchange multiple messages with a real assistant and verify message authorship and the links from replies to their requests. This first case is in memory.
+- Give Hello Assistant a unique phrase and wait for its reply. Close the CLI and the provider session. Reopen the same graph in a new process and verify that both messages appear once with their original authors and reply link. Ask for the phrase without repeating it. Verify the real assistant answers correctly in the same conversation and links its new reply to the follow-up.
+- Open two local clients as different declared coworkers in the same conversation. Post concurrently and reopen the graph. Verify both messages appear exactly once with the correct authors and consistent ordering. Retry a completed request and verify its work does not run again.
+- Give only one coworker access to a resource. Verify that only that session can read it while both clients are connected. Reject an undeclared coworker at session creation.
+- Open the same project declarations against a different graph and verify that the original conversation is absent.
+- Clear the cache and reopen the original graph from a second checkout explicitly bound to it. Verify the original exchange is still available and no completed work runs again.
 - Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) with a real AI coworker, saved Gmail tool results, and a reply visible in the original Motherboard conversation.
 - Verify the author, conversation membership, and source-message link of the answer.
 - Attempt execution and completion with an unauthorized session or incorrect integration. Verify rejection before effects occur.

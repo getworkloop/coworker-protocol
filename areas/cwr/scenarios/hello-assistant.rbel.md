@@ -22,8 +22,8 @@ and adapters supply the operations used to run the graph.
 
 ```rbel code=imports
 (namespace nil)
-(load "~@/areas/cwp/cwp.rbel.md")
-(load "~@/areas/cwr/runtime.rbel.md")
+(unless (get 'cwp/define--pack globe id) (load "~cwp"))
+(unless (get 'cwr/create--graph globe id) (load "~cwr"))
 (load "~@/areas/cwr/adapters/codex-app-server.rbel.md")
 (load "~@/areas/cwr/adapters/codex-model.rbel.md")
 (load "~@/areas/cwr/assistant-defaults.rbel.md")
@@ -145,6 +145,9 @@ replaced before graph creation.
 Create the graph, open the person's session, and create a shared conversation.
 
 ```rbel code=graph
+(when (get 'project/local-commands globe id)
+  (set hello/setup (record/with hello/setup 'grants
+    (cons '(local-post assistant (send-message)) (record/get hello/setup 'grants)))))
 (set hello/graph (cwr/create--graph hello/pack (record/get hello/setup 'owner_ref) hello/setup hello/adapters))
 (set hello/session (cwr/open--session hello/graph 'you 'you/repl))
 (set hello/conversation
