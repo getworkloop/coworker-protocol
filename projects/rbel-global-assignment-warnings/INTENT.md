@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Make accidental overwrites between loaded files visible while preserving Bel’s shared global environment and interactive redefinition. Give intentional overrides an explicit, searchable form through `unsafeset`.
+Make accidental overwrites between loaded files visible while preserving Bel’s shared global environment and interactive redefinition. Give intentional overrides an explicit, searchable form through `set-unsafe`.
 
 ## Current State
 
-Loaded files share global bindings. The evaluator records the first writer's source on the global binding cell. Bel checks that source when `set`, `def`, or `mac` writes a named global. `unsafeset` skips the diagnostic for its own writes.
+Loaded files share global bindings. The evaluator records the first writer's source on the global binding cell. Bel checks that source when `set`, `def`, or `mac` writes a named global. `set-unsafe` skips the diagnostic for its own writes.
 
 The [RBel language guide](../../areas/rbel/rbel.rbel.md#shared-global-assignments) describes attribution for macros, functions, and anonymous submissions. `rbel/warn` renders a message with Bel's printing rules and sends the resulting characters to stderr. Reference helpers that use `where` and pair mutation directly can bypass named assignment diagnostics.
 
@@ -16,7 +16,7 @@ The first assignment establishing a global binding records its source file as th
 
 Writes originating in the owning file remain quiet, including when that file is reloaded. A library function that updates its own global is attributed to the source containing the assignment, even when another file calls it. Local, lexical, and dynamic-binding updates do not produce global-redefinition warnings.
 
-`unsafeset` has the assignment behavior of `set` while suppressing the cross-file warning for its own writes. Evaluating its value expressions can still produce warnings from other assignments. Intentional overrides are visible in source without disabling diagnostics for the rest of the program.
+`set-unsafe` has the assignment behavior of `set` while suppressing the cross-file warning for its own writes. Evaluating its value expressions can still produce warnings from other assignments. Intentional overrides are visible in source without disabling diagnostics for the rest of the program.
 
 ## Constraints
 
@@ -50,7 +50,7 @@ Raise concrete ambiguities in ownership or macro/REPL attribution, proposed chan
 - Check initial assignment, repeated same-file writes, same-file reloads, and alternate paths to the same file. Verify they remain quiet where ownership is unchanged.
 - Check local, lexical, and dynamic updates, generalized places, and an owner-defined setter called from another file. Confirm the global warning is limited to named global writes and uses the correct assignment source.
 - Exercise macros, nested loads, REPL submissions, and generated assignments under the documented attribution rules. Do not invent a file or line when none is known.
-- Check `unsafeset` results, evaluation order, multiple assignments supported by `set`, and warning suppression. A cross-file assignment inside a value expression must still warn. Subsequent ordinary writes must still warn against the original owner.
+- Check `set-unsafe` results, evaluation order, multiple assignments supported by `set`, and warning suppression. A cross-file assignment inside a value expression must still warn. Subsequent ordinary writes must still warn against the original owner.
 - Capture stdout and stderr independently. Check warning output through Bel’s printer, quiet startup, and unchanged program results after both fresh initialization and image restoration.
 - Run existing Bel, loading, document, CLI, REPL, and startup-image checks; verify native and Wasm behavior where shared execution changes.
 

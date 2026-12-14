@@ -19,6 +19,7 @@ a denied request and repeated inspection must leave it unchanged. The handler
 also checks that it receives a running invocation under Roller's session.
 
 ```rbel code=roller-graph
+(namespace nil)
 (load "../../cwr/adapters/software.rbel.md")
 (load "../../cwr/runtime.rbel.md")
 (load "coworker-roller-software.rbel.md")

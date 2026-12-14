@@ -4,6 +4,7 @@ The custom action exercises provider dispatch and validation independently of
 Abracadabra's conversation response behavior.
 
 ```rbel code=fixture
+(namespace nil)
 (load "host.rbel.md")
 (set probe/action
   (list '(capability propose--work)

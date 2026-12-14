@@ -8,6 +8,7 @@ Coworker declarations use named fields with one value per name. These helpers
 check record structure, distinct names, and executable function values.
 
 ```rbel code=declaration-values
+(namespace nil)
 (def cwp/record? (value) (record? value))
 
 (def cwp/names? (value)

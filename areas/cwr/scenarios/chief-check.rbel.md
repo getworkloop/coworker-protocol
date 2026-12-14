@@ -4,6 +4,7 @@ Supply labels in place of Codex replies. Inspect Chief’s child requests
 to distinguish a rejected choice from a booking followed by an error.
 
 ```rbel code=chief-check
+(namespace nil)
 (load "chief.rbel.md")
 
 (def chief/check (name choices expected targets (o week graph-walkthrough/setup))

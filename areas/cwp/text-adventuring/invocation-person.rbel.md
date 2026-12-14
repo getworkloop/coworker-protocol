@@ -22,6 +22,7 @@ coworkers; the runtime derives authorship from the chosen session. Giving the
 caller a completion capability alone must not let it impersonate Roller.
 
 ```rbel code=person-graph
+(namespace nil)
 (load "../../cwr/runtime.rbel.md")
 (load "coworker-roller-software.rbel.md")
 

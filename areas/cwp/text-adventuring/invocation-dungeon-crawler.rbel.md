@@ -31,6 +31,7 @@ Open separate sessions for the player and the person-backed @gm. The pack's
 conversation collection adds both coworkers and subscribes @gm's inbox.
 
 ```rbel code=open-dungeon
+(namespace nil)
 (load "instance-dungeon-crawler.rbel.md")
 (set dungeon-crawler/you
   (cwr/open-session dungeon-crawler/runtime dungeon-crawler/graph 'you 'you-rbel-session))

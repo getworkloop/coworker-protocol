@@ -21,6 +21,7 @@ The validator checks each supplied value against its field rules. It rejects
 unknown or repeated keys, and accepts an omitted optional field.
 
 ```rbel code=validate-integer-record
+(namespace nil)
 (def json-schema/integer-record-valid (fields input)
   (and (proper input)
        (all (fn (entry)

@@ -16,6 +16,7 @@ in the graph and check Chief’s grants before showing the action. CWR
 checks permission again when Chief makes the request.
 
 ```rbel code=chief-menu
+(namespace nil)
 (load "graph-walkthrough.rbel.md")
 
 (def chief/allowed? (graph target action grants)

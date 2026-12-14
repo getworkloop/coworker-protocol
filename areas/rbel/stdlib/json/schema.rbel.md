@@ -16,6 +16,10 @@ list to make a schema.
 In schema data, use the symbols `t`, `false`, and `null` for JSON true,
 false, and null. They are distinct from strings with the same spelling.
 
+```rbel code
+(namespace nil)
+```
+
 ```rbel example=json-schema-object
 (list (list "type" "string"))
 => (("type" "string"))

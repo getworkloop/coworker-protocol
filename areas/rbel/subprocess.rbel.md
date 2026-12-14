@@ -40,6 +40,7 @@ working directory. Environment overrides, directory overrides, and process
 groups are not part of this first version.
 
 ```rbel code
+(namespace nil)
 (def subprocess/start (stdout stdin stderr executable . args)
   (rbel/subprocess (append (list 'start stdout stdin stderr executable) args)))
 ```

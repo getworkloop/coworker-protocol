@@ -6,6 +6,7 @@ The first match starts at zero and the second starts after 1,000 characters.
 The benchmark checks the exact offsets and times the search in a warm evaluator.
 
 ```rbel code
+(namespace nil)
 (def voice/prefix (needle haystack)
   (if (no needle) t
       (no haystack) nil

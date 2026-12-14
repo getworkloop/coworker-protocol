@@ -8,12 +8,17 @@ pub(super) fn run(path: &str) -> Result<(), String> {
     }) {
         return run_host_text(&Path::new(path).with_file_name(fixture));
     }
-    let lines: Vec<_> = source.lines().collect();
     let mut evaluator = Evaluator::for_document(Path::new(path))?;
     evaluator.protect_bundled_compiler();
-    document::run_source(&mut evaluator, Path::new(path), &source, |_, _| Ok(()))?;
+    evaluator.with_document_locals(|evaluator| measure_document(evaluator, path, &source))
+}
+
+fn measure_document(evaluator: &mut Evaluator, path: &str, source: &str) -> Result<(), String> {
+    let lines: Vec<_> = source.lines().collect();
+    document::load_document_code(evaluator, source, |_, _| Ok(()))
+        .map_err(|error| format!("{path}:{error}"))?;
     let mut ids = HashSet::new();
-    document::scan_document(&mut evaluator, &source, |evaluator, kind, line, body| {
+    document::scan_document(evaluator, source, |evaluator, kind, line, body| {
         let BlockKind::Example(name) = kind else { return Ok(None) };
         let id = name.ok_or_else(|| format!("{path}:{line}: benchmark needs an ID"))?;
         if !ids.insert(id.clone()) {

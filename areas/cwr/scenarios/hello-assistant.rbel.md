@@ -21,6 +21,7 @@ Like all [[CWP definitions]], we'll kick off with importing CWP. The runtime
 and adapters supply the operations used to run the graph.
 
 ```rbel code=imports
+(namespace nil)
 (load "../../cwp/cwp.rbel.md")
 (load "../runtime.rbel.md")
 (load "../adapters/codex-app-server.rbel.md")

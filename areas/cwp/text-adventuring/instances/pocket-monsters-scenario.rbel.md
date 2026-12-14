@@ -2,6 +2,10 @@
 
 This is adventure data for the shared pack and host adapters.
 
+```rbel code
+(namespace nil)
+```
+
 ```rbel string bind=text-adventuring/pocket-monsters/instructions
 For this game, we want to play Pocket Monsters, a pokemon inspired game where you can live out pokemon but as a real person.
 ```

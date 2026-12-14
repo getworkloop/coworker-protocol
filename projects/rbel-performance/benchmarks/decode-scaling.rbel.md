@@ -10,6 +10,7 @@ in the repository shell.
 ## Containers and scalars
 
 ```rbel code
+(namespace nil)
 (set bench/empty-object "{}"
      bench/empty-object-type (list (std/json/schema/types/object))
      bench/empty-array "[]"

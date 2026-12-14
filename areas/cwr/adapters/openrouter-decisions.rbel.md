@@ -5,6 +5,7 @@ HTTP. The caller selects the endpoint and provides the request object; the
 host supplies authorization and returns the complete response.
 
 ```rbel code=openrouter-decisions
+(namespace nil)
 (def cwr/adapters/openrouter/decisions (endpoint request)
   (rbel/capability "http"
     (list 'object

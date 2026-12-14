@@ -131,12 +131,12 @@
 (def rbel/expand-set operands
   (rbel/expand-assignment operands nil))
 
-(def rbel/expand-unsafeset operands
+(def rbel/expand-set-unsafe operands
   (rbel/expand-assignment operands t))
 
 (set bootstrap-primitives
      (cons (cons 'rbel/expand-set rbel/expand-set)
-           (cons 'rbel/expand-unsafeset rbel/expand-unsafeset)
+           (cons 'rbel/expand-set-unsafe rbel/expand-set-unsafe)
            bootstrap-primitives))
 
 (bootstrap-bind-global globe 'set '(lit mac (lit prim rbel/expand-set)))
@@ -145,7 +145,7 @@
   (let binding (rbel/source 'remember (join name value) site)
     (xdr globe (join binding (cdr globe)))))
 
-(rbel/publish 'unsafeset '(lit mac (lit prim rbel/expand-unsafeset)) '(unsafeset))
+(rbel/publish 'set-unsafe '(lit mac (lit prim rbel/expand-set-unsafe)) '(set-unsafe))
 
 ; Copy binding cells so the evaluator's printer remains usable after a
 ; program rebinds a public name. The original Bel values remain shared.
@@ -412,5 +412,7 @@
 
 (set rbel/reference-document-output-p document-output-p)
 (def document-output-p (form)
-  (and (no (caris form 'unsafeset))
+  (and (no (caris form 'namespace))
+       (no (caris form 'export))
+       (no (caris form 'set-unsafe))
        (rbel/reference-document-output-p form)))

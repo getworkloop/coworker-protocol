@@ -15,6 +15,7 @@ Credits also to Donald Knuth for his literate programming style, and my first ex
 Paul Graham's original Bel source was released with an accompanying guide explaining the source code of the actual language. He also described two phases, a formal phase where the language is defined, and an implementation phase where the actual language could be used by a computer. PG stopped at the formal phase intentionally, to try to define the purest form of the language without being limited by efficient implementations that run on regular computers.
 
 ```rbel code
+(namespace nil)
 (load "bel.rbel.md")
 (load "stdlib.rbel.md")
 ```
@@ -59,7 +60,7 @@ and interactive sessions share this environment without a setup block or
 resources.
 
 `load` is available for explicitly loading other code. It evaluates forms in
-order in the caller's shared environment. A plain `.bel` file supplies forms
+order with a fresh local scope and access to shared definitions. A plain `.bel` file supplies forms
 directly; an `.rbel.md` file supplies its active code blocks. Ordinary loads
 skip examples and pending blocks. A successful `load` returns `nil`.
 
@@ -128,7 +129,7 @@ Directives are a series of key/value properties on the same line as that describ
 
 ### Directives
 `id=$SLUG` - Identify a block by a specific slug.
-`bind=$VARNAME` - Bind the block value to `$VARNAME` in the shared loading environment.
+`bind=$VARNAME` - Bind the block value to `$VARNAME` in the current file or REPL scope.
 `type=prose` - Blocks which are plain text used to describe strategy. Normally, prose is is inferred as each heading, with a slugified version of the heading or an explicit id defined in {#$SLUG} available for references.
 `type=string` - A block that can be used in code as well as explaining an idea. Almost always used with bind.
 `type=code` - A block of bel code which should be evaluated.
@@ -193,17 +194,62 @@ any earlier expressions retain their effects.
 
 `bind=` takes one symbol and is separate from the block's ID or diagnostic
 label. It is supported on string and ordinary code blocks. Blocks marked
-`pending` neither execute nor bind a value. Bindings use the same shared
-global assignment and ownership rules as `set`, described below.
+`pending` neither execute nor bind a value. Bindings use the same scope and
+assignment rules as `set`, described below.
 
 In the REPL, a string block or a code block with `bind=` waits for its closing
 fence. This lets several submissions supply one block. Saving an open block
-preserves the submitted text; loading that completed file uses the same
-binding rules. Ordinary code blocks still execute on each submission.
+preserves the submitted text. A saved file uses file scope when reloaded. Ordinary code blocks still execute on each submission.
+
+### Choosing what a document shares
+
+A new top-level name stays in the file by default. Two libraries can each
+define `color` without changing one another. Each load starts fresh. A
+nested load chooses its own namespace and restores the caller's scope on
+return or error. Blocks in one file share that scope.
+
+To publish selected bindings, put a single namespace declaration first.
+Save this example as `palette.bel`.
+
+```rbel code pending
+(namespace palette)
+(set color 'blue)
+(def current () color)
+(def read-color () (current))
+(export current)
+(export read-color)
+```
+
+The caller can replace an export while the library keeps its helpers
+private. Try these expressions in the REPL.
+
+```rbel example pending
+(load "palette.bel")
+=> nil
+(palette/read-color)
+=> blue
+(set-unsafe palette/current (fn () 'green))
+(palette/read-color)
+=> green
+```
+
+An export shares the live binding. A write to `current` inside the file
+also changes `palette/current`. Export each name after defining it. Use a
+single symbol without a slash for the namespace.
+
+Use `(namespace nil)` as the first form to define names directly in the
+global environment. This file and the standard library do that so their
+definitions are available everywhere. The REPL starts in global scope
+so definitions remain available across submissions.
+
+The local rule applies to direct top-level `set`, `set-unsafe`, `def`,
+`mac` and named block bindings. Functions capture earlier locals and can
+refer to themselves recursively. Nested assignments use Bel's usual
+lookup rules. Use `let` for a binding within one expression.
 
 ### Shared global assignments
 
-Loaded files share global bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The assignment also succeeds when stderr is unavailable. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
+Files can read and replace shared bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The assignment also succeeds when stderr is unavailable. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
 
 Assignments to lexical and dynamic bindings are quiet. A write in a function uses the source containing the assignment. A macro's generated form uses the invocation site, while an original source form passed through the expansion keeps its own site. A generated function retains the site that supplied its body.
 
@@ -211,7 +257,7 @@ Interactive submissions and code without a file site have an unknown source. An 
 
 A relative load in anonymous code starts from the active document, or from the working directory in an interactive session or command with no active document. A generated load uses its macro invocation's site when the site is available.
 
-Use `unsafeset` for a deliberate override. It accepts the same assignments as `set` and suppresses the warnings from its own writes. Assignments performed while evaluating its values still follow the ordinary rules. Direct pair mutations, including reference helpers such as `zap` and `push`, can bypass named assignment diagnostics.
+Use `set-unsafe` for a deliberate override. It accepts the same assignments as `set` and suppresses the warnings from its own writes. Assignments performed while evaluating its values still follow the ordinary rules. Direct pair mutations, including reference helpers such as `zap` and `push`, can bypass named assignment diagnostics.
 
 `rbel/warn` renders a message as Bel's `prnice` would, then writes the characters and a newline to stderr as UTF-8. Bel's bit-stream printing operations use the installed `chars` table.
 

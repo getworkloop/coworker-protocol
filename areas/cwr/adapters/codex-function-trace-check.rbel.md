@@ -4,6 +4,7 @@ This synthetic initialization response uses the Codex adapter's object schema
 and checks its identifier and result. It does not run the Codex app server.
 
 ```rbel code
+(namespace nil)
 (load "../../rbel/stdlib/json/json.rbel.md")
 
 (def trace-check/decode ()

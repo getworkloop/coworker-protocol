@@ -9,6 +9,7 @@ describe setup inputs; resource templates describe the graph's initial state.
 The checks below validate that compiled view before a runtime uses it.
 
 ```rbel code=compiled-pack-validation
+(namespace nil)
 (def cwp/compiled-pack-valid? (declaration)
   (and (cwp/record? declaration)
        (all (fn ((key value)) (and key (symbol key))) declaration)

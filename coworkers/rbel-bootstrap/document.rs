@@ -19,38 +19,40 @@ pub(super) fn load_document_code(evaluator: &mut Evaluator, source: &str, mut re
 pub(super) fn load_example_document(
     evaluator: &mut Evaluator, path: &Path, source: &str, mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>,
 ) -> Result<Option<Value>, String> {
-    if path.extension().is_some_and(|extension| extension == "bel") {
-        return load_code(evaluator, source, 1, &mut |_, _| Ok(()))
-            .map_err(|error| format!("{}: {error}", path.display()));
-    }
-    scan_document(evaluator, source, |evaluator, kind, line, body| {
-        let BlockKind::Example(name) = kind else {
-            return execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()));
-        };
-        let result = (|| {
-            let cursor = source_text(&body, evaluator.source(), line + 1);
-            let parsed = proper_list(read_section(evaluator, "example", cursor)?)?;
-            if !is_status(&parsed[0], "ok") {
-                return Err(bel_text(parsed[1].clone())?);
-            }
-            let entries = proper_list(parsed[1].clone())?;
-            for entry in proper_list(entries[0].clone())? {
-                let fields = proper_list(entry)?;
-                let result = evaluate_form(evaluator, "example", fields[1].clone(), fields[2].clone());
-                for value in std::mem::take(&mut evaluator.loaded_output) {
-                    report(evaluator, value)?;
+    evaluator.with_document_locals(|evaluator| {
+        if path.extension().is_some_and(|extension| extension == "bel") {
+            return load_code(evaluator, source, 1, &mut |_, _| Ok(()))
+                .map_err(|error| format!("{}: {error}", path.display()));
+        }
+        scan_document(evaluator, source, |evaluator, kind, line, body| {
+            let BlockKind::Example(name) = kind else {
+                return execute_block(evaluator, kind, line, &body, &mut |_, _| Ok(()));
+            };
+            let result = (|| {
+                let cursor = source_text(&body, evaluator.source(), line + 1);
+                let parsed = proper_list(read_section(evaluator, "example", cursor)?)?;
+                if !is_status(&parsed[0], "ok") {
+                    return Err(bel_text(parsed[1].clone())?);
                 }
-                let (status, value) = result?;
-                match status.as_ref() {
-                    "generated" => report(evaluator, value)?,
-                    "checked" => {}
-                    _ => return Err(bel_text(value)?),
+                let entries = proper_list(parsed[1].clone())?;
+                for entry in proper_list(entries[0].clone())? {
+                    let fields = proper_list(entry)?;
+                    let result = evaluate_form(evaluator, "example", fields[1].clone(), fields[2].clone());
+                    for value in std::mem::take(&mut evaluator.loaded_output) {
+                        report(evaluator, value)?;
+                    }
+                    let (status, value) = result?;
+                    match status.as_ref() {
+                        "generated" => report(evaluator, value)?,
+                        "checked" => {}
+                        _ => return Err(bel_text(value)?),
+                    }
                 }
-            }
-            Ok(None)
-        })();
-        result.map_err(|error| code_diagnostic(line, name.as_deref(), &error))
-    }).map_err(|error| format!("{}:{error}", path.display()))
+                Ok(None)
+            })();
+            result.map_err(|error| code_diagnostic(line, name.as_deref(), &error))
+        }).map_err(|error| format!("{}:{error}", path.display()))
+    })
 }
 
 fn is_status(value: &Value, expected: &str) -> bool {
@@ -396,11 +398,13 @@ pub(super) fn scan_document_blocks(
 
 pub(super) fn run_source(evaluator: &mut Evaluator, path: &Path, source: &str,
                          mut report: impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
-    if path.extension().is_some_and(|extension| extension == "bel") {
-        load_code(evaluator, source, 1, &mut report).map_err(|error| format!("{}: {error}", path.display()))
-    } else {
-        load_document_code(evaluator, source, report).map_err(|error| format!("{}:{error}", path.display()))
-    }
+    evaluator.with_document_locals(|evaluator| {
+        if path.extension().is_some_and(|extension| extension == "bel") {
+            load_code(evaluator, source, 1, &mut report).map_err(|error| format!("{}: {error}", path.display()))
+        } else {
+            load_document_code(evaluator, source, report).map_err(|error| format!("{}:{error}", path.display()))
+        }
+    })
 }
 
 fn block_kind(descriptor: Value) -> Result<Option<BlockKind>, String> {
@@ -466,7 +470,13 @@ fn evaluate_document_form(evaluator: &mut Evaluator, form: Value, report: &mut i
                           -> Result<Option<Value>, String> {
     if !evaluator.has_block_evaluator() {
         let show = evaluator.document_output(form.clone())?;
-        let value = evaluator.evaluate_bel(form)?;
+        // During bootstrap the Bel block evaluator and example policy are
+        // still being installed. Only the file declaration needs handling.
+        let value = if matches!(&form, Value::Pair(call) if is_status(&call.borrow().0, "namespace")) {
+            evaluator.evaluate_document_expression(form)?
+        } else {
+            evaluator.evaluate_bel(form)?
+        };
         if show { report(evaluator, value.clone())?; }
         return Ok(Some(value));
     }
@@ -588,7 +598,7 @@ fn check_examples_inner(
     evaluator: &mut Evaluator, source: &str,
     mut runtime_factory: Option<&mut dyn FnMut() -> Result<Evaluator, String>>,
 ) -> Result<(), String> {
-    scan_document(evaluator, source, |evaluator, kind, line, body| {
+    evaluator.with_document_locals(|evaluator| scan_document(evaluator, source, |evaluator, kind, line, body| {
         if runtime_factory.is_some() { eprintln!("Checking RBel assertions at line {line}"); }
         if let BlockKind::Runtime(_) = &kind {
             if let Some(factory) = runtime_factory.as_mut() {
@@ -601,7 +611,7 @@ fn check_examples_inner(
         };
         check_example_block(evaluator, &body, line, name.as_deref())?;
         Ok(None)
-    }).map(|_| ())
+    })).map(|_| ())
 }
 
 fn check_example_block(evaluator: &mut Evaluator, body: &str, line: usize, name: Option<&str>) -> Result<(), String> {

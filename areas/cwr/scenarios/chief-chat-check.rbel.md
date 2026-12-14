@@ -4,6 +4,7 @@ Use the same replies from the model in two separate conversations.
 Only one graph gives Chief booking permission.
 
 ```rbel code=chat-check
+(namespace nil)
 (load "chief-chat.rbel.md")
 
 (def chat/check (reserve expected)

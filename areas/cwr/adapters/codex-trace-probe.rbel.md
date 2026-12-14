@@ -5,6 +5,7 @@ uses the regular adapter and substitutes an instrumented receive function so
 that reading a line and decoding it are distinguishable.
 
 ```rbel code=probe
+(namespace nil)
 (load "codex.rbel.md")
 (load "codex-model.rbel.md")
 (def codex-probe/trace (stage)

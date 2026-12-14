@@ -1,6 +1,7 @@
 # Independent model bindings
 
 ```rbel code=check
+(namespace nil)
 (load "host.rbel.md")
 (def probe/one (key prompt instructions) "provider-one")
 (def probe/two (key prompt instructions) "provider-two")

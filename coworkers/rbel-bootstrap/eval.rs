@@ -17,6 +17,21 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::rc::Rc;
 
+// Outside a load (including the REPL), ordinary definitions are global.
+#[derive(Default)]
+enum Namespace {
+    #[default]
+    Interactive,
+    Start,
+    Private,
+    Named(Rc<str>),
+    Global,
+}
+
+// Bel stores the key and value together in a pair. Keep the differently
+// named cells linked on xdr, including cells retained by older closures.
+type ExportGroup = Rc<std::cell::RefCell<Vec<std::rc::Weak<super::Pair>>>>;
+
 type Bindings = HashMap<Rc<str>, Value>;
 type Result<T> = std::result::Result<T, String>;
 
@@ -298,6 +313,9 @@ pub(super) struct Evaluator {
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     document: Document,
     origin: Option<Rc<Source>>,
+    document_locals: Option<Value>,
+    document_namespace: Namespace,
+    exports: HashMap<*const super::Pair, ExportGroup>,
     pub(super) block_kind: Option<&'static str>,
     pub(super) loaded_output: Vec<Value>,
     formatting: bool,
@@ -637,11 +655,117 @@ impl Evaluator {
         self.globals.contains_key("rbel/evaluate-form")
     }
 
+    pub(super) fn with_document_locals<T>(&mut self, run: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let caller = self.document_locals.take();
+        let namespace = std::mem::replace(&mut self.document_namespace, Namespace::Start);
+        let result = run(self);
+        self.document_locals = caller;
+        self.document_namespace = namespace;
+        result
+    }
+
     pub(super) fn evaluate_in_block(&mut self, kind: &'static str, form: Value) -> Result<Value> {
         let previous = self.block_kind.replace(kind);
-        let result = self.evaluate_bel(form);
+        let result = self.evaluate_document_expression(form);
         self.block_kind = previous;
         result
+    }
+
+    pub(super) fn evaluate_document_expression(&mut self, form: Value) -> Result<Value> {
+        let op = match &form {
+            Value::Pair(pair) => match &pair.borrow().0 {
+                Value::Symbol(op) => Some(op.clone()),
+                _ => None,
+            },
+            _ => None,
+        };
+        if op.as_deref() == Some("namespace") {
+            if !matches!(self.document_namespace, Namespace::Start) {
+                return Err("namespace must be the first form in a file".into());
+            }
+            self.document_namespace = match proper_list(form)?.as_slice() {
+                [_, Value::Nil] => Namespace::Global,
+                [_, Value::Symbol(name)] if !name.is_empty() && !name.contains('/') =>
+                    Namespace::Named(name.clone()),
+                _ => return Err("expected (namespace name) or (namespace nil)".into()),
+            };
+            return Ok(Value::Nil);
+        }
+        if matches!(self.document_namespace, Namespace::Start) {
+            self.document_namespace = Namespace::Private;
+        }
+        if op.as_deref() == Some("export") {
+            return self.export_binding(form);
+        }
+        if matches!(self.document_namespace, Namespace::Interactive | Namespace::Global) {
+            return self.evaluate_bel(form);
+        }
+        let multiple = match op.as_deref() {
+            Some("set" | "set-unsafe") => true,
+            Some("def" | "mac") => false,
+            _ => return self.evaluate_bel(form),
+        };
+        let parts = proper_list(form.clone())?;
+        // A grouped set is sequential. Later targets must not shadow
+        // names used by earlier initializers or their captured closures.
+        if multiple && parts.len() > 3 {
+            let mut last = Value::Nil;
+            for assignment in parts[1..].chunks(2) {
+                let write = list(std::iter::once(parts[0].clone()).chain(assignment.iter().cloned()));
+                if let (Value::Pair(call), Value::Pair(original)) = (&write, &form) {
+                    if let Some(site) = original.source.get() { let _ = call.source.set(site.clone()); }
+                }
+                last = self.evaluate_document_expression(write)?;
+            }
+            return Ok(last);
+        }
+        let Some(target @ Value::Symbol(name)) = parts.get(1) else {
+            return self.evaluate_bel(form);
+        };
+        if matches!(name.as_ref(), "t" | "o" | "apply") {
+            return Err("invalid document-local name".into());
+        }
+        let prior = self.document_locals.clone();
+        let env = prior.clone().unwrap_or(Value::Nil);
+        // Recursive definitions capture their own cell.
+        if association(target, env.clone()).is_none() {
+            self.document_locals = Some(Value::pair(entry(target.clone(), Value::Nil), env));
+        }
+        let result = self.evaluate_bel(form);
+        if result.is_err() { self.document_locals = prior; }
+        result
+    }
+
+    fn export_binding(&mut self, form: Value) -> Result<Value> {
+        let Namespace::Named(prefix) = &self.document_namespace else {
+            return Err("export requires a named namespace".into());
+        };
+        let parts = proper_list(form.clone())?;
+        let [_, Value::Symbol(name)] = parts.as_slice() else {
+            return Err("expected (export name)".into());
+        };
+        let key = symbol(&format!("{prefix}/{name}"));
+        let Some(Value::Pair(local)) = association(&parts[1], self.document_locals.clone().unwrap_or(Value::Nil)) else {
+            return Err(format!("undefined local export: {name}"));
+        };
+        // Use ordinary global assignment for ownership, warnings and reloads.
+        let write = list([symbol("set"), key.clone(), list([symbol("quote"), local.borrow().1.clone()])]);
+        if let (Value::Pair(call), Value::Pair(site)) = (&write, form) {
+            if let Some(source) = site.source.get() { let _ = call.source.set(source.clone()); }
+        }
+        let locals = self.document_locals.take();
+        let result = self.evaluate_bel(write);
+        self.document_locals = locals;
+        result?;
+        let Some(Value::Pair(global)) = association(&key, self.globals["globe"].clone()) else {
+            return Err(format!("unable to publish {name}"));
+        };
+        let group = self.exports.entry(Rc::as_ptr(&global)).or_insert_with(||
+            Rc::new(std::cell::RefCell::new(vec![Rc::downgrade(&global)]))).clone();
+        if self.exports.insert(Rc::as_ptr(&local), group.clone()).is_none() {
+            group.borrow_mut().push(Rc::downgrade(&local));
+        }
+        Ok(Value::Nil)
     }
 
     pub(super) fn load_repl(&mut self) -> Result<()> {
@@ -893,6 +1017,13 @@ impl Evaluator {
     }
 
     fn evaluate_bel_inner(&mut self, form: Value) -> Result<Value> {
+        // Global-only compiled plans cannot resolve lexical shadowing.
+        if let Some(env) = &self.document_locals {
+            let stack = list([list([form, env.clone()])]);
+            let machine = list([Value::Nil, self.globals["globe"].clone()]);
+            return self.runtime_call("ev", vec![stack, Value::Nil, machine])
+                .map_err(|error| format!("Bel evaluator: {error}"));
+        }
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if !base::function_observer::active() {
             if let Some(plan) = self.public_plan(&form) {

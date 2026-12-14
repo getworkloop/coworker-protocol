@@ -4,6 +4,7 @@ The completed message and turn arrive before the turn-start response. The
 adapter should still return the matching assistant text. This checks event
 handling without starting Codex or decoding JSON.
 ```rbel code=check
+(namespace nil)
 (load "codex-app-server.rbel.md")
 (load "codex-model.rbel.md")
 (set manual/events

@@ -26,6 +26,7 @@ are intentional. The first history has one message; after the first reply and
 second transcript batch the next history has three.
 
 ```rbel code
+(namespace nil)
 (set bench/text-conversation '(abracadabra-instance conversation 1))
 (set bench/text-first-message
   (list '(author_ref caller)

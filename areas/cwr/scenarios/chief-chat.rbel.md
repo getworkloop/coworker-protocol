@@ -42,6 +42,7 @@ request immediately with a denial. Only a pending request goes to the
 calendar for execution.
 
 ```rbel code=chat-book
+(namespace nil)
 (load "chief.rbel.md")
 (load "../adapters/model-response.rbel.md")
 

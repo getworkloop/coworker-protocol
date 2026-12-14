@@ -10,6 +10,7 @@ RBel can interface with the outside world using its `subprocess` api, so we'll h
 
 
 ```rbel code=codex-server
+(namespace nil)
 (if (no (get (quote codex-app-server/server) globe id))
     (set codex-app-server/server nil))
 
