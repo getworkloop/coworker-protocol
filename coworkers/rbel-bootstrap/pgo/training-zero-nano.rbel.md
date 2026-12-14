@@ -83,6 +83,7 @@ The body returns its second argument so the timed work is in evaluation,
 application, and binding.
 
 ```rbel code
+(namespace nil)
 (def benchmark-second (first second) second)
 ```
 

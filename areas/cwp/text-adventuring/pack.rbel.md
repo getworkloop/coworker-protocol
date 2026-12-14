@@ -8,6 +8,7 @@ decide the outcome. Adventures can add their own coworkers after setup.
 Load the supporting pack definitions, which also load the core coworker declaration.
 
 ```rbel code=load-pack-definitions
+(namespace nil)
 (load "../cwp.rbel.md")
 (load "../roller/pack.rbel.md")
 ```

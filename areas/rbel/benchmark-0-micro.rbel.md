@@ -13,6 +13,7 @@ results check exact values rather than rounded approximations. Their intended
 scale is microseconds, even if current measurements are higher.
 
 ```rbel code
+(namespace nil)
 (set bench/exact-quarter (rbel/decimal/from-text "0.25")
      bench/exact-half (rbel/decimal/from-text "0.5")
      bench/exact-thousand (rbel/integer/from-text "1000")

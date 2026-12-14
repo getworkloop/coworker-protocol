@@ -6,6 +6,7 @@ the same count and character table as the reader. Check its result by
 comparing every row with the prepared prefix.
 
 ```rbel code=setup
+(namespace nil)
 (set bench/count 32
      bench/controls (first 32 chars)
      bench/quoted-a "\"a\""

@@ -5,6 +5,7 @@ Both adventures use these functions. Each conversation keeps its own counter
 and Codex thread. Loading the functions performs no game turns.
 
 ```rbel code=shared-play-session
+(namespace nil)
 (load "runtime-demo.rbel.md")
 
 (def text-adventuring/open-play (graph)

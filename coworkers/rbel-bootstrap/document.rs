@@ -470,7 +470,13 @@ fn evaluate_document_form(evaluator: &mut Evaluator, form: Value, report: &mut i
                           -> Result<Option<Value>, String> {
     if !evaluator.has_block_evaluator() {
         let show = evaluator.document_output(form.clone())?;
-        let value = evaluator.evaluate_bel(form)?;
+        // During bootstrap the Bel block evaluator and example policy are
+        // still being installed. Only the file declaration needs handling.
+        let value = if matches!(&form, Value::Pair(call) if is_status(&call.borrow().0, "namespace")) {
+            evaluator.evaluate_document_expression(form)?
+        } else {
+            evaluator.evaluate_bel(form)?
+        };
         if show { report(evaluator, value.clone())?; }
         return Ok(Some(value));
     }
@@ -592,7 +598,7 @@ fn check_examples_inner(
     evaluator: &mut Evaluator, source: &str,
     mut runtime_factory: Option<&mut dyn FnMut() -> Result<Evaluator, String>>,
 ) -> Result<(), String> {
-    scan_document(evaluator, source, |evaluator, kind, line, body| {
+    evaluator.with_document_locals(|evaluator| scan_document(evaluator, source, |evaluator, kind, line, body| {
         if runtime_factory.is_some() { eprintln!("Checking RBel assertions at line {line}"); }
         if let BlockKind::Runtime(_) = &kind {
             if let Some(factory) = runtime_factory.as_mut() {
@@ -605,7 +611,7 @@ fn check_examples_inner(
         };
         check_example_block(evaluator, &body, line, name.as_deref())?;
         Ok(None)
-    }).map(|_| ())
+    })).map(|_| ())
 }
 
 fn check_example_block(evaluator: &mut Evaluator, body: &str, line: usize, name: Option<&str>) -> Result<(), String> {

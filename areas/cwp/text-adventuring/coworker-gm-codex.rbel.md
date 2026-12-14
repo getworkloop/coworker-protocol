@@ -10,6 +10,10 @@ The text-only game master gets its role and response rules when Codex opens a
 thread. The first turn carries the scenario and opening state. Later turns
 carry conversation messages that arrived since the previous turn.
 
+```rbel code
+(namespace nil)
+```
+
 ```rbel string bind=text-adventuring/gm-text-instructions
 You are @gm. Run this adventure using its scenario and conversation. Describe consequences without choosing the player's actions.
 Reply with brief narration and a question.

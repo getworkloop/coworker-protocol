@@ -9,6 +9,7 @@ You are @you, a coworker who will be playing a game where you can collect small 
 OK, let's go collect the graph and do any initial setup.
 
 ```rbel code=load-pocket-monster-fixture
+(namespace nil)
 (load "runtime-demo.rbel.md")
 (load "instance-pocket-monster.rbel.md")
 ```

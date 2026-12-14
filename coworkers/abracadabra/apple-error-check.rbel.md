@@ -1,6 +1,7 @@
 # Apple adapter error cleanup
 
 ```rbel code=check
+(namespace nil)
 (load "host.rbel.md")
 (set apple/timeout-seconds 1)
 (eif problem (apple/turn "test" "test" "test")

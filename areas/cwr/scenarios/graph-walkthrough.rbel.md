@@ -49,6 +49,7 @@ comes before the function name, so `load("file")` becomes `(load "file")`.
 The first call loads the runtime and the second loads the adapter.
 
 ```rbel code=graph-walkthrough-setup
+(namespace nil)
 (load "../runtime.rbel.md")
 (load "../adapters/software.rbel.md")
 ```

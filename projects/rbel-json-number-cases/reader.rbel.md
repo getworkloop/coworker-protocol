@@ -4,6 +4,7 @@ This is a snapshot of the number scanner and conversion from the in-progress
 JSON reader. It keeps the observed cases runnable without requiring that work.
 
 ```rbel code=json-number-reader
+(namespace nil)
 (def std/json/reader/digit? (character)
   (in character \0 \1 \2 \3 \4 \5 \6 \7 \8 \9))
 

@@ -697,24 +697,19 @@ impl Primitive {
             Self::Car | Self::Cdr => pair_field(first, self == Self::Car),
             Self::Xar | Self::Xdr => {
                 let Value::Pair(pair) = first else { return Err("expected a pair".into()) };
-                super::character_guard::CharacterGuard::note_write(pair, self == Self::Xar);
-                #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                if pair.compiled_syntax.get() {
-                    evaluator.library.before_syntax_write(pair, self == Self::Xar, second);
+                if let Some(group) = evaluator.exports.get(&Rc::as_ptr(pair)).filter(|_| self == Self::Xdr).cloned() {
+                    group.borrow_mut().retain(|weak| {
+                        if let Some(cell) = weak.upgrade() {
+                            evaluator.write_field(&cell, false, second);
+                            true
+                        } else {
+                            evaluator.exports.remove(&weak.as_ptr());
+                            false
+                        }
+                    });
+                } else {
+                    evaluator.write_field(pair, self == Self::Xar, second);
                 }
-                if self == Self::Xar { pair.borrow_mut().0 = second.clone(); }
-                else { pair.borrow_mut().1 = second.clone(); }
-                #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                super::library::notify_binding_write(pair, self == Self::Xar);
-                if pair.compiled_syntax.get() {
-                    evaluator.syntax_revision += 1;
-                }
-                if pair.public_syntax.get() {
-                    evaluator.public_syntax_revision += 1;
-                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-                    evaluator.note_local_region_syntax_write();
-                }
-                evaluator.expansion_revision += 1;
                 Ok(second.clone())
             }
             Self::BindHost => {
@@ -1701,6 +1696,27 @@ impl ImmediateCall {
 }
 
 impl Evaluator {
+    fn write_field(&mut self, pair: &Rc<Pair>, car: bool, value: &Value) {
+        super::character_guard::CharacterGuard::note_write(pair, car);
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        if pair.compiled_syntax.get() {
+            self.library.before_syntax_write(pair, car, value);
+        }
+        if car { pair.borrow_mut().0 = value.clone(); }
+        else { pair.borrow_mut().1 = value.clone(); }
+        #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+        super::library::notify_binding_write(pair, car);
+        if pair.compiled_syntax.get() {
+            self.syntax_revision += 1;
+        }
+        if pair.public_syntax.get() {
+            self.public_syntax_revision += 1;
+            #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+            self.note_local_region_syntax_write();
+        }
+        self.expansion_revision += 1;
+    }
+
     pub(in super::super) fn install_compact_equality(&mut self) -> Result<()> {
         let reference = match self.globals.get("=") {
             Some(Value::Closure(reference)) => reference.clone(),
@@ -1819,7 +1835,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, document_locals: None, document_namespace: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
+            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, document_locals: None, document_namespace: Default::default(), exports: Default::default(), block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]

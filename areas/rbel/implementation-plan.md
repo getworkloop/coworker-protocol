@@ -23,7 +23,14 @@ Use `/` between a library and a name, with kebab-case within each segment:
 
 These are naming conventions for ordinary symbols in a shared global environment. Prefixes describe the operation’s purpose regardless of its implementation language. The RBel document, reader, REPL, and CLI bindings use `rbel/` in Bel and host code. The CWP and Text Adventuring sketches use their respective prefixes. Protocol field names, action identifiers, and resource references keep their existing values.
 
-A prefix alone has no effect on scope. A document can [declare a namespace](./rbel.rbel.md#choosing-what-a-document-shares) to keep its helpers private while sharing definitions under that prefix. Keep shared names in the global environment so a replacement reaches existing callers, including functions defined in the same file.
+## Document scope
+
+[Document scope](./rbel.rbel.md#choosing-what-a-document-shares) keeps new
+names private to one load. A named namespace publishes explicit exports.
+Use `(namespace nil)` for libraries that define global names directly.
+
+Verify that replacing an export at the REPL changes calls inside previously
+loaded functions and that private helpers stay local across repeated loads.
 
 ## Bel printing and diagnostic output
 

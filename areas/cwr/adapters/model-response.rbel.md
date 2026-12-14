@@ -27,6 +27,7 @@ corresponding CWR operations; `trace` accepts one stage name. A successful call
 returns the result of submitting `reply_to--message`.
 
 ```rbel code=model-response
+(namespace nil)
 (def cwr/history-through (refs source)
   (if (no refs) (err 'source-message-not-in-conversation)
       (if (= (car refs) source) (list (car refs))

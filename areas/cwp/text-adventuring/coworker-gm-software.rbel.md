@@ -5,6 +5,7 @@ can reuse this interpreter with their own grants. Other moves receive a scope
 explanation without rolling again.
 
 ```rbel code=software-gm-response
+(namespace nil)
 (def text-adventuring/submit-reply (session invocation conversation text evidence grants)
   (cwr/request-invocation session conversation 'reply_to--message
     (list (list 'request_id (prs invocation))

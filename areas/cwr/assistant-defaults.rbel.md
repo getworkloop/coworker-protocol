@@ -12,6 +12,7 @@ and the assistant's integration. The names of the grants are stable so the
 provider can use them when reading and replying.
 
 ```rbel code=assistant-setup
+(namespace nil)
 (def cwr/local-assistant-setup (graph runtime person assistant integration)
   (list (list 'ref graph) (list 'runtime_ref runtime) (list 'owner_ref person)
         '(parameters nil)

@@ -16,6 +16,7 @@ available memory. Opening or reading a file can raise an error. For example,
 `(std/io/read-text "notes.txt")` returns the file's text.
 
 ```rbel code
+(namespace nil)
 (def std/io/read-text (path)
   (from path (drain (rdc))))
 ```

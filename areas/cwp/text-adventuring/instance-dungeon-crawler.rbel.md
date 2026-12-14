@@ -5,6 +5,7 @@ The stock @gm supports person, software, and AI integrations.
 Loading this document assembles checkpoint zero without starting game turns.
 
 ```rbel code=dungeon-setup
+(namespace nil)
 (load "runtime-demo.rbel.md")
 (load "pack.rbel.md")
 (load "runtime-bindings.rbel.md")

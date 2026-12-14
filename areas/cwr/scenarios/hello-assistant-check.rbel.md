@@ -4,6 +4,7 @@ This check uses a local model substitute. It verifies that the selected defaults
 support a conversation while CWR still requires the appropriate grants.
 
 ```rbel code=check
+(namespace nil)
 (load "hello-assistant.rbel.md")
 (set hello/model-turn (fn (key prompt instructions) "hello back"))
 (if (no (= (list (hello/say "first") (hello/say "second"))

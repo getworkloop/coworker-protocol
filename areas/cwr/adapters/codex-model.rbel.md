@@ -14,6 +14,7 @@ sequential calls, while still starting a fresh thread per turn. Stop it with
 the next call starts and initializes another one.
 
 ```rbel code=codex-model
+(namespace nil)
 (load "codex-app-server.rbel.md")
 (def codex-app-server/await-text (thread-id request-id)
   (with (turn-id nil completions nil messages nil completed nil

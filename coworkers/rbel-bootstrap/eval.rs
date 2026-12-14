@@ -17,6 +17,21 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::rc::Rc;
 
+// Outside a load (including the REPL), ordinary definitions are global.
+#[derive(Default)]
+enum Namespace {
+    #[default]
+    Interactive,
+    Start,
+    Private,
+    Named(Rc<str>),
+    Global,
+}
+
+// Bel stores the key and value together in a pair. Keep the differently
+// named cells linked on xdr, including cells retained by older closures.
+type ExportGroup = Rc<std::cell::RefCell<Vec<std::rc::Weak<super::Pair>>>>;
+
 type Bindings = HashMap<Rc<str>, Value>;
 type Result<T> = std::result::Result<T, String>;
 
@@ -299,7 +314,8 @@ pub(super) struct Evaluator {
     document: Document,
     origin: Option<Rc<Source>>,
     document_locals: Option<Value>,
-    document_namespace: Option<Rc<str>>,
+    document_namespace: Namespace,
+    exports: HashMap<*const super::Pair, ExportGroup>,
     pub(super) block_kind: Option<&'static str>,
     pub(super) loaded_output: Vec<Value>,
     formatting: bool,
@@ -641,7 +657,7 @@ impl Evaluator {
 
     pub(super) fn with_document_locals<T>(&mut self, run: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
         let caller = self.document_locals.take();
-        let namespace = self.document_namespace.take();
+        let namespace = std::mem::replace(&mut self.document_namespace, Namespace::Start);
         let result = run(self);
         self.document_locals = caller;
         self.document_namespace = namespace;
@@ -655,7 +671,7 @@ impl Evaluator {
         result
     }
 
-    fn evaluate_document_expression(&mut self, form: Value) -> Result<Value> {
+    pub(super) fn evaluate_document_expression(&mut self, form: Value) -> Result<Value> {
         let op = match &form {
             Value::Pair(pair) => match &pair.borrow().0 {
                 Value::Symbol(op) => Some(op.clone()),
@@ -663,46 +679,38 @@ impl Evaluator {
             },
             _ => None,
         };
-        let explicit = match op.as_deref() {
-            Some("namespace") => {
-                let parts = proper_list(form)?;
-                let [_, Value::Symbol(name)] = parts.as_slice() else {
-                    return Err("expected (namespace name)".into());
-                };
-                if name.is_empty() || name.contains('/') || self.document_namespace.is_some() {
-                    return Err("expected one unqualified namespace per document".into());
-                }
-                self.document_namespace = Some(name.clone());
-                return Ok(Value::Nil);
+        if op.as_deref() == Some("namespace") {
+            if !matches!(self.document_namespace, Namespace::Start) {
+                return Err("namespace must be the first form in a file".into());
             }
-            Some("set-local") => Some("set"),
-            Some("def-local") => Some("def"),
-            Some("set" | "def" | "mac" | "set-unsafe") if self.document_namespace.is_some() => None,
+            self.document_namespace = match proper_list(form)?.as_slice() {
+                [_, Value::Nil] => Namespace::Global,
+                [_, Value::Symbol(name)] if !name.is_empty() && !name.contains('/') =>
+                    Namespace::Named(name.clone()),
+                _ => return Err("expected (namespace name) or (namespace nil)".into()),
+            };
+            return Ok(Value::Nil);
+        }
+        if matches!(self.document_namespace, Namespace::Start) {
+            self.document_namespace = Namespace::Private;
+        }
+        if op.as_deref() == Some("export") {
+            return self.export_binding(form);
+        }
+        if matches!(self.document_namespace, Namespace::Interactive | Namespace::Global) {
+            return self.evaluate_bel(form);
+        }
+        let multiple = match op.as_deref() {
+            Some("set" | "set-unsafe") => true,
+            Some("def" | "mac") => false,
             _ => return self.evaluate_bel(form),
         };
-        let mut parts = proper_list(form.clone())?;
-        if let Some(kind) = explicit {
-            if !matches!(parts.get(1), Some(Value::Symbol(_))) {
-                return Err("expected a document-local name".into());
-            }
-            if (kind == "set" && parts.len() != 3) || (kind == "def" && parts.len() < 4) {
-                return Err(format!("invalid {kind}-local declaration"));
-            }
-            parts[0] = symbol(kind);
-        }
-        // Keep exports out of the lexical environment so even calls within
-        // this document see replacements made after load.
+        let parts = proper_list(form.clone())?;
         let prior = self.document_locals.clone();
         let mut env = prior.clone().unwrap_or(Value::Nil);
-        let multiple = matches!(op.as_deref(), Some("set" | "set-unsafe"));
-        let operands = &parts[1..];
-        let targets = if multiple { operands } else { &operands[..operands.len().min(1)] };
-        for target in targets.iter().step_by(2) {
+        for (index, target) in parts[1..].iter().step_by(2).enumerate() {
+            if index > 0 && !multiple { break; }
             let Value::Symbol(name) = target else { continue };
-            if explicit.is_none() && name.split_once('/').is_some_and(|(prefix, _)|
-                Some(prefix) == self.document_namespace.as_deref()) {
-                continue;
-            }
             if matches!(name.as_ref(), "t" | "o" | "apply") {
                 return Err("invalid document-local name".into());
             }
@@ -712,9 +720,41 @@ impl Evaluator {
             }
         }
         if !matches!(env, Value::Nil) { self.document_locals = Some(env); }
-        let result = self.evaluate_bel(if explicit.is_some() { list(parts) } else { form });
+        let result = self.evaluate_bel(form);
         if result.is_err() { self.document_locals = prior; }
         result
+    }
+
+    fn export_binding(&mut self, form: Value) -> Result<Value> {
+        let Namespace::Named(prefix) = &self.document_namespace else {
+            return Err("export requires a named namespace".into());
+        };
+        let parts = proper_list(form.clone())?;
+        let [_, Value::Symbol(name)] = parts.as_slice() else {
+            return Err("expected (export name)".into());
+        };
+        let key = symbol(&format!("{prefix}/{name}"));
+        let Some(Value::Pair(local)) = association(&parts[1], self.document_locals.clone().unwrap_or(Value::Nil)) else {
+            return Err(format!("undefined local export: {name}"));
+        };
+        // Use ordinary global assignment for ownership, warnings and reloads.
+        let write = list([symbol("set"), key.clone(), list([symbol("quote"), local.borrow().1.clone()])]);
+        if let (Value::Pair(call), Value::Pair(site)) = (&write, form) {
+            if let Some(source) = site.source.get() { let _ = call.source.set(source.clone()); }
+        }
+        let locals = self.document_locals.take();
+        let result = self.evaluate_bel(write);
+        self.document_locals = locals;
+        result?;
+        let Some(Value::Pair(global)) = association(&key, self.globals["globe"].clone()) else {
+            return Err(format!("unable to publish {name}"));
+        };
+        let group = self.exports.entry(Rc::as_ptr(&global)).or_insert_with(||
+            Rc::new(std::cell::RefCell::new(vec![Rc::downgrade(&global)]))).clone();
+        if self.exports.insert(Rc::as_ptr(&local), group.clone()).is_none() {
+            group.borrow_mut().push(Rc::downgrade(&local));
+        }
+        Ok(Value::Nil)
     }
 
     pub(super) fn load_repl(&mut self) -> Result<()> {

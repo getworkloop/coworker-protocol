@@ -9,6 +9,7 @@ CWR receives the invocation under the executor's grants before calling the
 adapter. It validates and records the returned result through `cwr/submit-result`.
 
 ```rbel code=software-adapter
+(namespace nil)
 (def cwr/adapters/software (handler session invocation input)
   (handler session invocation input))
 ```

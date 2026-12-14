@@ -11,6 +11,7 @@ the public evaluator and predicate call; it excludes construction. These are
 fixed-size checks whose intended target is nanoseconds.
 
 ```rbel code
+(namespace nil)
 (set bench/exact-nano-integer (rbel/integer/from-text "1000")
      bench/exact-nano-decimal (rbel/decimal/from-text "0.25"))
 ```

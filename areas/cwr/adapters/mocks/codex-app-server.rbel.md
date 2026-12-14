@@ -5,6 +5,7 @@ it does not run Codex or review a benchmark. Completion deliberately arrives
 before the response to `turn/start`.
 
 ```rbel code=mock-codex
+(namespace nil)
 (set mocks/codex-queue nil)
 (set mocks/codex-requests nil)
 (def mocks/codex-start () 'mock-server)

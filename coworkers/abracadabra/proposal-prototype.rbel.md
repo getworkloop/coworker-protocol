@@ -63,6 +63,7 @@ CWR supplies conversation, action, and session operations. Loading it
 defines those operations without contacting a model.
 
 ```rbel code=load-runtime
+(namespace nil)
 (load "../../areas/cwr/runtime.rbel.md")
 (load "../../experiments/apple-model-host/apple.rbel.md")
 ```

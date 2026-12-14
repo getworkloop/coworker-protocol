@@ -1,6 +1,7 @@
 # Host-selected response integration
 
 ```rbel code=check
+(namespace nil)
 (load "action-fixture.rbel.md")
 (set probe/preferences (record/get (record/get abracadabra/proposer 'integration_preferences) 'proposer-codex))
 (if (no (= (record/get probe/preferences 'model) "gpt-6.1-terra")) (err 'model-preference-lost))

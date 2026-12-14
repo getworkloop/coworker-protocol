@@ -4,6 +4,7 @@ The owner supplies the stock pack's grants. Scenario data does not select
 coworkers or adapters. Adventures can extend their graph after instantiation.
 
 ```rbel code=adventure-setup
+(namespace nil)
 (def text-adventuring/setup (ref runtime scenario)
   (list (list 'ref ref) (list 'runtime_ref runtime) '(owner_ref you)
         (list 'parameters (list (list 'scenario scenario)))

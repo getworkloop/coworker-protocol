@@ -15,6 +15,7 @@ Credits also to Donald Knuth for his literate programming style, and my first ex
 Paul Graham's original Bel source was released with an accompanying guide explaining the source code of the actual language. He also described two phases, a formal phase where the language is defined, and an implementation phase where the actual language could be used by a computer. PG stopped at the formal phase intentionally, to try to define the purest form of the language without being limited by efficient implementations that run on regular computers.
 
 ```rbel code
+(namespace nil)
 (load "bel.rbel.md")
 (load "stdlib.rbel.md")
 ```
@@ -59,7 +60,7 @@ and interactive sessions share this environment without a setup block or
 resources.
 
 `load` is available for explicitly loading other code. It evaluates forms in
-order in the caller's shared environment. A plain `.bel` file supplies forms
+order with a fresh local scope and access to shared definitions. A plain `.bel` file supplies forms
 directly; an `.rbel.md` file supplies its active code blocks. Ordinary loads
 skip examples and pending blocks. A successful `load` returns `nil`.
 
@@ -128,7 +129,7 @@ Directives are a series of key/value properties on the same line as that describ
 
 ### Directives
 `id=$SLUG` - Identify a block by a specific slug.
-`bind=$VARNAME` - Bind the block value to `$VARNAME` in the shared loading environment.
+`bind=$VARNAME` - Bind the block value to `$VARNAME` in the current file or REPL scope.
 `type=prose` - Blocks which are plain text used to describe strategy. Normally, prose is is inferred as each heading, with a slugified version of the heading or an explicit id defined in {#$SLUG} available for references.
 `type=string` - A block that can be used in code as well as explaining an idea. Almost always used with bind.
 `type=code` - A block of bel code which should be evaluated.
@@ -193,72 +194,62 @@ any earlier expressions retain their effects.
 
 `bind=` takes one symbol and is separate from the block's ID or diagnostic
 label. It is supported on string and ordinary code blocks. Blocks marked
-`pending` neither execute nor bind a value. Bindings use the same shared
-global assignment and ownership rules as `set`, described below.
+`pending` neither execute nor bind a value. Bindings use the same scope and
+assignment rules as `set`, described below.
 
 In the REPL, a string block or a code block with `bind=` waits for its closing
 fence. This lets several submissions supply one block. Saving an open block
-preserves the submitted text; loading that completed file uses the same
-binding rules. Ordinary code blocks still execute on each submission.
+preserves the submitted text. A saved file uses file scope when reloaded. Ordinary code blocks still execute on each submission.
 
 ### Choosing what a document shares
 
-By default, a new top-level name belongs to the shared environment. This
-keeps Bel's interactive workflow intact. You can try a definition at the
-REPL, move it into a file, then load the file and call or replace it by
-the same name. For instance, Abracadabra loads `host.rbel.md` and calls
-`abracadabra/open` directly. Use `set-local` or `def-local` when only a
-few helpers need to stay private.
+A new top-level name stays in the file by default. Two libraries can each
+define `color` without changing one another. Each load starts fresh. A
+nested load chooses its own namespace and restores the caller's scope on
+return or error. Blocks in one file share that scope.
 
-For a library with many helpers, declare its namespace once before the
-definitions. In this example the caller can use `palette/current` and
-`palette/read`. The name `color` stays in the document.
+To publish selected bindings, put a single namespace declaration first.
+Save this example as `palette.bel`.
 
 ```rbel code pending
 (namespace palette)
 (set color 'blue)
-(def palette/current () color)
-(def palette/read () (palette/current))
+(def current () color)
+(def read-color () (current))
+(export current)
+(export read-color)
 ```
 
-After loading the file, try `(set-unsafe palette/current (fn () 'green))`
-at the REPL. Now `(palette/read)` returns `green`. Even the library's own
-calls look up the current shared definition.
+The caller can replace an export while the library keeps its helpers
+private. Try these expressions in the REPL.
 
-The declaration applies from that point through later blocks in this load.
-Use one symbol without a slash. Direct top-level `set`, `set-unsafe`, `def`
-and `mac` share names starting with the declared prefix and a slash. Other
-symbol targets become local, even when a global has the same name. Write
-the full exported name wherever you use it. Each load starts with its own
-scope and namespace choice. Nested expressions and macro expansions follow
-ordinary Bel assignment rules, so this convention does not isolate effects.
-
-### Document-local bindings
-
-At the top level, use `set-local` for one value and `def-local` for a
-function. Each binding is visible from its declaration through later
-blocks in the same document. A local shadows a global with the same name.
-A second assignment updates the binding that earlier functions captured.
-
-```rbel example=local-amount
-(set-local minutes 30)
-=> 30
+```rbel example pending
+(load "palette.bel")
+=> nil
+(palette/read-color)
+=> blue
+(set-unsafe palette/current (fn () 'green))
+(palette/read-color)
+=> green
 ```
 
-```rbel example=local-function
-(def-local duration () minutes)
-(duration)
-=> 30
-```
+An export shares the live binding. A write to `current` inside the file
+also changes `palette/current`. Export each name after defining it. Use a
+single symbol without a slash for the namespace.
 
-Each load starts a fresh local scope. A function you share with `def`
-keeps access to its document’s locals after the load returns. The caller
-can use that function without importing its private names. Use `let` for
-a binding inside an expression.
+Use `(namespace nil)` as the first form to define names directly in the
+global environment. This file and the standard library do that so their
+definitions are available everywhere. The REPL starts in global scope
+so definitions remain available across submissions.
+
+The local rule applies to direct top-level `set`, `set-unsafe`, `def`,
+`mac` and named block bindings. Functions capture earlier locals and can
+refer to themselves recursively. Nested assignments use Bel's usual
+lookup rules. Use `let` for a binding within one expression.
 
 ### Shared global assignments
 
-Loaded files share global bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The assignment also succeeds when stderr is unavailable. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
+Files can read and replace shared bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The assignment also succeeds when stderr is unavailable. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
 
 Assignments to lexical and dynamic bindings are quiet. A write in a function uses the source containing the assignment. A macro's generated form uses the invocation site, while an original source form passed through the expansion keeps its own site. A generated function retains the site that supplied its body.
 

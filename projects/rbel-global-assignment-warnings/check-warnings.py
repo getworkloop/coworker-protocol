@@ -27,10 +27,10 @@ def check_warnings(lines, expected):
 
 with TemporaryDirectory() as temporary:
     directory = Path(temporary)
-    (directory / "cwd.bel").write_text("(set loaded-from-cwd t)\n")
+    (directory / "cwd.bel").write_text("(namespace nil) (set loaded-from-cwd t)\n")
     (directory / "macro-library").mkdir()
     (directory / "macro-library" / "main.bel").write_text(
-        '(mac generated-load () (list (quote load) "cwd.bel"))\n'
+        '(namespace nil) (mac generated-load () (list (quote load) "cwd.bel"))\n'
     )
     result = run(
         directory, "--eval",
@@ -46,14 +46,14 @@ with TemporaryDirectory() as temporary:
     assert not result.stderr, result
 
     (directory / "owner.bel").write_text(
-        "(set feature/value 'initial feature/nested 'initial)\n"
+        "(namespace nil) (set feature/value 'initial feature/nested 'initial)\n"
         "(def owner-setter (value) (set feature/value value))\n"
         "(mac generate (value) (list 'set 'feature/value value))\n"
     )
-    (directory / "other.bel").write_text("(set feature/value 'third)\n")
+    (directory / "other.bel").write_text("(namespace nil) (set feature/value 'third)\n")
     (directory / "main.rbel.md").write_text(
         '```rbel code\n'
-        '(load "owner.bel")\n'
+        '(namespace nil) (load "owner.bel")\n'
         '(load "./owner.bel")\n'
         "(owner-setter 'quiet)\n"
         "(let feature/value nil (set feature/value 'lexical))\n"
@@ -80,7 +80,7 @@ with TemporaryDirectory() as temporary:
         ("feature/value", "owner.bel:1", "other.bel:1"),
     ])
 
-    (directory / "argument.bel").write_text("(set own/argument 'source)\n")
+    (directory / "argument.bel").write_text("(namespace nil) (set own/argument 'source)\n")
     result = run(
         directory, "--eval-with", "argument.bel",
         "(if (id (set own/argument 'argument) 'argument) \"assigned\" \"unexpected value\")",
@@ -121,9 +121,9 @@ with TemporaryDirectory() as temporary:
     assert result.stdout == '"closed stderr"\n"assigned"\n"binding retained"\n', result
     assert not result.stderr, result
 
-    (directory / "資料.bel").write_text("(set 世界/value 'original)\n", encoding="utf-8")
+    (directory / "資料.bel").write_text("(namespace nil) (set 世界/value 'original)\n", encoding="utf-8")
     (directory / "更新.bel").write_text(
-        '(load "資料.bel")\n(set 世界/value \'overwritten)\n', encoding="utf-8",
+        '(namespace nil) (load "資料.bel")\n(set 世界/value \'overwritten)\n', encoding="utf-8",
     )
     result = run(
         directory, "--eval-with", "更新.bel",

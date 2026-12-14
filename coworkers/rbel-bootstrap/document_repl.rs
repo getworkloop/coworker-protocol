@@ -726,7 +726,9 @@ mod tests {
             "```rbel stderr\nnot Bel at all\n```\n",
             "```rbel example\n=> 1\n(no nil) ~=> nil\n```\n",
         );
-        document::check_examples(&mut evaluator, source).unwrap();
+        // The saved file deliberately updates the REPL's global counter.
+        let saved = format!("```rbel code\n(namespace nil)\n```\n{source}");
+        document::check_examples(&mut evaluator, &saved).unwrap();
         let actual = evaluator.evaluate_bel(symbol("output-proof")).unwrap();
         let expected = read_one(&mut evaluator, "1").unwrap();
         document::check_value(&mut evaluator, actual, expected, true).unwrap();

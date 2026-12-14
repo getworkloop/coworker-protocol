@@ -11,6 +11,7 @@ nonnegative integer. The validator and the model-facing tool schema use the
 same declaration.
 
 ```rbel code=roller-input
+(namespace nil)
 (load "../../rbel/json-schema.rbel.md")
 
 (set roller/roll-input

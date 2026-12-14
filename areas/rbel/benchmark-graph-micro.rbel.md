@@ -3,6 +3,7 @@
 Look up one prepared session binding or inbox record. The variants exercise error handling, lock binding, and the record’s access check. Each case checks the original value by identity.
 
 ```rbel code
+(namespace nil)
 (load "benchmark-graph-setup.rbel.md")
 ```
 

@@ -66,6 +66,10 @@ A coworker is a person, AI or software participant that can request work
 and perform actions. A reference identifies the coworker within the graph.
 Here is the smallest declaration for the calendar.
 
+```rbel code
+(namespace nil)
+```
+
 ```rbel example=calendar-identity
 (record/get '((ref calendar)) 'ref)
 => calendar

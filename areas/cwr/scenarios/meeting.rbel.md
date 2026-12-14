@@ -6,6 +6,10 @@ and reuses its calendar, organizer, contract and grants. The checks use
 scripted model replies. The optional live calls at the end use the same
 fictional week.
 
+```rbel code
+(namespace nil)
+```
+
 ```rbel example=calendar-setup
 (load "../../cwp/cwp.rbel.md")
 => nil

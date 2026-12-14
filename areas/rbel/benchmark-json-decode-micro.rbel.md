@@ -5,6 +5,7 @@ and library loading are prepared outside the timer; each complete result is
 checked before timing. Each case targets below 1 ms, reported in microseconds.
 
 ```rbel code=setup
+(namespace nil)
 (load "stdlib/json/json.rbel.md")
 (set bench/empty-json-object "{}"
      bench/json-true "true"

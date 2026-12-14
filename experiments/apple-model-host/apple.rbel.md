@@ -4,6 +4,7 @@ The host keeps a model session for each conversation key. Requests and replies
 are JSON lines. The caller supplies instructions and prompt text.
 
 ```rbel code=apple-adapter
+(namespace nil)
 (set apple/server nil)
 (set apple/request-number nil)
 (set apple/timeout-seconds 120)

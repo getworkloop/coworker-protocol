@@ -8,6 +8,7 @@ integrations using the same adapter need runtime support. Live Codex turns are
 pending. Supply a model function or select Apple.
 
 ```rbel code=load
+(namespace nil)
 (load "../../areas/cwr/runtime.rbel.md")
 (load "../../areas/cwr/trace.rbel.md")
 (load "../../experiments/apple-model-host/apple.rbel.md")

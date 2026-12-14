@@ -13,6 +13,7 @@ JSON is defined by JavaScript / ECMAScript, so when we talk about JSON, we'll de
 We use `std/json/schema` to describe how values enter and leave JSON. We'll load this up front so we can use it throughout.
 
 ```rbel code=json-schema-dependency
+(namespace nil)
 (load "schema.rbel.md")
 ```
 

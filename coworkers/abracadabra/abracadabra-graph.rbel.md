@@ -8,6 +8,7 @@ the proposer's inbox. A person decides whether to act on a proposal.
 This graph is executable with the local CWR runtime. The local host provides model adapters and grants; the mic coworkers are placeholders.
 
 ```rbel code=load-runtime
+(namespace nil)
 (load "../../areas/cwp/cwp.rbel.md")
 ```
 

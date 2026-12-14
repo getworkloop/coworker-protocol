@@ -20,6 +20,7 @@ existed at a particular checkpoint. Starting a new graph gives the
 walkthrough a fresh adventure.
 
 ```rbel code=graph-storage
+(namespace nil)
 ; The protocol walkthrough loads this runtime after defining the pack constructor.
 (if (no (get 'cwp/define-pack globe id))
     (load "../cwp/cwp.rbel.md"))

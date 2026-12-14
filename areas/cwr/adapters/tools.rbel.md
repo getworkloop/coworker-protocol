@@ -10,6 +10,7 @@ CWR turns JSON object keys into Bel symbols and reads decimal integer text
 as Bel integers so the action validator can check it.
 
 ```rbel code=model-tools
+(namespace nil)
 (def cwr/model-tool-number (value)
   (if (and (pair value) (id 'number (car value)))
       (let text (cadr value)

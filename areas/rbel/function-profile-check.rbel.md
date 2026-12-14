@@ -1,6 +1,7 @@
 # Function profile test cases
 
 ```rbel code
+(namespace nil)
 (def trace-check/inner (value) (list value))
 (def trace-check/forward (value) (trace-check/inner value))
 (def trace-check/outer ()

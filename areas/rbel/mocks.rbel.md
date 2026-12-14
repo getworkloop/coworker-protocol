@@ -7,6 +7,7 @@ by a body. Each replacement is evaluated as its binding is established, in
 order. The body returns its normal result.
 
 ```rbel code
+(namespace nil)
 (mac mocks/with (bindings . body)
   (if bindings
       `(dyn ,(car (car bindings)) ,(car (cdr (car bindings)))

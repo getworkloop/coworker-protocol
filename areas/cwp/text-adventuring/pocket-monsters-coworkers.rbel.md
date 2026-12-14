@@ -6,6 +6,7 @@ owner gives it access to the scenario and includes it in new conversations.
 Loading this definition does not change any graph or run an adapter.
 
 ```rbel code=add-monster-game-master
+(namespace nil)
 (load "runtime-demo.rbel.md")
 (load "coworker-gm-software.rbel.md")
 

@@ -4,6 +4,7 @@ Sequential turns share initialization. A failed turn stops the server, and the
 next turn initializes a fresh server. The mock does not start Codex.
 
 ```rbel code=check
+(namespace nil)
 (load "codex-app-server.rbel.md")
 (load "codex-model.rbel.md")
 (load "mocks/codex-app-server.rbel.md")

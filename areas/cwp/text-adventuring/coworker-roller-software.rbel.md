@@ -5,6 +5,7 @@ action computes 8 and runs through the shared runtime. The small fixture
 function remains available for callers that need only the prepared value.
 
 ```rbel code=load-roller
+(namespace nil)
 (load "../roller/pack.rbel.md")
 ```
 

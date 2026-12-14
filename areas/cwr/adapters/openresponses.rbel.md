@@ -7,6 +7,7 @@ returns the complete response without interpreting it. It can grow to support
 more of the OpenResponses specification, including streaming and tool calls.
 
 ```rbel code=openresponses
+(namespace nil)
 (def cwr/adapters/openresponses/create (endpoint model input)
   (rbel/capability "http"
     (list 'object

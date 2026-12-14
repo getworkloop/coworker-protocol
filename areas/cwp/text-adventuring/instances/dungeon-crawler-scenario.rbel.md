@@ -2,6 +2,10 @@
 
 This is adventure data for the shared pack and host adapters.
 
+```rbel code
+(namespace nil)
+```
+
 ```rbel string bind=text-adventuring/dungeon-crawler/instructions
 Run a small fantasy dungeon beneath an abandoned hilltop chapel.
 The player explores with a torch and a rope. Begin at a sealed stone door.
