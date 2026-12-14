@@ -274,6 +274,8 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     let mut evaluator = run_with_recorded_warnings(&path);
     super::assert_value(&value(&mut evaluator, "(record/get '((name useful)) 'name)").unwrap(), "useful");
     super::assert_value(&value(&mut evaluator, "(std/json/decode \"true\")").unwrap(), "t");
+    let yaml = value(&mut evaluator, "(std/yaml/encode 'null)").unwrap();
+    assert_eq!(super::document_repl::bel_text(yaml).unwrap(), "null\n");
     super::assert_value(&value(&mut evaluator, "(deprecated/json/decode \"[true]\")").unwrap(), "(array t)");
     super::assert_value(&value(&mut evaluator, "(json/decode \"[true]\")").unwrap(), "(array t)");
     // Bel is reused. Explicit local library definitions still record their
@@ -768,4 +770,24 @@ fn bundled_yaml_preserves_order_types_and_script_indentation() {
         let expression = format!("(onerr 'rejected (std/yaml/encode {invalid}))");
         super::assert_value(&value(&mut evaluator, &expression).unwrap(), "rejected");
     }
+}
+
+#[test]
+fn first_yaml_call_in_a_repl_example_loads_without_recursing() {
+    use super::eval::{proper_list, text_value};
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    evaluator.load_repl().unwrap();
+    let submission = r#"```rbel example
+(= (std/yaml/encode 'null) (append "null" (list \lf))) => t
+```
+"#;
+    let result = evaluator.runtime_call("rbel/repl-submit",
+        vec![Value::Nil, Value::Nil, text_value(submission)]).unwrap();
+    let result = proper_list(result).unwrap();
+    let lines = proper_list(result[3].clone()).unwrap();
+    let output = lines.into_iter().map(|line| {
+        let pieces = proper_list(line).unwrap();
+        super::document_repl::bel_text(pieces[0].clone()).unwrap()
+    }).collect::<Vec<_>>();
+    assert_eq!(output, ["✓"]);
 }

@@ -1,6 +1,6 @@
 # YAML for generated configuration
 
-Use `(std/yaml/encode value)` to produce one YAML document with a final
+Use [`(std/yaml/encode value)`](../stdlib.rbel.md#yaml-output) to produce one YAML document with a final
 newline. Preserve types first, then field order and readable scripts.
 Use the same explicit shapes as the JSON writer at the output boundary.
 An ordered `(object (key value) ...)` holds unique string keys and an
@@ -108,13 +108,4 @@ when its first value is empty.
                     (int value) (std/yaml/quote (std/json/writer/integer value))
                     (err 'unsupported-yaml-value))
                 line))))
-
-(def std/yaml/encode (value)
-  (std/yaml/node value nil nil (std/yaml/excluded-characters)))
-```
-
-```rbel example=yaml-types
-(= (std/yaml/encode '(object ("on" "true") ("steps" (array))))
-   (append "\"on\": \"true\"" (list \lf) "\"steps\": []" (list \lf)))
-=> t
 ```
