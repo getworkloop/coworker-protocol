@@ -162,6 +162,8 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
       "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo")
     (ci/step "Check generated CI configuration"
       "\"$RUNNER_TEMP/rbel\" config/ci.rbel.md --check")
+    (ci/step "Check generated site definition"
+      "\"$RUNNER_TEMP/rbel\" site/site.rbel.md --check")
     (ci/step "Test document arguments and read-only checks"
       "RBEL_TEST_BINARY=\"$RUNNER_TEMP/rbel\" python3 config/test_ci.py")
     (ci/step "Check reference library and streams"

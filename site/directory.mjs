@@ -15,11 +15,3 @@ export function snapshot(directory, names) {
     return [name, readFileSync(file,'utf8')]
   }))
 }
-
-export const protocol = [
-  'cwp/cwp', 'cwp/declarations', 'cwp/pack-composition', 'cwr/runtime',
-  'cwr/adapters/software','cwr/adapters/codex-model','cwr/adapters/codex-app-server',
-  ...['pack','chief','scheduler','delegation'].map(name=>'cwr/scenarios/office/'+name)
-].map(name=>'areas/'+name+'.rbel.md')
-export const language = ['rbel','bel','stdlib','subprocess','stdlib/json/json','stdlib/json/schema','stdlib/yaml']
-  .map(name=>'areas/rbel/'+name+'.rbel.md')
