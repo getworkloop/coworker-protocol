@@ -1064,7 +1064,7 @@ fn canonical_identity_prefix_context(evaluator: &Evaluator) -> bool {
                 Reader::new(source).read_one().is_ok_and(|expected| same_syntax(&expected, descriptor))
                     && protected_syntax(descriptor)))
         && ["no", "atom", "bootstrap-expand-let", "host-expand-pattern-fn",
-            "bootstrap-parameter-list-p", "bootstrap-expand-fn"].iter().all(|name|
+            "bootstrap-parameter-list?", "bootstrap-expand-fn"].iter().all(|name|
             matches!(evaluator.globals.get(*name), Some(Value::Closure(closure))
                 if protected_closure_source(closure)))
 }
@@ -1422,7 +1422,7 @@ impl ReplFieldBindings {
                 &["join", "bootstrap-expand-let", "host-expand-pattern-fn"])
         { return None; }
         for name in ["bootstrap-expand-let", "host-expand-pattern-fn",
-                     "bootstrap-expand-fn", "bootstrap-parameter-list-p"] {
+                     "bootstrap-expand-fn", "bootstrap-parameter-list?"] {
             let Value::Closure(closure) = evaluator.globals.get(name)? else { return None };
             if !protected_closure_source(closure) { return None; }
         }
@@ -4935,7 +4935,7 @@ mod tests {
         assert!(same_syntax(&host_fn_read(body), &closure.body));
         // The exact canonical classifier and both expansion helpers are in the
         // same all-or-nothing attachment group, not an unchecked copied seal.
-        for name in ["bootstrap-parameter-list-p", "bootstrap-expand-fn", "bootstrap-expand-if"] {
+        for name in ["bootstrap-parameter-list?", "bootstrap-expand-fn", "bootstrap-expand-if"] {
             let Value::Closure(helper) = &evaluator.globals[name] else { unreachable!() };
             assert_eq!(helper.aot.get().unwrap().dependencies, evaluator.compiler_dependencies());
             assert!(NATIVE.iter().any(|entry| entry.0 == name && entry.5));
@@ -5041,7 +5041,7 @@ mod tests {
     #[test]
     fn simple_host_fn_plan_cannot_reattach_with_replaced_compiled_dependencies() {
         if NATIVE.is_empty() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
-        for name in ["bootstrap-expand-if", "bootstrap-parameter-list-p", "bootstrap-expand-fn"] {
+        for name in ["bootstrap-expand-if", "bootstrap-parameter-list?", "bootstrap-expand-fn"] {
             let mut evaluator = evaluator();
             let old = host_fn_plan(&evaluator);
             let replacement = evaluator.runtime_form(host_fn_read("(rbel-closure args 'rebound-helper)")).unwrap();

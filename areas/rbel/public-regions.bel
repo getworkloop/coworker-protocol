@@ -168,7 +168,7 @@
               (if pattern
                     (let prepared (public-plan-form body locals owners environment (cdr pattern) t)
                       (if prepared
-                            (if (bootstrap-parameter-list-p (car pattern))
+                            (if (bootstrap-parameter-list? (car pattern))
                                   (join
                                     (list 'rbel-closure (car pattern) (car prepared))
                                     (cdr prepared))

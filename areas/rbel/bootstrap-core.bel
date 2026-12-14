@@ -22,18 +22,18 @@
         bootstrap-primitives))
 (rbel-bind (cdr (lit . if)) (lit static-mac (lit prim bootstrap-expand-if)))
 
-(rbel-bind (cdr (lit . bootstrap-parameter-list-p))
+(rbel-bind (cdr (lit . bootstrap-parameter-list?))
   (rbel-closure (parameters)
     (rbel-branch (id (type parameters) (cdr (lit . symbol))) t
       (rbel-branch (id (type parameters) (cdr (lit . pair)))
         (rbel-branch (id (car parameters) nil) nil
           (rbel-branch (id (type (car parameters)) (cdr (lit . symbol)))
-            (bootstrap-parameter-list-p (cdr parameters))
+            (bootstrap-parameter-list? (cdr parameters))
             nil))
         nil))))
 (rbel-bind (cdr (lit . bootstrap-expand-fn))
   (rbel-closure (parameters body)
-    (rbel-branch (bootstrap-parameter-list-p parameters)
+    (rbel-branch (bootstrap-parameter-list? parameters)
       (join (cdr (lit . rbel-closure)) (join parameters (join body nil)))
       (err (cdr (lit . invalid-bootstrap-parameters))))))
 (rbel-bind (cdr (lit . bootstrap-primitives))
@@ -74,11 +74,11 @@
 (rbel-bind 'let '(lit mac (lit prim bootstrap-expand-let)))
 (rbel-bind 'quasiquote '(lit mac (lit prim bootstrap-expand-quasiquote)))
 
-(rbel-bind 'bootstrap-set-even-p
+(rbel-bind 'bootstrap-set-even?
   (fn (operands)
     (if (id operands nil) t
         (id (cdr operands) nil) nil
-        (bootstrap-set-even-p (cdr (cdr operands))))))
+        (bootstrap-set-even? (cdr (cdr operands))))))
 (rbel-bind 'bootstrap-host-assignments
   (fn (operands)
     (if (id operands nil) nil
@@ -94,7 +94,7 @@
 (rbel-bind 'bootstrap-primitives
   (join (join 'bootstrap-expand-host-set
               (fn operands
-                (if (bootstrap-set-even-p operands)
+                (if (bootstrap-set-even? operands)
                     (bootstrap-host-assignments operands)
                     (err 'invalid-set-form))))
         bootstrap-primitives))

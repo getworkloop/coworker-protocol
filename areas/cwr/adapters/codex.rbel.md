@@ -50,7 +50,7 @@ threads. A protocol failure uses the same cleanup before raising an error.
   (codex/shutdown)
   (err reason))
 
-(def codex/healthy-p ()
+(def codex/healthy? ()
   (and codex/healthy (id 'running (subprocess/status (car codex/server)))))
 
 ```
@@ -97,7 +97,7 @@ Initialization and thread setup use a 30-second deadline.
         line (deprecated/json/decode line)
         (codex/fail 'codex-app-server-closed))))
 
-(def codex/response-p (message request)
+(def codex/response? (message request)
   (and (no (codex/field message "method"))
        (= request (codex/field message "id"))))
 
@@ -108,7 +108,7 @@ Initialization and thread setup use a 30-second deadline.
   (withs (request (codex/request method params)
           deadline (rbel/deadline 30)
           message (codex/receive deadline))
-    (while (and (no (id message 'timeout)) (no (codex/response-p message request)))
+    (while (and (no (id message 'timeout)) (no (codex/response? message request)))
       (set message (codex/receive deadline)))
     (if (id message 'timeout) (codex/fail 'codex-app-server-timed-out))
     (codex/result message)))
@@ -116,10 +116,10 @@ Initialization and thread setup use a 30-second deadline.
 ```
 
 ```rbel example=codex-response-id
-(codex/response-p '(object ("id" "rbel-10") ("result" (object))) "rbel-10")
+(codex/response? '(object ("id" "rbel-10") ("result" (object))) "rbel-10")
 => t
 
-(codex/response-p '(object ("id" "rbel-10") ("method" "item/tool/call")) "rbel-10")
+(codex/response? '(object ("id" "rbel-10") ("method" "item/tool/call")) "rbel-10")
 => nil
 ```
 
@@ -131,7 +131,7 @@ diagnostics can drain independently of the JSON stream.
 
 ```rbel code=codex-initialize
 (def codex/ensure-server ()
-  (if (no (codex/healthy-p))
+  (if (no (codex/healthy?))
       (do
         (codex/shutdown)
         (if (no codex/cwd) (set codex/cwd (rbel/temp-directory)))
@@ -207,7 +207,7 @@ requires an active turn, a callback, and a matching declaration.
         (list "contentItems" (list 'array
           (list 'object '("type" "inputText") (list "text" (cadr result))))))))))
 
-(def codex/tool-declared-p (tools namespace name)
+(def codex/tool-declared? (tools namespace name)
   (some (fn (tool)
           (with (type (codex/field tool "type") tool-name (codex/field tool "name"))
             (if namespace
@@ -227,13 +227,13 @@ requires an active turn, a callback, and a matching declaration.
                    call-id (codex/field params "callId"))
              (if (no (and name (string name) call-id (string call-id)))
                    '(nil "Missing tool name or call ID")
-                 (no (codex/tool-declared-p tools namespace name))
+                 (no (codex/tool-declared? tools namespace name))
                    '(nil "Tool is unavailable for this turn")
                  (callback (if namespace (append namespace "." name) name)
                            call-id (codex/field params "arguments")))))
     (codex/tool-result message result)))
 
-(def codex/text-p (text)
+(def codex/text? (text)
   (and (string text) (some (fn (character) (no (whitec character))) text)))
 
 ```
@@ -275,7 +275,7 @@ identifies the active turn. It then matches replies and calls to that turn.
                   (do (codex/invoke-callback progress '("I’m working through what happens next."))
                       (set progress-deadline nil))
                   (codex/fail 'codex-turn-acknowledgement-timed-out))
-            (and (no turn) (codex/response-p message request))
+            (and (no turn) (codex/response? message request))
               (do (set turn (or (codex/field (codex/field (codex/result message) "turn") "id")
                                 (codex/fail 'codex-missing-turn-id)))
                   (set early (rev early)))
@@ -290,7 +290,7 @@ identifies the active turn. It then matches replies and calls to that turn.
                     (codex/tool-call message params (and active (no finished)) tools callback)
                   (and active (= method "item/completed"))
                     (withs (item (codex/field params "item") text (codex/field item "text"))
-                      (if (and (= "agentMessage" (codex/field item "type")) (codex/text-p text))
+                      (if (and (= "agentMessage" (codex/field item "type")) (codex/text? text))
                           (if (= "commentary" (codex/field item "phase"))
                               (do (codex/invoke-callback progress (list text)) (set progress-deadline nil))
                               (set reply text))))
@@ -314,7 +314,7 @@ returns a reply, the adapter marks the child healthy for reuse.
 (def codex/turn (conversation-key prompt (o declarations) (o callback)
                  (o output-schema) (o progress codex/progress) (o instructions) (o preferences))
   (if codex/in-callback (err 'codex-turn-already-running))
-  (let cold (no (codex/healthy-p))
+  (let cold (no (codex/healthy?))
     (if cold (codex/invoke-callback progress '("I’m working through what happens next.")))
     (codex/ensure-server)
     (set codex/healthy nil)

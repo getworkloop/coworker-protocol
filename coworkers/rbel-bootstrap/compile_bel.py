@@ -24,7 +24,7 @@ def canonical_dispatch_source():
 
 paths = ("areas/rbel/repl.rbel.md", "areas/rbel/repl-reader.rbel.md", "areas/rbel/bel.rbel.md", "areas/rbel/rbel.rbel.md")
 bootstrap_compiled = frozenset("""
-no atom cadr bootstrap-parameter-list-p
+no atom cadr bootstrap-parameter-list?
 host-expand-pattern-fn bootstrap-expand-fn bootstrap-expand-if bootstrap-expand-let
 proper pair char string literal bootstrap-global-cell inwhere get variable ev mev binding lookup append evmark
 rbel/number-ratio-shape rbel/number-shape rbel/plain-symbol-tail rbel/quoted-chars rbel/tree-seen rbel/tree-string rbel/display-tree-items rbel/display-tree-item
@@ -48,14 +48,14 @@ rbel/unary-cut rbel/unary-product rbel/unary-divmod rbel/unary-gcd rbel/canonica
 rbel/checked-real-part rbel/floor-real rbel/mod-real rbel/compiled-real-add rbel/compiled-real-divide rbel/compiled-real-operation rbel/compiled-real-order
 """.split())
 fence_helpers = frozenset("""
-rbel/fence-descriptor rbel/fence-append-binding rbel/fence-prefix rbel/fence-word-is rbel/fence-language-p rbel/fence-directives
+rbel/fence-descriptor rbel/fence-append-binding rbel/fence-prefix rbel/fence-word-is rbel/fence-language? rbel/fence-directives
 rbel/fence-opening rbel/fence-line rbel/fence-only-ticks
 """.split())
 compiled = bootstrap_compiled | fence_helpers | frozenset("""
 rbel/repl-line rbel/repl-split-lines rbel/repl-plain-run rbel/repl-text-word rbel/repl-words
 repl-fold rbel/repl-run-example rbel/repl-run-section rbel/repl-finish-example rbel/repl-example-result rbel/repl-render-loaded
 rbel/repl-validate rbel/repl-validate-sections rbel/constant-result
-rbel/repl-lines rbel/repl-section rbel/repl-fence-kind rbel/repl-fence-binding rbel/repl-buffered-p rbel/repl-block-buffer rbel/repl-buffer-block rbel/repl-scan
+rbel/repl-lines rbel/repl-section rbel/repl-fence-kind rbel/repl-fence-binding rbel/repl-buffered? rbel/repl-block-buffer rbel/repl-buffer-block rbel/repl-scan
 rbel/repl-flatten rbel/repl-prepend-text
 rbel/repl-reverse-onto repl-reverse rbel/repl-skip-space rbel/repl-space
 rbel/repl-break-character rbel/repl-break rbel/repl-word-span rbel/repl-consumed-text
@@ -260,7 +260,7 @@ def lower_if(clauses):
     return ["rbel-branch", clauses[0], clauses[1], lower_if(clauses[2:])]
 
 def call_name(op):
-    return op.replace("/", "_").replace("-", "_")
+    return op.replace("/", "_").replace("-", "_").replace("?", "_p")
 
 symbol_indices = {}
 literal_count = 0
@@ -1038,8 +1038,8 @@ def lower_symbol_span(params, form):
 REFERENCE_SOURCES = {
     'bel.rbel.md': '572501e28e2436ad141f9a77f5b66d4bc68a083e8d10df29d236dffd4c9283a7',
     'bootstrap-reference-overrides.bel': '70a30677fcd58307ad5ef2c3680884c77f573f75234c9e1cd1cd2b709b22862e',
-    'bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
-    'bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
+    'bootstrap-core.bel': '952ff1683f85051bf0d95f95826c3d1fd59b8b8deffadeb28922f2affb129e41',
+    'bootstrap-patterns.bel': '3b25c56c8aaf043d3b332fce6163b109b13a5deb54293e9167127a1290b08e35',
     'bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
 }
 
@@ -1297,7 +1297,7 @@ def lower_append(params, body):
 def lower_host_expand_pattern_fn(params, body):
     assert params == ["parameters", "body"]
     assert body == [
-        "if", ["bootstrap-parameter-list-p", "parameters"],
+        "if", ["bootstrap-parameter-list?", "parameters"],
         ["bootstrap-expand-fn", "parameters", "body"],
         ["let", "args", ["host-fresh-name", "'rbel/arguments", ["list", "parameters", "body"]],
          ["list", "'rbel-closure", "args", ["host-pattern-bind", "parameters", "args", "body"]]],
@@ -1497,25 +1497,25 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-arithmetic.bel': '7fd90d4a04514b823de454e87b0b102a71972255737cbf8f43ef8904b4bd775c',
     'areas/rbel/bootstrap-assignment.bel': '834ba6f96745c81f05fde6b2349df7d24bd4f4ee9e5d0b9040d1c6b9e4a7df8c',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
-    'areas/rbel/bootstrap-core.bel': '6bc240cc9ba8c144f45acd154a2e5ab87bd0cba3595db13545d90d11def59418',
+    'areas/rbel/bootstrap-core.bel': '952ff1683f85051bf0d95f95826c3d1fd59b8b8deffadeb28922f2affb129e41',
     'areas/rbel/bootstrap-dispatch.bel': '6dc26a1e6f709655ffddfdb264ba046991dd43fe5629fef5d813fab6b35c545f',
-    'areas/rbel/bootstrap-fences.bel': '2290d8c316a3840c3986724d97524f07938eca20fed5f60bc6e0d91d52081bcc',
+    'areas/rbel/bootstrap-fences.bel': 'bd5985d3c2ee8459793930339e14e460f145d871c902f61b41dfc3027a29aa61',
     'areas/rbel/bootstrap-io.bel': '05cf85b52772086f8b1b82261e703d5c217d4a27d34f40fdc153f6207a16aba2',
     'areas/rbel/bootstrap-library.bel': '6ed8c491ed75c9ab7af16104350491687ae601cd203862a7d9021293019b17d4',
     'areas/rbel/bootstrap-numeric.bel': 'fef2f62324da153ce042ba06ebf1406cdbf8fb38a6f652d0e8d3486ccb1b6eab',
     'areas/rbel/bootstrap-optimizer.bel': '6bd8790638c367d138c52351858840468c49817574edffe551319595f32ea7b8',
     'areas/rbel/bootstrap-large-integers.bel': '22904a483133da186a96a7d6c0816b844430478e044656d1209edab9541a8f96',
-    'areas/rbel/bootstrap-patterns.bel': '853f34cd3b6f07cc1717541a1dbbf0b1d5268c2ef2fc6dc5dbb144b3d3727d2e',
+    'areas/rbel/bootstrap-patterns.bel': '3b25c56c8aaf043d3b332fce6163b109b13a5deb54293e9167127a1290b08e35',
     'areas/rbel/bootstrap-sampling.bel': '3c956ce56d96953dc185b6acc341972f8e4c6fce88139c39211d69d0b961a4f4',
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
     'areas/rbel/bootstrap-words.bel': '4a57d569d4ba880fa2301a0c46722bcb559e83f797b5dc3240ebbcba6f4cd77e',
     'areas/rbel/cli.rbel.md': 'e055a2cbf2447dc1eb531bd6dceda9f7dd8d54d238173a9a829c80cdccd19c45',
     'areas/rbel/public-optimizer.bel': '13e38af42bb2ef739b24bdfafdb0c636aa95d6fe4fff505d9ede22c954fcd96d',
-    'areas/rbel/public-regions.bel': '7368fb7cc174856b331cf6d2ea10f76d8c0797e23e6d604c1601a904974bd2da',
-    'areas/rbel/rbel.rbel.md': 'ad6ec0323bafce785817912b7021355faaf2a0820d07f5ea404f697ef4a49616',
+    'areas/rbel/public-regions.bel': '6a0d1946febd5ca731c59e08290e13a449fb68499a73f8ca82c5756a800c890f',
+    'areas/rbel/rbel.rbel.md': 'c2f491a988d9ba0b164eb5f3ad42eb61b0f0948e833309847dffd839e284964f',
     'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
-    'areas/rbel/repl.rbel.md': 'c7e8d30b0cd725e85279adf41fa77d245aba581efe1b1fc0ab0813499edc9013',
+    'areas/rbel/repl.rbel.md': '8b9b1fb57506b37f259630ea785a2889070d1b06f21b6f512c01fcfa91a517eb',
     'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
     'areas/rbel/stdlib.rbel.md': '257d9a0cef32528578b19b000340996be5ebd930f752024ee332f3123e2946bb',
     'areas/rbel/stdlib/json/json.rbel.md': '623c29f972b1b954f001ea663cb5ca434e6a698e91a332067b01869db5af3e11',

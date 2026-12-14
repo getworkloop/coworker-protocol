@@ -94,7 +94,7 @@ This is a sample of a disabled string block.
 Here's our actual reader for blocks.
 
 ```rbel code runtime
-(def rbel/run-example-p (context)
+(def rbel/run-example? (context)
   (id context 'example))
 
 (def rbel/expectation-error (actual expectation)

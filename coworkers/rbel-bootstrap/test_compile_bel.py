@@ -10,6 +10,16 @@ import compile_bel
 from compile_bel import lower_symbol_tree_scan, parse, tokens
 
 
+class PredicateNameTests(unittest.TestCase):
+    def test_rust_function_keeps_rbel_predicate_name_in_dispatch_table(self):
+        compiled = compile_bel.render()
+        name = "bootstrap-parameter-list?"
+        rust_name = compile_bel.call_name(name)
+        self.assertRegex(rust_name, r"^[a-zA-Z_][a-zA-Z_0-9]*$")
+        self.assertIn(f"fn {rust_name}(", compiled)
+        self.assertIn(f'"{name}"', compiled)
+
+
 class CanonicalBindingTests(unittest.TestCase):
     def test_only_project_verified_fresh_expansions(self):
         compiled = compile_bel.render()

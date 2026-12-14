@@ -50,6 +50,13 @@ its arguments.
 A short explanation at the first unfamiliar expression lets the reader
 use what they already know to follow the rest of the program.
 
+## Name predicates as questions
+
+A predicate answers a yes-or-no question. End its name with `?` so
+a reader can recognize the question at the call site. For example, `(cwp/record? value)` asks whether a value is a record.
+
+The question mark is part of the name. The function defines the test.
+
 ## Let examples carry the explanation
 
 Put small, runnable examples beside the concepts and definitions they

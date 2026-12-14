@@ -95,7 +95,7 @@ evaluated as individual submissions.
   (if (id (rbel/repl-fence-kind fence) 'code) (car (cdr (cdr (cdr (cdr fence)))))
       (car (cdr (cdr (cdr fence))))))
 
-(def rbel/repl-buffered-p (fence)
+(def rbel/repl-buffered? (fence)
   (or (id (rbel/repl-fence-kind fence) 'string)
       (and (id (rbel/repl-fence-kind fence) 'code) (rbel/repl-fence-binding fence))))
 
@@ -105,7 +105,7 @@ evaluated as individual submissions.
       (car (cdr (cdr (cdr (cdr fence)))))))
 
 (def rbel/repl-buffer-block (fence body)
-  (if (rbel/repl-buffered-p fence)
+  (if (rbel/repl-buffered? fence)
       (let text (rbel/repl-flatten (join (rbel/repl-block-buffer fence) (repl-reverse body)))
         (if (id (rbel/repl-fence-kind fence) 'code)
             (list (car fence) 'code (car (cdr (cdr fence))) (car (cdr (cdr (cdr fence))))
@@ -427,7 +427,7 @@ reconstruct the submitted Markdown.
                  (car fragments))
     (list (rbel/repl-fence-kind fence) source nil
           (rbel/repl-fence-binding fence)
-          (if (rbel/repl-buffered-p fence)
+          (if (rbel/repl-buffered? fence)
               (rbel/repl-flatten (list (rbel/repl-block-buffer fence) source))) fence)))
 
 (def rbel/repl-scan (state chunk)
@@ -796,7 +796,7 @@ updated fence and transcript with its display lines.
        (repl-fold rbel/repl-scan (list fence nil nil) (rbel/repl-lines source))
     (rbel/repl-let (status result)
          (let ordered (repl-reverse
-                (join (if (rbel/repl-buffered-p next)
+                (join (if (rbel/repl-buffered? next)
                           (list 'text (rbel/repl-flatten (repl-reverse body)))
                           (rbel/repl-section next body)) sections))
            (rbel/repl-validate-sections (list 'ok nil)
