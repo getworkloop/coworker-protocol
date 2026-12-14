@@ -10,19 +10,20 @@ CWR turns JSON object keys into Bel symbols and reads decimal integer text
 as Bel integers so the action validator can check it.
 
 ```rbel code=model-tools
-(namespace nil)
-(def cwr/decode--model-tool-number (value)
+(namespace cwr)
+(def decode--model-tool-number (value)
   (if (and (pair value) (id 'number (car value)))
       (let text (cadr value)
         (let digits (if (id \- (car text)) (cdr text) text)
           (if (and digits (all digit digits)) (read (list text)) value)))
       value))
 
-(def cwr/decode--model-tool-input (arguments)
+(def decode--model-tool-input (arguments)
   (if (no (and (pair arguments) (id 'object (car arguments))))
       (err 'expected-tool-argument-object))
-  (map (cdr arguments) (fn ((name value)) (list (sym name) (cwr/decode--model-tool-number value)))))
+  (map (cdr arguments) (fn ((name value)) (list (sym name) (decode--model-tool-number value)))))
 
+(export decode--model-tool-input)
 ```
 
 ```rbel example=model-tool-input
@@ -37,10 +38,10 @@ the action. CWR checks the recorded caller and parent before execution.
 An optional trace reports the admission and outcome with both invocation IDs.
 
 ```rbel code=run-model-tool
-(def cwr/run--model-tool (session parent name call-id arguments
+(def run--model-tool (session parent name call-id arguments
                          request-grants execution-grants read-grants (o trace))
   (withs (tool (cwr/resolve--tool session)
-          input (cwr/decode--model-tool-input arguments)
+          input (decode--model-tool-input arguments)
           invocation (cwr/request--tool session parent name call-id input request-grants)
           record (cwr/read--resource session invocation read-grants)
           actor (car (cwr/resolve--session session)))
@@ -62,6 +63,7 @@ An optional trace reports the admission and outcome with both invocation IDs.
                               'result (record/get outcome 'result)
                               'response parent 'invocation invocation)))
       outcome)))
+(export run--model-tool)
 ```
 
 The [live Roller walkthrough](../../cwp/text-adventuring/live-roller-tool.rbel.md)

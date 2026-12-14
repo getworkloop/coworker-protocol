@@ -2,7 +2,7 @@
 
 OpenAI's [[Codex]] is a CLI app that allows us to use a variety of its pre-built tools to work with a customer's workspace. Because we don't have to maintain its tools, we like to use it generally as our adapter of choice with CWR. Rather than interface with the app server, and build the cwr adapter in the same file, we use this file to describe how we're interacting with the codex app server, while we use other files to describe how we connect cwr to codex.
 
-In this file, we'll mostly focus on how [[RBel]] interacts with Codex. For this file, we'll use `codex-app-server` as our global variable prefix.
+The adapter exports its [[RBel]] operations under `codex-app-server`. The model adapter and transport checks share the active process through `codex-app-server/server`.
 
 ## Start and stop the server
 
@@ -11,25 +11,25 @@ RBel can interface with the outside world using its `subprocess` api, so we'll h
 Try `codex` on PATH first. If the process cannot start, try the CLI bundled with ChatGPT for macOS. Once a process starts, initialization and turn errors stay with that process.
 
 ```rbel code=codex-server
-(namespace nil)
+(namespace codex-app-server)
 (if (no (get (quote codex-app-server/server) globe id))
     (set codex-app-server/server nil))
 
-(def codex-app-server/launch ()
+(def launch ()
   (eif result (subprocess/start nil nil 'inherit "codex" "app-server")
     (or (safe (subprocess/start nil nil 'inherit
                 "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex" "app-server"))
         (err result))
     result))
 
-(def codex-app-server/start ()
+(def start ()
   (if (and codex-app-server/server
            (id (quote running) (subprocess/status (car codex-app-server/server))))
       codex-app-server/server
       (do (codex-app-server/stop)
-          (set codex-app-server/server (codex-app-server/launch)))))
+          (set codex-app-server/server (launch)))))
 
-(def codex-app-server/stop ()
+(def stop ()
   (if codex-app-server/server
       (let (process from-codex to-codex errors) codex-app-server/server
         (set codex-app-server/server nil)
@@ -38,6 +38,8 @@ Try `codex` on PATH first. If the process cannot start, try the CLI bundled with
         (cls to-codex)
         (cls from-codex)))
   nil)
+(export start)
+(export stop)
 ```
 
 Here's a quick example of how to use it... here we're going to start the server, make sure it boots up, exit it immediately saving its exit code, and then validate that the server global is cleared.
@@ -56,7 +58,7 @@ Here's a quick example of how to use it... here we're going to start the server,
 Codex's app server is an RPC style server that sends and receives JSONL by default. While we could use a streaming option for latency benefits, for now we're starting with JSONL send and receive so we can get things right, and leave streaming to a future opportunity.
 
 ```rbel code=codex-messages
-(set codex-app-server/message-schema
+(set message-schema
   (list (std/json/schema/types/object)
     (std/json/schema/properties
       (std/json/schema/property "id" (std/json/schema/types/string))
@@ -79,20 +81,21 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
 
 ; Responses and notifications have different bodies. The thread and turn
 ; handlers check the fields they use.
-(set codex-app-server/response-schema
+(set response-schema
   (list (std/json/schema/types/object)))
 
-(def codex-app-server/send (message)
-  (rbel/write-text (std/json/encode message codex-app-server/message-schema) (caddr codex-app-server/server))
+(def send (message)
+  (rbel/write-text (std/json/encode message message-schema) (caddr codex-app-server/server))
   (rbel/write-text (list \lf) (caddr codex-app-server/server)))
 
-(def codex-app-server/receive (deadline)
+(def receive (deadline)
   (let line (subprocess/read-line (cadr codex-app-server/server) deadline)
     (if (id line 'timeout) (err 'codex-app-server-timed-out)
         (no line) (err 'codex-app-server-closed)
-        (std/json/decode line codex-app-server/response-schema))))
+        (std/json/decode line response-schema))))
 
-(def codex-app-server/initialize ()
+; Use qualified calls so dynamic transport overrides reach every request.
+(def initialize ()
   (codex-app-server/send
     '(("id" "initialize") ("method" "initialize")
       ("params" (("clientInfo" (("name" "rbel") ("version" "0.1.0")))))))
@@ -102,6 +105,11 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
         (err 'codex-initialization-failed))
     (codex-app-server/send '(("method" "initialized")))
     response))
+(export message-schema)
+(export response-schema)
+(export send)
+(export receive)
+(export initialize)
 ```
 
 The message schema describes the fields sent by these examples. Records and
@@ -131,7 +139,7 @@ Here we'll start the server, and run its initialize handshake.
 Codex mostly operates through conversation threads. These are typical LLM chats, but formatted especially for enhanced computer usage and information presentation. We use threads for a variety of purposes throughout CWR.
 
 ```rbel code=codex-threads
-(def codex-app-server/thread-request (method params)
+(def thread-request (method params)
   (codex-app-server/send
     (list (list "id" method) (list "method" method) (list "params" params)))
   (withs (deadline (rbel/deadline 300)
@@ -145,9 +153,10 @@ Codex mostly operates through conversation threads. These are typical LLM chats,
         (err 'codex-thread-request-failed))
     (record/get response "result")))
 
-(def codex-app-server/start-thread ((o model))
-  (codex-app-server/thread-request "thread/start"
+(def start-thread ((o model))
+  (thread-request "thread/start"
     (if model (list (list "model" model)))))
+(export start-thread)
 ```
 
 This just shows us successfully creating a thread that we can use. We'll keep
@@ -166,7 +175,7 @@ association list; names used within an example can stay local.
 Once we have a thread, the next thing is to send a message to it. When we cede control of a turn to Codex, that's "starting a turn", which means Codex will run as long as it likes and then return control to us when its agents decide.
 
 ```rbel code=codex-start-turn
-(def codex-app-server/start-turn (thread-id text)
+(def start-turn (thread-id text)
   (codex-app-server/send
     (list '("id" "turn/start") '("method" "turn/start")
       (list "params"
@@ -175,6 +184,7 @@ Once we have a thread, the next thing is to send a message to it. When we cede c
             (list '("type" "text") (list "text" text)
               '("text_elements" nil))))))))
   "turn/start")
+(export start-turn)
 ```
 
 So this is us starting a turn with Codex.
@@ -190,7 +200,7 @@ So this is us starting a turn with Codex.
 Now that we started our thread, it's time to get some completions! This lets us wait for a turn to complete.
 
 ```rbel code=codex-await-turn
-(def codex-app-server/await-turn (thread-id request-id)
+(def await-turn (thread-id request-id)
   (with (turn-id nil completions nil completed nil)
     (while (no completed)
       (let message (codex-app-server/receive nil)
@@ -214,6 +224,7 @@ Now that we started our thread, it's time to get some completions! This lets us 
                             (= (record/get turn "id") turn-id))
                           completions)))))
     completed))
+(export await-turn)
 ```
 
 Quick example of the completed turn
@@ -230,12 +241,13 @@ Quick example of the completed turn
 Sometimes during the middle of a turn, we'll want to interrupt it.
 
 ```rbel code=codex-interrupt-turn
-(def codex-app-server/interrupt-turn (thread-id turn-id)
+(def interrupt-turn (thread-id turn-id)
   (codex-app-server/send
     (list '("id" "turn/interrupt") '("method" "turn/interrupt")
       (list "params"
         (list (list "threadId" thread-id) (list "turnId" turn-id)))))
   "turn/interrupt")
+(export interrupt-turn)
 ```
 
 First, we start a turn on our example thread.
@@ -335,7 +347,8 @@ can fail because there is no longer an active turn to interrupt.
 ## Resume a thread
 
 ```rbel code=codex-resume-thread
-(def codex-app-server/resume-thread (thread-id)
-  (codex-app-server/thread-request "thread/resume"
+(def resume-thread (thread-id)
+  (thread-request "thread/resume"
     (list (list "threadId" thread-id))))
+(export resume-thread)
 ```

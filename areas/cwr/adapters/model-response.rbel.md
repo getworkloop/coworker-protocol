@@ -27,16 +27,16 @@ corresponding CWR operations; `trace` accepts one stage name. A successful call
 returns the result of submitting `reply_to--message`.
 
 ```rbel code=model-response
-(namespace nil)
-(def cwr/collect--history (refs source)
+(namespace cwr)
+(def collect--history (refs source)
   (if (no refs) (err 'source-message-not-in-conversation)
       (if (= (car refs) source) (list (car refs))
-          (cons (car refs) (cwr/collect--history (cdr refs) source)))))
+          (cons (car refs) (collect--history (cdr refs) source)))))
 
-(def cwr/generate--model-response (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
+(def generate--model-response (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
   (trace "response_start")
   (withs (thread (cwr/read--resource session conversation read-grants)
-          history (map (cwr/collect--history (record/get thread 'message_refs) source)
+          history (map (collect--history (record/get thread 'message_refs) source)
             (fn (ref)
             (cwr/read--resource session ref read-grants)))
           traced (trace "history_ready")
@@ -54,6 +54,8 @@ returns the result of submitting `reply_to--message`.
             (list 'fulfills_invocation_ref invocation)
             (list 'reply (list (list 'text text))))
       reply-grants)))
+(export collect--history)
+(export generate--model-response)
 ```
 
 ## Handle a coworker action
@@ -65,13 +67,14 @@ the coworker's contract. The contract's predicates remain runtime checks; they
 are not yet a model-readable schema.
 
 ```rbel code=model-provider
-(def cwr/create--model-provider (model-turn session-id instructions read-grants reply-grants trace)
+(def create--model-provider (model-turn session-id instructions read-grants reply-grants trace)
   (fn (session invocation action input contract)
     (if (id action 'respond_to--message)
-        (cwr/generate--model-response model-turn session-id session invocation
+        (generate--model-response model-turn session-id session invocation
           (record/get input 'source_message_ref) (record/get input 'conversation_ref)
           instructions read-grants reply-grants trace)
         (list (list 'text
           (model-turn (prs (list 'model-action session-id invocation))
             (append "Action: " (prs action) " Input: " (prs input)) instructions))))))
+(export create--model-provider)
 ```

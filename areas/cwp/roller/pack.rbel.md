@@ -17,7 +17,7 @@ The [software implementation](coworker-roller-software.rbel.md) checks the input
 and result and supplies the handler that performs the roll.
 
 ```rbel code=load-roller-action
-(namespace nil)
+(namespace roller)
 (load "~@/areas/cwp/cwp.rbel.md")
 (load "coworker-roller-software.rbel.md")
 ```
@@ -34,7 +34,7 @@ The runtime checks the caller's and executor's grants for those operations.
 `roller/pack`.
 
 ```rbel code=roller-coworker
-(set roller/coworker
+(set coworker
   (cwp/define--coworker
     (list '(ref coworker)
           (list 'actions (list (list 'roll--die roller/roll-contract)))
@@ -42,18 +42,20 @@ The runtime checks the caller's and executor's grants for those operations.
           '(default_integration coworker/integration/software)
           (list 'action_bindings
             (list (list 'coworker/integration/software 'roll--die roller/roll-action))))))
+(export coworker)
 ```
 
 The pack includes the coworker resource and names the capabilities needed to
 read and execute its work.
 
 ```rbel code=roller-pack
-(set roller/pack
+(set pack
   (cwp/define--pack
     (list '(ref roller-pack)
-          (list 'coworkers (list roller/coworker))
+          (list 'coworkers (list coworker))
           '(parameters nil) '(resources nil)
           '(capabilities (read-resource roll--die execute--invocation complete--invocation)))))
+(export pack)
 ```
 
 Include `roller/pack` under a name such as `roller` to create

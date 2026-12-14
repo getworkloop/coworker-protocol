@@ -11,15 +11,16 @@ nonnegative integer. The validator and the model-facing tool schema use the
 same declaration.
 
 ```rbel code=roller-input
-(namespace nil)
+(namespace roller)
 (load "~@/areas/rbel/json-schema.rbel.md")
 
-(set roller/roll-input
+(set roll-input
   '((sides (integer) (required) (minimum 1))
     (seed  (integer)            (minimum 0))))
 
-(def roller/roll-input-valid (input)
-  (json-schema/integer-record-valid roller/roll-input input))
+(def roll-input-valid (input)
+  (json-schema/integer-record-valid roll-input input))
+(export roll-input-valid)
 ```
 
 An unseeded d6 request is valid. A seed of zero is valid too. An explicit
@@ -45,7 +46,7 @@ The result must fit the original request. Its value must be at most
 `sides` and, with a seed, equal `1 + (seed modulo sides)`.
 
 ```rbel code=roller-result-check
-(def roller/valid-roll-for-request (input result)
+(def valid-roll-for-request (input result)
   (with (value (record/get result 'value)
          sides (record/get input 'sides)
          seed (record/get input 'seed))
@@ -58,12 +59,13 @@ attaches the request-dependent check. The shared validator runs the check
 after validating the fields.
 
 ```rbel code=roller-output
-(set roller/roll-output
+(set roll-output
   (list '(fields ((value (integer) (required) (minimum 1))))
-        (list 'check roller/valid-roll-for-request)))
+        (list 'check valid-roll-for-request)))
 
-(def roller/roll-output-valid (input result)
-  (json-schema/integer-record-output-valid roller/roll-output input result))
+(def roll-output-valid (input result)
+  (json-schema/integer-record-output-valid roll-output input result))
+(export roll-output-valid)
 ```
 
 With seed 7 and 20 sides, 8 is valid and 9 fails the seeded check. An
@@ -87,12 +89,13 @@ The action contract gives CWR the `roll--die` capability, input declaration,
 output declaration, and both validators.
 
 ```rbel code=roller-contract
-(set roller/roll-contract
+(set roll-contract
   (list '(capability roll--die)
-        (list 'input roller/roll-input)
-        (list 'output roller/roll-output)
-        (list 'input_valid roller/roll-input-valid)
-        (list 'output_valid roller/roll-output-valid)))
+        (list 'input roll-input)
+        (list 'output roll-output)
+        (list 'input_valid roll-input-valid)
+        (list 'output_valid roll-output-valid)))
+(export roll-contract)
 ```
 
 ## How does Roller produce the value?
@@ -102,9 +105,10 @@ Otherwise, Bel's `rand` draws uniformly below the number of sides, and
 Roller adds 1 to put the result in the die's range.
 
 ```rbel code=roller-action
-(def roller/roll-action (session invocation input)
+(def roll-action (session invocation input)
   (with (sides (record/get input 'sides) seed (record/get input 'seed))
     (list (list 'value (+ 1 (if seed (mod seed sides) (rand sides)))))))
+(export roll-action)
 ```
 
 A seeded d20 returns 8 with seed 7. A one-sided die always returns 1, so it

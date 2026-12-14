@@ -8,7 +8,7 @@ the proposer's inbox. A person decides whether to act on a proposal.
 This graph is executable with the local CWR runtime. The local host provides model adapters and grants; the mic coworkers are placeholders.
 
 ```rbel code=load-runtime
-(namespace nil)
+(namespace abracadabra)
 (load "~@/areas/cwp/cwp.rbel.md")
 ```
 
@@ -18,7 +18,7 @@ The Abracadabra coworker looks for a concrete request in the conversation.
 It returns a JSON array of proposals. An empty array means there is no new
 request.
 
-```rbel string bind=abracadabra/instructions
+```rbel string bind=instructions
 Find concrete requests for work in the conversation. Propose an action only
 when someone asks for it now. Return [] for discussion, acknowledgements,
 vague future ideas, or work already proposed. Do not invent requests or use
@@ -46,20 +46,22 @@ guidance. The host determines what is available and permitted, and may override
 execution preferences.
 
 ```rbel code=coworker
-(set abracadabra/proposer
+(export instructions)
+(set proposer
   (cwp/define--coworker
   (list '(ref proposer)
-        (list 'instructions abracadabra/instructions)
+        (list 'instructions instructions)
         (list 'integrations
           (list '(proposer-codex
                    (adapter codex-response)
                    (config (model "gpt-6.1-terra") (reasoning-effort low)))
                 (list 'proposer-apple '(adapter apple-response) '(config)
                   (list 'instructions
-                    (append abracadabra/instructions
+                    (append instructions
                       (list \lf)
                       "Evaluate the newest message for new requests, including follow-ups that refer to earlier messages. Do not repeat earlier proposals. Copy the timestamp and speaker from the transcript; never invent them. Return only valid JSON: close each proposal object once, then close the array.")))))
         '(default_integration proposer-codex))))
+(export proposer)
 ```
 
 An integration binds the coworker to an adapter. Named integrations are compiled
@@ -82,11 +84,11 @@ integrations and capture configuration remain to be designed. A turn's source id
 is separate and need not identify a known person.
 
 ```rbel code=participants
-(set abracadabra/user
+(set user
   (cwp/define--coworker '((ref user) (integrations ((user-session rbel-session session))) (default_integration user-session))))
-(set abracadabra/local-mic
+(set local-mic
   (cwp/define--coworker '((ref local-mic))))
-(set abracadabra/system-mic
+(set system-mic
   (cwp/define--coworker '((ref system-mic))))
 ```
 
@@ -97,10 +99,10 @@ conversation, proposer inbox, and capabilities. The host supplies graph identity
 the older `participants` field.
 
 ```rbel code=pack
-(set abracadabra/pack
+(set pack
   (cwp/define--pack
     (list '(ref abracadabra)
-      (list 'coworkers (list abracadabra/user abracadabra/local-mic abracadabra/system-mic abracadabra/proposer))
+      (list 'coworkers (list user local-mic system-mic proposer))
       '(parameters nil)
       '(resources
         ((conversations ((data ((action create--conversation)
@@ -109,6 +111,7 @@ the older `participants` field.
                          (readers (user))))
          (proposer-inbox ((data ((items nil))) (readers (proposer))))))
       '(capabilities (create--conversation send-message read-resource respond_to--message reply_to--message execute--invocation complete--invocation)))))
+(export pack)
 ```
 
 The host supplies the adapters, grants, and graph instance. The local [host](host.rbel.md) and [worker](worker.rbel.md) show one way to run this graph.

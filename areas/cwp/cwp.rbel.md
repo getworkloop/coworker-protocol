@@ -70,7 +70,7 @@ and perform actions. A reference identifies the coworker within the graph.
 Here is the smallest declaration for the calendar.
 
 ```rbel code
-(namespace nil)
+(namespace cwp)
 ```
 
 ```rbel example=calendar-identity
@@ -85,8 +85,8 @@ The constructor checks that the actions, integrations and bindings fit together.
 ```rbel code=coworker-declaration
 (load "declarations.rbel.md")
 
-(def cwp/coworker-valid? (declaration)
-  (and (cwp/record? declaration)
+(def coworker-valid? (declaration)
+  (and (record? declaration)
        (let ref (record/get declaration 'ref) (and ref (symbol ref)))
        (with (actions (record/get declaration 'actions)
               integrations (record/get declaration 'integrations))
@@ -94,10 +94,12 @@ The constructor checks that the actions, integrations and bindings fit together.
               (cwp/integrations-valid? integrations (record/get declaration 'default_integration))
               (cwp/bindings-valid? (record/get declaration 'action_bindings) integrations actions)))))
 
-(def cwp/define--coworker (declaration)
+(def define--coworker (declaration)
   (let normalized (cwp/normalize--coworker declaration)
-    (if (cwp/coworker-valid? normalized) normalized
+    (if (coworker-valid? normalized) normalized
         (err 'invalid-coworker-declaration))))
+(export coworker-valid?)
+(export define--coworker)
 ```
 
 Two references in the same declaration would make the calendar’s identity ambiguous.
@@ -121,10 +123,11 @@ two predicates. The first checks the input. The second receives both
 the input and the proposed answer so it can check that they agree.
 
 ```rbel code=define-action-contract
-(def cwp/define--action-contract (capability accepts answers)
+(def define--action-contract (capability accepts answers)
   (record/create 'capability capability
                  'input_valid accepts
                  'output_valid answers))
+(export define--action-contract)
 ```
 
 For this example the calendar offers two meeting lengths. Ask for 30 or
@@ -145,7 +148,7 @@ Here’s the contract that both the organizer and the calendar rely on.
 
 ```rbel example=availability-contract
 (do (def meeting/output-valid (input result)
-      (and (cwp/record? result)
+      (and (record? result)
            (string (record/get result 'start))
            (= (record/get input 'minutes) (record/get result 'minutes))))
     (set meeting/contract
@@ -162,10 +165,11 @@ the input identifies the source message and the result identifies the reply.
 The same contract applies whichever integration responds.
 
 ```rbel code=respond-to-message-contract
-(set cwp/respond-to-message-action
-  (cwp/define--action-contract 'respond_to--message
+(set respond-to-message-action
+  (define--action-contract 'respond_to--message
     (fn (input) (record/get input 'source_message_ref))
     (fn (input output) (record/get output 'reply_message_ref))))
+(export respond-to-message-action)
 ```
 
 ```rbel example=source-message
@@ -297,17 +301,20 @@ and minimum score before proceeding. Missing and ungradable reviews
 remain distinguishable. Passing a review confers no authority to act.
 
 ```rbel code=grades
-(def cwp/score? (score)
+(def score? (score)
   (if (mem score '(-3 -2 -1 0 1 2 3)) t nil))
 
-(def cwp/define--grade (subject version grader score (o reason) (o rubric))
-  (if (no (cwp/score? score)) (err 'invalid-score))
+(def define--grade (subject version grader score (o reason) (o rubric))
+  (if (no (score? score)) (err 'invalid-score))
   (record/create 'subject_ref subject 'version_ref version 'grader_ref grader
                  'score score 'reason reason 'rubric_ref rubric))
 
-(def cwp/define--review (reviewer minimum (o rubric))
+(def define--review (reviewer minimum (o rubric))
   (if (no (mem minimum '(1 2 3))) (err 'invalid-review-threshold))
   (record/create 'reviewer_ref reviewer 'minimum minimum 'rubric_ref rubric))
+(export score?)
+(export define--grade)
+(export define--review)
 ```
 
 ## CWP Grant
@@ -337,13 +344,14 @@ The constructor checks the combined declarations and returns the original pack.
 ```rbel code=pack-constructor
 (load "pack-composition.rbel.md")
 
-(def cwp/define--pack (declaration)
+(def define--pack (declaration)
   (let combined (cwp/compose--pack declaration)
     (if (no (and (cwp/pack-authoring-valid? declaration)
                  (cwp/compiled-pack-valid? combined)
                  (cwp/unique-grants-and-bindings? combined)))
         (err 'invalid-pack-declaration))
     declaration))
+(export define--pack)
 ```
 
 The meeting pack brings the organizer and the team calendar together.
@@ -426,14 +434,16 @@ the evidence available at decision time. A changed rubric can assess
 that same case again. Changing the inputs creates a new case.
 
 ```rbel code=experiment
-(def cwp/define--experiment (scenario conditions repetitions reviewer rubric)
+(def define--experiment (scenario conditions repetitions reviewer rubric)
   (if (no (and scenario conditions (int repetitions) (> repetitions 0) reviewer rubric))
       (err 'invalid-experiment))
   (record/create 'scenario scenario 'conditions conditions 'repetitions repetitions
                  'reviewer reviewer 'rubric rubric))
 
-(def cwp/define--case (condition repetition origin evidence)
+(def define--case (condition repetition origin evidence)
   (if (no (and condition (int repetition) (> repetition 0)
                (mem origin '(ordinary flawed)) evidence)) (err 'invalid-case))
   (record/create 'condition condition 'repetition repetition 'origin origin 'evidence evidence))
+(export define--experiment)
+(export define--case)
 ```

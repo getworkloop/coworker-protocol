@@ -5,17 +5,17 @@ Both adventures use these functions. Each conversation keeps its own counter
 and Codex thread. Loading the functions performs no game turns.
 
 ```rbel code=shared-play-session
-(namespace nil)
+(namespace text-adventuring)
 (load "runtime-demo.rbel.md")
 
-(def text-adventuring/open-play (graph)
+(def open-play (graph)
   (withs (session (cwr/open--session graph 'you 'you-rbel-session)
           creation (cwr/invoke--action session (cwr/get--graph-resource-ref graph 'conversations)
                               'create--conversation nil '(you-invocation-grant))
           outcome (cwr/read--resource session (cwr/await--outcome session creation) '(you-read-grant)))
     (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 
-(def text-adventuring/move (play text)
+(def move (play text)
   (if (no (and text (string text))) (err 'expected-player-move))
   (pr "I am working through what happens next." (list \lf))
   (let (session conversation counter) play
@@ -34,4 +34,6 @@ and Codex thread. Loading the functions performs no game turns.
               (cwr/read--resource session
                             (record/get (record/get outcome 'result) 'reply_message_ref) '(you-read-grant)) 'text)
             (err 'game-master-turn-failed))))))
+(export open-play)
+(export move)
 ```

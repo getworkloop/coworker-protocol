@@ -6,15 +6,15 @@ owner gives it access to the scenario and includes it in new conversations.
 Loading this definition does not change any graph or run an adapter.
 
 ```rbel code=add-monster-game-master
-(namespace nil)
+(namespace pocket-monster)
 (load "runtime-demo.rbel.md")
 (load "coworker-gm-software.rbel.md")
 
-(def pocket-monster/software-response (session invocation source conversation)
+(def software-response (session invocation source conversation)
   (text-adventuring/rule-response session invocation source conversation
     '(software-gm-read-grant) '(software-gm-reply-grant) '(software-gm-roll-grant)))
 
-(set pocket-monster/gm-definition
+(set gm-definition
   (cwp/define--coworker
     (list '(ref monsterGM)
           (list 'actions
@@ -22,11 +22,11 @@ Loading this definition does not change any graph or run an adapter.
           '(integrations ((software-gm-integration monster-software response)))
           '(default_integration software-gm-integration))))
 
-(def pocket-monster/add-coworkers (owner)
+(def add-coworkers (owner)
   (let (actor graph) (cwr/resolve--session owner)
     (let resources (record/get (car (record/get (car graph) 'assembly_inputs)) 'resources)
       (cwr/extend--graph owner
-        (list (list 'coworkers (list pocket-monster/gm-definition))
+        (list (list 'coworkers (list gm-definition))
               (list 'resources
                 (list
                   '(conversations
@@ -41,5 +41,7 @@ Loading this definition does not change any graph or run an adapter.
         '((grants ((software-gm-read-grant monsterGM (read-resource))
                    (software-gm-reply-grant monsterGM (reply_to--message))
                    (software-gm-roll-grant monsterGM (roll--die)))))
-        (list (list 'monster-software 'response pocket-monster/software-response))))))
+        (list (list 'monster-software 'response software-response))))))
+(export software-response)
+(export add-coworkers)
 ```
