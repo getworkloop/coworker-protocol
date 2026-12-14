@@ -14,6 +14,7 @@ a message to a confirmed booking, then change who can act and when.
 9. [Walk the office](facilities.rbel.md) — Compare offices, routes and rooms without publishing desk locations.
 10. [Ask everyone once](consultation.rbel.md) — Add the attendees and Facilities to Scheduler’s graph.
 11. [Maple or Cedar?](rooms.rbel.md) — Compare the ranking with the recommendation and grade both.
+12. [Would Chief choose differently?](experiments.rbel.md) — Regrade one outcome, vary a preference, then repeat the scripted decision 100 times.
 
 Each chapter loads the definitions it needs. Running a later example
 starts a fresh graph. The room example uses scripted replies and does
