@@ -417,36 +417,3 @@ fn private_predicate_rebinding_does_not_split_number_recognition() {
     assert_eq!(super::super::integer(&values[2]), Some(3));
     assert_eq!(super::super::integer(&values[3]), Some(2));
 }
-
-rbel_examples!("test-number-arithmetic.rbel.md",
-    public_exact_arithmetic_combines_representations,
-    experimental_decimal_public_equality,
-);
-
-rbel_examples!("test-number-components.rbel.md",
-    public_number_rejects_cyclic_exact_component_text,
-    compact_number_parts_remain_live_and_preserve_decimal_spelling,
-    compact_integer_parts_are_live,
-    compact_imaginary_part_is_live,
-    real_and_imaginary_parts_share_the_original_components,
-    absolute_value_preserves_component_sharing,
-    inverse_and_chained_absolute_values_preserve_shared_parts,
-    arithmetic_identity_results_preserve_shared_numerators,
-);
-
-rbel_examples!("test-number-rebinding.rbel.md",
-    public_exact_arithmetic_observes_rebound_addition,
-    exact_floor_observes_rebound_integer_division,
-    exact_ordering_observes_rebound_integer_comparison,
-    exact_subtraction_observes_rebound_addition,
-    compact_whole_observes_rebound_integer_predicate,
-    compact_sign_predicates_observe_public_comparison,
-    exact_addition_observes_rebound_complex_addition,
-    rebound_complex_addition_receives_ordinary_components,
-    exact_comparison_observes_new_comparison_handlers,
-);
-
-rbel_examples!("test-number-collections.rbel.md",
-    compact_equality_is_used_in_callbacks_and_collections,
-    compact_equality_survives_long_callback_sequences,
-);

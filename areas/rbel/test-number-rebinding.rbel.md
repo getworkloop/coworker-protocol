@@ -1,8 +1,8 @@
 # Arithmetic follows live bindings
 
 Replace one operation at a time and observe the result through another
-public operation. Each example restores the binding it replaced. The native
-runner also starts a fresh evaluator for each named case.
+public operation. Each example restores the binding it replaced.
+`rbel test` starts a fresh evaluator for each named case.
 
 ```rbel example=public-exact-arithmetic-observes-rebound-addition
 (let saved +

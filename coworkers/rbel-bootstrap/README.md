@@ -37,9 +37,9 @@ registration or rebuild. Each named example gets a fresh evaluator, and
 each form needs an expectation. See the [CLI policy](../../areas/rbel/cli.rbel.md)
 for custom directories and catalog output.
 
-The existing Rust tests still embed their fixtures for native coverage,
-including REPL rendering and reload checks. Rebuild the Rust test binary
-when checking those host assertions after editing a fixture.
+Run `rbel test` for language behavior. The Rust suite still embeds the JSON
+and REPL fixtures to check host-specific setup, rendering and reload behavior.
+Rebuild the Rust test binary when checking those assertions after a fixture edit.
 
 ### Share startup images across builds
 
