@@ -20,7 +20,9 @@ existed at a particular checkpoint. Starting a new graph gives the
 walkthrough a fresh adventure.
 
 ```rbel code=graph-storage
-(load "../cwp/cwp.rbel.md")
+; The protocol walkthrough loads this runtime after defining the pack constructor.
+(if (no (get 'cwp/define-pack globe id))
+    (load "../cwp/cwp.rbel.md"))
 (def cwr/initialize-graph (configuration)
   (let records (map (record/get configuration 'resources) (fn ((ref data readers)) (list ref 0 readers data)))
     (list configuration (list (list 0 records nil)))))
@@ -45,7 +47,7 @@ walkthrough a fresh adventure.
 ```
 
 `cwr/open-session` checks the participant's integration against the graph's
-bindings. Loading the runtime again preserves existing session handles, so
+bindings and the host’s execution grants. Loading the runtime again preserves existing session handles, so
 separate adventure documents can share one REPL. Later calls use the session to identify the participant for grant
 checks and authorship. Reading a resource requires a grant for the operation
 and access to that resource. A read reports both the requested checkpoint and
@@ -60,6 +62,7 @@ the version of the resource found there.
     (if (and integration
              (id runtime (record/get fixture 'runtime_ref))
              (or (id integration (record/get (record/get fixture 'bindings) participant))
+                 (record/get (record/get fixture 'execution_grants) (list participant integration))
                  (record/get (record/get fixture 'software_responses)
                    (list participant integration))))
         (let session (list 'session)
@@ -567,7 +570,36 @@ same invocation; changed inputs under an existing ID are conflicts.
 (def cwr/action-contract (graph target action)
   (record/get (record/get (car graph) 'actions) (list target action)))
 
-(def cwr/admit-action (graph actor target action request grants key)
+```
+
+## Request work while executing an action
+
+Only the selected executor can link new work to an active parent. A
+received action is running. The older message response path performs its
+work while pending. A retry recovers the existing child before this check.
+
+Only the child caller and target can read its records, and they still
+need a read grant. The child requires its own action grant.
+
+```rbel code=check-parent
+(def cwr/check-parent (session parent)
+  (let (actor graph route) (cwr/demo-session-binding session)
+    (let (ref version audience data)
+         (cwr/demo-read graph actor parent (car (cwr/demo-state graph)))
+      (if (no (and (id actor (record/get data 'executor_ref))
+                   (id route (record/get data 'execution_integration_ref))
+                   (or (and (id 'invocation (cadr ref)) (id 'running (record/get data 'state)))
+                       (and (id 'response (cadr ref)) (id 'pending (record/get data 'state))))))
+          (err 'inactive-or-unowned-parent)))))
+```
+
+Admission records the parent reference alongside the child's own caller,
+input and grants. The outcome keeps the same readers as the invocation.
+
+```rbel code=admit-action
+(def cwr/admit-action (session graph actor target action request grants key)
+  (if (record/get request 'parent_invocation_ref)
+      (cwr/check-parent session (record/get request 'parent_invocation_ref)))
   (let (latest records requests) (cwr/demo-state graph)
     (let checkpoint (+ latest 1)
       (let invocation (cwr/demo-ref graph 'invocation checkpoint)
@@ -613,22 +645,39 @@ same invocation; changed inputs under an existing ID are conflicts.
             requests)
           invocation)))))
 
+```
+
+Omitting the integration uses the coworker's default. To select another
+integration, the host must assign it execution grants for this coworker.
+A session can receive the request by hand. Automated integrations also
+need a handler for the requested action.
+
+```rbel code=select-action-integration
+(def cwr/action-integration (fixture target action required)
+  (let default (record/get (record/get fixture 'bindings) target)
+    (if (or (no required) (id required default)) default
+        (and (symbol required)
+             (record/get (record/get fixture 'execution_grants) (list target required))
+             (or (mem (list target required) (record/get fixture 'manual_integrations))
+                 (record/get (record/get fixture 'action_handlers) (list target required action))))
+          required)))
+
 (def cwr/request-action (session target action request grants)
   (let (actor graph) (cwr/demo-session session)
     (let key (cwr/demo-request-key action actor (record/get request 'request_id))
       (or (cwr/demo-retry key (list target request grants) (caddr (cwr/demo-state graph)))
-          (let invocation (cwr/admit-action graph actor target action request grants key)
+          (let invocation (cwr/admit-action session graph actor target action request grants key)
             (with (input (record/get request 'input)
                    contract (cwr/action-contract graph target action)
-                   integration (record/get (record/get (car graph) 'bindings) target)
-                   required (record/get request 'required_execution_integration_ref))
+                   integration (cwr/action-integration (car graph) target action
+                                 (record/get request 'required_execution_integration_ref)))
               (if (no contract)
                   (cwr/finish-action graph actor invocation 404 '((reason action-unavailable)))
                   (no (safe ((record/get contract 'input_valid) input)))
                   (cwr/finish-action graph actor invocation 400 '((reason invalid-action-input)))
                   (no (cwr/action-permitted graph actor (record/get contract 'capability) grants))
                   (cwr/finish-action graph actor invocation 403 '((reason permission-denied)))
-                  (or (no integration) (and required (no (= required integration))))
+                  (no integration)
                   (cwr/finish-action graph actor invocation 422 '((reason integration-unavailable)))
                   (cwr/select-action graph actor invocation integration))))))))
 
@@ -1161,6 +1210,8 @@ does not register sessions or publish a partially usable graph.
                    (map (record/get pack 'actions)
                         (fn ((key contract))
                           (list (list (or (record/get refs (car key)) (car key)) (cadr key)) contract))))
+                 (list 'manual_integrations
+                   (map (keep (fn (route) (id 'session (cadr (cddr route)))) integrations) (fn ((ref actor adapter mode)) (list actor ref))))
                  (list 'execution_grants (cwr/copy-data (record/get setup 'execution_grants)))
                  (list 'software_responses
                    (map (keep (fn (route) (mem (cadr (cddr route)) '(response provider))) integrations)
