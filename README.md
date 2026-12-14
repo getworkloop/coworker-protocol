@@ -142,12 +142,12 @@ The founder grants support permission to complete one `task`, refunding $125 on 
 
 ### Running the company
 
-[Building a Coworker Protocol pack](company.rbel.md) is an executable walkthrough. It scripts the founder's and agent's decisions and records refunds in memory. It needs Git and Nix with flakes enabled. The first build can take a few minutes. No model account or payment credentials are required.
+[Building a Coworker Protocol pack](company.rbel.md) is an executable walkthrough. It scripts the founder's and agent's decisions and records refunds in memory. With RBel installed, run `rbel company.rbel.md` from the directory containing the file. To build RBel from source, use Git and Nix with flakes enabled. The first build can take a few minutes. No model account or payment credentials are required.
 
 ```sh
 git clone https://github.com/getworkloop/coworker-protocol.git
 cd coworker-protocol
-RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel company.rbel.md
+RBEL_BUILD_MODE=no-pgo nix develop -c ./coworkers/bin/rbel company.rbel.md
 ```
 
 The ledger shows two refunds, newest first.

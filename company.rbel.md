@@ -26,11 +26,12 @@ Three coworkers share responsibility for the answer. The founder sets
 the policy, support interprets it and billing returns the money.
 
 CWP uses the same function to describe a person, an AI agent and a
-piece of software. Loading the protocol makes `cwp/define--coworker`
-available to the pack.
+piece of software. The host gives the protocol document a short name,
+`~cwp`. We call this a binding. Loading that document gives us
+`cwp/define--coworker` wherever we keep the pack.
 
 ```rbel code=protocol
-(load "areas/cwp/cwp.rbel.md")
+(load "~cwp")
 ```
 
 ### People
@@ -286,12 +287,12 @@ one locally. A script supplies the founder's and agent's decisions so
 the same case can play out several ways. Billing handles one request
 at a time in memory.
 
-The runtime checks permissions. Its software adapter connects
+The host supplies both the runtime and its software adapter through
+`~cwr`. The runtime checks permissions. The adapter connects
 authorized requests to the billing function.
 
 ```rbel code=runtime
-(load "areas/cwr/runtime.rbel.md")
-(load "areas/cwr/adapters/software.rbel.md")
+(load "~cwr")
 ```
 
 ```rbel code=adapters
@@ -566,11 +567,15 @@ for the founders to change how they evaluate support.
 
 ## Running the example
 
-With Nix and flakes enabled, this command runs the company from the
-repository root and prints the ledger.
+With RBel installed, run `rbel company.rbel.md` to print the ledger.
+The company file can live on its own because the host supplies both
+`~cwp` and `~cwr`.
+
+With Nix and flakes enabled, this command builds RBel and runs the
+company from the repository root.
 
 ```sh
-RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel company.rbel.md
+RBEL_BUILD_MODE=no-pgo nix develop -c ./coworkers/bin/rbel company.rbel.md
 ```
 
 The same command without `company.rbel.md` opens an interactive session.
