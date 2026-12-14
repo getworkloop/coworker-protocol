@@ -11,8 +11,19 @@ from .suite import parse_suite
 from . import regressions as policy
 
 REPO = "getworkloop/coworker-protocol"
-REQUIRED = {"Bel reference behavior", "Native tests and compiler fingerprint",
-            "GitHub Terraform configuration"}
+NAMES_PATH = Path(__file__).resolve().parents[3] / "infra/github/ci.json"
+
+
+def required_checks(jobs):
+    # Additional workflow jobs do not automatically become certification requirements.
+    names = {jobs[key] for key in ("terraform", "native-tests", "reference-behavior")}
+    if len(names) != 3:
+        raise ValueError("Certification requires three distinct job names")
+    return names
+
+
+NAMES = json.loads(NAMES_PATH.read_text())
+REQUIRED = required_checks(NAMES["jobs"])
 
 
 def validate_local(out):
@@ -72,7 +83,7 @@ def check_pr(info, local):
             "Resolve merge or review blockers first")
     checks = info["statusCheckRollup"]
     required_jobs = {c["name"] for c in checks if c.get("__typename") == "CheckRun"
-                     and c.get("workflowName") == "RBel tests"
+                     and c.get("workflowName") == NAMES["workflow"]
                      and c.get("detailsUrl", "").startswith(f"https://github.com/{REPO}/actions/runs/")}
     require(REQUIRED <= required_jobs, "Missing repository checks")
     for row in checks:

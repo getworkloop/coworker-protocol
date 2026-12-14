@@ -52,7 +52,7 @@ resource "github_repository_ruleset" "native_tests" {
       strict_required_status_checks_policy = true
 
       required_check {
-        context        = "Native tests and compiler fingerprint"
+        context        = jsondecode(file("${path.module}/ci.json")).jobs["native-tests"]
         integration_id = 15368 # GitHub Actions
       }
     }

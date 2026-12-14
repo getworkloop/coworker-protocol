@@ -20,10 +20,22 @@ def pr_info():
     return dict(state="OPEN", number=12, headRefOid=HEAD, baseRefOid=BASE,
                 baseRefName="main", mergeable="MERGEABLE", reviewDecision="",
                 statusCheckRollup=[
-                    {"__typename": "CheckRun", "workflowName": "RBel tests", "name": name,
+                    {"__typename": "CheckRun", "workflowName": ci.NAMES["workflow"], "name": name,
                      "status": "COMPLETED", "conclusion": "SUCCESS",
                      "detailsUrl": f"https://github.com/{ci.REPO}/actions/runs/42/job/1"}
                     for name in ci.REQUIRED])
+
+
+class RequiredChecksTest(unittest.TestCase):
+    def test_job_policy(self):
+        jobs = dict(ci.NAMES["jobs"])
+        self.assertEqual(ci.required_checks(dict(jobs, optional="Extra")), ci.REQUIRED)
+        jobs["terraform"] = jobs["native-tests"]
+        with self.assertRaises(ValueError):
+            ci.required_checks(jobs)
+        del jobs["terraform"]
+        with self.assertRaises(KeyError):
+            ci.required_checks(jobs)
 
 
 class VerificationTest(unittest.TestCase):
