@@ -648,9 +648,9 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint | Self::ReplaceFiles | Self::Printable => 1,
             Self::Coin => 0,
-            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
+            Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::FileMatches | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
             Self::Load | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
         };
         if args.len() > arity {
@@ -740,6 +740,14 @@ impl Primitive {
                 evaluator.repl_output(false)?;
                 Ok(value)
             },
+            Self::FileMatches => files::matches(first, second),
+            Self::ReplaceFiles => files::replace(first),
+            Self::Printable => {
+                let text = super::super::document_repl::bel_text(first.clone())?;
+                // A prefix keeps Rust from escaping a leading combining mark.
+                Ok(Value::truth(text.chars().all(|ch| format!(" {ch}").escape_debug().count() == 2
+                    || matches!(ch, '\'' | '"' | '\\'))))
+            }
             Self::WriteText => {
                 let text = super::super::document_repl::bel_text(first.clone())?;
                 super::super::trace::observe(evaluator.trace.as_ref(), "io/write-text",
@@ -1764,6 +1772,9 @@ impl Evaluator {
             ("rbel/exact/native-materialize", Primitive::ExactMaterialize),
             ("rbel/exact/native-decimal-text", Primitive::ExactDecimalText),
             ("rbel/char-from-codepoint", Primitive::CharFromCodepoint),
+            ("rbel/file-matches?", Primitive::FileMatches),
+            ("rbel/replace-files", Primitive::ReplaceFiles),
+            ("rbel/printable?", Primitive::Printable),
             ("rbel/char-codepoint", Primitive::CharCodepoint),
             ("rbel/unicode-stream-entry", Primitive::UnicodeStreamEntry),
             ("rbel/unicode-char-order", Primitive::UnicodeCharOrder),
@@ -5267,3 +5278,6 @@ mod vm_source_alias {
         assert_value(&invoke(&mut restored, &untouched), "(lit . new)");
     }
 }
+
+#[path = "files.rs"]
+mod files;

@@ -1,73 +1,91 @@
-# Generated from config/ci.rbel.md and config/rbel-tests.yml.in by config/render_ci.py.
-name: "RBel tests"
-
-on:
-  pull_request:
-  push:
-    branches: [main]
-
-permissions:
-  contents: read
-
-jobs:
-  terraform:
-    name: "GitHub Terraform configuration"
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
-        with:
-          terraform_version: "1.17.1"
-          terraform_wrapper: false
-      - run: terraform -chdir=infra/github fmt -check
-      - run: terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly
-      - run: terraform -chdir=infra/github validate
-      - run: npm --prefix site ci --ignore-scripts
-      - run: npm --prefix site run build
-      - run: terraform -chdir=infra/cloudflare fmt -check
-      - run: terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly
-      - run: terraform -chdir=infra/cloudflare validate
-      - run: terraform -chdir=infra/cloudflare test
-
-  native-tests:
-    name: "Native tests and compiler fingerprint"
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Check compiler fingerprint
-        run: python3 -m unittest discover -s coworkers/rbel-bootstrap -p test_compile_bel.py
-      - name: Check performance experiment runner
-        run: python3 -B -m unittest discover -s projects/rbel-performance -p 'test_*.py'
-      - name: Check published Bel source
-        run: |
+# Generated from config/ci.rbel.md.
+"name": "RBel tests"
+"on":
+  "pull_request": null
+  "push":
+    "branches":
+      - "main"
+"permissions":
+  "contents": "read"
+"jobs":
+  "terraform":
+    "name": "GitHub Terraform configuration"
+    "runs-on": "ubuntu-latest"
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+      -
+        "uses": "hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd"
+        "with":
+          "terraform_version": "1.17.1"
+          "terraform_wrapper": false
+      -
+        "run": "terraform -chdir=infra/github fmt -check"
+      -
+        "run": "terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly"
+      -
+        "run": "terraform -chdir=infra/github validate"
+      -
+        "run": "npm --prefix site ci --ignore-scripts"
+      -
+        "run": "npm --prefix site run build"
+      -
+        "run": "terraform -chdir=infra/cloudflare fmt -check"
+      -
+        "run": "terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly"
+      -
+        "run": "terraform -chdir=infra/cloudflare validate"
+      -
+        "run": "terraform -chdir=infra/cloudflare test"
+  "native-tests":
+    "name": "Native tests and compiler fingerprint"
+    "runs-on": "ubuntu-latest"
+    "timeout-minutes": 30
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+      -
+        "name": "Check compiler fingerprint"
+        "run": "python3 -m unittest discover -s coworkers/rbel-bootstrap -p test_compile_bel.py"
+      -
+        "name": "Check performance experiment runner"
+        "run": "python3 -B -m unittest discover -s projects/rbel-performance -p 'test_*.py'"
+      -
+        "name": "Check published Bel source"
+        "run": |2+
           python3 projects/bel-source-completion/check-source.py
           python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'
-      - name: Build native test binary
-        run: sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel-tests" --test
-      - name: Run native tests
-        run: '"$RUNNER_TEMP/rbel-tests"'
-
-  reference-behavior:
-    name: "Bel reference behavior"
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Build native CLI
-        run: sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel" --standard
-      - name: Check generated CI configuration
-        run: python3 config/ci.py "$RUNNER_TEMP/rbel" --check
-      - name: Test document arguments and read-only checks
-        run: RBEL_TEST_BINARY="$RUNNER_TEMP/rbel" python3 config/test_ci.py
-      - name: Check reference library and streams
-        run: |
+      -
+        "name": "Build native test binary"
+        "run": "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test"
+      -
+        "name": "Run native tests"
+        "run": "\"$RUNNER_TEMP/rbel-tests\""
+  "reference-behavior":
+    "name": "Bel reference behavior"
+    "runs-on": "ubuntu-latest"
+    "timeout-minutes": 20
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+      -
+        "name": "Build native CLI"
+        "run": "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --standard"
+      -
+        "name": "Check generated CI configuration"
+        "run": "\"$RUNNER_TEMP/rbel\" config/ci.rbel.md --check"
+      -
+        "name": "Test document arguments and read-only checks"
+        "run": "RBEL_TEST_BINARY=\"$RUNNER_TEMP/rbel\" python3 config/test_ci.py"
+      -
+        "name": "Check reference library and streams"
+        "run": |2+
           python3 projects/bel-source-completion/check-public-bindings.py "$RUNNER_TEMP/rbel"
           python3 projects/bel-source-completion/check-library.py "$RUNNER_TEMP/rbel"
           python3 projects/bel-source-completion/check-streams.py "$RUNNER_TEMP/rbel"

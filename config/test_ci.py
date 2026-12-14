@@ -4,15 +4,8 @@ from pathlib import Path
 import shlex
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
-from unittest.mock import patch
-
-if __package__:
-    from . import render_ci
-else:
-    import render_ci
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = Path(os.environ.get("RBEL_TEST_BINARY", ROOT / "tmp/rbel")).resolve()
@@ -24,7 +17,7 @@ class DocumentArguments(unittest.TestCase):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
         self.root = Path(directory.name)
-        self.binary = self.root / "CLI with spaces"
+        self.binary = self.root / "Randall's CLI with spaces"
         self.binary.symlink_to(BINARY)
 
     def invoke(self, *args, status=0):
@@ -42,22 +35,6 @@ rbel/args
         self.assertEqual(self.invoke(path).stdout, "nil\nnil\n")
         self.assertEqual(self.invoke(path, "--check", "", "two words").stdout,
                          '("--check" nil "two words")\nt\n')
-
-    def test_python_entry_point(self):
-        shutil.copytree(ROOT / "config", self.root / "config")
-
-        def run(*args):
-            return subprocess.run([sys.executable, "config/ci.py", *args], cwd=self.root,
-                                  capture_output=True, text=True, timeout=10)
-
-        self.assertEqual(run("--help").returncode, 0)
-        for args in [(BINARY, "--check"), ("--check", BINARY)]:
-            result = run(*args)
-            self.assertEqual(result.returncode, 1, result.stderr)
-            self.assertIn("Stale:", result.stderr)
-        self.assertEqual(run(BINARY, "--che").returncode, 2)
-        for path in OUTPUTS:
-            self.assertFalse((self.root / path).exists())
 
     def prepare_ci(self):
         shutil.copytree(ROOT / "config", self.root / "config")
@@ -93,7 +70,7 @@ rbel/args
             ('"Bel reference behavior"', '"GitHub Terraform configuration"',
              ("Duplicate job name", "GitHub Terraform configuration", "terraform", "reference-behavior")),
         ]:
-            document.write_text(source.replace(old, new))
+            document.write_text(source.replace(old, new, 1))
             for args in [(), ("--check",)]:
                 with self.subTest(value=new, args=args):
                     result = self.invoke("config/ci.rbel.md", *args, status=1)
@@ -102,6 +79,22 @@ rbel/args
                     for message in expected:
                         self.assertIn(message, result.stderr)
                     self.assertEqual(self.snapshot(), before)
+
+    def test_unicode_names(self):
+        document = self.prepare_ci()
+        label = "Cafe\u0301 ✈️"
+        document.write_text(document.read_text().replace("Bel reference behavior", label))
+        self.invoke("config/ci.rbel.md")
+        for path in OUTPUTS:
+            self.assertIn(label, (self.root / path).read_text())
+
+    def test_required_job_cannot_be_renamed_in_both_tables(self):
+        document = self.prepare_ci()
+        document.write_text(document.read_text().replace('"native-tests"', '"renamed"', 2))
+        before = self.snapshot()
+        failure = self.invoke("config/ci.rbel.md", status=1)
+        self.assertIn("Missing job ID 'native-tests'", failure.stderr)
+        self.assertEqual(self.snapshot(), before)
 
     def test_unwritable_destination(self):
         self.prepare_ci()
@@ -113,22 +106,16 @@ rbel/args
         self.assertEqual(first.read_bytes(), b"local edits")
         self.assertTrue(second.is_dir())
 
-    def test_failed_second_replace(self):
+    def test_symlink_destination(self):
         self.prepare_ci()
-        replace = Path.replace
-
-        def fail_second(path, target):
-            if target == self.root / OUTPUTS[1]:
-                raise OSError("second output unavailable")
-            return replace(path, target)
-
-        for missing in [False, True]:
-            if missing:
-                (self.root / OUTPUTS[0]).unlink()
-            before = self.snapshot()
-            with patch.object(render_ci, "ROOT", self.root), patch.object(Path, "replace", fail_second):
-                with self.assertRaisesRegex(OSError, "second output"):
-                    render_ci.generate({str(path): b"new" for path in OUTPUTS})
+        first, second = (self.root / path for path in OUTPUTS)
+        second.unlink()
+        second.symlink_to(first)
+        before = self.snapshot()
+        for args in [(), ("--check",)]:
+            result = self.invoke("config/ci.rbel.md", *args, status=1)
+            self.assertIn(str(OUTPUTS[1]), result.stderr)
+            self.assertTrue(second.is_symlink())
             self.assertEqual(self.snapshot(), before)
 
     def test_ci(self):
