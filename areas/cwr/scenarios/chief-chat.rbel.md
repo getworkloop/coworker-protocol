@@ -1,0 +1,182 @@
+# Ask Chief before booking
+
+You want half an hour with Dan and Alice next week. You’d like to see
+the time before you commit. What happens if Chief can find a time but
+can’t reserve it?
+
+Start `./coworkers/bin/rbel` from the repository development shell with
+a signed-in Codex CLI. Paste these forms one at a time. Each message
+sends the conversation so far and the sample scheduling details to Codex.
+Use a model available to your account. The calendars live in memory and
+send no invitations.
+
+```lisp
+(load "areas/cwr/scenarios/chief-chat.rbel.md")
+(set office (chat/live "gpt-6.1-terra"))
+(chat/say office "Find a time with Dan and Alice.")
+(chat/review office)
+(chat/say office "Go ahead and book it.")
+(chat/review office)
+```
+
+After the first message, look for two availability checks and no booking.
+After the second, look for Chief’s request to Randall’s calendar under
+`reserve`. Try “Wait, don’t book yet” before you confirm.
+
+Now start a second conversation. Passing `nil` leaves out Chief’s booking
+grant. The same confirmation should produce a denial. Compare the two
+records. Your message tells Chief what you want. The calendar still
+requires permission.
+
+```lisp
+(set limited (chat/live "gpt-6.1-terra" nil))
+(chat/say limited "Find a time with Dan and Alice.")
+(chat/say limited "Go ahead and book it.")
+(chat/review limited)
+```
+
+## Follow the booking request
+
+We reuse the [calendar walkthrough](chief.rbel.md). CWR can finish a
+request immediately with a denial. Only a pending request goes to the
+calendar for execution.
+
+```rbel code=chat-book
+(load "chief.rbel.md")
+(load "../adapters/model-response.rbel.md")
+
+(def chat/read (session ref)
+  (graph-walkthrough/read session ref '(respond)))
+
+(def chat/book (session parent meeting)
+  (withs (graph (cadr (cwr/demo-session session))
+          work (cwr/request-invocation session 'randall-calendar 'book--meeting
+                 (record/create 'request_id (prs parent) 'input meeting
+                                'parent_invocation_ref parent) '(reserve))
+          outcome (or (record/get (chat/read session work) 'final_outcome_ref)
+                      (cwr/run-invocation
+                        (cwr/open-session 'local graph 'randall-calendar 'booking-app)
+                        work '(calendar-run))))
+    (chat/read session outcome)))
+```
+
+## Remember the proposal
+
+This conversation covers one meeting. Chief asks both calendars and
+chooses a time from their replies. We check the choice and keep the
+proposal in this conversation’s handler. Only a later message can
+trigger a booking. Codex interprets the follow-up, so try changing the
+wording. CWR checks authority independently. The walkthrough supplies the wording
+of Chief’s replies from the selected time and the actual calendar outcome.
+
+```rbel code=chat-provider
+(def chat/time (meeting)
+  (let slot (record/get meeting 'start)
+    (if (id slot 'tuesday-10) "Tuesday at 10" (prs slot))))
+
+(def chat/provider (turn)
+  (with (proposal nil booked nil)
+    (fn (session parent action input contract)
+      (let answer
+        (fn (key prompt instructions)
+          (if booked (append "I already booked " (chat/time proposal) " with Dan and Alice.")
+              (no proposal)
+              (withs (dan (chief/call session parent 'dan 'check--availability graph-walkthrough/query '(check))
+                      alice (chief/call session parent 'alice 'check--availability graph-walkthrough/query '(check))
+                      label (turn key (append prompt " Dan offers " (prs dan) ". Alice offers " (prs alice))
+                              "Use no tools. For a request to find a time with Dan and Alice, return just the shared slot label. Otherwise return wait.")
+                      slot (car (some (fn (time) (= label (prs time))) (common dan alice))))
+                (if slot
+                    (do (set proposal (record/with graph-walkthrough/query 'start slot 'guests '(dan alice)))
+                        (append (chat/time proposal) " works for both. Shall I book 30 minutes?"))
+                    "I haven’t proposed a time. Ask me to find a time with Dan and Alice."))
+              (= "book" (turn key prompt
+                   "Use no tools. Return exactly book only if Randall's latest message explicitly confirms Chief's proposed meeting. For questions, changes, or uncertainty return wait."))
+              (let outcome (chat/book session parent proposal)
+                (if (= 200 (record/get outcome 'status_code))
+                    (do (set booked t) (append "Booked " (chat/time (record/get outcome 'result)) " with Dan and Alice for 30 minutes."))
+                    (= 403 (record/get outcome 'status_code))
+                    "I can see the opening, but I don’t have permission to book on your calendar."
+                    "The calendar didn’t confirm the booking."))
+              "I’ll leave the time open."))
+        (cwr/model-respond answer 'chief session parent
+          (record/get input 'source_message_ref) (record/get input 'conversation_ref)
+          nil '(respond) '(reply) (fn (stage) nil))))))
+```
+
+## Open the conversation
+
+Randall and Chief share a conversation. Each fresh graph gets its own
+handler and grants. The calendars keep their original software integrations.
+
+```rbel code=chat-open
+(def chat/open (turn (o reserve t))
+  (withs (base graph-walkthrough/pack
+          assistant (cwp/define-coworker
+            (record/create 'ref 'chief 'actions (record/create 'respond_to--message cwp/respond-to-message-action)
+              'integrations '((chief-ai model provider)) 'default_integration 'chief-ai))
+          pack (cwp/define-pack
+            (record/with base
+              'coworkers (map (record/get base 'coworkers)
+                           (fn (who) (if (id 'chief (record/get who 'ref)) assistant who)))
+              'capabilities (append (record/get base 'capabilities)
+                              '(create--conversation send-message respond_to--message reply_to--message))
+              'resources '((conversations
+                             ((data ((action create--conversation)
+                                     (participants ((cwp/ref randall) (cwp/ref chief)))
+                                     (inboxes (((cwp/ref chief) (cwr/resource inbox))))))
+                              (readers (randall))))
+                           (inbox ((data ((items nil))) (readers (chief)))))))
+          week graph-walkthrough/setup
+          setup (record/with week
+                  'grants (append '((talk randall (create--conversation send-message respond_to--message))
+                                    (reply chief (reply_to--message)))
+                            (keep (fn (grant) (or reserve (no (id (car grant) 'reserve))))
+                                  (record/get week 'grants)))
+                  'execution_grants (cons '((chief chief-ai) (respond)) (record/get week 'execution_grants)))
+          graph (cwr/create-graph pack setup
+                  (list '(rbel-session session nil)
+                        (list 'cwr/adapters/software 'action cwr/adapters/software)
+                        (list 'model 'provider (chat/provider turn))))
+          owner (cwr/open-session 'local graph 'randall 'randall-repl)
+          thread (cwr/create-conversation owner (cwr/graph-resource-ref graph 'conversations)))
+    (list owner thread)))
+
+(def chat/live (model (o reserve t))
+  (chat/open (fn (key prompt instructions)
+               (codex-app-server/model-turn key prompt instructions model)) reserve))
+
+(def chat/say ((owner thread) text) (cwr/say owner thread text))
+```
+
+## Inspect the work as Chief
+
+The local demo host can open Chief’s session. Randall sees the conversation,
+while Chief can also read the calendar requests. Each row below links a
+calendar action to the message that prompted it and shows the grant
+presented and the calendar result. A denied request records the attempted
+grant. Reading these records never runs the calendar again.
+
+```rbel code=chat-review
+(def chat/review ((owner thread))
+  (withs (graph (cadr (cwr/demo-session owner))
+          session (cwr/open-session 'local graph 'chief 'chief-ai)
+          requests (caddr (cwr/demo-state graph))
+          calls (keep (fn (entry) (mem (car (car entry)) '(check--availability book--meeting))) requests))
+    (map (rev calls)
+      (fn (entry)
+        (withs (work (chat/read session (caddr entry))
+                parent (chat/read session (record/get work 'parent_invocation_ref))
+                source (chat/read session (record/get parent 'source_message_ref))
+                outcome (chat/read session (record/get work 'final_outcome_ref)))
+          (record/create 'message (record/get source 'text)
+                         'caller (record/get work 'caller_ref)
+                         'target (record/get work 'target_ref)
+                         'action (record/get work 'action)
+                         'grants (record/get work 'requested_grant_refs)
+                         'result (record/get outcome 'result)))))))
+```
+
+Run the [offline conversation checks](chief-chat-check.rbel.md) with
+`./coworkers/bin/rbel areas/cwr/scenarios/chief-chat-check.rbel.md`.
+They cover a pause, a confirmation, a repeated confirmation and a denial.

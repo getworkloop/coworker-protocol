@@ -158,3 +158,6 @@ to book too early, picks a time only Dan offered, repeats a lookup or lacks book
 ```sh
 ./coworkers/bin/rbel areas/cwr/scenarios/chief-check.rbel.md
 ```
+
+[Ask Chief before booking](chief-chat.rbel.md) to try a follow-up in
+the REPL and see what changes when Chief lacks permission to book.
