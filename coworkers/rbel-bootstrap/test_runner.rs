@@ -52,6 +52,9 @@ fn discover(dir: &Path, selected: Option<&str>) -> Result<BTreeMap<String, Examp
             let BlockKind::Example(Some(name)) = kind else {
                 return Err(format!("{line}: expected a named example in a test document"));
             };
+            if name.is_empty() || name.contains('#') {
+                return Err(format!("{line}: expected a nonempty example name without the fragment delimiter #"));
+            }
             let mut prose = lines[..line - 1].iter().rev().map(|s| s.trim())
                 .skip_while(|s| s.is_empty())
                 .take_while(|s| !s.is_empty() && !s.starts_with("```"))
@@ -94,7 +97,7 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
         [flag, dir, rest @ ..] if flag == "--dir" => (dir.as_str(), rest),
         _ => ("areas/rbel", args),
     };
-    let selected = match args {
+    let selected = match rest {
         [target] if target.starts_with("~@/") || target.contains('#') => {
             let (file, id) = target.split_once('#').ok_or("expected ~@/FILE#ID")?;
             if !file.starts_with("~@/") || id.is_empty() || id.contains('#') {
@@ -115,7 +118,7 @@ pub(super) fn run(args: &[String]) -> Result<(), String> {
             println!("{}", catalog(&cases));
             return Ok(());
         }
-        [name] if !name.starts_with("--") && (selected.is_some() || !name.contains('#')) => {
+        [name] if !name.starts_with("--") => {
             cases.retain(|key, case| if selected.is_some() { key == name } else { &case.name == name });
             if cases.len() > 1 { return Err(format!("ambiguous test {name}, use ~@/FILE#ID")); }
             if cases.is_empty() { return Err(format!("unknown test {name}")); }

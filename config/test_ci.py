@@ -74,6 +74,7 @@ rbel/args
         self.assertIn("2 passed, 1 failed", self.invoke("test", status=1).stdout)
         ref = "~@/areas/rbel/test-a.rbel.md#same"
         self.assertIn(ref, refs)
+        self.assertIn("1 passed, 0 failed", self.invoke("test", "--dir", "areas/rbel", ref).stdout)
         (root / "test-b.rbel.md").write_text("malformed")
         self.assertIn("1 passed, 0 failed", self.invoke("test", ref).stdout)
         for bad in [ref[:-4], ref + "x", ref[3:], ref.replace("areas", "areas/../areas")]:
@@ -90,6 +91,9 @@ rbel/args
         source = "```rbel example=a\n(do (set + (fn args 0)) (+ 1 1))\n=> 0\n```\n"
         path.write_text(source + "```rbel example=b\n(+ 1 1)\n=> 2\n```\n")
         self.assertIn("2 passed", run(status=0).stdout)
+        for invalid in ["", "a#b"]:
+            path.write_text(source.replace("example=a", "example=" + invalid))
+            self.assertIn("nonempty example name", run("--list").stderr)
         path.write_text(source * 2)
         self.assertIn("duplicate", run("--list").stderr)
         path.write_text(source.replace("example=a", "example"))
