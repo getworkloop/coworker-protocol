@@ -19,7 +19,7 @@ rendering either output.
 ## Workflow and job names
 
 GitHub reports a workflow name and a display name for each job. The performance
-runner looks for all three under this workflow. The GitHub ruleset requires
+runner checks Terraform, native tests and reference behavior. The GitHub ruleset requires
 only the job with ID `native-tests`. Keep those policies separate when editing
 the names below.
 
@@ -28,6 +28,8 @@ the names below.
   '(("workflow" "RBel tests")
     ("jobs" (("terraform" "GitHub Terraform configuration")
              ("native-tests" "Native tests and compiler fingerprint")
+             ("native-suite" "Run native suite and compiler checks")
+             ("default-build" "Check default RBel build")
              ("reference-behavior" "Bel reference behavior")))))
 ```
 
@@ -84,12 +86,10 @@ Encode the same ordered names for Terraform and the performance runner.
 
 ## Workflow
 
-Every job checks out the same revision without persisting credentials.
-The checkout and Terraform actions are pinned to v6 and v3 respectively.
-The required native job fetches the parents of the pull request merge so
-it can compare the proposed tree with the base. Every PR checks the training
-checksums and tests both build modes. Changes to build inputs also run the
-launcher with an empty cache and no mode override.
+The native suite and default build run on separate runners. The required
+check waits for both and runs even if one fails or gets skipped. Only two
+successful jobs satisfy it. The default build job compares the pull request
+merge against its base and exits successfully when no build inputs changed.
 
 ```rbel code=steps
 (def ci/checkout (depth)
@@ -125,13 +125,17 @@ compiler and source checks ahead of the longer native suite.
     (ci/run "terraform -chdir=infra/cloudflare validate")
     (ci/run "terraform -chdir=infra/cloudflare test")))
 
+(set ci/zsh
+  (ci/step "Ensure zsh is available"
+    "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi"))
+
 (set ci/native
-  (list 'array (ci/checkout 2)
+  (list 'array (ci/checkout 1)
     (ci/step "Verify PGO training checksums"
       "cd coworkers/rbel-bootstrap/pgo && sha256sum -c SHA256SUMS")
+    ci/zsh
     (ci/step "Test launcher and build modes"
-      "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi
-cd coworkers/rbel-bootstrap
+      "cd coworkers/rbel-bootstrap
 python3 -B -m unittest test_launcher_modes test_cache_images")
     (ci/step "Check compiler fingerprint"
       "python3 -m unittest discover -s coworkers/rbel-bootstrap -p test_compile_bel.py")
@@ -143,7 +147,10 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
 ")
     (ci/step "Build native test binary"
       "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test")
-    (ci/step "Run native tests" "\"$RUNNER_TEMP/rbel-tests\"")
+    (ci/step "Run native tests" "\"$RUNNER_TEMP/rbel-tests\"")))
+
+(set ci/default-build
+  (list 'array (ci/checkout 2) ci/zsh
     '(object
        ("name" "Smoke-test the default launcher when build inputs change")
        ("env" (object ("BASE_SHA" "${{ github.event.pull_request.base.sha || github.event.before }}")))
@@ -169,7 +176,14 @@ both introduce an unknown job and leave a required job without a name.
 
 ```rbel code=workflow
 (set ci/specs (list (list "terraform" nil ci/terraform)
-                    (list "native-tests" 30 ci/native)
+                    (list "native-suite" 30 ci/native)
+                    (list "default-build" 20 ci/default-build)
+                    (list "native-tests" 5
+                      '(array (object
+                        ("name" "Require both jobs to pass")
+                        ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success")))
+                      '("needs" (array "native-suite" "default-build"))
+                      '("if" "always()"))
                     (list "reference-behavior" 20 ci/reference)))
 
 (def ci/check-ids (entries expected problem)
@@ -187,10 +201,11 @@ both introduce an unknown job and leave a required job without a name.
   (unless (record/get ci/jobs "native-tests")
     (err "Missing job ID 'native-tests' required by infra/github/main.tf")))
 
-(def ci/job ((key minutes steps))
+(def ci/job ((key minutes steps . options))
   (list key
     (append (list 'object (list "name" (record/get ci/jobs key))
                   '("runs-on" "ubuntu-latest"))
+            options
             (when minutes (list (list "timeout-minutes" minutes)))
             (list (list "steps" steps)))))
 
