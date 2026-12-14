@@ -48,3 +48,41 @@ Only one graph gives Chief booking permission.
 (check--conversation t '((minutes 30) (week next) (start tuesday-10) (guests (dan alice))))
 (check--conversation nil '((reason permission-denied)))
 ```
+
+## Choose the booker explicitly
+
+Give Chief only one of the two permissions. Without delegation authority
+the final row records the failed task. A direct booking would add a
+calendar call and fail the check.
+
+```rbel code=chat-delegation
+(def-local check--delegation (delegate)
+  (withs (labels '("tuesday-10" "scheduler")
+          office (chat/open (fn (key prompt instructions) (pop labels)) (no delegate) delegate)
+          question "Find a time with Dan and Alice."
+          instruction "Have Scheduler book it."
+          suggestion (chat/send office question)
+          answer (chat/send office instruction)
+          calls (chat/review office)
+          last-call (car (rev calls))
+          grant (record/get last-call 'grant))
+    (office/check--result 'scheduler-search
+      (map (list (first calls) (cadr calls))
+        (fn (row) (list (record/get row 'caller) (record/get row 'grants))))
+      '((scheduler (lookup)) (scheduler (lookup))))
+    (office/check--result 'booking-instruction (record/get last-call 'message) instruction)
+    (if delegate
+        (office/check--result 'scheduler-confirmation
+          (list answer (record/get last-call 'caller) (record/get last-call 'result)
+                (record/get grant 'issuer) (record/get grant 'authority_ref)
+                (= (record/get grant 'used_by) (record/get last-call 'invocation)))
+          (list "Scheduler booked Tuesday at 10 with Dan and Alice for 30 minutes."
+                'scheduler office/meeting 'chief 'share t))
+        (office/check--result 'no-fallback
+          (list answer (map calls (fn (row) (record/get row 'action))) (record/get last-call 'result))
+          '("I couldn’t authorize Scheduler to book this meeting. Nothing was booked."
+            (check--availability check--availability arrange--booking) ((reason delegation-denied)))))))
+
+(check--delegation t)
+(check--delegation nil)
+```
