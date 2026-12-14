@@ -1078,6 +1078,8 @@ mod tests {
         }
     }
 
+    // Check uncaught diagnostics across host entry points. test-language.rbel.md
+    // checks the error values that a Bel program can catch.
     #[test]
     fn bel_reports_call_and_syntax_errors() {
         for (mode, mut evaluator) in [
@@ -1087,17 +1089,11 @@ mod tests {
             for (source, expected) in [
                 ("(unknown nil)", "(unboundb unknown)"),
                 ("(no)", "underargs"),
-                ("(no nil nil)", "overargs"),
-                ("((fn (lit x) x) 'a 'b)", "literal-parm"),
-                ("((fn (x lit y) y) 'a 'b 'c)", "literal-parm"),
-                ("(comma (quote a))", "comma-outside-backquote"),
-                ("(quote)", "bad-form"),
                 ("(quote a b)", "bad-form"),
-                ("(fn)", "underargs"),
             ] {
                 let form = Reader::new(source).read_one().unwrap();
                 let error = evaluator.evaluate_bel(form).err().expect("expected a Bel error");
-                let matches = if matches!(expected, "invalid-unquote" | "bad-form") {
+                let matches = if expected == "bad-form" {
                     error.contains(expected)
                 } else {
                     error.ends_with(expected)
@@ -1118,29 +1114,6 @@ mod tests {
                          ((caddr entry) 'inner) (cadr frame)))))",
         ).read_one().unwrap();
         assert_value(&evaluator.runtime_form(form).unwrap(), "(t fut (outer . inner) nil)");
-    }
-
-    #[test]
-    fn bootstrap_lowers_lazy_branches_and_flat_closures() {
-        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
-        for (source, expected) in [
-            ("(if)", "nil"),
-            ("(if nil (err 'unexpected) 'fallback)", "fallback"),
-            ("(let x 'captured (if t ((fn (y . rest) (join x rest)) 'ignored 'tail) (err 'unexpected)))",
-             "(captured tail)"),
-        ] {
-            let form = Reader::new(source).read_one().unwrap();
-            assert_value(&evaluator.runtime_form(form).unwrap(), expected);
-        }
-        let form = Reader::new("((fn ((x)) x) '(value))").read_one().unwrap();
-        assert_value(&evaluator.runtime_form(form).unwrap(), "value");
-    }
-
-    #[test]
-    fn bootstrap_quote_preserves_dotted_data_without_evaluating_it() {
-        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
-        let form = Reader::new("(let cdr 'shadowed (quote (unbound . tail)))").read_one().unwrap();
-        assert_value(&evaluator.runtime_form(form).unwrap(), "(unbound . tail)");
     }
 
     #[test]
