@@ -64,7 +64,6 @@ defines those operations without contacting a model.
 
 ```rbel code=load-runtime
 (load "../../areas/cwr/runtime.rbel.md")
-(load "../../areas/cwr/adapters/codex.rbel.md")
 (load "../../experiments/apple-model-host/apple.rbel.md")
 ```
 
@@ -111,10 +110,12 @@ including earlier proposals, and invokes the configured model function. It submi
 to the same conversation, fulfilling the invocation. A missing reply fails
 the turn.
 
-```rbel code=respond-to-transcript
+```rbel code=codex-turn pending
 (def abracadabra/codex-turn (key prompt instructions)
   (codex/turn key prompt nil nil nil codex/progress instructions))
+```
 
+```rbel code=respond-to-transcript
 (load "../../areas/cwr/adapters/model-response.rbel.md")
 (def abracadabra/respond (model-turn session-id session invocation source conversation)
   (cwr/model-respond model-turn session-id session invocation source conversation

@@ -88,7 +88,8 @@ Pocket Monsters response invocation, it delivers the same declared Roller
 call twice and checks that CWR returns the original invocation and outcome.
 
 ```rbel code=scripted-roller-setup
-(load "../../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")
+(load "../../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
+(load "../../../areas/cwp/text-adventuring/play-session.rbel.md")
 (load "../../../areas/cwr/adapters/tools.rbel.md")
 
 (set scripted-roller/parent nil)
@@ -130,7 +131,7 @@ Drive the scripted turn through the same response entry point as the live
 walkthrough.
 
 ```rbel code=check-scripted-roller
-(if (= (pocket-monster/move "Roll a d6.")
+(if (= (text-adventuring/move (text-adventuring/open-play pocket-monster/graph) "Roll a d6.")
        "Verified one @gm Roller invocation and one recorded unseeded result")
     "Verified duplicate tool delivery"
     (err 'scripted-roll-reply-mismatch))

@@ -10,4 +10,5 @@ proposal. Hosts translate the result to their own formats.
 [The local host](host.rbel.md) opens a conversation and sends messages.
 The earlier [prototype](proposal-prototype.rbel.md) remains as a reference.
 [The worker](worker.rbel.md) keeps one in-memory graph per conversation.
-Codex must be signed in. Graph recovery after restart is not implemented.
+Live Codex proposals are pending. The host can still use Apple or a supplied model function.
+Graph recovery after restart is not implemented.

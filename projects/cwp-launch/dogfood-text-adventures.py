@@ -24,6 +24,7 @@ parser.add_argument('--output-base', type=Path,
 parser.add_argument('--door-continuity-only', action='store_true',
                     help='Check only a live opening, software door turn, and live continuation.')
 args = parser.parse_args()
+parser.exit(1, "Pending: live adventure turns need a new Codex adapter.\n")
 BASE = args.output_base.resolve()
 BASE.parent.mkdir(parents=True, exist_ok=True)
 PROMPT = re.compile(rb'\x1b\[Jrbel (?:example|code|md)> $')

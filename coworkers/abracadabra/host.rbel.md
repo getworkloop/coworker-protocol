@@ -4,12 +4,12 @@ This host supplies the runtime, providers, grants, and a small client for the
 Abracadabra graph. Its provider configuration and selection are local host
 behavior; general provider discovery and policy remain future work. This host
 registers one integration per adapter; multiple differently configured
-integrations using the same adapter need runtime support.
+integrations using the same adapter need runtime support. Live Codex turns are
+pending. Supply a model function or select Apple.
 
 ```rbel code=load
 (load "../../areas/cwr/runtime.rbel.md")
 (load "../../areas/cwr/trace.rbel.md")
-(load "../../areas/cwr/adapters/codex.rbel.md")
 (load "../../experiments/apple-model-host/apple.rbel.md")
 (load "../../areas/cwr/adapters/model-response.rbel.md")
 (load "abracadabra-graph.rbel.md")
@@ -42,7 +42,7 @@ integrations using the same adapter need runtime support.
                       (err 'unsupported-provider-preference))
                   (or model-turn
                     (fn (key prompt instructions)
-                      (codex/turn key prompt nil nil nil codex/progress instructions preferences)))))
+                      (err 'codex-turn-pending)))))
               (list 'apple-response
                 (fn (preferences)
                   (if preferences (err 'unsupported-provider-preference))
