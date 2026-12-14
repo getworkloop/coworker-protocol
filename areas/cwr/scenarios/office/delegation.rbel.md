@@ -64,7 +64,8 @@ the same confirmation as before.
 ## Test the limits
 
 Try Chief’s grant as Scheduler, change the meeting, and try to issue
-another grant. Then make the authorized call twice with the same request
+another grant. Scheduler sees which fields changed. The calendar sees
+only the denial. Then make the authorized call twice with the same request
 ID. A retry returns the original result. A new request cannot spend
 the grant again. Randall can inspect who issued the grant, which
 authority allowed it and which booking used it.
@@ -73,6 +74,9 @@ authority allowed it and which booking used it.
 (def attempt (session task meeting grant key)
   (scenarios/office/book--meeting session task meeting (list grant) key))
 
+(def refusal (outcome)
+  (list (record/get outcome 'status_code) (record/get outcome 'result)))
+
 (scenarios/office/check--result 'grant-covers-only-one-exact-booking
   (let (randall-session chief-session parent meeting) (scenarios/office/start--scheduling-request t)
     (withs (scheduler-session (scenarios/office/open--scheduler-session chief-session)
@@ -80,23 +84,41 @@ authority allowed it and which booking used it.
             grant (cwr/issue--grant chief-session 'share task)
             onward (safe (cwr/issue--grant scheduler-session grant task))
             work (cwr/receive--invocation scheduler-session task '(assist))
+            wrong-caller (attempt chief-session parent meeting grant "wrong-caller")
             borrowed (attempt scheduler-session task meeting 'reserve "borrowed")
             changed (attempt scheduler-session task (record/with meeting 'minutes 60) grant "longer")
             guests (attempt scheduler-session task (record/with meeting 'guests '(dan)) grant "guests")
             friday (attempt scheduler-session task (record/with meeting 'start 'friday-3) grant "friday")
+            both (attempt scheduler-session task
+                   (record/with meeting 'start 'friday-3 'guests '(dan)) grant "both")
+            unused (no (record/get (cwr/read--resource scheduler-session grant) 'used_by))
+            graph (cadr (cwr/resolve--session scheduler-session))
+            outcome-ref (cwr/await--outcome scheduler-session (record/get friday 'invocation_ref))
+            calendar-view (cwr/read--record graph 'randall-calendar outcome-ref
+                            (car (cwr/get--graph-state graph)))
             booking (attempt scheduler-session task meeting grant "first")
             too-late (safe (cwr/revoke--grant randall-session grant))
             retry (attempt scheduler-session task meeting grant "first")
             reissued (cwr/issue--grant chief-session 'share task)
             again (attempt scheduler-session task meeting reissued "second")
             audit (cwr/read--resource randall-session grant))
-      (list onward (record/get borrowed 'status_code) (record/get changed 'status_code)
-            (record/get guests 'status_code) (record/get friday 'status_code) (= grant reissued)
-            (record/get booking 'status_code) too-late (= booking retry) (record/get again 'status_code)
+      (list onward (refusal wrong-caller) (refusal borrowed)
+            (refusal changed) (refusal guests) (refusal friday)
+            (refusal both) unused (refusal (caddr (cdr calendar-view)))
+            (= grant reissued) (record/get booking 'status_code) too-late (= booking retry)
+            (refusal again)
             (record/get audit 'issuer) (record/get audit 'recipient) (record/get audit 'authority_ref)
             (= task (record/get audit 'task_ref))
             (= (record/get booking 'invocation_ref) (record/get audit 'used_by)))))
-  '(nil 403 403 403 403 t 200 nil t 403 chief scheduler share t t))
+  '(nil (403 ((reason permission-denied))) (403 ((reason permission-denied)))
+    (403 ((reason permission-denied) (explanation ((reason input-mismatch) (fields (minutes))))))
+    (403 ((reason permission-denied) (explanation ((reason input-mismatch) (fields (guests))))))
+    (403 ((reason permission-denied) (explanation ((reason input-mismatch) (fields (start))))))
+    (403 ((reason permission-denied) (explanation ((reason input-mismatch) (fields (start guests))))))
+    t (403 ((reason permission-denied)))
+    t 200 nil t
+    (403 ((reason permission-denied) (explanation ((reason grant-already-used)))))
+    chief scheduler share t t))
 ```
 
 [Try the same choice in chat](chief-chat.rbel.md).
