@@ -5,7 +5,8 @@ one Terraform root. Build the site before testing this root.
 
 ```sh
 npm --prefix site ci --ignore-scripts
-npm --prefix site run build
+nix develop -c npm --prefix site run build
+node site/test-loader.mjs
 python3 -m http.server 8246 --bind 127.0.0.1 --directory infra/cloudflare/public
 ```
 

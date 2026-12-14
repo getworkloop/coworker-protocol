@@ -6,7 +6,7 @@ compact timestamps. No app server runs. The schema case targets 1 ms.
 
 ```rbel code=setup
 (namespace nil)
-(load "../../../areas/cwr/adapters/codex-app-server.rbel.md")
+(load "~@/areas/cwr/adapters/codex-app-server.rbel.md")
 (set bench/codex-response (std/io/read-text "projects/rbel-performance/benchmarks/codex-thread-start-sanitized.json"))
 ```
 

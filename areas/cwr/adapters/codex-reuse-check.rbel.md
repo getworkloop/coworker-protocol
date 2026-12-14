@@ -8,7 +8,7 @@ next turn initializes a fresh server. The mock does not start Codex.
 (load "codex-app-server.rbel.md")
 (load "codex-model.rbel.md")
 (load "mocks/codex-app-server.rbel.md")
-(load "../../rbel/mocks.rbel.md")
+(load "~@/areas/rbel/mocks.rbel.md")
 (set check/reuse-stops 0)
 (mocks/with ((codex-app-server/start mocks/codex-start)
              (codex-app-server/stop (fn () (set check/reuse-stops (+ check/reuse-stops 1))))

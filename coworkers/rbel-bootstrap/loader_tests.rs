@@ -380,7 +380,7 @@ fn plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load() {
 #[test]
 fn cyclic_or_failed_loads_restore_the_source_stack() {
     let files = Files::new();
-    files.shared_document("parts/loop.rbel.md", r#"(load "../main.rbel.md")"#);
+    files.shared_document("parts/loop.rbel.md", r#"(load "~@/main.rbel.md")"#);
     files.write("ok.bel", "(namespace nil) (set restored 'yes)");
     let path = files.shared_document("main.rbel.md", "");
     let mut evaluator = run(&path);
@@ -790,4 +790,20 @@ fn first_yaml_call_in_a_repl_example_loads_without_recursing() {
         super::document_repl::bel_text(pieces[0].clone()).unwrap()
     }).collect::<Vec<_>>();
     assert_eq!(output, ["✓"]);
+}
+
+#[test]
+fn hosted_top_level_loads_start_fresh_and_preserve_the_last_good_origin() {
+    let mut host = super::RbelHost::new().unwrap();
+    host.bind("read-source", |key| match key {
+        r#""nested/page.bel""# | r#""nested/sibling.bel""# | r#""other.bel""# => Ok(r#""nil""#.into()),
+        _ => Err(format!("unexpected key {key}")),
+    });
+    host.use_source_capability().unwrap();
+    for _ in 0..2 {
+        host.load_document(Path::new("~@/nested/page.bel")).unwrap();
+    }
+    assert!(host.load_document(Path::new("missing.bel")).is_err());
+    value(&mut host.evaluator, r#"(load "./sibling.bel")"#).unwrap();
+    host.load_document(Path::new("other.bel")).unwrap();
 }

@@ -4,7 +4,7 @@ Load the runnable lifecycle, then vary inputs, routing, and executor behavior.
 These checks use disposable in-memory state and no provider.
 
 ```rbel code=action-check-setup
-(load "../../../areas/cwp/text-adventuring/invocation-roller.rbel.md")
+(load "~@/areas/cwp/text-adventuring/invocation-roller.rbel.md")
 
 (def roller-check/status (request grants)
   (let invocation (cwr/request--invocation roller-example/session 'roller/coworker 'roll--die request grants)

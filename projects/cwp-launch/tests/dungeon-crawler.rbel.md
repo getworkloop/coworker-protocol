@@ -5,12 +5,12 @@ Playing the dungeon must preserve that session and leave Pocket Monsters at
 checkpoint zero. Dungeon narration and dice evidence belong to its own graph.
 
 ```rbel code=two-adventure-setup
-(load "../../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
+(load "~@/areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
 (set dungeon-check/pocket-session
   (cwr/open--session pocket-monster/graph 'gm 'gm-person-integration))
 (set dungeon-check/pocket-state
   (cwr/read--resource dungeon-check/pocket-session pocket-monster/game-state-ref '(gm-read-grant)))
-(load "../../../areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")
+(load "~@/areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")
 
 (if (no (= 'gm (record/get dungeon-crawler/last-reply 'author_ref)))
     (err 'stock-gm-authorship-lost))

@@ -28,8 +28,50 @@ impl RbelHost {
         }));
     }
 
+    /// Bind a host directory by its read-source capability. The host owns access
+    /// to the backing store. A missing key never falls back to the local disk.
+    pub fn use_source_capability(&mut self) -> Result<(), String> {
+        let callback = self.evaluator.capabilities.get("read-source").cloned();
+        #[cfg(not(all(target_os = "wasi", rbel_wasm_embed)))]
+        if callback.is_none() { return Err("missing host capability: read-source".into()); }
+        self.evaluator.document.reader = Some(Rc::new(move |key| {
+            let request = eval::text_value(key);
+            let result = match &callback {
+                Some(read) => read(request)?,
+                #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+                None => wasm_host::call("read-source", request)?,
+                #[cfg(not(all(target_os = "wasi", rbel_wasm_embed)))]
+                None => return Err("missing read-source".into()),
+            };
+            // JSON null denotes a directory. Empty file contents are valid text.
+            if matches!(&result, Value::Symbol(name) if name.as_ref() == "null") {
+                return Ok(None);
+            }
+            document_repl::bel_text(result).map(Some)
+        }));
+        Ok(())
+    }
+
     /// Load active code blocks from an RBel document into this evaluator.
     pub fn load_document(&mut self, path: &std::path::Path) -> Result<(), String> {
+        if self.evaluator.document.reader.is_some() {
+            let name = path.to_str().ok_or("invalid source path")?;
+            // A new top-level entry starts at the host root. Keep the previous
+            // REPL origin if the replacement fails to load.
+            let previous = std::mem::take(&mut self.evaluator.document.chain);
+            let loaded = self.evaluator.document.resolve(name, None).and_then(|entry| {
+                self.evaluator.evaluate_source(entry.clone())?;
+                Ok(entry)
+            });
+            match loaded {
+                Ok(entry) => self.evaluator.document.chain.push(entry),
+                Err(error) => {
+                    self.evaluator.document.chain = previous;
+                    return Err(error);
+                }
+            }
+            return Ok(());
+        }
         let source = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
         self.load_document_source(path, &source)
     }

@@ -18,7 +18,7 @@ and result and supplies the handler that performs the roll.
 
 ```rbel code=load-roller-action
 (namespace nil)
-(load "../cwp.rbel.md")
+(load "~@/areas/cwp/cwp.rbel.md")
 (load "coworker-roller-software.rbel.md")
 ```
 

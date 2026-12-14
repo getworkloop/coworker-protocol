@@ -22,11 +22,11 @@ and adapters supply the operations used to run the graph.
 
 ```rbel code=imports
 (namespace nil)
-(load "../../cwp/cwp.rbel.md")
-(load "../runtime.rbel.md")
-(load "../adapters/codex-app-server.rbel.md")
-(load "../adapters/codex-model.rbel.md")
-(load "../assistant-defaults.rbel.md")
+(load "~@/areas/cwp/cwp.rbel.md")
+(load "~@/areas/cwr/runtime.rbel.md")
+(load "~@/areas/cwr/adapters/codex-app-server.rbel.md")
+(load "~@/areas/cwr/adapters/codex-model.rbel.md")
+(load "~@/areas/cwr/assistant-defaults.rbel.md")
 ```
 
 ## Coworker declarations

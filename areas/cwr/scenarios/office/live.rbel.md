@@ -9,7 +9,7 @@ it to Codex. Loading this file alone makes no model calls.
 ```rbel code=office-roles
 (namespace scenarios)
 (load "consultation.rbel.md")
-(load "../../experiments.rbel.md")
+(load "~@/areas/cwr/experiments.rbel.md")
 (set office/peer-model "gpt-6.1-terra")
 (export office/peer-model)
 (def office/model--turn (role evidence instructions model)

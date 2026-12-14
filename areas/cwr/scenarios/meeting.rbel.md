@@ -11,7 +11,7 @@ fictional week.
 ```
 
 ```rbel example=calendar-setup
-(load "../../cwp/cwp.rbel.md")
+(load "~@/areas/cwp/cwp.rbel.md")
 => nil
 ```
 

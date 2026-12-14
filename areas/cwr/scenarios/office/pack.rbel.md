@@ -62,8 +62,8 @@ The first call loads the runtime and the second loads the adapter.
 
 ```rbel code=graph-walkthrough-setup
 (namespace scenarios)
-(load "../../runtime.rbel.md")
-(load "../../adapters/software.rbel.md")
+(load "~@/areas/cwr/runtime.rbel.md")
+(load "~@/areas/cwr/adapters/software.rbel.md")
 ```
 
 ### Randall and Chief

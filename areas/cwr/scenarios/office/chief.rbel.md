@@ -130,7 +130,7 @@ Randall can read. A failed turn or invalid choice returns
 `((reason executor-failed))` instead.
 
 ```rbel code=chief-live
-(load "../../adapters/codex-model.rbel.md")
+(load "~@/areas/cwr/adapters/codex-model.rbel.md")
 (def office/schedule--meeting ((o model))
   (scenarios/office/run--scheduling-request
     (scenarios/office/create--chief-graph (fn (key prompt instructions)

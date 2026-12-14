@@ -367,10 +367,10 @@ coworker. The organizer asks for half an hour. The request stays pending
 until the calendar receives it.
 
 ```rbel example=ask-calendar
-(load "../cwr/runtime.rbel.md")
+(load "~@/areas/cwr/runtime.rbel.md")
 => nil
 
-(load "../cwr/adapters/software.rbel.md")
+(load "~@/areas/cwr/adapters/software.rbel.md")
 => nil
 
 (do (set meeting/graph

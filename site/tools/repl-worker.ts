@@ -1,0 +1,17 @@
+import { RbelRuntime } from './runtime.ts';
+const scope = self as unknown as {onmessage: ((event: MessageEvent<{expression: string; sourceUrl: string}>) => void) | null; postMessage(message: unknown): void};
+let runtime: RbelRuntime | undefined;
+scope.onmessage = async event => {
+  try {
+    if (!runtime) {
+      const [wasm, bundle] = await Promise.all([
+        fetch('/_rbel/rbel.wasm').then(r => { if (!r.ok) throw Error('Unable to load RBel'); return r.arrayBuffer(); }),
+        fetch(event.data.sourceUrl).then(r => { if (!r.ok) throw Error('Unable to load page source'); return r.json(); }),
+      ]);
+      const session = await RbelRuntime.create(wasm, new Map(Object.entries(bundle.files)));
+      session.documentReplInit(bundle.entry);
+      runtime = session;
+    }
+    scope.postMessage(runtime.documentReplSubmit(event.data.expression));
+  } catch (error) { scope.postMessage({error: error instanceof Error ? error.message : String(error)}); }
+};
