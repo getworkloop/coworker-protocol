@@ -120,6 +120,11 @@ Both amounts are in whole dollars.
 The [$100 rule](README.md#whats-with-all-the-parentheses) answers
 a narrow question. Does the founder need to get involved?
 
+Try changing the limit from 100 to 150 and running the company again.
+The examples marked `=>` describe the original $100 policy. With a
+higher limit, look for a change in who handles payment 42. The
+customer should still get exactly one refund.
+
 ```rbel code=policy
 (def refund-needs-approval? (amount) (> amount 100))
 (export refund-needs-approval?)
@@ -405,33 +410,37 @@ The founder gets the receipt without having to approve the payment.
 (set routine-report (report routine-task (record/get routine-outcome 'result)))
 ```
 
-### A refund above the limit
+### Who can return $125?
 
 The founders would like the customer who lost a month of service
 to get the same quick resolution. What happens if support tries to
 return $125 on its own?
 
-The routine action rejects the amount.
+At the original limit, billing rejects the routine request. At $150
+the same request succeeds and support can send the receipt right away.
 
 ```rbel code=review
 (set review (assign--refund customer-refund "review"))
 (set work (cwr/receive--invocation support-session review '(serve)))
 (set requested (record/get work 'input))
-(set over-limit (ask--billing requested review 'issue--routine '(standard) "over"))
-(set refused (outcome over-limit))
+(set attempt (ask--billing requested review 'issue--routine '(standard) "first"))
+(set first-result (outcome attempt))
+(set routine-paid (= (record/get first-result 'status_code) 200))
 ```
 
 ```rbel example=over-limit
-(record/get refused 'status_code)
+(record/get first-result 'status_code)
 => 400
 ```
 
-The other action accepts the amount. The runtime checks support's
+If the routine request failed, support tries the action for larger refunds.
+That action accepts the amount. The runtime checks support's
 grant and refuses the request before it reaches billing.
 
 ```rbel code=early
-(set early (ask--billing requested review 'issue--approved '(standard) "early"))
-(set denied (outcome early))
+(set denied
+  (if (no routine-paid)
+    (outcome (ask--billing requested review 'issue--approved '(standard) "early"))))
 ```
 
 ```rbel example=permission
@@ -448,19 +457,23 @@ refund. The founder has a decision to make and the evidence to make it.
 ```rbel code=recommendation
 (set recommendation
   (record/create 'status 'recommended 'refund requested 'reason 'month-long-lockout))
-(set review-result (report review recommendation))
+(set review-result
+  (report review (if routine-paid (record/get first-result 'result) recommendation)))
 (set answer (record/get (cwr/read--resource founder-session review-result) 'result))
 ```
 
 ### Approving one payment
 
-The founder agrees. A one-time grant gives support the authority
-to carry out that decision.
+When support recommends a refund, the founder agrees and grants
+permission for one payment. If support already paid the customer,
+the founder gets a receipt and skips the approval.
 
 ```rbel code=approval
-(set task (assign--refund (record/get answer 'refund) "approved"))
-(set permission (cwr/issue--grant founder-session 'approve task))
-(set approved-work (cwr/receive--invocation support-session task '(serve)))
+(set task (if (no routine-paid) (assign--refund (record/get answer 'refund) "approved")))
+(set permission (if task (cwr/issue--grant founder-session 'approve task)))
+(set approved-work (if task (cwr/receive--invocation support-session task '(serve))))
+(set decision (if permission 'founder 'support))
+(export decision)
 ```
 
 Suppose support requests $150, or copies the right amount into
@@ -469,14 +482,14 @@ carries over?
 
 ```rbel code=scope
 (def request--approved-refund (request key)
-  (let job (ask--billing request task 'issue--approved (list permission) key)
-    (outcome job)))
+  (if permission
+    (outcome (ask--billing request task 'issue--approved (list permission) key))))
 
 (set higher (request--approved-refund (record/with customer-refund 'amount 150) "higher"))
 (set other (request--approved-refund (record/with customer-refund 'payment 43) "other"))
 ```
 
-Neither change is covered. The only payout so far is the $100 refund.
+With the $100 limit, neither change is covered. The only payout so far is the $100 refund.
 
 ```rbel example=scope
 (record/get higher 'status_code)
@@ -492,7 +505,9 @@ ledger
 With the original payment and amount, support can finish the job.
 
 ```rbel code=pay
-(set paid (request--approved-refund (record/get approved-work 'input) "pay"))
+(set paid
+  (if routine-paid first-result
+      (request--approved-refund (record/get approved-work 'input) "pay")))
 ```
 
 ```rbel example=success
@@ -504,10 +519,13 @@ With the original payment and amount, support can finish the job.
 
 Support needs to know whether it can tell the customer the money is
 on its way. Asking again with the same request ID recovers the original
-answer. Starting a second refund would require another approval.
+answer. A second payment against a one-time grant would require another approval.
 
 ```rbel code=retry
-(set retry (request--approved-refund customer-refund "pay"))
+(set retry
+  (if routine-paid
+      (outcome (ask--billing requested review 'issue--routine '(standard) "first"))
+      (request--approved-refund customer-refund "pay")))
 (set again (request--approved-refund customer-refund "second"))
 ```
 
@@ -523,7 +541,7 @@ The founder gets the receipt. The ledger shows one refund per payment,
 newest first.
 
 ```rbel code=receipt
-(set receipt (report task (record/get retry 'result)))
+(set receipt (if routine-paid review-result (report task (record/get retry 'result))))
 (set final-report (cwr/read--resource founder-session receipt))
 ledger
 ```
@@ -544,14 +562,14 @@ if it crashes after moving money and before saving the receipt.
 The receipt answers “Did the customer get $125 back?” It can't answer
 “Would support recognize the same obligation next time?”
 
-The founder grades the recommendation on both the refund and the
-reason support gave. Support can read that feedback.
+When support makes a recommendation, the founder grades both the refund
+and the reason support gave. Support can read that feedback.
 
 ```rbel code=feedback
 (set expected
   (record/create 'status 'recommended 'refund customer-refund 'reason 'month-long-lockout))
 (set score (if (= answer expected) +3 -2))
-(set grade (cwr/grade--resource founder-session review-result score nil 'full-month-v1))
+(set grade (if task (cwr/grade--resource founder-session review-result score nil 'full-month-v1)))
 ```
 
 ```rbel example=feedback

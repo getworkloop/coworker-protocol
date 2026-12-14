@@ -69,3 +69,15 @@
 .rbel-runner textarea { overflow-wrap:anywhere; }
 .rbel-result:empty { display:none; }
 @media(max-width:600px) { .rbel-runner-entry { flex-wrap:wrap; } .rbel-example-prompt { width:100%; } }
+
+.pack-controls { position:sticky; top:0; z-index:2; padding:.7rem 0; background:var(--paper); border-bottom:1px solid var(--rule); font:var(--ui); }
+.pack-controls nav { display:flex; align-items:center; gap:.8em; flex-wrap:wrap; }
+.pack-controls button { padding:0; border:0; background:none; cursor:pointer; }
+.pack-controls button:disabled { opacity:.55; cursor:default; }
+#run-pack { background:var(--rust); color:white; padding:.45em .9em; text-decoration:none; border-radius:.25em; }
+#pack-status { margin:.5em 0 0; }
+#pack-ledger { margin:.4em 0 0; padding:.6em; max-height:20vh; overflow:auto; }
+.pack-field { display:block; margin:1rem 0; font:var(--ui); color:var(--rust); scroll-margin-top:13rem; }
+.pack-field textarea { display:block; width:100%; margin-top:.35em; padding:.8em; border:1px solid var(--rule); border-radius:.3em; background:#faf9f5; color:var(--ink); font:14px/1.55 ui-monospace,monospace; resize:vertical; tab-size:2; }
+.pack-field:focus-within textarea { background:white; }
+#edit-policy textarea { min-height:9em; }

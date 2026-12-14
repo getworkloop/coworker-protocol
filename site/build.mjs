@@ -12,6 +12,7 @@ const revision = execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim
 const site = JSON.parse(read('site.json','utf8'))
 const pages = site.pages.map(([route,title,label,file,bundle,example,before,after]) =>
   ({route: route === '/' ? '' : route,title,label,file,bundle,example,before,after}))
+const [editableRoute,editorRoute,editorTitle] = site.editor
 const home = pages.find(page => !page.route)
 const documents = pages.filter(page => page.route)
 const hrefFor = route => route ? '/'+route+'/' : '/'
@@ -105,6 +106,26 @@ for (const {route,title,file,bundle,example,before,after} of documents) {
     const sourceUrl='/'+path.basename(file)
     write(reserve(path.basename(entry)),files[entry])
     write(reserve('_rbel/'+route+'.json'),JSON.stringify({entry:'~@/'+entry,files}))
+    if (route===editableRoute) {
+      const renderFence = md.renderer.rules.fence
+      md.renderer.rules.fence = (tokens,i,...args) => {
+        const {info,content,map:[start,end]}=tokens[i]
+        if (!info.startsWith('rbel code=')) return defaultFence(tokens,i,...args)
+        const name=info.slice('rbel code='.length)
+        return `<label class="pack-field" id="edit-${escape(name)}">${escape(name)}<textarea spellcheck="false" autocapitalize="off" autocomplete="off" rows="${end-start-1}" wrap="${name==='policy'?'soft':'off'}" data-start="${start+1}" data-count="${end-start-2}">${escape(content.slice(0,-1))}</textarea></label>`
+      }
+      slugs.clear()
+      const editable=md.render(files[entry])
+      md.renderer.rules.fence=renderFence
+      page(editorRoute,editorTitle,`<div class="pack-controls">
+        <nav aria-label="Pack editor"><button id="run-pack">Run pack</button><a href="#edit-policy">Policy</a><button id="download-pack">Download</button><button id="reset-pack" disabled>Reset</button></nav>
+        <div role="status"><p id="pack-status"></p><pre id="pack-ledger" hidden></pre></div></div>
+        <p><a href="${escape(hrefFor(route))}">Back to the walkthrough</a></p>
+        <p>Change <strong>100</strong> to <strong>150</strong> in the <a href="#edit-policy">policy</a>, then run the pack. Does support still need approval for the $125 refund? Compare the result with the original examples below.</p>
+        <p>Edits stay in this tab. Download the file to keep them.</p>
+        <textarea hidden id="original">${escape(files[entry])}</textarea>
+        <article>${editable}</article><script type="module" src="/_rbel/company-editor.js"></script>`)
+    }
     if (example) {
       const paragraph = text => text ? '<p>'+md.renderInline(text)+'</p>' : ''
       body=body.replace('<h2', () => paragraph(before)+runner(example,sourceUrl,escape)+paragraph(after)+'<h2')

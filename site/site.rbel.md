@@ -20,7 +20,7 @@ is always included.
     ("company" "Building a Coworker Protocol pack" "Build a company pack" "company.rbel.md"
       "self" "company/ledger"
       "Choose **Run** to run the company in this browser. The first run can take a few minutes. The ledger should show two refunds, $125 and $100, newest first."
-      "Try `(company/refund-needs-approval? 100)`, then change the amount to `101`. In RBel, `nil` means no and `t` means yes.")
+      "[Edit the company pack](/company/edit/#edit-policy) to raise the limit to $150, run it again and download your version. Try `(company/refund-needs-approval? 100)`, then change the amount to `101`. In RBel, `nil` means no and `t` means yes.")
     ("office" "The Office" "Booking walkthrough" "areas/cwr/scenarios/office/delegation.rbel.md"
       "protocol" "scenarios/office/tuesday-meeting"
       "Inspect the proposed meeting, then edit the expression and run it again.")
@@ -71,13 +71,14 @@ checks, not a list of files to copy into production.
         (list "protocol" site/protocol)
         (list "language" site/language)
         (list "styles" '("style.css" "tools/style.css"))
-        (list "scripts" '("tools/main.ts" "tools/repl-worker.ts"))
+        (list "scripts" '("tools/main.ts" "tools/repl-worker.ts" "tools/company-editor.ts" "tools/company-worker.ts"))
+        (list "editor" '("company" "company/edit" "Edit the company pack"))
         (list "introduction" "introduction")
         (list "walkthrough" "office")
         (list "errorPage" "site/404.html")
         (list "diagram" "diagram.svg")
         (list "missing" "Page missing")
-        (list "required" '("index.html" "company/index.html" "office/index.html" "404.html" "_rbel/rbel.wasm" "revision.txt"))))
+        (list "required" '("index.html" "company/index.html" "company/edit/index.html" "_rbel/company-editor.js" "_rbel/company-worker.js" "office/index.html" "404.html" "_rbel/rbel.wasm" "revision.txt"))))
 ```
 
 ## Generate or check

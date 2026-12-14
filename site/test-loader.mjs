@@ -27,9 +27,16 @@ assert.deepEqual(Object.keys(company.files), ['company.rbel.md'])
 const solo = await RbelRuntime.create(wasm, new Map(Object.entries(company.files)))
 solo.documentReplInit(company.entry)
 const run = expression => solo.documentReplSubmit(expression).lines.join('\n')
+assert.equal(run('company/decision'), '=> founder')
 assert.equal(run('company/ledger'), '=> (((payment 42) (amount 125)) ((payment 41) (amount 100)))')
 assert.equal(run('(company/refund-needs-approval? 100)'), '=> nil')
 assert.equal(run('(company/refund-needs-approval? 101)'), '=> t')
 for (const name of ['cwp/define--pack', 'cwr/create--graph', 'cwr/adapters/software/run--action']) {
   assert.equal(run('(if '+name+' 1 0)'), '=> 1')
 }
+
+const edited = company.files['company.rbel.md'].replace('(> amount 100)', '(> amount 150)')
+const changed = await RbelRuntime.create(wasm, new Map([['company.rbel.md', edited]]))
+changed.documentReplInit(company.entry)
+assert.deepEqual(changed.documentReplSubmit('company/decision').lines, ['=> support'])
+assert.deepEqual(changed.documentReplSubmit('company/ledger').lines, [run('company/ledger')])
