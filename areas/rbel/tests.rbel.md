@@ -343,6 +343,30 @@ Splicing the registry or replacing its root changes the next call.
                                     t (err 'primitive-registry-mutation))))))))))))))))))
 ```
 
+## Bootstrap expressions
+
+The bootstrap evaluator runs these forms directly. An unused branch would
+raise an error. The closure must retain its lexical binding and collect
+the rest argument, and the nested parameter must bind the inner value.
+
+```rbel code runtime
+(if (no (if)) t (err 'empty-if))
+(if (id (if nil (err 'unexpected) 'fallback) 'fallback) t (err 'if-fallback))
+(let x 'captured
+  (if (= (if t ((fn (y . rest) (join x rest)) 'ignored 'tail)
+             (err 'unexpected))
+         '(captured tail))
+      t (err 'closure-rest)))
+(if (id ((fn ((x)) x) '(value)) 'value) t (err 'nested-parameter))
+```
+
+A local binding of `cdr` must leave the quoted dotted pair intact.
+
+```rbel code runtime
+(if (= (let cdr 'shadowed (quote (unbound . tail))) '(unbound . tail))
+    t (err 'dotted-quote))
+```
+
 ## Bootstrap argument order
 
 A call evaluates arguments in order. After one argument changes a global
