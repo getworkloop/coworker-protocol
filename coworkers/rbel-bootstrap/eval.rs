@@ -275,7 +275,7 @@ pub(super) enum Primitive {
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
     RegionBindPrefix, Subprocess, Json, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs, ExactIs, ExactArithmetic, ExactFormat, ExactPart, ExactCompare, ExactMaterialize, ExactDecimalText,
-    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder,
+    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable,
 }
 
 struct BundledCompiler {

@@ -227,7 +227,7 @@ impl<'a> Input<'a> {
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
                     Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine,
                     Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json, Primitive::Capability, Primitive::Trace, Primitive::CompactEqual, Primitive::CompactIs, Primitive::CompactCandidate, Primitive::CompactMembership, Primitive::DecimalIs, Primitive::ExactIs, Primitive::ExactArithmetic, Primitive::ExactFormat, Primitive::ExactPart, Primitive::ExactCompare, Primitive::ExactMaterialize, Primitive::ExactDecimalText,
-                    Primitive::CharFromCodepoint, Primitive::CharCodepoint, Primitive::UnicodeStreamEntry, Primitive::UnicodeCharOrder];
+                    Primitive::CharFromCodepoint, Primitive::CharCodepoint, Primitive::UnicodeStreamEntry, Primitive::UnicodeCharOrder, Primitive::FileMatches, Primitive::ReplaceFiles, Primitive::Printable];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {

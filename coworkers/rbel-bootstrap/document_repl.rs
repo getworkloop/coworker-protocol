@@ -69,6 +69,16 @@ impl Drop for Terminal {
     }
 }
 
+// Rust also escapes combining marks. Accept marks that extend a base
+// character, excluding join controls and invisible tag characters.
+pub(super) fn printable(ch: char) -> bool {
+    if ch.escape_debug().count() == 1 || matches!(ch, '\'' | '"' | '\\') {
+        return true;
+    }
+    !matches!(ch, '\u{200c}' | '\u{200d}' | '\u{e0020}'..='\u{e007f}')
+        && format!("a{ch}").graphemes(true).count() == 1
+}
+
 pub(super) fn bel_text(value: Value) -> Result<String, String> {
     proper_list(value)?.into_iter().map(|value| match value {
         Value::Character(character) => Ok(character),
