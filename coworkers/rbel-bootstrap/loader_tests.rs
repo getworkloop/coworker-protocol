@@ -791,3 +791,19 @@ fn first_yaml_call_in_a_repl_example_loads_without_recursing() {
     }).collect::<Vec<_>>();
     assert_eq!(output, ["✓"]);
 }
+
+#[test]
+fn hosted_top_level_loads_start_fresh_and_preserve_the_last_good_origin() {
+    let mut host = super::RbelHost::new().unwrap();
+    host.bind("read-source", |key| match key {
+        r#""nested/page.bel""# | r#""nested/sibling.bel""# | r#""other.bel""# => Ok(r#""nil""#.into()),
+        _ => Err(format!("unexpected key {key}")),
+    });
+    host.use_source_capability().unwrap();
+    for _ in 0..2 {
+        host.load_document(Path::new("~@/nested/page.bel")).unwrap();
+    }
+    assert!(host.load_document(Path::new("missing.bel")).is_err());
+    value(&mut host.evaluator, r#"(load "./sibling.bel")"#).unwrap();
+    host.load_document(Path::new("other.bel")).unwrap();
+}
