@@ -79,11 +79,16 @@ the assistant's permission to post without requesting a model response.
 
 ```rbel code=local-commands
 (def project/local-commands (actor)
-  '(((conversation send)
+  (append
+    (when (= actor "you")
+      '(((assistant say)
+         ((description "Ask Codex using the current conversation.")
+          (input ((text (string) (required) (example "Hello")) (request-id (string))))))))
+    '(((conversation send)
      ((description "Post as the selected participant without starting Codex.")
       (input ((text (string) (required) (example "Hello")) (request-id (string))))))
     ((conversation history) ((description "Read the shared conversation.")))
     ((graph status) ((description "Print the bound graph ID.")))
     ((graph bind) ((description "Connect this checkout to a local graph.")
-                   (input ((id (string) (required))))))))
+                   (input ((id (string) (required)))))))))
 ```

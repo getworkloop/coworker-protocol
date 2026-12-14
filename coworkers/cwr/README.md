@@ -100,6 +100,29 @@ stores the latest records and receipts together, and restores them over
 the project's initial declarations. The adapter currently loads the complete
 local conversation and its work records on each command.
 
+## Ask Hello Assistant
+
+Use a signed-in Codex CLI on PATH. Each command starts a fresh provider
+session with the visible conversation through the source message.
+
+```sh
+cwr assistant say --text "Remember the word pineapple." --request-id first
+# Close the terminal, reopen the same checkout and run
+cwr assistant say --text "What word did I ask you to remember?" --request-id second
+cwr --json conversation history
+```
+
+The `you` participant can request a turn. The assistant can post but cannot
+request another turn. To select an available model for these calls, set
+`CWR_CODEX_MODEL`. Otherwise Codex uses its configured model.
+
+CWR commits the question and pending invocation before calling Codex and
+releases the graph lock during the call. Other clients can post meanwhile.
+On completion the reply links to the question even if someone posted later.
+A retry with the same ID and text returns the recorded answer. An interrupted
+invocation can remain pending. Recovery never automatically calls Codex
+again. Use a new ID to request another turn after a failure.
+
 ## Verify
 
 With the host built, use a compiled RBel interpreter for the isolated tests.
@@ -107,4 +130,5 @@ With the host built, use a compiled RBel interpreter for the isolated tests.
 ```sh
 python3 -B coworkers/cwr/test.py -v
 python3 -B coworkers/cwr/test_local.py -v
+python3 -B coworkers/cwr/test_assistant.py -v
 ```
