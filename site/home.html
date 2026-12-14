@@ -1,29 +1,228 @@
-<section class="hero">
-<div>
-<p class="label"><i></i> Open source · Developer preview</p>
-<h1>Coworker<br>Protocol<span>.</span></h1>
-<p class="lead">Give people, AI, and software a shared way to delegate work, set limits, and check what happened.</p>
-<div class="actions"><a class="button" href="/office/">Run The Office <b>↗</b></a><a href="/introduction/">Read the introduction ↗</a></div>
+<div class="opening">
+  <h1>What can you count on when an agent changes its mind?</h1>
+  <p class="byline"><a href="/introduction/">Randall Bennett</a> <time datetime="2026-12-14">December 14, 2026</time></p>
 </div>
-<!-- illustration -->
+<p>My agent books a meeting. The confirmation gets lost. It tries again. Why is there still only one meeting?</p>
+<section id="example" aria-label="Booking experiment">
+  <p>I approved one 30-minute meeting with Dan and Alice on Tuesday at 10. That permission is called a <em>grant</em>. Try Friday, then Tuesday.</p>
+  <form class="experiment">
+    <fieldset>
+      <legend>Simulated request</legend>
+      <span>Book <select id="duration" aria-label="Duration"><option>30 minutes</option><option>60 minutes</option></select></span>
+      <span>with <select id="guests" aria-label="Guests"><option>Dan and Alice</option><option>Dan only</option></select></span>
+      <span>on <select id="day" aria-label="Day and time"><option>Tuesday at 10</option><option selected>Friday at 3</option></select></span>
+    </fieldset>
+    <div class="actions">
+      <button id="send" type="submit">Try this request</button>
+      <button type="button" id="retry" hidden>Retry with the same ID</button>
+      <button type="button" id="another" hidden>Try a new ID</button>
+      <button type="button" id="restart">Start over</button>
+    </div>
+    <figure>
+      <!-- diagram -->
+      <figcaption><span>Agent</span><span>Grant</span><span>No meeting</span></figcaption>
+    </figure>
+    <div role="status" aria-atomic="true"><strong></strong><p></p></div>
+    <table hidden aria-label="Simulated booking history">
+      <thead><tr><th>ID</th><th>What changed</th><th>Result</th><th>Meetings</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <noscript>Enable JavaScript to simulate bookings or read the test below.</noscript>
+  </form>
+  <p>The browser simulation explains each refusal using the meeting details and booking history. The runtime itself returns <code>403</code> with <code>permission-denied</code>.</p>
+  <p>In the executable test, my assistant <b>Chief</b> gives the grant to <b>Scheduler</b>, the agent making the requests above. The test checks which request used the grant in Coworker Runtime.</p>
+  <div class="links"><a href="/office/#test-the-limits">Read the booking test</a><a href="/office/">Run The Office</a><a href="#run">Run the test locally</a></div>
 </section>
-<section class="parts">
-<a href="/rbel/"><small>01 / Language</small><h2>RBel <b>↗</b></h2>Read a rule, change the code, and run the example in the same document.</a>
-<a href="/cwp/"><small>02 / Framework</small><h2>CWP <b>↗</b></h2>Define who can act, what they can do, and whose approval they need.</a>
-<a href="/cwr/"><small>03 / Runtime</small><h2>CWR <b>↗</b></h2>Run the work and trace each result back to the request that started it.</a>
+<section>
+  <h2>What happens to the second request?</h2>
+  <p>The agent can search for any time. When it tries to write to the calendar, the runtime checks the time, duration and guests. A refused request leaves the grant available.</p>
+  <p>Once the meeting is booked, the request ID matters. A retry with the same ID retrieves the original result. A new ID asks for another booking. By then the agent has spent its grant.</p>
+  <p>That guarantee depends on every calendar write passing through the check. If the agent has a separate way to write directly to the calendar, it can bypass the rule.</p>
 </section>
 <section id="run">
-<p class="label"><i></i> The Office / Simulated calendars</p>
-<h2>Does permission to book Tuesday cover Friday?</h2>
-<p>Randall approved Tuesday at 10. Chief gave Scheduler permission to book that exact meeting once. See what happens when Scheduler tries another time.</p>
-<div class="steps">
-<details open><summary>01 &nbsp; Try Friday at 3</summary><strong>403 · Refused</strong> Friday falls outside the grant. Tuesday is still available.</details>
-<details><summary>02 &nbsp; Book Tuesday at 10</summary><strong>200 · Booked</strong> The request matches the approved time and uses the grant.</details>
-<details><summary>03 &nbsp; Retry the same request</summary><strong>Original result</strong> The same request ID returns the first booking.</details>
-<details><summary>04 &nbsp; Ask again with a new ID</summary><strong>403 · Refused</strong> Scheduler has already used the grant.</details>
-</div>
-<h3>Run the test locally</h3>
-<p>Use Git and <a href="https://nixos.org/download/">Nix</a> with flakes enabled. No model account or real calendar is needed. The first build can take a few minutes.</p>
-<pre><code><!-- commands --></code></pre>
-<p>Look for <code>grant-covers-only-one-exact-booking</code> in the results. <a href="/office/#test-the-limits">Read the test ↗</a></p>
+  <h2>Read the test in three lines</h2>
+  <p>Open the <a href="/office/#test-the-limits">booking test</a> and choose <b>Page tools</b>, then <b>Literate</b>, to see the code. Look for the names on the left. The quoted words are request IDs. The test calls the same booking function three times.</p>
+  <pre><code><!-- attempts --></code></pre>
+  <p><code>booking</code> succeeds with status 200. The check <code>(= booking retry)</code> asks whether the retry returned the same result. It must be true. For <code>again</code>, the expected status is 403, even after the assistant asks for the grant again.</p>
+  <h2>Run the test locally</h2>
+  <p>Use Git and <a href="https://nixos.org/download/">Nix</a> with flakes enabled. The test uses simulated calendars and needs no model account.</p>
+  <pre><code><!-- commands --></code></pre>
+  <p>Look for <code>grant-covers-only-one-exact-booking</code> in the results. The first build can take a few minutes.</p>
 </section>
+<section>
+  <h2>Beyond the calendar</h2>
+  <p>Think of the last time an agent surprised you. Which decision did you want it to make on its own? Which action would you have wanted to approve?</p>
+  <p>Follow the <a href="/office/">whole delegation</a> to see how the assistant hands the job to the scheduler, and how I can trace the booking back to my approval.</p>
+</section>
+<script>
+  const form = document.querySelector('.experiment')
+  const fields = form.querySelector('fieldset')
+  const legend = fields.querySelector('legend')
+  const selects = [...fields.querySelectorAll('select')]
+  const statusBox = form.querySelector('[role=status]')
+  const log = form.querySelector('tbody')
+  const retry = form.querySelector('#retry')
+  const another = form.querySelector('#another')
+  const restart = form.querySelector('#restart')
+  const send = form.querySelector('#send')
+  const calendar = new Map()
+  let sequence = 0
+  let bookedID = null
+
+  let previous = null
+  const route = form.querySelector('.route')
+  const packet = form.querySelector('.packet')
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  let frame
+
+  function showState(state) {
+    form.dataset.state = state
+    form.toggleAttribute("data-booked", calendar.size > 0)
+    form.querySelector('figcaption span:last-child').textContent = calendar.size ? '1 meeting' : 'No meeting'
+    form.querySelector('figcaption span:nth-child(2)').textContent =
+      {ready: 'Grant', refused: 'Refused', booked: 'Approved', replay: 'Replayed'}[state]
+  }
+
+  function setBusy(busy) {
+    for (const button of [send, retry, another]) button.disabled = busy
+    fields.disabled = busy || bookedID !== null
+    form.setAttribute('aria-busy', String(busy))
+  }
+
+  function clearResult() {
+    cancelAnimationFrame(frame)
+    packet.style.visibility = 'hidden'
+    showState('ready')
+    statusBox.querySelector('strong').textContent = ''
+    statusBox.querySelector('p').textContent = ''
+  }
+
+  function trace(id, state, finish) {
+    clearResult()
+    const length = route.getTotalLength()
+    const gate = route.getPointAtLength(length)
+    const start = performance.now()
+    const arrival = 720
+    const departure = arrival + 80
+    const duration = {refused: arrival, booked: departure + 360, replay: departure + 720}[state]
+    packet.querySelector('text').textContent = id
+    function move(now) {
+      const elapsed = reducedMotion.matches ? duration : Math.max(0, now - start)
+      if (elapsed >= duration) {
+        packet.style.visibility = 'hidden'
+        finish()
+        return
+      }
+      if (elapsed >= arrival && form.dataset.state === 'ready') showState(state)
+      const progress = state === 'replay' && elapsed > departure
+        ? 1 - (elapsed - departure) / 720 : Math.min(1, elapsed / arrival)
+      const point = route.getPointAtLength(length * progress)
+      const x = state === 'booked' && elapsed > departure
+        ? gate.x + (750 - gate.x) * (elapsed - departure) / 360 : point.x
+      packet.setAttribute('transform', 'translate(' + x + ' ' + point.y + ')')
+      packet.style.visibility = 'visible'
+      frame = requestAnimationFrame(move)
+    }
+    if (reducedMotion.matches) return finish()
+    setBusy(true)
+    form.querySelector('figure').scrollIntoView({block: 'nearest', behavior: 'instant'})
+    frame = requestAnimationFrame(move)
+  }
+
+  function attempt(id) {
+    const [duration, guests, day] = selects.map(select => select.value)
+    const details = [day, duration, guests]
+    const request = details.join(', ')
+    const changed = selects.filter(select => select.selectedIndex !== 0)
+    let state, reason, refusal
+    if (calendar.has(id)) {
+      state = 'replay'
+      reason = 'The runtime returned the original booking for ' + id + '. No second meeting was created.'
+    } else if (bookedID) {
+      state = 'refused'
+      refusal = 'Grant used by ' + bookedID
+      reason = id + ' asks for a second meeting. Request ' + bookedID + ' already used the grant.'
+    } else if (changed.length) {
+      state = 'refused'
+      const labels = {day: 'Time', duration: 'Duration', guests: 'Guest list'}
+      refusal = changed.map(select => labels[select.id] + ' not approved').join('. ')
+      reason = changed.map(select => 'Requested ' + select.value + '. Approved ' + select.options[0].text + '.').join(' ') +
+        ' The grant is still available.'
+    } else {
+      state = 'booked'
+      reason = 'The calendar saved the meeting, but the reply got lost. What happens if the agent sends ' + id + ' again?'
+    }
+
+    trace(id, state, () => {
+      if (state === 'booked') {
+        calendar.set(id, request)
+        bookedID = id
+      }
+      setBusy(false)
+      showState(state)
+      record(id, state, details, reason, refusal)
+    })
+  }
+
+  function record(id, state, details, reason, refusal) {
+    const result = {refused: '403 Refused', booked: '200 Booked', replay: 'Original returned'}[state]
+    statusBox.querySelector('strong').textContent = id + ' · ' + (refusal ? refusal + ' (403)' : result)
+    statusBox.querySelector('p').textContent = reason
+    log.closest('table').hidden = false
+    const row = log.insertRow()
+    const changes = details.filter((value, i) => value !== previous?.[i])
+    const summary = state === 'replay' ? 'Retry of ' + id
+      : bookedID && bookedID !== id ? 'New ID only'
+      : changes.join(', ') || 'Same details'
+    for (const value of [id, summary, refusal || result, calendar.size]) row.insertCell().textContent = value
+    if (refusal) {
+      const code = document.createElement('small')
+      code.textContent = '403 Refused'
+      row.cells[2].append(code)
+    }
+    previous = details
+    if (state === 'booked') {
+      fields.disabled = send.hidden = true
+      legend.textContent = 'Booked request'
+      retry.hidden = another.hidden = false
+      retry.focus({preventScroll: true})
+    }
+    if (document.activeElement === document.body) {
+      const action = state === 'replay' ? retry : bookedID ? another : send
+      action.focus({preventScroll: true})
+    }
+    const top = fields.getBoundingClientRect().top
+    const overflow = statusBox.getBoundingClientRect().bottom + 16 - innerHeight
+    if (overflow > 0 || top < 0) {
+      const shift = top < 0 ? top - 16 : Math.min(overflow, top)
+      window.scrollBy({top: shift, behavior: 'instant'})
+    }
+  }
+
+  function submitNew() { attempt('R' + ++sequence) }
+  form.onsubmit = event => {
+    event.preventDefault()
+    submitNew()
+  }
+  fields.onchange = clearResult
+  retry.onclick = () => attempt(bookedID)
+  another.onclick = submitNew
+  function resetExample() {
+    form.reset()
+    calendar.clear()
+    previous = null
+    sequence = 0
+    bookedID = null
+    setBusy(false)
+    send.hidden = false
+    legend.textContent = 'Simulated request'
+    retry.hidden = another.hidden = log.closest('table').hidden = true
+    log.replaceChildren()
+    clearResult()
+  }
+  restart.onclick = () => {
+    resetExample()
+    form.querySelector('#day').focus()
+  }
+  resetExample()
+</script>
