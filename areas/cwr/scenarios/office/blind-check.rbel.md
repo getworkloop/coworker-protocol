@@ -51,3 +51,21 @@ dir=$(mktemp -d)
 ./coworkers/bin/rbel --eval-with areas/cwr/scenarios/office/blind-check.rbel.md \
   "(scenarios/office/test--batch \"$dir/review.sqlite\")"
 ```
+
+## Check both directions of disagreement
+
+A human regret with no AI assessment still belongs in the denominator.
+The missing assessment cannot count as a positive AI judgment.
+
+```rbel code=disagreements
+(def example (key human ai)
+  (record/create 'id key 'origin 'ordinary 'human (record/create 'score human)
+    'reviews (list (if ai (record/create 'score ai)))))
+(let ordinary (record/get (cwr/compare--reviews
+      (record/create 'cases (list (example 1 3 -2) (example 2 -1 nil)
+                                  (example 3 -3 2) (example 4 -2 0)))) 'ordinary)
+  (scenarios/office/check--result 'compare-every-regret
+    (map '(missed-regrets regrets missed severe reverse ungradable missing)
+      (fn (key) (record/get ordinary key)))
+    '(1 3 (3) (3) (1) (4) (2))))
+```
