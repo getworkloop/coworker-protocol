@@ -145,8 +145,8 @@ replaced before graph creation.
 Create the graph, open the person's session, and create a shared conversation.
 
 ```rbel code=graph
-(set hello/graph (cwr/create--graph hello/pack hello/setup hello/adapters))
-(set hello/session (cwr/open--session 'hello-runtime hello/graph 'you 'you/repl))
+(set hello/graph (cwr/create--graph hello/pack (record/get hello/setup 'owner_ref) hello/setup hello/adapters))
+(set hello/session (cwr/open--session hello/graph 'you 'you/repl))
 (set hello/conversation
   (cwr/create--conversation hello/session
     (cwr/get--graph-resource-ref hello/graph 'conversations)))

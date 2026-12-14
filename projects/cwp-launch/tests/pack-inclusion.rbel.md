@@ -64,24 +64,24 @@ symbol `coworker`, the shared external edge, and field names keep their values.
   (set inclusion-check/calls (+ 1 inclusion-check/calls))
   (cwr/adapters/software/run--action handler session invocation input))
 (set inclusion-check/graph
-  (cwr/create--graph inclusion-check/pack inclusion-check/setup
+  (cwr/create--graph inclusion-check/pack 'you inclusion-check/setup
     (list '(rbel-session session nil)
           (list 'cwr/adapters/software 'action inclusion-check/adapter))))
 (if (no (= 0 inclusion-check/calls)) (err 'inclusion-executed-software))
-(set inclusion-check/caller (cwr/open--session 'named-runtime inclusion-check/graph 'you 'repl))
+(set inclusion-check/caller (cwr/open--session inclusion-check/graph 'you 'repl))
 (def inclusion-check/play (actor integration work read-grant state-slot title seed expected)
-  (withs (executor (cwr/open--session 'named-runtime inclusion-check/graph actor integration)
+  (withs (executor (cwr/open--session inclusion-check/graph actor integration)
           state-ref (cwr/get--graph-resource-ref inclusion-check/graph state-slot)
-          state (record/get (cwr/read--resource executor state-ref 'latest (list read-grant)) 'data)
-          coworker (record/get (cwr/read--resource executor actor 'latest (list read-grant)) 'data)
+          state (cwr/read--resource executor state-ref (list read-grant))
+          coworker (cwr/read--resource executor actor (list read-grant))
           invocation
             (cwr/request--invocation inclusion-check/caller actor 'roll--die
               (list (list 'request_id title)
                     (list 'required_execution_integration_ref integration)
                     (list 'input (list '(sides 20) (list 'seed seed)))) '(you-roll))
           outcome (cwr/run--invocation executor invocation (list work))
-          result (record/get (cwr/read--resource inclusion-check/caller outcome 'latest '(you-read)) 'data)
-          attempt (record/get (cwr/read--resource inclusion-check/caller invocation 'latest '(you-read)) 'data))
+          result (cwr/read--resource inclusion-check/caller outcome '(you-read))
+          attempt (cwr/read--resource inclusion-check/caller invocation '(you-read)))
     (if (no (and (= actor (record/get coworker 'ref))
                  (record/get (record/get coworker 'actions) 'roll--die)
                  (= integration (record/get coworker 'default_integration))

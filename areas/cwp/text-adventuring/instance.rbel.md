@@ -12,7 +12,7 @@ This is meant to be an in-memory runtime. You would be unlikely to use this outs
 
 The [Pocket Monsters setup](./instance-pocket-monster.rbel.md) imports the
 runtime and establishes @you as owner. Its `cwr/create--graph` call passes the
-[executable pack](./pack.rbel.md), scenario parameters and initial grants, and
+[executable pack](./pack.rbel.md), the owner, scenario parameters and initial grants, and
 [local adapter bindings](./runtime-bindings.rbel.md). The runtime validates and
 expands those inputs into fresh resources before returning checkpoint zero.
 

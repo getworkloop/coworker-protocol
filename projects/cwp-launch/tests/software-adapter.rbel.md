@@ -42,19 +42,19 @@ bound to its coworker, integration, and action.
 (set software-check/adapters
   (list (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))
 (set software-check/graph
-  (cwr/create--graph software-check/pack software-check/setup software-check/adapters))
+  (cwr/create--graph software-check/pack (record/get software-check/setup 'owner_ref) software-check/setup software-check/adapters))
 (if (no (= '(0 0) (list software-check/first-calls software-check/second-calls)))
     (err 'assembly-called-software))
 (set software-check/caller
-  (cwr/open--session 'software-check-runtime software-check/graph 'one 'one/software))
+  (cwr/open--session software-check/graph 'one 'one/software))
 (def software-check/roll (actor integration grant seed expected)
   (withs (invocation (cwr/request--invocation software-check/caller actor 'roll--die
                        (list (list 'request_id (prs actor))
                              (list 'required_execution_integration_ref integration)
                              (list 'input (list '(sides 20) (list 'seed seed)))) '(roll))
-          executor (cwr/open--session 'software-check-runtime software-check/graph actor integration)
+          executor (cwr/open--session software-check/graph actor integration)
           outcome (cwr/run--invocation executor invocation (list grant))
-          data (record/get (cwr/read--resource software-check/caller outcome 'latest '(read)) 'data))
+          data (cwr/read--resource software-check/caller outcome '(read)))
     (if (no (and (= 200 (record/get data 'status_code))
                  (= expected (record/get (record/get data 'result) 'value))))
         (err 'wrong-software-result))
@@ -75,7 +75,7 @@ A malformed handler is rejected before graph creation can execute any work.
                     (car (record/get software-check/pack 'coworkers))))) software-check/pack))
 (if (safe (list (cwp/define--pack software-check/invalid)))
     (err 'invalid-software-handler-defined))
-(if (safe (list (cwr/create--graph software-check/invalid software-check/setup software-check/adapters)))
+(if (safe (list (cwr/create--graph software-check/invalid (record/get software-check/setup 'owner_ref) software-check/setup software-check/adapters)))
     (err 'invalid-software-handler-assembled))
 (if (no (= '(1 1) (list software-check/first-calls software-check/second-calls)))
     (err 'rejected-assembly-called-software))
@@ -115,8 +115,8 @@ the runtime checkpoint unchanged.
     (withs (first (scripted-roller/call session parent name "1")
             checkpoint (car (cwr/get--graph-state pocket-monster/graph))
             repeated (scripted-roller/call session parent name "1")
-            invocation (record/get (cwr/read--resource session
-                         (record/get first 'invocation_ref) 'latest '(gm-read-grant)) 'data))
+            invocation (cwr/read--resource session
+                         (record/get first 'invocation_ref) '(gm-read-grant)))
       (if (and (= first repeated)
                (= checkpoint (car (cwr/get--graph-state pocket-monster/graph)))
                (id 'gm (record/get invocation 'caller_ref))
@@ -141,7 +141,7 @@ After the response completes, the same session cannot use it to start another
 roll.
 
 ```rbel code=reject-closed-tool-parent
-(let session (cwr/open--session pocket-monster/runtime pocket-monster/graph
+(let session (cwr/open--session pocket-monster/graph
                 'gm 'gm-codex-integration)
   (let before (car (cwr/get--graph-state pocket-monster/graph))
     (if (or (safe (scripted-roller/call session scripted-roller/parent "cwp.roller--roll--die" "late"))

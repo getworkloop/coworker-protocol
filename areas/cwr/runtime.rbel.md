@@ -11,7 +11,7 @@ Its fixture grants are operation allowlists, not the full policy model described
 by CWP. The earlier conversation operations below retain their demo contracts;
 the configured action path separates admission, executor receipt, and result submission.
 
-`cwr/create--graph` validates a pack, setup, and installed adapters before
+`cwr/create--graph` validates the pack, owner, setup and installed adapters before
 initializing resources at checkpoint zero. Coworker declarations become resources readable by their graph owner and the
 coworker itself under the applicable read grants. Each commit creates a new
 checkpoint and adds all of its records at once. The
@@ -47,28 +47,31 @@ walkthrough a fresh adventure.
         (err 'resource-unavailable))))
 ```
 
-`cwr/open--session` checks the participant's integration against the graph's
+`cwr/open--session` uses the graph’s runtime and the participant’s default
+integration. An explicit third argument selects another integration. CWR checks the participant's integration against the graph's
 bindings and the host’s execution grants. Loading the runtime again preserves existing session handles, so
 separate adventure documents can share one REPL. Later calls use the session to identify the participant for grant
 checks and authorship. Reading a resource requires a grant for the operation
-and access to that resource. A read reports both the requested checkpoint and
-the version of the resource found there.
+and access to that resource. `cwr/read--resource` returns the latest data.
+Omit grants to use the session’s grants, or supply a list to restrict the
+read. An explicit empty list grants nothing. `cwr/read--resource-version`
+returns data with the checkpoint and version for a historical or latest read.
 
 ```rbel code=demo-sessions
 (if (no (get 'cwr/demo-sessions globe id))
     (set cwr/demo-sessions nil))
 
-(def cwr/open--session (runtime instance participant integration)
-  (let fixture (car instance)
-    (if (and integration
-             (id runtime (record/get fixture 'runtime_ref))
+(def cwr/open--session (graph participant
+                        (o integration (record/get (record/get (car graph) 'bindings) participant)))
+  (let fixture (car graph)
+    (if (and integration (record/get fixture 'runtime_ref)
              (or (id integration (record/get (record/get fixture 'bindings) participant))
                  (record/get (record/get fixture 'execution_grants) (list participant integration))
                  (record/get (record/get fixture 'software_responses)
                    (list participant integration))))
         (let session (list 'session)
           (set cwr/demo-sessions
-            (cons (list session participant instance integration) cwr/demo-sessions))
+            (cons (list session participant graph integration) cwr/demo-sessions))
           session)
         (err 'invalid-session-binding))))
 
@@ -93,7 +96,10 @@ the version of the resource found there.
         (list actor instance)
         (err 'permission-denied))))
 
-(def cwr/read--resource (session ref at grants)
+(def cwr/read--resource (session ref (o grants (cwr/get--session-grants session)))
+  (record/get (cwr/read--resource-version session ref 'latest grants) 'data))
+
+(def cwr/read--resource-version (session ref at grants)
   (let (actor instance) (cwr/authorize--operation session 'read-resource grants)
     (let latest (car (cwr/get--graph-state instance))
       (let checkpoint (if (id at 'latest) latest at)
@@ -164,8 +170,8 @@ remain available when the caller needs the invocation or outcome itself.
 (def cwr/create--conversation (session collection)
   (withs (grants (cwr/get--session-grants session)
           invocation (cwr/invoke--action session collection 'create--conversation nil grants)
-          outcome (record/get (cwr/read--resource session
-                               (cwr/await--outcome session invocation) 'latest grants) 'data))
+          outcome (cwr/read--resource session
+                               (cwr/await--outcome session invocation) grants))
     (if (no (= 200 (record/get outcome 'status_code))) (err 'conversation-creation-failed))
     (or (record/get (record/get outcome 'result) 'conversation_ref)
         (err 'conversation-creation-failed))))
@@ -426,8 +432,7 @@ own session. Repeating the request returns the original invocation ref.
           (if (record/get request 'acknowledge_inbox_item_ref) (err 'invalid-response-request)
               (let receipt (cwr/admit--response instance caller target integration request key)
                 (with (invocation (record/get receipt 'invocation_ref)
-                       session (cwr/open--session (record/get fixture 'runtime_ref)
-                                 instance target integration))
+                       session (cwr/open--session instance target integration))
                   (let (ref version readers data)
                        (cwr/read--record instance target invocation (record/get receipt 'checkpoint_ref))
                     (safe (handler session invocation
@@ -798,7 +803,7 @@ the invocation itself is needed.
   (if (no (and text (string text))) (err 'expected-message))
   (let (actor instance) (cwr/resolve--session session)
     (withs (grants (cwr/get--session-grants session)
-            thread (record/get (cwr/read--resource session conversation 'latest grants) 'data)
+            thread (cwr/read--resource session conversation grants)
             others (keep (fn (participant) (no (id participant actor)))
                          (record/get thread 'participants))
             target (if recipient
@@ -813,12 +818,11 @@ the invocation itself is needed.
             invocation (cwr/request--invocation session target 'respond_to--message
                          (list (list 'request_id request-id)
                                (list 'source_message_ref (record/get post 'message_ref))) grants)
-            outcome (record/get (cwr/read--resource session
-                                 (cwr/await--outcome session invocation) 'latest grants) 'data))
+            outcome (cwr/read--resource session
+                                 (cwr/await--outcome session invocation) grants))
       (if (no (= 200 (record/get outcome 'status_code))) (err 'response-failed))
-      (record/get (record/get (cwr/read--resource session
-                   (record/get (record/get outcome 'result) 'reply_message_ref)
-                   'latest grants) 'data) 'text))))
+      (record/get (cwr/read--resource session
+                   (record/get (record/get outcome 'result) 'reply_message_ref) grants) 'text))))
 ```
 
 ## Request a declared tool
@@ -881,7 +885,7 @@ unchanged.
                              (state pending)
                              (executor_ref gm)
                              (execution_integration_ref codex)) (gm))))))
-  (let session (cwr/open--session 'demo-runtime graph 'gm 'codex)
+  (let session (cwr/open--session graph 'gm 'codex)
     (list (if (safe (cwr/request--tool session 'response "cwp.roller--roll--die"
                      "call-1" '((sides 6)) nil))
               'admitted 'rejected)
@@ -1042,8 +1046,7 @@ by the response's audience so the player can follow the reply's evidence.
                        (list 'input (list (list 'sides sides) (list 'seed seed))))
                  grants)
             (let execution (cwr/run--invocation
-                             (cwr/open--session (record/get (car graph) 'runtime_ref) graph target
-                               (record/get (record/get (car graph) 'bindings) target))
+                             (cwr/open--session graph target)
                              invocation
                              (record/get (record/get (car graph) 'execution_grants)
                                (list target (record/get (record/get (car graph) 'bindings) target))))
@@ -1064,8 +1067,8 @@ by the response's audience so the player can follow the reply's evidence.
 
 ## Assemble a graph from a pack
 
-`cwr/create--graph` accepts reusable pack declarations, one graph's setup, and
-installed adapters. Setup supplies identity, owner, parameter values, initial
+`cwr/create--graph` takes a pack, the graph’s owner, setup and installed
+adapters. Setup supplies graph identity, parameter values, initial
 grants, and optional resource-ref bindings. Pack resource templates refer to
 parameters with `(cwr/parameter name field ...)`. Parameter markers may also
 select coworkers and integration owners before validation. Values are checked
@@ -1265,8 +1268,10 @@ reference checks succeed. All intermediate values are local; failed assembly
 does not register sessions or publish a partially usable graph.
 
 ```rbel code=create-pack-graph
-(def cwr/create--graph (pack setup adapters)
-  (let pack (cwp/compose--pack pack)
+(def cwr/create--graph (pack owner setup adapters)
+  (if (and (get 'owner_ref setup) (no (id owner (record/get setup 'owner_ref))))
+      (err 'conflicting-graph-owner))
+  (with (pack (cwp/compose--pack pack) setup (record/with setup 'owner_ref owner))
     (if (no (safe (cwr/assembly-value? (record/get pack 'parameters)
                                       (record/get setup 'parameters))))
         (err 'invalid-graph-parameters))
@@ -1391,7 +1396,7 @@ handles continue to refer to that graph. No adapter runs during extension.
            (fn ((key value))
              (set extended-setup
                (put key (list (append (record/get extended-setup key) value)) extended-setup))))
-      (let candidate (cwr/create--graph extended extended-setup (append installed adapters))
+      (let candidate (cwr/create--graph extended actor extended-setup (append installed adapters))
         (xar graph (car candidate))
         (xar (cdr graph) (cadr candidate))
         graph)))))

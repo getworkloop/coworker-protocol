@@ -34,8 +34,7 @@ replays the recorded conversation, including replies from other game masters.
     (set text-adventuring/gm-seen nil))
 
 (def text-adventuring/gm-opening (session graph grants)
-  (let state (record/get (cwr/read--resource session (cwr/get--graph-resource-ref graph 'game-state)
-                            'latest grants) 'data)
+  (let state (cwr/read--resource session (cwr/get--graph-resource-ref graph 'game-state) grants)
     (append "Scenario: " (record/get (text-adventuring/scenario session grants) 'text)
             (list \lf) "Opening game state: " (prs state) (list \lf))))
 
@@ -43,7 +42,7 @@ replays the recorded conversation, including replies from other game masters.
   (apply append
     (map refs
          (fn (ref)
-           (let message (record/get (cwr/read--resource session ref 'latest grants) 'data)
+           (let message (cwr/read--resource session ref grants)
              (if (or (no previous-response)
                      (no (= previous-response (record/get message 'fulfilled_invocation_ref))))
                  (append "@" (prs (record/get message 'author_ref)) ": "
@@ -52,7 +51,7 @@ replays the recorded conversation, including replies from other game masters.
 (def text-adventuring/gm-live-reply (live session invocation conversation grants)
   (let (actor graph) (cwr/resolve--session session)
     (withs (key (prs (list (record/get (car graph) 'runtime_ref) conversation))
-            record (record/get (cwr/read--resource session conversation 'latest grants) 'data)
+            record (cwr/read--resource session conversation grants)
             refs (record/get record 'message_refs)
             seen (record/get text-adventuring/gm-seen key)
             used-thread nil

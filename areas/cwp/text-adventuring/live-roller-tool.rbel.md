@@ -80,7 +80,7 @@ The game master passes the declaration and the roll callback with the prompt.
 ```rbel code=codex-roller-turn pending
 (def text-adventuring/codex-tool-turn (session parent source conversation)
   (withs (tool (cwr/resolve--tool session)
-          message (record/get (cwr/read--resource session source 'latest '(gm-read-grant)) 'data)
+          message (cwr/read--resource session source '(gm-read-grant))
           schema (json-schema/integer-record-schema (record/get tool 'input))
           declaration (list 'object '("type" "function")
                         (list "name" (record/get tool 'name))
@@ -112,9 +112,9 @@ seed 7 on a d20 and returns 8.
   (set roller-demo/value nil)
   (let reply (pocket-monster/move prompt)
     (if (no roller-demo/invocation) (err 'missing-roller-invocation))
-    (let session (cwr/open--session pocket-monster/runtime pocket-monster/graph 'gm 'gm-codex-integration)
+    (let session (cwr/open--session pocket-monster/graph 'gm 'gm-codex-integration)
       (let record
-           (record/get (cwr/read--resource session roller-demo/invocation 'latest '(gm-read-grant)) 'data)
+           (cwr/read--resource session roller-demo/invocation '(gm-read-grant))
         (if (and (= reply (prs roller-demo/value))
                  (roller/roll-input-valid (record/get record 'input))
                  (all (fn ((key value)) (= value (record/get (record/get record 'input) key))) expected-input)

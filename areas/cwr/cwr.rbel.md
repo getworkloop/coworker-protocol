@@ -9,6 +9,13 @@ Coworker Runtime (CWR) runs the work described by the
 [Coworker Protocol](../cwp/cwp.rbel.md). It records the request, checks
 who may act and connects each result to the request that produced it.
 
+A **graph** is an instance of a **pack**. The pack describes coworkers,
+actions and initial resources. When the host creates a graph, it names
+the owner and supplies the setup and adapters. Each graph records its
+own work. In the [office walkthrough](scenarios/office/graph-walkthrough.rbel.md),
+Randall owns the graph and can read Chief’s confirmation. The exchanges
+between Chief and the guest calendars remain private.
+
 ## Follow a request
 
 In the [scheduling walkthrough](scenarios/meeting.rbel.md), the organizer
@@ -29,7 +36,7 @@ follow the work. The organizer can require a particular integration.
 Here the request went to the calendar through its person integration.
 
 ```rbel example=selected-calendar
-(let record (schedule/read schedule/caller schedule/work)
+(let record (cwr/read--resource schedule/organizer-session schedule/work)
   (list (record/get record 'caller_ref) (record/get record 'executor_ref)
         (record/get record 'execution_integration_ref)))
 => (organizer calendar by-hand)
@@ -55,8 +62,8 @@ is still pending. The organizer can check again later. The outcome points
 back to the original request.
 
 ```rbel example=calendar-receipt
-(let receipt (schedule/read schedule/caller
-                (cwr/await--outcome schedule/caller schedule/work))
+(let receipt (cwr/read--resource schedule/organizer-session
+                (cwr/await--outcome schedule/organizer-session schedule/work))
   (list (= schedule/work (record/get receipt 'invocation_ref))
         (record/get receipt 'result)))
 => (t ((start "Tuesday 10 am") (minutes 30)))

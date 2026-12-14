@@ -16,7 +16,7 @@ in the graph and check Chief’s grants before showing the action. CWR
 checks permission again when Chief makes the request.
 
 ```rbel code=chief-menu
-(namespace chief)
+(namespace scenarios)
 (load "graph-walkthrough.rbel.md")
 
 (def allowed? (graph target action grants)
@@ -42,18 +42,18 @@ an action. The program supplies the session, grant and link to Randall’s
 request. Each calendar runs under its own grant.
 
 ```rbel code=chief-calendar
-(def ask--calendar (session parent target action input grants (o reads '(respond)))
+(def office/invoke--calendar-action (session parent target action input grants)
   (let (actor graph) (cwr/resolve--session session)
-    (withs (route (record/get (record/get (car graph) 'bindings) target)
-            execution (record/get (record/get (car graph) 'execution_grants) (list target route))
+    (withs (integration (record/get (record/get (car graph) 'bindings) target)
+            execution-grants (record/get (record/get (car graph) 'execution_grants) (list target integration))
             work (cwr/request--invocation session target action
                    (record/create 'request_id (prs (list parent target))
                                   'input input 'parent_invocation_ref parent) grants)
-            outcome (cwr/run--invocation (cwr/open--session 'local graph target route) work execution)
-            data (office/read--resource session outcome reads))
+            outcome (cwr/run--invocation (cwr/open--session graph target) work execution-grants)
+            data (cwr/read--resource session outcome))
       (if (no (= 200 (record/get data 'status_code))) (err 'calendar-failed))
       (record/get data 'result))))
-(export ask--calendar)
+(export office/invoke--calendar-action)
 ```
 
 ## Choose the next action
@@ -78,9 +78,9 @@ for both. We check the choice before sending it to Randall’s calendar.
         (if (and (get 'dan answers) (get 'alice answers))
             (do (if (no (mem choice (common (record/get answers 'dan) (record/get answers 'alice))))
                     (err 'not-a-shared-opening))
-                (chief/ask--calendar session parent 'randall-calendar 'book--meeting
-                  (record/with office/query 'start choice 'guests '(dan alice)) '(reserve)))
-            (let slots (chief/ask--calendar session parent choice 'check--availability office/query '(check))
+                (scenarios/office/invoke--calendar-action session parent 'randall-calendar 'book--meeting
+                  (record/with scenarios/office/availability-query 'start choice 'guests '(dan alice)) '(reserve)))
+            (let slots (scenarios/office/invoke--calendar-action session parent choice 'check--availability scenarios/office/availability-query '(check))
               (rbel/write-text (append (prs choice) " offered " (prs slots) (list \lf)) rbel/stdout)
               (choose--action turn session parent message (record/with answers choice slots))))))))
 ```
@@ -92,32 +92,32 @@ integration and let Randall request it explicitly. Randall reads the
 final answer from CWR after Chief finishes.
 
 ```rbel code=chief-run
-(def open--graph (turn (o week office/setup))
+(def office/create--chief-graph (turn (o week scenarios/office/setup))
   (withs (assistant (cwp/define--coworker
-                      (record/with office/assistant 'integrations
+                      (record/with scenarios/office/chief 'integrations
                         '((chief-repl rbel-session session) (chief-ai model provider))))
           pack (cwp/define--pack
-                 (record/with office/pack 'coworkers
-                   (map (record/get office/pack 'coworkers)
+                 (record/with scenarios/office/pack 'coworkers
+                   (map (record/get scenarios/office/pack 'coworkers)
                         (fn (coworker) (if (id (record/get coworker 'ref) 'chief) assistant coworker)))))
           setup (record/with week 'execution_grants
                   (cons '((chief chief-ai) (respond)) (record/get week 'execution_grants))))
-    (cwr/create--graph pack setup
+    (cwr/create--graph pack 'randall setup
       (list '(rbel-session session nil)
             (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
             (list 'model 'provider
               (fn (session parent action input contract)
-                (let source (office/read--resource session (record/get input 'source_message_ref) '(respond))
+                (let source (cwr/read--resource session (record/get input 'source_message_ref))
                   (choose--action turn session parent (record/get source 'text) nil))))))))
-(export open--graph)
-(def run--request (graph)
-  (withs (owner (cwr/open--session 'local graph 'randall 'randall-repl)
+(export office/create--chief-graph)
+(def office/run--scheduling-request (graph)
+  (withs (randall-session (cwr/open--session graph 'randall)
           input (record/create 'source_message_ref (cwr/get--graph-resource-ref graph 'message))
-          work (cwr/request--invocation owner 'chief 'schedule--meeting
+          work (cwr/request--invocation randall-session 'chief 'schedule--meeting
                  (record/create 'request_id "sync" 'input input 'required_execution_integration_ref 'chief-ai) '(ask))
-          outcome (cwr/run--invocation (cwr/open--session 'local graph 'chief 'chief-ai) work '(respond)))
-    (record/get (office/read--resource owner outcome '(ask)) 'result)))
-(export run--request)
+          outcome (cwr/run--invocation (cwr/open--session graph 'chief 'chief-ai) work '(respond)))
+    (record/get (cwr/read--resource randall-session outcome) 'result)))
+(export office/run--scheduling-request)
 ```
 
 ## Try it with Codex
@@ -130,19 +130,19 @@ Randall can read. A failed turn or invalid choice returns
 `((reason executor-failed))` instead.
 
 ```rbel code=chief-live
-(load "../adapters/codex-model.rbel.md")
-(def schedule--meeting ((o model))
-  (chief/run--request
-    (chief/open--graph (fn (key prompt instructions)
+(load "../../adapters/codex-model.rbel.md")
+(def office/schedule--meeting ((o model))
+  (scenarios/office/run--scheduling-request
+    (scenarios/office/create--chief-graph (fn (key prompt instructions)
                   (codex-app-server/model-turn key prompt instructions model)))))
-(export schedule--meeting)
+(export office/schedule--meeting)
 ```
 
 ```sh
-./coworkers/bin/rbel --eval-with areas/cwr/scenarios/chief.rbel.md '(chief/schedule--meeting "gpt-6.1-terra")'
+./coworkers/bin/rbel --eval-with areas/cwr/scenarios/office/chief.rbel.md '(scenarios/office/schedule--meeting "gpt-6.1-terra")'
 ```
 
-Choose a model available to your account, or use `(chief/schedule--meeting)` for
+Choose a model available to your account, or use `(scenarios/office/schedule--meeting)` for
 the CLI default. Either guest can go first. Look for the one time both
 guests offered in Randall’s confirmation.
 
@@ -160,7 +160,7 @@ run the following command. They also show what happens when Chief tries
 to book too early, picks a time only Dan offered, repeats a lookup or lacks booking permission.
 
 ```sh
-./coworkers/bin/rbel areas/cwr/scenarios/chief-check.rbel.md
+./coworkers/bin/rbel areas/cwr/scenarios/office/chief-check.rbel.md
 ```
 
 [Ask Chief before booking](chief-chat.rbel.md) to try a follow-up in

@@ -64,12 +64,11 @@ pending. Supply a model function or select Apple.
                        (put 'default_integration (list selected-integration) coworker)
                        coworker))))
                  abracadabra/pack)
-          graph (cwr/create--graph pack abracadabra/setup adapters)
-          session (cwr/open--session 'abracadabra-runtime graph 'user 'user-session)
+          graph (cwr/create--graph pack (record/get abracadabra/setup 'owner_ref) abracadabra/setup adapters)
+          session (cwr/open--session graph 'user 'user-session)
           creation (cwr/invoke--action session (cwr/get--graph-resource-ref graph 'conversations)
                                'create--conversation nil '(caller-invoke))
-          outcome (record/get (cwr/read--resource session (cwr/await--outcome session creation)
-                                               'latest '(caller-invoke)) 'data))
+          outcome (cwr/read--resource session (cwr/await--outcome session creation) '(caller-invoke)))
     (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 ```
 
@@ -87,11 +86,9 @@ pending. Supply a model function or select Apple.
                                  (list 'source_message_ref (record/get post 'message_ref)))
                            '(caller-invoke))
               dispatched (cwr/trace--event "invocation_returned")
-              outcome (record/get (cwr/read--resource session (cwr/await--outcome session invocation)
-                                                  'latest '(caller-invoke)) 'data))
+              outcome (cwr/read--resource session (cwr/await--outcome session invocation) '(caller-invoke)))
         (if (no (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
         (record/get
-          (record/get (cwr/read--resource session
-            (record/get (record/get outcome 'result) 'reply_message_ref)
-            'latest '(caller-invoke)) 'data) 'text)))))
+          (cwr/read--resource session
+            (record/get (record/get outcome 'result) 'reply_message_ref) '(caller-invoke)) 'text)))))
 ```

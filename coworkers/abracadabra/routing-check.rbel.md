@@ -36,9 +36,9 @@
     (withs (graph (cadr (cwr/resolve--session session))
             invocation (cwr/request--invocation session 'proposer 'propose--work
               '((request_id "custom-1") (input ((text "example")))) '(caller-invoke))
-            executor (cwr/open--session 'abracadabra-runtime graph 'proposer integration)
+            executor (cwr/open--session graph 'proposer integration)
             outcome (cwr/run--invocation executor invocation '(proposal-execute))
-            result (record/get (record/get (cwr/read--resource session outcome 'latest '(caller-invoke)) 'data) 'result))
+            result (record/get (cwr/read--resource session outcome '(caller-invoke)) 'result))
       (if (no (= (record/get result 'text) expected)) (err 'wrong-custom-route)))))
 (probe/custom probe/codex-graph 'proposer-codex "codex-route")
 (probe/custom probe/apple-graph 'proposer-apple "apple-route")
@@ -46,7 +46,7 @@
   (withs (bad (cwr/request--invocation session 'proposer 'propose--work
                  '((request_id "invalid-input") (input ((text 7)))) '(caller-invoke))
           outcome (cwr/await--outcome session bad)
-          result (record/get (cwr/read--resource session outcome 'latest '(caller-invoke)) 'data))
+          result (cwr/read--resource session outcome '(caller-invoke)))
     (if (no (= 400 (record/get result 'status_code))) (err 'invalid-input-accepted))))
 (def probe/bad-output (key prompt instructions) 7)
 (set probe/bad-graph (abracadabra/open probe/bad-output "bad-output"))
@@ -54,9 +54,9 @@
   (withs (graph (cadr (cwr/resolve--session session))
           invocation (cwr/request--invocation session 'proposer 'propose--work
               '((request_id "invalid-output") (input ((text "example")))) '(caller-invoke))
-          executor (cwr/open--session 'abracadabra-runtime graph 'proposer 'proposer-codex)
+          executor (cwr/open--session graph 'proposer 'proposer-codex)
           outcome (cwr/run--invocation executor invocation '(proposal-execute))
-          result (record/get (cwr/read--resource session outcome 'latest '(caller-invoke)) 'data))
+          result (cwr/read--resource session outcome '(caller-invoke)))
     (if (no (= 500 (record/get result 'status_code))) (err 'invalid-output-accepted))))
 (rbel/write-text "routing-check-passed\n" rbel/stdout)
 ```

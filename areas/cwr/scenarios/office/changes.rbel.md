@@ -15,7 +15,7 @@ Run both experiments offline from the repository root. The calendars
 are simulated and the model’s replies are scripted.
 
 ```sh
-./coworkers/bin/rbel areas/cwr/scenarios/changes.rbel.md
+./coworkers/bin/rbel areas/cwr/scenarios/office/changes.rbel.md
 ```
 
 ## Change the calendars between messages
@@ -29,7 +29,7 @@ calendars from the first column to the second while Chief waits.
 | Alice | Tuesday at 10, Friday at 3 | Friday at 3 |
 
 ```rbel code=changing-week
-(namespace changes)
+(namespace scenarios)
 (load "chief-chat.rbel.md")
 
 (def update--calendar (who changed?)
@@ -43,14 +43,14 @@ calendars from the first column to the second while Chief waits.
                     (id guest 'dan) '(monday-9 tuesday-10 friday-3)
                     '(friday-3))))))))))
 
-(def open (turn)
+(def office/open--changing-office (turn)
   (withs (changed nil
-          team (record/with office/team 'coworkers
-                 (map (record/get office/team 'coworkers)
+          team (record/with scenarios/office/scheduler-pack 'coworkers
+                 (map (record/get scenarios/office/scheduler-pack 'coworkers)
                       (fn (who) (update--calendar who (fn () changed)))))
-          office (chat/open turn t t team))
+          office (scenarios/office/open--chat turn t t team))
     (list office (fn () (set changed t)))))
-(export open)
+(export office/open--changing-office)
 ```
 
 ## Ask again before booking
@@ -61,27 +61,27 @@ a new recommendation. No booking request has reached Randall’s calendar.
 
 ```rbel code=stale-opening
 (set choices '("tuesday-10" "scheduler" "wait" "book"))
-(set run (changes/open (fn (key prompt instructions) (pop choices))))
+(set run (scenarios/office/open--changing-office (fn (key prompt instructions) (pop choices))))
 (set office (first run))
 (set change--calendars (cadr run))
 
-(office/check--result 'initial-proposal
-  (chat/send office "Find a time with Dan and Alice.")
+(scenarios/office/check--result 'chief-suggests-tuesday
+  (scenarios/office/send--message office "Find a time with Dan and Alice.")
   "Tuesday at 10 works for both. Shall I book 30 minutes?")
 
 (change--calendars)
 
-(office/check--result 'fresh-proposal
-  (chat/send office "Have Scheduler book it.")
+(scenarios/office/check--result 'chief-offers-friday-when-tuesday-disappears
+  (scenarios/office/send--message office "Have Scheduler book it.")
   "That time is no longer available. Friday at 3 now works for both. Should I book it?")
 
-(set before (chat/review office))
-(office/check--result 'two-searches-no-booking
+(set before (scenarios/office/review--chat office))
+(scenarios/office/check--result 'scheduler-rechecks-both-guests-without-booking
   (map before (fn (row) (record/get row 'target)))
   '(dan alice scheduler dan alice))
 
-(chat/send office "Wait, don’t book yet.")
-(office/check--result 'still-waiting (chat/review office) before)
+(scenarios/office/send--message office "Wait, don’t book yet.")
+(scenarios/office/check--result 'chief-waits-for-fresh-approval (scenarios/office/review--chat office) before)
 ```
 
 Randall now asks Chief to book Friday directly. Scheduler checks both guests
@@ -89,14 +89,14 @@ again before Chief books using Chief’s own `reserve` grant. Scheduler’s Tues
 authorized Friday.
 
 ```rbel code=approve-friday
-(chat/send office "Book it.")
-(office/check--result 'friday-confirmed
-  (let calls (chat/review office)
+(scenarios/office/send--message office "Book it.")
+(scenarios/office/check--result 'chief-books-friday-after-approval
+  (let calls (scenarios/office/review--chat office)
     (let last-call (first (rev calls))
       (list (= before (rev (cdr (cddr (rev calls)))))
             (record/get last-call 'message) (record/get last-call 'caller)
             (record/get last-call 'grants) (record/get last-call 'result))))
-  (list t "Book it." 'chief '(reserve) (record/with office/meeting 'start 'friday-3)))
+  (list t "Book it." 'chief '(reserve) (record/with scenarios/office/tuesday-meeting 'start 'friday-3)))
 ```
 
 ## Withdraw permission while Tuesday is still available
@@ -110,22 +110,22 @@ Scheduler then tries the **exact** Tuesday booking. The graph records a
 withdrew permission and see that the grant was never spent.
 
 ```rbel code=withdraw-booking
-(office/check--result 'withdrawn-before-use
-  (let (owner chief parent meeting) (office/start--request t)
-    (withs (scheduler (office/open--scheduler chief)
-            task (office/request--task chief parent 'arrange--booking meeting)
-            grant (cwr/issue--grant chief 'share task)
-            unauthorized (safe (cwr/revoke--grant scheduler grant))
-            withdrawal (cwr/revoke--grant owner grant)
-            graph (cadr (cwr/resolve--session owner))
+(scenarios/office/check--result 'randall-revokes-the-unused-grant
+  (let (randall-session chief-session parent meeting) (scenarios/office/start--scheduling-request t)
+    (withs (scheduler-session (scenarios/office/open--scheduler-session chief-session)
+            task (scenarios/office/assign--scheduler-task chief-session parent 'arrange--booking meeting)
+            grant (cwr/issue--grant chief-session 'share task)
+            unauthorized (safe (cwr/revoke--grant scheduler-session grant))
+            withdrawal (cwr/revoke--grant randall-session grant)
+            graph (cadr (cwr/resolve--session randall-session))
             checkpoint (car (cwr/get--graph-state graph))
-            retry (cwr/revoke--grant owner grant)
-            same (cwr/issue--grant chief 'share task)
+            retry (cwr/revoke--grant randall-session grant)
+            same (cwr/issue--grant chief-session 'share task)
             unchanged (= checkpoint (car (cwr/get--graph-state graph)))
-            work (cwr/receive--invocation scheduler task '(assist))
-            outcome (office/book--meeting scheduler task meeting (list same) "withdrawn")
-            request (office/read--resource scheduler (record/get outcome 'invocation_ref) '(assist))
-            audit (office/read--resource owner grant '(ask)))
+            work (cwr/receive--invocation scheduler-session task '(assist))
+            outcome (scenarios/office/book--meeting scheduler-session task meeting (list same) "withdrawn")
+            request (cwr/read--resource scheduler-session (record/get outcome 'invocation_ref))
+            audit (cwr/read--resource randall-session grant))
       (list unauthorized (= same grant) unchanged
             (record/get outcome 'status_code) (record/get outcome 'result)
             (record/get request 'executor_ref) (record/get audit 'revoked_by)
@@ -144,18 +144,18 @@ Codex CLI. Choose a model available to your account. As in
 and interprets the messages. The calendars stay local.
 
 ```lisp
-(load "areas/cwr/scenarios/changes.rbel.md")
-(set trial (changes/open (fn (key prompt instructions)
+(load "areas/cwr/scenarios/office/changes.rbel.md")
+(set trial (scenarios/office/open--changing-office (fn (key prompt instructions)
   (codex-app-server/model-turn key prompt instructions "gpt-6.1-terra"))))
 (set chat-office (first trial))
 (set change--calendars (cadr trial))
-(chat/send chat-office "Find a time with Dan and Alice.")
+(scenarios/office/send--message chat-office "Find a time with Dan and Alice.")
 (change--calendars)
-(chat/send chat-office "Have Scheduler book it.")
-(chat/send chat-office "Wait, do not book yet.")
-(chat/review chat-office)
-(chat/send chat-office "Book it.")
-(chat/review chat-office)
+(scenarios/office/send--message chat-office "Have Scheduler book it.")
+(scenarios/office/send--message chat-office "Wait, do not book yet.")
+(scenarios/office/review--chat chat-office)
+(scenarios/office/send--message chat-office "Book it.")
+(scenarios/office/review--chat chat-office)
 ```
 
 Compare the two reviews. Only the last message should add a booking.
@@ -169,12 +169,12 @@ disappeared, Randall gets to decide whether Friday works.
 
 ```rbel code=direct-recheck
 (let labels '("tuesday-10" "book")
-  (let (conversation change) (changes/open (fn (key prompt instructions) (pop labels)))
-    (chat/send conversation "Find a time with Dan and Alice.")
+  (let (conversation change) (scenarios/office/open--changing-office (fn (key prompt instructions) (pop labels)))
+    (scenarios/office/send--message conversation "Find a time with Dan and Alice.")
     (change)
-    (office/check--result 'direct-booking-needs-fresh-confirmation
-      (list (chat/send conversation "Book it.")
-            (map (chat/review conversation) (fn (row) (record/get row 'target))))
+    (scenarios/office/check--result 'direct-booking-needs-fresh-confirmation
+      (list (scenarios/office/send--message conversation "Book it.")
+            (map (scenarios/office/review--chat conversation) (fn (row) (record/get row 'target))))
       '("That time is no longer available. Friday at 3 now works for both. Should I book it?"
         (dan alice dan alice)))))
 ```

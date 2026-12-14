@@ -18,7 +18,7 @@ them: graph readiness must not dispatch software or contact a provider.
                  (set assembly-check/calls (+ 1 assembly-check/calls))
                  (err 'adapter-called-during-assembly)))))))
 (set assembly-check/first
-  (cwr/create--graph assembly-check/pack pocket-monster/setup assembly-check/adapters))
+  (cwr/create--graph assembly-check/pack (record/get pocket-monster/setup 'owner_ref) pocket-monster/setup assembly-check/adapters))
 (set assembly-check/second-setup
   (put 'ref '(second-adventure)
     (put 'parameters
@@ -28,22 +28,36 @@ them: graph readiness must not dispatch software or contact a provider.
             text-adventuring/pocket-monsters/scenario)))))
       pocket-monster/setup)))
 (set assembly-check/second
-  (cwr/create--graph assembly-check/pack assembly-check/second-setup assembly-check/adapters))
+  (cwr/create--graph assembly-check/pack (record/get assembly-check/second-setup 'owner_ref) assembly-check/second-setup assembly-check/adapters))
 
 (set assembly-check/you-first
-  (cwr/open--session pocket-monster/runtime assembly-check/first 'you 'you-rbel-session))
+  (cwr/open--session assembly-check/first 'you 'you-rbel-session))
 (set assembly-check/gm-first
-  (cwr/open--session pocket-monster/runtime assembly-check/first 'gm 'gm-person-integration))
+  (cwr/open--session assembly-check/first 'gm 'gm-person-integration))
 (set assembly-check/gm-second
-  (cwr/open--session pocket-monster/runtime assembly-check/second 'gm 'gm-person-integration))
+  (cwr/open--session assembly-check/second 'gm 'gm-person-integration))
 
-(def assembly-check/read (session ref)
-  (record/get (cwr/read--resource session ref 'latest '(gm-read-grant)) 'data))
+(let graph assembly-check/first
+  (withs (session (cwr/open--session graph 'gm)
+          ref pocket-monster/scenario-ref
+          snapshot (cwr/read--resource-version session ref 0 '(gm-read-grant)))
+    (if (no (= (cwr/read--resource session ref) (record/get snapshot 'data)))
+        (err 'default-read-mismatch))
+    (if (or (safe (list (cwr/read--resource session ref nil)))
+            (safe (list (cwr/read--resource session ref '(unknown-grant))))
+            (safe (list (cwr/open--session graph 'gm 'unknown-integration)))
+            (safe (list (cwr/open--session graph 'unknown-participant))))
+        (err 'unexpected-session-access))))
+
+(if (safe (list (cwr/create--graph assembly-check/pack 'gm
+                  pocket-monster/setup assembly-check/adapters)))
+    (err 'conflicting-owner-accepted))
+
 (if (no (= "Explore an old forest."
-           (record/get (assembly-check/read assembly-check/gm-second pocket-monster/scenario-ref) 'text)))
+           (record/get (cwr/read--resource assembly-check/gm-second pocket-monster/scenario-ref '(gm-read-grant)) 'text)))
     (err 'second-scenario-not-used))
-(if (= (assembly-check/read assembly-check/gm-first pocket-monster/scenario-ref)
-       (assembly-check/read assembly-check/gm-second pocket-monster/scenario-ref))
+(if (= (cwr/read--resource assembly-check/gm-first pocket-monster/scenario-ref '(gm-read-grant))
+       (cwr/read--resource assembly-check/gm-second pocket-monster/scenario-ref '(gm-read-grant)))
     (err 'scenario-data-shared))
 (if (no (= pocket-monster/scenario-ref (cwr/get--graph-resource-ref assembly-check/first 'scenario)))
     (err 'resource-export-missing))
@@ -65,19 +79,19 @@ the reusable setup data. Both use the same resource names within separate scopes
              (= 0 (car (cwr/get--graph-state assembly-check/second)))))
     (err 'graph-checkpoints-shared))
 (set assembly-check/first-state
-  (assembly-check/read assembly-check/gm-first pocket-monster/game-state-ref))
+  (cwr/read--resource assembly-check/gm-first pocket-monster/game-state-ref '(gm-read-grant)))
 (set assembly-check/mutation (xar (car assembly-check/first-state) 'changed))
 (if (no (= '((scene "You stand beside an old oak tree."))
-           (assembly-check/read assembly-check/gm-second pocket-monster/game-state-ref)))
+           (cwr/read--resource assembly-check/gm-second pocket-monster/game-state-ref '(gm-read-grant))))
     (err 'initial-state-shared))
 (if (no (= (record/get text-adventuring/pocket-monsters/scenario 'opening_scene)
            (record/get (record/get (record/get pocket-monster/setup 'parameters) 'scenario) 'opening_scene)))
     (err 'setup-mutated))
 (set assembly-check/first-inbox
-  (assembly-check/read assembly-check/gm-first pocket-monster/@gm/inbox-ref))
+  (cwr/read--resource assembly-check/gm-first pocket-monster/@gm/inbox-ref '(gm-read-grant)))
 (set assembly-check/inbox-mutation (xar (car assembly-check/first-inbox) 'changed))
 (if (no (= '((items nil))
-           (assembly-check/read assembly-check/gm-second pocket-monster/@gm/inbox-ref)))
+           (cwr/read--resource assembly-check/gm-second pocket-monster/@gm/inbox-ref '(gm-read-grant))))
     (err 'pack-template-data-shared))
 ```
 
@@ -88,7 +102,7 @@ adapter. Unknown explicit resource references are rejected during expansion.
 ```rbel code=reject-invalid-assembly
 (def assembly-check/reject (pack setup adapters)
   (let sessions cwr/demo-sessions
-    (if (safe (list (cwr/create--graph pack setup adapters)))
+    (if (safe (list (cwr/create--graph pack (record/get setup 'owner_ref) setup adapters)))
         (err 'invalid-assembly-accepted))
     (if (no (id sessions cwr/demo-sessions)) (err 'failed-assembly-created-session))
     nil))
