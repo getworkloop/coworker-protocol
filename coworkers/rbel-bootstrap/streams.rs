@@ -619,65 +619,16 @@ mod tests {
         assert!(result.is_err() || matches!(result, Ok(Value::Nil)), "Bel code obtained a pending token using a fabricated stack");
     }
 
-    #[test]
-    fn concurrent_character_lookup_while_other_thread_is_runnable() {
-        use super::super::{eval::Evaluator, Reader};
-        let mut e = Evaluator::for_stdin_document().unwrap();
-        let source = "(do (set character-test-gate nil) (thread (while (no character-test-gate) nil)) (set character-test-result (get (rbel/char-from-codepoint (rbel/integer/from-text \"128677\")) chars)) (set character-test-gate t) character-test-result)";
-        e.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
-        // The scheduler returns the value of the last thread to finish, so
-        // inspect the value recorded by the thread that performed the lookup.
-        let result = e.evaluate_bel(symbol("character-test-result")).unwrap();
-        assert!(matches!(result, Value::Pair(_)), "lookup while another thread runs returned nil");
-    }
-
-    #[test]
-    fn simultaneous_distinct_character_lookups_both_return_rows() {
-        use super::super::{eval::Evaluator, Reader};
-        let mut e = Evaluator::for_stdin_document().unwrap();
-        let source = "(do (set char-done-a nil char-done-b nil) (thread (do (set char-result-a (get (rbel/char-from-codepoint (rbel/integer/from-text \"128679\")) chars)) (set char-done-a t))) (thread (do (set char-result-b (get (rbel/char-from-codepoint (rbel/integer/from-text \"128680\")) chars)) (set char-done-b t))) (while (or (no char-done-a) (no char-done-b)) nil) nil)";
-        e.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
-        for name in ["char-result-a", "char-result-b"] {
-            assert!(matches!(e.evaluate_bel(symbol(name)).unwrap(), Value::Pair(_)), "{name} was nil");
-        }
-    }
-
-    #[test]
-    fn nested_aliased_character_lookup_reuses_row() {
-        use super::super::{eval::{identical, Evaluator}, Reader};
-        let mut e = Evaluator::for_stdin_document().unwrap();
-        let run = |e: &mut Evaluator, source: &str| e.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
-        run(&mut e, "(set character-get-alias get)");
-        run(&mut e, "(def character-nested-lookup (key table) (character-get-alias key table))");
-        let source = "(character-nested-lookup (rbel/char-from-codepoint (rbel/integer/from-text \"128678\")) chars)";
-        let first = run(&mut e, source);
-        assert!(matches!(first, Value::Pair(_)), "nested alias returned nil");
-        assert!(identical(&first, &run(&mut e, source)));
-    }
-
-    #[test]
-    fn direct_and_aliased_character_table_lookup_materialize() {
-        use super::super::{eval::Evaluator, Reader};
-        let run = |e: &mut Evaluator, source: &str| e.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
-        let mut direct = Evaluator::for_stdin_document().unwrap();
-        assert!(matches!(run(&mut direct, "(get (rbel/char-from-codepoint (rbel/integer/from-text \"128640\")) chars)"), Value::Pair(_)));
-        let mut alias = Evaluator::for_stdin_document().unwrap();
-        run(&mut alias, "(set character-table-alias chars character-get-alias get)");
-        assert!(matches!(run(&mut alias, "(character-get-alias (rbel/char-from-codepoint (rbel/integer/from-text \"128641\")) character-table-alias)"), Value::Pair(_)));
-    }
-
-    #[test]
-    fn cached_row_key_mutation_and_dynamic_bindings_are_observed() {
-        use super::super::{eval::{identical, Evaluator}, Reader};
-        let run = |e: &mut Evaluator, source: &str| e.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
-        let mut e = Evaluator::for_stdin_document().unwrap();
-        let unrelated = run(&mut e, "(dyn completely-unrelated-name 'value (get (rbel/char-from-codepoint (rbel/integer/from-text \"128672\")) chars))");
-        assert!(matches!(unrelated, Value::Pair(_)));
-        let modified = run(&mut e, "(let c (rbel/char-from-codepoint (rbel/integer/from-text \"128673\")) (let row (get c chars) (let replacement (rbel/char-from-codepoint (rbel/integer/from-text \"128674\")) (do (xar row replacement) (and (no (get c chars)) (id row (get replacement chars)))))))");
-        assert!(identical(&modified, &symbol("t")));
-        let denied = run(&mut e, "(let c (rbel/char-from-codepoint (rbel/integer/from-text \"128675\")) (dyn some (fn args nil) (get c chars)))");
-        assert!(matches!(denied, Value::Nil), "a dynamic change to some must remain live");
-    }
+    rbel_examples!(
+        "test-character-lookup.rbel.md",
+        concurrent_character_lookup_while_other_thread_is_runnable,
+        simultaneous_distinct_character_lookups_both_return_rows,
+        nested_aliased_character_lookup_reuses_row,
+        direct_and_aliased_character_table_lookup_materialize,
+        cached_row_key_mutation_and_dynamic_bindings_are_observed,
+        public_character_table_materializes_stable_rows,
+        aliased_character_table_lookup_materializes,
+    );
 
     #[test]
     fn fresh_reader_and_edited_cached_bits_use_same_entry() {
@@ -694,21 +645,6 @@ mod tests {
         let value = e.evaluate_bel(Reader::new(&read).read_one().unwrap()).unwrap();
         assert!(identical(&value, &Value::Character('😀')));
         std::fs::remove_file(path).unwrap();
-    }
-
-    #[test]
-    fn public_character_table_materializes_stable_rows() {
-        use super::super::{eval::{identical, Evaluator}, Reader};
-        let mut e = Evaluator::for_stdin_document().unwrap();
-        for source in [
-            "(let c (rbel/char-from-codepoint (rbel/integer/from-text \"19968\")) (let row (get c chars) (and row (id row (get c chars)) (id row (gets (cdr row) chars)))))",
-            "(let c (rbel/char-from-codepoint (rbel/integer/from-text \"128512\")) (let row (get c chars) (and row (id row (get c chars)) (id row (gets (cdr row) chars)))))",
-            "(let c (rbel/char-from-codepoint (rbel/integer/from-text \"1114111\")) (let row (get c chars) (and row (id row (get c chars)) (id row (gets (cdr row) chars)))))",
-            "(let c (rbel/char-from-codepoint (rbel/integer/from-text \"128513\")) (let row (get c chars) (do (xdr row \"11111111\") (and (id row (get c chars)) (id row (gets \"11111111\" chars))))))",
-        ] {
-            let result = e.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
-            assert!(identical(&result, &symbol("t")), "{source}");
-        }
     }
 
     #[test]

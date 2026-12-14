@@ -102,6 +102,21 @@ impl RbelHost {
     }
 }
 
+// Keep each behavior independently filterable by the native test runner.
+#[cfg(test)]
+macro_rules! rbel_examples {
+    ($file:literal, $($name:ident),+ $(,)?) => {$(
+        #[test]
+        fn $name() {
+            let mut evaluator = crate::eval::Evaluator::for_stdin_document().unwrap();
+            crate::document::check_named_example(
+                &mut evaluator, include_str!(concat!("../../areas/rbel/", $file)),
+                stringify!($name),
+            ).unwrap_or_else(|error| panic!("{}: {error}", $file));
+        }
+    )+};
+}
+
 #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
 mod wasm_host;
 mod observe;
@@ -1010,28 +1025,10 @@ mod tests {
     }
 
     #[cfg(rbel_startup_images)]
-    #[test]
-    fn predicate_case_short_circuits_and_observes_live_predicates() {
-        let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
-        let cases = [
-            ("(pcase 'a symbol 'first char (car 'unexpected) 'other)", "first"),
-            ("(pcase 'a number (car 'unexpected) symbol 'second 'other)", "second"),
-            ("(pcase 'a char 'wrong)", "nil"),
-            ("(pcase (car 'unexpected) 'default)", "default"),
-        ];
-        for (source, expected) in cases {
-            let form = document_repl::read_one(&mut evaluator, source).unwrap();
-            assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
-        }
-
-        let form = document_repl::read_one(&mut evaluator,
-            "(set symbol (fn (x) (do (set pcase-observed x) nil)))").unwrap();
-        evaluator.evaluate_bel(form).unwrap();
-        let form = document_repl::read_one(&mut evaluator,
-            "(pcase 'a symbol (car 'unexpected) char (car 'unexpected) 'other)").unwrap();
-        assert_value(&evaluator.evaluate_bel(form).unwrap(), "other");
-        assert_value(&evaluator.evaluate_bel(eval::symbol("pcase-observed")).unwrap(), "a");
-    }
+    rbel_examples!(
+        "test-predicate-case.rbel.md",
+        predicate_case_short_circuits_and_observes_live_predicates,
+    );
 
     #[cfg(rbel_startup_images)]
     #[test]

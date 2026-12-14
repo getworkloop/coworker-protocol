@@ -834,50 +834,34 @@ mod tests {
         assert_eq!(input.position(), script.len() as u64 - 1);
     }
 
-    #[test]
-    fn quoted_string_output_round_trips_as_a_saved_example() {
+    fn check_saved_example(name: &str) {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         evaluator.load_repl().unwrap();
-        let literal = r#""café \"hi\" \\ path""#;
-        let source = format!("```rbel example\n{literal}\n```\n");
+        let (_, body) = document::named_example(
+            &mut evaluator, include_str!("../../areas/rbel/test-repl-transcripts.rbel.md"), name,
+        ).unwrap();
+        let (input, _) = body.split_once("\n=> ").unwrap();
+        let source = format!("```rbel example\n{input}\n```\n");
         let result = runtime(&mut evaluator, "rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap();
         let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
             .map(|piece| bel_text(piece).unwrap()).collect::<String>();
-        assert_eq!(saved, format!("```rbel example\n{literal}\n=> {literal}\n```\n"));
+        assert_eq!(saved, format!("```rbel example\n{}\n```\n", body.trim_end_matches('\n')));
         document::check_examples(&mut evaluator, &saved).unwrap();
+    }
+
+    #[test]
+    fn quoted_string_output_round_trips_as_a_saved_example() {
+        check_saved_example("quoted_string_output_round_trips_as_a_saved_example");
     }
 
     #[test]
     fn nested_string_output_round_trips_as_a_saved_example() {
-        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
-        evaluator.load_repl().unwrap();
-        let value = r#"((body . "café \"hi\" \\ path") ("reply" . done) (message "nested"))"#;
-        let source = format!("```rbel example\n'{value}\n```\n");
-        let result = runtime(&mut evaluator, "rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(&source)]).unwrap();
-        let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
-            .map(|piece| bel_text(piece).unwrap()).collect::<String>();
-        assert_eq!(saved, format!("```rbel example\n'{value}\n=> {value}\n```\n"));
-        document::check_examples(&mut evaluator, &saved).unwrap();
+        check_saved_example("nested_string_output_round_trips_as_a_saved_example");
     }
 
     #[test]
     fn long_results_indent_records_and_round_trip() {
-        let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
-        evaluator.load_repl().unwrap();
-        let source = concat!(
-            "```rbel example\n",
-            "'((message attempt \"I push the door open.\") ",
-            "(message narration \"The door sticks for a moment, then swings open.\"))\n",
-            "```\n",
-        );
-        let result = runtime(&mut evaluator, "rbel/repl-submit", vec![Value::Nil, Value::Nil, text_value(source)]).unwrap();
-        let saved = proper_list(result[2].clone()).unwrap().into_iter().rev()
-            .map(|piece| bel_text(piece).unwrap()).collect::<String>();
-        assert!(saved.contains(concat!(
-            "=> ((message attempt \"I push the door open.\")\n",
-            " (message narration \"The door sticks for a moment, then swings open.\"))",
-        )), "{saved}");
-        document::check_examples(&mut evaluator, &saved).unwrap();
+        check_saved_example("long_results_indent_records_and_round_trip");
     }
 
     #[test]
