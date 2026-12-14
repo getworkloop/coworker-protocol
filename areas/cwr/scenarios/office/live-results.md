@@ -1,5 +1,9 @@
 # Did asking Chief to explain the tradeoff help?
 
+This historical experiment evaluated explanations. The current office
+review grades only outcomes and reuses one grade for identical decisions
+under the same conditions.
+
 On December 14, 2026, the [compact comparison](live.rbel.md#compare-two-instructions-and-two-models)
 at commit `2a10655a` ran twice per condition. The reviewer judged the
 explanation accurate in four of four decisions with explicit tradeoff

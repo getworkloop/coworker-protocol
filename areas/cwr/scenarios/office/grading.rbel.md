@@ -106,3 +106,23 @@ grade it, so the host rejects this configuration before starting work.
           (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))
     problem nil) 'reviewer-cannot-read-proposal)
 ```
+
+## Reply to what you saw
+
+Chief replies to the pending request after it has completed. The reply
+belongs to the earlier version. An ordinary comment leaves no grade.
+
+```rbel code=grade-original
+(def reply (text) (cwr/grade--reply chief-session work before text))
+(scenarios/office/check--result 'comments-are-not-grades
+  (map '("Good call" "+1 hour" "2" "-4" "0 people" nil) reply)
+  '(nil nil nil nil nil nil))
+(reply "−1, missed a preference")
+(reply "0")
+(reply "+2, good call")
+(scenarios/office/check--result 'reply-stays-on-the-original
+  (list (cwr/list--grades chief-session work)
+    (map (cwr/list--grades chief-session work before)
+      (fn (g) (list (record/get g 'score) (record/get g 'reason)))))
+  '(nil ((2 "good call") (0 nil) (-1 "missed a preference") (3 "Completed") (1 nil))))
+```

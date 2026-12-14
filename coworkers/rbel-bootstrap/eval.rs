@@ -3,6 +3,8 @@
 mod startup_image;
 #[path = "base.rs"]
 mod base;
+#[path = "report_text.rs"]
+mod report_text;
 #[path = "stack.rs"]
 pub(super) mod stack;
 use stack::StackWalk;
@@ -1078,10 +1080,11 @@ impl Evaluator {
         if !self.has_printer_bindings() {
             return Err("Bel printer was not initialized".into());
         }
-        self.formatting = true;
         if self.stable_embedded_printer_spelling() {
+            if let Some(report) = report_text::render(&value) { return Ok(report); }
             self.printer_seen = Some((std::collections::HashSet::new(), Value::Nil, Value::Nil));
         }
+        self.formatting = true;
         let result = self.runtime_call("rbel/print-text", vec![value]);
         self.printer_seen = None;
         self.formatting = false;

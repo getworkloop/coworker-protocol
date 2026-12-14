@@ -149,21 +149,24 @@ input links to Chief's original outcome. The reviewer receives no access
 to the original private exchanges.
 
 ```rbel code=office-review
+(def office/outcome--evidence (run decision)
+  (record/create 'shortlist (record/without (record/get run 'shortlist) 'advice)
+    'replies (record/get run 'feedback) 'decision (record/without decision 'reason)))
+(export office/outcome--evidence)
 (def office/request--review (run evaluate)
   (withs (organizer (record/get run 'organizer)
           graph (cadr (cwr/resolve--session organizer))
           reviewer (cwr/open--session graph 'reviewer)
           subject (record/get run 'recommendation)
-          evidence (record/create 'shortlist (record/get run 'shortlist)
-                     'replies (record/get run 'feedback) 'decision (result organizer subject))
+          evidence (scenarios/office/outcome--evidence run (result organizer subject))
           work (ask organizer 'reviewer 'review--recommendation
                  (record/create 'source_ref subject 'evidence evidence) "review")
           packet (receive reviewer work)
           assessment (evaluate (record/get packet 'evidence))
           receipt (answer reviewer work assessment)
           grade (cwr/grade--resource reviewer work (record/get assessment 'score)
-                  (record/get assessment 'reason) 'office-judgment-v1))
+                  (record/get assessment 'reason) 'office-outcome-v2))
     (record/create 'organizer organizer 'subject work 'review_ref receipt
-      'grade_ref grade 'evidence evidence)))
+      'grade_ref grade 'checkpoint (first (cwr/get--graph-state graph)) 'evidence evidence)))
 (export office/request--review)
 ```

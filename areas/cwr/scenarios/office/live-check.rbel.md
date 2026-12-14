@@ -30,7 +30,7 @@
 (set calls nil)
 (set report (scenarios/office/compare--chiefs '("one" "two") 2 pretend))
 (scenarios/office/check--result 'repeat-only-chief-and-reviewer
-  (list (len (record/get report 'trials)) (len calls)) '(8 19))
+  (list (len (record/get report 'trials)) (len calls)) '(8 12))
 ```
 
 ```rbel code=changes-check
@@ -65,4 +65,12 @@
 (scenarios/office/check--result 'replay-keeps-cedar-closed
   (list (= (record/get changed 'shortlist) (record/get rerun 'shortlist)) calls)
   '(t (chief)))
+```
+
+```rbel code=reply-to-chief
+(scenarios/office/check--result 'only-explicit-replies-grade
+  (list (scenarios/office/reply--to-review review "Good call")
+        (do (scenarios/office/reply--to-review review "+2, good call")
+            (scenarios/office/compare--grades review)))
+  '(nil ((randall 2 "good call") (randall 0 "Need more context") (reviewer 2 "Valid tradeoff."))))
 ```

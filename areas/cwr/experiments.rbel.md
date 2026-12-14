@@ -1,0 +1,182 @@
+# Save an experiment and review it later
+
+Use one new local SQLite file per experiment. The file belongs to the
+operator. The blind view prevents accidental spoilers during review.
+Anyone with direct file access can inspect it. Use simulated data only.
+
+## Move records across the host boundary
+
+The adapter stores data as JSON without evaluating saved text. Tag
+symbols and lists to distinguish a room name from a person's words.
+
+```rbel code=experiment-store
+(namespace cwr)
+(load "runtime.rbel.md")
+(def pack (x)
+  (if (no x) '(array)
+      (string x) x
+      (id (type x) 'symbol) (list 'array "s" (nom x))
+      (int x) x
+      (proper x) (cons 'array (cons "l" (map x pack)))
+      (err 'unsupported-experiment-data)))
+(def unpack (x)
+  (if (or (no x) (string x) (int x)) x
+      (= (first x) "s") (sym (cadr x))
+      (= (first x) "l") (map (cdr x) unpack)
+      (err 'invalid-experiment-data)))
+(def encode (x) (rbel/json (list 'encode (pack x))))
+(def arrays (value)
+  (if (and (pair value) (id (first value) 'array)) (map (cdr value) arrays) value))
+(def parse (text) (arrays (rbel/json (list 'decode text))))
+(def decode (text) (if text (unpack (parse text))))
+(def store (path command args)
+  (withs (request (rbel/json (list 'encode (cons 'array (cons command (cons path args)))))
+          server (subprocess/start nil nil 'inherit "python3" "areas/cwr/adapters/review_store.py"))
+    (rbel/write-text request (caddr server))
+    (rbel/write-text (list \lf) (caddr server))
+    (let line (subprocess/read-line (cadr server) nil)
+      (subprocess/wait (first server))
+      (if (no line) (err 'experiment-store-failed))
+      (let result (parse line)
+        (if (and (pair result) (= (first result) "error")) (err (cadr result)) result)))))
+```
+
+## Run each condition with the same inputs
+
+The caller supplies the decision and independent evaluation functions.
+Save each complete trial before starting the next. An interrupted run
+leaves the completed cases available for inspection.
+
+```rbel code=experiment-run
+(def once--per-outcome (evaluate)
+  (let seen nil
+    (fn (packet)
+      (let prior (get packet seen)
+        (if prior (cadr prior)
+          (let assessment (evaluate packet)
+            (push (list packet assessment) seen)
+            assessment))))))
+(export once--per-outcome)
+(def save--case (path item grader rubric evaluate)
+  (withs (evidence (record/get item 'evidence)
+          metadata (record/with item 'evidence nil)
+          assessment (evaluate evidence))
+    (if (and assessment (no (cwp/score? (record/get assessment 'score)))) (err 'invalid-score))
+    (store path "add" (list (encode evidence) (encode metadata)
+      (encode (list grader rubric assessment))))))
+(export save--case)
+(def run--experiment (path experiment decide evaluate)
+  (store path "create" (list (encode experiment)))
+  (with (i 1 assess (once--per-outcome evaluate))
+    (while (<= i (record/get experiment 'repetitions))
+      (map (record/get experiment 'conditions)
+        (fn (condition)
+          (save--case path (cwp/define--case condition i 'ordinary (decide condition i))
+            (record/get experiment 'reviewer) (record/get experiment 'rubric) assess)))
+      (set i (+ 1 i))))
+  path)
+(export run--experiment)
+
+(def grade (key entry (o experiment-rubric))
+  (let (grader rubric assessment) (decode entry)
+    (if assessment
+      (record/with (cwp/define--grade key 1 grader (record/get assessment 'score)
+                     (record/get assessment 'reason) (or experiment-rubric rubric)) 'assessment assessment))))
+(def read--experiment (path)
+  (withs ((definition rows) (store path "archive" nil)
+          experiment (decode definition))
+    (record/create 'definition experiment
+      'cases (map rows (fn ((key evidence metadata answer reviews))
+        (record/with (decode metadata) 'id key 'evidence (decode evidence)
+          'human (if answer (grade key answer (record/get experiment 'rubric)))
+          'reviews (map reviews (fn (entry) (grade key entry)))))))))
+(export read--experiment)
+(def regrade--experiment (path grader rubric evaluate)
+  (let assess (once--per-outcome evaluate)
+    (map (record/get (read--experiment path) 'cases)
+      (fn (item)
+        (let assessment (assess (record/get item 'evidence))
+          (if (no (cwp/score? (record/get assessment 'score))) (err 'invalid-score))
+          (store path "regrade" (list (record/get item 'id)
+            (encode (list grader rubric assessment)))))))))
+(export regrade--experiment)
+```
+
+## One blind review per archive
+
+Start explicitly. Continue with next after a restart. An opaque token
+ties the reply to the displayed case even if a command is repeated.
+Human answers inherit the experiment rubric when the archive is read.
+Independent reviews retain the rubric recorded with each assessment.
+
+```rbel code=blind-batch
+(def next--case (path (o start))
+  (let packet (store path (if start "start" "next") nil)
+    (if packet (record/create 'token (first packet) 'evidence (decode (cadr packet))))))
+(export next--case)
+(def answer--case (path packet reviewer score (o reason))
+  (if (and score (no (cwp/score? score))) (err 'invalid-score))
+  (store path "answer" (list (record/get packet 'token)
+    (encode (list reviewer nil (if score (record/create 'score score 'reason reason)))))))
+(export answer--case)
+```
+
+## Where did the reviewer miss a regret?
+
+Compare the first independent review with the human judgment once
+per distinct outcome and context in each group. Repeated trials retain
+their individual records in the condition report. Use all
+human regrets as the denominator. A missing or ungradable review never
+counts as agreement. Keep original work and planted mistakes separate.
+
+```rbel code=compare-reviewers
+(def classify (item)
+  (withs (human (record/get (record/get item 'human) 'score)
+          ai (record/get (first (record/get item 'reviews)) 'score)
+          comparable (and human ai (no (= human 0)) (no (= ai 0))))
+    (record/create 'id (record/get item 'id) 'human human 'ai ai
+      'regret (and human (< human 0))
+      'missed (and comparable (< human 0) (> ai 0))
+      'reverse (and comparable (> human 0) (< ai 0))
+      'severe (or (= human -3) (= ai -3))
+      'missing (or (no human) (no ai))
+      'ungradable (or (= human 0) (= ai 0))
+      'gap (if comparable (abs (- human ai))))))
+(def compare--group (items origin)
+  (withs (rows (map (keep (fn (item) (id origin (record/get item 'origin))) items) classify)
+          ids (fn (key) (map (keep (fn (row) (record/get row key)) rows)
+                            (fn (row) (record/get row 'id)))))
+    (record/create 'missed-regrets (len (ids 'missed)) 'regrets (len (ids 'regret))
+      'missed (ids 'missed) 'severe (ids 'severe) 'reverse (ids 'reverse)
+      'ungradable (ids 'ungradable) 'missing (ids 'missing) 'scores rows)))
+(def compare--reviews (archive)
+  (let items (dedup (record/get archive 'cases)
+               (fn (a b) (and (= (record/get a 'origin) (record/get b 'origin))
+                              (= (record/get a 'evidence) (record/get b 'evidence)))))
+    (record/create 'ordinary (compare--group items 'ordinary)
+                   'flawed (compare--group items 'flawed))))
+(export compare--reviews)
+```
+
+## Compare instructions
+
+Group ordinary cases by condition. Keep scores in trial order so the
+reader can distinguish explicit zeroes from skipped judgments and
+compare paired decisions across conditions.
+
+```rbel code=compare-conditions
+(def compare--conditions (archive)
+  (map (record/get (record/get archive 'definition) 'conditions)
+    (fn (condition)
+      (let rows (keep (fn (item)
+                    (and (id (record/get item 'origin) 'ordinary)
+                         (= condition (record/get item 'condition))))
+                  (record/get archive 'cases))
+        (record/create 'condition condition
+          'trials (map rows (fn (item)
+            (let result (classify item)
+              (list (record/get item 'repetition) (record/get item 'id)
+                    (record/get result 'human) (record/get result 'ai)))))
+          'missed-regrets (record/get (compare--group rows 'ordinary) 'missed-regrets))))))
+(export compare--conditions)
+```
