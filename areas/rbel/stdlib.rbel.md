@@ -358,6 +358,15 @@ and JSON literals use `t`, `false`, and `null`.
 (def json/encode (value) (deprecated/json/encode value))
 ```
 
+## YAML output
+
+[Encode ordered configuration values](stdlib/yaml.rbel.md) with
+`std/yaml/encode`. The result is a string ready to write.
+
+```rbel code
+(load "stdlib/yaml.rbel.md")
+```
+
 ## Live runtime trace
 
 Run `(std/trace/start "/path/to/new-trace.tsv")` in the REPL, then run
