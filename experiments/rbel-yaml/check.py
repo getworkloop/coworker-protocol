@@ -130,12 +130,33 @@ class TestYaml(unittest.TestCase):
             with self.subTest(value=value):
                 self.check_types(value)
 
+    def test_integer_representations(self):
+        numbers = """(list 'array (rbel/integer/from-text "12345678901234567890")
+                                 (+ (rbel/decimal/from-text "1.0") 1)
+                                 (rbel/decimal/from-text "-2.0"))"""
+        expression = f"(rbel/write-text (std/yaml/encode {numbers}) rbel/stdout)"
+        output = subprocess.check_output([CLI, "--eval", expression])
+        self.assertEqual(
+            output.splitlines()[:3], [b"- 12345678901234567890", b"- 2", b"- -2"]
+        )
+
+    def test_unpaired_surrogate(self):
+        # Check the length so printing the result cannot trigger the error.
+        expression = r"""(let ch (rbel/char-from-codepoint (rbel/integer/from-text "55296"))
+                            (len (std/yaml/encode (list ch \lf))))"""
+        result = subprocess.run(
+            [CLI, "--eval", expression], check=False, capture_output=True
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"unpaired surrogate", result.stderr)
+
     def test_invalid(self):
         for value, error in [
             ("""'(object ("x" "") ("x" 2))""", "duplicate-yaml-key"),
             ("'(object (1 2))", "invalid-yaml-field"),
             ("""'(object ("x" 1 2))""", "invalid-yaml-field"),
             ("'(array unknown)", "unsupported-yaml-value"),
+            ('(rbel/decimal/from-text "0.5")', "unsupported-yaml-value"),
             ("(list (car (nth 134 chars)))", "unsupported-yaml-character"),
         ]:
             result = subprocess.run(

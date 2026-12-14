@@ -16,17 +16,25 @@ indent preserves leading spaces on the first line. Keep all trailing line
 feeds with `+` or strip the one added by the writer with `-`. Fall back to
 quotes for control characters such as carriage returns. Reject DEL, C1
 controls and Unicode line and paragraph separators because JSON can emit
-them literally and YAML readers may reject or normalize them. The first
-256 entries in Bel's one-based `chars` table follow Latin-1 order.
+them literally and YAML readers may reject or normalize them. Decode the ranges
+once per document so library setup has no character table to build.
+Quote even a literal block first to reject unpaired surrogates before
+returning text that a file writer cannot encode.
 
 ```rbel code=yaml-text
 (namespace nil)
-(set std/yaml/excluded
-  (append (map (cut chars 128 160) car)
-          (rbel/json (list 'decode "\"\\u2028\\u2029\\ufffe\\uffff\""))))
+(def std/yaml/excluded-characters ()
+  (rbel/json
+    (list 'decode
+      (append "\"\\u007f"
+              "\\u0080\\u0081\\u0082\\u0083\\u0084\\u0085\\u0086\\u0087"
+              "\\u0088\\u0089\\u008a\\u008b\\u008c\\u008d\\u008e\\u008f"
+              "\\u0090\\u0091\\u0092\\u0093\\u0094\\u0095\\u0096\\u0097"
+              "\\u0098\\u0099\\u009a\\u009b\\u009c\\u009d\\u009e\\u009f"
+              "\\u2028\\u2029\\ufffe\\uffff\""))))
 
-(def std/yaml/check-text (text)
-  (if (some (fn (ch) (mem ch text)) std/yaml/excluded)
+(def std/yaml/check-text (text excluded)
+  (if (some (fn (ch) (mem ch text)) excluded)
       (err 'unsupported-yaml-character)))
 
 (def std/yaml/quote (value)
@@ -61,7 +69,7 @@ prefix. Check each field before writing it so a repeated key fails even
 when its first value is empty.
 
 ```rbel code=yaml-collections
-(def std/yaml/children (value indent)
+(def std/yaml/children (value indent excluded)
   (withs (object (caris value 'object)
           seen nil)
     (apply append
@@ -70,16 +78,16 @@ when its first value is empty.
           (if object
               (do (if (no (and (proper item) (= (len item) 2) (string (car item))))
                       (err 'invalid-yaml-field))
-                  (std/yaml/check-text (car item))
+                  (std/yaml/check-text (car item) excluded)
                   (if (> (len (std/yaml/quote (car item))) 1024)
                       (err 'yaml-key-too-long))
                   (if (mem (car item) seen) (err 'duplicate-yaml-key))
                   (set seen (cons (car item) seen))
                   (std/yaml/node (cadr item) indent
-                    (append (std/yaml/quote (car item)) ":")))
-              (std/yaml/node item indent "-")))))))
+                    (append (std/yaml/quote (car item)) ":") excluded))
+              (std/yaml/node item indent "-" excluded)))))))
 
-(def std/yaml/node (value indent prefix)
+(def std/yaml/node (value indent prefix excluded)
   (withs (object (caris value 'object)
           collection (or object (caris value 'array))
           child (if prefix (append indent "  ") indent)
@@ -87,21 +95,22 @@ when its first value is empty.
     (if (and collection (no (proper value))) (err 'invalid-yaml-collection))
     (if (and collection (cdr value))
         (append indent prefix (if prefix line)
-                (std/yaml/children value child))
+                (std/yaml/children value child excluded))
         (append indent prefix (if prefix " ")
                 (if collection (if object "{}" "[]")
                     (string value)
-                    (do (std/yaml/check-text value)
-                        (if (std/yaml/block? value)
-                            (std/yaml/literal value (append indent "  "))
-                            (std/yaml/quote value)))
-                    (or (in value t 'false 'null) (int value))
-                    (std/yaml/quote value)
+                    (let quoted (std/yaml/quote value)
+                      (std/yaml/check-text value excluded)
+                      (if (std/yaml/block? value)
+                          (std/yaml/literal value (append indent "  "))
+                          quoted))
+                    (in value t 'false 'null) (std/yaml/quote value)
+                    (int value) (std/yaml/quote (std/json/writer/integer value))
                     (err 'unsupported-yaml-value))
                 line))))
 
 (def std/yaml/encode (value)
-  (std/yaml/node value nil nil))
+  (std/yaml/node value nil nil (std/yaml/excluded-characters)))
 ```
 
 ```rbel example=yaml-types
