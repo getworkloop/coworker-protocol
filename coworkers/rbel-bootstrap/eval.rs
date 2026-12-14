@@ -706,20 +706,31 @@ impl Evaluator {
             _ => return self.evaluate_bel(form),
         };
         let parts = proper_list(form.clone())?;
-        let prior = self.document_locals.clone();
-        let mut env = prior.clone().unwrap_or(Value::Nil);
-        for (index, target) in parts[1..].iter().step_by(2).enumerate() {
-            if index > 0 && !multiple { break; }
-            let Value::Symbol(name) = target else { continue };
-            if matches!(name.as_ref(), "t" | "o" | "apply") {
-                return Err("invalid document-local name".into());
+        // A grouped set is sequential. Later targets must not shadow
+        // names used by earlier initializers or their captured closures.
+        if multiple && parts.len() > 3 {
+            let mut last = Value::Nil;
+            for assignment in parts[1..].chunks(2) {
+                let write = list(std::iter::once(parts[0].clone()).chain(assignment.iter().cloned()));
+                if let (Value::Pair(call), Value::Pair(original)) = (&write, &form) {
+                    if let Some(site) = original.source.get() { let _ = call.source.set(site.clone()); }
+                }
+                last = self.evaluate_document_expression(write)?;
             }
-            // Allocate before evaluation so recursive definitions capture their cell.
-            if association(target, env.clone()).is_none() {
-                env = Value::pair(entry(target.clone(), Value::Nil), env);
-            }
+            return Ok(last);
         }
-        if !matches!(env, Value::Nil) { self.document_locals = Some(env); }
+        let Some(target @ Value::Symbol(name)) = parts.get(1) else {
+            return self.evaluate_bel(form);
+        };
+        if matches!(name.as_ref(), "t" | "o" | "apply") {
+            return Err("invalid document-local name".into());
+        }
+        let prior = self.document_locals.clone();
+        let env = prior.clone().unwrap_or(Value::Nil);
+        // Recursive definitions capture their own cell.
+        if association(target, env.clone()).is_none() {
+            self.document_locals = Some(Value::pair(entry(target.clone(), Value::Nil), env));
+        }
         let result = self.evaluate_bel(form);
         if result.is_err() { self.document_locals = prior; }
         result

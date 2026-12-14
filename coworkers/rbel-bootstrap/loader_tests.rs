@@ -689,3 +689,22 @@ fn invalid_namespace_and_export_forms_fail() {
         assert!(result.is_err(), "{code}");
     }
 }
+
+#[test]
+fn grouped_local_assignments_see_only_previous_targets() {
+    let files = Files::new();
+    let mut e = run(&files.shared_document("main.rbel.md", "(set color 'red)"));
+    for op in ["set", "set-unsafe"] {
+        let file = files.write("colors.bel", &format!(
+            "(namespace palette) ({op} saved color color 'blue last color) (export saved) (export last)"));
+        e.evaluate_source(super::source::Source::File(file)).unwrap();
+        super::assert_value(&value(&mut e, "(list palette/saved palette/last color)").unwrap(), "(red blue red)");
+    }
+}
+
+#[test]
+fn benchmark_examples_share_the_setup_scope() {
+    let files = Files::new();
+    let file = files.write("measure.rbel.md", "```rbel code\n(set answer 'ready)\n```\n\n```rbel example=read-it calls=1\nanswer\n=> ready\n```\n");
+    super::benchmark::run(file.to_str().unwrap()).unwrap();
+}
