@@ -106,15 +106,18 @@
     "needs":
       - "native-suite"
       - "default-build"
+      - "reference-behavior"
     "if": "always()"
     "timeout-minutes": 5
     "steps":
       -
-        "name": "Require both jobs to pass"
-        "run": "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success"
+        "name": "Require native tests, default build and standalone examples"
+        "run": "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.examples }}' = success"
   "reference-behavior":
     "name": "Bel reference behavior"
     "runs-on": "ubuntu-latest"
+    "outputs":
+      "examples": "${{ steps.examples.outcome }}"
     "timeout-minutes": 20
     "steps":
       -
@@ -126,6 +129,7 @@
         "name": "Build native CLI without PGO"
         "run": "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo"
       -
+        "id": "examples"
         "name": "Run standalone RBel examples"
         "run": "\"$RUNNER_TEMP/rbel\" test"
       -

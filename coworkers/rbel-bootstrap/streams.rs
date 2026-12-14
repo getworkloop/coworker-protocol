@@ -619,17 +619,6 @@ mod tests {
         assert!(result.is_err() || matches!(result, Ok(Value::Nil)), "Bel code obtained a pending token using a fabricated stack");
     }
 
-    rbel_examples!(
-        "test-character-lookup.rbel.md",
-        concurrent_character_lookup_while_other_thread_is_runnable,
-        simultaneous_distinct_character_lookups_both_return_rows,
-        nested_aliased_character_lookup_reuses_row,
-        direct_and_aliased_character_table_lookup_materialize,
-        cached_row_key_mutation_and_dynamic_bindings_are_observed,
-        public_character_table_materializes_stable_rows,
-        aliased_character_table_lookup_materializes,
-    );
-
     #[test]
     fn fresh_reader_and_edited_cached_bits_use_same_entry() {
         use super::super::{eval::{identical, Evaluator}, Reader};
