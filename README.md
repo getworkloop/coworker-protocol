@@ -2,11 +2,9 @@
 
 > By Randall Bennett, originally published 2026-12-14
 
-Coworker Protocol is a programming language, framework, and runtime for building, aligning, and autonomously improving AI organizations.
+AI agents are now good enough to do most computer tasks that a person can do, so it's time to organize them to work in a way where we can all trust, verify, and improve together.
 
-AI agents are now good enough to do essentially anything a person can do, so it's time to organize them to work in a way where we can all trust, verify, and improve together.
-
-Coworker Protocol is designed to make it so all coworkers, AI, people, or software, have a single source of truth about how something works. The aim of that source of truth is strategic precision, tactical ambiguity.
+Coworker Protocol is designed to make it so all coworkers, AI, people, or software, have a single source of truth about how something works. The aim of that source of truth is strategic precision, tactical ambiguity. To achieve this, we've created a programming language, framework, and runtime for building, aligning, and autonomously improving AI organizations.
 
 Most of this repo has materialized over the last few weeks, but it's been a project we've been building for about three years. When we've built agents in the past, a few things keep happening:
 
