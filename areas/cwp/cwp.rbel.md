@@ -417,3 +417,23 @@ denial before the calendar gets the request.
 
 You can now tell your teammate, “Tuesday at 10 works for everyone.
 Should I send the invite?” Everyone’s calendar is still exactly as it was.
+
+## Experiments
+
+An experiment names the scenario version, conditions, repetition count,
+reviewer and rubric version. Each trial preserves the decision with
+the evidence available at decision time. A changed rubric can assess
+that same case again. Changing the inputs creates a new case.
+
+```rbel code=experiment
+(def cwp/define--experiment (scenario conditions repetitions reviewer rubric)
+  (if (no (and scenario conditions (int repetitions) (> repetitions 0) reviewer rubric))
+      (err 'invalid-experiment))
+  (record/create 'scenario scenario 'conditions conditions 'repetitions repetitions
+                 'reviewer reviewer 'rubric rubric))
+
+(def cwp/define--case (condition repetition origin evidence)
+  (if (no (and condition (int repetition) (> repetition 0)
+               (mem origin '(ordinary flawed)) evidence)) (err 'invalid-case))
+  (record/create 'condition condition 'repetition repetition 'origin origin 'evidence evidence))
+```
