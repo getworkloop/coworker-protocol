@@ -66,11 +66,11 @@
   const another = form.querySelector('#another')
   const restart = form.querySelector('#restart')
   const send = form.querySelector('#send')
-  const calendar = new Map()
   let sequence = 0
-  let bookedID = null
+  let booking = null
 
   let previous = null
+  const strands = form.querySelectorAll('.strands path')
   const route = form.querySelector('.route')
   const packet = form.querySelector('.packet')
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -78,15 +78,15 @@
 
   function showState(state) {
     form.dataset.state = state
-    form.toggleAttribute("data-booked", calendar.size > 0)
-    form.querySelector('figcaption span:last-child').textContent = calendar.size ? '1 meeting' : 'No meeting'
+    form.toggleAttribute("data-booked", booking !== null)
+    form.querySelector('figcaption span:last-child').textContent = booking ? '1 meeting' : 'No meeting'
     form.querySelector('figcaption span:nth-child(2)').textContent =
       {ready: 'Grant', refused: 'Refused', booked: 'Approved', replay: 'Replayed'}[state]
   }
 
   function setBusy(busy) {
     for (const button of [send, retry, another]) button.disabled = busy
-    fields.disabled = busy || bookedID !== null
+    fields.disabled = busy || booking !== null
     form.setAttribute('aria-busy', String(busy))
   }
 
@@ -98,8 +98,9 @@
     statusBox.querySelector('p').textContent = ''
   }
 
-  function trace(id, state, finish) {
+  function trace({id, path}, state, finish) {
     clearResult()
+    route.setAttribute('d', path)
     const length = route.getTotalLength()
     const gate = route.getPointAtLength(length)
     const start = performance.now()
@@ -130,19 +131,19 @@
     frame = requestAnimationFrame(move)
   }
 
-  function attempt(id) {
+  function attempt(request) {
+    const {id} = request
     const [duration, guests, day] = selects.map(select => select.value)
     const details = [day, duration, guests]
-    const request = details.join(', ')
     const changed = selects.filter(select => select.selectedIndex !== 0)
     let state, reason, refusal
-    if (calendar.has(id)) {
+    if (booking?.id === id) {
       state = 'replay'
       reason = 'The runtime returned the original booking for ' + id + '. No second meeting was created.'
-    } else if (bookedID) {
+    } else if (booking) {
       state = 'refused'
-      refusal = 'Grant used by ' + bookedID
-      reason = id + ' asks for a second meeting. Request ' + bookedID + ' already used the grant.'
+      refusal = 'Grant used by ' + booking.id
+      reason = id + ' asks for a second meeting. Request ' + booking.id + ' already used the grant.'
     } else if (changed.length) {
       state = 'refused'
       const labels = {day: 'Time', duration: 'Duration', guests: 'Guest list'}
@@ -154,11 +155,8 @@
       reason = 'The calendar saved the meeting, but the reply got lost. What happens if the agent sends ' + id + ' again?'
     }
 
-    trace(id, state, () => {
-      if (state === 'booked') {
-        calendar.set(id, request)
-        bookedID = id
-      }
+    trace(request, state, () => {
+      if (state === 'booked') booking = request
       setBusy(false)
       showState(state)
       record(id, state, details, reason, refusal)
@@ -173,9 +171,9 @@
     const row = log.insertRow()
     const changes = details.filter((value, i) => value !== previous?.[i])
     const summary = state === 'replay' ? 'Retry of ' + id
-      : bookedID && bookedID !== id ? 'New ID only'
+      : booking && booking.id !== id ? 'New ID only'
       : changes.join(', ') || 'Same details'
-    for (const value of [id, summary, refusal || result, calendar.size]) row.insertCell().textContent = value
+    for (const value of [id, summary, refusal || result, booking ? 1 : 0]) row.insertCell().textContent = value
     if (refusal) {
       const code = document.createElement('small')
       code.textContent = '403 Refused'
@@ -189,7 +187,7 @@
       retry.focus({preventScroll: true})
     }
     if (document.activeElement === document.body) {
-      const action = state === 'replay' ? retry : bookedID ? another : send
+      const action = state === 'replay' ? retry : booking ? another : send
       action.focus({preventScroll: true})
     }
     const top = fields.getBoundingClientRect().top
@@ -200,20 +198,23 @@
     }
   }
 
-  function submitNew() { attempt('R' + ++sequence) }
+  function submitNew() {
+    const strand = strands[Math.floor(Math.random() * strands.length)]
+    attempt({id: 'R' + ++sequence, path: strand.getAttribute('d')})
+  }
   form.onsubmit = event => {
     event.preventDefault()
     submitNew()
   }
   fields.onchange = clearResult
-  retry.onclick = () => attempt(bookedID)
+  retry.onclick = () => attempt(booking)
   another.onclick = submitNew
   function resetExample() {
     form.reset()
-    calendar.clear()
+    route.removeAttribute('d')
     previous = null
     sequence = 0
-    bookedID = null
+    booking = null
     setBusy(false)
     send.hidden = false
     legend.textContent = 'Simulated request'
