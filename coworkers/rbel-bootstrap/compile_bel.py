@@ -1517,9 +1517,10 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
     'areas/rbel/repl.rbel.md': '8b9b1fb57506b37f259630ea785a2889070d1b06f21b6f512c01fcfa91a517eb',
     'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
-    'areas/rbel/stdlib.rbel.md': '455d9787f75a1b51cf4c0ca4dfab208db30941ebc4a728bda2bb4d7b1790c6d3',
+    'areas/rbel/stdlib.rbel.md': 'd6530e505874362e03304222cb28d9be6e55e85d75f44cb7172472bb1d9f1e84',
     'areas/rbel/stdlib/json/json.rbel.md': '4331fb6cceac3f40d82d22cf2b59d3b550064cb5b626295224fc02398d30606a',
     'areas/rbel/stdlib/json/schema.rbel.md': 'ac3ab482d197c998e834ffa12ecf7c9562e971eab2ace2dfcfbc09fbbc0b4fea',
+    'areas/rbel/stdlib/yaml.rbel.md': '06c2fb3ca53477a4a9e70f91c3c4a32b17b69f24d32b70af41b941debd4877a2',
     'areas/rbel/subprocess.rbel.md': '09b39a7217a1309328a7b88741b628b4c7395bc1818a2c254d54bbedbdf9952c',
     'projects/cwp-launch/examples/document-edit/trace.rbel.md': '8093d3c9f85d0b6f15a4881402ee245e5c8d428e6e1e735e9195d934bd9da92d',
 }

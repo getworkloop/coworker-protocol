@@ -358,6 +358,28 @@ and JSON literals use `t`, `false`, and `null`.
 (def json/encode (value) (deprecated/json/encode value))
 ```
 
+## YAML output
+
+[Encode ordered configuration values](stdlib/yaml.rbel.md) with
+`std/yaml/encode`. The result is a string ready to write. Load the helpers
+on the first call so other programs can reload the standard library without
+parsing the YAML implementation.
+
+```rbel code
+(let loaded nil
+  (def std/yaml/encode (value)
+    (unless loaded
+      (load "stdlib/yaml.rbel.md")
+      (set loaded t))
+    (std/yaml/node value nil nil (std/yaml/excluded-characters))))
+```
+
+```rbel example=yaml-types
+(= (std/yaml/encode '(object ("on" "true") ("steps" (array))))
+   (append "\"on\": \"true\"" (list \lf) "\"steps\": []" (list \lf)))
+=> t
+```
+
 ## Live runtime trace
 
 Run `(std/trace/start "/path/to/new-trace.tsv")` in the REPL, then run

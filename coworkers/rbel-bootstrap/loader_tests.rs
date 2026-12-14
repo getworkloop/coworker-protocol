@@ -269,10 +269,13 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     files.write("subprocess.rbel.md", include_str!("../../areas/rbel/subprocess.rbel.md"));
     files.write("stdlib/json/json.rbel.md", include_str!("../../areas/rbel/stdlib/json/json.rbel.md"));
     files.write("stdlib/json/schema.rbel.md", include_str!("../../areas/rbel/stdlib/json/schema.rbel.md"));
+    files.write("stdlib/yaml.rbel.md", include_str!("../../areas/rbel/stdlib/yaml.rbel.md"));
     let path = files.shared_document("caller.rbel.md", "(load \"rbel.rbel.md\")");
     let mut evaluator = run_with_recorded_warnings(&path);
     super::assert_value(&value(&mut evaluator, "(record/get '((name useful)) 'name)").unwrap(), "useful");
     super::assert_value(&value(&mut evaluator, "(std/json/decode \"true\")").unwrap(), "t");
+    let yaml = value(&mut evaluator, "(std/yaml/encode 'null)").unwrap();
+    assert_eq!(super::document_repl::bel_text(yaml).unwrap(), "null\n");
     super::assert_value(&value(&mut evaluator, "(deprecated/json/decode \"[true]\")").unwrap(), "(array t)");
     super::assert_value(&value(&mut evaluator, "(json/decode \"[true]\")").unwrap(), "(array t)");
     // Bel is reused. Explicit local library definitions still record their
@@ -284,7 +287,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
         let path = super::document_repl::bel_text(writer[0].clone()).unwrap();
         assert!(matches!(
             Path::new(&path).file_name().and_then(|name| name.to_str()),
-            Some("stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md")
+            Some("stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md" | "yaml.rbel.md")
         ), "unexpected assignment from {path}");
         affected_field |= matches!(&event[0], super::Value::Symbol(name) if name.as_ref() == "record/get");
     }
@@ -751,4 +754,40 @@ fn benchmark_examples_share_the_setup_scope() {
     let files = Files::new();
     let file = files.write("measure.rbel.md", "```rbel code\n(set answer 'ready)\n```\n\n```rbel example=read-it calls=1\nanswer\n=> ready\n```\n");
     super::benchmark::run(file.to_str().unwrap()).unwrap();
+}
+
+#[test]
+fn bundled_yaml_preserves_order_types_and_script_indentation() {
+    let files = Files::new();
+    let mut evaluator = run(&files.document("yaml.rbel.md", ""));
+    let result = value(&mut evaluator, r#"(std/yaml/encode
+        (list 'object '("on" "true") '("enabled" false)
+              (list "run" (append "  first" (list \lf) "second"))
+              '("steps" (array (object) (array) null ""))))"#).unwrap();
+    assert_eq!(super::document_repl::bel_text(result).unwrap(),
+        "\"on\": \"true\"\n\"enabled\": false\n\"run\": |2-\n    first\n  second\n\"steps\":\n  - {}\n  - []\n  - null\n  - \"\"\n");
+    for invalid in [r#"'(object ("a" "") ("a" 2))"#, "'(object (1 2))", "'(array unsupported)"] {
+        let expression = format!("(onerr 'rejected (std/yaml/encode {invalid}))");
+        super::assert_value(&value(&mut evaluator, &expression).unwrap(), "rejected");
+    }
+}
+
+#[test]
+fn first_yaml_call_in_a_repl_example_loads_without_recursing() {
+    use super::eval::{proper_list, text_value};
+    let mut evaluator = Evaluator::for_stdin_document().unwrap();
+    evaluator.load_repl().unwrap();
+    let submission = r#"```rbel example
+(= (std/yaml/encode 'null) (append "null" (list \lf))) => t
+```
+"#;
+    let result = evaluator.runtime_call("rbel/repl-submit",
+        vec![Value::Nil, Value::Nil, text_value(submission)]).unwrap();
+    let result = proper_list(result).unwrap();
+    let lines = proper_list(result[3].clone()).unwrap();
+    let output = lines.into_iter().map(|line| {
+        let pieces = proper_list(line).unwrap();
+        super::document_repl::bel_text(pieces[0].clone()).unwrap()
+    }).collect::<Vec<_>>();
+    assert_eq!(output, ["✓"]);
 }
