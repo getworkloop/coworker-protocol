@@ -86,7 +86,8 @@ read access to retrieve the outcome. Help never submits a request.
     (if (terminal/required field) flag (append "[" flag "]"))))
 
 (def terminal/line (text)
-  (rbel/write-text (append text (list \lf)) rbel/stdout))
+  (rbel/write-text text rbel/stdout)
+  (rbel/write-text (list \lf) rbel/stdout))
 
 (def terminal/quote (text)
   (if (and text (all (fn (c) (mem c "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-")) text))
@@ -154,12 +155,13 @@ so an unavailable action cannot reveal its fields through errors.
       (terminal/line (if json (terminal/json-result result) (prs result)))
       (if (= 0 (record/get result 'exit_code 0)) "ok" "failed"))))
 
+(set terminal/extra nil)
 (def terminal/main (session argv)
   (withs (json (= (car argv) "--json")
           args (if json (cdr argv) argv)
           help (and (<= (len args) 3) (= (car (rev args)) "--help"))
           path (if help (rev (cdr (rev args))) args)
-          entries (keep (fn (entry) (terminal/matches path entry)) (terminal/actions session)))
+          entries (keep (fn (entry) (terminal/matches path entry)) (append (terminal/actions session) terminal/extra)))
     (if help (terminal/help entries path json)
         (terminal/run session entries args json))))
 ```
