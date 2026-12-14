@@ -111,7 +111,7 @@
     "timeout-minutes": 5
     "steps":
       -
-        "name": "Require native tests, default build and standalone examples"
+        "name": "Check results"
         "run": "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.examples }}' = success"
   "reference-behavior":
     "name": "Bel reference behavior"

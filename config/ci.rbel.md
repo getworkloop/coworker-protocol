@@ -185,7 +185,7 @@ both introduce an unknown job and leave a required job without a name.
                     (list "default-build" 20 ci/default-build)
                     (list "native-tests" 5
                       '(array (object
-                        ("name" "Require native tests, default build and standalone examples")
+                        ("name" "Check results")
                         ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.examples }}' = success")))
                       '("needs" (array "native-suite" "default-build" "reference-behavior"))
                       '("if" "always()"))
