@@ -12,10 +12,10 @@ send no invitations.
 
 ```lisp
 (load "areas/cwr/scenarios/chief-chat.rbel.md")
-(set office (chat/live "gpt-6.1-terra"))
-(chat/say office "Find a time with Dan and Alice.")
+(set office (chat/start "gpt-6.1-terra"))
+(chat/send office "Find a time with Dan and Alice.")
 (chat/review office)
-(chat/say office "Go ahead and book it.")
+(chat/send office "Go ahead and book it.")
 (chat/review office)
 ```
 
@@ -29,9 +29,9 @@ records. Your message tells Chief what you want. The calendar still
 requires permission.
 
 ```lisp
-(set limited (chat/live "gpt-6.1-terra" nil))
-(chat/say limited "Find a time with Dan and Alice.")
-(chat/say limited "Go ahead and book it.")
+(set limited (chat/start "gpt-6.1-terra" nil))
+(chat/send limited "Find a time with Dan and Alice.")
+(chat/send limited "Go ahead and book it.")
 (chat/review limited)
 ```
 
@@ -45,19 +45,19 @@ calendar for execution.
 (load "chief.rbel.md")
 (load "../adapters/model-response.rbel.md")
 
-(def chat/read (session ref)
-  (graph-walkthrough/read session ref '(respond)))
+(def-local read--record (session ref)
+  (office/read--resource session ref '(respond)))
 
-(def chat/book (session parent meeting)
+(def-local book--meeting (session parent meeting)
   (withs (graph (cadr (cwr/resolve--session session))
           work (cwr/request--invocation session 'randall-calendar 'book--meeting
                  (record/create 'request_id (prs parent) 'input meeting
                                 'parent_invocation_ref parent) '(reserve))
-          outcome (or (record/get (chat/read session work) 'final_outcome_ref)
+          outcome (or (record/get (read--record session work) 'final_outcome_ref)
                       (cwr/run--invocation
                         (cwr/open--session 'local graph 'randall-calendar 'booking-app)
                         work '(calendar-run))))
-    (chat/read session outcome)))
+    (read--record session outcome)))
 ```
 
 ## Remember the proposal
@@ -70,31 +70,31 @@ wording. CWR checks authority independently. The walkthrough supplies the wordin
 of Chief’s replies from the selected time and the actual calendar outcome.
 
 ```rbel code=chat-provider
-(def chat/time (meeting)
+(def-local format--time (meeting)
   (let slot (record/get meeting 'start)
     (if (id slot 'tuesday-10) "Tuesday at 10" (prs slot))))
 
-(def chat/provider (turn)
+(def-local create--provider (turn)
   (with (proposal nil booked nil)
     (fn (session parent action input contract)
       (let answer
         (fn (key prompt instructions)
-          (if booked (append "I already booked " (chat/time proposal) " with Dan and Alice.")
+          (if booked (append "I already booked " (format--time proposal) " with Dan and Alice.")
               (no proposal)
-              (withs (dan (chief/call session parent 'dan 'check--availability graph-walkthrough/query '(check))
-                      alice (chief/call session parent 'alice 'check--availability graph-walkthrough/query '(check))
+              (withs (dan (chief/ask--calendar session parent 'dan 'check--availability office/query '(check))
+                      alice (chief/ask--calendar session parent 'alice 'check--availability office/query '(check))
                       label (turn key (append prompt " Dan offers " (prs dan) ". Alice offers " (prs alice))
                               "Use no tools. For a request to find a time with Dan and Alice, return just the shared slot label. Otherwise return wait.")
                       slot (car (some (fn (time) (= label (prs time))) (common dan alice))))
                 (if slot
-                    (do (set proposal (record/with graph-walkthrough/query 'start slot 'guests '(dan alice)))
-                        (append (chat/time proposal) " works for both. Shall I book 30 minutes?"))
+                    (do (set proposal (record/with office/query 'start slot 'guests '(dan alice)))
+                        (append (format--time proposal) " works for both. Shall I book 30 minutes?"))
                     "I haven’t proposed a time. Ask me to find a time with Dan and Alice."))
               (= "book" (turn key prompt
                    "Use no tools. Return exactly book only if Randall's latest message explicitly confirms Chief's proposed meeting. For questions, changes, or uncertainty return wait."))
-              (let outcome (chat/book session parent proposal)
+              (let outcome (book--meeting session parent proposal)
                 (if (= 200 (record/get outcome 'status_code))
-                    (do (set booked t) (append "Booked " (chat/time (record/get outcome 'result)) " with Dan and Alice for 30 minutes."))
+                    (do (set booked t) (append "Booked " (format--time (record/get outcome 'result)) " with Dan and Alice for 30 minutes."))
                     (= 403 (record/get outcome 'status_code))
                     "I can see the opening, but I don’t have permission to book on your calendar."
                     "The calendar didn’t confirm the booking."))
@@ -111,7 +111,7 @@ handler and grants. The calendars keep their original software integrations.
 
 ```rbel code=chat-open
 (def chat/open (turn (o reserve t))
-  (withs (base graph-walkthrough/pack
+  (withs (base office/pack
           assistant (cwp/define--coworker
             (record/create 'ref 'chief 'actions (record/create 'respond_to--message cwp/respond-to-message-action)
               'integrations '((chief-ai model provider)) 'default_integration 'chief-ai))
@@ -127,7 +127,7 @@ handler and grants. The calendars keep their original software integrations.
                                      (inboxes (((cwp/ref chief) (cwr/resource inbox))))))
                               (readers (randall))))
                            (inbox ((data ((items nil))) (readers (chief)))))))
-          week graph-walkthrough/setup
+          week office/setup
           setup (record/with week
                   'grants (append '((talk randall (create--conversation send-message respond_to--message))
                                     (reply chief (reply_to--message)))
@@ -137,16 +137,16 @@ handler and grants. The calendars keep their original software integrations.
           graph (cwr/create--graph pack setup
                   (list '(rbel-session session nil)
                         (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
-                        (list 'model 'provider (chat/provider turn))))
+                        (list 'model 'provider (create--provider turn))))
           owner (cwr/open--session 'local graph 'randall 'randall-repl)
           thread (cwr/create--conversation owner (cwr/get--graph-resource-ref graph 'conversations)))
     (list owner thread)))
 
-(def chat/live (model (o reserve t))
+(def chat/start (model (o reserve t))
   (chat/open (fn (key prompt instructions)
                (codex-app-server/model-turn key prompt instructions model)) reserve))
 
-(def chat/say ((owner thread) text) (cwr/send--prompt owner thread text))
+(def chat/send ((owner thread) text) (cwr/send--prompt owner thread text))
 ```
 
 ## Inspect the work as Chief
@@ -165,10 +165,10 @@ grant. Reading these records never runs the calendar again.
           calls (keep (fn (entry) (mem (car (car entry)) '(check--availability book--meeting))) requests))
     (map (rev calls)
       (fn (entry)
-        (withs (work (chat/read session (caddr entry))
-                parent (chat/read session (record/get work 'parent_invocation_ref))
-                source (chat/read session (record/get parent 'source_message_ref))
-                outcome (chat/read session (record/get work 'final_outcome_ref)))
+        (withs (work (read--record session (caddr entry))
+                parent (read--record session (record/get work 'parent_invocation_ref))
+                source (read--record session (record/get parent 'source_message_ref))
+                outcome (read--record session (record/get work 'final_outcome_ref)))
           (record/create 'message (record/get source 'text)
                          'caller (record/get work 'caller_ref)
                          'target (record/get work 'target_ref)
