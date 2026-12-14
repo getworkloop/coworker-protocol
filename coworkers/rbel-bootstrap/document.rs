@@ -143,7 +143,25 @@ fn install_bel_namespace(evaluator: &mut Evaluator) -> Result<(), String> {
         let Value::Pair(cell) = binding else { continue };
         let (key, value) = cell.borrow().clone();
         let Value::Symbol(name) = &key else { continue };
+        // Table assignment and character comparison also call Bel's map.
+        // locfns stores two-element lists, comfns stores dotted pairs.
+        if name.as_ref() == "locfns" {
+            for row in proper_list(value.clone())? {
+                for handler in proper_list(row)? {
+                    qualify_bel_closure(&handler)?;
+                }
+            }
+        }
         qualify_bel_closure(&value)?;
+        if name.as_ref() == "comfns" {
+            for row in proper_list(value.clone())? {
+                if let Value::Pair(pair) = row {
+                    let (predicate, compare) = pair.borrow().clone();
+                    qualify_bel_closure(&predicate)?;
+                    qualify_bel_closure(&compare)?;
+                }
+            }
+        }
         if name.starts_with("rbel/") || name.starts_with("bel/") { continue; }
         // Retain shared spellings until RBel defines its own operation.
         if let Some(qualified) = bel_override(&key) {
@@ -646,6 +664,12 @@ mod tests {
 
 (bel/if t 'ready (err 'unused))
 => ready
+
+(let tab (table) (set (tab 'x) 'saved) (tab 'x))
+=> saved
+
+(if (list< "ab" "ac") 'ordered 'wrong)
+=> ordered
 ```
 "#;
         check_examples(&mut e, source).unwrap();
