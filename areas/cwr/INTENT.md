@@ -12,7 +12,7 @@ Each completed result can be followed back to its request, executor, and applica
 
 Conversations, coworker identities, requests, invocations, tool results, and replies can survive a runtime restart. Reopened conversations retain their authorship and reply links and can continue with the same coworkers.
 
-The first acceptance case is Hello Assistant: a person defines an in-memory graph and exchanges multiple messages with a real Codex-backed assistant. CWR records who said what and links replies to the requests they fulfill. Tool use and restart recovery follow as later work.
+The first acceptance case is Hello Assistant: a person defines an in-memory graph and exchanges multiple messages with a real Codex-backed assistant. CWR records who said what and links replies to the requests they fulfill. Next, let the person continue that conversation after closing the terminal. Tool use follows in Motherboard.
 
 Motherboard is a later acceptance case for tools and recovery: a real AI coworker answers the ParentSquare question by requesting Gmail search and read operations against saved results, then replies in the original conversation. The conversation and its work records survive a restart without repeating completed effects.
 
@@ -62,9 +62,32 @@ particular, the in-memory Hello Assistant currently starts a fresh Codex thread
 for each response. The representation and recovery of tool activity and other
 context beyond conversation messages remain to be worked out.
 
+### Continue Hello Assistant after restart
+
+The [local CLI](../../coworkers/cwr/README.md) currently creates a fresh
+graph for each command. The next milestone is to reopen the single
+[Hello Assistant](scenarios/hello-assistant.rbel.md) conversation automatically
+when the same person returns to the same graph.
+
+The project selects a graph through a binding. Two checkouts share history
+when they connect to the same graph. Copying the project declarations alone
+does not give a checkout access to that history. The graph owns the conversation.
+In a shared graph, membership and permissions determine what each person can see.
+
+Ship the first version with one local person, one real assistant and one
+conversation. Keep the existing participant and grant checks. Defer identifying
+multiple people, admitting them to the graph and choosing among threads.
+The solo example makes no claim to authenticate different users.
+
+CWR supplies the visible exchange with authors and reply links. A fresh
+assistant session must be able to continue from those messages alone.
+Opening the conversation must not repeat completed work.
+
 ## Measures
 
 - In Hello Assistant, define the person, assistant, Codex integration, and conversation; use inspectable defaults for routine setup. Exchange multiple messages with a real assistant and verify message authorship and the links from replies to their requests. This first case is in memory.
+- Give Hello Assistant a unique phrase and wait for its reply. Close the CLI and the provider session. Reopen the same graph in a new process and verify that both messages appear once with their original authors and reply link. Ask for the phrase without repeating it. Verify the real assistant answers correctly in the same conversation and links its new reply to the follow-up.
+- Open the same project declarations against a different graph and verify that the original conversation is absent.
 - Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) with a real AI coworker, saved Gmail tool results, and a reply visible in the original Motherboard conversation.
 - Verify the author, conversation membership, and source-message link of the answer.
 - Attempt execution and completion with an unauthorized session or incorrect integration. Verify rejection before effects occur.
