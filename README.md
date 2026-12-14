@@ -39,7 +39,7 @@ When PG created Bel, he did two really interesting things, one on purpose, one o
 
 RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in one part literate programming, and a dash of Ruby / modern programming idioms, and you get something that looks like this document. It's designed so in a single document you can explain what you mean (strategic precision) and leave the implementation details up to the coworker doing the actual job (tactical ambiguity).
 
-Once you understand what it's saying, it's super easy to read... and the point of this is that you should be skimming it anyway and mostly reading the prose.
+Once you understand how the syntax feels, it's super easy to read. I promise. Also, the point of this is that you should be skimming it anyway and mostly reading the prose.
 
 RBel uses a standard *.rbel.md filename, and has four kinds of blocks:
 
@@ -56,7 +56,7 @@ This is actually a prose block, but it's unlikely you would ever use it practica
 
 ### String block
 
-String blocks, combined with binding, make it so you can use strings throughout a program. Most of the time, we expect string blocks to be used for things like LLM prompts.
+String blocks, combined with binding, make it so you can use strings throughout a program. Most of the time, we expect string blocks to be used for things like LLM prompts or user displayable content.
 
 ```RBel string bind=bound-string-example
 Be a helpful assistant.
@@ -64,13 +64,13 @@ Be a helpful assistant.
 
 ### Code blocks
 
-These are what you'd normally think of as code.
+These are what you'd normally think of as code. Here's how to define a function called "square".
 
 ```RBel code
 (def square (x) (* x x))
 ```
 
-All code is written as `(function-to-execute list of arguments or other things you want to use)`.
+All code is written as `(function-to-execute and a space separated list of arguments or other things you want to use)`.
 
 ### Example blocks
 
@@ -83,9 +83,13 @@ In the above square example, you might want to illustrate how it works.
 
 The `=>` (fat arrow) shows what the output of the prior expression is.
 
-[Editorial note, I'll let my LLM coworker take it from here.]
+## Coworker Protocol Framework (CWP)
 
-## Coworker Protocol (CWP)
+We refer to the framework of data structures, algorithms, and (one day!) networking used to communicate between coworkers as CWP. CWP is defined in RBel, and lets you define a graph structure of people, AI, and software, custom data types that you can use, (one day!) views and graphical interfaces that users can use, and the trust and learning mechanics to have the graph be something aligned with your objectives.
+
+Let's start with an example: A company.
+
+[Editorial note, I'll let my LLM coworker take it from here.]
 
 A company requires a manager’s approval for refunds over $100. That tells us who can approve a $125 refund. Should the customer get their money back?
 
