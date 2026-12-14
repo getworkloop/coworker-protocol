@@ -1,5 +1,10 @@
 # Coworker Protocol site style guide
 
+Use this guide when writing or reviewing a page on coworkerprotocol.org.
+Help readers see what their decision changes. If a visual effect makes
+the result harder to read, simplify the effect. The words and history
+should tell the whole story even with motion turned off.
+
 Give the reader a decision they can try. On the [home page](home.html),
 a meeting confirmation goes missing. The reader can send the request
 again and count the meetings. By the time they reach the explanation,
