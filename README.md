@@ -39,43 +39,55 @@ I'll explain later. Ask your LLM why we like it. It's mostly b/c there's almost 
 
 ## Coworker Protocol (CWP)
 
-One of the things we wanted to be able to write in RBel was an organization.
+I guess I'm explaining this backwards. We originally wrote Coworker Protocol in Rust. The reason we ended up building RBel was that every time we wanted to change how something worked, we found ourselves saying the same thing in 3 places... configuration, code, and commentary.
 
-If I ask you to find a time for me to meet with Dan and Alice, I don't particularly care if you look at Dan's calendar first, or Alice's, or if you just ask them when they're free. In fact, if I have to explain to you how to go about finding a time, I've done a good portion of the work I was hoping you'd do for me.
+So what were we trying to describe in the first place?
 
-I do care quite a bit about whether or not you can put something on my calendar.
+When you start a company, you and your cofounder do pretty much everything. Eventually there's more work than the two of you can do, so you hire somebody.
 
-The interesting thing about this is that I could be asking a person, an AI, or a piece of software to do exactly the same job. And whoever I ask is probably going to have to ask somebody else for help.
+One of the weird things about hiring your first employee is that up until that point, you were doing their job. You have all sorts of opinions about how to do it. In fact, you could probably sit down and write out step by step exactly how you'd like them to do it.
 
-[The Office](areas/cwr/scenarios/office/README.md) is a little organization we wrote in RBel to play around with this idea. In The Office, I ask my assistant, Chief, to find a time. Chief can ask Scheduler to do the work, and Scheduler can ask Dan's and Alice's calendars when they're free. Even the calendars are coworkers.
+There are a couple problems with this. 1/ You're still doing a pretty good chunk of their job. 2/ People generally hate being told what to do, and love being creative. You've managed to keep the fun part of their job for yourself.
 
-[Coworker Protocol](areas/cwp/cwp.rbel.md) is the framework we use to describe how all of those coworkers work together. One of the things we can express pretty precisely is how much of my authority travels along with a request. For instance, I can give Chief permission to book meetings on my behalf, and Chief can [give Scheduler permission to book one specific meeting](areas/cwr/scenarios/office/delegation.rbel.md). We call that a grant.
+You and your cofounder have spent the last 6 months talking about why you were building the company, who you were building it for, what you'd tried, what worked, what didn't work, etc. How much of that did you write down for the person you just hired?
+
+That's what we mean by strategic precision, tactical ambiguity.
+
+What's funny is that when we sit down to write a prompt for an AI agent, we tend to go straight to the part where we tell it exactly how to do its job.
+
+[Coworker Protocol](areas/cwp/cwp.rbel.md) is our attempt to write down how an organization works in a way that's useful to everybody who works there. What are we trying to accomplish? What part of that am I responsible for? Who can I ask for help? What can I decide on my own?
+
+We'd like a person, an AI, and a piece of software to be able to work together off the same answers.
 
 ## Coworker Runtime (CWR)
 
-We can actually run that organization.
+One of the nice side effects of writing all of this down in a programming language is that you can run it.
 
-In [one of the examples](areas/cwr/scenarios/office/changes.rbel.md), Chief asks me if I want to book Tuesday at 10. By the time I get around to saying "Have Scheduler book it," Alice has already booked something else.
+Let's say I hire somebody to take care of our customers. I can explain at great length why I think we should give a particular customer their money back. At some point somebody actually has to be able to issue a refund.
 
-Scheduler checks both calendars again and figures out that Friday at 3 works. As far as I'm concerned, that's exactly the kind of thing I'd like Scheduler to figure out on its own. The grant Chief gave Scheduler was for Tuesday at 10, though, so Chief comes back to me and asks about Friday. I say "Book it" and Chief books it directly.
+I might be perfectly happy letting our new hire issue refunds up to $100 on their own. If they ask a piece of software to issue the refund, I'd like the software to know about the $100 limit too. And if we change it to $200, I'd really like to only have to change it in one place.
 
-[Coworker Runtime](areas/cwr/runtime.rbel.md) is the software that runs the organization. It checks the grants when a coworker tries to do something and keeps track of who asked whom to do what. So if I end up with a meeting on my calendar on Friday and wonder how it got there, I can follow it all the way back to my own "Book it."
+[Coworker Runtime](areas/cwr/runtime.rbel.md) runs the code that describes who can do what. We call the permission to do something a grant. When one coworker asks another to do something, the runtime checks their grants and keeps a record of the request and the result.
 
 ## Autonomous AI organizations
 
-One of the more frustrating things about working on prompts is that it's generally pretty easy to fix the last thing the agent got wrong. It's really hard to remember all the things you fixed six months ago that you just broke in the process.
+Now let's say the first 10 people who ask for a refund all ran into the same bug.
 
-Let's say we're tired of walking halfway across the building for meetings, so we tell Chief to pick the closest conference room. This works great until the next time we need a whiteboard.
+How many refunds would you expect to issue before somebody went over and talked to the engineers?
 
-In [this experiment](areas/cwr/scenarios/office/experiments.rbel.md) we take a single recommendation Chief made and grade it twice. Chief gets a -1 for how far people have to walk and a +3 for picking a room with a whiteboard. We didn't even have to run Chief a second time to do that.
+It probably wouldn't have occurred to me to put "talk to the engineers" in the instructions for issuing a refund. It also wouldn't have occurred to me that I'd have to.
 
-What's interesting to us is that as we go about doing our work, we're accumulating a bunch of examples of what we mean by doing a good job. Now when we change Chief's instructions we can go back and try both versions on the same problems. We can even [grade the results without knowing which version produced them](areas/cwr/scenarios/office/blind.rbel.md).
+This is the part of building an AI organization I'm most interested in. How do we get better at doing our jobs as a result of doing our jobs?
 
-We're still setting up these experiments ourselves. Ultimately we'd like to be able to tell Chief "I'm tired of walking halfway across the building for meetings" and have Chief figure out what to change, try it, and come back to us with the handful of meetings where we'd have lost the whiteboard.
+Remember the problem we had earlier where we'd change a prompt and break something else? If we've kept the original requests, what our coworkers did, and what we thought of the results, we've got the beginnings of an evaluation. We can try the change on the same requests and [compare the results without knowing which version produced them](areas/cwr/scenarios/office/blind.rbel.md).
+
+Today we're setting up those experiments ourselves. Eventually we'd like our AI coworkers to be able to figure out what's going wrong, propose a change, and run the experiment themselves.
 
 ## Try it yourself
 
-If you're curious what we mean by literate programming, open [What if the opening disappears?](areas/cwr/scenarios/office/changes.rbel.md) and look for `(change--calendars)`. That's where Alice takes the other meeting.
+We built a little organization called [The Office](areas/cwr/scenarios/office/README.md). In [this example](areas/cwr/scenarios/office/changes.rbel.md) I ask my assistant, Chief, to find a time to meet with Dan and Alice. Tuesday at 10 works, so I ask Chief to have Scheduler book it.
+
+Look for `(change--calendars)` in the file. That's where Alice takes another meeting. Scheduler figures out on its own that Friday at 3 works for both of them. The grant Chief gave Scheduler was good for Tuesday at 10. Can Scheduler book Friday?
 
 The whole Markdown file is an RBel program. If you have Git and Nix installed with flakes enabled, you can run it locally. The first build can take a few minutes. We scripted the conversation and made up the calendars, so you don't need a model account and nobody gets an invitation.
 
@@ -85,4 +97,6 @@ cd coworker-protocol
 RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/changes.rbel.md
 ```
 
-Look for `chief-waits-for-fresh-approval` and `chief-books-friday-after-approval` in the output. The only thing I said between those two checks was "Book it."
+Look for `chief-waits-for-fresh-approval` and `chief-books-friday-after-approval` in the output. Scheduler was free to find another time. Chief came back to me for permission to book it.
+
+The explanation, the code that changes Alice's calendar, and the checks you just ran are all in the same Markdown file.
