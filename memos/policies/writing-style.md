@@ -105,6 +105,10 @@ themselves.
 
 ## Judging a draft
 
+Read just the title and preamble. Could a coworker make a reasonable
+decision about how to change the work? If two goals compete, could they
+tell which one takes priority?
+
 Return to the reader’s original question. What can they do now? Watch
 someone try to use the draft. Where they hesitate, what they misunderstand,
 and what they can work out on their own reveal where a revision would help.

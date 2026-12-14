@@ -6,15 +6,37 @@ connect that piece to the next. If a reader has to scroll past an entire
 implementation before learning why its parts exist, move the explanation
 next to the parts it describes.
 
+## Give the work a name
+
+Choose a short title that names the subject. Imagine a coworker scanning
+a table of contents six months from now. What words would they look for?
+
+| Original title | Shorter title |
+| --- | --- |
+| Which checks count for RBel? | RBel CI |
+| How we used RBel to generate Mesh customer JSON | Mesh customers |
+| How we turn RBel values into JSON | JSON encoding |
+
 ## Start with a preamble
 
-Begin an RBel document with a short preamble that introduces what something
-is, why we need it, and how we use it. Give the reader enough context to
-understand its purpose and begin using it before walking through definitions.
+Before the first definition, answer four questions in a few sentences.
 
-Name the thing, explain the problem it helps solve, and describe how a person
-or program uses it. Use concrete actors and actions. Let the following
-sections develop the details through prose, code, and examples.
+- What is this?
+- Why does it exist?
+- When goals compete, what takes priority, and in what order?
+- How does a person or program use it?
+
+Name the decision the priorities guide. For example, a coworker deciding
+when to run a new check could use this opening for **RBel CI**.
+
+> RBel CI helps developers catch problems while a change is still fresh.
+> When choosing which checks to run and when, we prioritize fast feedback
+> for developers first, correctness second, and runtime performance third.
+>
+> Edit the names below to keep GitHub Actions, the merge rules and the
+> performance runner in sync.
+
+Leave the details for the prose, code and examples that follow.
 
 ## Introduce concepts in dependency order
 
