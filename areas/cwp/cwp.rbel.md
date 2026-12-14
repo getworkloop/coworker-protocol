@@ -43,30 +43,30 @@ Coworker declarations use named fields with one value per name. These helpers
 check record structure, distinct names, and executable function values.
 
 ```rbel code=declaration-values
-(def cwp/record-p (value)
+(def cwp/record? (value)
   (and (proper value)
        (all (fn (entry) (and (proper entry) (= 2 (len entry)))) value)
        (no (dups (map car value)))))
 
-(def cwp/names-p (value)
+(def cwp/names? (value)
   (and (proper value) (all (fn (name) (and name (symbol name))) value)
        (no (dups value))))
 
-(def cwp/function-p (value)
+(def cwp/function? (value)
   (and (pair value) (id 'lit (car value)) (mem (cadr value) '(clo prim))))
 ```
 
 ```rbel code=coworker-declaration
-(def cwp/coworker-valid-p (declaration)
-  (and (cwp/record-p declaration)
+(def cwp/coworker-valid? (declaration)
+  (and (cwp/record? declaration)
        (let ref (std/field declaration 'ref) (and ref (symbol ref)))
-       (cwp/record-p (std/field declaration 'actions))
+       (cwp/record? (std/field declaration 'actions))
        (all (fn ((name contract))
-              (and name (symbol name) (cwp/record-p contract)
+              (and name (symbol name) (cwp/record? contract)
                    (let capability (std/field contract 'capability)
                      (and capability (symbol capability)))
-                   (cwp/function-p (std/field contract 'input_valid))
-                   (cwp/function-p (std/field contract 'output_valid))))
+                   (cwp/function? (std/field contract 'input_valid))
+                   (cwp/function? (std/field contract 'output_valid))))
             (std/field declaration 'actions))
        (proper (std/field declaration 'integrations))
        (all (fn (entry)
@@ -84,7 +84,7 @@ check record structure, distinct names, and executable function values.
                    (let integration (get (car entry) (std/field declaration 'integrations))
                      (and integration (mem (caddr integration) '(action response))))
                    (get (cadr entry) (std/field declaration 'actions))
-                   (if (= 3 (len entry)) (cwp/function-p (caddr entry)) t)))
+                   (if (= 3 (len entry)) (cwp/function? (caddr entry)) t)))
             (std/field declaration 'action_bindings))
        (no (dups (map (fn (entry) (list (car entry) (cadr entry)))
                       (std/field declaration 'action_bindings))))))
@@ -111,7 +111,7 @@ check record structure, distinct names, and executable function values.
               (put 'integration_instructions
                 (list (map (fn (entry) (list (car entry) (std/field (cdr entry) 'instructions))) named)) declaration)))
           declaration)
-        (if (cwp/coworker-valid-p normalized) normalized
+        (if (cwp/coworker-valid? normalized) normalized
             (err 'invalid-coworker-declaration))))))
 ```
 
@@ -148,8 +148,8 @@ describe setup inputs; resource templates describe the graph's initial state.
 The checks below validate that compiled view before a runtime uses it.
 
 ```rbel code=compiled-pack-validation
-(def cwp/compiled-pack-valid-p (declaration)
-  (and (cwp/record-p declaration)
+(def cwp/compiled-pack-valid? (declaration)
+  (and (cwp/record? declaration)
        (all (fn ((key value)) (and key (symbol key))) declaration)
        (all (fn (key) (get key declaration))
             '(ref coworkers integrations bindings parameters resources actions
@@ -159,39 +159,39 @@ The checks below validate that compiled view before a runtime uses it.
               bindings (std/field declaration 'bindings)
               actions (std/field declaration 'actions))
          (and (let ref (std/field declaration 'ref) (and ref (symbol ref)))
-              actors (cwp/names-p actors)
+              actors (cwp/names? actors)
               (proper integrations)
               (all (fn (entry)
                      (and (proper entry) (= 4 (len entry))
                           (all (fn (name) (and name (symbol name))) entry)
                           (mem (cadr (cddr entry)) '(session response action provider)))) integrations)
               (no (dups (map car integrations)))
-              (cwp/record-p bindings)
+              (cwp/record? bindings)
               (all (fn ((actor integration))
                      (and actor (symbol actor) (or (no integration) (symbol integration)))) bindings)
-              (cwp/record-p (std/field declaration 'parameters))
-              (cwp/record-p (std/field declaration 'resources))
+              (cwp/record? (std/field declaration 'parameters))
+              (cwp/record? (std/field declaration 'resources))
               (all (fn ((name template))
-                     (and name (symbol name) (cwp/record-p template)
+                     (and name (symbol name) (cwp/record? template)
                           (get 'data template)
-                          (cwp/names-p (std/field template 'readers))))
+                          (cwp/names? (std/field template 'readers))))
                    (std/field declaration 'resources))
-              (cwp/names-p (std/field declaration 'capabilities))
-              (cwp/record-p actions)
+              (cwp/names? (std/field declaration 'capabilities))
+              (cwp/record? actions)
               (all (fn ((key contract))
                      (and (proper key) (= 2 (len key))
                           (all (fn (name) (and name (symbol name))) key)
-                          (cwp/record-p contract)
+                          (cwp/record? contract)
                           (let capability (std/field contract 'capability)
                             (and capability (symbol capability)))
-                          (cwp/function-p (std/field contract 'input_valid))
-                          (cwp/function-p (std/field contract 'output_valid)))) actions)
+                          (cwp/function? (std/field contract 'input_valid))
+                          (cwp/function? (std/field contract 'output_valid)))) actions)
               (proper (std/field declaration 'required_grants))
               (all (fn (entry)
                      (and (proper entry) (= 3 (len entry))
                           (car entry) (symbol (car entry))
                           (cadr entry) (symbol (cadr entry))
-                          (cwp/names-p (caddr entry))))
+                          (cwp/names? (caddr entry))))
                    (std/field declaration 'required_grants))
               (proper (std/field declaration 'action_bindings))
               (all (fn (entry)
@@ -199,7 +199,7 @@ The checks below validate that compiled view before a runtime uses it.
                           (all (fn (name) (and name (symbol name)))
                                (list (car entry) (cadr entry) (caddr entry)))
                           (if (= 4 (len entry))
-                              (cwp/function-p (cadr (cddr entry))) t)))
+                              (cwp/function? (cadr (cddr entry))) t)))
                    (std/field declaration 'action_bindings))))))
 
 ```
@@ -226,7 +226,7 @@ requirements. The compiler derives dispatch tables from those coworker edges.
   (let coworkers (std/field pack 'coworkers)
     (if (no (some pair coworkers)) pack
         (do
-          (if (no (all cwp/coworker-valid-p coworkers)) (err 'invalid-coworker-declaration))
+          (if (no (all cwp/coworker-valid? coworkers)) (err 'invalid-coworker-declaration))
           (append
             (keep (fn ((field value))
                     (no (mem field '(coworkers actions integrations bindings action_bindings coworker_resources capabilities)))) pack)
@@ -333,7 +333,7 @@ lexical bindings.
              (std/field pack 'parameters)))
       (list 'resources
         (map (fn ((name template))
-               (if (no (and (cwp/record-p template) (get 'data template)))
+               (if (no (and (cwp/record? template) (get 'data template)))
                    (err 'invalid-pack-declaration))
                (list (cwp/pack-name namespace name)
                  (put 'readers
@@ -372,9 +372,9 @@ different namespaces is allowed; recursive inclusion is an error.
               (cwp/pack-field-values field (cdr declarations)))))
 
 (def cwp/compose-pack-tree (declaration ancestors)
-  (if (no (and (cwp/record-p declaration)
+  (if (no (and (cwp/record? declaration)
                (std/field declaration 'ref) (symbol (std/field declaration 'ref))
-               (cwp/record-p (std/field declaration 'includes))
+               (cwp/record? (std/field declaration 'includes))
                (all (fn ((namespace pack)) (and namespace (symbol namespace)))
                     (std/field declaration 'includes))))
       (err 'invalid-pack-declaration))
@@ -400,25 +400,25 @@ different namespaces is allowed; recursive inclusion is an error.
   (let combined (cwp/compose-pack-tree declaration nil)
     (put 'resources
       (list (map (fn ((name template))
-                   (if (no (and (cwp/record-p template) (get 'data template)))
+                   (if (no (and (cwp/record? template) (get 'data template)))
                        (err 'invalid-pack-declaration))
                    (list name (put 'data (list (cwp/pack-resolve-data (std/field template 'data))) template)))
                  (std/field combined 'resources)))
       combined)))
 
-(def cwp/pack-authoring-valid-p (declaration)
-  (and (cwp/record-p declaration)
+(def cwp/pack-authoring-valid? (declaration)
+  (and (cwp/record? declaration)
        (no (some (fn (field) (get field declaration))
                  '(actions integrations bindings action_bindings coworker_resources)))
        (proper (std/field declaration 'coworkers))
-       (all cwp/coworker-valid-p (std/field declaration 'coworkers))
-       (all (fn ((namespace pack)) (cwp/pack-authoring-valid-p pack))
+       (all cwp/coworker-valid? (std/field declaration 'coworkers))
+       (all (fn ((namespace pack)) (cwp/pack-authoring-valid? pack))
             (std/field declaration 'includes))))
 
 (def cwp/define-pack (declaration)
   (let combined (cwp/compose-pack declaration)
-    (if (no (and (cwp/pack-authoring-valid-p declaration)
-                 (cwp/compiled-pack-valid-p combined)
+    (if (no (and (cwp/pack-authoring-valid? declaration)
+                 (cwp/compiled-pack-valid? combined)
                  (no (dups (map car (std/field combined 'required_grants))))
                  (no (dups (map (fn (entry) (list (car entry) (cadr entry) (caddr entry)))
                                 (std/field combined 'action_bindings))))))

@@ -250,22 +250,22 @@ pocket-monster/@gm/opening-responding-receipt
 ```
 
 ```rbel code=derive-responding-indicator
-(def text-adventuring/responding-p (state published-activity)
+(def text-adventuring/responding? (state published-activity)
   (and (id state 'pending)
        (id published-activity 'responding)))
 ```
 
 ```rbel example=derive-responding-indicator
-(text-adventuring/responding-p 'pending 'responding)
+(text-adventuring/responding? 'pending 'responding)
 => t
 
-(text-adventuring/responding-p 'completed 'responding)
+(text-adventuring/responding? 'completed 'responding)
 => nil
 
-(text-adventuring/responding-p 'failed 'responding)
+(text-adventuring/responding? 'failed 'responding)
 => nil
 
-(text-adventuring/responding-p 'cancelled 'responding)
+(text-adventuring/responding? 'cancelled 'responding)
 => nil
 ```
 
@@ -289,7 +289,7 @@ pocket-monster/@gm/opening-responding-receipt
     (list (list 'read_receipt receipt)
           (list 'reaction reaction)
           (list 'responding
-            (text-adventuring/responding-p (std/field response 'state)
+            (text-adventuring/responding? (std/field response 'state)
               (std/field (std/field progress 'result) 'activity))))))
 ```
 
@@ -494,7 +494,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
   'state)
 => completed
 
-(text-adventuring/responding-p
+(text-adventuring/responding?
   (std/field
     (std/field pocket-monster/@you/opening-response-read 'data)
     'state)

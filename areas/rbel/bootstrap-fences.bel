@@ -13,7 +13,7 @@
     (let match (rbel/fence-prefix expected word)
       (and match (id (cdr match) nil)))))
 
-(set rbel/fence-language-p
+(set rbel/fence-language?
   (fn (word)
     ((fn (r b e l rest)
        (and (or (id r \r) (id r \R))
@@ -78,7 +78,7 @@
         (if (cdr (cdr ticks))
             (let tokens (if word (join word words) words)
               (let language (car tokens)
-                (join ticks (if (and language (rbel/fence-language-p language))
+                (join ticks (if (and language (rbel/fence-language? language))
                                 (rbel/fence-directives (cdr tokens) nil nil nil nil nil)))))))))
 
 (set rbel/fence-line

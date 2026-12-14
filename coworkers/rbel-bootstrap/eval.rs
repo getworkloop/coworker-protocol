@@ -552,7 +552,7 @@ impl Evaluator {
         let mut output = Vec::new();
         let result = self.in_document(source.clone(), |evaluator| {
             let examples = if let Some(kind) = evaluator.block_kind {
-                !matches!(evaluator.runtime_call("rbel/run-example-p", vec![symbol(kind)])?, Value::Nil)
+                !matches!(evaluator.runtime_call("rbel/run-example?", vec![symbol(kind)])?, Value::Nil)
             } else {
                 false
             };

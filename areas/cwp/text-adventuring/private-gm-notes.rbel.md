@@ -52,7 +52,7 @@ checking the reply and notes, it saves the notes and returns the reply to CWR.
                      (append instructions (list \lf) text-adventuring/gm-notes-instructions)))
           reply (std/field (cdr result) "reply")
           updated (std/field (cdr result) "notes"))
-    (if (no (and (id 'object (car result)) (codex/text-p reply) (string updated)))
+    (if (no (and (id 'object (car result)) (codex/text? reply) (string updated)))
         (err 'invalid-game-master-output))
     (set text-adventuring/private-gm-notes
       (put key (list updated) text-adventuring/private-gm-notes))
