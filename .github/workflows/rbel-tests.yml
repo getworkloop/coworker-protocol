@@ -30,7 +30,11 @@
       -
         "run": "npm --prefix site ci --ignore-scripts"
       -
+        "run": "rustup target add wasm32-wasip1"
+      -
         "run": "npm --prefix site run build"
+      -
+        "run": "node site/test-loader.mjs"
       -
         "run": "terraform -chdir=infra/cloudflare fmt -check"
       -
