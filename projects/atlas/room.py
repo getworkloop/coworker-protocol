@@ -63,6 +63,18 @@ def apply(state, event):
         state["decisions"].append(event["decision"])
 
 
+def new_round(path):
+    state = json.loads(path.read_text())
+    if len(state["samples"]) != 6:
+        raise ValueError("Expected six samples")
+    # Freeze the same line endings that browsers expose in template text.
+    for sample in state["samples"]:
+        sample["text"] = sample["text"].replace("\r\n", "\n").replace("\r", "\n")
+    random.SystemRandom().shuffle(state["samples"])
+    state.update(marks=[], decisions=[])
+    return state
+
+
 def save(path, state):
     tmp = path.with_suffix(".pending")
     tmp.write_text(json.dumps(state, ensure_ascii=False))
@@ -118,11 +130,7 @@ if __name__ == "__main__":
     if options.state.exists():
         server.state = json.loads(options.state.read_text())
     else:
-        server.state = json.loads(options.samples.read_text())
-        if len(server.state["samples"]) != 6:
-            parser.error("Expected six samples")
-        random.SystemRandom().shuffle(server.state["samples"])
-        server.state.update(marks=[], decisions=[])
+        server.state = new_round(options.samples)
         save(options.state, server.state)
     server.page = render(server.state)
     print(f"Open http://127.0.0.1:{server.server_port}/", flush=True)

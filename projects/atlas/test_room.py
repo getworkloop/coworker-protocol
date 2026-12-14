@@ -37,6 +37,16 @@ class Round(unittest.TestCase):
             self.assertIn("A specific question?", page)
             self.assertNotIn("Selected", page)
 
+    def test_browser_line_endings(self):
+        for sample in self.state["samples"]:
+            sample["text"] = "One\r\nTwo\rThree"
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "input.json"
+            path.write_text(json.dumps(self.state))
+            state = room.new_round(path)
+            room.apply(state, {"mark": [0, 8, 13, "Three", 1, "", "Ending"]})
+            self.assertEqual(state["samples"][0]["text"], "One\nTwo\nThree")
+
     def test_wrong_passage(self):
         with self.assertRaises(ValueError):
             room.apply(self.state, {"mark": [0, 1, 4, "bad", 1, "", "Ending"]})
