@@ -85,6 +85,17 @@ Opening the conversation must not repeat completed work.
 
 ### Local graph storage
 
+Build CWR on **CWP-DB**, the working name for reusable graph storage in
+this repository. Adapt the essential SQLite primitives from
+`wlp-mono/packages/cwpdb` and expose them to RBel. Other applications
+should be able to store and traverse nodes and ordered relationships
+using canonical CWP references without running CWR. CWR checks permissions
+and decides how messages, replies, invocations and outcomes relate.
+
+Prioritize reopening completed work. Keep the first release small and
+check how storage size and read time grow with a conversation. Restoring
+arbitrary past checkpoints after restart is a possible later addition.
+
 The local CWR host manages one SQLite database per graph. Keep the database
 and the checkout binding outside the source tree. Use the [XDG user data
 directory](https://specifications.freedesktop.org/basedir/latest/) for the
