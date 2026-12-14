@@ -18,6 +18,10 @@ a message to a confirmed booking, then change who can act and when.
 13. [Let the coworkers choose](live.rbel.md) — Participate as Randall, grade alongside a reviewer and compare models on the same evidence. [Check offline](live-check.rbel.md).
 14. [Would you ship it?](blind.rbel.md) — Save decisions, grade them blind and revisit missed regrets. [Rehearse offline](blind-check.rbel.md).
 
+[Running a company](../company/company.rbel.md) brings this office and
+Customer Success into one graph. Chief books a review of a service
+outage while the founder retains control of refunds.
+
 Each chapter loads the definitions it needs. Running a later example
 starts a fresh graph. The first room example uses scripted replies. The live
 chapter runs model turns on demand. Neither reserves a room or books a meeting.

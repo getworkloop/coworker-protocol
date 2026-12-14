@@ -567,6 +567,10 @@ The founders' promise applies to those customers too. That's a reason
 for support to ask engineering who else lost access. It's also a reason
 for the founders to change how they evaluate support.
 
+[Customer Success](areas/cwr/scenarios/customer-success/refunds.rbel.md)
+picks up the story with ten receipts. In [Running a company](areas/cwr/scenarios/company/company.rbel.md),
+the founder brings Customer Success and Office together to resolve the incident.
+
 ## Running the example
 
 With RBel installed, run `rbel company.rbel.md` to print the ledger.

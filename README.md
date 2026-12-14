@@ -166,6 +166,8 @@ We'd expect a good support coworker to bring the cases to engineering and help f
 
 In the [company walkthrough](company.rbel.md#feedback-and-improvement), the founder grades the reason support gave for the refund. How would we know whether a change to the agent's instructions helped? We could give both versions the same ten requests. Both might get every refund right. Only one might think to ask engineering who else got locked out.
 
+[Customer Success](areas/cwr/scenarios/customer-success/refunds.rbel.md) starts with ten receipts. [Replay the incident](areas/cwr/scenarios/customer-success/improvement.rbel.md) to see who gets missed. Then [run the company](areas/cwr/scenarios/company/company.rbel.md) with Customer Success and the Office working together. Randall can ask Chief to schedule a review without giving Chief permission to issue refunds.
+
 Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to notice patterns in their own work, propose changes, and test those changes against earlier cases before adopting them.
 
 ## Running The Office
