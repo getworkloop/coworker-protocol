@@ -2,7 +2,7 @@
 
 This is a "hello world" for a [[CWP Graph]]: a person and a basic assistant using stock [[Codex]] can talk back and forth.
 
-Start the REPL from the repository root with a signed-in Codex CLI on PATH:
+Start the REPL from the repository root with a signed-in Codex CLI on PATH or bundled with ChatGPT for macOS:
 
 ```sh
 ./coworkers/bin/rbel

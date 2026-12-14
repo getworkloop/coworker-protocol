@@ -8,19 +8,26 @@ In this file, we'll mostly focus on how [[RBel]] interacts with Codex. For this 
 
 RBel can interface with the outside world using its `subprocess` api, so we'll handle starting and stopping it. We're intentionally limiting scope to one Codex app server.
 
+Try `codex` on PATH first. If the process cannot start, try the CLI bundled with ChatGPT for macOS. Once a process starts, initialization and turn errors stay with that process.
 
 ```rbel code=codex-server
 (namespace nil)
 (if (no (get (quote codex-app-server/server) globe id))
     (set codex-app-server/server nil))
 
+(def codex-app-server/launch ()
+  (eif result (subprocess/start nil nil 'inherit "codex" "app-server")
+    (or (safe (subprocess/start nil nil 'inherit
+                "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex" "app-server"))
+        (err result))
+    result))
+
 (def codex-app-server/start ()
   (if (and codex-app-server/server
            (id (quote running) (subprocess/status (car codex-app-server/server))))
       codex-app-server/server
       (do (codex-app-server/stop)
-          (set codex-app-server/server
-               (subprocess/start nil nil (quote inherit) "codex" "app-server")))))
+          (set codex-app-server/server (codex-app-server/launch)))))
 
 (def codex-app-server/stop ()
   (if codex-app-server/server

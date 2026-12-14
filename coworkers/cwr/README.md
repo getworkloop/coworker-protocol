@@ -102,7 +102,9 @@ local conversation and its work records on each command.
 
 ## Ask Hello Assistant
 
-Use a signed-in Codex CLI on PATH. Each command starts a fresh provider
+Use a signed-in Codex CLI. If CWR cannot launch `codex` on PATH, it tries
+`/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex`.
+Each command starts a fresh provider
 session with the visible conversation through the source message.
 
 ```sh

@@ -46,11 +46,22 @@ def serve():
 
 
 class Assistant(LocalCLI):
-    def test_interleaved_reply_and_restart(self):
-        codex = self.home / "codex"
+    def install_fixture(self, codex):
+        codex.parent.mkdir(exist_ok=True)
         command = shlex.join([sys.executable, "-B", str(Path(__file__).resolve())])
         codex.write_text(f'#!/bin/sh\nexec {command} "$@"\n')
         codex.chmod(0o700)
+
+    def test_bundled_codex_without_path_entry(self):
+        self.install_fixture(self.bundle)
+        (self.checkout / "release").touch()
+        self.assertEqual(self.read(*ASK, "Hello")["text"], "Recorded.")
+
+    def test_interleaved_reply_and_restart(self):
+        self.install_fixture(self.home / "codex")
+        self.bundle.parent.mkdir()
+        self.bundle.write_text("#!/bin/sh\nexit 1\n")
+        self.bundle.chmod(0o700)
         log = self.checkout / "prompts"
         ask = (*ASK, "Remember kelp.", "--request-id", "one")
         with ThreadPoolExecutor(max_workers=1) as pool:
