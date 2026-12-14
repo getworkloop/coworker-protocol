@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -32,6 +33,22 @@ rbel/args
         self.assertEqual(self.invoke(path).stdout, "nil\nnil\n")
         self.assertEqual(self.invoke(path, "--check", "", "two words").stdout,
                          '("--check" nil "two words")\nt\n')
+
+    def test_python_entry_point(self):
+        shutil.copytree(ROOT / "config", self.root / "config")
+
+        def run(*args):
+            return subprocess.run([sys.executable, "config/ci.py", *args], cwd=self.root,
+                                  capture_output=True, text=True, timeout=10)
+
+        self.assertEqual(run("--help").returncode, 0)
+        for args in [(BINARY, "--check"), ("--check", BINARY)]:
+            result = run(*args)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("Stale:", result.stderr)
+        self.assertEqual(run(BINARY, "--che").returncode, 2)
+        for path in OUTPUTS:
+            self.assertFalse((self.root / path).exists())
 
     def test_ci(self):
         shutil.copytree(ROOT / "config", self.root / "config")

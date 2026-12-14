@@ -1,11 +1,15 @@
-"""Keep the existing build command working while CI moves to RBel."""
+"""Render the checked-in CI files or check them without writing."""
+import argparse
 from pathlib import Path
 import subprocess
-import sys
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
-        raise SystemExit("usage: python3 config/ci.py <rbel> [--check]")
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("rbel", type=Path)
+    parser.add_argument("--check", action="store_true")
+    args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
-    command = [Path(sys.argv[1]).resolve(), "config/ci.rbel.md", *sys.argv[2:]]
+    command = [args.rbel.resolve(), "config/ci.rbel.md"]
+    if args.check:
+        command.append("--check")
     raise SystemExit(subprocess.call(command, cwd=root))
