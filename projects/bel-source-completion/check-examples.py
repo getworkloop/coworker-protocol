@@ -75,7 +75,7 @@ def legacy_check(record, command, truthiness, timeout):
         # length and range rather than asking the host for a fixed sequence.
         form = f"(let xs {expression} (if (and (= (len xs) 10) (all [and (<= 0 _) (< _ 10)] xs)) \"source-example-passed\" (err 'source-example-mismatch)))"
     elif record['line'] in (2855, 4379, 5611) and truthiness:
-        actual = f'(map [if _ t nil] {expression})' if record['line'] in (2855, 4379) else f'(if {expression} t nil)'
+        actual = f'(bel/map [if _ t nil] {expression})' if record['line'] in (2855, 4379) else f'(if {expression} t nil)'
         form = f"(if (= {actual} '{expected}) \"source-example-passed\" (err 'source-example-mismatch))"
     else:
         form = f"(if (= {expression} '{expected}) \"source-example-passed\" (err 'source-example-mismatch))"

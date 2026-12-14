@@ -70,7 +70,7 @@ assistant. The conversation itself is created after the graph is assembled.
 ```
 
 ```rbel example=resource-names
-(map car hello/resources)
+(map hello/resources first)
 => (conversations assistant-inbox)
 ```
 
@@ -91,7 +91,7 @@ fails, it stops the server; the next call starts a fresh one.
 ```
 
 ```rbel example=adapter-names
-(map car hello/adapters)
+(map hello/adapters first)
 => (rbel-session codex-response)
 ```
 

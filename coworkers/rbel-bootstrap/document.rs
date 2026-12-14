@@ -81,6 +81,90 @@ pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static s
     }).map(|_| ()).map_err(|error| format!("{name}:{error}"))
 }
 
+// Public and evaluator closures can share syntax. Copy only paths to
+// changed calls in the bundled definitions, including macro templates.
+// Quoted data, parameter lists and user programs keep their spelling.
+pub(super) fn qualify_bel_calls(expr: &Value) -> Value {
+    fn rewrite(value: &Value, operator: bool, apply_target: bool) -> Value {
+        let Value::Pair(pair) = value else { return value.clone() };
+        let (head, tail) = pair.borrow().clone();
+        if operator && (is_status(&head, "quote") || is_status(&head, "lit")) {
+            return value.clone();
+        }
+        let new_head = if operator || apply_target {
+            bel_override(&head).unwrap_or_else(|| qualify_bel_calls(&head))
+        } else {
+            qualify_bel_calls(&head)
+        };
+        let new_tail = rewrite(&tail, false, operator && is_status(&head, "apply"));
+        if super::eval::identical(&head, &new_head) && super::eval::identical(&tail, &new_tail) {
+            value.clone()
+        } else {
+            Value::pair_at(new_head, new_tail, pair.source.get().cloned())
+        }
+    }
+    rewrite(expr, true, false)
+}
+
+fn qualify_bel_closure(value: &Value) -> Result<(), String> {
+    let Value::Pair(literal) = value else { return Ok(()) };
+    if !is_status(&literal.borrow().0, "lit") { return Ok(()); }
+    let fields = proper_list(value.clone())?;
+    match fields.as_slice() {
+        [_, kind, transformer] if is_status(kind, "mac") => qualify_bel_closure(transformer)?,
+        [_, kind, _, _, body] if is_status(kind, "clo") => {
+            let rewritten = qualify_bel_calls(body);
+            if !super::eval::identical(body, &rewritten) {
+                let mut cursor = value.clone();
+                for _ in 0..4 {
+                    let Value::Pair(link) = cursor else { unreachable!() };
+                    cursor = link.borrow().1.clone();
+                }
+                if let Value::Pair(link) = cursor { link.borrow_mut().0 = rewritten; }
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
+fn bel_override(name: &Value) -> Option<Value> {
+    match name {
+        Value::Symbol(key) if matches!(key.as_ref(), "map" | "first") =>
+            Some(symbol(&format!("bel/{key}"))),
+        _ => None,
+    }
+}
+
+fn install_bel_namespace(evaluator: &mut Evaluator) -> Result<(), String> {
+    let globe = evaluator.runtime_form(symbol("globe"))?;
+    let mut exports = Vec::new();
+    for binding in proper_list(globe.clone())? {
+        let Value::Pair(cell) = binding else { continue };
+        let (key, value) = cell.borrow().clone();
+        let Value::Symbol(name) = &key else { continue };
+        qualify_bel_closure(&value)?;
+        if name.starts_with("rbel/") || name.starts_with("bel/") { continue; }
+        // Retain shared spellings until RBel defines its own operation.
+        if let Some(qualified) = bel_override(&key) {
+            cell.borrow_mut().0 = qualified;
+        } else {
+            exports.push(Value::pair(symbol(&format!("bel/{name}")), value.clone()));
+        }
+    }
+    // Keep the existing primitives inside the compiler's bounded lookup.
+    let mut cursor = globe;
+    while let Value::Pair(link) = cursor {
+        let tail = link.borrow().1.clone();
+        if matches!(tail, Value::Nil) {
+            link.borrow_mut().1 = super::eval::list(exports);
+            break;
+        }
+        cursor = tail;
+    }
+    Ok(())
+}
+
 pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), String> {
     // Keep the published reference intact while installing the host's existing
     // evaluator and host-value adaptations at the corresponding source forms.
@@ -202,6 +286,7 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     read_source_forms(evaluator, include_str!("../../areas/rbel/bootstrap-large-integers.bel"), 1,
         |evaluator, form| evaluate_document_form(evaluator, form, &mut |_, _| Ok(())))?;
     evaluator.install_compact_equality()?;
+    install_bel_namespace(evaluator)?;
     evaluator.runtime_call("rbel/install-printer-bindings", vec![]).map(|_| ())
 }
 
@@ -540,8 +625,41 @@ mod tests {
     use super::*;
 
     #[test]
+    fn rbel_lists_and_bel_calls_share_one_program() {
+        let mut e = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        let source = r#"
+```rbel code
+(bel/def double (x) (bel/+ x x))
+```
+```rbel example
+(pipe '(1 2 3 4 5) (filter odd) (take 2) (map double))
+=> (2 6)
+
+(list (first '(a b)) (bel/first 1 '(a b)) (rest '(a b)) (length '(a b)))
+=> (a (a) (b) 2)
+
+(bel/map bel/cons '(a b) '(1 2))
+=> ((a . 1) (b . 2))
+
+(each x '(a b) (list x))
+=> ((a) (b))
+
+(bel/if t 'ready (err 'unused))
+=> ready
+```
+"#;
+        check_examples(&mut e, source).unwrap();
+    }
+
+    #[test]
     fn active_reference_examples_run_in_source_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        // Run the frozen examples with the names they were written for.
+        for name in ["map", "first"] {
+            let original = evaluator.evaluate_bel(symbol(&format!("bel/{name}"))).unwrap();
+            let globe = evaluator.runtime_form(symbol("globe")).unwrap();
+            evaluator.runtime_call("bootstrap-bind-global", vec![globe, symbol(name), original]).unwrap();
+        }
         let source = include_str!("../../areas/rbel/bel.rbel.md");
         scan_document(&mut evaluator, source, |evaluator, kind, line, body| {
             if let BlockKind::Example(name) = kind {

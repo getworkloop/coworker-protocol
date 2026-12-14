@@ -6,7 +6,9 @@ RBel is a programming language built for people, ai, and software to work togeth
 
 If Coworker Protocol (CWP) is the operating system for AI, software and people to work together, RBel is the programming language we use to work with it. Here, we're going to define the lowest level definition of RBel.
 
-Paul Graham's Bel language is the sole source of inspiration for the tactical syntax and norms we follow in RBel (or Readable Bel, pronounced "Rebel"). If something isn't defined in RBel, default to Bel. If something isn't defined in Bel, use your best judgment.
+RBel builds on Paul Graham’s Bel and uses Lisp’s parenthesized calls.
+RBel defines its own vocabulary. You can call Bel operations directly
+through `bel/*`, even when the same name means something different in RBel.
 
 Credits also to Donald Knuth for his literate programming style, and my first exposure to literate programming was literate CoffeeScript, so shout out to them.
 
@@ -47,7 +49,6 @@ Luckily, we can just use the regular forms: `2/3`, `3`, `+i`, and `+2i` when we'
 
 We're doing a similar thing, but unlike 2019 when PG released Bel, we have large language models that can help build the implementation phase alongside the formal phase without the two causing cross contamination (I hope). While I've been writing the preceding text, GPT 6.2 Astra on max reasoning effort has been busy taking a simple call `(nof 10 (rand 10))` and optimizing it from its original interpreted state at about 5 seconds to under 1ms. Obviously we intend to get it to be faster than that, but the point is I'm not writing the compiler / interpreter, GPT is, and it's writing it in RBel and turning that into Web Assembly.
 
-We will not be redefining Bel... PG's bel source is included as an RBel source for convenience and as an origin code tree, we'll mostly focus on the conventions that make RBel unique, which mostly has to do with the literate programming style we're using.
 
 ## Startup and loading
 

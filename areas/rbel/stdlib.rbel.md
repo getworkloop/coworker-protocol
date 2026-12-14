@@ -20,6 +20,78 @@ available memory. Opening or reading a file can raise an error. For example,
   (from path (drain (rdc))))
 ```
 
+## Call Bel forms
+
+Bel forms such as `if` control which arguments run. These macros pass the
+expressions to the original forms so that only the selected branch runs.
+
+```rbel code
+(mac bel/if args (cons 'if args))
+(mac bel/quote args (cons 'quote args))
+(mac bel/fn args (cons 'fn args))
+(mac bel/where args (cons 'where args))
+(mac bel/dyn args (cons 'dyn args))
+(mac bel/after args (cons 'after args))
+(mac bel/ccc args (cons 'ccc args))
+(mac bel/thread args (cons 'thread args))
+```
+
+```rbel example=bel-forms
+(bel/if t (bel/quote ready) (err 'unused))
+=> ready
+
+((bel/fn (x) (bel/car x)) '(a b))
+=> a
+```
+
+## Work with lists
+
+`first` returns one item. `take` returns a list, even when you ask for
+one item. Both return `nil` for an empty list.
+
+```rbel code
+(def first (items) (bel/car items))
+(def rest (items) (bel/cdr items))
+(def length (items) (bel/len items))
+(def take (items count) (bel/first count items))
+(def filter (items predicate) (bel/keep predicate items))
+(def map (items transform) (bel/map transform items))
+```
+
+```rbel example=list-first
+(first '(monday-9 tuesday-10))
+=> monday-9
+
+(take '(monday-9 tuesday-10) 1)
+=> (monday-9)
+
+(rest '(monday-9 tuesday-10))
+=> (tuesday-10)
+
+(length '(monday-9 tuesday-10))
+=> 2
+
+(first nil)
+=> nil
+
+(list (map nil first) (filter nil first) (take nil 3))
+=> (nil nil nil)
+```
+
+Use the `bel/` prefix to call the underlying Bel operations with their
+original argument order. For example, `bel/first` takes the count first.
+
+```rbel example=bel-list-operations
+(bel/first 2 '(a b c))
+=> (a b)
+
+(bel/map bel/car '((a b) (c d)))
+=> (a c)
+
+(bel/map bel/cons '(a b) '(1 2))
+=> ((a . 1) (b . 2))
+```
+
 ## Create a record
 
 A record is a list of key-value pairs. Each key appears once.
@@ -57,7 +129,7 @@ A record is a list of key-value pairs. Each key appears once.
 (def record? (value)
   (and (proper value)
        (all (fn (entry) (and (proper entry) (= 2 (len entry)))) value)
-       (no (dups (map car value)))))
+       (no (dups (map value first)))))
 ```
 
 ```rbel example=record-shape
@@ -161,7 +233,7 @@ remaining fields. Missing keys have no effect.
 
 ```rbel example=record-without
 (let meeting (record/create 'start 'tuesday-10 'minutes 30 'room 'office)
-  (list (record/without meeting 'room 'minutes 'guests) (map car meeting)))
+  (list (record/without meeting 'room 'minutes 'guests) (map meeting first)))
 => (((start tuesday-10)) (start minutes room))
 
 (let meeting (record/create 'minutes 30 'room 'office)
@@ -204,6 +276,54 @@ that value is `nil`. A nested record replaces the entire previous value.
 => ((minutes 30))
 
 (safe (record/merge '((room office)) '((minutes))))
+=> nil
+```
+
+## Pass a result to the next call
+
+`pipe` passes the starting value as the first argument of the first call.
+Each following call receives the previous result in the same position.
+For example, the first step below selects a meeting and the second
+reads its duration.
+
+```rbel example=pipe
+(pipe '(((minutes 30)) ((minutes 60)))
+  (first)
+  (record/get 'minutes))
+=> 30
+```
+
+RBel expands the pipeline into ordinary nested calls before evaluation.
+The example expands to `(record/get (first '(((minutes 30)) ((minutes 60)))) 'minutes)`.
+
+```rbel code
+(mac pipe (initial . steps)
+  (foldl (fn (step previous)
+           (if (and (pair step) (proper step))
+               (cons (car step) (cons previous (cdr step)))
+               (err 'invalid-pipe-step)))
+         initial steps))
+```
+
+With no steps, the starting value passes through unchanged. Each step
+must be a nonempty call. A step can take several additional arguments.
+
+```rbel example=pipe-steps
+(pipe '(1 2 3 4 5) (filter odd) (take 2) (map (fn (x) (* x 10))))
+=> (10 30)
+
+(pipe 42)
+=> 42
+
+(pipe nil (record/with 'minutes 30 'room 'office) (record/get 'room))
+=> office
+
+(let count 0
+  (let result (pipe (do (set count (+ count 1)) 5) (- 2) (* 4))
+    (list result count)))
+=> (12 1)
+
+(safe (pipe 1 ()))
 => nil
 ```
 

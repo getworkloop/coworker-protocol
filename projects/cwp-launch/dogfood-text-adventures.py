@@ -105,8 +105,8 @@ try:
 (load "areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")
 ```
 ```rbel example
-(map car (record/get (car dungeon-crawler/graph) 'bindings))
-(map car (record/get (car pocket-monster/graph) 'bindings))
+(bel/map car (record/get (car dungeon-crawler/graph) 'bindings))
+(bel/map car (record/get (car pocket-monster/graph) 'bindings))
 ''')
     submit('dungeon_live_opening', '(dungeon-crawler/move "Let\'s play. I am Mira, and I carry a torch and a rope.")\n', live=True)
     if not args.door_continuity_only:
@@ -152,7 +152,7 @@ try:
 ''', live=True)
         submit('pocket_live_recall', '''(pocket-monster/move "Before entering, I pause beside my companion. Remind me how we met and what we know about this tower so far.")
 ''', live=True)
-        submit('inspect_records_and_state', '''(map (fn (play) (let (session conversation counter) play (let data (record/get (cwr/read-resource session conversation 'latest '(you-read-grant)) 'data) (list (len (record/get data 'message_refs)) (map (fn (ref) (record/get (record/get (cwr/read-resource session ref 'latest '(you-read-grant)) 'data) 'author_ref)) (record/get data 'message_refs)))))) (list dungeon-crawler/play pocket-monster/play))
+        submit('inspect_records_and_state', '''(bel/map (fn (play) (let (session conversation counter) play (let data (record/get (cwr/read-resource session conversation 'latest '(you-read-grant)) 'data) (list (len (record/get data 'message_refs)) (bel/map (fn (ref) (record/get (record/get (cwr/read-resource session ref 'latest '(you-read-grant)) 'data) 'author_ref)) (record/get data 'message_refs)))))) (list dungeon-crawler/play pocket-monster/play))
 (dungeon-crawler/scene)
 (pocket-monster/scene)
 ''')

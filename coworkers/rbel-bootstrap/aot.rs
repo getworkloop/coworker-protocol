@@ -3655,7 +3655,7 @@ mod tests {
             r#"(+ 1 (rbel/capability "test" 41))"#,
             r#"(let f rbel/capability (f "test" 41))"#,
             r#"(apply rbel/capability (list "test" 41))"#,
-            r#"(map (fn (x) (rbel/capability "test" x)) '(1 2))"#,
+            r#"(bel/map (fn (x) (rbel/capability "test" x)) '(1 2))"#,
         ] {
             let form = Reader::new(source).read_one().unwrap();
             assert!(make_public_plan(&mut evaluator, form).is_none(), "{source}");
@@ -3791,9 +3791,9 @@ mod tests {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let read = |source| Reader::new(source).read_one().unwrap();
         for (source, expected) in [
-            ("(map cons '(a b c) '(d e))", "((a . d) (b . e))"),
-            ("(map (fn (a b c) (list a b c)) '(a b) '(c) '(d e))", "((a c d))"),
-            ("(map (fn (x) x) '())", "nil"),
+            ("(bel/map cons '(a b c) '(d e))", "((a . d) (b . e))"),
+            ("(bel/map (fn (a b c) (list a b c)) '(a b) '(c) '(d e))", "((a c d))"),
+            ("(bel/map (fn (x) x) '())", "nil"),
         ] {
             let form = read(source);
             if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
@@ -3802,7 +3802,7 @@ mod tests {
             crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
         }
 
-        let effect = read("(map (fn (item) (set map-seen item)) '(first last))");
+        let effect = read("(bel/map (fn (item) (set map-seen item)) '(first last))");
         assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
         crate::assert_value(&evaluator.evaluate_bel(effect).unwrap(), "(first last)");
         crate::assert_value(&evaluator.evaluate_bel(symbol("map-seen")).unwrap(), "last");
@@ -6711,7 +6711,7 @@ mod map_continuation_tests {
         cdr(&e.public_cell(&symbol(name), &globe).unwrap()).unwrap()
     }
     fn arguments(e: &mut Evaluator, input: Value, callback: Value) -> [Value; 6] {
-        [target(e, "map"), list([callback, input]), Value::Nil, Value::Nil, Value::Nil,
+        [target(e, "bel/map"), list([callback, input]), Value::Nil, Value::Nil, Value::Nil,
             list([Value::Nil, e.globals["globe"].clone()])]
     }
     fn evaluate(e: &mut Evaluator, args: &[Value; 6]) -> Result<Value> {
@@ -6995,7 +6995,7 @@ mod map_continuation_tests {
 
     #[test]
     fn map_continuation_rebinds_only_future_operators_and_declines_cold_targets() {
-        for key in ["map", "cons"] {
+        for key in ["bel/map", "cons"] {
             let Some((mut e, _)) = warm() else { return };
             let globe = e.globals["globe"].clone();
             let binding = e.public_cell(&symbol(key), &globe).unwrap();
@@ -7214,7 +7214,7 @@ impl ConstructorSites {
             predicate: binding_controls::TestPlan::compile(e) })
     }
 
-    fn publish(&self, e: &mut Evaluator, twice: bool, binding: bool, case: bool,
+    fn publish(&self, e: &mut Evaluator, twice: bool, binding: bool,
         roots: &ConstructorRoots, stack: &Value, machine: &Value) -> Option<()> {
         let attached = |name| {
             let Value::Closure(c) = e.globals.get(name)? else { return None };
@@ -7247,7 +7247,7 @@ impl ConstructorSites {
         }
         // The binding and fresh-name initializers use join even if all
         // static controls are already warm. A lone bquote does not.
-        let join = if (binding || twice || case) && (*at != revision || !bindings.contains_key("join")) {
+        let join = if (binding || twice) && (*at != revision || !bindings.contains_key("join")) {
             let key = symbol("join");
             let row = live_association(&key, e.globals.get("bootstrap-primitives")?.clone())?;
             if !matches!(cdr(&row).ok()?, Value::Primitive(Primitive::Join)) { return None; }
@@ -7644,7 +7644,7 @@ fn publish_constructor_quotes(e: &mut Evaluator, args: &[Value]) -> Option<()> {
     let twice = quotes[1].is_some();
     let roots = constructor_roots(e, args, binding, twice, case)?;
     let [Value::Nil, _] = fixed_fields(&args[5])? else { return None; };
-    plan.publish(e, twice, binding, case, &roots, &args[3], &args[5])
+    plan.publish(e, twice, binding, &roots, &args[3], &args[5])
 }
 
 fn try_dispatch_applyf(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
@@ -7819,7 +7819,7 @@ mod literal_dispatch_probe_tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let count = crate::document_repl::read_one(&mut e, "32").unwrap();
         let table = e.evaluate_bel(symbol("chars")).unwrap();
-        let source = e.evaluate_bel(symbol("first")).unwrap();
+        let source = e.evaluate_bel(symbol("bel/first")).unwrap();
         let globe = e.globals["globe"].clone();
         let mut call = [source, list([count, table]), Value::Nil, Value::Nil, Value::Nil,
             list([Value::Nil, globe.clone()])];

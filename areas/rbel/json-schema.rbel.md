@@ -27,7 +27,7 @@ unknown or repeated keys, and accepts an omitted optional field.
               (and (proper entry) (= 2 (len entry))
                    (get (car entry) fields)))
             input)
-       (no (dups (map car input)))
+       (no (dups (map input first)))
        (all (fn ((name . rules))
               (let entry (get name input)
                 (if entry
@@ -87,16 +87,15 @@ validator.
     '("additionalProperties" false)
     (list "properties"
       (cons 'object
-        (map (fn ((name . rules))
+        (map fields
+             (fn ((name . rules))
                (if (no (get 'integer rules)) (err 'unsupported-schema-field))
                (list (nom name)
                  (list 'object '("type" "integer")
-                   (list "minimum" (record/get rules 'minimum)))))
-             fields)))
+                   (list "minimum" (record/get rules 'minimum))))))))
     (list "required"
       (cons 'array
-        (map (fn (field) (nom (car field)))
-             (keep (fn (field) (get 'required (cdr field))) fields))))))
+        (map (keep (fn (field) (get 'required (cdr field))) fields) (fn (field) (nom (car field))))))))
 ```
 
 ```rbel example=integer-record-schema

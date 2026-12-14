@@ -1640,7 +1640,7 @@ mod projection_tests {
               (if (and expected (= tag expected)) (err 'unexpected))
               (if (= tag "leaf") data (err 'unknown)))))"#);
         eval(&mut e, "(set projection-row (let rows nil (fn ((k v)) (list k (projection-child v (projection-get (projection-get rows 'props) k))))))");
-        eval(&mut e, r#"(map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
+        eval(&mut e, r#"(bel/map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
         eval(&mut e, "(if 'x (if (and t t) t nil))");
         let callback = eval(&mut e, "projection-row");
         (e, callback)
@@ -1691,7 +1691,7 @@ mod projection_tests {
         while peer.expansion_revision >= e.expansion_revision {
             e.runtime_call("xar", vec![read("(unrelated)"), symbol("new")]).unwrap();
         }
-        eval(&mut e, r#"(map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
+        eval(&mut e, r#"(bel/map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
         eval(&mut e, "(if 'x (if (and t t) t nil))");
         assert!(project(&mut e, &callback, &args).is_some());
         let revision = e.expansion_revision;
@@ -1776,7 +1776,7 @@ mod projection_tests {
             while peer.expansion_revision >= e.expansion_revision {
                 e.runtime_call("xar", vec![read("(unused)"), symbol("new")]).unwrap();
             }
-            eval(&mut e, r#"(map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
+            eval(&mut e, r#"(bel/map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
             eval(&mut e, "(if 'x (if (and t t) t nil))");
             assert!(project(&mut e, &callback, &args).is_some());
             let revision = e.expansion_revision;
@@ -2014,13 +2014,13 @@ mod projection_tests {
         eval(&mut e, r#"(set live-row (let state nil (fn ((k v))
             (list k (live-warm v (live-inner (live-inner state "properties") k)
                                  (live-inner (live-inner state 'props) k))))))"#);
-        eval(&mut e, "(map live-row '((a some) (b other) (c third)))");
+        eval(&mut e, "(bel/map live-row '((a some) (b other) (c third)))");
         let root = private_site(&e, "vref", "");
         let hot = |e: &Evaluator| root.host_expansion.borrow().as_ref()
             .is_some_and(|entry| entry.revision == e.expansion_revision);
         assert!(!hot(&e));
         let answer = eval(&mut e,
-            "(let state nil (map (fn ((k v)) (list k (live-second (live-value v) k))) '((a x))))");
+            "(let state nil (bel/map (fn ((k v)) (list k (live-second (live-value v) k))) '((a x))))");
         crate::assert_value(&answer, "((a a))");
         assert!(hot(&e));
         let alternative = private_site(&e, "vref", "ddd");

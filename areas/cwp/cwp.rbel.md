@@ -46,7 +46,7 @@ check record structure, distinct names, and executable function values.
 (def cwp/record? (value)
   (and (proper value)
        (all (fn (entry) (and (proper entry) (= 2 (len entry)))) value)
-       (no (dups (map car value)))))
+       (no (dups (map value first)))))
 
 (def cwp/names? (value)
   (and (proper value) (all (fn (name) (and name (symbol name))) value)
@@ -74,7 +74,7 @@ check record structure, distinct names, and executable function values.
                    (all (fn (name) (and name (symbol name))) entry)
                    (mem (caddr entry) '(session response action provider))))
             (record/get declaration 'integrations))
-       (no (dups (map car (record/get declaration 'integrations))))
+       (no (dups (map (record/get declaration 'integrations) first)))
        (if (record/get declaration 'integrations)
            (get (record/get declaration 'default_integration) (record/get declaration 'integrations))
            (no (record/get declaration 'default_integration)))
@@ -86,8 +86,7 @@ check record structure, distinct names, and executable function values.
                    (get (cadr entry) (record/get declaration 'actions))
                    (if (= 3 (len entry)) (cwp/function? (caddr entry)) t)))
             (record/get declaration 'action_bindings))
-       (no (dups (map (fn (entry) (list (car entry) (cadr entry)))
-                      (record/get declaration 'action_bindings))))))
+       (no (dups (map (record/get declaration 'action_bindings) (fn (entry) (list (car entry) (cadr entry))))))))
 
 (def cwp/define-coworker (declaration)
   (let original (record/get declaration 'integrations)
@@ -95,21 +94,21 @@ check record structure, distinct names, and executable function values.
       (if (no (all (fn (entry)
                     (and (get 'adapter (cdr entry))
                          (all (fn (field) (and (pair field) (mem (car field) '(adapter config instructions)))) (cdr entry))
-                         (no (dups (map car (cdr entry))))
+                         (no (dups (map (cdr entry) first)))
                          (let override (get 'instructions (cdr entry))
                            (if override (and (= 2 (len override)) (string (cadr override))) t)))) named))
           (err 'invalid-integration-declaration))
       (let normalized
         (if named
           (put 'integrations
-            (list (map (fn (entry)
+            (list (map original (fn (entry)
               (if (mem entry named)
                   (list (car entry) (record/get (cdr entry) 'adapter) 'provider)
-                  entry)) original))
+                  entry))))
             (put 'integration_preferences
-              (list (map (fn (entry) (list (car entry) (cdr (get 'config (cdr entry))))) named))
+              (list (map named (fn (entry) (list (car entry) (cdr (get 'config (cdr entry)))))))
               (put 'integration_instructions
-                (list (map (fn (entry) (list (car entry) (record/get (cdr entry) 'instructions))) named)) declaration)))
+                (list (map named (fn (entry) (list (car entry) (record/get (cdr entry) 'instructions))))) declaration)))
           declaration)
         (if (cwp/coworker-valid? normalized) normalized
             (err 'invalid-coworker-declaration))))))
@@ -165,7 +164,7 @@ The checks below validate that compiled view before a runtime uses it.
                      (and (proper entry) (= 4 (len entry))
                           (all (fn (name) (and name (symbol name))) entry)
                           (mem (cadr (cddr entry)) '(session response action provider)))) integrations)
-              (no (dups (map car integrations)))
+              (no (dups (map integrations first)))
               (cwp/record? bindings)
               (all (fn ((actor integration))
                      (and actor (symbol actor) (or (no integration) (symbol integration)))) bindings)
@@ -213,13 +212,13 @@ requirements. The compiler derives dispatch tables from those coworker edges.
   (if (no coworkers) nil
       (let coworker (car coworkers)
         (append
-          (map (fn (entry)
+          (map (record/get coworker field)
+               (fn (entry)
                  (if (id field 'actions)
                      (list (list (record/get coworker 'ref) (car entry)) (cadr entry))
                      (id field 'integrations)
                        (cons (car entry) (cons (record/get coworker 'ref) (cdr entry)))
-                     (cons (record/get coworker 'ref) entry)))
-               (record/get coworker field))
+                     (cons (record/get coworker 'ref) entry))))
           (cwp/coworker-field-values field (cdr coworkers))))))
 
 (def cwp/compile-coworkers (pack)
@@ -231,19 +230,18 @@ requirements. The compiler derives dispatch tables from those coworker edges.
             (keep (fn ((field value))
                     (no (mem field '(coworkers actions integrations bindings action_bindings coworker_resources capabilities)))) pack)
             (list
-              (list 'coworkers (map (fn (coworker) (record/get coworker 'ref)) coworkers))
+              (list 'coworkers (map coworkers (fn (coworker) (record/get coworker 'ref))))
               (list 'coworker_resources
-                (map (fn (coworker) (list (record/get coworker 'ref) coworker)) coworkers))
+                (map coworkers (fn (coworker) (list (record/get coworker 'ref) coworker))))
               (list 'capabilities
                 (dedup (append (record/get pack 'capabilities)
-                  (map (fn ((key contract)) (record/get contract 'capability))
-                       (cwp/coworker-field-values 'actions coworkers)))))
+                  (map (cwp/coworker-field-values 'actions coworkers) (fn ((key contract)) (record/get contract 'capability))))))
               (list 'actions (cwp/coworker-field-values 'actions coworkers))
               (list 'integrations (cwp/coworker-field-values 'integrations coworkers))
               (list 'action_bindings (cwp/coworker-field-values 'action_bindings coworkers))
               (list 'bindings
-                (map (fn (coworker) (list (record/get coworker 'ref)
-                                         (record/get coworker 'default_integration))) coworkers))))))))
+                (map coworkers (fn (coworker) (list (record/get coworker 'ref)
+                                         (record/get coworker 'default_integration)))))))))))
 ```
 
 An `includes` entry pairs a local namespace with a pack value. Including Roller
@@ -298,66 +296,62 @@ lexical bindings.
 (def cwp/scope-coworker (coworker namespace names)
   (put 'ref (list (cwp/pack-name namespace (record/get coworker 'ref)))
     (put 'integrations
-      (list (map (fn (entry) (cons (cwp/pack-name namespace (car entry)) (cdr entry)))
-                 (record/get coworker 'integrations)))
+      (list (map (record/get coworker 'integrations) (fn (entry) (cons (cwp/pack-name namespace (car entry)) (cdr entry)))))
       (put 'default_integration
         (list (cwp/pack-reference namespace names (record/get coworker 'default_integration)))
         (put 'action_bindings
-          (list (map (fn (entry) (cons (cwp/pack-reference namespace names (car entry)) (cdr entry)))
-                     (record/get coworker 'action_bindings))) coworker)))))
+          (list (map (record/get coworker 'action_bindings) (fn (entry) (cons (cwp/pack-reference namespace names (car entry)) (cdr entry))))) coworker)))))
 
 (def cwp/scope-pack (pack namespace)
   (withs (actors (record/get pack 'coworkers)
-          integrations (map car (record/get pack 'integrations))
-          resources (map car (record/get pack 'resources))
-          parameters (map car (record/get pack 'parameters))
+          integrations (map (record/get pack 'integrations) first)
+          resources (map (record/get pack 'resources) first)
+          parameters (map (record/get pack 'parameters) first)
           names (append actors integrations resources))
     (list
-      (list 'coworkers (map (fn (name) (cwp/pack-name namespace name)) actors))
+      (list 'coworkers (map actors (fn (name) (cwp/pack-name namespace name))))
       (list 'coworker_resources
-        (map (fn ((name coworker))
-               (list (cwp/pack-name namespace name) (cwp/scope-coworker coworker namespace names)))
-             (record/get pack 'coworker_resources)))
+        (map (record/get pack 'coworker_resources)
+             (fn ((name coworker))
+               (list (cwp/pack-name namespace name) (cwp/scope-coworker coworker namespace names)))))
       (list 'integrations
-        (map (fn ((ref actor adapter mode))
+        (map (record/get pack 'integrations)
+             (fn ((ref actor adapter mode))
                (list (cwp/pack-name namespace ref)
-                     (cwp/pack-reference namespace names actor) adapter mode))
-             (record/get pack 'integrations)))
+                     (cwp/pack-reference namespace names actor) adapter mode))))
       (list 'bindings
-        (map (fn ((actor integration))
+        (map (record/get pack 'bindings)
+             (fn ((actor integration))
                (list (cwp/pack-reference namespace names actor)
-                     (cwp/pack-reference namespace names integration)))
-             (record/get pack 'bindings)))
+                     (cwp/pack-reference namespace names integration)))))
       (list 'parameters
-        (map (fn ((name schema)) (list (cwp/pack-name namespace name) schema))
-             (record/get pack 'parameters)))
+        (map (record/get pack 'parameters) (fn ((name schema)) (list (cwp/pack-name namespace name) schema))))
       (list 'resources
-        (map (fn ((name template))
+        (map (record/get pack 'resources)
+             (fn ((name template))
                (if (no (and (cwp/record? template) (get 'data template)))
                    (err 'invalid-pack-declaration))
                (list (cwp/pack-name namespace name)
                  (put 'readers
-                   (list (map (fn (actor) (cwp/pack-reference namespace names actor))
-                              (record/get template 'readers)))
+                   (list (map (record/get template 'readers) (fn (actor) (cwp/pack-reference namespace names actor))))
                    (put 'data
                      (list (cwp/pack-data (record/get template 'data)
-                                         namespace names parameters resources)) template))))
-             (record/get pack 'resources)))
+                                         namespace names parameters resources)) template))))))
       (list 'actions
-        (map (fn ((key contract))
-               (list (list (cwp/pack-reference namespace names (car key)) (cadr key)) contract))
-             (record/get pack 'actions)))
+        (map (record/get pack 'actions)
+             (fn ((key contract))
+               (list (list (cwp/pack-reference namespace names (car key)) (cadr key)) contract))))
       (list 'action_bindings
-        (map (fn (entry)
+        (map (record/get pack 'action_bindings)
+             (fn (entry)
                (cons (cwp/pack-reference namespace names (car entry))
-                 (cons (cwp/pack-reference namespace names (cadr entry)) (cddr entry))))
-             (record/get pack 'action_bindings)))
+                 (cons (cwp/pack-reference namespace names (cadr entry)) (cddr entry))))))
       (list 'capabilities (record/get pack 'capabilities))
       (list 'required_grants
-        (map (fn ((ref actor operations))
+        (map (record/get pack 'required_grants)
+             (fn ((ref actor operations))
                (list (cwp/pack-name namespace ref)
-                     (cwp/pack-reference namespace names actor) operations))
-             (record/get pack 'required_grants))))))
+                     (cwp/pack-reference namespace names actor) operations)))))))
 ```
 
 The constructor checks combined declarations and returns the original pack
@@ -382,28 +376,28 @@ different namespaces is allowed; recursive inclusion is an error.
   (withs (local (cwp/compile-coworkers declaration)
           parts
            (cons local
-             (map (fn ((namespace pack))
+             (map (record/get declaration 'includes)
+                  (fn ((namespace pack))
                     (cwp/scope-pack
-                      (cwp/compose-pack-tree pack (cons declaration ancestors)) namespace))
-                  (record/get declaration 'includes)))
+                      (cwp/compose-pack-tree pack (cons declaration ancestors)) namespace))))
           fields '(coworkers coworker_resources integrations bindings parameters resources actions
                    action_bindings capabilities required_grants)
           combined (keep (fn ((key value)) (no (mem key (join 'includes fields)))) local))
-    (map (fn (field)
+    (map fields (fn (field)
            (let values (cwp/pack-field-values field parts)
              (set combined
                (append combined (list (list field
-                 (if (id field 'capabilities) (dedup values) values))))))) fields)
+                 (if (id field 'capabilities) (dedup values) values))))))))
     combined))
 
 (def cwp/compose-pack (declaration)
   (let combined (cwp/compose-pack-tree declaration nil)
     (put 'resources
-      (list (map (fn ((name template))
+      (list (map (record/get combined 'resources)
+                 (fn ((name template))
                    (if (no (and (cwp/record? template) (get 'data template)))
                        (err 'invalid-pack-declaration))
-                   (list name (put 'data (list (cwp/pack-resolve-data (record/get template 'data))) template)))
-                 (record/get combined 'resources)))
+                   (list name (put 'data (list (cwp/pack-resolve-data (record/get template 'data))) template)))))
       combined)))
 
 (def cwp/pack-authoring-valid? (declaration)
@@ -419,9 +413,8 @@ different namespaces is allowed; recursive inclusion is an error.
   (let combined (cwp/compose-pack declaration)
     (if (no (and (cwp/pack-authoring-valid? declaration)
                  (cwp/compiled-pack-valid? combined)
-                 (no (dups (map car (record/get combined 'required_grants))))
-                 (no (dups (map (fn (entry) (list (car entry) (cadr entry) (caddr entry)))
-                                (record/get combined 'action_bindings))))))
+                 (no (dups (map (record/get combined 'required_grants) first)))
+                 (no (dups (map (record/get combined 'action_bindings) (fn (entry) (list (car entry) (cadr entry) (caddr entry))))))))
         (err 'invalid-pack-declaration))
     declaration))
 ```

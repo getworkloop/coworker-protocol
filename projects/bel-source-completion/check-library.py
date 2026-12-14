@@ -118,7 +118,7 @@ checks = {
                  (sort (fn (x y) (id x 'a)) '(b a)))
            '(changed default (a b c) (a b))))""",
     'iteration': "(let xs nil (repeat 2 (push 'a xs)) (= xs '(a a)))",
-    'address-atoms': """(= (map nom '(cwp://example.org/path ~@/grants/foo ~runtime/example))
+    'address-atoms': """(= (bel/map nom '(cwp://example.org/path ~@/grants/foo ~runtime/example))
                          '("cwp://example.org/path" "~@/grants/foo" "~runtime/example"))""",
     'dynamic-and-live-definitions': """(let dyn-result (dyn x nil (no t))
         (let tested (let keys nil

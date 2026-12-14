@@ -22,8 +22,7 @@ walkthrough a fresh adventure.
 ```rbel code=graph-storage
 (load "../cwp/cwp.rbel.md")
 (def cwr/initialize-graph (configuration)
-  (let records (map (fn ((ref data readers)) (list ref 0 readers data))
-                    (record/get configuration 'resources))
+  (let records (map (record/get configuration 'resources) (fn ((ref data readers)) (list ref 0 readers data)))
     (list configuration (list (list 0 records nil)))))
 
 (def cwr/demo-state (instance)
@@ -79,8 +78,8 @@ the version of the resource found there.
 
 (def cwr/session-grants (session)
   (let (actor instance) (cwr/demo-session session)
-    (map car (keep (fn ((ref grantee operations)) (id actor grantee))
-                   (record/get (car instance) 'grants)))))
+    (map (keep (fn ((ref grantee operations)) (id actor grantee))
+                   (record/get (car instance) 'grants)) first)))
 
 (def cwr/demo-authorize (session operation grants)
   (let (actor instance) (cwr/demo-session session)
@@ -216,9 +215,9 @@ text raises a conflict.
                   (list outcome checkpoint members
                     (cwr/demo-outcome 200 invocation checkpoint
                       (list (list 'message_ref message)))))
-                (map (fn (subscription)
-                       (cwr/demo-delivery instance latest checkpoint message subscription))
-                     recipients))
+                (map recipients
+                     (fn (subscription)
+                       (cwr/demo-delivery instance latest checkpoint message subscription))))
               (cons (list (list actor send-id) conversation text receipt) sends))
             receipt))))))
 
@@ -266,9 +265,9 @@ item in the same commit. The inbox record stays visible to its owner.
                      (id 'pending (record/get item 'state)))
                 (list inbox checkpoint readers
                   (list (list 'items
-                    (map (fn (entry)
-                           (if (id entry item) (put 'state '(acknowledged) entry) entry))
-                         items))))
+                    (map items
+                         (fn (entry)
+                           (if (id entry item) (put 'state '(acknowledged) entry) entry))))))
                 (err 'inbox-item-unavailable))))))))
 
 (def cwr/demo-admit-response (instance caller actor integration request key)
@@ -954,7 +953,7 @@ for an example of a pack and host registration assembled together.
 (def cwr/assembly-record? (record)
   (and (proper record)
        (all (fn (entry) (and (proper entry) (= 2 (len entry)))) record)
-       (no (dups (map car record)))))
+       (no (dups (map record first)))))
 
 (def cwr/assembly-function? (value)
   (and (pair value) (id 'lit (car value)) (mem (cadr value) '(clo prim))))
@@ -1031,7 +1030,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (proper actors) actors (no (dups actors))
          (all (fn (actor) (and actor (symbol actor))) actors)
          (mem (record/get setup 'owner_ref) actors)
-         (proper adapters) (no (dups (map car adapters)))
+         (proper adapters) (no (dups (map adapters first)))
          (all (fn (entry)
                 (and (proper entry) (mem (len entry) '(3 4)) (car entry) (symbol (car entry))
                      (if (= 4 (len entry))
@@ -1039,7 +1038,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
                      (mem (cadr entry) '(session response action provider))
                      (if (id 'session (cadr entry)) (no (caddr entry))
                          (cwr/assembly-function? (caddr entry))))) adapters)
-         (proper integrations) (no (dups (map car integrations)))
+         (proper integrations) (no (dups (map integrations first)))
          (all (fn (entry)
                 (and (proper entry) (= 4 (len entry)) (car entry) (symbol (car entry))
                      (mem (cadr entry) actors)
@@ -1071,7 +1070,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (cwr/assembly-record? (record/get setup 'resource_refs))
          (all (fn ((slot ref)) (and (get slot resources) ref (no (mem ref actors))))
               (record/get setup 'resource_refs))
-         (proper grants) (no (dups (map car grants)))
+         (proper grants) (no (dups (map grants first)))
          (all (fn (grant)
                 (and (proper grant) (= 3 (len grant)) (car grant)
                      (mem (cadr grant) actors) (proper (caddr grant))
@@ -1132,22 +1131,22 @@ does not register sessions or publish a partially usable graph.
 (def cwr/assemble-graph (pack setup adapters)
   (if (no (safe (cwr/assembly-valid pack setup adapters))) (err 'invalid-graph-configuration))
   (with (integrations (record/get pack 'integrations)
-         refs (map (fn ((slot template))
+         refs (map (record/get pack 'resources)
+                   (fn ((slot template))
                      (list slot (or (record/get (record/get setup 'resource_refs) slot)
-                                    (list (record/get setup 'ref) 'resource slot))))
-                   (record/get pack 'resources)))
-    (if (dups (map cadr refs)) (err 'duplicate-resource-ref))
+                                    (list (record/get setup 'ref) 'resource slot))))))
+    (if (dups (map refs cadr)) (err 'duplicate-resource-ref))
     (let resources
-         (map (fn ((slot template))
+         (map (record/get pack 'resources)
+              (fn ((slot template))
                 (list (record/get refs slot)
                       (cwr/expand-template (record/get template 'data) (record/get setup 'parameters) refs)
-                      (cwr/copy-data (record/get template 'readers))))
-              (record/get pack 'resources))
+                      (cwr/copy-data (record/get template 'readers)))))
       (set resources
         (append resources
-          (map (fn ((ref coworker))
-                 (list ref (cwr/copy-data coworker) (dedup (list (record/get setup 'owner_ref) ref))))
-               (record/get pack 'coworker_resources))))
+          (map (record/get pack 'coworker_resources)
+               (fn ((ref coworker))
+                 (list ref (cwr/copy-data coworker) (dedup (list (record/get setup 'owner_ref) ref)))))))
       (let configuration
            (list (list 'ref (record/get setup 'ref))
                  (list 'runtime_ref (record/get setup 'runtime_ref))
@@ -1159,12 +1158,13 @@ does not register sessions or publish a partially usable graph.
                  (list 'grants (cwr/copy-data (record/get setup 'grants)))
                  (list 'resources resources)
                  (list 'actions
-                   (map (fn ((key contract))
-                          (list (list (or (record/get refs (car key)) (car key)) (cadr key)) contract))
-                        (record/get pack 'actions)))
+                   (map (record/get pack 'actions)
+                        (fn ((key contract))
+                          (list (list (or (record/get refs (car key)) (car key)) (cadr key)) contract))))
                  (list 'execution_grants (cwr/copy-data (record/get setup 'execution_grants)))
                  (list 'software_responses
-                   (map (fn ((ref actor adapter mode))
+                   (map (keep (fn (route) (mem (cadr (cddr route)) '(response provider))) integrations)
+                        (fn ((ref actor adapter mode))
                           (let handler (caddr (get adapter adapters))
                             (list (list actor ref)
                               (if (id mode 'provider)
@@ -1173,20 +1173,20 @@ does not register sessions or publish a partially usable graph.
                                       (list (list 'source_message_ref source)
                                             (list 'conversation_ref conversation))
                                       cwp/respond-to-message-action))
-                                  handler))))
-                        (keep (fn (route) (mem (cadr (cddr route)) '(response provider))) integrations)))
+                                  handler))))))
                  (list 'action_handlers
                    (append
-                    (apply append (map (fn ((ref actor adapter mode))
+                    (apply append (map integrations
+                      (fn ((ref actor adapter mode))
                       (if (id mode 'provider)
-                        (map (fn ((key contract))
+                        (map (keep (fn ((key contract)) (id actor (car key))) (record/get pack 'actions))
+                          (fn ((key contract))
                           (let handler (caddr (get adapter adapters))
                             (list (list actor ref (cadr key))
                               (fn (session invocation input)
-                                (handler session invocation (cadr key) input contract)))))
-                          (keep (fn ((key contract)) (id actor (car key))) (record/get pack 'actions)))))
-                      integrations))
-                   (map (fn (entry)
+                                (handler session invocation (cadr key) input contract))))))))))
+                   (map (record/get pack 'action_bindings)
+                        (fn (entry)
                           (withs (actor (car entry) integration (cadr entry) action (caddr entry)
                                   registration (get (caddr (get integration integrations)) adapters)
                                   adapter (if (id 'response (cadr registration))
@@ -1196,8 +1196,7 @@ does not register sessions or publish a partially usable graph.
                                   (let handler (cadr (cddr entry))
                                     (fn (session invocation input)
                                       (adapter handler session invocation input)))
-                                  adapter))))
-                        (record/get pack 'action_bindings)))))
+                                  adapter))))))))
         (cwr/initialize-graph configuration)))))
 ```
 
@@ -1228,18 +1227,18 @@ handles continue to refer to that graph. No adapter runs during extension.
     (withs ((pack setup installed) (record/get (car graph) 'assembly_inputs)
             extended pack
             extended-setup setup)
-      (map (fn ((key value))
+      (map additions (fn ((key value))
              (set extended
                (put key
                  (list (if (id key 'resources)
                            (append value
                              (keep (fn ((slot template)) (no (get slot value)))
                                   (record/get extended key)))
-                           (append (record/get extended key) value))) extended))) additions)
-      (map (fn ((key value))
+                           (append (record/get extended key) value))) extended))))
+      (map setup-additions
+           (fn ((key value))
              (set extended-setup
-               (put key (list (append (record/get extended-setup key) value)) extended-setup)))
-           setup-additions)
+               (put key (list (append (record/get extended-setup key) value)) extended-setup))))
       (let candidate (cwr/create-graph extended extended-setup (append installed adapters))
         (xar graph (car candidate))
         (xar (cdr graph) (cadr candidate))

@@ -6,7 +6,7 @@
 ```
 
 ```rbel id=train-public-map example calls=1000
-(map car '((left a) (right b) (up c) (down d)))
+(map '((left a) (right b) (up c) (down d)) first)
 => (left right up down)
 ```
 

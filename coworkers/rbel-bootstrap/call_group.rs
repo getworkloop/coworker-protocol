@@ -1067,7 +1067,7 @@ mod tests {
             r#"(set window-data "prefix-abcdefghijklmnopqrstuvw")"#,
             r#"(set window-token "prefix-")"#,
             "(def window-split (xs key)
-                (if (= (first (len key) xs) key)
+                (if (= (bel/first (len key) xs) key)
                     (list (drop (len key) xs) key)
                     (err 'wrong-prefix)))",
             "(def window-relay (xs token)

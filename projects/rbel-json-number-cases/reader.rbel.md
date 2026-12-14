@@ -62,7 +62,7 @@ JSON reader. It keeps the observed cases runnable without requiring that work.
 
 (def std/json/reader/number (text)
   (withs (remaining (std/json/reader/number-end text)
-          spelling (first (- (len text) (len remaining)) text)
+          spelling (take text (- (len text) (len remaining)))
           (mantissa exponent-text) (split (fn (character) (in character \e \E)) spelling)
           digits (keep std/json/reader/digit? mantissa))
     (if (all (fn (character) (id character \0)) digits)

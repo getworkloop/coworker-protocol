@@ -7,6 +7,11 @@ pub(super) mod closure_regions;
 #[path = "supplied.rs"]
 mod supplied;
 
+// The evaluator retains its own function-first map.
+fn public_name(name: &str) -> &str {
+    if name == "map" { "bel/map" } else { name }
+}
+
 const FUNCTIONS: &[&str] = &[
     "no", "atom", "pair", "char", "proper", "string", "mem", "in", "find",
     "get", "begins", "caris", "rev", "snap", "cadr", "cddr", "caddr",
@@ -413,7 +418,7 @@ impl Library {
         let roots = FUNCTIONS.iter().chain(DEPENDENCIES).chain(NUMERIC).chain(SUPPORT)
             .chain(CONSTANTS).chain(SPECIALIZED.iter().map(|(public, _)| public));
         for &name in roots.clone() {
-            let expected = bindings.get(name);
+            let expected = bindings.get(public_name(name));
             let specialized = SPECIALIZED.iter()
                 .find_map(|&(public, private)| (public == name).then_some(private));
             let host_name = match name {
@@ -433,9 +438,16 @@ impl Library {
                 } else if FUNCTIONS.contains(&name) {
                     let Ok(parts) = proper_list(Value::Pair(callable.clone())) else { return Self::default() };
                     let [tag, kind, Value::Nil, parameters, body] = parts.as_slice() else { continue };
+                    // Public recursion uses bel/map while the evaluator calls
+                    // its private map. Compare both bodies in public spelling.
+                    let expected_body = if name == "map" {
+                        crate::document::qualify_bel_calls(&host.body)
+                    } else {
+                        host.body.clone()
+                    };
                     if identical(tag, &symbol("lit")) && identical(kind, &symbol("clo"))
                         && base::aot::same_syntax(parameters, &host.parameters)
-                        && base::aot::same_syntax(body, &host.body)
+                        && base::aot::same_syntax(body, &expected_body)
                     {
                         library.targets.insert(Rc::as_ptr(callable), (Rc::from(name), Value::Closure(host.clone())));
                     }
@@ -457,7 +469,7 @@ impl Library {
         // Follow names in the actual captured closures and transformers too.
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
-        library.all.expected = reachable_bindings(&bindings, roots.copied());
+        library.all.expected = reachable_bindings(&bindings, roots.copied().map(public_name));
         library.cursor.expected = reachable_bindings(&bindings,
             ["while", "loop", "rfn", "yc", "when", "letu", "vmark", "uvar",
              "bquote", "spa", "spd", "do", "fn", "let", "set", "list", "and", "or"].into_iter());
@@ -483,7 +495,7 @@ impl Library {
             // Bare spelling depends on the canonical reader and printer.
             // The public apply plan also depends on the installed or and reduce.
             let roots = ["prs", "print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read",
-                "syntax", "i10", "or", "reduce", "let", "list", "set", "do", "cadr", "locfns", "find", "some", "map", "="];
+                "syntax", "i10", "or", "reduce", "let", "list", "set", "do", "cadr", "locfns", "find", "some", "bel/map", "="];
             pending.extend(reachable_bindings(&bindings, roots.into_iter()).into_values());
         }
         let mut seen = HashSet::new();
@@ -783,7 +795,7 @@ impl Evaluator {
     ) -> Option<(Value, Value)> {
         let library = &self.library;
         let (revision, root, true) = library.all.checked.as_ref()? else { return None };
-        if !identical(target, library.all.expected.get("map")?)
+        if !identical(target, library.all.expected.get("bel/map")?)
             || *revision != BINDING_REVISION.get() || !identical(root, globe)
             || !identical(globe, self.globals.get("globe")?)
             || library.projection_seal.as_ref()?.0 != COMPILED_WRITES.get()
@@ -802,7 +814,7 @@ impl Evaluator {
                 !identical(rest, key))
         { return None; }
         for name in ["map", "no", "some"] {
-            let Value::Pair(pair) = library.all.expected.get(name)? else { return None };
+            let Value::Pair(pair) = library.all.expected.get(public_name(name))? else { return None };
             let (op, Value::Closure(plan)) = library.targets.get(&Rc::as_ptr(pair))? else { return None };
             if op.as_ref() != name { return None; }
             if name != "map" { plan.aot.for_evaluator(self)?; }
@@ -2463,7 +2475,7 @@ mod traversal_control_tests {
 
     #[test]
     fn local_map_replays_after_peer_replaces_a_private_control() {
-        check_writing_traversal("(let out nil (map (fn (x) (if x (set out x))) '(a b)))", "(a b)", 2);
+        check_writing_traversal("(let out nil (bel/map (fn (x) (if x (set out x))) '(a b)))", "(a b)", 2);
     }
 
     #[test]
