@@ -25,7 +25,9 @@ body > header,footer,aside:not(.rbel-repl),.byline,.links,.actions { display: fl
 body > header,footer { width: min(90%,1200px); margin: auto; padding-block: 1.1rem }
 body > header a,footer a { text-decoration: none }
 .brand { display: flex; align-items: center; gap: .6em; font-weight: 720; font-size: 17px; letter-spacing: -.04em; margin-right: auto }
-.brand svg { color: var(--rust) }
+.brand img { width: 122px; height: auto }
+@media (width > 680px) { .brand img { transform: translateY(-2px) } }
+@media (max-width: 680px) { .brand span { display: none } }
 details { position: relative }
 #docs summary { cursor: pointer; list-style: none; padding-block: 11px }
 #docs summary::-webkit-details-marker { display: none }
@@ -107,8 +109,7 @@ blockquote { margin: 1rem 0; color: var(--muted); font-style: italic }
 aside:not(.rbel-repl) { margin-top: 2rem }
 @media(max-width: 600px) {
   body > header { gap: 12px; font-size: 13px; padding-block: .75rem }
-  .brand { font-size: 14px; gap: 5px }
-  .brand svg { width: 24px }
+  .brand img { width: clamp(80px, 26vw, 108px) }
   .git { display: none }
   #docs nav { font-size: 16px }
   .byline { font-size: 13px; gap: 12px; margin: .85rem 0 1.1rem }

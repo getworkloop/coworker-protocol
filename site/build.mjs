@@ -40,9 +40,9 @@ for (const style of ['normal','italic']) {
   write(root+'/serif-'+style+'.woff2',read(serif+'files/source-serif-4-latin-standard-'+style+'.woff2'))
 }
 write(root+'/serif-license.txt',read(serif+'LICENSE'))
+write(root+'/cwp.svg',read('cwp.svg'))
 const header = `<header>
-<a class="brand" href="/"><svg width="32" height="28" viewBox="0 0 32 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-<path d="M1 14Q8 -10 16 14T31 14M1 14Q8 38 16 14T31 14M1 14H31"/></svg>Coworker Protocol</a>
+<a class="brand" href="/"><img src="/cwp.svg" width="122" height="37" alt="Coworker Protocol"><span aria-hidden="true">Coworker Protocol</span></a>
 <a class="git" href="${repo}">GitHub</a>
 <details id="docs"><summary id="menu">Documentation</summary>
 <nav aria-label="Documentation">
