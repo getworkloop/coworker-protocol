@@ -164,6 +164,6 @@ to the original private exchanges.
           grade (cwr/grade--resource reviewer work (record/get assessment 'score)
                   (record/get assessment 'reason) 'office-judgment-v1))
     (record/create 'organizer organizer 'subject work 'review_ref receipt
-      'grade_ref grade 'evidence evidence)))
+      'grade_ref grade 'checkpoint (first (cwr/get--graph-state graph)) 'evidence evidence)))
 (export office/request--review)
 ```

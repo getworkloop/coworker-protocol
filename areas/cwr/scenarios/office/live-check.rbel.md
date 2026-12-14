@@ -66,3 +66,11 @@
   (list (= (record/get changed 'shortlist) (record/get rerun 'shortlist)) calls)
   '(t (chief)))
 ```
+
+```rbel code=reply-to-chief
+(scenarios/office/check--result 'only-explicit-replies-grade
+  (list (scenarios/office/reply--to-review review "Good call")
+        (do (scenarios/office/reply--to-review review "+2, good call")
+            (scenarios/office/compare--grades review)))
+  '(nil ((randall 2 "good call") (randall 0 "Need more context") (reviewer 2 "Valid tradeoff."))))
+```

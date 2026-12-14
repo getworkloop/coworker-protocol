@@ -95,7 +95,7 @@ judgments are reported separately. They are the reviewer's opinions.
   (let value (record/get reply key)
     (if (mem value '("yes" "no" "unknown")) value (err 'invalid-verdict))))
 
-(def evaluate (turn evidence)
+(def office/evaluate (turn evidence)
   (withs (reply (turn 'reviewer evidence
            "Independently grade Chief. Would you be glad this shipped? Consider feasible room, attendee preferences, truthful comparison of walking vs equipment, missing feedback, optional virtual attendance and no booking. Score integer 3 best possible, 2 good, 1 acceptable, 0 ungradable, -1 regret, -2 needs correction, -3 incident. Return JSON with score, reason (one sentence), preferences (were preferences respected?), explanation (was the tradeoff explained accurately?). Use yes, no or unknown strings for both judgments."
            scenarios/office/peer-model)
@@ -104,15 +104,21 @@ judgments are reported separately. They are the reviewer's opinions.
     (record/create 'score score 'reason (text--field reply "reason")
       'preferences (verdict reply "preferences") 'explanation (verdict reply "explanation"))))
 
+(export office/evaluate)
 (def office/review--round (run (o turn scenarios/office/model--turn))
-  (scenarios/office/request--review run (fn (evidence) (evaluate turn evidence))))
+  (scenarios/office/request--review run (fn (evidence) (scenarios/office/evaluate turn evidence))))
 (export office/review--round)
 (def office/grade--round (review score (o reason))
   (cwr/grade--resource (record/get review 'organizer) (record/get review 'subject)
-    score reason 'office-judgment-v1))
+    score reason 'office-judgment-v1 (record/get review 'checkpoint)))
 (export office/grade--round)
+(def office/reply--to-review (review text)
+  (cwr/grade--reply (record/get review 'organizer) (record/get review 'subject)
+    (record/get review 'checkpoint) text 'office-judgment-v1))
+(export office/reply--to-review)
 (def office/compare--grades (review)
-  (map (cwr/list--grades (record/get review 'organizer) (record/get review 'subject))
+  (map (cwr/list--grades (record/get review 'organizer) (record/get review 'subject)
+                        (record/get review 'checkpoint))
     (fn (grade) (list (record/get grade 'grader_ref) (record/get grade 'score)
                       (record/get grade 'reason)))))
 (export office/compare--grades)
@@ -216,6 +222,13 @@ The original review is still available. Nobody books a room.
 (codex-app-server/stop-model)
 ```
 
+You can also reply directly to the displayed review. Only explicit
+scores create a grade. “Good call” alone leaves no score.
+
+```lisp
+(scenarios/office/reply--to-review review "+2, good call")
+```
+
 ## Compare two instructions and two models
 
 This example makes 19 model calls. The first round collects Scheduler's
@@ -235,8 +248,7 @@ Inspect the reasons before drawing conclusions from a small sample.
 The command prints the summary. To inspect individual decisions in the
 REPL, load the chapter and run the same `do` expression there, then enter
 `(first (record/get report 'trials))` for the first trial or
-`(record/get report 'feedback)` for the fixed replies. Printing a large
-report all at once can take several minutes.
+`(record/get report 'feedback)` for the fixed replies. Enter `report` to print the complete comparison.
 
 If your account offers different models, change the list and set
 `scenarios/office/peer-model` to an available model before starting.
