@@ -44,26 +44,44 @@ rbel/args
         source = 'A "λ" check.\n\n```rbel example=live\n"λ"\n=> "λ"\n```\n'
         path.write_text(source)
         (root / "unrelated.rbel.md").write_text(source)
-        self.assertEqual(self.invoke("--test", "--list").stdout, "live\n")
-        case, = json.loads(self.invoke("--test", "--catalog").stdout)
+        self.assertEqual(self.invoke("test", "--list").stdout, "~@/areas/rbel/test-live.rbel.md#live\n")
+        case, = json.loads(self.invoke("test", "--catalog").stdout)
         self.assertEqual(case["description"], 'A "λ" check.')
         self.assertIn('=> "λ"', case["example"])
         self.assertEqual(case["line"], 3)
-        self.assertEqual(case["path"], "areas/rbel/test-live.rbel.md")
-        self.assertIn("1 passed", self.invoke("--test").stdout)
+        self.assertEqual(case["path"], "~@/areas/rbel/test-live.rbel.md")
+        self.assertIn("1 passed", self.invoke("test").stdout)
         path.write_text(source.replace('=> "λ"', '=> nil') +
                         '\n```rbel example=next\nt\n=> t\n```\n')
-        self.assertIn("1 passed", self.invoke("--test", "next").stdout)
-        self.invoke("--test", "missing", status=1)
-        failed = self.invoke("--test", status=1)
-        self.assertIn("test live ... FAILED", failed.stdout)
-        self.assertIn("test next ... ok", failed.stdout)
+        self.assertIn("1 passed", self.invoke("test", "next").stdout)
+        self.invoke("test", "missing", status=1)
+        failed = self.invoke("test", status=1)
+        self.assertIn("test ~@/areas/rbel/test-live.rbel.md#live ... FAILED", failed.stdout)
+        self.assertIn("test ~@/areas/rbel/test-live.rbel.md#next ... ok", failed.stdout)
         self.assertIn(" ms)", failed.stdout)
         self.assertIn("test-live.rbel.md:3", failed.stderr)
 
+    def test_rooted_example(self):
+        root = self.root / "areas/rbel"
+        root.mkdir(parents=True)
+        source = "```rbel example=same\nt\n=> t\n```\n"
+        (root / "test-a.rbel.md").write_text(source + source.replace("same", "other"))
+        (root / "test-b.rbel.md").write_text(source.replace("=> t", "=> nil"))
+        refs = self.invoke("test", "--list").stdout.splitlines()
+        catalog = json.loads(self.invoke("test", "--catalog").stdout)
+        self.assertEqual(refs, [case["ref"] for case in catalog])
+        self.assertIn("ambiguous", self.invoke("test", "same", status=1).stderr)
+        self.assertIn("2 passed, 1 failed", self.invoke("test", status=1).stdout)
+        ref = "~@/areas/rbel/test-a.rbel.md#same"
+        self.assertIn(ref, refs)
+        (root / "test-b.rbel.md").write_text("malformed")
+        self.assertIn("1 passed, 0 failed", self.invoke("test", ref).stdout)
+        for bad in [ref[:-4], ref + "x", ref[3:], ref.replace("areas", "areas/../areas")]:
+            self.invoke("test", bad, status=1)
+
     def test_example_isolation_and_invalid_suites(self):
         def run(*args, status=1):
-            return self.invoke("--test", "--dir", ".", *args, status=status)
+            return self.invoke("test", "--dir", ".", *args, status=status)
 
         run()
         path = self.root / "test-only.rbel.md"

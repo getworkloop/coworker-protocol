@@ -22,14 +22,14 @@ accuracy measurements. Reject partial logs and filtered suites.
 ## Include RBel examples
 
 For a checkout matching the tested revision, run
-`coworkers/bin/rbel --test --catalog > tmp/examples.json` and add
+`coworkers/bin/rbel test --catalog > tmp/examples.json` and add
 `--catalog tmp/examples.json` to the shadow command below. Jev receives
 the description and executable example for each uniquely matching native
 test name. Inspect the examples along with the diff before live scoring.
 The catalog is optional and never changes the list of native tests.
 
 To score standalone examples (including cases with no Rust counterpart),
-supply stdout from the full `coworkers/bin/rbel --test` run as the log
+supply stdout from the full `coworkers/bin/rbel test` run as the log
 and its matching catalog. The reported time sums the individual example
 times and excludes discovery. A partial run or mismatched name list fails.
 

@@ -637,7 +637,7 @@ fn main() -> ExitCode {
         ("benchmark", [_, path]) => benchmark::run(path),
         ("file", [path, rest @ ..]) => load_document(path, rest, print_result).map(|_| ()),
         ("usage", _) => {
-            eprintln!("usage: rbel [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file> | --test [--dir DIR] [NAME | --list | --catalog]");
+            eprintln!("usage: rbel [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file> | test [--dir DIR] [~@/FILE#ID | NAME | --list | --catalog]");
             return ExitCode::from(2);
         }
         _ => Err(format!("CLI router returned an invalid action for these arguments: {action}")),
@@ -744,8 +744,8 @@ mod tests {
             (&[], false, "stdin"),
             (&["file.rbel.md"], false, "file"),
             (&["file.rbel.md", "--check", "", "two words"], false, "file"),
-            (&["--test"], false, "test"),
-            (&["--test", "--list"], true, "test"),
+            (&["test"], false, "test"),
+            (&["test", "--list"], true, "test"),
             (&["--unknown"], false, "usage"),
             (&["--eval", "t", "nil"], true, "eval"),
             (&["--eval-with", "file.rbel.md", "t"], false, "eval-with"),

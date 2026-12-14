@@ -2,16 +2,25 @@
 
 ## Running tests
 
-From the repository root, `coworkers/bin/rbel --test` runs every named
-example in `areas/rbel/test-*.rbel.md`. Use `--test --list` to see names,
-`--test NAME` for one exact name, or `--test --catalog` for JSON including
+From the repository root, `coworkers/bin/rbel test` runs every named
+example in `areas/rbel/test-*.rbel.md`. Use `test --list` to see references,
+`test NAME` for one exact name, or `test --catalog` for JSON including
 the source, line, description and executable example. Put `--dir DIR`
-immediately after `--test` to use another directory.
+immediately after `test` to use another directory under the working directory.
 
 Each example starts in a fresh environment. Forms inside it share state.
 Keep setup inside the example. The runner checks every expectation, reports
 elapsed time and exits unsuccessfully for a failure or an empty selection.
-Use unique names. Prose immediately above an example describes the case.
+Names must be unique within each file. A short name must match exactly
+one test. To run one example directly, quote its reference for the shell.
+
+```sh
+rbel test '~@/areas/rbel/test-number-arithmetic.rbel.md#experimental-decimal-public-equality'
+```
+
+The same resolver used by `load` resolves `~@/` from the working directory.
+The fragment is the exact example name. Only the selected file is scanned.
+Prose immediately above an example describes the case.
 The normal file command still executes code blocks.
 
 ## Running a document
@@ -50,7 +59,7 @@ environment. Actions that evaluate user code initialize the public evaluator.
 
 ```rbel code bootstrap
 (def rbel/cli-command-action (command operands)
-  (if (= command "--test") 'test
+  (if (= command "test") 'test
       (if command (id (car command) \-) nil)
       (if operands (rbel/cli-operands-action command (cdr operands)) 'usage)
       'file))

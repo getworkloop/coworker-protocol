@@ -161,7 +161,7 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
     (ci/step "Build native CLI without PGO"
       "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo")
     (ci/step "Run standalone RBel examples"
-      "\"$RUNNER_TEMP/rbel\" --test")
+      "\"$RUNNER_TEMP/rbel\" test")
     (ci/step "Check generated CI configuration"
       "\"$RUNNER_TEMP/rbel\" config/ci.rbel.md --check")
     (ci/step "Check generated site definition"

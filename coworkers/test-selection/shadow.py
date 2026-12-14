@@ -1,5 +1,6 @@
 """Score Jev's proposed test skips against a complete native run."""
 import argparse
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
 import os
@@ -40,7 +41,7 @@ def read_examples(log, catalog):
     """Accept a full standalone run only when every catalog name appears once."""
     rows = re.findall(r"^test (.+?) \.\.\. (ok|FAILED) \(([\d.]+) ms\)$", log, re.M)
     results = {name: status for name, status, _ in rows}
-    names = [case["name"] for case in catalog]
+    names = [case["ref"] for case in catalog]
     passed = list(results.values()).count("ok")
     summary = f"{passed} passed, {len(results) - passed} failed"
     if (not names or sorted(names) != sorted(results) or len(rows) != len(results)
@@ -56,8 +57,13 @@ def test_context(catalog, names):
         key = name.split("::")[-1].replace("_", "-")
         lookup[key] = None if key in lookup else name
     context = {}
+    counts = Counter(case["name"] for case in catalog)
     for case in catalog:
-        name = lookup.get(case["name"])
+        name = case.get("ref")
+        if name not in names:
+            if counts[case["name"]] != 1:
+                continue
+            name = lookup.get(case["name"])
         if name:
             if name in context:
                 raise ValueError("Duplicate catalog entry")
@@ -141,7 +147,7 @@ def main():
     parser.add_argument("log", type=Path)
     parser.add_argument("diff", type=Path)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--catalog", type=Path, help="JSON from rbel --test --catalog at the tested revision")
+    parser.add_argument("--catalog", type=Path, help="JSON from rbel test --catalog at the tested revision")
     parser.add_argument("--live", action="store_true")
     args = parser.parse_args()
     live = args.live and os.environ.get("OPENROUTER_API_KEY")

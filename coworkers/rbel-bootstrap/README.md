@@ -26,10 +26,10 @@ Add a named example to `areas/rbel/test-*.rbel.md`, like the
 From the repository root, run the full suite or one exact name.
 
 ```sh
-coworkers/bin/rbel --test
-coworkers/bin/rbel --test nested-aliased-character-lookup-reuses-row
-coworkers/bin/rbel --test --list
-coworkers/bin/rbel --test --catalog
+coworkers/bin/rbel test
+coworkers/bin/rbel test '~@/areas/rbel/test-character-lookup.rbel.md#nested-aliased-character-lookup-reuses-row'
+coworkers/bin/rbel test --list
+coworkers/bin/rbel test --catalog
 ```
 
 The runner reads the files on each invocation. New examples need no Rust

@@ -2,7 +2,7 @@ from threading import Barrier
 import unittest
 
 from prepare import revisions
-from shadow import predict, read_examples, read_suite, score, SMOKE
+from shadow import test_context as example_context, predict, read_examples, read_suite, score, SMOKE
 
 LOG = """running 3 tests
 test example::first ... ok
@@ -54,8 +54,16 @@ class Trial(unittest.TestCase):
         self.assertNotIn("hidden", str(calls))
         self.assertNotIn("FAILED", str(calls))
 
+    def test_repeated_names_use_document_refs(self):
+        catalog = [dict(name="same", ref=f"~@/{doc}.rbel.md#same", description=doc, example="t")
+                   for doc in ("first", "second")]
+        refs = [case["ref"] for case in catalog]
+        self.assertEqual(example_context(catalog, refs),
+                         {refs[0]: "first\nt", refs[1]: "second\nt"})
+        self.assertEqual(example_context(catalog, ["native::same"]), {})
+
     def test_standalone_run_must_match_catalog(self):
-        catalog = [{"name": "live-case"}, {"name": "second"}]
+        catalog = [{"ref": "live-case"}, {"ref": "second"}]
         log = ("test live-case ... ok (1.25 ms)\ntest second ... FAILED (2.75 ms)\n"
                "1 passed, 1 failed\n")
         self.assertEqual(read_examples(log, catalog),
