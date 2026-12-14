@@ -1819,7 +1819,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, document_locals: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
+            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality: None, reference_example_result: None, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, document_locals: None, document_namespace: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None, expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]

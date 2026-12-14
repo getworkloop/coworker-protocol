@@ -464,7 +464,7 @@ impl Evaluator {
             spike_suspended: None,
             #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
             spike_request_id: 0,
-            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality, reference_example_result, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, document_locals: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None,
+            trace: None, profile_control: Default::default(), streams: Default::default(), character_guard: None, compiled_character_check: false, character_stream_context: None, capabilities: Default::default(), globals, reference_equality, reference_example_result, materialized_decimals: Default::default(), component_aliases: Default::default(), document, origin: None, document_locals: None, document_namespace: None, block_kind: None, loaded_output: Vec::new(), formatting: false, printer_seen: None,
             expansion_revision: 0, bundled_compiler: None, trusted_bundled_dependencies: None, private_sources: Default::default(), trusted_printer_image: false,
             #[cfg(any(rbel_startup_images, rbel_compile_builder))]
             compiled_literals: Vec::new(),
@@ -503,7 +503,7 @@ mod tests {
         let mut second = Evaluator::for_stdin_document().unwrap();
         let lookup = Reader::new("(record/get '((state ready)) 'state)").read_one().unwrap();
         crate::assert_value(&first.evaluate_bel(lookup.clone()).unwrap(), "ready");
-        let replace = Reader::new("(unsafeset record/get (fn args 'changed))").read_one().unwrap();
+        let replace = Reader::new("(set-unsafe record/get (fn args 'changed))").read_one().unwrap();
         first.evaluate_bel(replace).unwrap();
         crate::assert_value(&first.evaluate_bel(lookup.clone()).unwrap(), "changed");
         crate::assert_value(&second.evaluate_bel(lookup).unwrap(), "ready");

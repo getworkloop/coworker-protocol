@@ -8,7 +8,7 @@ Bel’s `get` and its dependency `find` are available to programs. The [standard
 
 The VM also has a fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
 
-The reference reader, printer, and their dependencies are available to programs. Cross-file global assignments warn through `rbel/warn`. Use `unsafeset` for an intentional overwrite. The combined implementation and verification merged in [PR #18](https://github.com/getworkloop/coworker-protocol/pull/18). [Integration status](../../projects/bel-source-completion/integration.md)
+The reference reader, printer, and their dependencies are available to programs. Cross-file global assignments warn through `rbel/warn`. Use `set-unsafe` for an intentional overwrite. The combined implementation and verification merged in [PR #18](https://github.com/getworkloop/coworker-protocol/pull/18). [Integration status](../../projects/bel-source-completion/integration.md)
 
 ## Library names
 
@@ -22,6 +22,8 @@ Use `/` between a library and a name, with kebab-case within each segment:
 - Use `cwp/…` for protocol definitions and `text-adventuring/…` for the game library.
 
 These are naming conventions for ordinary symbols in a shared global environment. Prefixes describe the operation’s purpose regardless of its implementation language. The RBel document, reader, REPL, and CLI bindings use `rbel/` in Bel and host code. The CWP and Text Adventuring sketches use their respective prefixes. Protocol field names, action identifiers, and resource references keep their existing values.
+
+A prefix alone has no effect on scope. A document can [declare a namespace](./rbel.rbel.md#choosing-what-a-document-shares) to keep its helpers private while sharing definitions under that prefix. Keep shared names in the global environment so a replacement reaches existing callers, including functions defined in the same file.
 
 ## Bel printing and diagnostic output
 
@@ -55,13 +57,13 @@ to any RBel adapter.
 
 ## Cross-file global assignments
 
-The [global assignment warnings intent](../../projects/rbel-global-assignment-warnings/INTENT.md) covers source ownership, `rbel/warn`, and `unsafeset`.
+The [global assignment warnings intent](../../projects/rbel-global-assignment-warnings/INTENT.md) covers source ownership, `rbel/warn`, and `set-unsafe`.
 
 Track the source file that first establishes a global binding. A later assignment originating in another file warns and still takes effect. Preserve the original owner when an overwrite occurs. Show the full symbol and the owner and assignment locations; report a line when available.
 
 Apply the rule to the shared global-assignment path so `set`, `def`, and `mac` receive the same behavior. Assignments within the owning file, including reloading it, remain quiet. Local and lexical assignments do not trigger the warning. Attribute a library function’s assignment to its defining source, rather than treating every caller as the writer.
 
-Provide `unsafeset` with the same assignment behavior as `set`, suppressing only the cross-file warning for its own writes. It does not disable warnings in expressions evaluated to produce the assigned value.
+Provide `set-unsafe` with the same assignment behavior as `set`, suppressing only the cross-file warning for its own writes. It does not disable warnings in expressions evaluated to produce the assigned value.
 
 The language guide specifies attribution for source-less REPL forms and macro-generated assignments. Keep ordinary startup quiet, including from restored images. The warning applies to named global assignments. Direct pair mutation retains Bel semantics. [Shared global assignments](rbel.rbel.md#shared-global-assignments)
 
@@ -70,7 +72,7 @@ The language guide specifies attribution for source-less REPL forms and macro-ge
 1. Check stream output and printer dependencies, including strings, symbols, pairs, shared structure, and newlines, using captured output and Bel examples.
 2. Verify `rbel/warn` writes to diagnostics without changing program results.
 3. Check same-file reloads, cross-file `set`/`def`/`mac`, lexical updates, owner-defined setters called by another file, and macro-generated writes. Ensure assignment still succeeds and diagnostics identify both sources.
-4. Verify `unsafeset` suppression stays confined to its writes, including when a value expression performs another assignment.
+4. Verify `set-unsafe` suppression stays confined to its writes, including when a value expression performs another assignment.
 5. Verify the slash-prefixed names across definitions and callers, including `record/get`. Check that original Bel names still work.
 6. Run bootstrap, startup-image, document-loading, CLI, and REPL checks. Use the runnable Pocket Monsters walkthrough to verify the Text Adventuring load chain.
 

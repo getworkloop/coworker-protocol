@@ -201,6 +201,38 @@ fence. This lets several submissions supply one block. Saving an open block
 preserves the submitted text; loading that completed file uses the same
 binding rules. Ordinary code blocks still execute on each submission.
 
+### Choosing what a document shares
+
+By default, a new top-level name belongs to the shared environment. This
+keeps Bel's interactive workflow intact. You can try a definition at the
+REPL, move it into a file, then load the file and call or replace it by
+the same name. For instance, Abracadabra loads `host.rbel.md` and calls
+`abracadabra/open` directly. Use `set-local` or `def-local` when only a
+few helpers need to stay private.
+
+For a library with many helpers, declare its namespace once before the
+definitions. In this example the caller can use `palette/current` and
+`palette/read`. The name `color` stays in the document.
+
+```rbel code pending
+(namespace palette)
+(set color 'blue)
+(def palette/current () color)
+(def palette/read () (palette/current))
+```
+
+After loading the file, try `(set-unsafe palette/current (fn () 'green))`
+at the REPL. Now `(palette/read)` returns `green`. Even the library's own
+calls look up the current shared definition.
+
+The declaration applies from that point through later blocks in this load.
+Use one symbol without a slash. Direct top-level `set`, `set-unsafe`, `def`
+and `mac` share names starting with the declared prefix and a slash. Other
+symbol targets become local, even when a global has the same name. Write
+the full exported name wherever you use it. Each load starts with its own
+scope and namespace choice. Nested expressions and macro expansions follow
+ordinary Bel assignment rules, so this convention does not isolate effects.
+
 ### Document-local bindings
 
 At the top level, use `set-local` for one value and `def-local` for a
@@ -234,7 +266,7 @@ Interactive submissions and code without a file site have an unknown source. An 
 
 A relative load in anonymous code starts from the active document, or from the working directory in an interactive session or command with no active document. A generated load uses its macro invocation's site when the site is available.
 
-Use `unsafeset` for a deliberate override. It accepts the same assignments as `set` and suppresses the warnings from its own writes. Assignments performed while evaluating its values still follow the ordinary rules. Direct pair mutations, including reference helpers such as `zap` and `push`, can bypass named assignment diagnostics.
+Use `set-unsafe` for a deliberate override. It accepts the same assignments as `set` and suppresses the warnings from its own writes. Assignments performed while evaluating its values still follow the ordinary rules. Direct pair mutations, including reference helpers such as `zap` and `push`, can bypass named assignment diagnostics.
 
 `rbel/warn` renders a message as Bel's `prnice` would, then writes the characters and a newline to stderr as UTF-8. Bel's bit-stream printing operations use the installed `chars` table.
 

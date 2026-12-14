@@ -28,7 +28,7 @@ checks = {
               ((fn (ignored) (restore (probe))) (xar slot '(list 'quote x)))))))""",
     'replaced-do-helper-observes-dynamic-bindings': """(let saved do
         (set x 'global)
-        (unsafeset reduce (fn args (list 'quote x)))
+        (set-unsafe reduce (fn args (list 'quote x)))
         (id (dyn x 'dynamic (saved 'a 'b)) 'dynamic))""",
     'mutated-do-helper-observes-dynamic-bindings': """(let saved do
         (set x 'global)
@@ -58,7 +58,7 @@ checks = {
         (let scope 'captured (id ((fn () scope)) 'captured))
         (let list 'captured (id ((fn () list)) 'captured))
         (let maker fn
-          (unsafeset bquote (macro ignored (list 'quote (list 'quote 'changed))))
+          (set-unsafe bquote (macro ignored (list 'quote (list 'quote 'changed))))
           (id (maker () 'original) 'changed)))""",
     'fn-observes-mutated-transformer-helper': """(let maker fn
         (let helper (fn ignored (list 'quote (list 'quote 'mutated)))
@@ -70,7 +70,7 @@ checks = {
           (let s (list (list (list smark 'bind (cons 'err handler)) nil))
             (= (sigerr 'payload s nil (list nil globe)) '(handled payload))))
         (let original aif
-          (unsafeset iflet (macro args (list 'quote 'changed)))
+          (set-unsafe iflet (macro args (list 'quote 'changed)))
           (id (original nil nil) 'changed)))""",
     'one-based-indexing': """(with (xs (list (list 'a) (list 'b)) replacement (list 'new))
         (and (id (nth 2 xs) (cadr xs)) (id (drop 1 xs) (cdr xs)) (id (drop 0 xs) xs)

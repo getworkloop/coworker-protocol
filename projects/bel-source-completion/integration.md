@@ -6,7 +6,7 @@ The three projects started at `9485fe0`. Their combined implementation passed ve
 | --- | --- | --- |
 | [Bel source completion](INTENT.md) | `work/bel-source-completion` | Reference reader, printer, and remaining library, primitive streams, CLI and REPL formatting through Bel |
 | [Library naming](../rbel-library-naming/INTENT.md) | `work/rbel-library-naming` | `std/field`, qualified RBel public bindings, and qualified CWP and Text Adventuring sketches |
-| [Assignment warnings](../rbel-global-assignment-warnings/INTENT.md) | `work/rbel-global-assignment-warnings` | Assignment-source attribution, stable original ownership, `rbel/warn`, and `unsafeset` |
+| [Assignment warnings](../rbel-global-assignment-warnings/INTENT.md) | `work/rbel-global-assignment-warnings` | Assignment-source attribution, stable original ownership, `rbel/warn`, and `set-unsafe` |
 
 ## Shared interfaces
 

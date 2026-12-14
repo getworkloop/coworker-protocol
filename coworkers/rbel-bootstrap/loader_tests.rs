@@ -89,7 +89,7 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
 (owner-setter 'quiet)
 (let feature/value 'local (set feature/value 'quiet-lexical))
 (set feature/value 'external)
-(unsafeset feature/value (set feature/secondary 'inner) feature/secondary 'safe)
+(set-unsafe feature/value (set feature/secondary 'inner) feature/secondary 'safe)
 (def reporter () 'updated)
 (mac show-value () 'feature/secondary)
 (generate 'expanded)
@@ -635,4 +635,48 @@ fn failed_load_restores_callers_document_locals() {
     let mut evaluator = run(&path);
     super::assert_value(&value(&mut evaluator, "after-error").unwrap(), "parent");
     assert!(value(&mut evaluator, "color").is_err());
+}
+
+#[test]
+fn namespace_keeps_helpers_private_and_exports_replaceable() {
+    let files = Files::new();
+    files.write("palette.rbel.md", r#"```rbel code
+(namespace palette)
+(set color 'blue palette/value 'original palette2/value 'hidden)
+(def pick () color)
+(mac shade () '(pick))
+```
+```rbel code
+(def palette/current () (shade))
+(def palette/read () (list palette/value (palette/current)))
+```
+"#);
+    let path = files.document("caller.rbel.md", r#"(set color 'outside)
+(load "palette.rbel.md")
+(set before (palette/read))
+(set-unsafe palette/current (fn () 'patched) palette/value 'updated)"#);
+    let mut evaluator = run(&path);
+    super::assert_value(&value(&mut evaluator, "(list before color (palette/read))").unwrap(),
+                        "((original blue) outside (updated patched))");
+    for name in ["pick", "shade", "palette2/value"] {
+        assert!(value(&mut evaluator, name).is_err(), "{name} leaked");
+    }
+}
+
+#[test]
+fn nested_namespaces_restore_the_caller_even_on_error() {
+    let files = Files::new();
+    files.document("child.rbel.md", "(namespace child) (set name 'child child/result name)");
+    files.document("broken.rbel.md", "(namespace broken) (namespace duplicate) (set broken/leak t)");
+    let path = files.document("parent.rbel.md", r#"(namespace parent)
+(set name 'parent)
+(load "child.rbel.md")
+(safe (load "broken.rbel.md"))
+(set private-after name)
+(def parent/read () (list private-after child/result))"#);
+    let mut evaluator = run(&path);
+    super::assert_value(&value(&mut evaluator, "(parent/read)").unwrap(), "(parent child)");
+    for name in ["name", "private-after", "broken/leak"] {
+        assert!(value(&mut evaluator, name).is_err(), "{name} leaked");
+    }
 }

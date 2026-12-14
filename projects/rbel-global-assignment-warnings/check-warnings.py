@@ -60,7 +60,7 @@ with TemporaryDirectory() as temporary:
         "(dyn feature/value nil (set feature/value 'dynamic))\n"
         "(set cell (join 'initial 'tail))\n"
         "(set (car cell) 'pair)\n"
-        "(unsafeset feature/value (set feature/nested 'nested))\n"
+        "(set-unsafe feature/value (set feature/nested 'nested))\n"
         "(generate 'generated)\n"
         "(set (if t feature/value feature/nested) 'selected)\n"
         "(set (cdr (get 'feature/value globe id)) 'direct)\n"
