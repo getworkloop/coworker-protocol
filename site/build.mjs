@@ -120,7 +120,9 @@ assert(commands.includes(sources.office[1]))
 // Each strand starts at the agent and converges at the same permission check.
 const strands = Array.from({length: 33}, (_, i) => {
   const y = (i - 16) * 8
-  return `<path d="M32 106 C155 ${106+y} 170 ${106-y} 284 106 S425 ${106+y} 520 106"/>`
+  // Neighbors share the first two waves, then fan out on the way to the grant.
+  const paired = Math.sign(y) * Math.ceil(Math.abs(y) / 16) * 16
+  return `<path d="M32 106 C155 ${106+paired} 170 ${106-paired} 284 106 C398 ${106+y} 425 ${106+y} 520 106"/>`
 }).join('')
 const diagram = read('diagram.svg','utf8').replace('<!-- strands -->',strands)
 const limits = source(sources.office[1]).split('code=limits')[1].split('```')[0]
