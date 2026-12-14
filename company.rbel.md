@@ -25,9 +25,12 @@ The charge was $125. Who needs to be involved?
 Three coworkers share responsibility for the answer. The founder sets
 the policy, support interprets it and billing returns the money.
 
-```rbel code=setup
-(load "areas/cwr/runtime.rbel.md")
-(load "areas/cwr/adapters/software.rbel.md")
+CWP uses the same function to describe a person, an AI agent and a
+piece of software. Loading the protocol makes `cwp/define--coworker`
+available to the pack.
+
+```rbel code=protocol
+(load "areas/cwp/cwp.rbel.md")
 ```
 
 ### People
@@ -282,6 +285,14 @@ and history. [Coworker Runtime](areas/cwr/runtime.rbel.md) runs this
 one locally. A script supplies the founder's and agent's decisions so
 the same case can play out several ways. Billing handles one request
 at a time in memory.
+
+The runtime checks permissions. Its software adapter connects
+authorized requests to the billing function.
+
+```rbel code=runtime
+(load "areas/cwr/runtime.rbel.md")
+(load "areas/cwr/adapters/software.rbel.md")
+```
 
 ```rbel code=adapters
 (set adapters
