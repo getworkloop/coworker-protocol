@@ -837,9 +837,11 @@ name = "demo"
 reqwest = { version = "0.12", default-features = false, features = ["json", "blocking"] }
 serde_json = "1"
 "#);
+    let duplicate = value(&mut evaluator,
+        r#"(std/toml/encode '(object ("a" (object ("x" "") ("x" "second")))))"#);
+    assert!(matches!(duplicate, Err(message) if message.contains("duplicate-toml-key")));
     for invalid in [
-        "'(array)", "'(object (1 2))", r#"'(object ("a" null))"#,
-        r#"'(object ("a" (object ("x" "") ("x" 2))))"#,
+        "'(array)", r#"'(object (bad-key "value"))"#, r#"'(object ("a" null))"#,
         r#"(list 'object (list "n" (rbel/integer/from-text "9223372036854775808")))"#,
     ] {
         let expression = format!("(onerr 'rejected (std/toml/encode {invalid}))");
