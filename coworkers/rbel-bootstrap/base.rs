@@ -744,9 +744,7 @@ impl Primitive {
             Self::ReplaceFiles => files::replace(first),
             Self::Printable => {
                 let text = super::super::document_repl::bel_text(first.clone())?;
-                // A prefix keeps Rust from escaping a leading combining mark.
-                Ok(Value::truth(text.chars().all(|ch| format!(" {ch}").escape_debug().count() == 2
-                    || matches!(ch, '\'' | '"' | '\\'))))
+                Ok(Value::truth(text.chars().all(super::super::document_repl::printable)))
             }
             Self::WriteText => {
                 let text = super::super::document_repl::bel_text(first.clone())?;
