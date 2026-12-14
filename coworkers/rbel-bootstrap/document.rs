@@ -614,6 +614,27 @@ fn check_examples_inner(
     })).map(|_| ())
 }
 
+#[cfg(test)]
+pub(super) fn named_example(evaluator: &mut Evaluator, source: &str, test: &str) -> Result<(usize, String), String> {
+    let target = test.replace('_', "-");
+    let mut found = None;
+    scan_document(evaluator, source, |_, kind, line, body| {
+        if matches!(kind, BlockKind::Example(Some(name)) if name == target) {
+            if found.replace((line, body)).is_some() {
+                return Err(format!("duplicate example {target}"));
+            }
+        }
+        Ok(None)
+    })?;
+    found.ok_or_else(|| format!("missing example {target}"))
+}
+
+#[cfg(test)]
+pub(super) fn check_named_example(evaluator: &mut Evaluator, source: &str, test: &str) -> Result<(), String> {
+    let (line, body) = named_example(evaluator, source, test)?;
+    check_example_block(evaluator, &body, line, Some(test))
+}
+
 fn check_example_block(evaluator: &mut Evaluator, body: &str, line: usize, name: Option<&str>) -> Result<(), String> {
     let diagnostic = |error: &str| code_diagnostic(line, name, error);
     let parsed = proper_list(read_section(evaluator, "example", text_value(body))?)?;
@@ -651,6 +672,17 @@ pub(super) fn check_value(evaluator: &mut Evaluator, actual: Value, expected: Va
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn named_examples_require_one_matching_block_and_check_its_result() {
+        let mut evaluator = Evaluator::for_stdin_document().unwrap();
+        let source = "```rbel example=check-yes\nt\n=> nil\n```\n";
+        assert!(named_example(&mut evaluator, source, "absent").is_err());
+        assert!(named_example(&mut evaluator, &source.repeat(2), "check_yes").is_err());
+        named_example(&mut evaluator, source, "check_yes").unwrap();
+        assert!(check_named_example(&mut evaluator, source, "check_yes").is_err());
+        check_named_example(&mut evaluator, &source.replace("=> nil", "=> t"), "check_yes").unwrap();
+    }
 
     #[test]
     fn rbel_lists_and_bel_calls_share_one_program() {

@@ -19,6 +19,24 @@ executable and regenerates it when the build inputs change. [Maintaining the com
 Pass `--target wasm32-wasip1` after the output path to build for Wasm. The
 image generator runs on the build host.
 
+### Run a behavior example
+
+Write the input and expected result in a named RBel example, like the
+[character lookup cases](../../areas/rbel/test-character-lookup.rbel.md).
+Register the name in the nearest Rust test module with `rbel_examples!`,
+replacing hyphens with underscores. Each registered test starts a fresh
+evaluator and checks every expectation in its block. Rust handles host
+fixtures and assertions about implementation details.
+
+The test binary embeds the examples. Rebuild after editing one, then use
+the test name to run it in isolation.
+
+```sh
+mkdir -p tmp
+sh coworkers/rbel-bootstrap/build.sh tmp/tests --test
+tmp/tests nested_aliased_character_lookup_reuses_row
+```
+
 ### Share startup images across builds
 
 For related builds on one machine, set `RBEL_IMAGE_CACHE` to a private
