@@ -91,6 +91,10 @@ We originally built Coworker Protocol in Rust. We kept repeating ourselves in th
 
 ## Coworker Protocol (CWP)
 
+The travel rule tells us when a trip needs approval. Who can approve it? What would make the trip worth taking?
+
+We built Coworker Protocol to describe how we delegate work. Some decisions we can write down as rules. Others we leave to a coworker's judgment. What does that coworker need to know to make a good decision?
+
 Two founders hire someone to take over customer support. For months, every time a customer wanted to import contacts, one founder cleaned up a spreadsheet and the other called the customer back.
 
 The new hire writes an importer. An hour of work now takes 30 seconds. The calls stop.
