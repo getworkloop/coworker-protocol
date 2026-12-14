@@ -37,7 +37,7 @@ RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in on
 
 Even for experienced programmers, all those parentheses can make Lisp look intimidating at first.
 
-One reason we chose Lisp is that we can give the ideas we use to run a company their own syntax. The parentheses group code into lists, and Lisp programs can read and write those lists. That lets us take a rule we'd ordinarily write as a function or a method and give it a form of its own.
+One reason we chose Lisp is that we can give the ideas we use to run a company their own syntax. The parentheses group code into lists, and Lisp programs can read and write those lists. For example, we can teach Lisp what an approval rule means, then write new rules by naming the expense and setting a limit.
 
 A company requires approval for travel expenses over $100. Does a $125 train ticket need approval?
 
