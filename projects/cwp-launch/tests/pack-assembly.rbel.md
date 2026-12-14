@@ -10,13 +10,13 @@ them: graph readiness must not dispatch software or contact a provider.
 
 (set assembly-check/calls 0)
 (set assembly-check/adapters
-  (map (fn ((name mode handler))
+  (map text-adventuring/local-adapters
+       (fn ((name mode handler))
          (list name mode
            (if (id mode 'session) nil
                (fn args
                  (set assembly-check/calls (+ 1 assembly-check/calls))
-                 (err 'adapter-called-during-assembly)))))
-       text-adventuring/local-adapters))
+                 (err 'adapter-called-during-assembly)))))))
 (set assembly-check/first
   (cwr/create-graph assembly-check/pack pocket-monster/setup assembly-check/adapters))
 (set assembly-check/second-setup

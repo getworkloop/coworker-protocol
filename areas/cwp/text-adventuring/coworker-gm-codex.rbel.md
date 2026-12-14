@@ -37,13 +37,13 @@ replays the recorded conversation, including replies from other game masters.
 
 (def text-adventuring/gm-events (session refs previous-response grants)
   (apply append
-    (map (fn (ref)
+    (map refs
+         (fn (ref)
            (let message (record/get (cwr/read-resource session ref 'latest grants) 'data)
              (if (or (no previous-response)
                      (no (= previous-response (record/get message 'fulfilled_invocation_ref))))
                  (append "@" (prs (record/get message 'author_ref)) ": "
-                         (record/get message 'text) (list \lf)))))
-         refs)))
+                         (record/get message 'text) (list \lf))))))))
 
 (def text-adventuring/gm-live-reply (live session invocation conversation grants)
   (let (actor graph) (cwr/demo-session session)

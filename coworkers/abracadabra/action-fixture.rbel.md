@@ -13,16 +13,16 @@ Abracadabra's conversation response behavior.
   (put 'capabilities
     (list (append (record/get abracadabra/pack 'capabilities) '(propose--work)))
     (put 'coworkers
-      (list (map (fn (coworker)
+      (list (map (record/get abracadabra/pack 'coworkers) (fn (coworker)
         (if (id (record/get coworker 'ref) 'proposer)
             (put 'actions (list (list (list 'propose--work probe/action))) coworker)
-            coworker)) (record/get abracadabra/pack 'coworkers)))
+            coworker))))
       abracadabra/pack)))
 (set abracadabra/setup
   (put 'grants
-    (list (map (fn (grant)
+    (list (map (record/get abracadabra/setup 'grants) (fn (grant)
       (if (id (car grant) 'caller-invoke)
           (list (car grant) (cadr grant) (append (caddr grant) '(propose--work)))
-          grant)) (record/get abracadabra/setup 'grants)))
+          grant))))
     abracadabra/setup))
 ```

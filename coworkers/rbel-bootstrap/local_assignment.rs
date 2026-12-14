@@ -386,7 +386,7 @@ mod tests {
             assert_eq!(peer.expansion_revision, peer_revision);
             crate::assert_value(&call(&mut peer), "nil");
             MAPPED.set(0);
-            let answer = e.evaluate_bel(read("(let out nil (map (fn (x) (if x (set out x))) '(a b)))")).unwrap();
+            let answer = e.evaluate_bel(read("(let out nil (bel/map (fn (x) (if x (set out x))) '(a b)))")).unwrap();
             crate::assert_value(&answer, "(a b)");
             assert_eq!(MAPPED.get(), 2);
             assert_eq!(e.expansion_revision, 2);
@@ -412,7 +412,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(MAPPED.get(), 3); }
 
         let (result, writes) = run_counted(&mut e, "(let prior nil
-            (let visits (map (fn (entry) (if entry (set prior (join entry prior)))) '(a nil b))
+            (let visits (bel/map (fn (entry) (if entry (set prior (join entry prior)))) '(a nil b))
               (list visits prior (id (car visits) (cdr prior)))))");
         crate::assert_value(&result, "(((a) nil (b a)) (b a) t)");
         assert_eq!(writes, 2);
@@ -496,7 +496,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let mut other = Evaluator::for_stdin_document().unwrap();
-        let map = run(&mut e, "map");
+        let map = run(&mut e, "bel/map");
         let callback = run(&mut e, "(let out nil (fn (item)
             (if (no (get (car item) out)) (set out (join item out)))))");
         let [_, _, _, _, source] = fields(&callback).unwrap();

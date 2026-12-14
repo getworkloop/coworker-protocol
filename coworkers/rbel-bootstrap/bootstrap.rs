@@ -806,7 +806,7 @@ mod tests {
             r#"(let s "shared" (let v (list s s) (= (prs v) (record (pr v)))))"#,
             r#"(let s "tail" (let v (list (cons \x s) (cons \y s)) (= (prs v) (record (pr v)))))"#,
             r#"(let v (list (cons 'head "tail") (cons \x 'tail)) (= (prs v) (record (pr v))))"#,
-            r#"(let v (map sym '("a_b" "a__" "a_1" "a_b-c" "a_b/c")) (= (prs v) (record (pr v))))"#,
+            r#"(let v (bel/map sym '("a_b" "a__" "a_1" "a_b-c" "a_b/c")) (= (prs v) (record (pr v))))"#,
             r#"(let s "abc" (let text (prs (list s)) (do (xar (cdr text) \Z) (= s "abc"))))"#,
             r#"(record (pr 'before) (prs (list "abc")) (pr 'after))"#,
         ] {

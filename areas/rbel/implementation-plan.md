@@ -4,7 +4,7 @@
 
 Loaded files share one program global environment. Loading a file evaluates its active code again; it is not a cached import. Later global assignments replace earlier values. Lexical bindings and the evaluator’s internal environment remain separate from program globals.
 
-Bel’s `get` and its dependency `find` are available to programs. The [standard library](stdlib.rbel.md) supplies `record/get` for records represented as lists of `(key value)` entries. It preserves an explicit `nil` value and uses the optional default only when the key is absent. Every execution starts with Bel, RBel, and `std/` available before user code runs; documents and libraries need no setup load. Explicit `load` remains available for application code and optional libraries.
+Bel’s `get` and its dependency `find` are available to programs. The [standard library](stdlib.rbel.md) supplies `record/get` for records represented as lists of `(key value)` entries. It preserves an explicit `nil` value and uses the optional default only when the key is absent. Every execution starts with Bel, RBel, and the standard library available before user code runs; documents and libraries need no setup load. Explicit `load` remains available for application code and optional libraries.
 
 The VM also has a fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
 
@@ -16,8 +16,8 @@ The [library naming intent](../../projects/rbel-library-naming/INTENT.md) define
 
 Use `/` between a library and a name, with kebab-case within each segment:
 
-- Keep original Bel names unchanged, such as `get`, `car`, and `cdr`.
-- Use `std/…` for general library helpers, including `record/get`.
+- Use `bel/…` for original Bel operations. RBel list operations such as `first`, `take`, and `map` take the list first and need no prefix.
+- Use `std/…` for general library helpers and `record/…` for record operations such as `record/get`.
 - Use `rbel/…` for operations specific to RBel documents, the REPL, and VM access.
 - Use `cwp/…` for protocol definitions and `text-adventuring/…` for the game library.
 
@@ -43,11 +43,11 @@ Key decoding, redraw sequence construction, and file-save orchestration still ru
 
 ## Adapter transport
 
-The [RBel Codex adapter](../cwr/adapters/codex.rbel.md) opens the app-server when
+The [RBel Codex adapter](../cwr/adapters/codex-app-server.rbel.md) opens the app-server when
 a turn needs it. RBel handles its requests, events, and thread state. The
 [CWR tool adapter](../cwr/adapters/tools.rbel.md) handles tool declarations,
 validation, and results. The [live Roller walkthrough](../cwp/text-adventuring/live-roller-tool.rbel.md)
-checks both seeded and unseeded replies against CWR's recorded outcome.
+is pending until live Codex turns are reworked.
 
 The native host supplies [child processes](subprocess.rbel.md), streams, and
 [JSON translation](stdlib.rbel.md#json-values). These operations are available

@@ -596,7 +596,7 @@ impl Evaluator {
     fn build_public_region_bridges(&mut self) -> Option<Value> {
         let mut rows = Vec::new();
         for name in FUNCTIONS.iter().chain(NUMERIC) {
-            let Some(public) = self.library.all.expected.get(*name).cloned() else {
+            let Some(public) = self.library.all.expected.get(super::public_name(name)).cloned() else {
                 continue;
             };
             let Some((resolved, target)) = self
@@ -1127,7 +1127,7 @@ mod tests {
         let chars = evaluate(&mut e, "chars");
         let args = list([count, chars.clone()]);
         assert!(base::contains_compact_candidate(&args));
-        for name in ["first", "region-take"] {
+        for name in ["bel/first", "region-take"] {
             let source = evaluate(&mut e, name);
             let call = [source, args.clone(), Value::Nil, e.globals["globe"].clone()];
             assert!(e.checked_traversal_pattern(&call[0], &args, &call[3]).is_some(), "{name} proof");
@@ -1155,22 +1155,22 @@ mod tests {
         evaluate(&mut e, "(def region-hop (n|whole xs) (if xs (region-hop (- n 2) (cdr xs)) nil))");
         for (text, expected) in [
             ("(eif msg (region-hop 1 '(a)) msg nil)", "mistype"),
-            ("(eif msg (first -1 nil) msg nil)", "mistype"),
-            ("(eif msg (first 1) msg nil)", "underargs"),
-            ("(eif msg (first 1 nil nil) msg nil)", "overargs"),
-            ("(dyn whole (fn (x) nil) (eif msg (first 1 '(a)) msg nil))", "mistype"),
-            ("(dyn - (fn (a b) 0) (first 2 '(a b)))", "(a)"),
+            ("(eif msg (bel/first -1 nil) msg nil)", "mistype"),
+            ("(eif msg (bel/first 1) msg nil)", "underargs"),
+            ("(eif msg (bel/first 1 nil nil) msg nil)", "overargs"),
+            ("(dyn whole (fn (x) nil) (eif msg (bel/first 1 '(a)) msg nil))", "mistype"),
+            ("(dyn - (fn (a b) 0) (bel/first 2 '(a b)))", "(a)"),
             // The public and macro also calls cons to construct executable
             // syntax during whole. Change only the traversal's data call.
             ("(let original cons
                 (dyn cons (fn args (if (id (car args) 'region-row) 'changed (apply original args)))
-                     (first 1 '(region-row))))", "changed"),
-            ("(onerr 'caught (first 2 '(a . tail)))", "caught"),
+                     (bel/first 1 '(region-row))))", "changed"),
+            ("(onerr 'caught (bel/first 2 '(a . tail)))", "caught"),
         ] {
             crate::assert_value(&evaluate(&mut e, text), expected);
         }
-        evaluate(&mut e, "(set saved-prefix first)");
-        evaluate(&mut e, "(set first (fn (n xs) 'replacement))");
+        evaluate(&mut e, "(set saved-prefix bel/first)");
+        evaluate(&mut e, "(set bel/first (fn (n xs) 'replacement))");
         crate::assert_value(&evaluate(&mut e, "(saved-prefix 2 '(a b))"), "(a . replacement)");
     }
 
@@ -1178,11 +1178,11 @@ mod tests {
     fn typed_traversal_rechecks_live_bindings_and_in_place_body_edits() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = evaluator();
-        let source = evaluate(&mut e, "first");
+        let source = evaluate(&mut e, "bel/first");
         let args = list([evaluate(&mut e, "1"), list([symbol("a"), symbol("b")])]);
         let globe = e.globals["globe"].clone();
         let call = [source.clone(), args, Value::Nil, globe.clone()];
-        for name in ["whole", "snap", "-", "=", "or", "no", "cons", "car", "cdr", "first"] {
+        for name in ["whole", "snap", "-", "=", "or", "no", "cons", "car", "cdr", "bel/first"] {
             crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
             let cell = association(&symbol(name), globe.clone()).unwrap();
             let prior = value_for(&symbol(name), globe.clone()).unwrap();
@@ -1196,7 +1196,7 @@ mod tests {
             body_cell = cell.borrow().1.clone();
         }
         e.runtime_call("xar", vec![body_cell, symbol("xs")]).unwrap();
-        crate::assert_value(&evaluate(&mut e, "(first 1 '(a b))"), "(a b)");
+        crate::assert_value(&evaluate(&mut e, "(bel/first 1 '(a b))"), "(a b)");
     }
 
     #[test]
@@ -1224,14 +1224,14 @@ mod tests {
         let mut e = evaluator();
         let mut other = evaluator();
         let args = list([evaluate(&mut e, "1"), list([symbol("a"), symbol("b")])]);
-        let call = [evaluate(&mut e, "first"), args, Value::Nil, e.globals["globe"].clone()];
+        let call = [evaluate(&mut e, "bel/first"), args, Value::Nil, e.globals["globe"].clone()];
         let mut body_slot = evaluate(&mut e, "whole");
         for _ in 0..4 {
             let Value::Pair(cell) = body_slot else { unreachable!() };
             body_slot = cell.borrow().1.clone();
         }
-        let form = crate::document_repl::read_one(&mut e, "(eif msg (first 1 '(a b)) msg nil)").unwrap();
-        crate::assert_value(&evaluate(&mut e, "(first 1 '(a b))"), "(a)");
+        let form = crate::document_repl::read_one(&mut e, "(eif msg (bel/first 1 '(a b)) msg nil)").unwrap();
+        crate::assert_value(&evaluate(&mut e, "(bel/first 1 '(a b))"), "(a)");
         crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
         other.runtime_call("xar", vec![body_slot, Value::Nil]).unwrap();
         assert!(e.trusted_bundled_dependencies_current());
@@ -1247,14 +1247,14 @@ mod tests {
             let mut e = evaluator();
             let mut other = evaluator();
             let args = list([evaluate(&mut e, "1"), list([symbol("a"), symbol("b")])]);
-            let call = [evaluate(&mut e, "first"), args, Value::Nil, e.globals["globe"].clone()];
+            let call = [evaluate(&mut e, "bel/first"), args, Value::Nil, e.globals["globe"].clone()];
             let mut body_slot = evaluate(&mut e, "whole");
             for _ in 0..4 {
                 let Value::Pair(cell) = body_slot else { unreachable!() };
                 body_slot = cell.borrow().1.clone();
             }
-            let form = crate::document_repl::read_one(&mut e, "(eif msg (first 1 '(a b)) msg nil)").unwrap();
-            crate::assert_value(&evaluate(&mut e, "(first 1 '(a b))"), "(a)");
+            let form = crate::document_repl::read_one(&mut e, "(eif msg (bel/first 1 '(a b)) msg nil)").unwrap();
+            crate::assert_value(&evaluate(&mut e, "(bel/first 1 '(a b))"), "(a)");
             crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
             let writer = if shared { &mut other } else { &mut e };
             writer.runtime_call("xar", vec![body_slot, Value::Nil]).unwrap();
@@ -1269,7 +1269,7 @@ mod tests {
     fn typed_traversal_keeps_cycles_and_compact_elements_opaque() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = evaluator();
-        let source = evaluate(&mut e, "first");
+        let source = evaluate(&mut e, "bel/first");
         let count = evaluate(&mut e, "2");
         let element = evaluate(&mut e, r#"(rbel/integer/from-text "9007199254740993")"#);
         assert!(base::contains_compact_candidate(&element));
@@ -2013,7 +2013,7 @@ mod tests {
         let params = list([symbol("f"), symbol("callback"), symbol("items")]);
         let source = public(params, crate::Reader::new("(f callback items)").read_one().unwrap(), Value::Nil);
         let target = e.pure_public_closure(&source, &globe).unwrap();
-        let map = value_for(&symbol("map"), globe.clone()).unwrap();
+        let map = value_for(&symbol("bel/map"), globe.clone()).unwrap();
         let items = list([symbol("a"), symbol("b")]);
         assert!(e.call(target, vec![map.clone(), callback.clone(), items.clone()], &Scope::default(), 0).is_err());
         crate::assert_value(&e.evaluate_bel(symbol("region-dispatch-events")).unwrap(), "(nil)");
@@ -2440,7 +2440,7 @@ mod typed_countdown_tests {
         }
         use base::aot::counted::INITIAL;
         let mut e = evaluator();
-        let source = evaluate(&mut e, "first");
+        let source = evaluate(&mut e, "bel/first");
         let globe = e.globals["globe"].clone();
         let shared = list([symbol("row")]);
         let rows = Value::list(std::iter::repeat_n(shared.clone(), 4), symbol("untouched"));
@@ -2497,7 +2497,7 @@ mod typed_countdown_tests {
                 (join (car input) (copied-rows (- amount 2) (cdr input)))))");
         let shared = list([symbol("row")]);
         let rows = Value::list(std::iter::repeat_n(shared.clone(), 4), symbol("unread"));
-        for (name, count) in [("first", "4"), ("copied-rows", "8")] {
+        for (name, count) in [("bel/first", "4"), ("copied-rows", "8")] {
             let call = [evaluate(&mut e, name), list([evaluate(&mut e, count), rows.clone()]),
                 Value::Nil, e.globals["globe"].clone()];
             assert!(countdown_lowered(&mut e, &call));
@@ -2528,7 +2528,7 @@ mod typed_countdown_tests {
         let Value::Pair(cell) = &ring else { unreachable!() };
         cell.borrow_mut().1 = ring.clone();
         let args = list([evaluate(&mut e, "5"), ring.clone()]);
-        let call = [evaluate(&mut e, "first"), args, Value::Nil, e.globals["globe"].clone()];
+        let call = [evaluate(&mut e, "bel/first"), args, Value::Nil, e.globals["globe"].clone()];
         let answer = e.fast_library(&call);
         cell.borrow_mut().1 = Value::Nil;
         let [rows] = base::fields(&answer.unwrap()).unwrap();
@@ -2543,7 +2543,7 @@ mod typed_countdown_tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = evaluator();
         let read = |s| crate::Reader::new(s).read_one().unwrap();
-        let source = evaluate(&mut e, "first");
+        let source = evaluate(&mut e, "bel/first");
         let globe = e.globals["globe"].clone();
         let args = vec![evaluate(&mut e, "8"), read("(a b c d e f g h unread)")];
         let pattern = e.checked_traversal_pattern(&source, &list(args.clone()), &globe).unwrap();
@@ -2600,7 +2600,7 @@ mod typed_countdown_tests {
             let registry = Value::pair(entry, peer.globals["bootstrap-primitives"].clone());
             peer.runtime_call("rbel-bind", vec![symbol("quote"), e.globals["quote"].clone()]).unwrap();
             peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
-            let source = evaluate(&mut e, "first");
+            let source = evaluate(&mut e, "bel/first");
             let globe = e.globals["globe"].clone();
             let args = vec![evaluate(&mut e, "4"), read("(a b c d untouched)")];
             let pattern = e.checked_traversal_pattern(&source, &list(args.clone()), &globe).unwrap();
@@ -2641,7 +2641,7 @@ mod typed_countdown_tests {
         let three = evaluate(&mut e, "3");
         let tail = list([symbol("b")]);
         let rows = Value::pair(symbol("a"), tail.clone());
-        let mut call = [evaluate(&mut e, "first"), list([three.clone(), rows]), Value::Nil, e.globals["globe"].clone()];
+        let mut call = [evaluate(&mut e, "bel/first"), list([three.clone(), rows]), Value::Nil, e.globals["globe"].clone()];
         assert!(countdown_lowered(&mut e, &call));
         crate::assert_value(&e.fast_library(&call).unwrap(), "((a b))");
         call[0] = evaluate(&mut e, "region-hop");
@@ -2692,7 +2692,7 @@ mod typed_countdown_tests {
         let mut e = evaluator();
         let mut other = evaluator();
         let args = list([evaluate(&mut e, "1"), list([symbol("a"), symbol("b")])]);
-        let call = [evaluate(&mut e, "first"), args, Value::Nil, e.globals["globe"].clone()];
+        let call = [evaluate(&mut e, "bel/first"), args, Value::Nil, e.globals["globe"].clone()];
         assert!(countdown_lowered(&mut e, &call));
         crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
 
@@ -2709,12 +2709,12 @@ mod typed_countdown_tests {
         for edit_body in [false, true] {
             let mut e = evaluator();
             let args = list([evaluate(&mut e, "1"), list([symbol("a")])]);
-            let call = [evaluate(&mut e, "first"), args, Value::Nil, e.globals["globe"].clone()];
+            let call = [evaluate(&mut e, "bel/first"), args, Value::Nil, e.globals["globe"].clone()];
             assert!(countdown_lowered(&mut e, &call));
             crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
             // Invalidating compiler dependencies also disables the entire
             // compiled reader. Isolate the public evaluation of the same form.
-            let form = crate::document_repl::read_one(&mut e, "(first 1 '(a))").unwrap();
+            let form = crate::document_repl::read_one(&mut e, "(bel/first 1 '(a))").unwrap();
             let before = e.compiler_dependencies();
             let original = e.globals["rbel/countdown-equal"].clone();
             let edited = if edit_body {

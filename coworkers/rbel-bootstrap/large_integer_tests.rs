@@ -133,7 +133,7 @@ fn public_exact_arithmetic_combines_representations() {
         r#"(= (mod (rbel/integer/from-text "1000") 3) 1)"#,
         r#"(= (round (rbel/decimal/from-text "2.5")) 2)"#,
         r#"(= (+ (rbel/decimal/from-text "1e20") 1) (rbel/integer/from-text "100000000000000000001"))"#,
-        r#"(= (map (fn (x) (+ x 1)) (list (rbel/decimal/from-text "0.5") (rbel/decimal/from-text "1.5"))) (list (rbel/decimal/from-text "1.5") (rbel/decimal/from-text "2.5")))"#,
+        r#"(= (bel/map (fn (x) (+ x 1)) (list (rbel/decimal/from-text "0.5") (rbel/decimal/from-text "1.5"))) (list (rbel/decimal/from-text "1.5") (rbel/decimal/from-text "2.5")))"#,
         r#"(let x (+ (rbel/decimal/from-text "0.5") 1) (and (mem x (list (rbel/decimal/from-text "1.5"))) (id (cadr (get x (list (list (rbel/decimal/from-text "1.5") 'found)))) 'found)))"#,
         r#"(id (onerr 'zero (/ (rbel/decimal/from-text "0.5") 0)) 'zero)"#,
     ] {
@@ -662,7 +662,7 @@ fn compact_equality_is_used_in_callbacks_and_collections() {
     let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
     for expression in [
         r#"(let v (rbel/integer/from-text "128512") (let w (rbel/integer/from-text "128512") (if (and (= v w) (in v w) (mem v (list w)) (id (cadr (get v (list (list w 'found)))) 'found)) 'ok 'bad)))"#,
-        r#"(let v (rbel/integer/from-text "128512") (let events (list 'start) (let answer (map (fn (x) (do (xdr events (join 'hit (cdr events))) (= x v))) (list v 'other v)) (if (and (= answer '(t nil t)) (= (cdr events) '(hit hit hit))) 'ok 'bad))))"#,
+        r#"(let v (rbel/integer/from-text "128512") (let events (list 'start) (let answer (bel/map (fn (x) (do (xdr events (join 'hit (cdr events))) (= x v))) (list v 'other v)) (if (and (= answer '(t nil t)) (= (cdr events) '(hit hit hit))) 'ok 'bad))))"#,
         r#"(let v (rbel/integer/from-text "128512") (let f (fn (x) (in x v)) (if (and (f v) (no (f 'other))) 'ok 'bad)))"#,
         r#"(let v (rbel/integer/from-text "128512") (if (and (in v v) (no (in v 'other)) (and (in v v) t)) 'ok 'bad))"#,
         r#"(let v (rbel/integer/from-text "128512") (let w (rbel/integer/from-text "128512") (let xs (list 'other w) (if (and (id (find (fn (x) (= x v)) xs) w) (= (keep (fn (x) (= x v)) xs) (list v)) (some (fn (x) (= x v)) xs) (all (fn (x) (in x 'other v)) xs)) 'ok 'bad))))"#,
@@ -683,7 +683,7 @@ fn compact_equality_survives_long_callback_sequences() {
         (let value (rbel/integer/from-text "9007199254740993")
           (let values (append ordinary (list value))
             (let events (list 'start)
-              (let results (map (fn (x) (do (xdr events (join 'hit (cdr events))) (= x value))) values)
+              (let results (bel/map (fn (x) (do (xdr events (join 'hit (cdr events))) (= x value))) values)
                 (if (and (id (car (rev results)) t)
                          (= (len (cdr events)) 521)
                          (id (find (fn (x) (= x value)) values) value)) 'ok 'bad))))))

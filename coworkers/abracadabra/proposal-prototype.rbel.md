@@ -257,10 +257,10 @@ the caller does not require a specific integration.
                               (record/get input 'source_message_ref) (record/get input 'conversation_ref))
                             (abracadabra/run-custom apple-turn session-id session invocation input)))))
           pack (put 'coworkers
-                 (list (map (fn (coworker)
+                 (list (map (record/get abracadabra/pack 'coworkers) (fn (coworker)
                    (if (id (record/get coworker 'ref) 'proposer)
                        (put 'default_integration (list selected-integration) coworker)
-                       coworker)) (record/get abracadabra/pack 'coworkers)))
+                       coworker))))
                  abracadabra/pack)
           graph (cwr/create-graph pack abracadabra/setup adapters)
           session (cwr/open-session 'abracadabra-runtime graph 'caller 'caller-session)

@@ -8,7 +8,7 @@ Make the owner and purpose of a global binding apparent from its name. Reduce ac
 
 The standard library supplies `record/get`. Document, reader, REPL, and CLI bindings use `rbel/` across Bel definitions, host registrations, generated forms, and startup images. CWP and Text Adventuring sketches use their respective prefixes and retain their pending status.
 
-Original Bel names and protocol identifiers retain their meaning. The migration’s verification notes list the retained private bootstrap names and the checks run so far. [Implementation plan](../../areas/rbel/implementation-plan.md) · [Naming verification](verification.md)
+The `bel/*` names retain their Bel meanings. Protocol identifiers stay unchanged. The migration’s verification notes list the retained private bootstrap names and the checks run so far. [Implementation plan](../../areas/rbel/implementation-plan.md) · [Naming verification](verification.md)
 
 ## End State
 
@@ -16,8 +16,10 @@ Library globals use `/` between the library and name, and kebab-case within each
 
 | Binding belongs to | Convention | Example |
 | --- | --- | --- |
-| Original Bel | Original name | `get`, `car`, `cdr` |
-| General library additions | `std/…` | `record/get` |
+| Original Bel | `bel/…` | `bel/map`, `bel/first` |
+| RBel lists | No prefix | `map`, `first`, `take` |
+| General library additions | `std/…` | `std/io/read-text` |
+| Record operations | `record/…` | `record/get` |
 | RBel document, REPL, or VM behavior | `rbel/…` | `rbel/warn` |
 | Coworker Protocol | `cwp/…` | `cwp/open-session` |
 | Text Adventuring | `text-adventuring/…` | `text-adventuring/respond-to-message` |
@@ -27,7 +29,7 @@ The prefix describes the operation’s purpose regardless of whether its impleme
 ## Constraints
 
 - Follow the [RBel intent](../../areas/rbel/INTENT.md). This is a naming convention, not a module system: do not introduce file-private scope, import/export rules, automatic qualification, or a different global lookup model.
-- Preserve original Bel names and behavior, including the standalone `/` arithmetic operator. RBel additions such as `unsafeset` retain explicitly agreed names; do not prefix them merely because they are new.
+- Expose original Bel operations through `bel/*`. RBel can choose its own names and argument order. RBel additions such as `unsafeset` retain explicitly agreed names; do not prefix them merely because they are new.
 - Rename Bel bindings according to ownership and purpose. Do not mechanically replace every matching string, quoted symbol, or path.
 - Preserve quoted protocol field keys, resource references, action names such as `respond_to--message`, file names, and other data contracts unless a separate change authorizes them. A quoted symbol used to look up an actual binding must follow that binding’s rename.
 - Migrate definitions and their uses together, including host dispatch, primitive registration, bootstrap references, generated forms, startup images, and bundled dependencies where applicable. Keep public bindings distinct from evaluator-internal machinery when choosing final names.

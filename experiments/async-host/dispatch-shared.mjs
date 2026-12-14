@@ -130,7 +130,7 @@ try {
   check(ex.spike_host_request_id(host) === secondRequestId, "stale response changed the pending request");
   const secondResult = resume(20);
   check(JSON.stringify(secondResult) === "[10,20,1]", "repeated call or side-effect behavior changed");
-  step = start('(cons \'array (map (fn (x) (rbel/capability "test.echo" x)) \'(1 2)))');
+  step = start('(cons \'array (bel/map (fn (x) (rbel/capability "test.echo" x)) \'(1 2)))');
   check(step.capability === "test.echo" && step.request === 1, "first map callback did not yield");
   step = resume(10);
   check(step.capability === "test.echo" && step.request === 2, "second map callback did not yield");

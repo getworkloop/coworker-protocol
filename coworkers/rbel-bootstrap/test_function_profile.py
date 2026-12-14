@@ -55,10 +55,10 @@ class FunctionProfile(unittest.TestCase):
         self.assertNotIn("synthetic-failure", rows)
 
     def test_selected_function_used_as_callback(self):
-        end, functions, _ = self.profile("trace-check/inner", "(map trace-check/inner (quote (one two)))", "((one) (two))")
+        end, functions, _ = self.profile("trace-check/inner", "(bel/map trace-check/inner (quote (one two)))", "((one) (two))")
         self.assertIn("inconsistent=false", end)
         self.assertEqual(functions["trace-check/inner"][:2], (2, 2))
-        end, functions, _ = self.profile("trace-check/inner", "(map trace-check/forward (quote (one two)))", "((one) (two))")
+        end, functions, _ = self.profile("trace-check/inner", "(bel/map trace-check/forward (quote (one two)))", "((one) (two))")
         self.assertIn("inconsistent=false", end)
         self.assertEqual(functions["trace-check/inner"][:2], (2, 2))
 

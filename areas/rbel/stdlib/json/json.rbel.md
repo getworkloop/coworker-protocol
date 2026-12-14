@@ -127,7 +127,7 @@ escape readers are in use. Custom readers still receive their usual inputs.
 
 ```rbel code=json-string-reader
 (def std/json/reader/control-character? (character (o controls))
-  (if (mem character (or controls (first 32 chars)) caris) t nil))
+  (if (mem character (or controls (bel/first 32 chars)) caris) t nil))
 
 (set std/json/reader/default-control-character? std/json/reader/control-character?)
 
@@ -175,7 +175,7 @@ Read characters until the closing quote, then return the string and remaining in
           controls (if (and (id std/json/reader/control-character? std/json/reader/default-control-character?)
                             (id std/json/reader/string-character std/json/reader/default-string-character)
                             (id std/json/reader/string-escape std/json/reader/default-string-escape))
-                       (first 32 chars) nil))
+                       (bel/first 32 chars) nil))
     (while (and text (no (id (car text) (car "\""))))
       (let (character remaining) (if controls (std/json/reader/string-character text controls)
                                     (std/json/reader/string-character text))
@@ -224,7 +224,7 @@ Every entry in the control range is rejected, while the next entry and a
 character absent from the table are not classified as controls.
 
 ```rbel example=json-string-control-boundaries
-(list (all std/json/reader/control-character? (map car (first 32 chars)))
+(list (all std/json/reader/control-character? (map (bel/first 32 chars) first))
       (std/json/reader/control-character? (car (nth 33 chars)))
       (std/json/reader/control-character? \😀))
 => (t nil nil)
@@ -386,7 +386,7 @@ values can require substantial work with the current number representation.
 
 (def std/json/reader/number (text)
   (withs (remaining (std/json/reader/number-end text)
-          spelling (first (- (len text) (len remaining)) text)
+          spelling (take text (- (len text) (len remaining)))
           (mantissa exponent-text) (split (fn (character) (in character \e \E)) spelling)
           digits (keep std/json/reader/digit? mantissa))
     (if (all (fn (character) (id character \0)) digits)
@@ -437,7 +437,7 @@ The reader matches literal text and leaves any following input for its caller.
 
 ```rbel code=json-composite-reader
 (def std/json/reader/literal-value (text spelling value)
-  (if (= (first (len spelling) text) spelling)
+  (if (= (bel/first (len spelling) text) spelling)
       (list value (drop (len spelling) text))
       (err 'invalid-json-value)))
 ```
@@ -517,8 +517,7 @@ their last value.
       (if (no (get (car field) seen))
           (do (set seen (cons (list (car field) t) seen))
               (set result (cons field result)))))
-    (map (fn (field) (get (car field) result))
-         (std/json/first-fields fields))))
+    (map (std/json/first-fields fields) (fn (field) (get (car field) result)))))
 
 (def std/json/first-fields (fields)
   (withs (seen nil result nil)
@@ -617,16 +616,16 @@ their last value.
         (err 'json-schema-mismatch))
     (let value
          (if (= kind "array")
-             (map (fn (item)
+             (map raw
+                  (fn (item)
                     (std/json/reader/node-value item (record/get schema "items")
-                                                (record/get conversion 'items)))
-                  raw)
+                                                (record/get conversion 'items))))
              (= kind "object")
-             (map (fn ((key item))
+             (map raw
+                  (fn ((key item))
                     (list key (std/json/reader/node-value
                                 item (record/get (record/get schema "properties") key)
-                                (record/get (record/get conversion 'properties) key))))
-                  raw)
+                                (record/get (record/get conversion 'properties) key)))))
              raw)
       (if (= kind "object") (std/json/check-required value schema))
       (let revive (record/get conversion 'on-read)
@@ -763,21 +762,21 @@ Encoding still requires enough type information to choose a JSON representation.
 (def std/json/schema/external (value)
   (if (in value t 'false) value
       (and (id (type value) 'pair) (id (car value) 'object))
-      (map (fn ((key item))
+      (map (std/json/last-fields (cdr value))
+           (fn ((key item))
              (list key
                (if (= key "items") (std/json/schema/external item)
                    (= key "properties")
                    (do (if (no (and (id (type item) 'pair) (id (car item) 'object)))
                            (err 'invalid-json-schema-properties))
-                       (map (fn ((name child))
-                              (list name (std/json/schema/external child)))
-                            (std/json/last-fields (cdr item))))
+                       (map (std/json/last-fields (cdr item))
+                            (fn ((name child))
+                              (list name (std/json/schema/external child)))))
                    (= key "required")
                    (do (if (no (and (id (type item) 'pair) (id (car item) 'array)))
                            (err 'invalid-json-schema-required))
                        (cdr item))
-                   item)))
-           (std/json/last-fields (cdr value)))
+                   item))))
       (err 'invalid-json-schema)))
 
 (def std/json/schema/decode (text)
@@ -1247,7 +1246,7 @@ point in its JSON spelling.
           (while (<= (len digits) places) (set digits (join \0 digits)))
           (list 'number
                 (append (if (< value 0) "-" nil)
-                        (first (- (len digits) places) digits)
+                        (take digits (- (len digits) places))
                         "."
                         (drop (- (len digits) places) digits)))))))
 
@@ -1261,7 +1260,7 @@ Encode each item using the array's `items` schema.
 (def std/json/writer/array (value items)
   (if (no (proper value)) (err 'json-schema-mismatch))
   (if (and value (no items)) (err 'missing-json-item-schema))
-  (cons 'array (map (fn (item) (std/json/writer/value item items)) value)))
+  (cons 'array (map value (fn (item) (std/json/writer/value item items)))))
 
 ```
 
@@ -1274,7 +1273,8 @@ Encode each property using its schema, rejecting duplicate or undescribed names.
   (if (no (proper value)) (err 'json-schema-mismatch))
   (withs (seen nil
           properties (record/get schema "properties")
-          fields (map (fn (entry)
+          fields (map value
+                      (fn (entry)
                         (if (no (and (proper entry) (= (len entry) 2) (string (car entry))))
                             (err 'json-schema-mismatch))
                         (let key (car entry)
@@ -1282,8 +1282,7 @@ Encode each property using its schema, rejecting duplicate or undescribed names.
                           (set seen (cons (list key t) seen))
                           (let property (get key properties)
                             (if (no property) (err 'missing-json-property-schema))
-                            (list key (std/json/writer/value (cadr entry) (cadr property))))))
-                      value))
+                            (list key (std/json/writer/value (cadr entry) (cadr property))))))))
     (std/json/check-required value schema)
     (cons 'object fields)))
 
@@ -1413,7 +1412,7 @@ Large integers keep their exact digits through the JSON boundary.
 (withs (schema (list (std/json/schema/types/array)
                      (std/json/schema/items (std/json/schema/types/integer)))
         value (std/json/decode "[999,1000,-1000,9007199254740993]" schema))
-  (list (map rbel/integer/to-text value) (std/json/encode value schema)))
+  (list (map value rbel/integer/to-text) (std/json/encode value schema)))
 => (("999" "1000" "-1000" "9007199254740993") "[999,1000,-1000,9007199254740993]")
 ```
 
@@ -1424,7 +1423,7 @@ representation. Encoding preserves the value rather than its original spelling.
 (withs (schema (list (std/json/schema/types/array)
                      (std/json/schema/items (std/json/schema/types/integer)))
         value (std/json/decode "[9007199254740993.0,-1.25e4]" schema))
-  (list (map rbel/integer/to-text value) (std/json/encode value schema)))
+  (list (map value rbel/integer/to-text) (std/json/encode value schema)))
 => (("9007199254740993" "-12500") "[9007199254740993,-12500]")
 ```
 

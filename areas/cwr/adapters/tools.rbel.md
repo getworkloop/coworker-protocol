@@ -20,8 +20,7 @@ as Bel integers so the action validator can check it.
 (def cwr/model-tool-input (arguments)
   (if (no (and (pair arguments) (id 'object (car arguments))))
       (err 'expected-tool-argument-object))
-  (map (fn ((name value)) (list (sym name) (cwr/model-tool-number value)))
-       (cdr arguments)))
+  (map (cdr arguments) (fn ((name value)) (list (sym name) (cwr/model-tool-number value)))))
 
 ```
 

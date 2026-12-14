@@ -31,7 +31,7 @@ checkpoint zero. Dungeon narration and dice evidence belong to its own graph.
 (if (no (= '(you gm roller/coworker) pocket-monster/stock-coworkers))
     (err 'custom-coworker-in-stock-pack))
 (if (no (= '(you gm roller/coworker)
-           (map car (record/get (car dungeon-crawler/graph) 'bindings))))
+           (map (record/get (car dungeon-crawler/graph) 'bindings) first)))
     (err 'dungeon-added-custom-coworker))
 (if (no (record/get (record/get (car pocket-monster/graph) 'bindings) 'monsterGM))
     (err 'pocket-custom-coworker-missing))

@@ -49,19 +49,19 @@ integrations using the same adapter need runtime support.
                   apple-turn)))
           adapters
             (cons '(rbel-session session nil)
-              (map (fn ((ref adapter mode))
+              (map (record/get abracadabra/proposer 'integrations)
+                (fn ((ref adapter mode))
                 (let factory (cadr (get adapter factories))
                   (if (no factory) (err 'unavailable-provider-adapter))
                   (list adapter 'provider
                     (cwr/model-provider (factory (record/get all-preferences ref)) session-id
                       (or (record/get overrides ref) (record/get abracadabra/proposer 'instructions))
-                      '(proposal-read) '(proposal-reply) cwr/trace))))
-                (record/get abracadabra/proposer 'integrations)))
+                      '(proposal-read) '(proposal-reply) cwr/trace))))))
           pack (put 'coworkers
-                 (list (map (fn (coworker)
+                 (list (map (record/get abracadabra/pack 'coworkers) (fn (coworker)
                    (if (id (record/get coworker 'ref) 'proposer)
                        (put 'default_integration (list selected-integration) coworker)
-                       coworker)) (record/get abracadabra/pack 'coworkers)))
+                       coworker))))
                  abracadabra/pack)
           graph (cwr/create-graph pack abracadabra/setup adapters)
           session (cwr/open-session 'abracadabra-runtime graph 'user 'user-session)

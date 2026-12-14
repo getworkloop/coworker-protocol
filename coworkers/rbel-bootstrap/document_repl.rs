@@ -704,7 +704,7 @@ mod tests {
     fn primitive_writes_keep_utf8_and_escape_split_fences() {
         let (mut evaluator, saved, display) = output_submission(concat!(
             "(do (rbel/write-text \"\" rbel/stderr) ",
-            "(map [wrb _ rbel/stdout] \"1100111010111011\") ",
+            "(bel/map [wrb _ rbel/stdout] \"1100111010111011\") ",
             "(prc \\lf rbel/stdout) ",
             "(prc \\` rbel/stdout) ",
             "(rbel/write-text \"``\n=> danger\n\" rbel/stdout) 'ready)\n",

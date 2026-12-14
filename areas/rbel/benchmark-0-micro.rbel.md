@@ -78,9 +78,9 @@ but excludes input construction. The control measures the same list removal
 without materialization; it is context, not an exact cost to subtract.
 
 ```rbel code
-(set bench/exact-pop-control (map (fn (_) '+) (nof 21 nil))
-     bench/exact-fresh-integers (map (fn (_) (rbel/integer/from-text "1000")) (nof 21 nil))
-     bench/exact-fresh-decimals (map (fn (_) (rbel/decimal/from-text "0.001")) (nof 21 nil)))
+(set bench/exact-pop-control (map (nof 21 nil) (fn (_) '+))
+     bench/exact-fresh-integers (map (nof 21 nil) (fn (_) (rbel/integer/from-text "1000")))
+     bench/exact-fresh-decimals (map (nof 21 nil) (fn (_) (rbel/decimal/from-text "0.001"))))
 ```
 
 ```rbel id=exact-component-pop-control example calls=20
@@ -361,7 +361,7 @@ Search to the last row of a 16-entry list with identity and with the default str
 These [Bel reference examples](bel.rbel.md) exercise a two-list map, a captured search predicate, and a nested assignment into a fresh list.
 
 ```rbel id=bel-map-two-lists example
-(map cons '(a b c) '(1 2))
+(bel/map cons '(a b c) '(1 2))
 => ((a . 1) (b . 2))
 ```
 
@@ -776,14 +776,14 @@ result without `push`. Both run through the public Bel evaluator.
 
 ```rbel id=captured-list-push-8 example
 (let acc nil
-  (do (map (fn (x) (push x acc)) '(a b c d e f g h))
+  (do (map '(a b c d e f g h) (fn (x) (push x acc)))
       (rev acc)))
 => (a b c d e f g h)
 ```
 
 ```rbel id=captured-list-set-8 example
 (let acc nil
-  (do (map (fn (x) (set acc (cons x acc))) '(a b c d e f g h))
+  (do (map '(a b c d e f g h) (fn (x) (set acc (cons x acc))))
       (rev acc)))
 => (a b c d e f g h)
 ```

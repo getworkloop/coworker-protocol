@@ -65,7 +65,7 @@ operators in order.
 (+ .15 17/20)
 => 1
 
-(map (upon 8 4) (list + - * /))
+(map (list + - * /) (upon 8 4))
 => (12 4 32 2)
 ```
 
@@ -180,10 +180,10 @@ reads the updated count for `pears`.
 (set counts!apples 4 counts!pears 7)
 => 7
 
-(map counts '(apples pears))
+(map '(apples pears) counts)
 => (4 7)
 
-(map ++:counts '(apples pears))
+(map '(apples pears) ++:counts)
 => (5 8)
 
 counts!pears
