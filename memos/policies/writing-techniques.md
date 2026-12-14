@@ -80,6 +80,20 @@
 2. **Decision.** The AI submits the patch. The runtime resolves the target and checks the grant.
 3. **Outcome.** The runtime dispatches the matching edit and records the diff. In a second attempt, it denies the edit to a different document before dispatch.
 
+## Comparison
+
+**Before**
+
+> To write a function call in RBel, move the opening parenthesis before
+> the function name and remove the commas.
+
+**After**
+
+> In JavaScript, multiplying two numbers looks like `a * b` and calling
+> a function looks like `multiply(a, b)`. In RBel those expressions are
+> `(* a b)` and `(multiply a b)`. In RBel, `*` is itself a function.
+> We can pass it to another function just as we’d pass `multiply`.
+
 ## Prose and executable examples
 
 - The [Bel guide](../../areas/rbel/bel.rbel.md) shows how `atom` behaves with different inputs.

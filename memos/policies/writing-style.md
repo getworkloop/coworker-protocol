@@ -93,6 +93,18 @@ hardest to understand.
 The two structures work together. A walkthrough can lead with the outcome and
 then walk through the three acts that explain it.
 
+## Build on what the reader already knows
+
+When a familiar idea takes an unfamiliar form, show the same idea both
+ways. Keep the problem and the names the same so the reader can see
+what changed. Spend the explanation on what the comparison leaves open.
+What does the new form make possible? Which decision now belongs to
+someone else?
+
+For instance, an engineer who knows function calls can see where the
+parentheses moved. A [pair of examples](writing-techniques.md#comparison)
+can show why Lisp treats arithmetic and ordinary function calls alike.
+
 ## Prose and executable examples
 
 Readers should be able to follow the reasoning in the prose and check
