@@ -63,12 +63,17 @@ the same confirmation as before.
 
 ## Test the limits
 
-Try Chief’s grant as Scheduler, change the meeting, and try to issue
-another grant. Scheduler sees which fields changed. The calendar sees
-only the denial. Then make the authorized call twice with the same request
-ID. A retry returns the original result. A new request cannot spend
-the grant again. Randall can inspect who issued the grant, which
-authority allowed it and which booking used it.
+For [#276](https://github.com/getworkloop/coworker-protocol/issues/276),
+Scheduler needs to distinguish a changed meeting from a spent or
+[revoked grant](changes.rbel.md). The application decides how to recover.
+
+Try Friday instead of Tuesday. Scheduler sees that `start` changed. The
+calendar sees only the denial. The grant still covers Tuesday. Book it,
+then retry with the same request ID to recover the original result.
+
+With a fresh request ID, Scheduler gets `grant-already-used`. The refusal
+contains no link to the original request. Scheduler can read `used_by` on
+the grant to find that request and check its outcome.
 
 ```rbel code=limits
 (def attempt (session task meeting grant key)
