@@ -81,6 +81,10 @@ one, account for every affected payment. The team can still choose
 how to find those payments. [Run the company](../company/company.rbel.md)
 to see who can act on the proposal.
 
+Would a coworker ask engineering without being told to? [Give a model
+the same ten tickets](live.rbel.md) or [try recorded replies](live-check.rbel.md)
+without a model account.
+
 ```rbel code=summary
 (record/create 'missed-before (missed original) 'missed-after (missed revised))
 ```
