@@ -1,0 +1,73 @@
+name: Jev test selection trial
+on:
+  pull_request:
+    paths:
+      - coworkers/test-selection/**
+      - .github/workflows/jev-shadow.yml
+  workflow_run:
+    workflows: [RBel tests]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed RBel PR run ID
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: python3 -B -m unittest discover -s coworkers/test-selection
+  replay:
+    if: >-
+      github.repository == 'getworkloop/coworker-protocol' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (vars.JEV_SHADOW_ENABLED == 'true' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)))
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment: jev-shadow
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Read native results and diff without executing PR code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+        run: python3 -I coworkers/test-selection/prepare.py "$RUN_ID" "$RUNNER_TEMP/replay"
+      - name: Install pinned 1Password CLI
+        if: vars.JEV_OPENROUTER_REF != ''
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --proto '=https' --tlsv1.2 -o op.zip \
+            https://cache.agilebits.com/dist/1P/op2/pkg/v2.33.0/op_linux_amd64_v2.33.0.zip
+          echo '299f113a8591dc088b659ff1bf47252d7261856518d37999ac2440724025dce8  op.zip' | sha256sum --check
+          unzip -q op.zip op
+      - name: Compare decisions with full results
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_JEV_READ_TOKEN }}
+          OPENROUTER_API_KEY: ${{ vars.JEV_OPENROUTER_REF }}
+        run: |
+          dir="$RUNNER_TEMP/replay"
+          score=(python3 -I coworkers/test-selection/shadow.py "$dir/suite.log" "$dir/change.diff" --output "$dir/report.json")
+          if [[ "$OPENROUTER_API_KEY" == op://* && -n "$OP_SERVICE_ACCOUNT_TOKEN" ]]; then
+            if "$RUNNER_TEMP/op" run -- env -u OP_SERVICE_ACCOUNT_TOKEN "${score[@]}" --live >> "$GITHUB_STEP_SUMMARY"; then
+              exit 0
+            fi
+            echo "1Password or live replay unavailable. Falling back to the full suite." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          "${score[@]}" >> "$GITHUB_STEP_SUMMARY"
