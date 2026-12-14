@@ -67,6 +67,7 @@ impl RightInsertion {
     #[inline]
     pub(in crate::eval) fn execute(
         e: &Evaluator, target: &Rc<Closure>, items: &Value, depth: usize,
+        declined_tail: &mut Option<(usize, std::rc::Weak<crate::Pair>)>,
     ) -> Option<Value> {
         let plan = e.library.insertions.iter().find(|p| Rc::ptr_eq(&p.root, target))?;
         // Each pending snoc costs one VM frame. Keep its operands below
@@ -74,15 +75,32 @@ impl RightInsertion {
         if depth > 1024 { return None; }
         plan.live(e)?;
         plan.expanded(e)?;
-        // A recursive retry loses one cell and one frame of budget.
-        // Reject the whole spine before allocating any speculative pairs.
+        // Each recursive retry loses one cell and one frame of budget.
+        // Remember only the next suffix in this VM. Even a stale hint
+        // can only defer to the interpreter, never authorize a shortcut.
+        let retry = matches!((declined_tail.take(), items),
+            (Some((next, weak)), Value::Pair(cell))
+                if depth == next && weak.as_ptr() == Rc::as_ptr(cell));
+        if retry || !Self::fits(items, 1896 - depth) {
+            if let Value::Pair(cell) = items {
+                if let Value::Pair(next) = &cell.borrow().1 {
+                    *declined_tail = Some((depth + 1, Rc::downgrade(next)));
+                }
+            }
+            return None;
+        }
+        Self::reverse(items)
+    }
+
+    fn fits(items: &Value, budget: usize) -> bool {
         let mut tail = items.clone();
-        for _ in 0..(1896 - depth) {
+        for _ in 0..budget {
             let Value::Pair(cell) = tail else { break };
+            #[cfg(test)]
+            SCANNED.set(SCANNED.get() + 1);
             tail = cell.borrow().1.clone();
         }
-        if !matches!(tail, Value::Nil) { return None; }
-        Self::reverse(items)
+        matches!(tail, Value::Nil)
     }
 
     // Only the checked public library bridge can make this call. Its
@@ -173,6 +191,7 @@ impl RightInsertion {
 
 #[cfg(test)]
 thread_local! {
+    static SCANNED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static HITS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static CELLS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -238,7 +257,7 @@ mod tests {
             (2047, 1, false),
         ] {
             let input = list(std::iter::repeat_n(Value::Nil, n));
-            assert_eq!(RightInsertion::execute(&e, &root, &input, depth).is_some(), admitted);
+            assert_eq!(RightInsertion::execute(&e, &root, &input, depth, &mut None).is_some(), admitted);
             let run = |e: &mut Evaluator| e.call(Value::Closure(root.clone()),
                 vec![input.clone()], &Scope::default(), depth)
                 .map(|v| crate::eval::proper_list(v).unwrap().len());
@@ -246,8 +265,10 @@ mod tests {
             let reference = run(&mut e);
             e.library.insertions = plans;
             counts();
+            SCANNED.set(0);
             assert_eq!(run(&mut e), reference, "depth {depth}, length {n}");
             // Count the entire call, including retries on shorter suffixes.
+            assert!(SCANNED.get() <= n, "repeated preflight at depth {depth}, length {n}");
             let expected = if admitted { (1, n) } else { (0, 0) };
             assert_eq!(counts(), expected, "depth {depth}, length {n}");
             if depth + n >= 2048 {
@@ -269,7 +290,7 @@ mod tests {
         let shared = read("(payload)");
         let items = list([shared.clone(), symbol("middle"), shared.clone(), symbol("end")]);
         counts();
-        assert!(RightInsertion::execute(&e, &root, &items, 0).is_none());
+        assert!(RightInsertion::execute(&e, &root, &items, 0, &mut None).is_none());
         let first = reverse(&mut e, items.clone());
         assert_eq!(counts(), (1, 3));
         assert_eq!(e.expansion_revision, revision);
@@ -297,7 +318,7 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let root = private(&e, "rev");
         reverse(&mut e, read("(warm)"));
-        let direct = |items: &Value, depth| RightInsertion::execute(&e, &root, items, depth);
+        let direct = |items: &Value, depth| RightInsertion::execute(&e, &root, items, depth, &mut None);
         let cycle = read("(loop)");
         let Value::Pair(cell) = &cycle else { panic!() };
         cell.borrow_mut().1 = cycle.clone();
@@ -327,14 +348,14 @@ mod tests {
         let helper = private(&e, "snoc");
         let original = Value::Closure(root.clone());
         peer.call(original.clone(), vec![read("(x)")], &Scope::default(), 0).unwrap();
-        assert!(RightInsertion::execute(&e, &root, &read("(one)"), 0).is_none());
+        assert!(RightInsertion::execute(&e, &root, &read("(one)"), 0, &mut None).is_none());
         crate::assert_value(&reverse(&mut e, read("(x y)")), "(y x)");
         counts();
         peer.runtime_call("xar", vec![helper.body.clone(), symbol("join")]).unwrap();
         crate::assert_value(&reverse(&mut e, read("(a b)")), "((nil b) a)");
         assert_eq!(counts(), (0, 0));
         e.activate_bundled_compiler(false);
-        assert!(RightInsertion::execute(&e, &root, &read("(one)"), 0).is_none());
+        assert!(RightInsertion::execute(&e, &root, &read("(one)"), 0, &mut None).is_none());
         let mut fresh = Evaluator::for_stdin_document().unwrap();
         let alias = fresh.globals["rev"].clone();
         fresh.globals.insert("snoc".into(), Value::Primitive(crate::eval::Primitive::Join));
@@ -354,7 +375,7 @@ mod tests {
         for name in ["no", "append"] {
             let helper = private(&e, name);
             let saved = helper.aot.take();
-            assert!(RightInsertion::execute(&e, &root, &input, 0).is_none());
+            assert!(RightInsertion::execute(&e, &root, &input, 0, &mut None).is_none());
             helper.aot.set(saved);
         }
         {
@@ -401,7 +422,7 @@ mod tests {
         let root = private(&e, "rev");
         let Value::Pair(site) = &root.body else {panic!()};
         let input = read("(a b c)");
-        let test = |e:&Evaluator| RightInsertion::execute(e, &root, &input, 0).is_some();
+        let test = |e:&Evaluator| RightInsertion::execute(e, &root, &input, 0, &mut None).is_some();
         assert!(test(&e));
         let saved = site.host_expansion.take().unwrap();
         assert!(!test(&e));
@@ -435,7 +456,7 @@ mod tests {
         let [_, first, _] = fixed_fields(&helper.body).unwrap();
         peer.runtime_call("xar", vec![first, symbol("cdr")]).unwrap();
         counts();
-        assert!(RightInsertion::execute(&e, &root, &read("(a b)"), 0).is_none());
+        assert!(RightInsertion::execute(&e, &root, &read("(a b)"), 0, &mut None).is_none());
         crate::assert_value(&reverse(&mut e, read("(a b)")), "(a a)");
         assert_eq!(counts(), (0,0));
         let mut clean = Evaluator::for_stdin_document().unwrap();

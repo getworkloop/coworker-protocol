@@ -2762,6 +2762,8 @@ impl Evaluator {
     fn run_machine(&mut self, mut step: Step, mut machine: Machine) -> Result<Value> {
         #[cfg(rbel_startup_images)]
         let mut fold_proof = aot::ApplicationFoldProof::default();
+        #[cfg(rbel_startup_images)]
+        let mut declined_tail = None;
         loop {
             step = match step {
                 Step::AtSource { source, action } => self.start_source_action(&mut machine, source, *action),
@@ -2898,7 +2900,9 @@ impl Evaluator {
                             step = Step::Done(result);
                             continue;
                         }
-                        if let Some(result) = aot::RightInsertion::execute(self, &closure, items, machine.depth) {
+                        if let Some(result) = aot::RightInsertion::execute(
+                            self, &closure, items, machine.depth, &mut declined_tail,
+                        ) {
                             machine.recycle_operands(arguments);
                             step = Step::Done(result);
                             continue;
