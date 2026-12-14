@@ -168,7 +168,17 @@ In the [company walkthrough](company.rbel.md#feedback-and-improvement), the foun
 
 Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to notice patterns in their own work, propose changes, and test those changes against earlier cases before adopting them.
 
+## Running The Office
+
 [The Office](areas/cwr/scenarios/office/README.md) explores the same ideas with calendars. A meeting time disappears while approval is pending. [What can the scheduler do on its own?](areas/cwr/scenarios/office/changes.rbel.md)
+
+Run the delegation example with simulated calendars.
+
+```sh
+git clone https://github.com/getworkloop/coworker-protocol.git
+cd coworker-protocol
+RBEL_BUILD_MODE=no-pgo nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/delegation.rbel.md
+```
 
 ## FAQ
 
