@@ -1481,3 +1481,22 @@ handles continue to refer to that graph. No adapter runs during extension.
         (xar (cdr graph) (cadr candidate))
         graph)))))
 ```
+
+## Grade by replying
+
+A host passes the checkpoint of the item being answered. A signed score
+(or zero) may stand alone or precede a comma and an explanation. Leave
+ordinary replies in the conversation without adding a grade.
+
+```rbel code=grade-reply
+(def cwr/grade--reply (session subject checkpoint text (o rubric))
+  (if (and text (string text))
+    (withs (width (if (= (car text) (car "0")) 1 2)
+            token (take text width)
+            score (record/get '(("+3" 3) ("+2" 2) ("+1" 1) ("0" 0)
+                                ("-1" -1) ("-2" -2) ("-3" -3)
+                                ("−1" -1) ("−2" -2) ("−3" -3)) token)
+            rest (drop width text))
+      (if (and score (or (no rest) (= (take rest 2) ", ")))
+        (cwr/grade--resource session subject score (drop 2 rest) rubric checkpoint)))))
+```
