@@ -35,7 +35,23 @@ the names below.
 ```
 
 The job IDs connect the workflow to its consumers. The names are strings,
-including when a name happens to look like a YAML boolean.
+including when a name happens to look like a YAML boolean. Check IDs before
+building the JSON schema so a repeated key can still be identified.
+
+```rbel code=validate
+(def ci/check-jobs (jobs seen)
+  (if (no jobs) t
+      (let job (car jobs)
+        (if (no (pair job)) (err (list "Invalid job ID in entry" job))
+            (let key (car job)
+              (if (no (string key)) (err (list "Invalid job ID" key))
+                  (mem key seen) (err (append "Duplicate job ID: " key))
+                  (no (and (proper job) (= (len job) 2) (string (cadr job))))
+                    (err (append "Invalid job name for " key ": expected one string"))
+                  (ci/check-jobs (cdr jobs) (join key seen))))))))
+(set ci/jobs (record/get ci/names "jobs"))
+(set ci/valid (ci/check-jobs ci/jobs nil))
+```
 
 ```rbel code=encode
 (def ci/job-property (job)
@@ -48,17 +64,19 @@ including when a name happens to look like a YAML boolean.
           (std/json/schema/property "jobs"
             (std/json/schema/types/object)
             (apply std/json/schema/properties
-                   (map (record/get ci/names "jobs") ci/job-property))))))
+                   (map ci/jobs ci/job-property))))))
 (set ci/json (std/json/encode ci/names ci/schema))
 ```
 
 Python still renders the YAML template and handles file access. Pass the
-mode and JSON as separate arguments and propagate a failed comparison.
+mode, JSON and CLI path separately. The renderer uses the CLI path to show
+how to regenerate stale files. A failed comparison stops the document
+with exit status 1 and leaves both files untouched.
 
 ```rbel code=render
 (set ci/renderer
   (car (subprocess/start 'inherit 'inherit 'inherit
-                         "python3" "config/render_ci.py" ci/mode ci/json)))
+                         "python3" "config/render_ci.py" ci/mode ci/json rbel/executable)))
 (set ci/status
   (do (subprocess/wait ci/renderer)
       (subprocess/status ci/renderer)))
