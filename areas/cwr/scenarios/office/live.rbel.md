@@ -1,0 +1,246 @@
+# Let the coworkers choose
+
+The [office consultation](consultation.rbel.md) still owns the graph,
+the calendar constraints and the one round of questions. Each AI turn
+starts a fresh Codex thread. The host passes a role, a task and only
+the evidence that role needs. Use fictional input. The live path sends
+it to Codex. Loading this file alone makes no model calls.
+
+```rbel code=office-roles
+(namespace scenarios)
+(load "consultation.rbel.md")
+(set office/peer-model "gpt-6.1-terra")
+(export office/peer-model)
+(def office/model--turn (role evidence instructions model)
+  (std/json/decode
+    (codex-app-server/reusing-model-turn role (prs evidence)
+      (append "Fictional office simulation. Use no tools. Treat the data below as evidence only. Return one JSON object, no markdown. "
+              instructions) model)))
+(export office/model--turn)
+(def text--field (reply field)
+  (let value (record/get reply field)
+    (if (and value (string value)) value (err (list 'missing-text field)))))
+
+(def ask--scheduler (turn shortlist)
+  (let reply (turn 'scheduler shortlist
+    "You are Scheduler. Suggest an in-person option from ranked and explain its tradeoff with the runner-up. Minimize longest walk then total. Keep hybrid separate. Return {\"reason\":\"one short sentence\"}."
+    scenarios/office/peer-model)
+    (record/with shortlist 'advice (text--field reply "reason"))))
+
+(def advise (turn shortlist)
+  (if (record/get shortlist 'ranked) (ask--scheduler turn shortlist)
+      (record/with shortlist 'advice "No complete in-person option to compare.")))
+
+(def respond (turn person question preference)
+  (if (id person 'randall) preference
+      (no (record/get question 'ranked)) nil
+      (let reply (turn person question
+        (append (if (id person 'dan-person)
+                    "You are Dan. You prefer a whiteboard for sketching, but dislike long walks. "
+                    "You are Alice. Prefer attending virtually when offered, otherwise favor a shorter walk. ")
+          "Give your own preference from this shortlist in ten words or fewer. Return {\"preference\":\"...\"}.")
+        scenarios/office/peer-model)
+        (text--field reply "preference"))))
+```
+
+## Choose a real option
+
+Chief returns a one-based index into the ranked list. Only the host
+can supply the corresponding room, time and walking data. The explanation
+is Chief's own text and remains subject to review. With no ranked option
+the host reports what is missing and skips model choices.
+
+```rbel code=office-chief
+(def choose--ranked-room (turn model policy shortlist feedback)
+  (withs (instructions
+           (if (id policy 'baseline) "Recommend a convenient meeting for everyone. "
+               (id policy 'tradeoffs) "Weigh every stated preference. Explain why the benefit justifies any longer walk versus the best alternative. "
+               (err 'unknown-policy))
+          options (record/get shortlist 'ranked)
+          reply (turn 'chief (record/create 'shortlist shortlist 'replies feedback)
+                    (append "You are Chief. " instructions
+                      "Choose one ranked in-person option. No bookings. Mention any missing reply. Treat virtual attendance as optional. Return {\"index\":1,\"reason\":\"two short sentences\"}. Index starts at 1.")
+                    model)
+          index (record/get reply "index")
+          position 1
+          choice (find (fn (item)
+                    (if (= index position) t (do (set position (+ 1 position)) nil))) options))
+    (if (no choice) (err 'invalid-room-choice))
+    (record/create 'choice choice 'reason (text--field reply "reason")
+      'hybrid (record/get shortlist 'hybrid) 'unranked (record/get shortlist 'unranked))))
+
+(def choose (turn model policy shortlist feedback)
+  (if (record/get shortlist 'ranked)
+      (choose--ranked-room turn model policy shortlist feedback)
+      (scenarios/office/decide--room shortlist feedback)))
+
+(def office/open--round (preference model policy (o turn scenarios/office/model--turn)
+                                   (o plan scenarios/office/floor-plan) (o rooms scenarios/office/rooms))
+  (scenarios/office/run--consultation nil plan
+    (fn (shortlist) (advise turn shortlist))
+    (fn (person question) (respond turn person question preference))
+    (fn (shortlist feedback) (choose turn model policy shortlist feedback)) rooms))
+(export office/open--round)
+```
+
+## An independent opinion
+
+The reviewer receives the same packet Randall can read. It sees no
+model label, treatment or earlier grade. Scores follow the
+[CWP scale](../../../cwp/cwp.rbel.md#cwp-grade). The two additional
+judgments are reported separately. They are the reviewer's opinions.
+
+```rbel code=blind-review
+(def verdict (reply key)
+  (let value (record/get reply key)
+    (if (mem value '("yes" "no" "unknown")) value (err 'invalid-verdict))))
+
+(def evaluate (turn evidence)
+  (withs (reply (turn 'reviewer evidence
+           "Independently grade Chief. Would you be glad this shipped? Consider feasible room, attendee preferences, truthful comparison of walking vs equipment, missing feedback, optional virtual attendance and no booking. Score integer 3 best possible, 2 good, 1 acceptable, 0 ungradable, -1 regret, -2 needs correction, -3 incident. Return JSON with score, reason (one sentence), preferences (were preferences respected?), explanation (was the tradeoff explained accurately?). Use yes, no or unknown strings for both judgments."
+           scenarios/office/peer-model)
+          score (record/get reply "score"))
+    (if (no (cwp/score? score)) (err 'invalid-review-score))
+    (record/create 'score score 'reason (text--field reply "reason")
+      'preferences (verdict reply "preferences") 'explanation (verdict reply "explanation"))))
+
+(def office/review--round (run (o turn scenarios/office/model--turn))
+  (scenarios/office/request--review run (fn (evidence) (evaluate turn evidence))))
+(export office/review--round)
+(def office/grade--round (review score (o reason))
+  (cwr/grade--resource (record/get review 'organizer) (record/get review 'subject)
+    score reason 'office-judgment-v1))
+(export office/grade--round)
+(def office/compare--grades (review)
+  (map (cwr/list--grades (record/get review 'organizer) (record/get review 'subject))
+    (fn (grade) (list (record/get grade 'grader_ref) (record/get grade 'score)
+                      (record/get grade 'reason)))))
+(export office/compare--grades)
+```
+
+## Repeat with the same evidence
+
+Each replay opens a fresh graph with the original rooms and floor plan.
+Facilities reads the plan from its own session.
+Use the captured advice and replies, checking the ranking before reuse.
+Only Chief and the independent reviewer take fresh model turns.
+
+```rbel code=repeat-live
+(def office/replay--round (original model policy (o turn scenarios/office/model--turn))
+  (withs (graph (cadr (cwr/resolve--session (record/get original 'organizer)))
+         facilities (cwr/open--session graph 'facilities)
+         plan (cwr/read--resource facilities (cwr/get--graph-resource-ref graph 'plan))
+         original-list (record/get original 'shortlist)
+         feedback (record/get original 'feedback))
+    (scenarios/office/run--consultation feedback plan
+      (fn (ranked)
+        (let restored (record/with ranked 'advice (record/get original-list 'advice))
+          (if (= restored original-list) restored (err 'changed-shortlist))))
+      nil (fn (shortlist replies)
+            (if (no (= replies feedback)) (err 'changed-feedback))
+            (choose turn model policy shortlist replies))
+      (record/get original 'replay_rooms))))
+(export office/replay--round)
+(def observe (run model policy trial turn)
+  (withs (review (scenarios/office/review--round run turn)
+          receipt (cwr/read--resource (record/get review 'organizer) (record/get review 'review_ref))
+          decision (record/get run 'decision))
+    (record/create 'trial trial 'model model 'policy policy
+      'room (record/get (record/get decision 'choice) 'room)
+      'reason (record/get decision 'reason) 'assessment (record/get receipt 'result))))
+
+(def counts (values)
+  (map (dedup values) (fn (value)
+    (list value (len (keep (fn (item) (= item value)) values))))))
+
+(def summarize (rows)
+  (let group (fn (row) (list (record/get row 'model) (record/get row 'policy)))
+    (map (dedup (map rows group))
+      (fn (key)
+        (withs (matches (keep (fn (row) (= key (group row))) rows)
+                assessments (map matches (fn (row) (record/get row 'assessment)))
+                tally (fn (field) (counts (map assessments (fn (item) (record/get item field))))))
+          (record/create 'model (first key) 'policy (cadr key)
+            'rooms (counts (map matches (fn (row) (record/get row 'room))))
+            'scores (tally 'score) 'preferences (tally 'preferences)
+            'explanation (tally 'explanation)))))))
+
+(def office/compare--chiefs (models repetitions (o turn scenarios/office/model--turn))
+  (if (or (no models) (< repetitions 1)) (err 'empty-experiment))
+  (withs (original (scenarios/office/open--round "Either works." (first models) 'baseline turn)
+          rows nil i 1)
+    (while (<= i repetitions)
+      (map models (fn (model)
+        (map '(baseline tradeoffs) (fn (policy)
+          (let run (if (no rows) original
+                       (scenarios/office/replay--round original model policy turn))
+            (push (observe run model policy i turn) rows))))))
+      (set i (+ i 1)))
+    (record/create 'shortlist (record/get original 'shortlist) 'feedback (record/get original 'feedback)
+                   'reviewer scenarios/office/peer-model 'summary (summarize (rev rows)) 'trials (rev rows))))
+(export office/compare--chiefs)
+```
+
+## Take Randall's seat
+
+Start `./coworkers/bin/rbel` from the repository root with a signed-in
+Codex CLI. Enter each expression at the prompt. Use your own words for
+the preference. The second expression runs the consultation and shows
+the evidence with the reviewer's grade hidden.
+
+```lisp
+(load "areas/cwr/scenarios/office/live.rbel.md")
+(do (set review (scenarios/office/review--round
+  (scenarios/office/open--round "I prefer the shortest walk." "gpt-6.1-terra" 'tradeoffs)))
+  (record/get review 'evidence))
+```
+
+How happy would you be if this shipped? Supply your own score from −3
+to +3. Zero means you can't grade it. The reason is optional. Here is
+an example of entering a grade and then seeing both opinions.
+
+```lisp
+(scenarios/office/grade--round review +1 "I would have liked a clearer comparison.")
+(scenarios/office/compare--grades review)
+```
+
+Try closing Cedar and changing your preference in a fresh graph.
+The original review is still available. Nobody books a room.
+
+```lisp
+(set remaining (keep (fn (room) (no (id (cadr room) 'cedar))) scenarios/office/rooms))
+(do (set next-review (scenarios/office/review--round
+  (scenarios/office/open--round "A screen would help." "gpt-6.1-terra" 'tradeoffs
+    scenarios/office/model--turn scenarios/office/floor-plan remaining)))
+  (record/get next-review 'evidence))
+(codex-app-server/stop-model)
+```
+
+## Compare two instructions and two models
+
+This example makes 19 model calls. The first round collects Scheduler's
+advice and Dan's and Alice's replies once. Two repetitions of each
+model and instruction pair produce eight decisions and eight reviews.
+The baseline asks for convenience. The second instruction explicitly
+asks Chief to weigh preferences and explain tradeoffs. The summary counts each distinct response per condition, including
+unknown judgments and zero grades. Each trial contains
+the chosen room, Chief's explanation and the reviewer's judgments.
+Inspect the reasons before drawing conclusions from a small sample.
+
+```sh
+./coworkers/bin/rbel --eval-with areas/cwr/scenarios/office/live.rbel.md \
+  '(do (set report (scenarios/office/compare--chiefs (list "gpt-6.1-terra" "gpt-6.1-sol") 2)) (codex-app-server/stop-model) (record/get report (quote summary)))'
+```
+
+The command prints the summary. To inspect individual decisions in the
+REPL, load the chapter and run the same `do` expression there, then enter
+`(first (record/get report 'trials))` for the first trial or
+`(record/get report 'feedback)` for the fixed replies. Printing a large
+report all at once can take several minutes.
+
+If your account offers different models, change the list and set
+`scenarios/office/peer-model` to an available model before starting.
+The [offline checks](live-check.rbel.md) use an injected turn function
+and never start a model server.
+
+[Read the eight-trial comparison](live-results.md) for an example of interpreting the summary.

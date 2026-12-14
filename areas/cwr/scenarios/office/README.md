@@ -15,10 +15,11 @@ a message to a confirmed booking, then change who can act and when.
 10. [Ask everyone once](consultation.rbel.md) — Add the attendees and Facilities to Scheduler’s graph.
 11. [Maple or Cedar?](rooms.rbel.md) — Compare the ranking with the recommendation and grade both.
 12. [Would Chief choose differently?](experiments.rbel.md) — Regrade one outcome, vary a preference, then repeat the scripted decision 100 times.
+13. [Let the coworkers choose](live.rbel.md) — Participate as Randall, grade alongside a reviewer and compare models on the same evidence. [Check offline](live-check.rbel.md).
 
 Each chapter loads the definitions it needs. Running a later example
-starts a fresh graph. The room example uses scripted replies and does
-not reserve a room or put anything on a calendar.
+starts a fresh graph. The first room example uses scripted replies. The live
+chapter runs model turns on demand. Neither reserves a room or books a meeting.
 
 From the repository root in the [development shell](../../../../README.md), run the first booking.
 
