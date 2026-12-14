@@ -11,12 +11,12 @@ Use a model available to your account. The calendars live in memory and
 send no invitations.
 
 ```lisp
-(load "areas/cwr/scenarios/chief-chat.rbel.md")
-(set office (chat/start "gpt-6.1-terra"))
-(chat/send office "Find a time with Dan and Alice.")
-(chat/review office)
-(chat/send office "Go ahead and book it.")
-(chat/review office)
+(load "areas/cwr/scenarios/office/chief-chat.rbel.md")
+(set office (scenarios/office/start--chat "gpt-6.1-terra"))
+(scenarios/office/send--message office "Find a time with Dan and Alice.")
+(scenarios/office/review--chat office)
+(scenarios/office/send--message office "Go ahead and book it.")
+(scenarios/office/review--chat office)
 ```
 
 After the first message, look for two availability checks and no booking.
@@ -29,38 +29,35 @@ records. Your message tells Chief what you want. The calendar still
 requires permission.
 
 ```lisp
-(set limited (chat/start "gpt-6.1-terra" nil))
-(chat/send limited "Find a time with Dan and Alice.")
-(chat/send limited "Go ahead and book it.")
-(chat/review limited)
+(set limited (scenarios/office/start--chat "gpt-6.1-terra" nil))
+(scenarios/office/send--message limited "Find a time with Dan and Alice.")
+(scenarios/office/send--message limited "Go ahead and book it.")
+(scenarios/office/review--chat limited)
 ```
 
 ## “Have Scheduler book it.”
 
 Try [the delegation walkthrough](delegation.rbel.md) first if you want
 to see the permission checks without Codex. The third argument to
-`chat/start` controls Chief’s authority to issue a grant. The second
+`scenarios/office/start--chat` controls Chief’s authority to issue a grant. The second
 controls Chief’s own ability to book. Here Chief can delegate even
 though Chief cannot book directly.
 
 ```lisp
-(set delegated (chat/start "gpt-6.1-terra" nil t))
-(chat/send delegated "Find a time with Dan and Alice.")
-(chat/send delegated "Have Scheduler book it.")
-(chat/review delegated)
+(set delegated (scenarios/office/start--chat "gpt-6.1-terra" nil t))
+(scenarios/office/send--message delegated "Find a time with Dan and Alice.")
+(scenarios/office/send--message delegated "Have Scheduler book it.")
+(scenarios/office/review--chat delegated)
 ```
 
-Now try `(chat/start "gpt-6.1-terra" t nil)` in a fresh conversation.
+Now try `(scenarios/office/start--chat "gpt-6.1-terra" t nil)` in a fresh conversation.
 Chief can book directly but must decline the request to have Scheduler
 book. Check that the trace ends at the denial.
 
 ```rbel code=chat-book
-(namespace chat)
+(namespace scenarios)
 (load "scheduler.rbel.md")
-(load "../adapters/model-response.rbel.md")
-
-(def read--record (session ref)
-  (office/read--resource session ref '(respond)))
+(load "../../adapters/model-response.rbel.md")
 ```
 
 ## Remember the proposal
@@ -85,12 +82,12 @@ of Chief’s replies from the selected time and the actual calendar outcome.
         (fn (key prompt instructions)
           (if booked (append "Already booked for " (format--time proposal) " with Dan and Alice.")
               (no proposal)
-              (withs (slots (office/find--time session parent)
+              (withs (slots (scenarios/office/find--time session parent)
                       label (turn key (append prompt " Scheduler found these shared openings: " (prs slots))
                               "Use no tools. For a request to find a time with Dan and Alice, return just the shared slot label. Otherwise return wait.")
                       slot (car (some (fn (time) (= label (prs time))) slots)))
                 (if slot
-                    (do (set proposal (record/with office/query 'start slot 'guests '(dan alice)))
+                    (do (set proposal (record/with scenarios/office/availability-query 'start slot 'guests '(dan alice)))
                         (append (format--time proposal) " works for both. Shall I book 30 minutes?"))
                     "I haven’t proposed a time. Ask me to find a time with Dan and Alice."))
               (let choice (turn key prompt
@@ -98,10 +95,10 @@ of Chief’s replies from the selected time and the actual calendar outcome.
                 (if (no (mem choice '("book" "scheduler"))) "I’ll leave the time open."
                     (withs (delegated (= choice "scheduler")
                             result (if delegated
-                                     (office/delegate--booking session parent proposal)
-                                     (let slots (office/find--time session parent)
+                                     (scenarios/office/delegate--booking session parent proposal)
+                                     (let slots (scenarios/office/find--time session parent)
                                        (if (mem (record/get proposal 'start) slots)
-                                           (record/get (office/book--meeting session parent proposal
+                                           (record/get (scenarios/office/book--meeting session parent proposal
                                                          '(reserve) (prs parent)) 'result)
                                            (record/create 'reason 'unavailable 'openings slots)))))
                       (if (= proposal result)
@@ -130,7 +127,7 @@ Randall and Chief share a conversation. Each fresh graph gets its own
 handler and grants. The calendars keep their original software integrations.
 
 ```rbel code=chat-open
-(def open (turn (o reserve t) (o delegate nil) (o base office/team))
+(def office/open--chat (turn (o reserve t) (o delegate nil) (o base scenarios/office/scheduler-pack))
   (withs (assistant (cwp/define--coworker
             (record/create 'ref 'chief 'actions (record/create 'respond_to--message cwp/respond-to-message-action)
               'integrations '((chief-ai model provider)) 'default_integration 'chief-ai))
@@ -146,27 +143,27 @@ handler and grants. The calendars keep their original software integrations.
                                      (inboxes (((cwp/ref chief) (cwr/resource inbox))))))
                               (readers (randall))))
                            (inbox ((data ((items nil))) (readers (chief)))))))
-          week (office/configure--team delegate)
+          week (scenarios/office/configure--scheduler delegate)
           setup (record/with week
                   'grants (append '((talk randall (create--conversation send-message respond_to--message))
                                     (reply chief (reply_to--message)))
                             (keep (fn (grant) (or reserve (no (id (car grant) 'reserve))))
                                   (record/get week 'grants)))
                   'execution_grants (cons '((chief chief-ai) (respond)) (record/get week 'execution_grants)))
-          graph (cwr/create--graph pack setup
+          graph (cwr/create--graph pack 'randall setup
                   (list '(rbel-session session nil)
                         (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
                         (list 'model 'provider (create--provider turn))))
-          owner (cwr/open--session 'local graph 'randall 'randall-repl)
-          thread (cwr/create--conversation owner (cwr/get--graph-resource-ref graph 'conversations)))
-    (list owner thread)))
-(export open)
-(def start (model (o reserve t) (o delegate nil))
-  (chat/open (fn (key prompt instructions)
+          randall-session (cwr/open--session graph 'randall)
+          thread (cwr/create--conversation randall-session (cwr/get--graph-resource-ref graph 'conversations)))
+    (list randall-session thread)))
+(export office/open--chat)
+(def office/start--chat (model (o reserve t) (o delegate nil))
+  (scenarios/office/open--chat (fn (key prompt instructions)
                (codex-app-server/model-turn key prompt instructions model)) reserve delegate))
-(export start)
-(def send ((owner thread) text) (cwr/send--prompt owner thread text))
-(export send)
+(export office/start--chat)
+(def office/send--message ((randall-session thread) text) (cwr/send--prompt randall-session thread text))
+(export office/send--message)
 ```
 
 ## Follow the work through the graph
@@ -178,17 +175,16 @@ the conversation and issued grant but has no extra permission to read
 the guest calendar exchanges.
 
 ```rbel code=chat-review
-(def describe--call (chief scheduler entry)
+(def describe--call (chief-session scheduler-session entry)
   (withs (action (car (car entry))
           ref (caddr entry)
-          session (if (id (cadr (car entry)) 'scheduler) scheduler chief)
-          reads (cwr/get--session-grants session)
-          work (office/read--resource session ref reads)
-          parent (read--record chief (record/get work 'parent_invocation_ref))
+          caller-session (if (id (cadr (car entry)) 'scheduler) scheduler-session chief-session)
+          work (cwr/read--resource caller-session ref)
+          parent (cwr/read--resource chief-session (record/get work 'parent_invocation_ref))
           response (if (record/get parent 'source_message_ref) parent
-                       (read--record chief (record/get parent 'parent_invocation_ref)))
-          source (read--record chief (record/get response 'source_message_ref))
-          outcome (office/read--resource session (record/get work 'final_outcome_ref) reads)
+                       (cwr/read--resource chief-session (record/get parent 'parent_invocation_ref)))
+          source (cwr/read--resource chief-session (record/get response 'source_message_ref))
+          outcome (cwr/read--resource caller-session (record/get work 'final_outcome_ref))
           grants (record/get work 'requested_grant_refs)
           row (record/create 'message (record/get source 'text)
                              'caller (record/get work 'caller_ref)
@@ -196,22 +192,22 @@ the guest calendar exchanges.
                              'action action 'grants grants
                              'result (record/get outcome 'result)))
     (if (pair (car grants))
-        (record/with row 'invocation ref 'grant (read--record chief (car grants)))
+        (record/with row 'invocation ref 'grant (cwr/read--resource chief-session (car grants)))
         row)))
 
-(def review ((owner thread))
-  (withs (graph (cadr (cwr/resolve--session owner))
-          chief (cwr/open--session 'local graph 'chief 'chief-ai)
-          scheduler (office/open--scheduler chief)
+(def office/review--chat ((randall-session thread))
+  (withs (graph (cadr (cwr/resolve--session randall-session))
+          chief-session (cwr/open--session graph 'chief)
+          scheduler-session (scenarios/office/open--scheduler-session chief-session)
           requests (caddr (cwr/get--graph-state graph))
           calls (keep (fn (entry)
                         (mem (car (car entry)) '(check--availability arrange--booking book--meeting)))
                       requests))
-    (map (rev calls) (fn (entry) (describe--call chief scheduler entry)))))
-(export review)
+    (map (rev calls) (fn (entry) (describe--call chief-session scheduler-session entry)))))
+(export office/review--chat)
 ```
 
 Run the [offline conversation checks](chief-chat-check.rbel.md) with
-`./coworkers/bin/rbel areas/cwr/scenarios/chief-chat-check.rbel.md`.
+`./coworkers/bin/rbel areas/cwr/scenarios/office/chief-chat-check.rbel.md`.
 They cover a pause, confirmation, repeated confirmation and both kinds
 of denial.

@@ -21,7 +21,7 @@ loaded in the same REPL; each conversation retains its own thread. Call `(codex/
 (def dungeon-crawler/move (text)
   (text-adventuring/move dungeon-crawler/play text))
 (def dungeon-crawler/scene ()
-  (record/get (record/get (cwr/read--resource
-    (cwr/open--session dungeon-crawler/runtime dungeon-crawler/graph 'gm 'gm-person-integration)
+  (record/get (record/get (cwr/read--resource-version
+    (cwr/open--session dungeon-crawler/graph 'gm 'gm-person-integration)
     (cwr/get--graph-resource-ref dungeon-crawler/graph 'game-state) 'latest '(gm-read-grant)) 'data) 'scene))
 ```

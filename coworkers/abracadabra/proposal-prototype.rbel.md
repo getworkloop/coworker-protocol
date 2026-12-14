@@ -136,7 +136,7 @@ at the action boundary.
         (list 'input_valid (fn (input) (string (record/get input 'text))))
         (list 'output_valid (fn (input output) (string (record/get output 'text))))))
 (def abracadabra/run-custom (model-turn session-id session invocation input)
-  (let context (record/get (cwr/read--resource session invocation 'latest '(proposal-read)) 'data)
+  (let context (cwr/read--resource session invocation '(proposal-read))
     (list (list 'text
       (model-turn (prs (list 'abracadabra session-id invocation))
         (append "Action: " (prs (record/get context 'action)) " Input: " (prs input))
@@ -264,12 +264,11 @@ the caller does not require a specific integration.
                        (put 'default_integration (list selected-integration) coworker)
                        coworker))))
                  abracadabra/pack)
-          graph (cwr/create--graph pack abracadabra/setup adapters)
-          session (cwr/open--session 'abracadabra-runtime graph 'caller 'caller-session)
+          graph (cwr/create--graph pack (record/get abracadabra/setup 'owner_ref) abracadabra/setup adapters)
+          session (cwr/open--session graph 'caller 'caller-session)
           creation (cwr/invoke--action session (cwr/get--graph-resource-ref graph 'conversations)
                                'create--conversation nil '(caller-invoke))
-          outcome (record/get (cwr/read--resource session (cwr/await--outcome session creation)
-                                               'latest '(caller-invoke)) 'data))
+          outcome (cwr/read--resource session (cwr/await--outcome session creation) '(caller-invoke)))
     (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 ```
 
@@ -293,13 +292,11 @@ include earlier messages and replies. A host can validate and display the JSON r
                                  (list 'source_message_ref (record/get post 'message_ref)))
                            '(caller-invoke))
               dispatched (abracadabra/trace-stage "invocation_returned")
-              outcome (record/get (cwr/read--resource session (cwr/await--outcome session invocation)
-                                                  'latest '(caller-invoke)) 'data))
+              outcome (cwr/read--resource session (cwr/await--outcome session invocation) '(caller-invoke)))
         (if (no (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
         (record/get
-          (record/get (cwr/read--resource session
-            (record/get (record/get outcome 'result) 'reply_message_ref)
-            'latest '(caller-invoke)) 'data) 'text)))))
+          (cwr/read--resource session
+            (record/get (record/get outcome 'result) 'reply_message_ref) '(caller-invoke)) 'text)))))
 ```
 
 For example, a caller can open a conversation and submit a request. Running

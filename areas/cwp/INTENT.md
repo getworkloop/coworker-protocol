@@ -38,10 +38,10 @@ When Randall reviews the booking, show the triggering message, the authority Chi
 
 ### Walkthrough — Who books the meeting?
 
-Start with the [offline delegation example](../cwr/scenarios/delegation.rbel.md).
+Start with the [offline delegation example](../cwr/scenarios/office/delegation.rbel.md).
 In two fresh runs, Scheduler uses its own availability grants to find the
 same opening for Dan and Alice. Randall chooses who books it. Then let
-readers make the same choice in [Chief’s live chat](../cwr/scenarios/chief-chat.rbel.md)
+readers make the same choice in [Chief’s live chat](../cwr/scenarios/office/chief-chat.rbel.md)
 with simulated calendars.
 
 - **“Book it.”** Chief uses its own booking grant. Scheduler only recommends a time.

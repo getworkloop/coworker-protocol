@@ -48,13 +48,13 @@ caller a completion capability alone must not let it impersonate Roller.
              (roller-work roller/coworker (execute--invocation complete--invocation))))))
 (set person-example/adapters '((rbel-session session nil)))
 (set person-example/graph
-  (cwr/create--graph person-example/pack person-example/setup person-example/adapters))
+  (cwr/create--graph person-example/pack (record/get person-example/setup 'owner_ref) person-example/setup person-example/adapters))
 (set person-example/caller
-  (cwr/open--session 'local-runtime person-example/graph 'you 'repl))
+  (cwr/open--session person-example/graph 'you 'repl))
 (set person-example/executor
-  (cwr/open--session 'local-runtime person-example/graph 'roller/coworker 'roller/coworker/integration/person))
+  (cwr/open--session person-example/graph 'roller/coworker 'roller/coworker/integration/person))
 (def person-example/read (ref)
-  (record/get (cwr/read--resource person-example/caller ref 'latest '(you-read)) 'data))
+  (cwr/read--resource person-example/caller ref '(you-read)))
 ```
 
 ## Request and inspect pending work

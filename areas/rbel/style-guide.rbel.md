@@ -74,7 +74,7 @@ part of the name. Keep familiar language operations like `map` and
 
 A predicate answers a yes-or-no question. End its name with `?` so
 a reader can recognize the question at the call site. In the
-[graph walkthrough](../cwr/scenarios/graph-walkthrough.rbel.md),
+[graph walkthrough](../cwr/scenarios/office/graph-walkthrough.rbel.md),
 `(meeting? value)` asks whether the value describes a
 meeting. Inside that function, `(record? value)` asks whether it’s
 a record.

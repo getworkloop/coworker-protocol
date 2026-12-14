@@ -66,11 +66,11 @@ walkthrough's references; the runtime otherwise generates them.
     (text-adventuring/setup 'pocket-monsters pocket-monster/runtime
       text-adventuring/pocket-monsters/scenario)))
 (set pocket-monster/graph
-  (cwr/create--graph text-adventuring/pack pocket-monster/setup text-adventuring/local-adapters))
+  (cwr/create--graph text-adventuring/pack (record/get pocket-monster/setup 'owner_ref) pocket-monster/setup text-adventuring/local-adapters))
 (set pocket-monster/stock-coworkers
   (map (record/get (car pocket-monster/graph) 'bindings) first))
 (set pocket-monster/setup-owner
-  (cwr/open--session pocket-monster/runtime pocket-monster/graph 'you 'you-rbel-session))
+  (cwr/open--session pocket-monster/graph 'you 'you-rbel-session))
 (pocket-monster/add-coworkers pocket-monster/setup-owner)
 (set pocket-monster/instance pocket-monster/graph)
 ```

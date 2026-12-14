@@ -2,6 +2,11 @@
 
 Run commands from the repository root.
 
+## Schedule a meeting
+
+[The office](../../areas/cwr/scenarios/office/README.md) follows a scheduling
+request through a graph, a live AI conversation, delegation and revocation.
+
 ## Trace one action
 
 The [Roller lifecycle](../../areas/cwp/text-adventuring/invocation-roller.rbel.md)
@@ -35,7 +40,7 @@ nix develop -c ./coworkers/bin/rbel projects/cwp-launch/tests/pending-invocation
 ## Assemble an adventure
 
 The [Text Adventuring pack](../../areas/cwp/text-adventuring/pack.rbel.md),
-[Pocket Monsters setup](../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md),
+the owner (`you`), [Pocket Monsters setup](../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md),
 and [local adapter bindings](../../areas/cwp/text-adventuring/runtime-bindings.rbel.md)
 are separate inputs to `cwr/create--graph`. Assembly validates local configuration
 and creates fresh resources without running adapters.

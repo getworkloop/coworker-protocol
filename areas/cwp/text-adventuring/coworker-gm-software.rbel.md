@@ -16,8 +16,7 @@ explanation without rolling again.
 
 (def text-adventuring/scenario (session grants)
   (let (actor graph) (cwr/resolve--session session)
-    (record/get (cwr/read--resource session (cwr/get--graph-resource-ref graph 'scenario)
-                                'latest grants) 'data)))
+    (cwr/read--resource session (cwr/get--graph-resource-ref graph 'scenario) grants)))
 
 (def text-adventuring/gm-software-respond (session invocation source conversation)
   (text-adventuring/rule-response session invocation source conversation
@@ -26,11 +25,11 @@ explanation without rolling again.
 (def text-adventuring/rule-response (session invocation source conversation read-grants reply-grants roll-grants)
   (withs (scenario (text-adventuring/scenario session read-grants)
           rule (record/get scenario 'software_rule)
-          message (record/get (cwr/read--resource session source 'latest read-grants) 'data))
+          message (cwr/read--resource session source read-grants))
     (if (= (record/get message 'text) (record/get rule 'move))
         (withs (outcome-ref (cwr/request--roll session 'roller/coworker invocation
                              (record/get rule 'sides) (record/get rule 'seed) roll-grants)
-                outcome (record/get (cwr/read--resource session outcome-ref 'latest read-grants) 'data)
+                outcome (cwr/read--resource session outcome-ref read-grants)
                 value (record/get (record/get outcome 'result) 'value))
           (text-adventuring/submit-reply session invocation conversation
             (record/get rule (if (<= (record/get rule 'threshold) value) 'success 'failure))

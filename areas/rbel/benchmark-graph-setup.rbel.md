@@ -5,7 +5,7 @@ Load a fresh adventure graph, open its GM session, and prepare the inbox record 
 ```rbel code
 (namespace nil)
 (load "../cwp/text-adventuring/instance-dungeon-crawler.rbel.md")
-(set bench-gm (cwr/open--session dungeon-crawler/runtime dungeon-crawler/graph
+(set bench-gm (cwr/open--session dungeon-crawler/graph
                 'gm 'gm-person-integration))
 ```
 

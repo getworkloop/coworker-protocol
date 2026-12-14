@@ -41,7 +41,7 @@ its session is valid, but it is not this invocation's selected executor route.
       (list (list (list '(roller/coworker other-repl) (fn args nil))))
       (car person-example/graph))))
 (set pending-check/other-session
-  (cwr/open--session 'local-runtime person-example/graph 'roller/coworker 'other-repl))
+  (cwr/open--session person-example/graph 'roller/coworker 'other-repl))
 (if (safe (list (cwr/receive--invocation pending-check/other-session
                   pending-check/invocation '(roller-work))))
     (err 'wrong-integration-received-work))

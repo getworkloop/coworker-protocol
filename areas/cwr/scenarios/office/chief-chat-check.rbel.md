@@ -8,23 +8,23 @@ Only one graph gives Chief booking permission.
 
 (def check--conversation (reserve expected)
   (withs (labels '("tuesday-10" "wait" "book")
-          office (chat/open (fn (key prompt instructions) (pop labels)) reserve)
+          office (scenarios/office/open--chat (fn (key prompt instructions) (pop labels)) reserve)
           graph (cadr (cwr/resolve--session (car office)))
           question "Find a time with Dan and Alice."
           confirmation "Go ahead and book it."
-          suggestion (chat/send office question)
-          first-review (chat/review office)
-          pause (chat/send office "Wait, don’t book yet.")
-          second-review (chat/review office)
-          reply (chat/send office confirmation)
+          suggestion (scenarios/office/send--message office question)
+          first-review (scenarios/office/review--chat office)
+          pause (scenarios/office/send--message office "Wait, don’t book yet.")
+          second-review (scenarios/office/review--chat office)
+          reply (scenarios/office/send--message office confirmation)
           checkpoint (car (cwr/get--graph-state graph))
-          calls (chat/review office)
+          calls (scenarios/office/review--chat office)
           booking (first (rev calls))
-          session (car office)
-          thread (office/read--resource session (cadr office) '(ask))
+          randall-session (car office)
+          thread (cwr/read--resource randall-session (cadr office))
           refs (record/get thread 'message_refs)
-          last-reply (office/read--resource session (car (rev refs)) '(ask)))
-    (office/check--result 'conversation
+          last-reply (cwr/read--resource randall-session (car (rev refs))))
+    (scenarios/office/check--result 'chief-waits-for-confirmation
       (list suggestion (map first-review (fn (row) (record/get row 'target)))
             pause (= first-review second-review)
             (map calls (fn (row) (record/get row 'message)))
@@ -41,8 +41,8 @@ Only one graph gives Chief booking permission.
                 "I can see the opening, but I don’t have permission to book on your calendar.")
             'chief t t))
     (if reserve
-        (do (chat/send office confirmation)
-            (office/check--result 'no-duplicate (chat/review office) calls))
+        (do (scenarios/office/send--message office confirmation)
+            (scenarios/office/check--result 'chief-does-not-book-twice (scenarios/office/review--chat office) calls))
         'denied)))
 
 (check--conversation t '((minutes 30) (week next) (start tuesday-10) (guests (dan alice))))
@@ -58,27 +58,27 @@ calendar call and fail the check.
 ```rbel code=chat-delegation
 (def check--delegation (delegate)
   (withs (labels '("tuesday-10" "scheduler")
-          office (chat/open (fn (key prompt instructions) (pop labels)) (no delegate) delegate)
+          office (scenarios/office/open--chat (fn (key prompt instructions) (pop labels)) (no delegate) delegate)
           question "Find a time with Dan and Alice."
           instruction "Have Scheduler book it."
-          suggestion (chat/send office question)
-          answer (chat/send office instruction)
-          calls (chat/review office)
+          suggestion (scenarios/office/send--message office question)
+          answer (scenarios/office/send--message office instruction)
+          calls (scenarios/office/review--chat office)
           last-call (car (rev calls))
           grant (record/get last-call 'grant))
-    (office/check--result 'scheduler-search
+    (scenarios/office/check--result 'scheduler-uses-its-own-lookup-grant
       (map (list (first calls) (cadr calls))
         (fn (row) (list (record/get row 'caller) (record/get row 'grants))))
       '((scheduler (lookup)) (scheduler (lookup))))
-    (office/check--result 'booking-instruction (record/get last-call 'message) instruction)
+    (scenarios/office/check--result 'booking-links-to-randalls-instruction (record/get last-call 'message) instruction)
     (if delegate
-        (office/check--result 'scheduler-confirmation
+        (scenarios/office/check--result 'scheduler-books-with-a-one-use-grant
           (list answer (record/get last-call 'caller) (record/get last-call 'result)
                 (record/get grant 'issuer) (record/get grant 'authority_ref)
                 (= (record/get grant 'used_by) (record/get last-call 'invocation)))
           (list "Scheduler booked Tuesday at 10 with Dan and Alice for 30 minutes."
-                'scheduler office/meeting 'chief 'share t))
-        (office/check--result 'no-fallback
+                'scheduler scenarios/office/tuesday-meeting 'chief 'share t))
+        (scenarios/office/check--result 'chief-does-not-substitute-a-direct-booking
           (list answer (map calls (fn (row) (record/get row 'action))) (record/get last-call 'result))
           '("I couldn’t authorize Scheduler to book this meeting. Nothing was booked."
             (check--availability check--availability arrange--booking) ((reason delegation-denied)))))))

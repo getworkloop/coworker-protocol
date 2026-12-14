@@ -416,7 +416,7 @@ follow the outcome's reply reference to read the text.
            'reply_message_ref)
       (record/get
         (record/get
-          (cwr/read--resource pocket-monster/@you/session reply-ref 'latest
+          (cwr/read--resource-version pocket-monster/@you/session reply-ref 'latest
             (list pocket-monster/@you/read-grant-ref))
           'data)
         'text))

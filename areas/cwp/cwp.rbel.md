@@ -32,6 +32,10 @@ them can ask for work, carry it out and ask another coworker for help.
 The same rules govern who can act, what they can do and how the rest
 of us can check the result.
 
+A **pack** describes a group of coworkers, their actions and the resources
+they start with. A **graph** is an instance of that pack. Two teams can
+use the same pack while keeping separate permissions and histories.
+
 For instance, I might let you delegate permission to read my availability.
 The assistant can then ask the calendar for open times. Moving an
 appointment is a separate action that requires its own permission.
@@ -329,18 +333,16 @@ until the calendar receives it.
 => nil
 
 (do (set meeting/graph
-      (cwr/create--graph meeting/pack
-        (list '(ref meeting) '(runtime_ref local) '(owner_ref organizer) '(parameters nil)
+      (cwr/create--graph meeting/pack 'organizer
+        (list '(ref meeting) '(runtime_ref local) '(parameters nil)
               (list 'grants meeting/grants)
               '(execution_grants (((calendar automatic) (search)))))
         (list '(rbel-session session nil)
               (list 'cwr/adapters/software 'action cwr/adapters/software/run--action))))
-    (set meeting/caller (cwr/open--session 'local meeting/graph 'organizer 'desk))
-    (def meeting/read (ref)
-      (record/get (cwr/read--resource meeting/caller ref 'latest '(inspect)) 'data))
+    (set meeting/organizer-session (cwr/open--session meeting/graph 'organizer))
     (set meeting/work
-      (cwr/request--invocation meeting/caller 'calendar 'find--time meeting/request '(ask)))
-    (record/get (meeting/read meeting/work) 'state))
+      (cwr/request--invocation meeting/organizer-session 'calendar 'find--time meeting/request '(ask)))
+    (record/get (cwr/read--resource meeting/organizer-session meeting/work) 'state))
 => pending
 ```
 
@@ -348,10 +350,10 @@ The calendar receives the request and submits a suggestion. The organizer
 looks up the answer using the same invocation reference.
 
 ```rbel example=calendar-answer
-(do (set meeting/executor (cwr/open--session 'local meeting/graph 'calendar 'automatic))
-    (cwr/run--invocation meeting/executor meeting/work '(search))
-    (let outcome (cwr/await--outcome meeting/caller meeting/work)
-      (record/get (meeting/read outcome) 'result)))
+(do (set meeting/calendar-session (cwr/open--session meeting/graph 'calendar 'automatic))
+    (cwr/run--invocation meeting/calendar-session meeting/work '(search))
+    (let outcome (cwr/await--outcome meeting/organizer-session meeting/work)
+      (record/get (cwr/read--resource meeting/organizer-session outcome) 'result)))
 => ((start "Tuesday 10 am") (minutes 30))
 ```
 
@@ -360,7 +362,7 @@ runtime returns the original invocation.
 
 ```rbel example=same-request
 (= meeting/work
-   (cwr/request--invocation meeting/caller 'calendar 'find--time meeting/request '(ask)))
+   (cwr/request--invocation meeting/organizer-session 'calendar 'find--time meeting/request '(ask)))
 => t
 ```
 
@@ -369,10 +371,10 @@ Try a new request with just the `inspect` grant. The runtime records a
 denial before the calendar gets the request.
 
 ```rbel example=read-only
-(let denied (cwr/request--invocation meeting/caller 'calendar 'find--time
+(let denied (cwr/request--invocation meeting/organizer-session 'calendar 'find--time
                '((request_id "another-time") (input ((minutes 60)))) '(inspect))
-  (let outcome (cwr/await--outcome meeting/caller denied)
-    (record/get (record/get (meeting/read outcome) 'result) 'reason)))
+  (let outcome (cwr/await--outcome meeting/organizer-session denied)
+    (record/get (record/get (cwr/read--resource meeting/organizer-session outcome) 'result) 'reason)))
 => permission-denied
 ```
 

@@ -35,10 +35,10 @@ returns the result of submitting `reply_to--message`.
 
 (def cwr/generate--model-response (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
   (trace "response_start")
-  (withs (thread (record/get (cwr/read--resource session conversation 'latest read-grants) 'data)
+  (withs (thread (cwr/read--resource session conversation read-grants)
           history (map (cwr/collect--history (record/get thread 'message_refs) source)
             (fn (ref)
-            (record/get (cwr/read--resource session ref 'latest read-grants) 'data)))
+            (cwr/read--resource session ref read-grants)))
           traced (trace "history_ready")
           history-text (prs history)
           history-serialized (trace "history_serialized")

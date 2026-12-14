@@ -7,10 +7,9 @@ checkpoint zero. Dungeon narration and dice evidence belong to its own graph.
 ```rbel code=two-adventure-setup
 (load "../../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
 (set dungeon-check/pocket-session
-  (cwr/open--session pocket-monster/runtime pocket-monster/graph 'gm 'gm-person-integration))
+  (cwr/open--session pocket-monster/graph 'gm 'gm-person-integration))
 (set dungeon-check/pocket-state
-  (record/get (cwr/read--resource dungeon-check/pocket-session pocket-monster/game-state-ref
-                'latest '(gm-read-grant)) 'data))
+  (cwr/read--resource dungeon-check/pocket-session pocket-monster/game-state-ref '(gm-read-grant)))
 (load "../../../areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")
 
 (if (no (= 'gm (record/get dungeon-crawler/last-reply 'author_ref)))
@@ -20,8 +19,7 @@ checkpoint zero. Dungeon narration and dice evidence belong to its own graph.
     (err 'stock-gm-dice-evidence-lost))
 (if (no (= 0 (car (cwr/get--graph-state pocket-monster/graph)))) (err 'dungeon-changed-pocket-checkpoint))
 (if (no (= dungeon-check/pocket-state
-  (record/get (cwr/read--resource dungeon-check/pocket-session pocket-monster/game-state-ref
-                'latest '(gm-read-grant)) 'data)))
+  (cwr/read--resource dungeon-check/pocket-session pocket-monster/game-state-ref '(gm-read-grant))))
     (err 'dungeon-replaced-pocket-session-or-state))
 (if (= pocket-monster/scenario-ref dungeon-crawler/scenario-ref) (err 'scenario-refs-collided))
 (if (no (= 'text-adventuring (record/get (car dungeon-crawler/graph) 'pack_ref)))

@@ -42,7 +42,7 @@ An optional trace reports the admission and outcome with both invocation IDs.
   (withs (tool (cwr/resolve--tool session)
           input (cwr/decode--model-tool-input arguments)
           invocation (cwr/request--tool session parent name call-id input request-grants)
-          record (record/get (cwr/read--resource session invocation 'latest read-grants) 'data)
+          record (cwr/read--resource session invocation read-grants)
           actor (car (cwr/resolve--session session)))
     (if (no (and (= parent (record/get record 'parent_invocation_ref))
                  (id actor (record/get record 'caller_ref))))
@@ -53,12 +53,11 @@ An optional trace reports the admission and outcome with both invocation IDs.
                      'response parent 'invocation invocation)))
     (if (id 'pending (record/get record 'state))
         (let (actor graph integration) (cwr/get--session-binding session)
-          (let executor (cwr/open--session (record/get (car graph) 'runtime_ref) graph
+          (let executor (cwr/open--session graph
                           (record/get tool 'target) (record/get tool 'integration))
             (cwr/run--invocation executor invocation execution-grants))))
     (let outcome
-         (record/get (cwr/read--resource session (cwr/await--outcome session invocation)
-                       'latest read-grants) 'data)
+         (cwr/read--resource session (cwr/await--outcome session invocation) read-grants)
       (if trace (trace (list 'outcome (record/get outcome 'status_code)
                               'result (record/get outcome 'result)
                               'response parent 'invocation invocation)))

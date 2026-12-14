@@ -27,7 +27,7 @@ also checks that it receives a running invocation under Roller's session.
 (set roller-example/executions 0)
 (def roller-example/execute (session invocation input)
   (let (actor graph) (cwr/resolve--session session)
-    (let data (record/get (cwr/read--resource session invocation 'latest '(roller-read)) 'data)
+    (let data (cwr/read--resource session invocation '(roller-read))
       (if (no (and (id actor 'roller/coworker) (id 'running (record/get data 'state))))
           (err 'executor-context-missing))
       (set roller-example/executions (+ 1 roller-example/executions))
@@ -60,12 +60,12 @@ also checks that it receives a running invocation under Roller's session.
 (set roller-example/adapters
   (list '(rbel-session session nil) (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))
 (set roller-example/graph
-  (cwr/create--graph roller-example/pack roller-example/setup roller-example/adapters))
+  (cwr/create--graph roller-example/pack (record/get roller-example/setup 'owner_ref) roller-example/setup roller-example/adapters))
 (set roller-example/session
-  (cwr/open--session 'local-runtime roller-example/graph 'you 'repl))
+  (cwr/open--session roller-example/graph 'you 'repl))
 
 (def roller-example/read (ref)
-  (record/get (cwr/read--resource roller-example/session ref 'latest '(you-read)) 'data))
+  (cwr/read--resource roller-example/session ref '(you-read)))
 ```
 
 ## Request the roll
@@ -88,7 +88,7 @@ and submits its result; the final outcome contains the die value.
                (no (safe (cwr/await--outcome roller-example/session roller-example/invocation)))))
     (err 'request-executed-before-dispatch))
 (set roller-example/executor-session
-  (cwr/open--session 'local-runtime roller-example/graph 'roller/coworker 'roller/coworker/integration/software))
+  (cwr/open--session roller-example/graph 'roller/coworker 'roller/coworker/integration/software))
 (set roller-example/execution
   (cwr/run--invocation roller-example/executor-session roller-example/invocation '(roller-execute)))
 (set roller-example/outcome
@@ -123,7 +123,7 @@ invocation; reading either version does not roll again.
 
 ```rbel example=inspect-and-recover
 (record/get
-  (record/get (cwr/read--resource roller-example/session roller-example/invocation
+  (record/get (cwr/read--resource-version roller-example/session roller-example/invocation
                 1 '(you-read)) 'data)
   'state)
 => pending
@@ -195,7 +195,7 @@ they do not dispatch more work.
                (= 8 (record/get (record/get result 'result) 'value))))
       (err 'incorrect-roll-outcome)))
 (if (no (id 'pending
-  (record/get (record/get (cwr/read--resource roller-example/session
+  (record/get (record/get (cwr/read--resource-version roller-example/session
     roller-example/invocation 1 '(you-read)) 'data) 'state)))
     (err 'admission-not-retained))
 (let denied (roller-example/read

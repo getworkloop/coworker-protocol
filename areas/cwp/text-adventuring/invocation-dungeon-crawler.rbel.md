@@ -34,12 +34,12 @@ conversation collection adds both coworkers and subscribes @gm's inbox.
 (namespace nil)
 (load "instance-dungeon-crawler.rbel.md")
 (set dungeon-crawler/you
-  (cwr/open--session dungeon-crawler/runtime dungeon-crawler/graph 'you 'you-rbel-session))
+  (cwr/open--session dungeon-crawler/graph 'you 'you-rbel-session))
 (set dungeon-crawler/gm
-  (cwr/open--session dungeon-crawler/runtime dungeon-crawler/graph 'gm 'gm-person-integration))
+  (cwr/open--session dungeon-crawler/graph 'gm 'gm-person-integration))
 
 (def dungeon-crawler/read (session ref grants)
-  (record/get (cwr/read--resource session ref 'latest grants) 'data))
+  (cwr/read--resource session ref grants))
 
 ```
 

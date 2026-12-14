@@ -9,9 +9,9 @@
   (withs (graph (cadr (cwr/resolve--session session))
           invocation (cwr/request--invocation session 'proposer 'propose--work
             '((request_id "custom-live") (input ((text "Please change the heading to Abracadabra Live.")))) '(caller-invoke))
-          executor (cwr/open--session 'abracadabra-runtime graph 'proposer probe/choice)
+          executor (cwr/open--session graph 'proposer probe/choice)
           outcome (cwr/run--invocation executor invocation '(proposal-execute))
-          result (record/get (cwr/read--resource session outcome 'latest '(caller-invoke)) 'data))
+          result (cwr/read--resource session outcome '(caller-invoke)))
     (rbel/write-text (prs result) rbel/stdout)))
 (apple/shutdown)
 ```

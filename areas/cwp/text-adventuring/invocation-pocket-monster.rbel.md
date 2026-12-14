@@ -20,9 +20,7 @@ OK, let's create a session that will be @you's graph session. Your coworker defi
 
 ```rbel code=open-you-session
 (set pocket-monster/@you/session
-  (cwr/open--session
-    pocket-monster/runtime
-    pocket-monster/instance
+  (cwr/open--session pocket-monster/instance
     pocket-monster/@you/ref
     pocket-monster/@you/rbel-integration-ref))
 ```
@@ -32,9 +30,7 @@ Now, we'll do the same thing for @gm. @gm is a coworker with three integrations,
 
 ```rbel code=open-gm-person-session
 (set pocket-monster/@gm/session
-  (cwr/open--session
-    pocket-monster/runtime
-    pocket-monster/instance
+  (cwr/open--session pocket-monster/instance
     pocket-monster/@gm/ref
     pocket-monster/@gm/person-integration-ref))
 ```
@@ -56,7 +52,7 @@ By default, our graph already adds @gm as a default in our conversation.
 
 (set pocket-monster/@you/conversation-create-outcome
   (record/get
-    (cwr/read--resource pocket-monster/@you/session pocket-monster/@you/conversation-create-outcome-ref
+    (cwr/read--resource-version pocket-monster/@you/session pocket-monster/@you/conversation-create-outcome-ref
       'latest (list pocket-monster/@you/invocation-grant-ref))
     'data))
 
@@ -69,7 +65,7 @@ By default, our graph already adds @gm as a default in our conversation.
     'conversation_ref))
 
 (set pocket-monster/@you/conversation-read
-  (cwr/read--resource pocket-monster/@you/session pocket-monster/conversation-ref 'latest
+  (cwr/read--resource-version pocket-monster/@you/session pocket-monster/conversation-ref 'latest
     (list pocket-monster/@you/invocation-grant-ref)))
 ```
 
@@ -106,7 +102,7 @@ Using @gm’s session, we can check their inbox for notifications and action req
 
 ```rbel code=read-gm-inbox
 (set pocket-monster/@gm/opening-inbox-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@gm/session
     pocket-monster/@gm/inbox-ref
     'latest
@@ -138,7 +134,7 @@ OK, for this one, let's read the message and reply.
       'items)))
 
 (set pocket-monster/@gm/opening-source-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@gm/session
     (record/get pocket-monster/@gm/opening-inbox-item 'source_message_ref)
     (record/get pocket-monster/@gm/opening-inbox-item 'source_checkpoint_ref)
@@ -274,18 +270,18 @@ pocket-monster/@gm/opening-responding-receipt
 (set pocket-monster/@you/opening-activity
   (withs (session pocket-monster/@you/session
           grants (list pocket-monster/@you/read-grant-ref)
-          read (cwr/read--resource session pocket-monster/conversation-ref 'latest grants)
+          read (cwr/read--resource-version session pocket-monster/conversation-ref 'latest grants)
           checkpoint (record/get read 'checkpoint_ref)
           thread (record/get read 'data)
           activity (fn (field)
-                     (record/get (cwr/read--resource session
+                     (record/get (cwr/read--resource-version session
                                   (car (record/get thread field)) checkpoint grants)
                        'data))
           receipt (activity 'read_receipt_refs)
           reaction (activity 'reaction_refs)
           progress (activity 'progress_outcome_refs)
           response (record/get
-                     (cwr/read--resource session (record/get progress 'invocation_ref) checkpoint grants)
+                     (cwr/read--resource-version session (record/get progress 'invocation_ref) checkpoint grants)
                      'data))
     (list (list 'read_receipt receipt)
           (list 'reaction reaction)
@@ -323,14 +319,14 @@ Now @gm (the human) will read through the graph's brief so we know how to plan o
   (record/get pocket-monster/@gm/opening-response-receipt 'checkpoint_ref))
 
 (set pocket-monster/@gm/opening-scenario-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@gm/session
     pocket-monster/scenario-ref
     pocket-monster/@gm/opening-context-checkpoint
     (list pocket-monster/@gm/read-grant-ref)))
 
 (set pocket-monster/@gm/opening-game-state-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@gm/session
     pocket-monster/game-state-ref
     pocket-monster/@gm/opening-context-checkpoint
@@ -384,7 +380,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=inspect-opening-reply-invocation
 (set pocket-monster/@gm/opening-reply-invocation-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@gm/session
     pocket-monster/@gm/opening-reply-invocation-ref
     'latest
@@ -399,7 +395,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=inspect-opening-reply-action-outcome
 (set pocket-monster/@gm/opening-reply-action-outcome-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@gm/session
     (record/get
       (record/get pocket-monster/@gm/opening-reply-invocation-read 'data)
@@ -424,7 +420,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=inspect-opening-completion
 (set pocket-monster/@you/conversation-after-reply
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@you/session pocket-monster/conversation-ref 'latest
     (list pocket-monster/@you/read-grant-ref)))
 
@@ -435,14 +431,14 @@ pocket-monster/@gm/opening-reply-invocation-ref
       'message_refs)))
 
 (set pocket-monster/@you/opening-reply-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@you/session
     pocket-monster/opening-reply-ref
     (record/get pocket-monster/@you/conversation-after-reply 'checkpoint_ref)
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/opening-source-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@you/session
     (record/get (record/get pocket-monster/@you/opening-reply-read 'data)
       'reply_to_message_ref)
@@ -450,7 +446,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/opening-response-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@you/session
     (record/get (record/get pocket-monster/@you/opening-reply-read 'data)
       'fulfilled_invocation_ref)
@@ -458,7 +454,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/opening-response-outcome-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@you/session
     (record/get
       (record/get pocket-monster/@you/opening-response-read 'data)
@@ -467,7 +463,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/@you/opening-progress-after-reply
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@you/session
     (record/get (record/get pocket-monster/@you/opening-response-read 'data)
       'progress_outcome_ref)
@@ -553,7 +549,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 ```rbel code=inspect-software-response
 (set pocket-monster/@you/berry-response-outcome-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@you/session pocket-monster/@you/berry-response-outcome-ref
     'latest (list pocket-monster/@you/read-grant-ref)))
 
@@ -562,7 +558,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/berry-response
   (record/get
-    (cwr/read--resource
+    (cwr/read--resource-version
       pocket-monster/@you/session pocket-monster/@you/berry-response-ref
       pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
     'data))
@@ -574,7 +570,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/berry-reply
   (record/get
-    (cwr/read--resource
+    (cwr/read--resource-version
       pocket-monster/@you/session pocket-monster/berry-reply-ref
       pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
     'data))
@@ -601,7 +597,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 ```rbel code=inspect-berry-roll
 (set pocket-monster/@you/berry-roll-outcome
   (record/get
-    (cwr/read--resource
+    (cwr/read--resource-version
       pocket-monster/@you/session
       (car (record/get pocket-monster/@you/berry-reply 'evidence_refs))
       pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
@@ -609,7 +605,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/berry-roll-invocation
   (record/get
-    (cwr/read--resource
+    (cwr/read--resource-version
       pocket-monster/@you/session
       (record/get pocket-monster/@you/berry-roll-outcome 'invocation_ref)
       pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
@@ -674,7 +670,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/request-response-grant-ref)))
 
 (set pocket-monster/@you/trail-response-outcome-read
-  (cwr/read--resource
+  (cwr/read--resource-version
     pocket-monster/@you/session
     (cwr/await--outcome pocket-monster/@you/session pocket-monster/@you/trail-response-ref)
     'latest (list pocket-monster/@you/read-grant-ref)))
@@ -688,7 +684,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/trail-response
   (record/get
-    (cwr/read--resource
+    (cwr/read--resource-version
       pocket-monster/@you/session pocket-monster/@you/trail-response-ref
       pocket-monster/@you/trail-checkpoint (list pocket-monster/@you/read-grant-ref))
     'data))
@@ -700,7 +696,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (set pocket-monster/@you/trail-reply
   (record/get
-    (cwr/read--resource
+    (cwr/read--resource-version
       pocket-monster/@you/session pocket-monster/trail-reply-ref
       pocket-monster/@you/trail-checkpoint (list pocket-monster/@you/read-grant-ref))
     'data))
@@ -774,7 +770,7 @@ send a message.
                            pocket-monster/@gm/codex-integration-ref))
                        (list pocket-monster/@you/request-response-grant-ref))
                   (let outcome-read
-                       (cwr/read--resource session
+                       (cwr/read--resource-version session
                          (cwr/await--outcome session invocation-ref)
                          'latest read-grants)
                     (let outcome (record/get outcome-read 'data)
@@ -783,7 +779,7 @@ send a message.
                         (let reply
                              (if reply-ref
                                  (record/get
-                                   (cwr/read--resource session reply-ref
+                                   (cwr/read--resource-version session reply-ref
                                      (record/get outcome-read 'checkpoint_ref)
                                      read-grants)
                                    'data))
