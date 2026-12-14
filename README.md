@@ -35,42 +35,55 @@ RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in on
 
 ### What's with all the parentheses?
 
-JavaScript has an operator for multiplication. A math library might also offer a function or a method on a number object.
+A company requires approval for travel expenses over $100. Does a $125 train ticket need approval?
+
+In JavaScript, we could ask a function.
 
 ```js
-a * b
-multiply(a, b)
-a.multiply(b)
+function travelNeedsApproval(amount) {
+  return amount > 100
+}
+
+travelNeedsApproval(125)
 ```
 
-In [RBel](areas/rbel/rbel.rbel.md), multiplication is a function. The built-in function and one we write ourselves look much the same.
-
-```lisp
-(* a b)
-(multiply a b)
-```
-
-The difference matters when we multiply a whole list of numbers. JavaScript's `reduce` takes a function. To use the built-in operator, we wrap it in one.
+Or we could ask the expense itself.
 
 ```js
-[2, 3, 7].reduce((a, b) => a * b, 1)
+class TravelExpense {
+  constructor(amount) { this.amount = amount }
+  needsApproval() { return this.amount > 100 }
+}
+
+const ticket = new TravelExpense(125)
+ticket.needsApproval()
 ```
 
-RBel's equivalent, `foldl`, can take `*` directly.
+In [RBel](areas/rbel/rbel.rbel.md), we can give the company a way to define approval rules.
 
 ```lisp
-(foldl * 1 '(2 3 7))
+(define-approval-rule travel-needs-approval? 100)
+(travel-needs-approval? 125)
 ```
 
-Both expressions return `42`. The quote marks `(2 3 7)` as a list of numbers. The unquoted `*` is the same function we called earlier.
+All three say yes. Where does `define-approval-rule` come from? We wrote it for this example.
 
-We can extend that vocabulary to the work we do. Here's how we [define a coworker](areas/cwp/cwp.rbel.md) named `support`.
+In Lisp, the parentheses group things into lists. The first list above describes a rule. The second calls a function. A Lisp macro can take the first list apart and build the function the second one calls.
 
 ```lisp
-(cwp/define--coworker '((ref support)))
+(mac define-approval-rule (name limit)
+  `(def ,name (amount) (> amount ,limit)))
 ```
 
-RBel knows how to call a function and pass it a list. What makes a coworker definition valid is something we decide in Coworker Protocol. The Markdown file that explains why each coworker needs a single identity also defines the function and tests what happens when a coworker has two names.
+This macro goes before the travel rule. The backtick marks a template, and the commas mark where the rule's name and limit go. With those filled in, the travel rule expands to the same function we started with, written in RBel.
+
+```lisp
+(def travel-needs-approval? (amount) (> amount 100))
+```
+
+The distinction between “over $100” and “$100 or more” matters to the person submitting a $100 receipt. The `>` in the macro settles that question for every rule we define with it. If the company raises the travel limit to $150, only the travel rule changes.
+
+That's what drew us to Lisp. We can decide what an approval rule looks like, give it meaning in the same language, and use it alongside the words that explain why the company adopted it.
 
 We originally built Coworker Protocol in Rust. We kept repeating ourselves in the configuration, the code, and the commentary. We built RBel so we could express all three in a single document.
 
