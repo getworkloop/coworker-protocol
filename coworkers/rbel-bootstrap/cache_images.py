@@ -29,6 +29,9 @@ def fingerprint(work, compiler, flags):
     sources.extend(BOOTSTRAP.rglob("*.rs"))
     for pattern in ("*.bel", "*.rbel.md"):
         sources.extend((ROOT / "areas/rbel").rglob(pattern))
+    for name in ("cwp/cwp", "cwp/declarations", "cwp/pack-composition",
+                 "cwr/builtin", "cwr/runtime", "cwr/adapters/software"):
+        sources.extend((ROOT / "areas").glob(name + ".rbel.md"))
     sources.append(ROOT / "projects/cwp-launch/examples/document-edit/trace.rbel.md")
     inputs = {
         "source": {str(p.relative_to(ROOT)): sha(p.read_bytes()) for p in sources},

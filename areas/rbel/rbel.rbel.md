@@ -71,6 +71,17 @@ entry file is outside it. Use a file name or a child path for loads relative to 
 A `..` component is invalid anywhere in a load, including after `~@/`.
 For a file in another branch, start at `~@/` and name the path from there.
 
+The host also supplies **bindings**, names for resources. Both the CLI
+and browser bind `~rbel` to the language document, `~cwp` to the protocol
+and `~cwr` to the runtime with its software adapter. A pack can use
+`(load "~cwp")` without knowing where the host stores the protocol.
+Each document resolves its relative dependencies beside its own source.
+
+A directory binding resolves children. For example,
+`(load "~adapters/software.rbel.md")` selects the bundled software
+adapter. The directory itself cannot be evaluated. Unknown bindings
+fail without searching the host root.
+
 Resolve other relative loads from the file containing the load. Anonymous code
 uses the active document, or the working directory when there is no active
 document. On the local filesystem, when the bare name `rbel.rbel.md` has no local file, use the bundled
@@ -320,4 +331,5 @@ Any block with a `pending` directive will never evaluate. It's similar to commen
 
 ## File conventions
 
-Uppercased filenames mean "this is a conventional file that can be read by other tools. "`MAIN.rbel.md` is the primary RBel entry point for the directory that contains it. When a directory is explicitly selected as an RBel entry point, its immediate `MAIN.rbel.md` file will be the file that is evaluated first.
+Some tools use `MAIN.rbel.md` as a conventional filename. A load names
+the document explicitly, as in `(load "office/MAIN.rbel.md")`.

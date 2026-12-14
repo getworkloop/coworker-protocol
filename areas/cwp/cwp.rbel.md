@@ -59,8 +59,7 @@ Let’s follow one part of that conversation. You ask the team calendar,
 a time. You decide whether to send an invitation.
 
 The example uses a made-up week and never contacts a calendar service.
-From the repository root, start `nix develop -c ./coworkers/bin/rbel` and enter
-`(load "areas/cwp/cwp.rbel.md")` in an example fence. The examples run
+Start RBel and enter `(load "~cwp")` in an example fence. The examples run
 locally in memory. Loading the file from a code fence installs the definitions
 without running the scheduling example.
 
@@ -367,10 +366,7 @@ coworker. The organizer asks for half an hour. The request stays pending
 until the calendar receives it.
 
 ```rbel example=ask-calendar
-(load "~@/areas/cwr/runtime.rbel.md")
-=> nil
-
-(load "~@/areas/cwr/adapters/software.rbel.md")
+(load "~cwr")
 => nil
 
 (do (set meeting/graph

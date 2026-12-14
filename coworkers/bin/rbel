@@ -19,6 +19,8 @@ sources=(
   "$bootstrap/compile_bel.py"
   "$bootstrap"/**/*.rs
   "$repo"/areas/rbel/**/*.(bel|rbel.md)
+  "$repo"/areas/cwp/{cwp,declarations,pack-composition}.rbel.md(N)
+  "$repo"/areas/cwr/{builtin,runtime,adapters/software}.rbel.md(N)
   "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md
 )
 if [[ $rbel_build_mode == pgo ]]; then

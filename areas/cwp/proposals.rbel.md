@@ -26,7 +26,7 @@ CWP refs are how you refer to each resource in CWP. CWP form a graph, and a ref 
 "./filename.rbel.md" ; relative local filepath.
 "cwp://<root>[@checkpoint]/[<path>][#fragment]" ; url form
 "~@[/<path>][#<fragment>]" ; relative to the current graph root
-"~<name>/[<path>][#fragment]" ; a bound resource
+"~<name>[/<path>][#fragment]" ; a bound resource
 ```
 
 The original draft proposed this absolute URL for the core document:
@@ -43,11 +43,25 @@ cwp://org.coworkerprotocol/cwp.rbel
 
 For now, it's safe to just think of it like an HTTP url or uri (where it might not resolve to an actual file yet).
 
-For local paths, we only allow relative to the current path, never aboslute paths referencing the filesystem. Hosts are expected to resolve the absolute path which should remain opaque to CWP participants.
+For local paths, we only allow relative to the current path, never absolute paths referencing the filesystem. Hosts are expected to resolve the absolute path which should remain opaque to CWP participants.
 
 ### Bindings
 
-A binding connects a short name to a resolver in the current resolution context. `~@` selects the current graph. A named reference such as `~runtime/invocations/edit` asks the resolver bound to `runtime` to resolve the path that follows it.
+A binding gives a resource a short name in the current context. `~@` refers
+to the current graph root. A bare name such as `~cwp` refers to the bound
+resource itself. When a path follows the name, the resource resolves it.
+For example, `~runtime/invocations/edit` asks the resource bound to
+`runtime` to resolve `invocations/edit`.
+
+The resource determines which operations it supports. A directory can
+resolve a child such as `~adapters/software.rbel.md`. RBel's `load` needs
+an executable document, so it never picks an entry point for a directory.
+Relative loads inside a document start from that document's location.
+
+Built-ins are bindings supplied by the host. The native and browser RBel
+hosts bind `~rbel` to the language document, `~cwp` to the protocol and
+`~cwr` to the runtime with its software adapter. A pack can load the same
+documents wherever it runs. Naming a resource grants no additional authority.
 
 ## Resource versioning and storage ideas
 

@@ -3,11 +3,6 @@ export class RbelRuntime {
   private constructor(private readonly instance: WebAssembly.Instance) {}
 
   static async create(bytes: BufferSource, files: ReadonlyMap<string,string>): Promise<RbelRuntime> {
-    const directories = new Set<string>();
-    for (const key of files.keys()) {
-      if (key.endsWith('/MAIN.rbel.md')) directories.add(key.slice(0, -'/MAIN.rbel.md'.length));
-      if (key === 'MAIN.rbel.md') directories.add('');
-    }
     let memory: WebAssembly.Memory;
     const view = () => new DataView(memory.buffer);
     const wasi = new Proxy<Record<string, (...args: number[]) => number>>({}, {
@@ -33,7 +28,7 @@ export class RbelRuntime {
       rbel_host: { call(name: number, n: number, request: number, size: number, out: number, capacity: number) {
         const decode = (p: number, len: number) => new TextDecoder().decode(new Uint8Array(memory.buffer,p,len));
         const key = JSON.parse(decode(request,size));
-        const text = decode(name,n) === 'read-source' && typeof key === 'string' ? files.get(key) ?? (directories.has(key) ? null : undefined) : undefined;
+        const text = decode(name,n) === 'read-source' && typeof key === 'string' ? files.get(key) : undefined;
         const bytes = new TextEncoder().encode(text === undefined ? 'Source unavailable' : JSON.stringify(text));
         if (bytes.length > capacity) return -2147483648;
         new Uint8Array(memory.buffer,out,bytes.length).set(bytes);

@@ -848,3 +848,21 @@ serde_json = "1"
         super::assert_value(&value(&mut evaluator, &expression).unwrap(), "rejected");
     }
 }
+
+#[test]
+fn named_documents_load_without_a_checkout() {
+    let files = Files::new();
+    let mut e = run(&files.document("app.rbel.md", r#"(load "~cwr")"#));
+    for name in ["cwp/define--pack", "cwr/create--graph", "cwr/adapters/software/run--action"] {
+        assert!(value(&mut e, name).is_ok(), "{name}");
+    }
+}
+
+#[test]
+fn directories_require_an_explicit_document() {
+    let files = Files::new();
+    files.document("pkg/MAIN.rbel.md", "nil");
+    let mut e = run(&files.document("app.rbel.md", "nil"));
+    assert!(value(&mut e, r#"(load "pkg")"#).is_err());
+    assert!(value(&mut e, r#"(load "pkg/MAIN.rbel.md")"#).is_ok());
+}

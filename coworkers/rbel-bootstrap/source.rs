@@ -3,7 +3,13 @@ use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
-const BUNDLED: [(&str, &str); 16] = [
+const BUNDLED: &[(&str, &str)] = &[
+    ("cwp/cwp.rbel.md", include_str!("../../areas/cwp/cwp.rbel.md")),
+    ("cwp/declarations.rbel.md", include_str!("../../areas/cwp/declarations.rbel.md")),
+    ("cwp/pack-composition.rbel.md", include_str!("../../areas/cwp/pack-composition.rbel.md")),
+    ("cwr/runtime.rbel.md", include_str!("../../areas/cwr/runtime.rbel.md")),
+    ("cwr/builtin.rbel.md", include_str!("../../areas/cwr/builtin.rbel.md")),
+    ("cwr/adapters/software.rbel.md", include_str!("../../areas/cwr/adapters/software.rbel.md")),
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
     ("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md")),
     ("stdlib/json/json.rbel.md", include_str!("../../areas/rbel/stdlib/json/json.rbel.md")),
@@ -66,6 +72,36 @@ impl Source {
     }
 }
 
+// Both hosts expose the same named resources. Directory children are
+// selected from the bundle, never from the caller's working directory.
+enum Binding {
+    Document(&'static str),
+    Directory(&'static str),
+}
+
+const BUILTINS: &[(&str, Binding)] = &[
+    ("rbel", Binding::Document("rbel.rbel.md")),
+    ("cwp", Binding::Document("cwp/cwp.rbel.md")),
+    ("cwr", Binding::Document("cwr/builtin.rbel.md")),
+    ("adapters", Binding::Directory("cwr/adapters")),
+];
+
+fn resolve_binding(reference: &str) -> Result<Source, String> {
+    let (name, child) = match reference.split_once('/') {
+        Some((name, path)) => (name, Some(path)),
+        None => (reference, None),
+    };
+    let (_, resource) = BUILTINS.iter().find(|(key, _)| *key == name)
+        .ok_or_else(|| format!("unknown binding: ~{name}"))?;
+    match (resource, child) {
+        (Binding::Document(file), None) => Source::bundled(file),
+        (Binding::Document(_), _) => Err(format!("~{name} is a document")),
+        (Binding::Directory(root), Some(path)) if !path.is_empty() =>
+            Source::bundled(&format!("{root}/{path}")),
+        (Binding::Directory(_), _) => Err(format!("~{name} is a directory")),
+    }
+}
+
 pub(super) struct Document {
     root: PathBuf,
     pub(super) reader: Option<Rc<dyn Fn(&str) -> Result<Option<String>, String>>>,
@@ -100,6 +136,12 @@ impl Document {
         if reference.split('/').any(|part| part == "..") || reference.contains(['\\', ':', '\0']) {
             return Err(format!("invalid source path: {reference}"));
         }
+        if rooted.is_none() {
+            if let Some(binding) = reference.strip_prefix('~') {
+                let source = resolve_binding(binding)?;
+                return self.check_cycle(source);
+            }
+        }
         let relative = Path::new(reference);
         if reference.is_empty() || relative.is_absolute()
             || reference.starts_with('~') {
@@ -125,14 +167,7 @@ impl Document {
                     let key = path.to_str().ok_or("invalid source path")?;
                     read(key).map_err(|e| format!("load {key}: {e}"))
                 };
-                // Only an explicit directory response selects MAIN. Errors stay errors.
-                let text = match read_file(&path)? {
-                    Some(text) => text,
-                    None => {
-                        path.push("MAIN.rbel.md");
-                        read_file(&path)?.ok_or("expected a source file")?
-                    }
-                };
+                let text = read_file(&path)?.ok_or("load expected a document, got a directory")?;
                 Source::Hosted(path, Rc::from(text))
             }
             current => {
@@ -144,9 +179,6 @@ impl Document {
                     Source::bundled(reference)?
                 } else {
                     path = self.authorize(&path, directory)?;
-                    if path.is_dir() {
-                        path = self.authorize(&path.join("MAIN.rbel.md"), &path)?;
-                    }
                     if !path.is_file() {
                         return Err(format!("load expected a regular source file: {}", path.display()));
                     }
@@ -154,6 +186,10 @@ impl Document {
                 }
             }
         };
+        self.check_cycle(source)
+    }
+
+    fn check_cycle(&self, source: Source) -> Result<Source, String> {
         if self.chain.contains(&source) {
             return Err(format!("cyclic load: {}", source.path().display()));
         }
@@ -174,16 +210,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn bound_resources_resolve_by_kind_and_keep_source_identity() {
+        let mut context = Document::stdin().unwrap();
+        for name in ["~rbel", "~cwp", "~cwr", "~adapters/software.rbel.md"] {
+            assert!(matches!(context.resolve(name, None), Ok(Source::Bundled(_))));
+        }
+        for name in ["~missing", "~cwp/", "~cwp/child", "~adapters", "~adapters/",
+                     "~adapters/missing", "~adapters/../runtime.rbel.md"] {
+            assert!(context.resolve(name, None).is_err(), "{name}");
+        }
+        context.chain.push(Source::bundled("cwp/cwp.rbel.md").unwrap());
+        assert!(context.resolve("~cwp", None).is_err());
+    }
+
+    #[test]
     fn host_root_is_independent_of_the_loading_document() {
         let context = Document {
             root: PathBuf::new(),
             reader: Some(Rc::new(|key| Ok((key != "pkg").then(|| key.to_owned())))),
             chain: vec![Source::Hosted("nested/main.bel".into(), Rc::from(""))],
         };
-        for (reference, key) in [("~@/pkg", "pkg/MAIN.rbel.md"), ("~@/one.bel", "one.bel"), ("./one.bel", "nested/one.bel")] {
+        for (reference, key) in [("~@/pkg/MAIN.rbel.md", "pkg/MAIN.rbel.md"), ("~@/one.bel", "one.bel"), ("./one.bel", "nested/one.bel")] {
             assert_eq!(context.resolve(reference, None).unwrap().read().unwrap(), key);
         }
-        for reference in ["../one.bel", "sub/../one.bel", "~@/nested/../one.bel", r"..\one.bel", "~@/../one.bel", "~@//one.bel", "~@/", "~office/x", "cwp://x", "~@/nested/main.bel"] {
+        for reference in ["~@/pkg", "../one.bel", "sub/../one.bel", "~@/nested/../one.bel", r"..\one.bel", "~@/../one.bel", "~@//one.bel", "~@/", "~office/x", "cwp://x", "~@/nested/main.bel"] {
             assert!(context.resolve(reference, None).is_err());
         }
     }
