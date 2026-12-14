@@ -64,9 +64,16 @@ order with a fresh local scope and access to shared definitions. A plain `.bel` 
 directly; an `.rbel.md` file supplies its active code blocks. Ordinary loads
 skip examples and pending blocks. A successful `load` returns `nil`.
 
-Resolve relative loads from the file containing the load. Anonymous code
+`(load "~@/shared.bel")` reads `shared.bel` from the root declared by the
+host, even in a nested document. The browser host supplies a set of files.
+The CLI uses the working directory, or the entry file's directory if the
+entry file is outside it. Use a file name or a child path for loads relative to the current document.
+A `..` component is invalid anywhere in a load, including after `~@/`.
+For a file in another branch, start at `~@/` and name the path from there.
+
+Resolve other relative loads from the file containing the load. Anonymous code
 uses the active document, or the working directory when there is no active
-document. When the bare name `rbel.rbel.md` has no local file, use the bundled
+document. On the local filesystem, when the bare name `rbel.rbel.md` has no local file, use the bundled
 copy and its bundled dependencies. Explicit loads can still replace existing
 definitions and follow the shared assignment rules below.
 

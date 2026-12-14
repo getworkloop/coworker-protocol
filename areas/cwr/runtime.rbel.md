@@ -23,7 +23,7 @@ walkthrough a fresh adventure.
 (namespace nil)
 ; The protocol walkthrough loads this runtime after defining the pack constructor.
 (if (no (get 'cwp/define--pack globe id))
-    (load "../cwp/cwp.rbel.md"))
+    (load "~@/areas/cwp/cwp.rbel.md"))
 (def cwr/initialize--graph (configuration)
   (let records (map (record/get configuration 'resources) (fn ((ref data readers)) (list ref 0 readers data)))
     (list configuration (list (list 0 records nil)))))

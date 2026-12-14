@@ -5,7 +5,7 @@ with rejected identities, integration bindings, completion authority, and repeat
 receives. They run in memory with no external provider.
 
 ```rbel code=pending-boundaries
-(load "../../../areas/cwp/text-adventuring/invocation-person.rbel.md")
+(load "~@/areas/cwp/text-adventuring/invocation-person.rbel.md")
 
 (set pending-check/request '((request_id "another-roll") (input ((sides 20) (seed 7)))))
 (set pending-check/invocation

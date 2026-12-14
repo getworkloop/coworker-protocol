@@ -340,7 +340,12 @@ pub unsafe extern "C" fn rbel_document_repl_init(input: *const u8, size: usize, 
     let result = (|| -> Result<String, String> {
         let source = std::str::from_utf8(std::slice::from_raw_parts(input, size)).map_err(|_| "invalid UTF-8 source")?;
         let mut host = RbelHost::new()?;
-        host.load_document_source(std::path::Path::new("page.rbel.md"), source)?;
+        if let Some(entry) = source.strip_prefix("file\0") {
+            host.use_source_capability()?;
+            host.load_document(std::path::Path::new(entry))?;
+        } else {
+            host.load_document_source(std::path::Path::new("page.rbel.md"), source)?;
+        }
         let origin = super::source::Source::bundled("repl-start.rbel.md")?;
         let (evaluator, state) = document_repl::prepare(host.evaluator, origin, "```rbel example\n")?;
         let mut session = BrowserRepl { evaluator, state };

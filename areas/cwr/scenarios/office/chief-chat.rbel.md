@@ -57,7 +57,7 @@ book. Check that the trace ends at the denial.
 ```rbel code=chat-book
 (namespace scenarios)
 (load "scheduler.rbel.md")
-(load "../../adapters/model-response.rbel.md")
+(load "~@/areas/cwr/adapters/model-response.rbel.md")
 ```
 
 ## Remember the proposal

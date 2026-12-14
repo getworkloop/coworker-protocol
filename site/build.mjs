@@ -1,3 +1,6 @@
+import {buildSync} from 'esbuild'
+import {pageTools, example as runner} from './tools/components.mjs'
+import {snapshot, protocol, language} from './directory.mjs'
 import MarkdownIt from 'markdown-it'
 import {readFileSync as read, writeFileSync as write, mkdirSync, existsSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -18,7 +21,17 @@ const escape = md.utils.escapeHtml
 const source = file => read('../'+file,'utf8')
 const root = '../infra/cloudflare/public'
 mkdirSync(root,{recursive:true})
-const css = read('style.css','utf8')
+const assets = root+'/_rbel'
+mkdirSync(assets,{recursive:true})
+buildSync({entryPoints:['tools/main.ts','tools/repl-worker.ts'],outdir:assets,bundle:true,format:'esm'})
+const css = read('style.css','utf8')+'\n'+read('tools/style.css','utf8')
+const defaultFence = md.renderer.rules.fence
+md.renderer.rules.fence = (tokens,i,...args) => {
+  const {info,content} = tokens[i]
+  if (!info.startsWith('rbel')) return defaultFence(tokens,i,...args)
+  const kind = info.includes('example') ? 'Example' : info.includes('string') ? 'String' : 'Code'
+  return `<details data-rbel-literate-only hidden open><summary>${kind}${info.includes('pending')?' · Pending':''}</summary><pre><code class="language-rbel" data-rbel-kind="code">${escape(content)}</code></pre></details>`
+}
 const header = `<header><a href="/" class="brand"><svg width="35" height="33" viewBox="0 0 35 33" aria-hidden="true"><path d="M17 2 3 10v14l14 7 14-7V10Z M3 10l14 8 14-8M17 18v13" stroke="currentColor" stroke-width="2.5" fill="none"/><circle cx="17" cy="17" r="5" fill="#f54e28"/></svg>Coworker Protocol</a>
 <nav>${Object.entries(sources).slice(0,4).map(([key,[title]])=>`<a href="/${key}/">${title}</a>`).join('')}<a href="${repo}">GitHub ↗</a></nav></header>`
 function page(route,title,body) {
@@ -49,9 +62,17 @@ for (const [route,[title,file]] of Object.entries(sources)) {
     }
     return renderer.renderToken(tokens,i,options)
   }
-  const body=md.render(source(file))
+  let body=md.render(source(file))
   const download = file.endsWith('.rbel.md') ? `<a href="/${path.basename(file)}" download>Download document ↓</a>`:''
-  if(download) write(root+'/'+path.basename(file),source(file))
+  if(download) {
+    const entry=file
+    const files=snapshot('..',route==='rbel'?language:protocol)
+    const sourceUrl='/'+path.basename(file)
+    write(root+sourceUrl,files[entry])
+    write(assets+'/'+route+'.json',JSON.stringify({entry:'~@/'+entry,files}))
+    if(route==='office') body=body.replace('<h2', '<p>Inspect the proposed meeting, then edit the expression and run it again.</p>'+runner('scenarios/office/tuesday-meeting',sourceUrl,escape)+'<h2')
+    body=pageTools(body,sourceUrl,'/_rbel/'+route+'.json',escape)+'<script type="module" src="/_rbel/main.js"></script>'
+  }
   page(route,title,`<article><aside>${title} · <a href="${repo}/blob/${revision}/${file}">View source ↗</a> ${download}</aside>${route==='office'?'<a href="/#run">Run this example locally ↓</a>':''}${body}</article>`)
 }
 const intro=source('README.md')

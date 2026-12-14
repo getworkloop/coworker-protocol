@@ -8,7 +8,7 @@ and preserve the error, so a later exchange can start cleanly.
 (load "codex-app-server.rbel.md")
 (load "codex-model.rbel.md")
 (load "mocks/codex-app-server.rbel.md")
-(load "../../rbel/mocks.rbel.md")
+(load "~@/areas/rbel/mocks.rbel.md")
 (set check/codex-stops 0)
 (let results
   (mocks/with ((codex-app-server/start mocks/codex-start)

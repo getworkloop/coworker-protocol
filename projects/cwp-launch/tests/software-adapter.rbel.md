@@ -5,9 +5,9 @@ Assembly leaves both handlers uncalled. Each invocation selects the handler
 bound to its coworker, integration, and action.
 
 ```rbel code=shared-software-setup
-(load "../../../areas/cwr/runtime.rbel.md")
-(load "../../../areas/cwr/adapters/software.rbel.md")
-(load "../../../areas/cwp/roller/pack.rbel.md")
+(load "~@/areas/cwr/runtime.rbel.md")
+(load "~@/areas/cwr/adapters/software.rbel.md")
+(load "~@/areas/cwp/roller/pack.rbel.md")
 (set software-check/first-calls 0)
 (set software-check/second-calls 0)
 (def software-check/first (session invocation input)
@@ -88,9 +88,9 @@ Pocket Monsters response invocation, it delivers the same declared Roller
 call twice and checks that CWR returns the original invocation and outcome.
 
 ```rbel code=scripted-roller-setup
-(load "../../../areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
-(load "../../../areas/cwp/text-adventuring/play-session.rbel.md")
-(load "../../../areas/cwr/adapters/tools.rbel.md")
+(load "~@/areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
+(load "~@/areas/cwp/text-adventuring/play-session.rbel.md")
+(load "~@/areas/cwr/adapters/tools.rbel.md")
 
 (set scripted-roller/parent nil)
 

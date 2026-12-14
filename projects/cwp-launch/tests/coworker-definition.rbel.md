@@ -4,7 +4,7 @@ Roller carries its dice contract, software integration, default route, and
 handler binding. Invalid contracts or connections are rejected before execution.
 
 ```rbel code=coworker-definition-checks
-(load "../../../areas/cwp/roller/pack.rbel.md")
+(load "~@/areas/cwp/roller/pack.rbel.md")
 (if (no (id roller/coworker (cwp/define--coworker roller/coworker)))
     (err 'coworker-constructor-replaced-value))
 (def coworker-check/reject (declaration)

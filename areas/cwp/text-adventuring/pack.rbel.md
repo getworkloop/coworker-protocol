@@ -9,8 +9,8 @@ Load the supporting pack definitions, which also load the core coworker declarat
 
 ```rbel code=load-pack-definitions
 (namespace nil)
-(load "../cwp.rbel.md")
-(load "../roller/pack.rbel.md")
+(load "~@/areas/cwp/cwp.rbel.md")
+(load "~@/areas/cwp/roller/pack.rbel.md")
 ```
 
 ## Actions

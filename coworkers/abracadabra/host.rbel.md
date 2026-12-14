@@ -9,10 +9,10 @@ pending. Supply a model function or select Apple.
 
 ```rbel code=load
 (namespace nil)
-(load "../../areas/cwr/runtime.rbel.md")
-(load "../../areas/cwr/trace.rbel.md")
-(load "../../experiments/apple-model-host/apple.rbel.md")
-(load "../../areas/cwr/adapters/model-response.rbel.md")
+(load "~@/areas/cwr/runtime.rbel.md")
+(load "~@/areas/cwr/trace.rbel.md")
+(load "~@/experiments/apple-model-host/apple.rbel.md")
+(load "~@/areas/cwr/adapters/model-response.rbel.md")
 (load "abracadabra-graph.rbel.md")
 ```
 

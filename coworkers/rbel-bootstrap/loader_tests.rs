@@ -380,7 +380,7 @@ fn plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load() {
 #[test]
 fn cyclic_or_failed_loads_restore_the_source_stack() {
     let files = Files::new();
-    files.shared_document("parts/loop.rbel.md", r#"(load "../main.rbel.md")"#);
+    files.shared_document("parts/loop.rbel.md", r#"(load "~@/main.rbel.md")"#);
     files.write("ok.bel", "(namespace nil) (set restored 'yes)");
     let path = files.shared_document("main.rbel.md", "");
     let mut evaluator = run(&path);

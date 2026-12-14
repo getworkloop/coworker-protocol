@@ -24,6 +24,7 @@ const BUNDLED: [(&str, &str); 15] = [
 #[derive(Clone, PartialEq, Eq)]
 pub(super) enum Source {
     File(PathBuf),
+    Hosted(PathBuf, Rc<str>),
     Bundled(&'static str),
 }
 
@@ -47,13 +48,14 @@ impl Source {
 
     pub(super) fn path(&self) -> &Path {
         match self {
-            Self::File(path) => path,
+            Self::File(path) | Self::Hosted(path, _) => path,
             Self::Bundled(name) => Path::new(name),
         }
     }
 
     pub(super) fn read(&self) -> Result<Cow<'static, str>, String> {
         match self {
+            Self::Hosted(_, text) => Ok(Cow::Owned(text.to_string())),
             Self::File(path) => std::fs::read_to_string(path).map(Cow::Owned)
                 .map_err(|error| format!("{}: {error}", path.display())),
             Self::Bundled(name) => BUNDLED.iter().find(|(entry, _)| entry == name)
@@ -65,6 +67,7 @@ impl Source {
 
 pub(super) struct Document {
     root: PathBuf,
+    pub(super) reader: Option<Rc<dyn Fn(&str) -> Result<Option<String>, String>>>,
     pub(super) chain: Vec<Source>,
 }
 
@@ -72,7 +75,7 @@ impl Document {
     pub(super) fn stdin() -> Result<Self, String> {
         let root = std::env::current_dir().and_then(|path| path.canonicalize())
             .map_err(|error| format!("working directory: {error}"))?;
-        Ok(Self { root, chain: vec![] })
+        Ok(Self { root, reader: None, chain: vec![] })
     }
 
     pub(super) fn file(path: &Path) -> Result<Self, String> {
@@ -86,29 +89,62 @@ impl Document {
     }
 
     pub(super) fn resolve(&self, reference: &str, origin: Option<&Source>) -> Result<Source, String> {
+        // ~@ selects the host root even inside a nested or bundled document.
+        let rooted = reference.strip_prefix("~@/");
+        let (reference, current) = match rooted {
+            Some(path) => (path, None),
+            None => (reference, origin.or_else(|| self.chain.last())),
+        };
+        // Reject parent steps before joining or normalizing, even inside the root.
+        if reference.split('/').any(|part| part == "..") || reference.contains(['\\', ':', '\0']) {
+            return Err(format!("invalid source path: {reference}"));
+        }
         let relative = Path::new(reference);
         if reference.is_empty() || relative.is_absolute()
-            || reference.contains("://") || reference.starts_with('~') {
+            || reference.starts_with('~') {
             return Err(format!("load expects a relative document path: {reference}"));
         }
-        let source = match origin.or_else(|| self.chain.last()) {
+        let source = match current {
             Some(Source::Bundled(name)) => {
                 let path = Path::new(name).with_file_name(relative);
                 let (entry, _) = BUNDLED.iter().find(|(entry, _)| path == Path::new(entry))
                     .ok_or_else(|| format!("load: no bundled source {reference}"))?;
                 Source::Bundled(entry)
             }
+            current if self.reader.is_some() => {
+                let read = self.reader.as_ref().unwrap();
+                let mut path = current.and_then(|s| s.path().parent()).unwrap_or(Path::new("")).to_owned();
+                for part in relative.components() {
+                    if let std::path::Component::Normal(name) = part { path.push(name); }
+                }
+                let read_file = |path: &Path| {
+                    if self.chain.iter().any(|s| s.path() == path) {
+                        return Err(format!("cyclic load: {}", path.display()));
+                    }
+                    let key = path.to_str().ok_or("invalid source path")?;
+                    read(key).map_err(|e| format!("load {key}: {e}"))
+                };
+                // Only an explicit directory response selects MAIN. Errors stay errors.
+                let text = match read_file(&path)? {
+                    Some(text) => text,
+                    None => {
+                        path.push("MAIN.rbel.md");
+                        read_file(&path)?.ok_or("expected a source file")?
+                    }
+                };
+                Source::Hosted(path, Rc::from(text))
+            }
             current => {
                 let directory = current.and_then(|source| source.path().parent()).unwrap_or(&self.root);
                 let mut path = directory.join(relative);
                 // A denied read or a broken local symlink must not fall through to the bundle.
-                if reference == "rbel.rbel.md" &&
+                if rooted.is_none() && reference == "rbel.rbel.md" &&
                     matches!(path.symlink_metadata(), Err(error) if error.kind() == ErrorKind::NotFound) {
                     Source::bundled(reference)?
                 } else {
-                    path = self.authorize(&path)?;
+                    path = self.authorize(&path, directory)?;
                     if path.is_dir() {
-                        path = self.authorize(&path.join("MAIN.rbel.md"))?;
+                        path = self.authorize(&path.join("MAIN.rbel.md"), &path)?;
                     }
                     if !path.is_file() {
                         return Err(format!("load expected a regular source file: {}", path.display()));
@@ -123,9 +159,9 @@ impl Document {
         Ok(source)
     }
 
-    fn authorize(&self, path: &Path) -> Result<PathBuf, String> {
+    fn authorize(&self, path: &Path, directory: &Path) -> Result<PathBuf, String> {
         let path = path.canonicalize().map_err(|error| format!("load source {}: {error}", path.display()))?;
-        if !path.starts_with(&self.root) {
+        if !path.starts_with(&self.root) || !path.starts_with(directory) {
             return Err(format!("load source read denied: {}", path.display()));
         }
         Ok(path)
@@ -137,12 +173,32 @@ mod tests {
     use super::*;
 
     #[test]
-    fn local_loads_stay_within_the_canonical_read_boundary() {
-        let root = Path::new("areas/rbel").canonicalize().unwrap();
-        let context = Document { root: root.clone(), chain: vec![] };
-        for reference in ["../cwp/cwp.rbel.md", "missing/../base.bel", "/base.bel", "~@/x", "cwp://x"] {
+    fn host_root_is_independent_of_the_loading_document() {
+        let context = Document {
+            root: PathBuf::new(),
+            reader: Some(Rc::new(|key| Ok((key != "pkg").then(|| key.to_owned())))),
+            chain: vec![Source::Hosted("nested/main.bel".into(), Rc::from(""))],
+        };
+        for (reference, key) in [("~@/pkg", "pkg/MAIN.rbel.md"), ("~@/one.bel", "one.bel"), ("./one.bel", "nested/one.bel")] {
+            assert_eq!(context.resolve(reference, None).unwrap().read().unwrap(), key);
+        }
+        for reference in ["../one.bel", "sub/../one.bel", "~@/nested/../one.bel", r"..\one.bel", "~@/../one.bel", "~@//one.bel", "~@/", "~office/x", "cwp://x", "~@/nested/main.bel"] {
             assert!(context.resolve(reference, None).is_err());
         }
+    }
+
+    #[test]
+    fn local_loads_stay_within_the_canonical_read_boundary() {
+        let root = Path::new("areas/rbel").canonicalize().unwrap();
+        let context = Document { root: root.clone(), reader: None, chain: vec![] };
+        for reference in ["../cwp/cwp.rbel.md", "missing/../base.bel", "/base.bel", "~@/../cwp/cwp.rbel.md", "cwp://x"] {
+            assert!(context.resolve(reference, None).is_err());
+        }
+        let nested = Source::File(root.join("stdlib/main.bel"));
+        for reference in ["../base.bel", "~@/stdlib/../base.bel", "json/../json/json.rbel.md"] {
+            assert!(context.resolve(reference, Some(&nested)).err().unwrap().contains("invalid source path"));
+        }
+        assert_eq!(context.resolve("~@/base.bel", Some(&nested)).unwrap().path(), root.join("base.bel"));
         let source = context.resolve("rbel.rbel.md", None).unwrap();
         assert_eq!(source.path(), root.join("rbel.rbel.md"));
     }

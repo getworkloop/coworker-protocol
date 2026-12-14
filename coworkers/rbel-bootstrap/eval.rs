@@ -313,7 +313,7 @@ pub(super) struct Evaluator {
     compiled_character_check: bool,
     character_stream_context: Option<(Value, Value)>,
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
-    document: Document,
+    pub(super) document: Document,
     origin: Option<Rc<Source>>,
     document_locals: Option<Value>,
     document_namespace: Namespace,
