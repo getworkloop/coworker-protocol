@@ -24,6 +24,8 @@ jobs:
       - run: terraform -chdir=infra/github fmt -check
       - run: terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly
       - run: terraform -chdir=infra/github validate
+      - run: npm --prefix site ci --ignore-scripts
+      - run: npm --prefix site run build
       - run: terraform -chdir=infra/cloudflare fmt -check
       - run: terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly
       - run: terraform -chdir=infra/cloudflare validate
