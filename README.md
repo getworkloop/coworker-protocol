@@ -35,6 +35,8 @@ RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in on
 
 ### What's with all the parentheses?
 
+One reason we chose Lisp is that we can give the ideas we use to run a company their own syntax. The parentheses group code into lists, and Lisp programs can read and write those lists. That lets us take a rule we'd ordinarily write as a function or a method and give it a form of its own.
+
 A company requires approval for travel expenses over $100. Does a $125 train ticket need approval?
 
 In JavaScript, we could ask a function.
