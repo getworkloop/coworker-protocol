@@ -3,14 +3,16 @@
 Randall wants half an hour with Dan and Alice. Follow one request from
 a message to a confirmed booking, then change who can act and when.
 
-1. [Anatomy of a coworker graph](graph-walkthrough.rbel.md) — Create two independent offices from one pack. Follow Chief’s work and see what Randall can read.
-2. [Let Codex play Chief](chief.rbel.md) — Give a model the choice of calendar actions. [Check the choices offline](chief-check.rbel.md).
-3. [Ask Chief before booking](chief-chat.rbel.md) — Propose a time, pause and confirm. [Check the conversation offline](chief-chat-check.rbel.md).
+1. [Build the office](pack.rbel.md) — Define coworkers, calendars and shared grants.
+2. [Anatomy of a coworker graph](graph-walkthrough.rbel.md) — Create two independent offices from one pack. Follow Chief’s work and see what Randall can read. Grade the confirmed result.
+3. [Let Codex play Chief](chief.rbel.md) — Give a model the choice of calendar actions. [Check the choices offline](chief-check.rbel.md).
 4. [Give Scheduler a job](scheduler.rbel.md) — Let Scheduler check both calendars under its own grant.
-5. [Who books the meeting?](delegation.rbel.md) — Compare direct booking with a grant for one exact meeting.
-6. [What if the opening disappears?](changes.rbel.md) — Change the calendars or withdraw an unused grant.
+5. [Ask Chief before booking](chief-chat.rbel.md) — Propose a time, pause and confirm. [Check the conversation offline](chief-chat-check.rbel.md).
+6. [Who books the meeting?](delegation.rbel.md) — Compare direct booking with a grant for one exact meeting.
+7. [What if the opening disappears?](changes.rbel.md) — Change the calendars or withdraw an unused grant.
+8. [Grade a proposal](grading.rbel.md) — Compare advice with required review and test authority separately.
 
-From the repository root in the [development shell](../../../../README.md), run the first chapter.
+From the repository root in the [development shell](../../../../README.md), run the first booking.
 
 ```sh
 ./coworkers/bin/rbel areas/cwr/scenarios/office/graph-walkthrough.rbel.md

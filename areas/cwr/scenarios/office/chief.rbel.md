@@ -5,8 +5,8 @@ Who should Chief ask first? Which time should Chief book? In the
 into the program. Here Chief sees Randall’s message, the actions available
 to Chief and the replies so far. Codex makes one choice at a time.
 
-Loading the walkthrough runs its checks locally. We reuse its definitions
-to open a fresh graph. The model never receives the earlier run’s answers.
+Chief loads the [office definitions](pack.rbel.md) and opens a fresh
+graph. The walkthrough runs its own checks separately.
 The calendars still run in memory. No invitation leaves the graph.
 
 ## What can Chief do?
@@ -17,7 +17,7 @@ checks permission again when Chief makes the request.
 
 ```rbel code=chief-menu
 (namespace scenarios)
-(load "graph-walkthrough.rbel.md")
+(load "pack.rbel.md")
 
 (def allowed? (graph target action grants)
   (let contract (cwr/get--action-contract graph target action)
