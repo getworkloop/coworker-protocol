@@ -3,13 +3,14 @@ import json
 import os
 import tempfile
 import threading
+import urllib.error
 import urllib.request
 from pathlib import Path
 
 import review
 path = "projects/writing-graders/README.md"
 text = (review.ROOT / path).read_text(encoding="utf-8")
-candidates = [text[0:30], text[30:60]]
+candidates = ["The review app sends the selected file to OpenRouter.", "printed by the server"]
 seen = []
 def fake_api(path, payload, key):
     seen.append((path, payload))
@@ -17,6 +18,10 @@ def fake_api(path, payload, key):
         return {"id": "sample", "model": "test",
                 "output": [{"type": "message", "content": [
                     {"type": "output_text", "text": json.dumps({"clauses": candidates})}]}]}
+    if "actor_0" in payload["questions"]:
+        return {"model": "clarity-test", "answers": {
+            "actor_0": {"type": "choice", "choice": "explicit"},
+            "actor_1": {"type": "choice", "choice": "clear"}}}
     return {"model": "test", "answers": {
         "clause_0": {"type": "choice", "choice": "active"},
         "clause_1": {"type": "choice", "choice": "passive"}}}
@@ -40,11 +45,15 @@ assert [x["original"] for x in r["clauses"]] == ["active", "passive"]
 assert [c["grade"]["result"] for c in r["clauses"]] == [3, -3]
 assert r["clauses"][0]["grade"]["grader"] == "test"
 assert all(text[x["start"]:x["end"]] == x["text"] for x in r["clauses"])
-assert [x[0] for x in seen] == ["v1/responses", "alpha/decisions"]
+assert [x[0] for x in seen] == ["v1/responses", "alpha/decisions", "alpha/decisions"]
+assert [c["clarity"]["result"] for c in r["clauses"]] == [3, 2]
+assert set(seen[2][1]["questions"]) == {"actor_0", "actor_1"}
+assert seen[2][1]["state"] == {"document": text}
 assert set(seen[1][1]["questions"]) == {"clause_0", "clause_1"}
 request("/api/reviews/" + r["id"], {"index": 0, "correction": "unclear"})
 r = request("/api/reviews/" + r["id"])
 assert r["clauses"][0]["original"] == "active"
+assert r["clauses"][0]["clarity"]["result"] == 3
 assert r["clauses"][0]["correction"] == "unclear"
 assert r["clauses"][0]["grade"]["result"] is None
 assert r["clauses"][0]["original_grade"]["result"] == 3
@@ -54,15 +63,31 @@ for correction, expected in (("passive", -3), (None, 3)):
     assert updated["clauses"][0]["original_grade"]["result"] == 3
 isolated = request("/api/assess", {"path": path, "reuse_evaluator": False})
 assert [x["original"] for x in isolated["clauses"]] == ["active", "passive"]
-assert [x[0] for x in seen[2:]] == ["v1/responses", "alpha/decisions"]
+assert [x[0] for x in seen[3:]] == ["v1/responses", "alpha/decisions", "alpha/decisions"]
 # Older reviews have labels but no grade records. Reading one must not rewrite it.
 legacy = review.DATA / (isolated["id"] + ".json")
 for clause in isolated["clauses"]:
-    del clause["grade"], clause["original_grade"]
+    del clause["grade"], clause["original_grade"], clause["clarity"]
 del isolated["intent"]
 legacy.write_text(json.dumps(isolated))
 assert review.load(isolated["id"])["clauses"][1]["grade"]["result"] == -3
 assert json.loads(legacy.read_text()) == isolated
+assert "clarity" not in review.load(isolated["id"])["clauses"][0]
+
+def incomplete_api(path, payload, key):
+    response = fake_api(path, payload, key)
+    if "actor_0" in payload.get("questions", {}):
+        del response["answers"]["actor_1"]
+    return response
+
+review.api = incomplete_api
+try:
+    request("/api/assess", {"path": path})
+except urllib.error.HTTPError as error:
+    assert error.code == 400 and "actor clarity" in json.load(error)["error"]
+else:
+    raise AssertionError("Incomplete actor assessment accepted")
+assert len(request("/api/reviews")) == 2
 server.shutdown()
 server.server_close()
 
@@ -70,6 +95,7 @@ server.server_close()
 with tempfile.TemporaryDirectory(prefix="rbel-review-session-") as temp:
     program = Path(temp) / "counter.rbel.md"
     program.write_text("""```rbel code
+(namespace nil)
 (set session/count 0)
 (def session/next (text) (do (set session/count (+ session/count 1)) session/count))
 ```

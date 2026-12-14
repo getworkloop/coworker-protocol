@@ -62,6 +62,8 @@ class ReviewSession:
             raise ValueError('The model must return between 1 and 200 clauses.')
         jev = result.get('jev_response', {})
         answers = jev.get('answers', {})
+        clarity = result.get('clarity_response', {})
+        actors = clarity.get('answers', {})
         clauses = []
         offset = 0
         for i, candidate in enumerate(candidates):
@@ -73,16 +75,39 @@ class ReviewSession:
             answer = answers.get('clause_' + str(i), {})
             if answer.get('type') != 'choice' or answer.get('choice') not in ('active', 'passive', 'unclear'):
                 raise ValueError('Jev returned an incomplete or invalid classification; no review was saved.')
+            actor = actors.get('actor_' + str(i), {})
+            if actor.get('type') != 'choice' or actor.get('choice') not in CLARITY:
+                raise ValueError('Invalid actor clarity assessment. No review saved.')
             clauses.append({'text': candidate, 'start': start, 'end': start + len(candidate),
-                            'original': answer['choice'], 'correction': None})
+                            'original': answer['choice'], 'correction': None,
+                            'clarity': clarity_grade(actor['choice'], clarity.get('model', JEV))})
             offset = start + len(candidate)
         return clauses, {'segmentation_model': result.get('segmenter_model'),
                          'segmentation_response_id': result.get('segmenter_response_id'),
-                         'jev_model': jev.get('model', JEV), 'jev_response': jev}
+                         'jev_model': jev.get('model', JEV), 'jev_response': jev,
+                         'clarity_response': clarity}
 
 
 def assess(text, key, *, reuse_evaluator=True):
     return ReviewSession(key, reuse_evaluator=reuse_evaluator).assess(text)
+
+
+CLARITY = {
+    'explicit': (3, 'The passage names who controls a consequential action.'),
+    'clear': (2, 'The reader can identify who handles the handoff.'),
+    'resolved': (1, 'Context resolves a minor reference.'),
+    'ambiguous': (-1, 'A minor reference remains ambiguous.'),
+    'competing': (-2, 'Two coworkers could own this handoff.'),
+    'obscured': (-3, 'The passage obscures who controls a consequential action.'),
+    'abstain': (None, 'The actor is irrelevant or evidence is insufficient.'),
+}
+
+
+def clarity_grade(label, grader):
+    result, reason = CLARITY[label]
+    return {'dimension': 'rubrics.md#actor-clarity-v1',
+            'rubric': 'rubrics.md#clarity-rubric-v1',
+            'grader': grader, 'result': result, 'rationale': reason}
 
 
 def voice_grade(label, grader):

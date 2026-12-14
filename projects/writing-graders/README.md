@@ -2,13 +2,15 @@
 
 The review app sends the selected file to OpenRouter. Choose a file you
 can share with that service. Luna identifies clauses and Jev classifies
-their grammatical voice. Check their work against the source before editing.
+their grammatical voice. A separate Jev request evaluates who acts using
+the same document and clauses. Neither request receives the other’s grades.
+Check their work against the source before editing.
 
 The [writing intent](INTENT.md) explains what readers should gain. See the
 [rubrics](rubrics.md) and [worked review](example.md) for how to interpret
 a voice grade and assess actor clarity separately.
 
-## Local active-voice review
+## Local writing review
 
 From the repository root, with the development shell and `OPENROUTER_API_KEY`
 set, build the Wasm bridge and install the Python host dependency.
@@ -42,6 +44,22 @@ Choose **Use Jev’s classification** to restore the original.
 The active percentage counts active clauses among all active and passive
 clauses. The grader abstains on unclear or inapplicable spans and excludes
 them from the percentage. Check for omitted clauses separately.
+
+## Comparing a revision
+
+Review the original, edit the passage, and review it again. Choose the matching
+clause in each saved review by reading the text. Clause numbers start at 1
+and can shift after an edit. Copy the review IDs from the heading above each review.
+
+```sh
+python3 projects/writing-graders/compare.py BEFORE_ID:1 AFTER_ID:2
+```
+
+Check the printed excerpts before interpreting the changes. The comparison
+shows each dimension separately. A decline deserves review even when the
+other score improves. Missing assessments, abstentions, and changed rubrics
+leave that dimension undecided. Older reviews can lack clarity grades.
+Voice corrections leave clarity grades intact.
 
 ## Checking the grader offline
 

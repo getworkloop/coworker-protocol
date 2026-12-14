@@ -29,6 +29,10 @@ shortening the sentence.
 
 The assistant selected these excerpts, classified their voice, and assessed
 clarity manually. The [local check](test_example.py) runs those voice labels
-through the review app’s scoring code. It checks the current README and
-prints the grades. This sample tests the rubric and the edit. It provides
+and clarity labels through the review app’s scoring code. It also compares
+“The file is sent by the app” with “It sends the file” in a passage where
+two services could be the sender. Voice improves from −3 to +3 while clarity
+drops from +3 to −3. Keep the named sender in the revision.
+
+This sample tests the rubric and the edit. It provides
 no estimate of Luna’s coverage, Jev’s accuracy, or reader comprehension.
