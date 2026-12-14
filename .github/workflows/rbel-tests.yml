@@ -126,6 +126,9 @@
         "name": "Build native CLI without PGO"
         "run": "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo"
       -
+        "name": "Run standalone RBel examples"
+        "run": "\"$RUNNER_TEMP/rbel\" test"
+      -
         "name": "Check generated CI configuration"
         "run": "\"$RUNNER_TEMP/rbel\" config/ci.rbel.md --check"
       -

@@ -635,7 +635,7 @@ pub(super) fn check_named_example(evaluator: &mut Evaluator, source: &str, test:
     check_example_block(evaluator, &body, line, Some(test))
 }
 
-fn check_example_block(evaluator: &mut Evaluator, body: &str, line: usize, name: Option<&str>) -> Result<(), String> {
+pub(super) fn check_example_block(evaluator: &mut Evaluator, body: &str, line: usize, name: Option<&str>) -> Result<(), String> {
     let diagnostic = |error: &str| code_diagnostic(line, name, error);
     let parsed = proper_list(read_section(evaluator, "example", text_value(body))?)?;
     if !is_status(&parsed[0], "ok") { return Err(diagnostic(&bel_text(parsed[1].clone())?)); }

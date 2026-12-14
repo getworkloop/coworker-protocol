@@ -2,7 +2,7 @@ from threading import Barrier
 import unittest
 
 from prepare import revisions
-from shadow import predict, read_suite, score, SMOKE
+from shadow import test_context as example_context, predict, read_examples, read_suite, score, SMOKE
 
 LOG = """running 3 tests
 test example::first ... ok
@@ -19,6 +19,12 @@ def skip(payload):
 
 
 class Trial(unittest.TestCase):
+    def test_split_diagnostic_bytes_do_not_hide_failures(self):
+        raw = LOG.encode().replace(b"test example::second", b"\xcetest example::second") + b"\xbb"
+        self.assertEqual(read_suite(raw.decode(errors="replace")), read_suite(LOG))
+        with self.assertRaises(ValueError):
+            read_suite(LOG.replace("example::second", "example::first"))
+
     def test_results_not_sent(self):
         results, seconds = read_suite(LOG)
         self.assertEqual(seconds, 2.35)
@@ -35,6 +41,36 @@ class Trial(unittest.TestCase):
         self.assertEqual(calls[0]["state"], {"diff": "patch"})
         self.assertNotIn("FAILED", str(calls))
         self.assertEqual(score(results, plan), ([], ["example::second"]))
+
+    def test_catalog_only_enriches_unique_matches(self):
+        calls = []
+        catalog = [dict(name="check-one", description="Unicode", example="λ", result="FAILED"),
+                   dict(name="other", description="ambiguous", example="hidden")]
+        names = ["a::check_one", "b::other", "c::other"]
+        plan = predict("patch", names, lambda payload: calls.append(payload) or skip(payload), catalog)
+        self.assertEqual(sorted(plan["choices"]), names)
+        questions = calls[0]["questions"]
+        self.assertIn("Unicode\nλ", questions["test_0"]["instructions"])
+        self.assertNotIn("hidden", str(calls))
+        self.assertNotIn("FAILED", str(calls))
+
+    def test_repeated_names_use_document_refs(self):
+        catalog = [dict(name="same", ref=f"~@/{doc}.rbel.md#same", description=doc, example="t")
+                   for doc in ("first", "second")]
+        refs = [case["ref"] for case in catalog]
+        self.assertEqual(example_context(catalog, refs),
+                         {refs[0]: "first\nt", refs[1]: "second\nt"})
+        self.assertEqual(example_context(catalog, ["native::same"]), {})
+
+    def test_standalone_run_must_match_catalog(self):
+        catalog = [{"ref": "live-case"}, {"ref": "second"}]
+        log = ("test live-case ... ok (1.25 ms)\ntest second ... FAILED (2.75 ms)\n"
+               "1 passed, 1 failed\n")
+        self.assertEqual(read_examples(log, catalog),
+                         ({"live-case": "ok", "second": "FAILED"}, 0.004))
+        for invalid in (log + log, log.split("\n", 1)[1], log.replace("second", "wrong")):
+            with self.assertRaises(ValueError):
+                read_examples(invalid, catalog)
 
     def test_parallel_batches(self):
         barrier = Barrier(2, timeout=5)

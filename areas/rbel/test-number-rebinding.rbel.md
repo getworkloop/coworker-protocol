@@ -13,6 +13,8 @@ runner also starts a fresh evaluator for each named case.
 => t
 ```
 
+Flooring a compact decimal uses the current integer division function.
+
 ```rbel example=exact-floor-observes-rebound-integer-division
 (let saved i/
   (let result
@@ -24,6 +26,8 @@ runner also starts a fresh evaluator for each named case.
 => t
 ```
 
+Changing integer comparison changes the ordering of a decimal and an integer.
+
 ```rbel example=exact-ordering-observes-rebound-integer-comparison
 (let saved i<
   (let result
@@ -32,6 +36,8 @@ runner also starts a fresh evaluator for each named case.
     result))
 => t
 ```
+
+Subtracting an integer from a compact decimal uses the current addition function.
 
 ```rbel example=exact-subtraction-observes-rebound-addition
 (let saved +
@@ -42,6 +48,8 @@ runner also starts a fresh evaluator for each named case.
 => t
 ```
 
+Replacing the integer predicate changes whether a compact value counts as whole.
+
 ```rbel example=compact-whole-observes-rebound-integer-predicate
 (let saved int
   (let result
@@ -50,6 +58,8 @@ runner also starts a fresh evaluator for each named case.
     result))
 => t
 ```
+
+Sign predicates on compact numbers respect replacement comparisons and handlers.
 
 ```rbel example=compact-sign-predicates-observe-public-comparison
 (let saved >
@@ -80,6 +90,8 @@ runner also starts a fresh evaluator for each named case.
 => t
 ```
 
+Replacing complex addition changes the sum of a decimal and an integer.
+
 ```rbel example=exact-addition-observes-rebound-complex-addition
 (let saved c+
   (let result
@@ -90,6 +102,8 @@ runner also starts a fresh evaluator for each named case.
     result))
 => t
 ```
+
+Custom complex addition receives the ordinary fractional representation of a decimal.
 
 ```rbel example=rebound-complex-addition-receives-ordinary-components
 (let saved c+
@@ -104,6 +118,8 @@ runner also starts a fresh evaluator for each named case.
     result))
 => t
 ```
+
+A newly installed comparison handler takes effect even after an earlier lookup.
 
 ```rbel example=exact-comparison-observes-new-comparison-handlers
 (let saved comfns

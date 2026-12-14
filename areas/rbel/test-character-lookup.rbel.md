@@ -19,6 +19,8 @@ Both direct and aliased calls can create a row on first use.
 => t
 ```
 
+Calling aliases of both the table and lookup function creates a fresh Unicode row.
+
 ```rbel example=aliased-character-table-lookup-materializes
 (do
   (set character-table-alias chars character-get-alias get)
@@ -90,6 +92,8 @@ nil and inspect the recorded rows once the threads finish.
 (pair character-test-result)
 => t
 ```
+
+Two concurrent lookups of distinct code points must each produce a row.
 
 ```rbel example=simultaneous-distinct-character-lookups-both-return-rows
 (do
