@@ -34,6 +34,11 @@ const assets = root+'/_rbel'
 reserve('_rbel/rbel.wasm')
 for (const script of site.scripts) reserve('_rbel/'+path.parse(script).name+'.js')
 buildSync({entryPoints:site.scripts,outdir:assets,bundle:true,format:'esm'})
+buildSync({
+  entryPoints: ['wave-demo.js'], outfile: reserve('wave-demo.js'), bundle: true, format: 'esm',
+  loader: {'.html': 'text', '.css': 'text', '.svg': 'text'},
+  alias: {'wave-diagram': './' + site.diagram}
+})
 const css = site.styles.map(file => read(file,'utf8')).join('\n')
 const defaultFence = md.renderer.rules.fence
 md.renderer.rules.fence = (tokens,i,...args) => {
@@ -119,21 +124,13 @@ const example=intro.split('## Running The Office')[1].split('## FAQ')[0]
 const commands=example.split('```sh\n')[1].split('```')[0].replace('cd coworker-protocol\n','cd coworker-protocol\ngit checkout '+revision+'\n')
 assert(source(office).includes('grant-covers-only-one-exact-booking'))
 assert(commands.includes(office))
-// Each strand starts at the agent and converges at the same permission check.
-const strands = Array.from({length: 33}, (_, i) => {
-  const y = (i - 16) * 8
-  // Neighbors share the first two waves, then fan out on the way to the grant.
-  const paired = Math.sign(y) * Math.ceil(Math.abs(y) / 16) * 16
-  return `<path d="M32 106 C155 ${106+paired} 170 ${106-paired} 284 106 C398 ${106+y} 425 ${106+y} 520 106"/>`
-}).join('')
-const diagram = read(site.diagram,'utf8').replace('<!-- strands -->',strands)
 const limits = source(office).split('code=limits')[1].split('```')[0]
 const attempts = limits.split('\n').map(line => line.trim())
   .filter(line => /^(booking|retry|again) \(attempt /.test(line))
 assert.equal(attempts.length,3)
 page('',home.title,source(home.file)
   .replace('<!-- attempts -->',escape(attempts.join('\n')))
-  .replace('<!-- diagram -->',diagram).replace('<!-- commands -->',escape(commands)))
+  .replace('<!-- commands -->',escape(commands)))
 page('404',site.missing,source(site.errorPage).trim())
 write(reserve('revision.txt'),revision+'\n')
 for (const name of site.required) assert(outputs.has(name), 'Missing required output: '+name)
