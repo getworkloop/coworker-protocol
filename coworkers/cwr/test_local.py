@@ -68,6 +68,25 @@ class LocalGraph(LocalCLI):
         self.call(*SEND, "changed", "--request-id", "first", error="conflict")
         self.assertEqual(self.read("--as", "assistant", *HISTORY), history)
 
+    def test_local_help(self):
+        commands = self.read("--as", "assistant", "--help")
+        self.assertEqual({entry["coworker"] for entry in commands}, {"conversation", "graph"})
+        self.assertFalse(self.graphs.exists())
+
+    def test_private_resource_after_restart(self):
+        self.read(*SEND, "one")
+        # Require access to the existing private assistant inbox in this fixture.
+        adapter = self.checkout / "areas/cwr/adapters/local-chat.rbel.md"
+        adapter.write_text(adapter.read_text().replace(
+            "(let thread (cwr/read--resource chat/session hello/conversation)",
+            "(cwr/read--resource chat/session (cwr/get--graph-resource-ref hello/graph 'assistant-inbox))"
+            "\n  (let thread (cwr/read--resource chat/session hello/conversation)"))
+        with ThreadPoolExecutor(max_workers=2) as clients:
+            allowed = clients.submit(self.read, "--as", "assistant", *HISTORY)
+            denied = clients.submit(self.call, "--as", "you", *HISTORY, error="resource-unavailable")
+            self.assertEqual(allowed.result()[0]["text"], "one")
+            denied.result()
+
     def test_permission_checks(self):
         self.read(*SEND, "hello")
         self.call("--as", "unknown", *HISTORY, error="invalid-session-binding")
