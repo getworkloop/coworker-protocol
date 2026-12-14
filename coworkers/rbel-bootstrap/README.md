@@ -53,16 +53,18 @@ normal development shell includes the matching LLVM profile tool. The build runs
 the training documents and compiles the final executable with the resulting
 profile. Rebuild to retrain after changing the VM or its Bel sources.
 
-The launcher caches the result. Its first launch after a change takes longer to
-build; subsequent launches reuse the executable. For a faster cold build, set
-`RBEL_BUILD_MODE=standard` when running the launcher, or pass `--standard` to
-`build.sh`. `RBEL_BUILD_MODE=pgo` and `--native-pgo` explicitly select PGO.
-Additional Rust flags, including `--test`, `--crate-type` and `--target`, select
-the standard build. A prebuilt executable needs no PGO tools to run.
+| Build mode | Launcher | Build script |
+| --- | --- | --- |
+| `pgo` (default) trains for faster execution | `rbel` or `RBEL_BUILD_MODE=pgo rbel` | `build.sh OUTPUT --pgo` |
+| `no-pgo` skips training for a faster build | `RBEL_BUILD_MODE=no-pgo rbel` | `build.sh OUTPUT --no-pgo` |
+
+The launcher caches each mode separately. Passing Rust flags such as `--test`,
+`--crate-type` or `--target` to the build script skips PGO. A prebuilt
+executable needs no PGO tools to run.
 
 PGO trades a slower cold build for faster execution after the cache is populated.
 In one local proposal-workflow comparison, cold worker readiness took 67 seconds
-with PGO versus 38 seconds with standard; cached readiness took about 1.26 seconds
+with PGO versus 38 seconds without PGO. Cached readiness took about 1.26 seconds
 versus 1.63 seconds. Results depend on the machine and workload. See the
 [proposal integration measurements](../../projects/abracadabra-latency/integration-measurements.md).
 
@@ -115,8 +117,6 @@ weak references can also affect ownership-sensitive optimizations. Non-local
 exits may leave calls pending. The trace records at most 4,096 simultaneous
 selected calls and 65,536 evaluations, and flags either limit. It is a diagnostic
 aid, not a complete call trace or a guarantee of attribution.
-
-Use the standard build command for `--test`, additional Rust flags, and cross targets.
 
 ## Rust host experiment
 

@@ -92,12 +92,16 @@ Encode the same ordered names for Terraform and the performance runner.
 
 Every job checks out the same revision without persisting credentials.
 The checkout and Terraform actions are pinned to v6 and v3 respectively.
+The required native job fetches the parents of the pull request merge so
+it can compare the proposed tree with the base. Every PR checks the training
+checksums and tests both build modes. Changes to build inputs also run the
+launcher with an empty cache and no mode override.
 
 ```rbel code=steps
-(set ci/checkout
-  '(object
-     ("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
-     ("with" (object ("persist-credentials" false)))))
+(def ci/checkout (depth)
+  (list 'object
+     '("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
+     (list "with" (list 'object '("persist-credentials" false) (list "fetch-depth" depth)))))
 
 (def ci/run (command)
   (list 'object (list "run" command)))
@@ -111,7 +115,7 @@ compiler and source checks ahead of the longer native suite.
 
 ```rbel code=jobs
 (set ci/terraform
-  (list 'array ci/checkout
+  (list 'array (ci/checkout 1)
     '(object
        ("uses" "hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd")
        ("with" (object ("terraform_version" "1.17.1") ("terraform_wrapper" false))))
@@ -126,7 +130,13 @@ compiler and source checks ahead of the longer native suite.
     (ci/run "terraform -chdir=infra/cloudflare test")))
 
 (set ci/native
-  (list 'array ci/checkout
+  (list 'array (ci/checkout 2)
+    (ci/step "Verify PGO training checksums"
+      "cd coworkers/rbel-bootstrap/pgo && sha256sum -c SHA256SUMS")
+    (ci/step "Test launcher and build modes"
+      "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi
+cd coworkers/rbel-bootstrap
+python3 -B -m unittest test_launcher_modes test_cache_images")
     (ci/step "Check compiler fingerprint"
       "python3 -m unittest discover -s coworkers/rbel-bootstrap -p test_compile_bel.py")
     (ci/step "Check performance experiment runner"
@@ -137,12 +147,16 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
 ")
     (ci/step "Build native test binary"
       "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test")
-    (ci/step "Run native tests" "\"$RUNNER_TEMP/rbel-tests\"")))
+    (ci/step "Run native tests" "\"$RUNNER_TEMP/rbel-tests\"")
+    '(object
+       ("name" "Smoke-test the default launcher when build inputs change")
+       ("env" (object ("BASE_SHA" "${{ github.event.pull_request.base.sha || github.event.before }}")))
+       ("run" "sh config/check-default-build.sh \"$BASE_SHA\""))))
 
 (set ci/reference
-  (list 'array ci/checkout
-    (ci/step "Build native CLI"
-      "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --standard")
+  (list 'array (ci/checkout 1)
+    (ci/step "Build native CLI without PGO"
+      "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo")
     (ci/step "Check generated CI configuration"
       "\"$RUNNER_TEMP/rbel\" config/ci.rbel.md --check")
     (ci/step "Test document arguments and read-only checks"
@@ -233,11 +247,11 @@ and apostrophes in the path.
           (err "CI configuration is stale")))))
 ```
 
-From the repository root, build the standard CLI and regenerate both files.
+From the repository root, build the CLI without PGO and regenerate both files.
 
 ```sh
 mkdir -p tmp
-sh coworkers/rbel-bootstrap/build.sh tmp/rbel --standard
+sh coworkers/rbel-bootstrap/build.sh tmp/rbel --no-pgo
 tmp/rbel config/ci.rbel.md
 tmp/rbel config/ci.rbel.md --check
 ```

@@ -7,8 +7,8 @@ fi
 repo=${0:A:h:h:h}
 bootstrap="$repo/coworkers/rbel-bootstrap"
 rbel_build_mode=${RBEL_BUILD_MODE:-pgo}
-if [[ $rbel_build_mode != standard && $rbel_build_mode != pgo ]]; then
-  print -u2 "rbel: RBEL_BUILD_MODE must be standard or pgo."
+if [[ $rbel_build_mode != no-pgo && $rbel_build_mode != pgo ]]; then
+  print -u2 "rbel: RBEL_BUILD_MODE must be pgo (default) or no-pgo."
   exit 1
 fi
 
@@ -37,10 +37,10 @@ fi
 build_key() {
   setopt localoptions pipefail
   {
+    print -r -- "$rbel_build_mode"
     local compiler="$commands[rustc]"
     print -r -- "$compiler" "${compiler:A}"
     if [[ $rbel_build_mode == pgo ]]; then
-      print -r -- 'rbel-native-pgo-v1'
       # A Nix toolchain path identifies its immutable profile tool as well.
       # Other toolchains need the tool version in the cache key.
       if [[ $compiler != /nix/store/* ]]; then
@@ -87,13 +87,8 @@ if [[ -z "$build_dir" ]]; then
   binary=
 fi
 trap 'unlink "$build_dir/rbel" 2>/dev/null; rmdir "$build_dir"' EXIT
-print -u2 "rbel: Building interpreter and startup images..."
-if [[ $rbel_build_mode == pgo ]]; then
-  "$bootstrap/build.sh" "$build_dir/rbel" --native-pgo >&2
-else
-  "$bootstrap/build.sh" "$build_dir/rbel" --standard
-fi
-if (( $? != 0 )); then
+print -u2 "rbel: Building interpreter and startup images ($rbel_build_mode)..."
+if ! "$bootstrap/build.sh" "$build_dir/rbel" "--$rbel_build_mode" >&2; then
   print -u2 "rbel: Build failed."
   exit 1
 fi

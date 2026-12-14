@@ -10,7 +10,7 @@ The current merged graph does not include the snapshot's Callrec bridge.
 
 ## Live integration comparison
 
-Three sequential live Codex runs per arm, with warmed standard-mode builds
+Three sequential live Codex runs per arm, with warmed `no-pgo` builds
 and Rust 1.95, saved the expected two proposals and transcript quotes in each
 run. Times below are medians.
 
@@ -42,7 +42,7 @@ first saved proposal. A transparent local proxy logged app-server message
 methods and IDs; no audio or real meeting content was used. Both build modes
 used Rust 1.100 and warmed caches. Live tests alternated in ABBAAB order.
 
-| Measurement | Standard | PGO |
+| Measurement | `no-pgo` | `pgo` |
 | --- | ---: | ---: |
 | First saved, fake server, median of 5 pairs | 2.056 s | 1.636 s |
 | Worker ready, fake server, median of 5 pairs | 1.628 s | 1.264 s |
@@ -51,13 +51,13 @@ used Rust 1.100 and warmed caches. Live tests alternated in ABBAAB order.
 All five fake-server pairs sent identical captured requests and passed the
 expected action checks. All six live runs passed the proposal status and quote
 checks. Live first-saved times were 7.435, 12.626 and 7.440 seconds for
-standard and 6.792, 7.590 and 6.987 seconds for PGO. Model variation and the
+`no-pgo` and 6.792, 7.590 and 6.987 seconds for `pgo`. Model variation and the
 small sample make the live difference uncertain; the controlled pairs show the
 local startup savings more clearly. The first cold worker-ready measurement,
-including compilation and training, was 38.2 seconds for standard and 67.2
-seconds for PGO.
+including compilation and training, was 38.2 seconds for `no-pgo` and 67.2
+seconds for `pgo`.
 
-In three additional instrumented standard-mode runs using Rust 1.95, the first
+In three additional instrumented `no-pgo` runs using Rust 1.95, the first
 turn from `turn/start` to `turn/completed` took 4.923–5.188 seconds.
 The `model/list` request took 1–605 ms. An experiment omitted that request
 and let the server choose its model, but failed: the server chose a configured
@@ -65,5 +65,5 @@ model the account could not use. The shortcut was rejected.
 
 Measurements use local staging, are machine- and workload-specific, and include
 instrumentation overhead. The results do not establish production deployment
-latency. Start the worker and warm the PGO build before serving traffic when the
+latency. Start the worker and warm the `pgo` build before serving traffic when the
 deployment model permits it.

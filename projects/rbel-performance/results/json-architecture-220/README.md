@@ -54,7 +54,7 @@ zero context and belong only on that exact tree. Use the pinned development
 shell, with the export's `coworkers/bin` on PATH. In the first export,
 apply [the counter patch](counts-220.patch) with
 `git apply --unidiff-zero` and build using
-`coworkers/rbel-bootstrap/build.sh ./counts --standard`. Run
+`coworkers/rbel-bootstrap/build.sh ./counts --no-pgo`. Run
 `./counts --benchmark projects/rbel-performance/benchmarks/thread-start.rbel.md`
 with `RBEL_COUNT_REVIEW=codex-thread-start-decode`. This warms the
 expression, counts the next call and checks the result outside the
@@ -74,7 +74,7 @@ The forced interpreter agreed with both controls.
 
 Each batch has a build table with the source tree, binary digest and
 focused test count, a table of individual pairs and a summary. Sources
-start at #220. Each row uses standard builds on the Studio, with
+start at #220. Each row uses `no-pgo` builds on the Studio, with
 alternating orders in equal-length paths. For `probe/noise`, A and B
 are copies of the reference. For `probe/trial` and the supplemental
 checks A is the reference and B is the trial. Gains and savings are
@@ -173,7 +173,7 @@ ordinary calls before and after reattachment and cover a cyclic tail.
 
 ## Other experiments on the initial draft
 
-These standard-build comparisons used the Studio. The reference
+These `no-pgo` comparisons used the Studio. The reference
 `safe` is the first draft before the registry repair.
 
 - [Procedure builds](arc07-builds.tsv), [all pairs](arc07-pairs.tsv)

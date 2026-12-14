@@ -85,7 +85,7 @@ counts](checks-225/127-linked.txt) motivate avoiding repeated validation.
 ## Studio discovery
 
 The Studio experiments began on clean #224 with the traversal and
-binding variants applied in isolated standard builds. Keep the local
+binding variants applied in isolated `no-pgo` builds. Keep the local
 reference of each row. Percentages are paired gains and do not add.
 
 | Change | Reference | Candidate | Full decode gain |

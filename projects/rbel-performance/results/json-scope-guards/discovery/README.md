@@ -1,6 +1,6 @@
 # Scope, loop and lookup discovery
 
-Each comparison used a single M2 Max and the same pinned standard
+Each comparison used a single M2 Max and the same pinned `no-pgo`
 build flags for both sides. Control and trial links contain the
 five pairs in seconds. Apply the greater of 10% or twice the
 median absolute A/A variation, with at least four wins. The

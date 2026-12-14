@@ -65,7 +65,7 @@ comparisons separate.
   experiments and compiler diagnostics.
 
 Keep the [Studio comparisons](../discovery/arc166-summary.tsv) separate.
-They use standard builds at #224 and the earlier predicate repair. Those
+They use `no-pgo` builds at #224 and the earlier predicate repair. Those
 five pairs measure the additional call and constructor changes while the
 M4 trials establish whether the actual file reader recovers.
 

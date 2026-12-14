@@ -70,13 +70,15 @@ class ImageCacheTest(unittest.TestCase):
         self.cache = self.base / "image cache"
         self.calls = self.base / "calls"
 
-    def build(self, name, *args, checkout=None, **options):
+    def build(self, name, *args, checkout=None, mode="--no-pgo", **options):
         env = dict(os.environ, PATH=str(self.base) + os.pathsep + os.environ["PATH"],
                    CALLS=str(self.calls), TOOLS=str(self.base), RBEL_IMAGE_CACHE=str(self.cache))
         env.pop("RBEL_AOT_DISABLE", None)
         env.update(options)
+        if not args and mode:
+            args = (mode,)
         return subprocess.run(["sh", "coworkers/rbel-bootstrap/build.sh", self.base / name,
-                               *(args or ("--standard",))], cwd=checkout or self.root,
+                               *args], cwd=checkout or self.root,
                               env=env, text=True, capture_output=True, timeout=30)
 
     def success(self, *args, **options):
@@ -111,8 +113,8 @@ class ImageCacheTest(unittest.TestCase):
 
     def test_native_profile_training_stays_fresh_on_cache_hits(self):
         self.success("tests", "--test")
-        for i in range(2):
-            self.assertIn("hit", self.success(f"pgo{i}", "--native-pgo"))
+        for i, mode in enumerate((None, "--pgo")):
+            self.assertIn("hit", self.success(f"pgo{i}", mode=mode))
             self.assertEqual((self.base / f"pgo{i}").read_text(), "ok" * 4)
         calls = self.calls.read_text().splitlines()
         self.assertEqual(calls.count("builder"), 1)

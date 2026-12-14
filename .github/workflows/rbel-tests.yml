@@ -16,6 +16,7 @@
         "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
         "with":
           "persist-credentials": false
+          "fetch-depth": 1
       -
         "uses": "hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd"
         "with":
@@ -48,6 +49,16 @@
         "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
         "with":
           "persist-credentials": false
+          "fetch-depth": 2
+      -
+        "name": "Verify PGO training checksums"
+        "run": "cd coworkers/rbel-bootstrap/pgo && sha256sum -c SHA256SUMS"
+      -
+        "name": "Test launcher and build modes"
+        "run": |2-
+          if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi
+          cd coworkers/rbel-bootstrap
+          python3 -B -m unittest test_launcher_modes test_cache_images
       -
         "name": "Check compiler fingerprint"
         "run": "python3 -m unittest discover -s coworkers/rbel-bootstrap -p test_compile_bel.py"
@@ -65,6 +76,11 @@
       -
         "name": "Run native tests"
         "run": "\"$RUNNER_TEMP/rbel-tests\""
+      -
+        "name": "Smoke-test the default launcher when build inputs change"
+        "env":
+          "BASE_SHA": "${{ github.event.pull_request.base.sha || github.event.before }}"
+        "run": "sh config/check-default-build.sh \"$BASE_SHA\""
   "reference-behavior":
     "name": "Bel reference behavior"
     "runs-on": "ubuntu-latest"
@@ -74,9 +90,10 @@
         "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
         "with":
           "persist-credentials": false
+          "fetch-depth": 1
       -
-        "name": "Build native CLI"
-        "run": "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --standard"
+        "name": "Build native CLI without PGO"
+        "run": "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo"
       -
         "name": "Check generated CI configuration"
         "run": "\"$RUNNER_TEMP/rbel\" config/ci.rbel.md --check"

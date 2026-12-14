@@ -38,7 +38,7 @@ class CallerTests(unittest.TestCase):
     def test_reference_build_requires_tree_host_and_digests(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(common, "git", return_value="tree"):
             root = Path(tmp)
-            info = dict(reference="host", build="native-pgo")
+            info = dict(reference="host", build="pgo")
             (root / "native").write_bytes(b"before")
             (root / "suite.txt").write_bytes(b"suite")
             record = dict(commit="1" * 40, tree="tree", toolchain=info,

@@ -147,7 +147,7 @@ The test requires Git and a Nix installation with flakes enabled. It uses simula
 ```sh
 git clone https://github.com/getworkloop/coworker-protocol.git
 cd coworker-protocol
-RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/delegation.rbel.md
+RBEL_BUILD_MODE=no-pgo nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/delegation.rbel.md
 ```
 
 The check named `grant-covers-only-one-exact-booking` verifies those results. In [a second experiment](areas/cwr/scenarios/office/changes.rbel.md), Alice takes another meeting while Randall is replying. Scheduler finds Friday at 3, Chief asks Randall again, and Randall approves Friday. Chief then uses its own grant to book Friday.

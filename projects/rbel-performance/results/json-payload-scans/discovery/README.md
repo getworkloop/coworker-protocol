@@ -1,6 +1,6 @@
 # Guard and key lookup experiments
 
-Use separate standard builds on the M2 Max with the pinned compiler.
+Use separate `no-pgo` builds on the M2 Max with the pinned compiler.
 Control links contain five A/A pairs. Trial links give five alternating
 pairs in seconds on the same host. Keep the greater of twice the observed
 variation or 10% as the discovery threshold and require four wins.

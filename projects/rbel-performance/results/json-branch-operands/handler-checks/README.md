@@ -6,7 +6,7 @@ candidate evaluator. The test resets the local clock with an
 unrelated write, then uses the [same calls](calls.txt) in both
 builds. The larger sample has 49 calls after each of five warmups.
 The key prefix records which warmup ran. The paired controls
-and times come from separate standard builds of the same
+and times come from separate `no-pgo` builds of the same
 snapshots. The diagnostic module exists only under cfg(test).
 Click a trial for the A/A controls and the paired gains for
 the corresponding samples.

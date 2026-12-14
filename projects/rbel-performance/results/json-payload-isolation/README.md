@@ -7,7 +7,7 @@ Revision 1df59692 moved the eligibility checks into the bridge.
 On the Studio, tree 54424901 gained 37.63% in five wins.
 The median moved from 610.985 to 381.075 ms on the complete
 checked response. [Control](direct-noise.jsonl) and
-[screen](direct-trial.jsonl). Discovery used standard builds
+[screen](direct-trial.jsonl). Discovery used `no-pgo` builds
 of the 07ff4846 runtime and the standalone change.
 
 On the reference Mac the retry after 37ae742a hit a different

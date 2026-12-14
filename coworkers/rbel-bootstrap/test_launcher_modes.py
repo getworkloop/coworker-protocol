@@ -35,8 +35,8 @@ class LauncherModes(unittest.TestCase):
                 (pgo / name).write_text("fixture\n")
             build = bootstrap / "build.sh"
             build.write_text('''#!/bin/sh
-printf '%s\\n' "${2:-standard}" >> "$RBEL_TEST_BUILDS"
-if [ "${2:-}" = --native-pgo ]; then echo 'training diagnostics'; fi
+printf '%s\\n' "$2" >> "$RBEL_TEST_BUILDS"
+if [ "${2:-}" = --pgo ]; then echo 'training diagnostics'; fi
 printf '#!/bin/sh\\nprintf "t\\\\n"\\n' > "$1"
 chmod +x "$1"
 ''')
@@ -88,11 +88,11 @@ esac
             self.assertNotEqual(subprocess.run(args, cwd=root, env=env, capture_output=True).returncode, 0)
             self.assertFalse(builds.exists())
             check(None, 1)
-            self.assertEqual(builds.read_text().splitlines(), ["--native-pgo"])
+            self.assertEqual(builds.read_text().splitlines(), ["--pgo"])
             check("pgo", 1)
-            check("standard", 2)
-            self.assertEqual(builds.read_text().splitlines()[-1], "--standard")
-            check("standard", 2)
+            check("no-pgo", 2)
+            self.assertEqual(builds.read_text().splitlines()[-1], "--no-pgo")
+            check("no-pgo", 2)
             check(None, 2)
             (pgo / "training.rbel.md").write_text("changed\n")
             check("pgo", 3)
@@ -100,10 +100,10 @@ esac
             check("pgo", 4)
             profdata.write_text("#!/bin/sh\necho profile-tool-v2\n")
             check("pgo", 5)
-            check("standard", 5)
+            check("no-pgo", 5)
             result = run("invalid")
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("RBEL_BUILD_MODE must be standard or pgo", result.stderr)
+            self.assertIn("RBEL_BUILD_MODE must be pgo (default) or no-pgo", result.stderr)
             self.assertEqual(len(builds.read_text().splitlines()), 5)
 
 

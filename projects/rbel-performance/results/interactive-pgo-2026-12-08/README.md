@@ -11,7 +11,7 @@ The existing **opt-in** native profile-guided build was compared with stock usin
 | Load adventure | 8.222 s | 6.379 s |
 | Direct executable first prompt | 17 ms | 15 ms |
 
-The stock and PGO binaries had SHA-256 `9be1d13a389deb359e714f9d93dd6efdd62a67016b4d33acb7f42b275c4b1f00` and `e697e346f9609be0bbdc9786ddb5a12218b1cd8b9d273f2106643b22db80840c`, built with the pinned Rust 1.100.0 and LLVM 23.1.5. Use the existing replay driver at [ordinary-macro-and](../dungeon-moves/ordinary-macro-and/replay-prebuilt-short-shutdown.py), comparing executables built with the normal command and the documented `--native-pgo` command. [Samples](samples.json) retain phase timings and hashes of each submission and output.
+The stock and PGO binaries had SHA-256 `9be1d13a389deb359e714f9d93dd6efdd62a67016b4d33acb7f42b275c4b1f00` and `e697e346f9609be0bbdc9786ddb5a12218b1cd8b9d273f2106643b22db80840c`, built with the pinned Rust 1.100.0 and LLVM 23.1.5. Use the existing replay driver at [ordinary-macro-and](../dungeon-moves/ordinary-macro-and/replay-prebuilt-short-shutdown.py), comparing executables built with `--no-pgo` and `--pgo` respectively. [Samples](samples.json) retain phase timings and hashes of each submission and output.
 
 A five-pair guardrail sweep passed all 85 expectations per arm, with no median regression over 10% or newly missed target. Reader-only was 0.718 → 0.601 ms, checked 256-example submission 12.442 → 9.784 ms, and checked single example 0.326 → 0.259 ms. The nano document is part of PGO training; other measured graph, CLI and checked cases are separate. [Guardrail medians](guardrails.json). Five cached launcher pairs after a prime gave median first-prompt times of 887 ms stock and 819 ms PGO; both met the one-second target.
 

@@ -1,6 +1,6 @@
 # Public predicates and nested arguments
 
-The M2 Max ran serial comparisons of pinned standard builds. Each
+The M2 Max ran serial comparisons of pinned `no-pgo` builds. Each
 primary used five A/A control pairs, then five A/B pairs, with at
 least four wins required at 10% or twice the observed A/A variation,
 whichever was greater. Gains are medians of paired changes. Follow

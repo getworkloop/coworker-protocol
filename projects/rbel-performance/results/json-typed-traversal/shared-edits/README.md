@@ -15,7 +15,7 @@ optimization incorrectly accepted the argument. The original evaluator
 also reused its predicate after declining the traversal.
 
 The [isolated check](guard.jsonl) on 371ce045 with only the shared
-write guard passed this public case. The cost on standard M4 Max
+write guard passed this public case. The cost on `no-pgo` M4 Max
 builds was 2.95% in five slower one-character pairs. All nine micro
 cases were 0.34% to 4.12% slower. These are discovery measurements.
 
@@ -49,7 +49,7 @@ compiled identity tests and live association walks.
 
 ## Borrowed pair heads
 
-Compare matching standard builds on the M2 Max. All 41 selected
+Compare matching `no-pgo` builds on the M2 Max. All 41 selected
 tests passed. The [control pairs](borrow-aa.jsonl) set a high
 18.75% discovery threshold. Five [comparisons](borrow-trial.jsonl)
 with the prior implementation gained 10.00% on public-get-last-id

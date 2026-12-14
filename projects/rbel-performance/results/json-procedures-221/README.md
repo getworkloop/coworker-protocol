@@ -49,7 +49,7 @@ only 0.435 ms.
 
 ## Separate Studio experiments
 
-Each discovery table uses standard builds on one M2 Max Studio.
+Each discovery table uses `no-pgo` builds on one M2 Max Studio.
 Read the gain and time saved as medians of within-pair changes.
 The five pairs alternate order with identical executable names
 and equal-length locations. A/A rows compare copies of the control.
@@ -91,7 +91,7 @@ steps as one batch, including additional fresh suffix and shadow tests.
 
 One field gained 5.53%, the notification 12.41% and parsing 18.86%.
 Converting a prepared node slowed 3.49%. The schema Boolean slowed
-1.72%. Plain true went from 0.987 to 1.003 ms on these standard
+1.72%. Plain true went from 0.987 to 1.003 ms on these `no-pgo`
 builds, a signal to check on the reference machine. Keep all original
 targets for PGO acceptance. No Studio sample qualifies the M4 build.
 
