@@ -1,6 +1,7 @@
 # Codex conversation response
 
-Each call starts and initializes an app server, then starts a fresh Codex thread.
+An optional fourth argument selects the model for this thread. Omit it
+to use the app server default. Each call starts and initializes an app server, then starts a fresh Codex thread.
 The caller supplies the conversation history in the prompt. The adapter collects
 completed assistant messages until the matching turn completes; notifications
 can arrive before the turn-start response. It stops the server after success or
@@ -45,11 +46,11 @@ the next call starts and initializes another one.
       (if (no entry) (err 'codex-missing-assistant-message))
       (record/get (cadr entry) "text"))))
 
-(def codex-app-server/model-turn (key prompt instructions)
+(def codex-app-server/model-turn (key prompt instructions (o model))
   (eif result
     (do (codex-app-server/start)
         (codex-app-server/initialize)
-        (withs (thread (codex-app-server/start-thread)
+        (withs (thread (codex-app-server/start-thread model)
                 thread-id (record/get (record/get thread "thread") "id"))
           (if (no thread-id) (err 'codex-missing-thread-id))
           (codex-app-server/await-text thread-id
@@ -64,13 +65,13 @@ the next call starts and initializes another one.
   (set codex-app-server/initialized-model-server nil)
   (codex-app-server/stop))
 
-(def codex-app-server/reusing-model-turn (key prompt instructions)
+(def codex-app-server/reusing-model-turn (key prompt instructions (o model))
   (eif result
     (let server (codex-app-server/start)
       (if (no (id server codex-app-server/initialized-model-server))
           (do (codex-app-server/initialize)
               (set codex-app-server/initialized-model-server server)))
-      (withs (thread (codex-app-server/start-thread)
+      (withs (thread (codex-app-server/start-thread model)
               thread-id (record/get (record/get thread "thread") "id"))
         (if (no thread-id) (err 'codex-missing-thread-id))
         (codex-app-server/await-text thread-id

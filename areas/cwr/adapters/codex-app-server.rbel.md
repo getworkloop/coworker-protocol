@@ -59,6 +59,7 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
             (std/json/schema/properties
               (std/json/schema/property "name" (std/json/schema/types/string))
               (std/json/schema/property "version" (std/json/schema/types/string))))
+          (std/json/schema/property "model" (std/json/schema/types/string))
           (std/json/schema/property "threadId" (std/json/schema/types/string))
           (std/json/schema/property "turnId" (std/json/schema/types/string))
           (std/json/schema/property "input" (std/json/schema/types/array)
@@ -136,8 +137,9 @@ Codex mostly operates through conversation threads. These are typical LLM chats,
         (err 'codex-thread-request-failed))
     (record/get response "result")))
 
-(def codex-app-server/start-thread ()
-  (codex-app-server/thread-request "thread/start" nil))
+(def codex-app-server/start-thread ((o model))
+  (codex-app-server/thread-request "thread/start"
+    (if model (list (list "model" model)))))
 ```
 
 This just shows us successfully creating a thread that we can use. We'll keep
