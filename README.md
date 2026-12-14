@@ -103,19 +103,9 @@ A customer paid $125 for a month of service. A bug locked them out for the entir
 
 That's what we mean by strategic precision and tactical ambiguity. We want to give an AI coworker the same room to exercise judgment. We also want the same $100 limit to apply.
 
-In [Coworker Protocol](areas/cwp/cwp.rbel.md) we can write down who works at the company and what they can ask each other to do. We call that a **pack**. Here's the one in [company.rbel.md](company.rbel.md#the-coworkers).
+The founder is a person, support is an AI agent, and billing is software. In [Coworker Protocol](areas/cwp/cwp.rbel.md), all three are **coworkers**. The work each offers is an **action**.
 
-```lisp
-(set company
-  (cwp/define--pack
-    (record/create 'ref 'company 'parameters nil 'resources nil
-      'capabilities '(assign routine approved read-resource execute--invocation complete--invocation)
-      'coworkers (list founder support billing))))
-```
-
-The founder is a person, support is an AI agent, and billing is software. All three are coworkers. When support recommends a full refund, the founder can [grade that recommendation](company.rbel.md#feedback-and-authority) so support gets feedback. Approving the payment takes a separate decision.
-
-Billing offers two ways to issue a refund. Each action has a contract that checks the request and the receipt.
+Billing offers two actions. Each [contract](company.rbel.md#contracts) names the permission the caller needs, the requests billing accepts and the receipt it promises.
 
 ```lisp
 (set routine-contract
@@ -124,13 +114,25 @@ Billing offers two ways to issue a refund. Each action has a contract that check
   (cwp/define--action-contract 'approved refund? receipt?))
 ```
 
-The first checks the [$100 limit](#whats-with-all-the-parentheses). The second accepts larger amounts.
+The first checks the [$100 limit](#whats-with-all-the-parentheses). The second accepts larger amounts. Both return the same kind of receipt.
+
+A **pack** brings the coworkers and their actions together. The [company pack](company.rbel.md#putting-the-pack-together) lists the permissions, or capabilities, that the company can grant.
+
+```lisp
+(set company
+  (cwp/define--pack
+    (record/create 'ref 'company 'parameters nil 'resources nil
+      'capabilities capabilities
+      'coworkers (list founder support billing))))
+```
+
+Who gets those permissions? Two offices could use the same pack and have different people approve refunds.
 
 ## Coworker Runtime (CWR)
 
 What happens if the agent tries to issue the $125 refund before the founder approves it?
 
-[The company example](company.rbel.md#who-can-authorize-this-payment) gives support permission to issue routine refunds. We call that permission a **grant**. For a larger refund, the founder can give support a one-time grant for a specific payment and amount.
+[The company example](company.rbel.md#granting-permissions) gives support permission to issue routine refunds. We call that permission a **grant**. For a larger refund, the founder can give support a one-time grant for a specific payment and amount.
 
 ```lisp
 (set permission (cwr/issue--grant founder-session 'approve task))
@@ -140,7 +142,7 @@ The founder grants support permission to complete one `task`, refunding $125 on 
 
 ### Running the company
 
-The [walkthrough](company.rbel.md) is the program. It scripts the founder's and agent's decisions and records refunds in memory. It needs Git and Nix with flakes enabled. The first build can take a few minutes. No model account or payment credentials are required.
+[Building a Coworker Protocol pack](company.rbel.md) is an executable walkthrough. It scripts the founder's and agent's decisions and records refunds in memory. It needs Git and Nix with flakes enabled. The first build can take a few minutes. No model account or payment credentials are required.
 
 ```sh
 git clone https://github.com/getworkloop/coworker-protocol.git
@@ -154,7 +156,7 @@ The ledger shows two refunds, newest first.
 (((payment 42) (amount 125)) ((payment 41) (amount 100)))
 ```
 
-Support issued the $100 refund on its own. The $125 refund appears once, even though support [retried the request](company.rbel.md#what-if-the-reply-gets-lost). The [interactive examples](company.rbel.md#customer-refunds) also check each refusal before the founder approves payment.
+Support issued the $100 refund on its own. The $125 refund appears once, even though support [retried the request](company.rbel.md#what-if-the-reply-gets-lost). The [interactive examples](company.rbel.md#building-a-coworker-protocol-pack) also check each refusal before the founder approves payment.
 
 ## Autonomous AI organizations
 
@@ -162,7 +164,7 @@ Now ten customers have asked for refunds because of the same bug. How many more 
 
 We'd expect a good support coworker to bring the cases to engineering and help find everyone affected. That's a consequence of the founders' decision about what customers should pay for. It applies just as much to the people who never asked for a refund.
 
-How would we know whether a change to the agent's instructions helped? We could give both versions the same ten requests. Both might get every refund right. Only one might think to ask engineering who else got locked out.
+In the [company walkthrough](company.rbel.md#feedback-and-improvement), the founder grades the reason support gave for the refund. How would we know whether a change to the agent's instructions helped? We could give both versions the same ten requests. Both might get every refund right. Only one might think to ask engineering who else got locked out.
 
 Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to notice patterns in their own work, propose changes, and test those changes against earlier cases before adopting them.
 

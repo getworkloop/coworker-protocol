@@ -1,36 +1,125 @@
-# Customer refunds
+# Building a Coworker Protocol pack
 
-A bug locked a customer out for a month. The founders want to refund
-the full $125 because the customer got no service. Support normally
-handles refunds on its own. When speed and approval conflict, approval
-comes first. Only a founder can authorize a refund over $100.
+A **pack** describes a group of coworkers and the work they can ask
+each other to do. A company can use the same pack in two offices,
+even if different people approve refunds in each one.
 
-The [company](README.md#coworker-protocol-framework-cwp) runs locally.
-A script plays the founder and the AI support agent. Billing records
-each payment in memory. The company handles one request at a time.
+This company wants support to resolve complaints on the first call.
+For refunds over $100, a founder's approval takes priority over speed.
+The pack defines the jobs. [Coworker Runtime](areas/cwr/runtime.rbel.md)
+runs the company with the permissions the founders choose.
 
-From the repository root, this command runs the company and prints
-the ledger. It requires Nix with flakes enabled.
+## A company
+
+A customer paid $125 for a month of service. A bug locked them out for
+the entire month. The founders believe customers should only pay for
+service they could use. Support has a good reason to return the money.
+What gives support the authority to do it?
+
+The [company](#running-the-company) runs locally. A script plays the
+founder and the AI support agent. Billing handles one request at a
+time and keeps payments in memory. From the repository root, with Nix and flakes enabled, this
+command runs the company and prints its ledger.
 
 ```sh
 RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel company.rbel.md
 ```
 
-To check the expected results marked with `=>`, the same command
-without `company.rbel.md` opens an interactive session. At the
-`rbel example>` prompt, `(load "company.rbel.md")` checks the examples
-as it runs the company. A successful load returns `nil`.
+The same command without `company.rbel.md` opens an interactive session.
+At the `rbel example>` prompt, `(load "company.rbel.md")` also checks
+each result marked with `=>`. A successful load returns `nil`.
 
-## When does support need approval?
+## Coworkers
 
-The [rule from the FAQ](README.md#whats-with-all-the-parentheses)
-compares the refund in whole dollars with the founders' limit.
+A coworker has a name and a way to receive work. Loading the runtime brings in
+[Coworker Protocol](areas/cwp/cwp.rbel.md). The software adapter
+connects billing to a local function.
+
+```rbel code=setup
+(load "areas/cwr/runtime.rbel.md")
+(load "areas/cwr/adapters/software.rbel.md")
+```
+
+### People
+
+The founder uses a local session called `desk`. The company refers to
+the founder by the same name regardless of how they connect.
+
+```rbel code=founder
+(set founder
+  (cwp/define--coworker
+    '((ref founder) (integrations ((desk local session)))
+      (default_integration desk))))
+```
+
+```rbel example=identity
+(record/get founder 'ref)
+=> founder
+```
+
+### AI
+
+The support agent investigates complaints and recommends a refund
+when the company owes the customer money. The agent's session lets
+the script answer on its behalf.
+
+```rbel code=support-desk
+(set support-desk
+  '((ref support) (integrations ((agent local session)))
+    (default_integration agent)))
+```
+
+```rbel example=support
+(record/get support-desk 'default_integration)
+=> agent
+```
+
+### Software
+
+Billing runs a function whenever it receives an authorized request.
+Every call adds a refund to the front of the ledger. A second payout
+would leave a second entry.
+
+```rbel code=software
+(set ledger nil)
+```
+
+```rbel example=empty
+ledger
+=> nil
+```
+
+## Actions
+
+An **action** names work a coworker offers. The founder asks support
+to `handle--refund`. Support can ask billing to `issue--routine` or
+`issue--approved`. All three actions concern the same kind of request.
+
+### Requests
+
+A refund names a payment and an amount in whole dollars. Payment 41
+is a routine case. Payment 42 belongs to the customer who lost a month
+of service. Both represent valid charges for the full amount requested.
+
+```rbel code=payments
+(set routine-refund '((payment 41) (amount 100)))
+(set customer-refund '((payment 42) (amount 125)))
+```
+
+The apostrophe tells RBel to treat the list as data. Each pair names
+a field and its value.
+
+```rbel example=amount
+(record/get customer-refund 'amount)
+=> 125
+```
+
+The [approval rule](README.md#whats-with-all-the-parentheses) sets
+the limit. In RBel a question mark marks a predicate, a function that
+answers a yes-or-no question.
 
 ```rbel code=policy
 (do
-  (load "areas/cwr/runtime.rbel.md")
-  (load "areas/cwr/adapters/software.rbel.md")
-
   (mac define-approval-rule (name limit)
     `(def ,name (amount) (> amount ,limit)))
 
@@ -38,8 +127,7 @@ compares the refund in whole dollars with the founders' limit.
   nil)
 ```
 
-At $100 support can decide. One dollar more requires approval.
-In RBel, `nil` means no and `t` means yes.
+At $100 the answer is no (`nil`). One dollar more changes it to yes (`t`).
 
 ```rbel example=limit
 (refund-needs-approval? 100)
@@ -49,25 +137,8 @@ In RBel, `nil` means no and `t` means yes.
 => t
 ```
 
-## What does billing need?
-
-Each request names the original payment and the amount to return.
-The two payments here represent valid charges for full months of service.
-
-```rbel code=payments
-(set routine-refund '((payment 41) (amount 100)))
-(set customer-refund '((payment 42) (amount 125)))
-```
-
-The apostrophe tells RBel to treat the list as data. Billing reads a
-field by name.
-
-```rbel example=amount
-(record/get customer-refund 'amount)
-=> 125
-```
-
-Both requests describe refunds. Only one qualifies for routine handling.
+Both billing actions expect a payment and a positive amount.
+The routine action also checks the limit.
 
 ```rbel code=requests
 (def refund? (request)
@@ -88,12 +159,12 @@ Both requests describe refunds. Only one qualifies for routine handling.
 => nil
 ```
 
-Billing adds each refund to the front of a ledger and returns a receipt.
-Every call adds an entry, so a duplicate payout would show up twice.
+### Results
 
-```rbel code=payment
-(set ledger nil)
+A billing receipt must match the original request. Even a receipt
+for a successful refund on payment 41 would be wrong for payment 42.
 
+```rbel code=receipt-test
 (def issue--refund (session invocation request)
   (set ledger (cons request ledger))
   (record/create 'status 'paid 'refund request))
@@ -102,10 +173,36 @@ Every call adds an entry, so a duplicate payout would show up twice.
   (= result (record/create 'status 'paid 'refund request)))
 ```
 
-## The coworkers
+```rbel example=matching
+(receipt? routine-refund (record/create 'status 'paid 'refund routine-refund))
+=> t
 
-Billing offers two actions. Each contract names the permission it
-requires, the requests it accepts and the receipt it promises.
+(receipt? customer-refund (record/create 'status 'paid 'refund routine-refund))
+=> nil
+```
+
+Support can return a receipt or a recommendation. Either answer
+must refer to the requested refund.
+
+```rbel code=answer
+(def answer? (request result)
+  (and (= request (record/get result 'refund))
+       (mem (record/get result 'status) '(recommended paid))))
+```
+
+### Contracts
+
+An action's **contract** names the capability a caller needs, checks the
+request and checks the result against that request. The founder needs
+`assign` to ask support for help.
+
+```rbel code=support-contract
+(set support-contract
+  (cwp/define--action-contract 'assign refund? answer?))
+```
+
+Billing accepts different requests for its two actions. Both promise
+the same kind of receipt.
 
 ```rbel code=contracts
 (set routine-contract
@@ -114,13 +211,47 @@ requires, the requests it accepts and the receipt it promises.
   (cwp/define--action-contract 'approved refund? receipt?))
 ```
 
-Both actions call the same payment function. The software adapter
-connects that function to the runtime.
+```rbel example=required
+(record/get routine-contract 'capability)
+=> routine
 
-```rbel code=billing
+(record/get approved-contract 'capability)
+=> approved
+```
+
+## Capabilities and authority
+
+A capability names a permission the company can grant. Listing
+`approved` here makes it available to the company. Deciding who gets
+it comes later, when the company opens for business.
+
+The three contracts each name one capability. The others let
+coworkers read records, start work and report results.
+
+```rbel code=capabilities
+(set capabilities
+  '(assign routine approved read-resource execute--invocation complete--invocation))
+```
+
+## Putting the pack together
+
+Each action name belongs to the coworker that offers it. Billing pairs
+its two action names with their contracts.
+
+```rbel code=billing-actions
 (set billing-actions
   (record/create 'issue--routine routine-contract
                  'issue--approved approved-contract))
+```
+
+Support adds one action to its desk. Billing connects both actions
+to the same function through the `payments` integration.
+
+```rbel code=team
+(set support
+  (cwp/define--coworker
+    (record/with support-desk 'actions
+      (record/create 'handle--refund support-contract))))
 
 (set billing
   (cwp/define--coworker
@@ -132,50 +263,41 @@ connects that function to the runtime.
                              (list 'payments 'issue--approved issue--refund)))))
 ```
 
-Support can return a receipt or recommend a refund. Either way,
-the answer must refer to the payment and amount the founder asked about.
-
-```rbel code=answer
-(def answer? (request result)
-  (and (= request (record/get result 'refund))
-       (mem (record/get result 'status) '(recommended paid))))
-
-(set support-contract
-  (cwp/define--action-contract 'assign refund? answer?))
-```
-
-The founder assigns the work. Support receives it through
-`handle--refund`. Each has a separate session.
-
-```rbel code=people
-(set founder
-  (cwp/define--coworker
-    '((ref founder) (integrations ((desk local session)))
-      (default_integration desk))))
-
-(set support
-  (cwp/define--coworker
-    (record/create 'ref 'support
-      'integrations '((agent local session)) 'default_integration 'agent
-      'actions (record/create 'handle--refund support-contract))))
-```
-
-The pack brings the three coworkers together and lists the capabilities
-the company can grant them.
+The company needs no additional setup parameters or resource templates.
+These three coworkers and their capabilities complete the pack.
 
 ```rbel code=company
 (set company
   (cwp/define--pack
     (record/create 'ref 'company 'parameters nil 'resources nil
-      'capabilities '(assign routine approved read-resource execute--invocation complete--invocation)
+      'capabilities capabilities
       'coworkers (list founder support billing))))
 ```
 
-## Who can authorize this payment?
+```rbel example=roster
+(map (record/get company 'coworkers) (fn (coworker) (record/get coworker 'ref)))
+=> (founder support billing)
+```
 
-The founder can give support permission to issue the $125 refund
-on payment 42. This delegation sets the limits of that choice.
-The founder hasn't made it yet.
+## Running the company
+
+### Creating a graph
+
+A **graph** is a running instance of the pack with its own permissions
+and history. This one connects the two scripted sessions and the billing
+function to a local runtime.
+
+```rbel code=adapters
+(set adapters
+  (list '(local session nil)
+        (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))
+```
+
+### Granting permissions
+
+The founder can authorize support to issue exactly $125 on payment 42.
+This delegation limits what the founder can give support. The founder
+hasn't approved the refund yet.
 
 ```rbel code=delegation
 (set approval
@@ -183,8 +305,8 @@ The founder hasn't made it yet.
     'target 'billing 'action 'issue--approved 'input customer-refund))
 ```
 
-Support starts with a standing grant for routine refunds. Billing
-uses its own grant to process requests the runtime admits.
+Support starts with a standing grant called `standard` for routine
+refunds. Billing uses `process` to carry out requests the runtime admits.
 
 ```rbel code=grants
 (set setup
@@ -197,22 +319,24 @@ uses its own grant to process requests the runtime admits.
     'delegations (record/create 'approve approval)))
 ```
 
-The runtime combines the pack and those permissions into a graph.
+The runtime now has everything it needs to create the graph.
 Each session identifies the coworker making a request.
 
 ```rbel code=sessions
-(set adapters
-  (list '(local session nil)
-        (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))
 (set graph (cwr/create--graph company 'founder setup adapters))
 (set founder-session (cwr/open--session graph 'founder))
 (set support-session (cwr/open--session graph 'support))
 (set billing-session (cwr/open--session graph 'billing))
 ```
 
-## A routine refund
+```rbel example=recipient
+(record/get approval 'recipient)
+=> support
+```
 
-The founder assigns payment 41 to support. The request ID distinguishes
+### Delegating work
+
+The founder assigns payment 41 to support. A request ID distinguishes
 this assignment from the next one.
 
 ```rbel code=assign
@@ -224,8 +348,8 @@ this assignment from the next one.
 (set routine-work (cwr/receive--invocation support-session routine-task '(serve)))
 ```
 
-Support asks billing to issue the refund. Linking the request to its
-parent task lets the runtime check which job the permission covers.
+Support asks billing for a routine refund. Linking the request to
+the assignment lets the runtime check which job a grant covers.
 
 ```rbel code=ask
 (def ask--billing (request task action grants key)
@@ -237,8 +361,8 @@ parent task lets the runtime check which job the permission covers.
                 'issue--routine '(standard) "ordinary"))
 ```
 
-A refusal or a completed request already has an outcome. Billing
-only runs when the request still needs an answer.
+A refusal or a completed request already has an outcome. Billing runs
+only when the request still needs an answer.
 
 ```rbel code=outcome
 (def outcome (request)
@@ -258,7 +382,7 @@ ledger
 => (((payment 41) (amount 100)))
 ```
 
-Support closes the task by sending the receipt to the founder.
+Support closes the assignment by sending the receipt to the founder.
 
 ```rbel code=report
 (def report (task result)
@@ -269,10 +393,10 @@ Support closes the task by sending the receipt to the founder.
 (set routine-report (report routine-task (record/get routine-outcome 'result)))
 ```
 
-## What stops a $125 refund?
+### A refund above the limit
 
-The founder asks support to investigate payment 42. Support first
-tries the routine action with the same standing grant.
+The founder asks support to investigate payment 42. The same routine
+action rejects $125 because it exceeds the limit.
 
 ```rbel code=review
 (set review (assign--refund customer-refund "review"))
@@ -282,14 +406,13 @@ tries the routine action with the same standing grant.
 (set refused (outcome over-limit))
 ```
 
-The routine contract rejects the amount.
-
 ```rbel example=over-limit
 (record/get refused 'status_code)
 => 400
 ```
 
-The other action accepts $125. Support still lacks permission to use it.
+Changing the action solves the amount problem. The standing grant
+still doesn't give support permission to use that action.
 
 ```rbel code=early
 (set early (ask--billing requested review 'issue--approved '(standard) "early"))
@@ -304,10 +427,8 @@ ledger
 => (((payment 41) (amount 100)))
 ```
 
-## Feedback and authority
-
-Support recommends a full refund because the customer lost the entire
-month. The founder reads the recommendation.
+Support recommends a full refund and explains why. The founder reads
+the recommendation.
 
 ```rbel code=recommendation
 (set recommendation
@@ -316,23 +437,10 @@ month. The founder reads the recommendation.
 (set answer (record/get (cwr/read--resource founder-session review-result) 'result))
 ```
 
-The founder gives full credit for recommending the right refund for
-the right reason. Support can read the score.
+### Approving one payment
 
-```rbel code=feedback
-(set expected
-  (record/create 'status 'recommended 'refund customer-refund 'reason 'month-long-lockout))
-(set score (if (= answer expected) +3 -2))
-(set grade (cwr/grade--resource founder-session review-result score nil 'full-month-v1))
-```
-
-```rbel example=feedback
-(record/get (cwr/read--resource support-session grade) 'score)
-=> 3
-```
-
-The grade tells support how it did. To authorize payment, the founder
-assigns a new task and issues a one-time grant before support accepts it.
+The founder assigns a new task and issues a one-time grant before
+support accepts the work.
 
 ```rbel code=approval
 (set task (assign--refund (record/get answer 'refund) "approved"))
@@ -340,10 +448,8 @@ assigns a new task and issues a one-time grant before support accepts it.
 (set approved-work (cwr/receive--invocation support-session task '(serve)))
 ```
 
-## What does the grant cover?
-
-Support presents the grant with each request. First the amount changes,
-then the payment number changes on the original request.
+What if support changes the amount to $150? What if it keeps the
+amount and changes the payment number instead?
 
 ```rbel code=scope
 (def request--approved-refund (request key)
@@ -354,7 +460,7 @@ then the payment number changes on the original request.
 (set other (request--approved-refund (record/with customer-refund 'payment 43) "other"))
 ```
 
-Neither request reaches billing.
+Both attempts fail. The ledger still contains just the routine refund.
 
 ```rbel example=scope
 (record/get higher 'status_code)
@@ -378,10 +484,10 @@ The exact request succeeds.
 => 200
 ```
 
-## What if the reply gets lost?
+### What if the reply gets lost?
 
 The same request ID retrieves the original outcome. A new ID asks
-to spend the grant a second time.
+to spend the grant again.
 
 ```rbel code=retry
 (set retry (request--approved-refund customer-refund "pay"))
@@ -414,4 +520,31 @@ ledger
 ```
 
 A real billing service also needs protection against duplicate payouts
-if it crashes after moving money and before saving a receipt.
+if it crashes after moving money and before saving the receipt.
+
+## Feedback and improvement
+
+The receipt tells the founder that billing returned $125. Did support
+recommend the refund for the right reason? The founder gives three points
+for recommending the exact refund because of the month-long lockout
+and deducts two for any other answer.
+
+```rbel code=feedback
+(set expected
+  (record/create 'status 'recommended 'refund customer-refund 'reason 'month-long-lockout))
+(set score (if (= answer expected) +3 -2))
+(set grade (cwr/grade--resource founder-session review-result score nil 'full-month-v1))
+```
+
+Support can read the score. The grade evaluates the decision. The
+one-time grant authorized the payment.
+
+```rbel example=feedback
+(record/get (cwr/read--resource support-session grade) 'score)
+=> 3
+```
+
+If ten customers report the same lockout, a better support agent might
+ask engineering who else lost access. A second evaluation could check
+whether the agent found affected customers who never complained.
+The refund limit would stay the same.
