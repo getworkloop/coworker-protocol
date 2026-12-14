@@ -40,3 +40,10 @@ const changed = await RbelRuntime.create(wasm, new Map([['company.rbel.md', edit
 changed.documentReplInit(company.entry)
 assert.deepEqual(changed.documentReplSubmit('company/decision').lines, ['=> support'])
 assert.deepEqual(changed.documentReplSubmit('company/ledger').lines, [run('company/ledger')])
+
+const editor = read('../infra/cloudflare/public/company/edit/index.html').toString()
+const examples = [...company.files['company.rbel.md'].matchAll(/^```rbel example=([\w-]+)/gm)]
+assert.ok(examples.length > 0)
+for (const [, name] of examples) {
+  assert.ok(editor.includes(`id="edit-example-${name}">Example · ${name}<textarea`), name)
+}
