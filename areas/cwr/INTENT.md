@@ -74,10 +74,15 @@ when they connect to the same graph. Copying the project declarations alone
 does not give a checkout access to that history. The graph owns the conversation.
 In a shared graph, membership and permissions determine what each person can see.
 
-Ship the first version with one local person, one real assistant and one
-conversation. Keep the existing participant and grant checks. Defer identifying
-multiple people, admitting them to the graph and choosing among threads.
-The solo example makes no claim to authenticate different users.
+Keep Hello Assistant focused on one person, one real assistant and one
+conversation. In v1, multiple clients on the same trusted host can use
+the graph concurrently as different declared coworkers. Each client selects
+a coworker when opening its session. CWR derives authorship from that session
+and checks the selected coworker's membership and grants on each operation.
+
+Local identity selection assumes a trusted operator. It does not authenticate
+the person at the terminal. Defer authentication, enrolling new people and
+choosing among threads.
 
 CWR supplies the visible exchange with authors and reply links. A fresh
 assistant session must be able to continue from those messages alone.
@@ -97,9 +102,6 @@ links, outcomes and retry receipts across restarts. Mutable records retain
 their latest committed state. Defer reopening earlier graph checkpoints.
 Measure storage growth and read time as the conversation grows.
 
-Support concurrent access to the same graph. Verify that two clients can
-read and post without losing either message or duplicating completed work.
-
 The local CWR host manages one SQLite database per graph. Keep the database
 and the checkout binding outside the source tree. Use the [XDG user data
 directory](https://specifications.freedesktop.org/basedir/latest/) for the
@@ -117,6 +119,8 @@ or unreadable, report the problem so the person can recover their history.
 
 - In Hello Assistant, define the person, assistant, Codex integration, and conversation; use inspectable defaults for routine setup. Exchange multiple messages with a real assistant and verify message authorship and the links from replies to their requests. This first case is in memory.
 - Give Hello Assistant a unique phrase and wait for its reply. Close the CLI and the provider session. Reopen the same graph in a new process and verify that both messages appear once with their original authors and reply link. Ask for the phrase without repeating it. Verify the real assistant answers correctly in the same conversation and links its new reply to the follow-up.
+- Open two local clients as different declared coworkers in the same conversation. Post concurrently and reopen the graph. Verify both messages appear exactly once with the correct authors and consistent ordering. Retry a completed request and verify its work does not run again.
+- Give only one coworker access to a resource. Verify that only that session can read it while both clients are connected. Reject an undeclared coworker at session creation.
 - Open the same project declarations against a different graph and verify that the original conversation is absent.
 - Clear the cache and reopen the original graph from a second checkout explicitly bound to it. Verify the original exchange is still available and no completed work runs again.
 - Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) with a real AI coworker, saved Gmail tool results, and a reply visible in the original Motherboard conversation.
