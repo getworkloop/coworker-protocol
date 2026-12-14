@@ -7,7 +7,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
-CWR = ROOT / "tmp/cwr"
+CWR = ROOT / "coworkers/bin/cwr"
 RBEL = Path(os.environ.get("RBEL", ROOT / "tmp/cwr-rbel")).resolve()
 CI = ("config", "check", "--target", "ci")
 CALENDAR = ("calendar", "find-time", "--minutes", "30")

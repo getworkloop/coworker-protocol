@@ -1,16 +1,21 @@
 # Run a local coworker action
 
-From the repository root in the development shell, build the dedicated
-Rust host and run either example. Use the explicit path to avoid picking
-up another installed command named `cwr`.
+The repository's `.envrc` puts [the launcher](../bin/cwr) on PATH alongside
+`rbel`. From the repository root with direnv active, run either example.
+The launcher builds the host and interpreter on first use and rebuilds
+when a source file is newer than the host.
 
 ```sh
-sh coworkers/cwr/build.sh
-tmp/cwr calendar find-time --minutes 30
-tmp/cwr config check --target ci
+cwr calendar find-time --minutes 30
+cwr config check --target ci
 ```
 
-The first command after the build asks a fictional calendar for a slot.
+Without direnv, use `coworkers/bin/cwr` directly or run
+`export PATH="$PWD/coworkers/bin:$PATH"` from the repository root.
+For a fresh build, enter the development shell with `nix develop`.
+If another CLI shares the name, check `command -v cwr` before running it.
+
+The first command asks a fictional calendar for a slot.
 It returns `((start "Tuesday 10 am") (minutes 30))`. The second runs the
 repository's existing read-only check using the RBel executable selected
 by `RBEL` (defaults to the sibling `cwr-rbel` built alongside the host,

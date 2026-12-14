@@ -1,0 +1,28 @@
+#!/bin/zsh
+set -eu
+
+# Resolve the build from the launcher, but load cwr.rbel.md from the caller's cwd.
+repo=${0:A:h:h:h}
+host="$repo/tmp/cwr"
+bootstrap="$repo/coworkers/rbel-bootstrap"
+sources=(
+  "$repo"/coworkers/cwr/{build.sh,main.rs}
+  "$bootstrap"/{build.sh,compile_bel.py}
+  "$bootstrap"/**/*.rs
+  "$repo"/areas/rbel/**/*.(bel|rbel.md)
+  "$repo"/areas/cwp/{cwp,declarations,pack-composition}.rbel.md
+  "$repo"/areas/cwr/{builtin,runtime,adapters/software,adapters/terminal}.rbel.md
+  "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md
+)
+for source in "${sources[@]}"; do
+  if [[ ! -x "$host" || ! -x "$repo/tmp/cwr-rbel" || "$source" -nt "$host" ]]; then
+    if ! command -v rustc >/dev/null; then
+      print -u2 'cwr: enter the repository development shell to build cwr'
+      exit 1
+    fi
+    print -u2 'cwr: building the local host and interpreter...'
+    sh "$repo/coworkers/cwr/build.sh" >&2
+    break
+  fi
+done
+exec "$host" "$@"
