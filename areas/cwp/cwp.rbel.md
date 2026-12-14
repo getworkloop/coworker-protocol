@@ -270,6 +270,43 @@ to a different request. Here the organizer asked for half an hour.
 => t
 ```
 
+## CWP Grade
+
+How happy would I be if this shipped? Anyone who can read a resource
+version can grade it, including its author. A grade records the subject
+and version, the grader and the score. A reason and a rubric reference
+are optional. Share reasons only with information suitable for the
+subject's audience. A rubric can describe a judgment or supply a function
+that computes a score. Use a versioned reference when comparing runs.
+
+| Score | Meaning |
+| ---: | --- |
+| +3 | Best possible decision |
+| +2 | Happy to see this again |
+| +1 | Glad it shipped despite room for improvement |
+| 0 | Unable to judge |
+| −1 | Regret shipping it |
+| −2 | Needs correction |
+| −3 | Incident requiring immediate attention |
+
+Keep separate assessments. A workflow may require a particular reviewer
+and minimum score before proceeding. Missing and ungradable reviews
+remain distinguishable. Passing a review confers no authority to act.
+
+```rbel code=grades
+(def cwp/score? (score)
+  (if (mem score '(-3 -2 -1 0 1 2 3)) t nil))
+
+(def cwp/define--grade (subject version grader score (o reason) (o rubric))
+  (if (no (cwp/score? score)) (err 'invalid-score))
+  (record/create 'subject_ref subject 'version_ref version 'grader_ref grader
+                 'score score 'reason reason 'rubric_ref rubric))
+
+(def cwp/define--review (reviewer minimum (o rubric))
+  (if (no (mem minimum '(1 2 3))) (err 'invalid-review-threshold))
+  (record/create 'reviewer_ref reviewer 'minimum minimum 'rubric_ref rubric))
+```
+
 ## CWP Grant
 
 A grant authorizes a coworker to perform operations. The organizer can
