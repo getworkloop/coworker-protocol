@@ -53,7 +53,11 @@ use what they already know to follow the rest of the program.
 ## Name predicates as questions
 
 A predicate answers a yes-or-no question. End its name with `?` so
-a reader can recognize the question at the call site. For example, `(cwp/record? value)` asks whether a value is a record.
+a reader can recognize the question at the call site. In the
+[graph walkthrough](../cwr/scenarios/graph-walkthrough.rbel.md),
+`(graph-walkthrough/meeting? value)` asks whether the value describes a
+meeting. Inside that function, `(record? value)` asks whether it’s
+a record.
 
 The question mark is part of the name. The function defines the test.
 

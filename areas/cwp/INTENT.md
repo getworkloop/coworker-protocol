@@ -28,6 +28,14 @@ Use the Motherboard workflow to judge a proposed rule. Ask whether the coworker 
 
 Preserve the meanings of identity, authority, and results while allowing hosts to choose how they execute and store work.
 
+### Booking a meeting through Chief
+
+Randall tells Chief, “Book 30 minutes with Dan and Alice next week.” The message explains why Chief acts now. Chief’s existing invocation grant authorizes booking on Randall’s calendar within its scope. Chief can act directly without issuing a grant for each message.
+
+If Chief asks another coworker to help, that coworker can use its own applicable grants. If the helper needs new authority, Chief needs a [delegation grant](./text-adventuring/scratchpad.rbel.md#L100) that permits issuing it. Chief can narrow the grant to this meeting and must stay within the delegation limits.
+
+When Randall reviews the booking, show the triggering message, the authority Chief used, and the result. Check Randall’s read permissions for each underlying calendar exchange. A link to the booking alone gives no additional access.
+
 ## Escalation Conditions
 
 Raise proposed changes to coworker identity, the meaning of authority, or guarantees that other coworkers or hosts depend on with Randall. Identify the affected behavior and the decision needed. Seek authority from whoever can grant it when a requested action exceeds the current grant.

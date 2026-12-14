@@ -1,8 +1,66 @@
 # Coworker Runtime
 
-Coworker Runtime (CWR) operates graphs defined by [Coworker Protocol](../cwp/cwp.rbel.md).
-The lifecycle below describes runtime behavior; the [in-memory implementation](runtime.rbel.md)
-provides executable examples and documents its current limitations.
+You ask the team calendar for half an hour next week. A person can look
+through the week and suggest Tuesday at 10. A program or an AI assistant
+can answer the same question. How do you know the answer came from the
+calendar you asked, and which request it answers?
+
+Coworker Runtime (CWR) runs the work described by the
+[Coworker Protocol](../cwp/cwp.rbel.md). It records the request, checks
+who may act and connects each result to the request that produced it.
+
+## Follow a request
+
+In the [scheduling walkthrough](scenarios/meeting.rbel.md), the organizer
+asks the same calendar for the same meeting through four integrations.
+From the repository root, start `nix develop -c ./coworkers/bin/rbel`
+and load this document in an example fence. The walkthrough runs locally
+with scripted model answers. Its last section shows how to use live models.
+
+```rbel example=meeting
+(load "scenarios/meeting.rbel.md")
+=> nil
+```
+
+### Who received the work?
+
+`cwr/request-invocation` returns a reference the organizer can use to
+follow the work. The organizer can require a particular integration.
+Here the request went to the calendar through its person integration.
+
+```rbel example=selected-calendar
+(let record (schedule/read schedule/caller schedule/work)
+  (list (record/get record 'caller_ref) (record/get record 'executor_ref)
+        (record/get record 'execution_integration_ref)))
+=> (organizer calendar by-hand)
+```
+
+### Who can answer?
+
+`cwr/receive-invocation` checks the session against the selected coworker
+and integration and checks its execution grant. Receiving pending work
+marks it running. The executor gets the recorded input, which in this
+case asks for 30 minutes.
+
+`cwr/submit-result` checks the completion grant and validates the answer.
+A person can correct an invalid answer with a new submission ID.
+`cwr/run-invocation` performs these same steps for a handler and submits
+a failure if the handler fails or produces an invalid result.
+
+### How does the organizer get the answer?
+
+`cwr/await-outcome` returns the final outcome reference. In the
+[in-memory runtime](runtime.rbel.md), it reports an error if the answer
+is still pending. The organizer can check again later. The outcome points
+back to the original request.
+
+```rbel example=calendar-receipt
+(let receipt (schedule/read schedule/caller
+                (cwr/await-outcome schedule/caller schedule/work))
+  (list (= schedule/work (record/get receipt 'invocation_ref))
+        (record/get receipt 'result)))
+=> (t ((start "Tuesday 10 am") (minutes 30)))
+```
 
 ## Action lifecycle
 
@@ -18,6 +76,6 @@ The caller receives the invocation ref and can inspect or wait for its outcomes.
 
 Denial of the original request ends that attempt before execution. Rejection of a later proposal from its authorized executor applies none of that proposal’s changes and records a non-final outcome, leaving the invocation pending by default. The executor can revise the proposal or explicitly finish with failure. Previously committed work remains recorded.
 
-Storing a message, undertaking a response, and publishing a reply are separate actions. For example, a player’s message is stored in a conversation before a game master starts a linked `respond_to--message` invocation. Publishing the reply through `reply_to--message` links it to the source message and the response invocation it fulfills. The runtime commits the accepted reply and the response’s completing outcome together.
+Storing a message, undertaking a response, and publishing a reply are separate actions. For example, a teammate’s question is stored in a conversation before the organizer starts a linked `respond_to--message` invocation. Publishing the reply through `reply_to--message` links it to the source message and the response invocation it fulfills. The runtime commits the accepted reply and the response’s completing outcome together.
 
 A final outcome closes the invocation’s outcome history. Retrying failed work or following a redirect creates a new linked invocation with fresh authority checks. Inspection and delivery retries do not themselves repeat completed work.
