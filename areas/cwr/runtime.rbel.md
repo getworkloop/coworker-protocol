@@ -981,7 +981,9 @@ grants, and optional resource-ref bindings. Pack resource templates refer to
 parameters with `(cwr/parameter name field ...)`. Parameter markers may also
 select coworkers and integration owners before validation. Values are checked
 against the parameter schema before expansion. Resource templates refer to parameters and other resources with
-`(cwr/resource slot)`. Expansion constructs fresh data for each graph.
+`(cwr/resource slot)`. Expansion constructs fresh data for each graph. It keeps functions intact.
+A function captures its lexical bindings, which may include the function
+itself. Walking those bindings as template data would follow a cycle.
 
 An integration declaration is `(ref coworker adapter mode)`. An installed
 adapter is `(name mode handler)`. A `provider` handler accepts session,
@@ -1008,7 +1010,7 @@ for an example of a pack and host registration assembled together.
   (and (pair value) (id 'lit (car value)) (mem (cadr value) '(clo prim))))
 
 (def cwr/copy--data (value)
-  (if (atom value) value
+  (if (or (atom value) (cwr/assembly-function? value)) value
       (cons (cwr/copy--data (car value)) (cwr/copy--data (cdr value)))))
 
 (def cwr/assembly-value? (schema value)
@@ -1029,7 +1031,7 @@ for an example of a pack and host registration assembled together.
           (err 'unknown-assembly-parameter))))
 
 (def cwr/expand--parameters (value parameters)
-  (if (atom value) value
+  (if (or (atom value) (cwr/assembly-function? value)) value
       (id (car value) 'cwr/parameter)
         (if (and (proper value) (cdr value))
             (cwr/get--parameter-value (cdr value) parameters)
@@ -1038,7 +1040,7 @@ for an example of a pack and host registration assembled together.
             (cwr/expand--parameters (cdr value) parameters))))
 
 (def cwr/expand--template (value parameters refs)
-  (if (atom value) value
+  (if (or (atom value) (cwr/assembly-function? value)) value
       (id (car value) 'cwr/parameter)
         (if (and (proper value) (cdr value))
             (cwr/get--parameter-value (cdr value) parameters)

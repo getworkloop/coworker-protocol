@@ -122,7 +122,7 @@ unchanged.
   (if (mem name names) (cwp/get--pack-name namespace name) name))
 
 (def cwp/scope--pack-data (value namespace names parameters resources)
-  (if (atom value) value
+  (if (or (atom value) (cwp/function? value)) value
       (id (car value) 'cwp/ref)
         (if (and (proper value) (= 2 (len value)))
             (list 'cwp/ref (cwp/create--pack-reference namespace names (cadr value)))
@@ -140,7 +140,7 @@ unchanged.
             (cwp/scope--pack-data (cdr value) namespace names parameters resources))))
 
 (def cwp/resolve--pack-data (value)
-  (if (atom value) value
+  (if (or (atom value) (cwp/function? value)) value
       (id (car value) 'cwp/ref) (cadr value)
       (cons (cwp/resolve--pack-data (car value)) (cwp/resolve--pack-data (cdr value)))))
 ```
