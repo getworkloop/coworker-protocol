@@ -43,7 +43,15 @@ walkthrough a fresh adventure.
 (def cwr/read--record (instance actor ref checkpoint)
   (let record (cwr/find--record instance ref checkpoint)
     (if (and record (mem actor (caddr record)))
-        record
+        ; The target shares the outcome, but only the caller gets grant details.
+        (let (key version readers data) record
+          (if (and (< 0 version) (pair key) (id (cadr key) 'outcome)
+                   (= 403 (record/get data 'status_code))
+                   (record/get (record/get data 'result) 'explanation)
+                   (let invocation (cwr/find--record instance (record/get data 'invocation_ref) version)
+                     (no (id actor (record/get (caddr (cdr invocation)) 'caller_ref)))))
+              (list key version readers (record/with data 'result '((reason permission-denied))))
+              record))
         (err 'resource-unavailable))))
 ```
 
@@ -707,20 +715,43 @@ cannot cancel an admitted call or undo a completed booking.
               requests))
         ref))))
 
-(def cwr/find--issued-grant (graph actor target action request grants)
+```
+
+### Explain a refused grant
+
+Match the recipient, task, target and action before explaining a refusal.
+Only callers who can read the grant get details. Report changed field names
+without copying values. Exact equality still decides whether the grant
+applies, including for non-record inputs and reordered fields.
+
+```rbel code=evaluate-issued-grant
+(def cwr/changed--fields (approved requested)
+  (if (and (cwr/assembly-record? approved) (cwr/assembly-record? requested))
+      (keep (fn (key) (no (= (get key approved) (get key requested))))
+            (dedup (map (append approved requested) first)))))
+
+; Return (entry explanation). Only an entry can authorize execution.
+(def cwr/evaluate--issued-grant (session graph actor target action request grants)
   (if (and (pair grants) (no (cdr grants)) (pair (car grants))
            (id (cadr (car grants)) 'issued-grant))
       (let entry (cwr/find--record graph (car grants) (car (cwr/get--graph-state graph)))
         (if (and entry (< 0 (cadr entry)))
             (let grant (caddr (cdr entry))
-              (if (and (no (record/get grant 'used_by))
-                       (no (record/get grant 'revoked_by))
-                       (id actor (record/get grant 'recipient))
+              (if (and (id actor (record/get grant 'recipient))
                        (id target (record/get grant 'target))
                        (id action (record/get grant 'action))
-                       (= (record/get request 'parent_invocation_ref) (record/get grant 'task_ref))
-                       (= (record/get request 'input) (record/get grant 'input)))
-                  entry))))))
+                       (= (record/get request 'parent_invocation_ref) (record/get grant 'task_ref)))
+                  (withs (approved (record/get grant 'input)
+                          requested (record/get request 'input)
+                          reason (if (record/get grant 'used_by) 'grant-already-used
+                                     (record/get grant 'revoked_by) 'grant-revoked
+                                     (no (= approved requested)) 'input-mismatch))
+                    (if (no reason) (list entry nil)
+                        (safe (cwr/read--resource session (car grants)))
+                        (list nil (if (id reason 'input-mismatch)
+                                      (record/create 'reason reason 'fields
+                                        (cwr/changed--fields approved requested))
+                                      (record/create 'reason reason)))))))))))
 ```
 
 ## Request work while executing an action
@@ -824,9 +855,10 @@ need a handler for the requested action.
       (or (cwr/retry--request key (list target request grants) (caddr (cwr/get--graph-state graph)))
           (do (cwr/check--review session graph target action (record/get request 'input))
             (let invocation (cwr/admit--action session graph actor target action request grants key)
-              (with (input (record/get request 'input)
+              (withs (input (record/get request 'input)
                      contract (cwr/get--action-contract graph target action)
-                     issued (cwr/find--issued-grant graph actor target action request grants)
+                     decision (cwr/evaluate--issued-grant session graph actor target action request grants)
+                     issued (car decision)
                      integration (cwr/select--action-integration (car graph) target action
                                    (record/get request 'required_execution_integration_ref)))
                 (if (no contract)
@@ -834,7 +866,10 @@ need a handler for the requested action.
                     (no (safe ((record/get contract 'input_valid) input)))
                     (cwr/finish--action graph actor invocation 400 '((reason invalid-action-input)))
                     (no (or issued (cwr/action-permitted? graph actor (record/get contract 'capability) grants)))
-                    (cwr/finish--action graph actor invocation 403 '((reason permission-denied)))
+                    (cwr/finish--action graph actor invocation 403
+                      (if (cadr decision)
+                          (record/create 'reason 'permission-denied 'explanation (cadr decision))
+                          '((reason permission-denied))))
                     (no integration)
                     (cwr/finish--action graph actor invocation 422 '((reason integration-unavailable)))
                     (cwr/select--action graph actor invocation integration issued)))))))))

@@ -130,7 +130,7 @@ withdrew permission and see that the grant was never spent.
             (record/get outcome 'status_code) (record/get outcome 'result)
             (record/get request 'executor_ref) (record/get audit 'revoked_by)
             (= checkpoint (record/get audit 'revoked_at)) (record/get audit 'used_by))))
-  '(nil t t 403 ((reason permission-denied)) nil randall t nil))
+  '(nil t t 403 ((reason permission-denied) (explanation ((reason grant-revoked)))) nil randall t nil))
 ```
 
 Revocation stops a future call. Once CWR has assigned an executor, the
