@@ -69,7 +69,7 @@ graph for each command. The next milestone is to reopen the single
 [Hello Assistant](scenarios/hello-assistant.rbel.md) conversation automatically
 when the same person returns to the same graph.
 
-The project selects a graph through a binding. Two checkouts share history
+The local CWR host binds a checkout to a graph. Two checkouts share history
 when they connect to the same graph. Copying the project declarations alone
 does not give a checkout access to that history. The graph owns the conversation.
 In a shared graph, membership and permissions determine what each person can see.
@@ -83,11 +83,27 @@ CWR supplies the visible exchange with authors and reply links. A fresh
 assistant session must be able to continue from those messages alone.
 Opening the conversation must not repeat completed work.
 
+### Local graph storage
+
+The local CWR host manages one SQLite database per graph. Keep the database
+and the checkout binding outside the source tree. Use the [XDG user data
+directory](https://specifications.freedesktop.org/basedir/latest/) for the
+original records. The proposed graph directory is
+`$XDG_DATA_HOME/coworker-protocol/cwr/graphs/<graph-id>/`, with
+`~/.local/share` as the default data root. Clearing caches or deleting a
+checkout must leave the graph intact.
+
+On the first message from an unbound checkout, create a graph and remember
+the binding. Reading help leaves storage untouched. A person can explicitly
+connect another checkout to an existing graph. If a bound graph is missing
+or unreadable, report the problem so the person can recover their history.
+
 ## Measures
 
 - In Hello Assistant, define the person, assistant, Codex integration, and conversation; use inspectable defaults for routine setup. Exchange multiple messages with a real assistant and verify message authorship and the links from replies to their requests. This first case is in memory.
 - Give Hello Assistant a unique phrase and wait for its reply. Close the CLI and the provider session. Reopen the same graph in a new process and verify that both messages appear once with their original authors and reply link. Ask for the phrase without repeating it. Verify the real assistant answers correctly in the same conversation and links its new reply to the follow-up.
 - Open the same project declarations against a different graph and verify that the original conversation is absent.
+- Clear the cache and reopen the original graph from a second checkout explicitly bound to it. Verify the original exchange is still available and no completed work runs again.
 - Complete the [Motherboard acceptance case](../../projects/motherboard/INTENT.md) with a real AI coworker, saved Gmail tool results, and a reply visible in the original Motherboard conversation.
 - Verify the author, conversation membership, and source-message link of the answer.
 - Attempt execution and completion with an unauthorized session or incorrect integration. Verify rejection before effects occur.
