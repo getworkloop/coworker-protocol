@@ -69,15 +69,44 @@ impl RightInsertion {
         e: &Evaluator, target: &Rc<Closure>, items: &Value, depth: usize,
     ) -> Option<Value> {
         let plan = e.library.insertions.iter().find(|p| Rc::ptr_eq(&p.root, target))?;
-        plan.run(e, items, depth)
+        // Each pending snoc costs one VM frame. Keep its operands below
+        // compiled dispatch (1900), and its prefix within append's 2048 cells.
+        if depth > 1024 { return None; }
+        plan.live(e)?;
+        plan.expanded(e)?;
+        Self::reverse(items, 1896 - depth)
     }
 
-    #[inline(never)]
-    fn run(&self, e: &Evaluator, items: &Value, depth: usize) -> Option<Value> {
-        // Leave room for each suspended insertion, the primitive operands,
-        // and the ordinary compiled dispatch of every copied prefix.
-        const LIMIT: usize = 256;
-        if !e.private_controls_current() || depth > 1024
+    // Only the checked public library bridge can make this call. Its
+    // private VM is speculative: exhausting that VM falls back to public
+    // Bel, where pending insertions live on the Bel stack.
+    pub(in crate::eval) fn public(
+        e: &mut Evaluator, target: &Rc<Closure>, items: &Value,
+    ) -> Option<Value> {
+        let plan = e.library.insertions.iter().find(|p| Rc::ptr_eq(&p.root, target))?;
+        plan.live(e)?;
+        if plan.expanded(e).is_some() {
+            return Self::reverse(items, usize::MAX);
+        }
+
+        // On a cold site, run the actual base case of this proper list
+        // through the VM. The branch expansion depends on syntax, not xs.
+        // Never replace a current but edited expansion or speculate on
+        // an improper spine. Recheck the installed plan after expansion.
+        let Value::Pair(site) = &target.body else { return None };
+        if site.host_expansion.borrow().as_ref().is_some_and(|x| x.revision == e.expansion_revision)
+            || !super::canonical_private_if(e) { return None; }
+        let result = Self::reverse(items, usize::MAX)?;
+        let Value::Nil = e.call(Value::Closure(target.clone()), vec![Value::Nil],
+                                &super::Scope::default(), 0).ok()? else { return None };
+        let plan = e.library.insertions.iter().find(|p| Rc::ptr_eq(&p.root, target))?;
+        plan.live(e)?;
+        plan.expanded(e)?;
+        Some(result)
+    }
+
+    fn live(&self, e: &Evaluator) -> Option<()> {
+        if !e.private_controls_current()
             || !e.stable_embedded_printer_spelling() || !e.library_definitions_current()
             || super::super::function_observer::active() || !plain(&self.root) || !plain(&self.push)
         { return None; }
@@ -88,6 +117,10 @@ impl RightInsertion {
                 || !(plan.arity.0..=plan.arity.1).contains(&arity) { return None; }
         }
 
+        Some(())
+    }
+
+    fn expanded(&self, e: &Evaluator) -> Option<()> {
         // Keep the first real expansion. A displaced or edited branch
         // cannot be skipped just because the outer source is unchanged.
         let Value::Pair(site) = &self.root.body else { return None };
@@ -101,20 +134,29 @@ impl RightInsertion {
         if !named(&branch, "rbel-branch") || !identical(&test, &condition)
             || !identical(&yes, &otherwise) { return None; }
 
+        Some(())
+    }
+
+    fn reverse(items: &Value, limit: usize) -> Option<Value> {
         // No continuation can see an intermediate prefix. Read the
         // spine only. Never inspect or copy an element's contents.
         let mut current = items.clone();
         let mut result = Value::Nil;
-        let mut remaining = LIMIT;
+        // Brent's cycle check only follows tails. The input keeps each
+        // checkpoint alive, including on a cycle with a long prefix.
+        let mut checkpoint = std::ptr::null();
+        let mut count = 0usize;
         while let Value::Pair(cell) = current {
-            remaining = remaining.checked_sub(1)?;
+            if count == limit || Rc::as_ptr(&cell) == checkpoint { return None; }
+            count += 1;
+            if count.is_power_of_two() { checkpoint = Rc::as_ptr(&cell); }
             let pair = cell.borrow();
             result = Value::pair(pair.0.clone(), result);
             current = pair.1.clone();
         }
         if !matches!(current, Value::Nil) { return None; }
         #[cfg(test)]
-        { HITS.set(HITS.get() + 1); CELLS.set(CELLS.get() + LIMIT - remaining); }
+        { HITS.set(HITS.get() + 1); CELLS.set(CELLS.get() + count); }
         Some(result)
     }
 }
@@ -140,6 +182,67 @@ mod tests {
         e.runtime_call("rev", vec![items]).unwrap()
     }
     fn counts() -> (usize, usize) { (HITS.replace(0), CELLS.replace(0)) }
+
+    #[test]
+    fn right_insertion_public_reverses_one_fresh_spine_across_limits() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let public = e.evaluate_bel(symbol("rev")).unwrap();
+        let globe = e.globals["globe"].clone();
+        let root = private(&e, "rev");
+        let Value::Pair(site) = &root.body else { panic!() };
+        for n in [2737, 0, 1, 255, 256, 257, 1895, 1896, 1897, 2047, 2048, 2049, 4096, 32768] {
+            let heads: Vec<_> = (0..n).map(|_| Value::pair(Value::Nil, Value::Nil)).collect();
+            let input = list(heads.iter().cloned());
+            let call = [public.clone(), list([input.clone()]), Value::Nil, globe.clone()];
+            counts();
+            let [mut out] = fixed_fields(&e.fast_library(&call).unwrap()).expect("public reversal");
+            assert_eq!(counts(), (1, n));
+            assert_eq!(site.host_expansion.borrow().as_ref().unwrap().revision, e.expansion_revision);
+            let mut original = input;
+            for i in 0..n {
+                assert!(!identical(&original, &out));
+                let (Value::Pair(a), Value::Pair(b)) = (original, out) else { panic!() };
+                assert!(identical(&a.borrow().0, &heads[i]));
+                assert!(identical(&b.borrow().0, &heads[n - i - 1]));
+                original = a.borrow().1.clone();
+                out = b.borrow().1.clone();
+            }
+            assert!(matches!((original, out), (Value::Nil, Value::Nil)));
+        }
+        e.evaluate_bel(read("(set snoc (fn (xs x) (list x x)))")).unwrap();
+        let call = [public, list([read("(a b c)")]), Value::Nil, globe];
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        crate::assert_value(&e.evaluate_bel(read("(rev '(a b c))")).unwrap(), "(a a)");
+    }
+
+    #[test]
+    fn right_insertion_private_depth_matches_vm_without_the_plan() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let root = private(&e, "rev");
+        reverse(&mut e, read("(warm)"));
+        for (depth, n, admitted) in [
+            (0, 1896, true), (0, 1897, false), (0, 2048, false),
+            (1024, 872, true), (1024, 873, false), (1025, 1, false),
+            (2047, 1, false),
+        ] {
+            let input = list(std::iter::repeat_n(Value::Nil, n));
+            assert_eq!(RightInsertion::execute(&e, &root, &input, depth).is_some(), admitted);
+            let run = |e: &mut Evaluator| e.call(Value::Closure(root.clone()),
+                vec![input.clone()], &Scope::default(), depth)
+                .map(|v| crate::eval::proper_list(v).unwrap().len());
+            let plans = std::mem::take(&mut e.library.insertions);
+            let reference = run(&mut e);
+            e.library.insertions = plans;
+            assert_eq!(run(&mut e), reference, "depth {depth}, length {n}");
+            if depth + n >= 2048 {
+                assert_eq!(reference.unwrap_err(), "bootstrap evaluation depth exceeded");
+            } else {
+                assert_eq!(reference.unwrap(), n);
+            }
+        }
+    }
 
     #[test]
     fn right_insertion_keeps_the_real_first_branch_and_fresh_output() {
@@ -188,12 +291,14 @@ mod tests {
         let [opaque] = fixed_fields(&direct(&outer, 0).unwrap()).unwrap();
         assert!(identical(&opaque, &cycle));
         assert!(direct(&cycle, 0).is_none());
+        let prefix = (0..3000).fold(cycle.clone(), |xs, _| Value::pair(Value::Nil, xs));
+        assert!(RightInsertion::reverse(&prefix, usize::MAX).is_none());
         cell.borrow_mut().1 = Value::Nil;
         assert!(direct(&read("(left . right)"), 0).is_none());
         assert!(direct(&read("(x)"), 1025).is_none());
         let boundary = list(std::iter::repeat_n(Value::Nil, 256));
         assert!(direct(&boundary, 1024).is_some());
-        assert!(direct(&Value::pair(Value::Nil, boundary), 0).is_none());
+        assert!(direct(&Value::pair(Value::Nil, boundary), 0).is_some());
         assert_eq!(e.runtime_call("rev", vec![read("(left . right)")]).err().as_deref(),
                    Some("expected a pair"));
     }
