@@ -298,6 +298,7 @@ pub(super) struct Evaluator {
     pub(super) capabilities: std::collections::HashMap<Rc<str>, Rc<dyn Fn(Value) -> Result<Value>>>,
     document: Document,
     origin: Option<Rc<Source>>,
+    document_locals: Option<Value>,
     pub(super) block_kind: Option<&'static str>,
     pub(super) loaded_output: Vec<Value>,
     formatting: bool,
@@ -637,10 +638,50 @@ impl Evaluator {
         self.globals.contains_key("rbel/evaluate-form")
     }
 
+    pub(super) fn with_document_locals<T>(&mut self, run: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let caller = self.document_locals.take();
+        let result = run(self);
+        self.document_locals = caller;
+        result
+    }
+
     pub(super) fn evaluate_in_block(&mut self, kind: &'static str, form: Value) -> Result<Value> {
         let previous = self.block_kind.replace(kind);
-        let result = self.evaluate_bel(form);
+        let result = self.evaluate_document_expression(form);
         self.block_kind = previous;
+        result
+    }
+
+    fn evaluate_document_expression(&mut self, form: Value) -> Result<Value> {
+        let declaration = match &form {
+            Value::Pair(pair) => match &pair.borrow().0 {
+                Value::Symbol(op) if op.as_ref() == "set-local" => Some("set"),
+                Value::Symbol(op) if op.as_ref() == "def-local" => Some("def"),
+                _ => None,
+            },
+            _ => None,
+        };
+        let Some(op) = declaration else {
+            return self.evaluate_bel(form);
+        };
+        let mut parts = proper_list(form)?;
+        let Some(Value::Symbol(name)) = parts.get(1) else {
+            return Err("expected a document-local name".into());
+        };
+        if matches!(name.as_ref(), "t" | "o" | "apply") ||
+            (if op == "set" { parts.len() != 3 } else { parts.len() < 4 }) {
+            return Err(format!("invalid {op}-local declaration"));
+        }
+        // Install the lexical cell before evaluating a recursive definition.
+        // Ordinary Bel assignment updates that same cell for captured closures.
+        let prior = self.document_locals.clone();
+        let env = prior.clone().unwrap_or(Value::Nil);
+        if association(&parts[1], env.clone()).is_none() {
+            self.document_locals = Some(Value::pair(entry(parts[1].clone(), Value::Nil), env));
+        }
+        parts[0] = symbol(op);
+        let result = self.evaluate_bel(list(parts));
+        if result.is_err() { self.document_locals = prior; }
         result
     }
 
@@ -893,6 +934,13 @@ impl Evaluator {
     }
 
     fn evaluate_bel_inner(&mut self, form: Value) -> Result<Value> {
+        // Global-only compiled plans cannot resolve lexical shadowing.
+        if let Some(env) = &self.document_locals {
+            let stack = list([list([form, env.clone()])]);
+            let machine = list([Value::Nil, self.globals["globe"].clone()]);
+            return self.runtime_call("ev", vec![stack, Value::Nil, machine])
+                .map_err(|error| format!("Bel evaluator: {error}"));
+        }
         #[cfg(any(rbel_startup_images, rbel_compile_builder))]
         if !base::function_observer::active() {
             if let Some(plan) = self.public_plan(&form) {

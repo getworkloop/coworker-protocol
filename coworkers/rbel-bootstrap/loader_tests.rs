@@ -602,3 +602,37 @@ fn repl_rejects_invalid_binding_names_before_effects_and_does_not_bind_failed_co
     crate::assert_value(&value(&mut evaluator, "empty").unwrap(), "nil");
     assert!(value(&mut evaluator, "skipped").is_err());
 }
+
+#[test]
+fn document_locals_share_lexical_cells_across_blocks_and_isolate_loads() {
+    let files = Files::new();
+    files.write("child.rbel.md", r#"```rbel code
+(set-local color 'blue)
+(def-local choose (items) (if items (choose (cdr items)) color))
+```
+```rbel code
+(def child-color () (choose '(one two)))
+(set-local color 'green)
+```
+"#);
+    let path = files.document("owner.rbel.md", r#"(set color 'global)
+(set-local color 'red)
+(load "child.rbel.md")
+(set result (list color (child-color) (let color 'nested color)))"#);
+    let mut evaluator = run(&path);
+    super::assert_value(&value(&mut evaluator, "(list result color (child-color))").unwrap(),
+                        "((red green nested) global green)");
+    assert!(value(&mut evaluator, "choose").is_err());
+}
+
+#[test]
+fn failed_load_restores_callers_document_locals() {
+    let files = Files::new();
+    files.document("broken.rbel.md", "(set-local color 'child) (set-local 42 'bad)");
+    let path = files.document("owner.rbel.md", r#"(set-local color 'parent)
+(safe (load "broken.rbel.md"))
+(set after-error color)"#);
+    let mut evaluator = run(&path);
+    super::assert_value(&value(&mut evaluator, "after-error").unwrap(), "parent");
+    assert!(value(&mut evaluator, "color").is_err());
+}

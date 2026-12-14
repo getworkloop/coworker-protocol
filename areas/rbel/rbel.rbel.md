@@ -201,6 +201,29 @@ fence. This lets several submissions supply one block. Saving an open block
 preserves the submitted text; loading that completed file uses the same
 binding rules. Ordinary code blocks still execute on each submission.
 
+### Document-local bindings
+
+At the top level, use `set-local` for one value and `def-local` for a
+function. Each binding is visible from its declaration through later
+blocks in the same document. A local shadows a global with the same name.
+A second assignment updates the binding that earlier functions captured.
+
+```rbel example=local-amount
+(set-local minutes 30)
+=> 30
+```
+
+```rbel example=local-function
+(def-local duration () minutes)
+(duration)
+=> 30
+```
+
+Each load starts a fresh local scope. A function you share with `def`
+keeps access to its document’s locals after the load returns. The caller
+can use that function without importing its private names. Use `let` for
+a binding inside an expression.
+
 ### Shared global assignments
 
 Loaded files share global bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The assignment also succeeds when stderr is unavailable. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
