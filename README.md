@@ -39,9 +39,7 @@ Even for experienced programmers, all those parentheses can make Lisp look intim
 
 One reason we chose Lisp is that we can give the ideas we use to run a company their own syntax. The parentheses group code into lists, and Lisp programs can read and write those lists. For example, we can teach Lisp what an approval rule means, then write new rules by naming the expense and setting a limit.
 
-A company requires approval for travel expenses over $100. Does a $125 train ticket need approval?
-
-In JavaScript, we could ask a function.
+In JavaScript, we could write the rule as a function.
 
 ```js
 function travelNeedsApproval(amount) {
@@ -51,7 +49,7 @@ function travelNeedsApproval(amount) {
 travelNeedsApproval(125)
 ```
 
-Or we could ask the expense itself.
+Or we could make it a method on the expense itself.
 
 ```js
 class TravelExpense {
@@ -70,7 +68,7 @@ In [RBel](areas/rbel/rbel.rbel.md), we can give the company a way to define appr
 (travel-needs-approval? 125)
 ```
 
-All three say yes. Where does `define-approval-rule` come from? We wrote it for this example.
+All three agree that the $125 expense needs approval. Where does `define-approval-rule` come from? We wrote it for this example.
 
 In Lisp, the parentheses group things into lists. The first list above describes a rule. The second calls a function. A Lisp macro can take the first list apart and build the function the second one calls.
 
