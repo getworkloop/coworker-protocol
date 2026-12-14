@@ -1,37 +1,43 @@
 # [Name] intent
 
+<!-- Keep Purpose and Desired outcome. Remove unused optional sections. -->
+
 ## Purpose
 
-<!-- Explain why this work exists and what it is meant to accomplish. -->
+<!-- Who benefits and why does the work matter? -->
 
-## Current State
+## Desired outcome
 
-<!-- Describe where the work stands and what conditions shape the next decisions. -->
+<!-- What will be true when the work succeeds? -->
 
-## End State
+## Context
 
-<!-- Describe what will be true when the intended outcome is achieved. -->
+<!-- Which facts shape decisions? Link the parent intent where relevant. -->
 
 ## Constraints
 
-<!-- Record boundaries that apply to the work. Include applicable authority limits where relevant. -->
+<!-- What limits apply? Which decisions require authorization? -->
 
-## Judgement Guidance
+## Judgment
 
-<!-- Explain where coworkers can exercise discretion and what should guide their choices. -->
+<!-- How should coworkers weigh tradeoffs or decide when to seek advice? -->
 
-## Escalation Conditions
+## Measures
 
-<!-- Identify decisions or conditions that require clarification or authorization. -->
+<!-- What evidence would show progress or success? -->
 
-## Verification Steps
+## Activation
 
-<!-- Describe the checks and expected results that establish the outcome. -->
+<!-- When does this intent begin to apply? -->
 
-## Activation / Revalidation
+## Revalidation
 
-<!-- State whether this intent is active or inactive, when it applies, and what should trigger review. -->
+<!-- What changes should prompt review? -->
+
+## Deactivation
+
+<!-- When does this intent stop applying? -->
 
 ## Appendix
 
-<!-- Link to the parent intent and related intents where applicable. Include supporting references and list subprojects with links to their INTENT.md files when available. -->
+<!-- Link supporting material and related intents here. Keep this section last. -->

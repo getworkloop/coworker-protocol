@@ -1,37 +1,38 @@
 # INTENT.md style guide
 
-An intent gives coworkers the purpose, outcome, and boundaries they need to act. Follow the [intent policy](intent.md), [template](../../resources/templates/INTENT.md), and [shared writing style](writing-style.md).
+Start with the [intent policy](intent.md) and [template](../../resources/templates/INTENT.md).
+Follow the [writing guide](writing-style.md).
 
-## Put each statement where it belongs
+## Make success observable
 
-- **Purpose:** why the work exists. Keep the enduring purpose when the immediate milestone changes.
-- **Current State:** facts that shape the next decisions and important gaps in the available evidence.
-- **End State:** observable behavior when the work succeeds.
-- **Constraints:** boundaries coworkers must follow, including scope and authority limits.
-- **Judgement Guidance:** how to choose within those boundaries. Include priorities and competing objectives here; use one section for this guidance.
-- **Escalation Conditions:** consequential decisions that need another person’s judgment or additional authority.
-- **Verification Steps:** evidence that establishes the end state.
-- **Activation / Revalidation:** whether the intent is active, when it applies, and what should prompt review.
-- **Appendix:** links that help coworkers carry out the work.
+Write for the coworker deciding what to do next. Name the people who benefit
+and the actions they can take. For example, “A reviewer can trace each grade
+to the exact clause and see the original decision after a correction.”
 
-## State the work directly
+Give coworkers room to choose a method. Prescribe a tactic only when the
+outcome or a constraint depends on it. Keep temporary paths, personal data
+locations, and line numbers in implementation notes.
 
-Write the current priority plainly: “Run one AI coworker through RBel CWR.” Describe the behavior and its purpose without narrating how the priority changed. Remove examples and future projects that do not help achieve the active outcome.
+## Updating an existing intent
 
-Name concrete actors and actions. Explain unfamiliar terms where they are needed. Give implementation choices room to adapt; prescribe a method when it is necessary to the outcome or a constraint.
+Keep the meaning when moving guidance to the current headings.
 
-Keep temporary fixture paths, personal data locations, and line positions in implementation or verification notes. An intent can describe the saved exchange and the behavior it establishes without depending on a local filename.
+| Earlier heading | Where the guidance belongs |
+| --- | --- |
+| Current State | Context, when the facts affect a decision |
+| End State | Desired outcome |
+| Judgement Guidance | Judgment |
+| Escalation Conditions | Constraints for required approval, Judgment for when to seek advice |
+| Verification Steps | Measures for evidence, Constraints for mandatory methods |
+| Activation / Revalidation | Activation for when to begin, Revalidation for review triggers, Deactivation for when to stop |
 
-## Keep sections distinct and concise
-
-State a boundary once under Constraints. Explain choices under Judgement Guidance. Describe success under End State and how to establish it under Verification Steps. Link to a parent or project intent for supporting detail instead of repeating its full contents.
-
-Report limitations when they affect the next decision. Avoid defensive assurances, procedural history, and promises about unrelated future work.
-
-## Make activation explicit
-
-Write “This intent is active” or “This intent is inactive” under Activation / Revalidation. For inactive projects, say whether subprojects are also inactive and what should trigger revalidation. Keep their intended outcomes available for when work resumes.
+Keep Purpose, Constraints, and Appendix where applicable. Preserve any explicit
+pause and clarify whether it affects related work. A paused project might
+resume when a customer requests a trial. A change to the trial deadline might
+prompt review. Withdrawal of the request might end the trial.
 
 ## Review before sharing
 
-Read the intent as a coworker deciding what to do next. Check that its purpose, outcome, boundaries, verification evidence, and activation status agree. Use the canonical headings in the template, and remove duplicated guidance.
+Read the purpose and outcome together. Can another coworker tell why the
+work matters and recognize success? Check that the boundaries, evidence,
+and timing agree. Remove empty headings and repeated guidance.

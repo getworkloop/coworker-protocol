@@ -85,7 +85,32 @@ def assess(text, key, *, reuse_evaluator=True):
     return ReviewSession(key, reuse_evaluator=reuse_evaluator).assess(text)
 
 
+def voice_grade(label, grader):
+    result, reason = {
+        'active': (3, 'The subject performs the action.'),
+        'passive': (-3, 'The subject receives the action.'),
+        'unclear': (None, 'Voice is ambiguous or inapplicable.'),
+    }[label]
+    return {'dimension': 'rubrics.md#active-voice-v1',
+            'rubric': 'rubrics.md#voice-rubric-v1',
+            'grader': grader, 'result': result, 'rationale': reason}
+
+
+def grade_review(review):
+    # The enclosing review identifies the source snapshot. Each span is its evidence.
+    review.setdefault('intent', 'projects/writing-graders/INTENT.md')
+    grader = review.get('provider', {}).get('jev_model') or 'unknown'
+    for clause in review['clauses']:
+        if 'original_grade' not in clause:
+            clause['original_grade'] = voice_grade(clause['original'], grader)
+        correction = clause['correction']
+        clause['grade'] = (voice_grade(correction, 'reviewer') if correction
+                           else clause['original_grade'])
+    return review
+
+
 def save(review):
+    grade_review(review)
     DATA.mkdir(parents=True, exist_ok=True, mode=0o700)
     path = DATA / (review['id'] + '.json')
     tmp = DATA / (review['id'] + '.tmp')
@@ -97,7 +122,10 @@ def save(review):
 def load(id):
     if not isinstance(id, str) or not __import__('re').fullmatch(r'[0-9a-f]{32}', id):
         raise ValueError('Invalid review ID')
-    return json.loads((DATA / (id + '.json')).read_text(encoding='utf-8'))
+    review = json.loads((DATA / (id + '.json')).read_text(encoding='utf-8'))
+    if any('grade' not in clause for clause in review['clauses']):
+        grade_review(review)
+    return review
 
 
 class Handler(BaseHTTPRequestHandler):

@@ -37,6 +37,8 @@ def request(path, body=None):
 os.environ["OPENROUTER_API_KEY"] = "test-only"
 r = request("/api/assess", {"path": path})
 assert [x["original"] for x in r["clauses"]] == ["active", "passive"]
+assert [c["grade"]["result"] for c in r["clauses"]] == [3, -3]
+assert r["clauses"][0]["grade"]["grader"] == "test"
 assert all(text[x["start"]:x["end"]] == x["text"] for x in r["clauses"])
 assert [x[0] for x in seen] == ["v1/responses", "alpha/decisions"]
 assert set(seen[1][1]["questions"]) == {"clause_0", "clause_1"}
@@ -44,9 +46,23 @@ request("/api/reviews/" + r["id"], {"index": 0, "correction": "unclear"})
 r = request("/api/reviews/" + r["id"])
 assert r["clauses"][0]["original"] == "active"
 assert r["clauses"][0]["correction"] == "unclear"
+assert r["clauses"][0]["grade"]["result"] is None
+assert r["clauses"][0]["original_grade"]["result"] == 3
+for correction, expected in (("passive", -3), (None, 3)):
+    updated = request("/api/reviews/" + r["id"], {"index": 0, "correction": correction})
+    assert updated["clauses"][0]["grade"]["result"] == expected
+    assert updated["clauses"][0]["original_grade"]["result"] == 3
 isolated = request("/api/assess", {"path": path, "reuse_evaluator": False})
 assert [x["original"] for x in isolated["clauses"]] == ["active", "passive"]
 assert [x[0] for x in seen[2:]] == ["v1/responses", "alpha/decisions"]
+# Older reviews have labels but no grade records. Reading one must not rewrite it.
+legacy = review.DATA / (isolated["id"] + ".json")
+for clause in isolated["clauses"]:
+    del clause["grade"], clause["original_grade"]
+del isolated["intent"]
+legacy.write_text(json.dumps(isolated))
+assert review.load(isolated["id"])["clauses"][1]["grade"]["result"] == -3
+assert json.loads(legacy.read_text()) == isolated
 server.shutdown()
 server.server_close()
 
