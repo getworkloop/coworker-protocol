@@ -13,6 +13,7 @@ const sources = {
   rbel: ['RBel','areas/rbel/rbel.rbel.md'],
   cwp: ['CWP','areas/cwp/cwp.rbel.md'],
   cwr: ['CWR','areas/cwr/runtime.rbel.md'],
+  company: ['Building a Coworker Protocol pack','company.rbel.md'],
   office: ['The Office','areas/cwr/scenarios/office/delegation.rbel.md'],
   introduction: ['Introduction','README.md'],
 }
@@ -48,6 +49,7 @@ const header = `<header>
 <nav aria-label="Documentation">
 <a href="/">Overview</a>
 <a href="/introduction/">Introduction</a>
+<a href="/company/">Build a company pack</a>
 <a href="/office/">Booking walkthrough</a>
 <a href="/rbel/">RBel language</a>
 <a href="/cwp/">CWP framework</a>
@@ -103,10 +105,15 @@ for (const [route,[title,file]] of Object.entries(sources)) {
   const download = file.endsWith('.rbel.md') ? `<a href="/${path.basename(file)}" download>Download document</a>`:''
   if(download) {
     const entry=file
-    const files=snapshot('..',route==='rbel'?language:protocol)
+    const files=snapshot('..',route==='company'?[entry]:route==='rbel'?language:protocol)
     const sourceUrl='/'+path.basename(file)
     write(root+sourceUrl,files[entry])
     write(assets+'/'+route+'.json',JSON.stringify({entry:'~@/'+entry,files}))
+    if(route==='company') {
+      const instructions = '<p>Choose <strong>Run</strong> to run the company in this browser. The first run can take a few minutes. The ledger should show two refunds, $125 and $100, newest first.</p>'
+      const experiment = '<p>Try <code>(company/refund-needs-approval? 100)</code>, then change the amount to <code>101</code>. In RBel, <code>nil</code> means no and <code>t</code> means yes.</p>'
+      body=body.replace('<h2', () => instructions+runner('company/ledger',sourceUrl,escape)+experiment+'<h2')
+    }
     if(route==='office') body=body.replace('<h2', '<p>Inspect the proposed meeting, then edit the expression and run it again.</p>'+runner('scenarios/office/tuesday-meeting',sourceUrl,escape)+'<h2')
     body=pageTools(body,sourceUrl,'/_rbel/'+route+'.json',escape)+'<script type="module" src="/_rbel/main.js"></script>'
   }
@@ -132,4 +139,4 @@ page('','On delegation',read('home.html','utf8')
   .replace('<!-- diagram -->',diagram).replace('<!-- commands -->',escape(commands)))
 page('404','Page missing','<article><h1>Page not found</h1><a href="/">Back to Coworker Protocol</a></article>')
 write(root+'/revision.txt',revision+'\n')
-for(const name of ['index.html','office/index.html','404.html']) assert(existsSync(root+'/'+name))
+for(const name of ['index.html','company/index.html','office/index.html','404.html']) assert(existsSync(root+'/'+name))

@@ -22,10 +22,14 @@ for (const path of ['../shared.bel', '~@/nested/../shared.bel']) {
   assert.match(submit('(load "'+path+'")'), /invalid source path/)
 }
 
-const solo = await RbelRuntime.create(wasm, new Map([
-  ['company.rbel.md', '```rbel code\n(load "~cwp")\n(load "~cwr")\n```'],
-]))
-solo.documentReplInit('~@/company.rbel.md')
+const company = JSON.parse(read('../infra/cloudflare/public/_rbel/company.json'))
+assert.deepEqual(Object.keys(company.files), ['company.rbel.md'])
+const solo = await RbelRuntime.create(wasm, new Map(Object.entries(company.files)))
+solo.documentReplInit(company.entry)
+const run = expression => solo.documentReplSubmit(expression).lines.join('\n')
+assert.equal(run('company/ledger'), '=> (((payment 42) (amount 125)) ((payment 41) (amount 100)))')
+assert.equal(run('(company/refund-needs-approval? 100)'), '=> nil')
+assert.equal(run('(company/refund-needs-approval? 101)'), '=> t')
 for (const name of ['cwp/define--pack', 'cwr/create--graph', 'cwr/adapters/software/run--action']) {
-  assert.deepEqual(solo.documentReplSubmit('(if '+name+' 1 0)').lines, ['=> 1'])
+  assert.equal(run('(if '+name+' 1 0)'), '=> 1')
 }

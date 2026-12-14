@@ -8,6 +8,9 @@ works together and what they can count on each other to do. This
 company gives support discretion to decide when a customer deserves
 a refund. The founders keep the final say on payments over $100.
 
+We’ll build the pack, then run it with two customers. A script supplies
+the decisions and billing records the refunds in memory. No money moves.
+
 ## A company
 
 A customer writes, “I finally got back into my account. Am I going to
@@ -27,10 +30,14 @@ the policy, support interprets it and billing returns the money.
 
 CWP uses the same function to describe a person, an AI agent and a
 piece of software. The host gives the protocol document a short name,
-`~cwp`. We call this a binding. Loading that document gives us
-`cwp/define--coworker` wherever we keep the pack.
+`~cwp`. We call this a binding. Wherever we keep the pack, we can
+load `~cwp` to get `cwp/define--coworker`.
+
+We’ll use `company` as the namespace so readers can inspect the
+ledger and try the refund policy from outside the pack.
 
 ```rbel code=protocol
+(namespace company)
 (load "~cwp")
 ```
 
@@ -78,6 +85,7 @@ Here the ledger records every payout, including any duplicates.
 
 ```rbel code=software
 (set ledger nil)
+(export ledger)
 ```
 
 ```rbel example=empty
@@ -113,12 +121,8 @@ The [$100 rule](README.md#whats-with-all-the-parentheses) answers
 a narrow question. Does the founder need to get involved?
 
 ```rbel code=policy
-(do
-  (mac define-approval-rule (name limit)
-    `(def ,name (amount) (> amount ,limit)))
-
-  (define-approval-rule refund-needs-approval? 100)
-  nil)
+(def refund-needs-approval? (amount) (> amount 100))
+(export refund-needs-approval?)
 ```
 
 ```rbel example=limit
@@ -283,9 +287,7 @@ office could reuse the pack with its own payment history and grants.
 
 A **graph** is one instance of the company, with its own permissions
 and history. [Coworker Runtime](areas/cwr/runtime.rbel.md) runs this
-one locally. A script supplies the founder's and agent's decisions so
-the same case can play out several ways. Billing handles one request
-at a time in memory.
+one locally.
 
 The host supplies both the runtime and its software adapter through
 `~cwr`. The runtime checks permissions. The adapter connects
