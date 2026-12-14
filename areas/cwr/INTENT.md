@@ -92,9 +92,13 @@ should be able to store and traverse nodes and ordered relationships
 using canonical CWP references without running CWR. CWR checks permissions
 and decides how messages, replies, invocations and outcomes relate.
 
-Prioritize reopening completed work. Keep the first release small and
-check how storage size and read time grow with a conversation. Restoring
-arbitrary past checkpoints after restart is a possible later addition.
+CWP-DB v1 persists the current graph. Keep messages, authorship, reply
+links, outcomes and retry receipts across restarts. Mutable records retain
+their latest committed state. Defer reopening earlier graph checkpoints.
+Measure storage growth and read time as the conversation grows.
+
+Support concurrent access to the same graph. Verify that two clients can
+read and post without losing either message or duplicating completed work.
 
 The local CWR host manages one SQLite database per graph. Keep the database
 and the checkout binding outside the source tree. Use the [XDG user data
