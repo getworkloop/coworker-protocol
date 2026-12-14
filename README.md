@@ -15,11 +15,11 @@ Most of this repo has materialized over the last few weeks, but it's been a proj
 3. We don't build any sort of evaluation because it's really hard.
 4. We don't look at the code the agents write because it's sufficiently complex that we just merge yolo.
 
-All of these issues stem to a single issue: Communication. AI has been notoriously terrible at writing, and we'd argue as a result, terrible at thinking. PG put us onto the idea that [thinking is writing](https://paulgraham.com/writes.html), and since AI can't write effectively, it can't really think effectively.
+All of these issues stem from a single issue: Communication. AI has been notoriously terrible at writing, and we'd argue as a result, terrible at thinking. PG put us onto the idea that [thinking is writing](https://paulgraham.com/writes.html), and since AI can't write effectively, it can't really think effectively.
 
 Until now.
 
-Astra 6.3 and the latest Google series (Neon) have shown a marked improvement in writing, and we this means their reasoning seems to have improved largely as well. That means the next step is truly ensuring that our coworkers are well aligned with us, and that we're all pushing toward the same destination.
+Astra 6.3 and the latest Google series (Neon) have shown a marked improvement in writing, and we think this means their reasoning seems to have improved largely as well. That means the next step is truly ensuring that our coworkers are well aligned with us, and that we're all pushing toward the same destination.
 
 We've created three elements that work together.
 
@@ -31,17 +31,61 @@ We call all three of them Coworker Protocol, but when we talk about CWP, we usua
 
 ## RBel is a programming language designed for strategic precision and tactical ambiguity
 
-As i've been working with AI, i've found myself continuously frustrated that the process tends to be: Write something in english, translate it to code, ship the code. The problem with programming languages is that they collapse domains into things a computer can execute... and that means the computer defines how we write programming languages more than the ideas do.
+As I've been working with AI, I've found myself continuously frustrated that the process tends to be: Write something in English, translate it to code, ship the code. The problem with programming languages is that they collapse domains into things a computer can execute... and that means the computer defines how we write programming languages more than the ideas do.
 
-Lisp, originally created in 1960(!) is not like other programming languages. Lisp doesn't actually define how you make it interact with a computer. The original version didn't even have numbers! Paul Graham's Bel, a Lisp dialect, is what we base our implementation on. We only have four datatypes: nil, character, symbol, and pair.
+Lisp, originally created in 1960(!), is not like other programming languages. Lisp doesn't actually define how you make it interact with a computer. The original version didn't even have numbers! Paul Graham's Bel, a Lisp dialect, is what we base our implementation on. We only have four data types: nil, character, symbol, and pair.
 
-Lisp (and Bel) has no syntax other than parenthesis, spaces, and a few "special forms" that help you conveniently use the language. As such, it doesn't look like any other programming language you've ever seen. There are no curly braces ({}) no brackets ([]) and all punctuation is valid syntax and variable names. We also share a global namespace for exports which means anyone using the language can redefine anything they like, including things like > or <.
+Lisp (and Bel) has no syntax other than parentheses, spaces, and a few "special forms" that help you conveniently use the language. As such, it doesn't look like any other programming language you've ever seen. There are no curly braces ({}), no brackets ([]), and all punctuation is valid syntax and variable names. We also share a global namespace for exports which means anyone using the language can redefine anything they like, including things like > or <.
 
-When PG created Bel, he did two really interesting things, one on purpose, one on accident. First, he intentionally avoided creating an interpreter. He instead focused on how far he could go defining a language purely without thinking about a computer, even if it was slow. Second, and we think accidentally, e wrote a guide to the language at the same time, which was extremely easy to read and understand... that meant the language was written in both English and itself.
+When PG created Bel, he did two really interesting things, one on purpose, one on accident. First, he intentionally avoided creating an interpreter. He instead focused on how far he could go defining a language purely without thinking about a computer, even if it was slow. Second, and we think accidentally, he wrote a guide to the language at the same time, which was extremely easy to read and understand... that meant the language was written in both English and itself.
 
 RBel, short for Readable Bel, pronounced "Rebel", takes one part Bel, adds in one part literate programming, and a dash of Ruby / modern programming idioms, and you get something that looks like this document. It's designed so in a single document you can explain what you mean (strategic precision) and leave the implementation details up to the coworker doing the actual job (tactical ambiguity).
 
-[editorial note, i'll let my llm coworker take it from here.]
+Once you understand what it's saying, it's super easy to read... and the point of this is that you should be skimming it anyway and mostly reading the prose.
+
+RBel uses a standard *.rbel.md filename, and has four kinds of blocks:
+
+1. Prose (what you're reading now)
+2. Strings (prose that needs to be interpreted at runtime)
+3. Code (actual executable instructions and definitions)
+4. Examples (illustrations of any of the above that only run at special times)
+
+We define those blocks in Markdown fences, with optional directives accompanying them.
+
+```RBel prose
+This is actually a prose block, but it's unlikely you would ever use it practically.
+```
+
+### String block
+
+String blocks, combined with binding, make it so you can use strings throughout a program. Most of the time, we expect string blocks to be used for things like LLM prompts.
+
+```RBel string bind=bound-string-example
+Be a helpful assistant.
+```
+
+### Code blocks
+
+These are what you'd normally think of as code.
+
+```RBel code
+(def square (x) (* x x))
+```
+
+All code is written as `(function-to-execute list of arguments or other things you want to use)`.
+
+### Example blocks
+
+In the above square example, you might want to illustrate how it works.
+
+```RBel example
+(square 3)
+=> 9
+```
+
+The `=>` (fat arrow) shows what the output of the prior expression is.
+
+[Editorial note, I'll let my LLM coworker take it from here.]
 
 ## Coworker Protocol (CWP)
 
