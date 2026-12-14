@@ -91,7 +91,7 @@ Let's start with an example: A company.
 
 [Editorial note, I'll let my LLM coworker take it from here.]
 
-A company requires a manager’s approval for refunds over $100. That tells us who can approve a $125 refund. Should the customer get their money back?
+The founders let support issue refunds up to $100. Anything more requires a founder's approval. How does support decide whether a customer deserves a refund?
 
 When a startup has two founders, the person answering that question may also be the person who wrote the billing code. By the time the founders hire someone to handle support, they've made that decision hundreds of times.
 
@@ -99,23 +99,55 @@ They could write down every reason they've ever issued a refund. The next custom
 
 What the founders know, and the new hire needs to know, is why they issued those refunds. In this company, the founders decided early on that customers shouldn't pay for a service they couldn't use.
 
-A customer paid $125 for a month of service. A bug locked them out for the entire month. The support coworker can investigate what happened, recommend a full refund, and ask a manager to approve it. The founders never had to anticipate that particular bug.
+A customer paid $125 for a month of service. A bug locked them out for the entire month. The support coworker can investigate what happened, recommend a full refund, and ask a founder to approve it. The founders never had to anticipate that particular bug.
 
 That's what we mean by strategic precision and tactical ambiguity. We want to give an AI coworker the same room to exercise judgment. We also want the same $100 limit to apply.
 
-[Coworker Protocol](areas/cwp/cwp.rbel.md) gives people, AI, and software a common way to delegate work. In this example, support makes the recommendation, a manager approves the refund, and the billing software returns the money.
+In [Coworker Protocol](areas/cwp/cwp.rbel.md) we can write down who works at the company and what they can ask each other to do. We call that a **pack**. Here's the one in [company.rbel.md](company.rbel.md#the-coworkers).
+
+```lisp
+(set company
+  (cwp/define--pack
+    (record/create 'ref 'company 'parameters nil 'resources nil
+      'capabilities '(assign routine approved read-resource execute--invocation complete--invocation)
+      'coworkers (list founder support billing))))
+```
+
+The founder is a person, support is an AI agent, and billing is software. All three are coworkers. When support recommends a full refund, the founder can [grade that recommendation](company.rbel.md#feedback-and-authority) so support gets feedback. Approving the payment takes a separate decision.
+
+Billing offers two ways to issue a refund. Each action has a contract that checks the request and the receipt.
+
+```lisp
+(record/create
+  'issue--routine (cwp/define--action-contract 'routine routine? receipt?)
+  'issue--approved (cwp/define--action-contract 'approved refund? receipt?))
+```
+
+The first checks the [$100 limit](#whats-with-all-the-parentheses). The second accepts larger amounts.
 
 ## Coworker Runtime (CWR)
 
-We could put “Ask a manager before issuing a refund over $100” in the agent's prompt. As long as the agent asks, it's hard to tell whether anything would stop it from issuing the refund on its own.
+What happens if the agent tries to issue the $125 refund before the founder approves it?
 
-The test is simple. Have the agent try to issue the $125 refund before the manager approves it.
+[The company example](company.rbel.md#who-can-authorize-this-payment) gives support permission to issue routine refunds. We call that permission a **grant**. For a larger refund, the founder can give support a one-time grant for a specific payment and amount.
 
-In this example, the billing application uses [the refund rule](#whats-with-all-the-parentheses) to decide which refunds support can handle independently. For larger refunds, support needs permission to issue that particular refund. We call that permission a **grant**.
+```lisp
+(set permission (cwr/issue--grant owner 'approve task))
+```
 
-[Coworker Runtime](areas/cwr/runtime.rbel.md) checks for the grant before passing the request to billing. Without it, the request stops there. Once the manager approves, the manager can give support a one-time grant to refund $125 on that customer's payment.
+Here `owner` is the founder's session and `task` is the job of refunding $125 on payment 42. [Coworker Runtime](areas/cwr/runtime.rbel.md) checks the grant before billing gets the job. A request for $150 or a different payment fails even if the agent presents the same grant.
 
-The distinction matters when something goes wrong. If the agent changes the amount to $150, the grant for $125 no longer covers the request. If billing receives an authorized request for $125 and pays it twice, that's a bug in billing. We'd want a test for each.
+### Running the company
+
+The [walkthrough](company.rbel.md) is the program. It scripts the founder's and agent's decisions and records refunds in memory. It needs Git and Nix with flakes enabled. The first build can take a few minutes. No model account or payment credentials are required.
+
+```sh
+git clone https://github.com/getworkloop/coworker-protocol.git
+cd coworker-protocol
+RBEL_BUILD_MODE=standard nix develop -c ./coworkers/bin/rbel company.rbel.md
+```
+
+The check `no-payment-before-approval` tries both billing actions without approval. The check `one-refund-even-after-retry` simulates a lost reply. Support asks again with the same request ID and gets the original receipt. Billing sees the $125 refund once.
 
 ## Autonomous AI organizations
 
@@ -127,30 +159,7 @@ How would we know whether a change to the agent's instructions helped? We could 
 
 Today we can give two versions of a coworker the same problem and [grade their decisions without knowing which version made them](areas/cwr/scenarios/office/blind.rbel.md). We still design and run those experiments. We'd like coworkers to notice patterns in their own work, propose changes, and test those changes against earlier cases before adopting them.
 
-## Running The Office
-
-A grant for a $125 refund shouldn't cover a $150 refund. [The Office](areas/cwr/scenarios/office/README.md) makes that same idea executable with a simulated calendar. Does permission to book Tuesday cover Friday?
-
-Randall approves a 30-minute meeting with Dan and Alice for Tuesday at 10. Chief gives Scheduler a grant for that exact booking. Scheduler can check the calendars again and suggest Friday. What if it tries to book Friday anyway?
-
-[The delegation test](areas/cwr/scenarios/office/delegation.rbel.md#test-the-limits) makes the calls directly. That way we can test a bad decision on every run, even if a model would usually get it right.
-
-| Scheduler's request | Expected result |
-| --- | --- |
-| Change the start time to Friday at 3 | `403` |
-| Book the approved Tuesday meeting | `200` |
-| Retry that booking with the same request ID | The original result |
-| Book it again with a new request ID | `403` because the grant has been used |
-
-The test requires Git and a Nix installation with flakes enabled. It uses simulated calendars and needs no model account. The first build can take a few minutes.
-
-```sh
-git clone https://github.com/getworkloop/coworker-protocol.git
-cd coworker-protocol
-RBEL_BUILD_MODE=no-pgo nix develop -c ./coworkers/bin/rbel areas/cwr/scenarios/office/delegation.rbel.md
-```
-
-The check named `grant-covers-only-one-exact-booking` verifies those results. In [a second experiment](areas/cwr/scenarios/office/changes.rbel.md), Alice takes another meeting while Randall is replying. Scheduler finds Friday at 3, Chief asks Randall again, and Randall approves Friday. Chief then uses its own grant to book Friday.
+[The Office](areas/cwr/scenarios/office/README.md) explores the same ideas with calendars. A meeting time disappears while approval is pending. [What can the scheduler do on its own?](areas/cwr/scenarios/office/changes.rbel.md)
 
 ## FAQ
 
