@@ -1,0 +1,132 @@
+# RBel performance plan for Echo
+
+How much faster can an unchanged Echo conversation run after improvements to RBel?
+Start with a search for the last of 256 records. Aim for **under 1 ms** and
+roughly linear growth as the list doubles. Then measure value packing and
+verify the savings in complete turns. Keep CWR's history algorithm fixed
+throughout this comparison.
+
+## Baseline
+
+See the [five-sample results](results/echo-f61c2c61.md) and
+[checked workloads](benchmarks/echo-probe/README.md). The two full
+256-row searches now run in the 1 ms bucket. Run the remaining controls
+directly to investigate a change.
+
+## Starting measurements
+
+One optimized sample on `f61c2c61` reproduced the slow search without a
+graph, session or database. These numbers guide the first experiment.
+Collect fresh five-sample medians and ranges before comparing changes.
+
+| Workload | Discovery ms/op | Proposed finish line |
+| --- | ---: | --- |
+| `echo-find-last-256` | 299.728 | <1 ms |
+| `echo-find-missing-256` | 296.067 | <1 ms |
+| `echo-find-last-32` | 1.632 | Scaling check |
+| `echo-find-first-256` | 1.238 | Fixed cost check |
+| `echo-rev-256` | 0.026 | Preserve performance |
+| `echo-pack-ref` | 0.919 | Stay under 1 ms and reduce full record cost |
+
+The separate development profile measured 288 ms for the first durable
+turn and 674 ms for turn 20. Packing took 219 ms on turn one and pending
+work took 292 ms on turn 20 in instrumented runs. Those runs used a
+different checkout and build. Reproduce them on a pinned app revision
+before attributing any savings to RBel.
+
+## 1. Find the cost of a full scan
+
+**First hypothesis.** The work per comparison grows with the integer in
+the key. The [current fixture](benchmarks/echo-probe/echo-setup.rbel.md)
+changes both row count and key magnitude. If that explains most of the
+slowdown, holding keys constant should cut the 256-row miss time by at
+least half. Test this before changing the evaluator.
+
+1. Measure first, last and absent keys at 8, 16, 32, 64, 128, 256 and
+   512 rows. Prepare inputs outside the timer. Check the returned row
+   against an independently selected list cell and check misses against
+   nil. Include duplicate keys to verify first-match behavior.
+2. Repeat misses with a fixed small integer in every row and a fixed
+   absent key. At a fixed length, vary integer size alone. Compare with
+   symbol keys, an always-false predicate, and captured versus global keys.
+   Time equality separately on prepared key pairs. Keep row shape stable.
+3. Plot or tabulate elapsed time, time per visited row and doubling ratios.
+   For the last two doublings, aim for at most 2.5× per doubling on
+   full scans. Treat that proposed bound as a diagnostic until noise is
+   measured. Investigate any depth failure separately.
+4. Profile the smallest size where the curves diverge and the original
+   256-row search. If fixed keys remove the growth, inspect numeric
+   representation and equality. If even a trivial predicate scales poorly,
+   inspect traversal, closure calls, allocation and evaluator fallback.
+   Measure the share of total search time before choosing a change.
+
+Keep the original search as the primary benchmark. Keep the last and
+missing searches in the [1 ms suite](../../areas/rbel/benchmark.rbel.md). Keep the size sweep available for diagnosis.
+
+## 2. Reduce the cost of packing a turn
+
+Use [one reference](benchmarks/echo-probe/benchmark-echo-pack.rbel.md) as a
+control. Capture the three actual records written on turns 1 and 20 from
+a fixed Echo session. Check tagged output and the decoded values, including
+symbols, strings, characters, integers and nested lists. Time packing alone
+on prepared records. Report total time across the three writes and cost per
+value as the message list grows.
+
+Compare type checks, integer conversion, recursive mapping and list
+construction on the same inputs. Pursue the largest measured cost. Aim
+for at least 10% less total packing time on turn 1 and check turn 20 for
+regressions. Measure JSON and SQLite separately to explain the durable result.
+
+## 3. Verify the effect on conversations
+
+The Echo app and profiler were absent from main at `f61c2c61`. Pin the
+same runnable app, host configuration and fixtures for both evaluator
+builds. Use the rbel-log project's PROFILE.md, profile_echo.py and
+history_probe.py when available together. Record their revision or content
+hashes. Keep application results unconfirmed until this comparison runs.
+
+- Run five fresh projects per build and mode. Compare uninstrumented
+  memory and durable turns 1, 10 and 20. Use instrumented runs for
+  attribution. Check replies, checkpoints and receipts.
+- Repeat the memory probe after 19, 99, 199 and 499 synthetic exchanges.
+  Report these separately from continuous sessions. Verify the
+  [5,500-cell reversal](benchmarks/echo-probe/benchmark-echo-depth.rbel.md)
+  and the complete 499-history request independently.
+- Report milliseconds saved per turn and remaining growth. If search
+  becomes linear but pending work still scales quadratically, quantify the
+  repeated scans for a separate CWR change. Claim an Echo speedup only
+  where paired whole-turn measurements support it.
+
+## Running and accepting experiments
+
+From the repository root, run one checked sample of each starting workload.
+
+```sh
+probes=projects/rbel-performance/benchmarks/echo-probe
+direnv exec . ./coworkers/bin/rbel --benchmark "$probes/benchmark-echo-search.rbel.md"
+direnv exec . ./coworkers/bin/rbel --benchmark "$probes/benchmark-echo-pack.rbel.md"
+```
+
+Follow the [shared criteria](roadmap.md#shared-experiment-and-merge-criteria)
+and [experiment protocol](experiment-protocol.md). Use the document runner
+for focused Echo measurements. The automated comparison pipeline currently
+targets JSON decoding.
+
+- Pin a clean baseline with identical probes on both builds. Save raw
+  samples, build settings, reference machine and revisions. Record the
+  hypothesis, primary ID, predicted gain and behavior at risk in the
+  [experiment log](experiment-log.md) before each reversible change.
+- Prefer reusable evaluator improvements. Preserve published definitions,
+  dynamic rebinding, errors and evaluation order. Stop for a decision on
+  semantics or host boundaries before adding special handling.
+- Seek 10% gains in exploration. Measure baseline against itself, then
+  predeclare a median paired gain above noise and at least 2%. Alternate
+  optimized builds on one quiet machine. Require that gain and 4 wins in
+  5 pairs, then repeat with 8 wins in 10 fresh pairs.
+- Run focused correctness checks, the complete correctness suite, five
+  samples per suite workload, affected native and Wasm paths and repository
+  CI. Apply the [regression policy](experiment-protocol.md#material-regression-policy)
+  against current main and the frozen reference. Record rejected trials too.
+- Remeasure merged main. Publish before and after medians, ranges, ratios,
+  scaling and failures for each milestone. Separate confirmed evaluator
+  gains from measured application gains and identify the next largest cost.

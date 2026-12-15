@@ -8133,3 +8133,10 @@ CI to the combined revision, including live branch and closed
 predicate checks. Expect 15–25% on full decode and 0–8% on one field.
 Record synthetic costs and inspect the actual calling operations
 before deciding. No correctness or acceptance criterion changes.
+
+## December 15 · Echo baseline at f61c2c61
+
+[Five samples per workload](results/echo-f61c2c61.md) reproduced the slow
+256-row search. Holding the key constant more than halved miss time in the
+scaling document. A larger difference between documents warrants isolating
+setup and execution order before choosing an evaluator change.

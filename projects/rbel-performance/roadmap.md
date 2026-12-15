@@ -20,6 +20,8 @@ Use [parallel exploration and acceptance](experiment-protocol.md#parallel-explor
 
 The order after decoding is a starting priority. Revisit it after each goal using the remaining measured costs. Keep existing [suite targets](../../areas/rbel/benchmark.rbel.md) fixed. New sizes are diagnostic probes unless a milestone gives them a target. Record fixed costs, the extra time per added element and how elapsed time changes as the input doubles.
 
+The [Echo performance plan](echo-performance.md) extends graph access coverage with list search, value packing and complete conversation turns.
+
 ## 1. JSON decoding
 
 Decode the complete sanitized response with `std/json/decode` and its schema in **1 ms or less**. Keep the [small values](../../areas/rbel/benchmark-json-decode-micro.rbel.md) and [notification](../../areas/rbel/benchmark-json-decode.rbel.md) as independent checks.

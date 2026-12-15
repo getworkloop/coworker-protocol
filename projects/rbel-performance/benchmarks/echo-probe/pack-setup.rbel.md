@@ -1,0 +1,13 @@
+# Echo log encoding
+
+```rbel code
+(namespace nil)
+(def bench/pack (x)
+  (if (no x) 'null
+      (symbol x) (list 'array "symbol" (nom x))
+      (id (type x) 'char) (list 'array "char" (list x))
+      (string x) x
+      (int x) (list 'array "integer" (rbel/integer/to-text x))
+      (proper x) (cons 'array (cons "list" (map x bench/pack)))
+      (err 'unsupported-log-value)))
+```
