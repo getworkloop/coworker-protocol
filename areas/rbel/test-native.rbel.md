@@ -4741,6 +4741,13 @@ Predicate scan runs loaded source and preserves live tails.
 => t
 ```
 
+Projected identity preserves aliases and reads the live key.
+
+```rbel example=native-projected-identity-preserves-aliases-and-reads-the-live-key
+(rust/test "eval::library::tests::projected_identity_preserves_aliases_and_reads_the_live_key")
+=> t
+```
+
 Projected search rechecks live keys rows and operators.
 
 ```rbel example=native-projected-search-rechecks-live-keys-rows-and-operators
@@ -4759,6 +4766,13 @@ Reattachment rejects partial foreign and interrupted restorations.
 
 ```rbel example=native-reattachment-rejects-partial-foreign-and-interrupted-restorations
 (rust/test "eval::library::tests::reattachment_rejects_partial_foreign_and_interrupted_restorations")
+=> t
+```
+
+Whole comparison checks every operand and live dependencies.
+
+```rbel example=native-whole-comparison-checks-every-operand-and-live-dependencies
+(rust/test "eval::library::tests::whole_comparison_checks_every_operand_and_live_dependencies")
 => t
 ```
 
