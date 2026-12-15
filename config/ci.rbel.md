@@ -254,7 +254,7 @@ every test and compares results with the matching PR when available.
       '("workflow_dispatch" (object
         ("inputs" (object
           ("run_id" (object
-            ("description" "Completed RBel PR run ID")
+            ("description" "Completed RBel PR run ID or benchmark")
             ("required" t)
             ("type" "string")))))))))
     '("permissions" (object ("contents" "read") ("actions" "read")))
@@ -276,7 +276,8 @@ every test and compares results with the matching PR when available.
   ((vars.JEV_ACTIVE == 'true' && github.event.action == 'requested') ||
    (vars.JEV_ACTIVE != 'true' && vars.JEV_SHADOW_ENABLED == 'true' && github.event.action == 'completed' &&
     contains(fromJSON('[\"success\",\"failure\"]'), github.event.workflow_run.conclusion)))))")
-            ("env" (object ("PICK" "${{ github.event.action == 'requested' }}")))
+            ("env" (object ("BENCHMARK" "${{ github.event_name == 'workflow_dispatch' && inputs.run_id == 'benchmark' }}")
+                           ("PICK" "${{ github.event.action == 'requested' }}")))
             ("runs-on" "ubuntu-latest")
             ("timeout-minutes" 8)
             ("environment" "agents")
@@ -288,6 +289,7 @@ every test and compares results with the matching PR when available.
                       ("persist-credentials" false))))
                 (object
                   ("name" "Read the tested change without executing PR code")
+                  ("if" "env.BENCHMARK != 'true'")
                   ("env" (object
                       ("GH_TOKEN" "${{ github.token }}")
                       ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
@@ -304,7 +306,15 @@ echo '299f113a8591dc088b659ff1bf47252d7261856518d37999ac2440724025dce8  op.zip' 
 unzip -q op.zip op
 "))
                 (object
+                  ("name" "Score verified synthetic failures")
+                  ("if" "env.BENCHMARK == 'true'")
+                  ("env" (object
+                      ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
+                      ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
+                  ("run" "\"$RUNNER_TEMP/op\" run -- env -u OP_SERVICE_ACCOUNT_TOKEN python3 -B coworkers/test-selection/benchmark.py --live"))
+                (object
                   ("name" "Select tests or replay a completed suite")
+                  ("if" "env.BENCHMARK != 'true'")
                   ("env" (object
                       ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
                       ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
@@ -328,6 +338,7 @@ fi
                   ("run" "python3 -B coworkers/test-selection/active.py publish \"$RUNNER_TEMP/replay\""))
                 (object
                   ("name" "Log replay counts")
+                  ("if" "env.BENCHMARK != 'true'")
                   ("run" "jq -c '{live: (.fallback == null and .requests > 0), requests, cost,
   decisions: (.choices | length), selected: (.selected | length),
   failures: (.failures | length), missed: (.missed | length)}' \"$RUNNER_TEMP/replay/report.json\"

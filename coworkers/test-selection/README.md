@@ -108,3 +108,24 @@ the environment variable `OPENROUTER_API_KEY_REF`. No OpenRouter key goes
 in GitHub settings. After manual validation, set the repository variable
 `JEV_SHADOW_ENABLED=true` to score completed same-repository PR runs when active selection is off.
 Leave it unset to keep automatic replay off.
+
+## Check Jev against known failures
+
+Run `python3 -B coworkers/test-selection/benchmark.py` to validate the
+fixtures offline. To request live predictions, dispatch the Jev workflow on
+main with `run_id=benchmark`. This uses the current catalog and makes one
+prediction per change. It has no effect on PR selection.
+
+The 30 synthetic changes in `regressions.jsonl` each force a different Rust
+function to return None. At d9cc1502 we tested the functions individually
+using a test-only switch in an isolated build. We chose one failing test per
+change before scoring, using distinct tests and covering 22 source files.
+To reproduce one pair, use a disposable checkout of that revision, build with
+`sh coworkers/rbel-bootstrap/build.sh /tmp/jev-tests --test`, and run
+`/tmp/jev-tests --exact '<witness>'` with the row's Rust name. Apply the row's
+diff with `git apply -C1`, rebuild and repeat. The test should pass then fail.
+
+Jev receives only the diff and the catalog. A skipped witness is a missed
+failing test. Other selected tests might still catch the change. Count
+full selections and incomplete predictions separately. These examples probe
+one kind of regression and cannot establish the miss rate on real PRs.
