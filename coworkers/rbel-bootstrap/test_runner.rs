@@ -149,7 +149,14 @@ fn bindings(cases: &BTreeMap<String, Example>) -> Result<BTreeMap<String, String
 fn run_native(names: &BTreeMap<String, String>) -> Result<usize, String> {
     if names.is_empty() { return Ok(0); }
     let start = Instant::now();
-    let output = std::process::Command::new(native_binary()?)
+    // In serial mode libtest prints the name before calling the test. Raw
+    // stream writes then land between the name and its status.
+    let mut command = std::process::Command::new(native_binary()?);
+    let threads = std::env::var("RUST_TEST_THREADS").ok()
+        .and_then(|s| s.parse::<usize>().ok())
+        .or_else(|| std::thread::available_parallelism().ok().map(|n| n.get()));
+    if threads.unwrap_or(1) == 1 { command.env("RUST_TEST_THREADS", "2"); }
+    let output = command
         .args(["--exact", "--color", "never", "--format", "pretty"])
         .args(names.keys()).stderr(std::process::Stdio::inherit())
         .output().map_err(|e| e.to_string())?;

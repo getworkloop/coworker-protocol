@@ -115,10 +115,17 @@ esac
             for args in (["--catalog"], ["--list"], ["example"]):
                 subprocess.run([launcher, "test", *args], cwd=root, env=env, check=True, capture_output=True)
             self.assertEqual(len(builds.read_text().splitlines()), 5)
-            for args in (["example", "~@/areas/rbel/test-native.rbel.md#native-one"],
-                         ["native-one"], [], ["--dir", "areas/rbel"]):
+            cases = [["example", "~@/areas/rbel/test-native.rbel.md#native-one"],
+                     ["native-one"], [], ["--dir", "./areas/rbel/"],
+                     ["--dir", str(root / "areas/rbel")], ["--dir", "areas/rbel"]]
+            for index, args in enumerate(cases, 1):
+                example.write_text(f"changed fixture {index}")
                 subprocess.run([launcher, "test", *args], cwd=root, env=env, check=True, capture_output=True)
-                self.assertEqual(builds.read_text().splitlines()[5:], ["--test"])
+                self.assertEqual(builds.read_text().splitlines()[5:], ["--test"] * index)
+            (root / "areas/rbel/test-native.rbel.md").unlink()
+            subprocess.run([launcher, "test", "--register-native"], cwd=root, env=env,
+                           check=True, capture_output=True)
+            self.assertEqual(builds.read_text().splitlines()[5:], ["--test"] * (len(cases) + 1))
 
 
 if __name__ == "__main__":

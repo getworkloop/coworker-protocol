@@ -118,6 +118,7 @@ if [ "$1" = --list ]; then
   printf 'a::one_test: test\\na::two: test\\n\\n2 tests, 0 benchmarks\\n'
   exit
 fi
+[ "$RUST_TEST_THREADS" = 2 ] || exit 1
 echo "$@" >> calls
 case "$*" in
   *a::two*) echo 'test a::two ... FAILED'
@@ -128,7 +129,7 @@ case "$*" in
 esac
 """)
         suite.chmod(0o755)
-        with patch.dict(os.environ, RBEL_NATIVE_TESTS=str(suite)):
+        with patch.dict(os.environ, RBEL_NATIVE_TESTS=str(suite), RUST_TEST_THREADS="1"):
             registry = root / "test-native.rbel.md"
             doc = self.invoke("test", "--register-native").stdout
             registry.write_text(doc)

@@ -76,15 +76,16 @@ if [[ ${1:-} == --benchmark-prebuilt ]]; then
 fi
 # Only the repository runner needs the test harness. Discovery and ordinary
 # examples stay independent of native builds.
-if [[ $1 == test && -z ${RBEL_NATIVE_TESTS:-} && -f areas/rbel/test-native.rbel.md ]]; then
+if [[ $1 == test && -z ${RBEL_NATIVE_TESTS:-} && ( -f areas/rbel/test-native.rbel.md || $2 == --register-native ) ]]; then
   selectors=("${@:2}")
   if [[ $2 == --dir ]]; then selectors=("${@:4}"); fi
-  if (( ! ${#selectors} )) && [[ $# == 1 || $3 == areas/rbel ]]; then selectors=(--all); fi
+  suite_dir=areas/rbel
+  if (( ! ${#selectors} )) && [[ $# == 1 || ${3:A} == ${suite_dir:A} ]]; then selectors=(--all); fi
   for selector in "${selectors[@]}"; do
     if [[ $selector == (native-*|"~@"/areas/rbel/test-native.rbel.md\#*|--all|--register-native) ]]; then
       native_key=$(
         setopt pipefail
-        { build_key && "${checksum[@]}" "$repo"/areas/rbel/test-*.rbel.md; } | "${checksum[@]}"
+        { build_key && "${checksum[@]}" "$bootstrap/build.sh" "$repo"/areas/rbel/test-*.rbel.md(N); } | "${checksum[@]}"
       ) || exit 1
       export RBEL_NATIVE_TESTS="$cache_dir/${native_key%% *}-tests"
       if [[ ! -x $RBEL_NATIVE_TESTS ]]; then
