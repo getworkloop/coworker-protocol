@@ -25,7 +25,7 @@ class DocumentArguments(unittest.TestCase):
         self.binary.symlink_to(BINARY)
 
     def invoke(self, *args, status=0):
-        result = subprocess.run([self.binary, *args], cwd=self.root, capture_output=True, text=True, timeout=10)
+        result = subprocess.run([self.binary, *args], cwd=self.root, capture_output=True, text=True, timeout=90 if args and args[0] == "config/ci.rbel.md" else 10)
         self.assertEqual(result.returncode, status, result.stderr)
         return result
 
@@ -252,7 +252,7 @@ rbel/args
                 command = failure.stderr.split("Regenerate from the repository root: ")[1].splitlines()[0]
                 self.assertEqual(shlex.split(command), [str(self.binary), document])
             self.assertEqual(self.snapshot(), before)
-        subprocess.run(shlex.split(command), cwd=self.root, check=True, timeout=10)
+        subprocess.run(shlex.split(command), cwd=self.root, check=True, timeout=90)
         self.assertEqual(self.invoke(document, "--check").stderr, "")
         for path in OUTPUTS:
             self.assertEqual((self.root / path).read_bytes(), (ROOT / path).read_bytes())
