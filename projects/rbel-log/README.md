@@ -31,6 +31,10 @@ service or CWR is required.
 
 ## Known limitations
 
+- **Character encoding.** Use Unicode scalar values in characters and strings.
+  RBel can represent isolated surrogate code points such as U+D800. The JSON
+  encoder rejects them before append. Store their integer code points if needed.
+
 - **Blocking reads.** At the end of the log, `log/follow` blocks the calling
   evaluator until a record arrives. The [native host](src/main.rs) waits
   20 ms between SQLite checks. If the evaluator also needs to handle other

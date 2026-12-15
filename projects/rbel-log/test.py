@@ -70,12 +70,15 @@ class Log(unittest.TestCase):
                                 (rbel/read-line rbel/stdin)
                                 (show (log/follow "log" 2))
                                 (show (log/follow "log" 3))
-                                (show (log/read "log" 4))""")
+                                (show (log/read "log" 4))
+                                (show (log/follow "log" 4))""")
         self.assertEqual(self.line(resumed), "(2 second)")
         self.run_doc("""(show (log/append "log" 3 'fourth))""", "4")
         resumed.stdin.write(b"go\n")
         for line in ["(3 third)", "(4 fourth)", "nil"]:
             self.assertEqual(self.line(resumed), line)
+        self.run_doc("""(show (log/append "log" 4 'fifth))""", "5")
+        self.assertEqual(self.line(resumed), "(5 fifth)")
         self.finish(resumed)
 
     def test_competing_writers(self):
