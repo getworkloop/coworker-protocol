@@ -47,6 +47,11 @@ commits, keep the same input with `--workflow PATH`. The baseline below
 uses the 5,639-byte workflow from [PR #318](https://github.com/getworkloop/coworker-protocol/pull/318)
 with SHA-256 `999f1f814368f84b8aa480998a1bcf88240166dd534276a4da8a9a1c6123ba97`.
 
+```sh
+git show 98c2f2e3:.github/workflows/rbel-tests.yml > tmp/workflow-baseline.yml
+uv run projects/rbel-performance/benchmarks/workflow_yaml.py tmp/rbel --workflow tmp/workflow-baseline.yml
+```
+
 On an Apple M4 Max with the no-PGO CLI built by `coworkers/cwr/build.sh`
 at `94b5ce11`, the source literal took 0.77 seconds end to end. The
 sorted literal took 327.14 seconds. The bridge took 329.68 seconds,
