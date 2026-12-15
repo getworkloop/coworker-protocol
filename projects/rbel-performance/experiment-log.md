@@ -8341,3 +8341,12 @@ and whole-outside on Randall's Studio. Try checking live comparison
 registry cells directly against their installed snapshot, retaining
 identity checks and the final nil requirement. Target 10% on whole-upper
 and whole-outside relative to d757a438. Test live edits and cycles.
+
+### Borrow shallow equality paths on 1eee5d6c
+
+On Randall's Studio, echo-record-missing slowed 21% on the first
+comparison and 18% after swapping paths. Try borrowing the first
+16 comparisons across the nested key before switching to the existing
+owned cursor. Keep the same fuel, depth, foreign-value checks, equality
+order and unary mutation tracking. Require at least 10% on the historical
+miss vs 1eee5d6c and repeat with the clean d757a438 build.

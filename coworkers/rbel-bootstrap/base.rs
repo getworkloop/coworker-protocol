@@ -1613,11 +1613,13 @@ pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) 
         compact_named(&rest.0, "num") &&
             matches!(&rest.1, Value::Pair(next) if compact_named(&next.borrow().0, "foreign"))
     }
-    fn walk(mut a: Value, mut b: Value, fuel: &mut usize, depth: usize, cache: &mut UnaryLengths) -> Option<bool> {
+    fn walk(a: &Value, b: &Value, fuel: &mut usize, depth: usize, cache: &mut UnaryLengths) -> Option<bool> {
+        let mut owned = None;
         loop {
+            let (a, b) = match &owned { Some((x, y)) => (x, y), None => (a, b) };
             *fuel = fuel.checked_sub(1)?;
-            let (Value::Pair(x), Value::Pair(y)) = (&a, &b) else {
-                return (equality_atom(&a) || equality_atom(&b)).then(|| identical(&a, &b));
+            let (Value::Pair(x), Value::Pair(y)) = (a, b) else {
+                return (equality_atom(a) || equality_atom(b)).then(|| identical(a, b));
             };
             let (left, right) = (x.borrow(), y.borrow());
             if foreign(&left) || foreign(&right) { return None; }
@@ -1629,14 +1631,20 @@ pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) 
                 if !identical(&left.0, &right.0) { return Some(false); }
             } else {
                 if depth == 0 { return None; }
-                if !walk(left.0.clone(), right.0.clone(), fuel, depth - 1, cache)? { return Some(false); }
+                if !walk(&left.0, &right.0, fuel, depth - 1, cache)? { return Some(false); }
+            }
+            // Short paths can borrow both tails. Bound the extra frames
+            // across the whole comparison using the same monotonically
+            // decreasing fuel. Long spines retain the iterative cursor.
+            if *fuel > 1024 - 16 {
+                return walk(&left.1, &right.1, fuel, depth, cache);
             }
             let next = (left.1.clone(), right.1.clone());
             drop((left, right));
-            (a, b) = next;
+            owned = Some(next);
         }
     }
-    walk(left.clone(), right.clone(), &mut 1024, 32, cache)
+    walk(left, right, &mut 1024, 32, cache)
 }
 
 fn compact_root(value: &Value) -> bool {
@@ -5367,3 +5375,22 @@ mod vm_source_alias {
 
 #[path = "files.rs"]
 mod files;
+
+#[test]
+fn scan_equal_borrowed_prefix_keeps_cursor_fuel_order_and_cycle_limits() {
+    let seq = |n| list(std::iter::repeat_n(symbol("s"), n));
+    for n in [7, 8, 9, 511] {
+        let left = seq(n);
+        assert_eq!(simple_equal(&left, &seq(n)), Some(true));
+        assert_eq!(simple_equal(&left, &seq(n + 1)), Some(false));
+    }
+    assert_eq!(simple_equal(&seq(512), &seq(512)), None);
+    let cycle = seq(1);
+    let Value::Pair(cell) = &cycle else { unreachable!() };
+    cell.borrow_mut().1 = cycle.clone();
+    assert_eq!(simple_equal(&cycle, &cycle), None);
+    let left = Value::pair(symbol("a"), cycle.clone());
+    let right = Value::pair(symbol("b"), cycle.clone());
+    assert_eq!(simple_equal(&left, &right), Some(false));
+    cell.borrow_mut().1 = Value::Nil;
+}
