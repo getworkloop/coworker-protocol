@@ -74,13 +74,25 @@ and scalar values fit beside their key or dash. At the root there is no
 prefix. Check each field before writing it so a repeated key fails even
 when its first value is empty.
 
+Collect characters in reverse until only the last child remains. Share
+that final string as the tail. This keeps a large first child from forcing
+a long prefix through the recursive fallback for `append`.
+
 ```rbel code=yaml-collections
+(def reverse-onto (text tail)
+  (if text (reverse-onto (cdr text) (cons (car text) tail)) tail))
+
+(def join-children (parts reversed)
+  (if (cdr parts)
+      (join-children (cdr parts) (reverse-onto (car parts) reversed))
+      (reverse-onto reversed (car parts))))
+
 ; A collection can contain another collection.
 (set yaml/node nil)
 (def children (value indent excluded)
   (withs (object (caris value 'object)
           seen nil)
-    (apply append
+    (join-children
       (map (cdr value)
         (fn (item)
           (if object
@@ -93,7 +105,8 @@ when its first value is empty.
                   (set seen (cons (car item) seen))
                   (yaml/node (cadr item) indent
                     (append (quote-text (car item)) ":") excluded))
-              (yaml/node item indent "-" excluded)))))))
+              (yaml/node item indent "-" excluded))))
+      nil)))
 
 (def yaml/node (value indent prefix excluded)
   (withs (object (caris value 'object)
