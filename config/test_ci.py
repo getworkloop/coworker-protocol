@@ -107,6 +107,48 @@ rbel/args
         path.write_text(source.rstrip()[:-3])
         run()
 
+    def test_mixed_selection_and_registry_drift(self):
+        from unittest.mock import patch
+        root = self.root / "areas/rbel"
+        root.mkdir(parents=True)
+        (root / "test-a.rbel.md").write_text("```rbel example=live\nt\n=> t\n```\n")
+        suite = self.root / "test binary"
+        suite.write_text("""#!/bin/sh
+if [ "$1" = --list ]; then
+  printf 'a::one_test: test\\na::two: test\\n\\n2 tests, 0 benchmarks\\n'
+  exit
+fi
+[ "$RUST_TEST_THREADS" = 2 ] || exit 1
+echo "$@" >> calls
+case "$*" in
+  *a::two*) echo 'test a::two ... FAILED'
+    echo 'test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out;'
+    exit 101 ;;
+  *) printf '\\377test a::one_test ... ok\\n'
+    echo 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out;' ;;
+esac
+""")
+        suite.chmod(0o755)
+        with patch.dict(os.environ, RBEL_NATIVE_TESTS=str(suite), RUST_TEST_THREADS="1"):
+            registry = root / "test-native.rbel.md"
+            doc = self.invoke("test", "--register-native").stdout
+            registry.write_text(doc)
+            catalog = json.loads(self.invoke("test", "--catalog").stdout)
+            self.assertEqual(len(catalog), 3)
+            refs = {case["name"]: case["ref"] for case in catalog}
+            self.invoke("test", "native-one-test", "missing", status=1)
+            self.invoke("test", "native-one-test", refs["native-one-test"], status=1)
+            self.assertFalse((self.root / "calls").exists())
+            result = self.invoke("test", "live", refs["native-one-test"])
+            self.assertIn("2 passed, 0 failed", result.stdout)
+            self.assertEqual((self.root / "calls").read_text().splitlines(),
+                             ["--exact --color never --format pretty a::one_test"])
+            result = self.invoke("test", "native-two", "live", status=1)
+            self.assertIn("1 passed, 1 failed", result.stdout)
+            self.assertIn("incomplete", self.invoke("test", status=1).stderr)
+            registry.write_text(doc.replace("a::one_test", "a::missing"))
+            self.assertIn("regenerate", self.invoke("test", status=1).stderr)
+
     def prepare_ci(self):
         shutil.copytree(ROOT / "config", self.root / "config")
         for path in OUTPUTS:

@@ -4078,24 +4078,6 @@ mod tests {
     }
 
     #[test]
-    fn reverse_lookup_preserves_entry_identity_and_the_comparison_function() {
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        for (source, expected) in [
-            (r#"(let first (join 'first "01")
-                    (id first (gets "01" (list first (join 'second "01")))))"#, "t"),
-            (r#"(car (gets "01" '((first . "11") (second . "01")) (fn (key value) t)))"#, "first"),
-            (r#"(let entry (join 'first "01")
-                    (do (xdr entry "10") (id entry (gets "10" (list entry)))))"#, "t"),
-            ("(car (gets '(a b) '((first a b))))", "first"),
-            ("(car (gets nil '((first) (second))))", "first"),
-            (r#"(gets "10" '((first . "01")))"#, "nil"),
-        ] {
-            let form = Reader::new(source).read_one().unwrap();
-            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
-        }
-    }
-
-    #[test]
     fn borrowed_stack_location_checks_live_marker_structure_and_dotted_tags() {
         let marker = list([Value::Nil]);
         let equal = list([Value::Nil]);
@@ -4231,41 +4213,6 @@ mod tests {
     }
 
     #[test]
-    fn public_character_dedup_preserves_first_occurrences_and_explicit_comparisons() {
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        for (source, expected) in [
-            (r#"(dedup "AéAaé")"#, r#""Aéa""#),
-            (r#"(dedup "abc" (fn (left right) t))"#, r#""a""#),
-            ("(dedup '(a (a) a (a)))", "(a (a))"),
-            ("(dedup nil)", "nil"),
-        ] {
-            let form = Reader::new(source).read_one().unwrap();
-            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
-        }
-    }
-
-    #[test]
-    fn public_tokens_preserves_whitespace_rules_and_live_break_predicates() {
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let tokens = |text: &str, delimiter: Option<Value>| {
-            list([symbol("tokens"), list([symbol("quote"), text_value(text)])]
-                .into_iter().chain(delimiter))
-        };
-
-        let default = tokens("  one\ttwo\r\n\u{a0}three  ", None);
-        crate::assert_value(&evaluator.evaluate_bel(default).unwrap(), "(\"one\" \"two\" \"\u{a0}three\")");
-
-        let explicit = tokens("one,two,,three", Some(Value::Character(',')));
-        crate::assert_value(&evaluator.evaluate_bel(explicit).unwrap(), r#"("one" "two" "three")"#);
-
-        let live = tokens("one,two", None);
-        crate::assert_value(&evaluator.evaluate_bel(live.clone()).unwrap(), r#"("one,two")"#);
-        let change = Reader::new(r#"(def whitec (character) (id character \,))"#).read_one().unwrap();
-        evaluator.evaluate_bel(change).unwrap();
-        crate::assert_value(&evaluator.evaluate_bel(live).unwrap(), r#"("one" "two")"#);
-    }
-
-    #[test]
     fn public_random_repetition_produces_ten_draws_and_guards_live_coin() {
         if PUBLIC_PLAN.is_none() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
             return;
@@ -4351,33 +4298,6 @@ mod tests {
     }
 
     #[test]
-    fn public_binary_parser_and_sampler_allocate_fresh_imaginary_parts() {
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let parse = Reader::new(r#"(parsenum "0" '(t t))"#).read_one().unwrap();
-        let rand = Reader::new("(rand (lit num (+ (t) (t)) (+ nil (t))))")
-            .read_one().unwrap();
-        for form in [parse, rand] {
-            let first = evaluator.evaluate_bel(form.clone()).unwrap();
-            let second = evaluator.evaluate_bel(form).unwrap();
-            let first = proper_list(first).unwrap();
-            let second = proper_list(second).unwrap();
-            assert!(!identical(&first[3], &second[3]));
-        }
-    }
-
-    #[test]
-    fn binary_number_parser_observes_live_numeric_constructor_after_warming() {
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let form = Reader::new(r#"(parsenum "0010" '(t t))"#).read_one().unwrap();
-        let actual = evaluator.evaluate_bel(form.clone()).unwrap();
-        crate::assert_value(&actual, "(lit num (+ (t t) (t)) (+ nil (t)))");
-
-        let update = Reader::new("(def buildnum args 'replacement)").read_one().unwrap();
-        evaluator.evaluate_bel(update).unwrap();
-        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "replacement");
-    }
-
-    #[test]
     fn public_rational_arithmetic_normalizes_results_and_preserves_live_operators() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let form = Reader::new(concat!(
@@ -4415,21 +4335,6 @@ mod tests {
             "   (lit num (+ nil (t)) (+ nil (t))))",
         )).read_one().unwrap();
         assert!(evaluator.evaluate_bel(divide).is_err());
-    }
-
-    #[test]
-    fn rational_comparison_observes_live_comparison_table_after_warming() {
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let form = Reader::new(concat!(
-            "(> (lit num (+ (t t t) (t t t t)) (+ nil (t))) ",
-            "   (lit num (+ (t t) (t t t)) (+ nil (t))))",
-        )).read_one().unwrap();
-        crate::assert_value(&evaluator.evaluate_bel(form.clone()).unwrap(), "t");
-
-        let update = Reader::new("(set comfns (list (cons real (fn (left right) nil))))")
-            .read_one().unwrap();
-        evaluator.evaluate_bel(update).unwrap();
-        crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "nil");
     }
 
     #[test]
@@ -4597,22 +4502,7 @@ mod tests {
     }
 
     #[test]
-    fn source_fn_observes_empty_bodies_aliases_and_live_macro_bindings() {
-        for (source, expected) in [
-            ("((fn ()))", "nil"),
-            ("(let seen nil (list ((fn () (set seen 'first) 'last)) seen))", "(last first)"),
-            ("(let maker fn ((maker () 'aliased)))", "aliased"),
-            ("(let scope 'scoped ((fn () scope)))", "scoped"),
-            ("(let list 'listed ((fn () list)))", "listed"),
-            ("(let fn (macro args '(quote lexical)) (fn unused))", "lexical"),
-            ("(dyn fn (macro args '(quote dynamic)) (fn unused))", "dynamic"),
-            ("(do (set fn (macro args '(quote global))) (fn unused))", "global"),
-        ] {
-            let mut evaluator = Evaluator::for_stdin_document().unwrap();
-            let form = Reader::new(source).read_one().unwrap();
-            crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
-        }
-
+    fn source_fn_observes_mutation_of_the_macro_body() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let macro_value = evaluator.evaluate_bel(symbol("fn")).unwrap();
         let closure = proper_list(macro_value).unwrap()[2].clone();
@@ -4733,21 +4623,6 @@ mod tests {
         };
         assert!(identical(&run(), &run()));
     }
-    #[test]
-    fn floor_and_mod_use_bounded_unary_arithmetic_with_source_sharing() {
-        let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let mut run = |source| {
-            let form = crate::document_repl::read_one(&mut evaluator, source).unwrap();
-            evaluator.evaluate_bel(form).unwrap()
-        };
-        crate::assert_value(&run("(list (floor 0) (floor 7/20) (floor 7/2) (floor -7/2) (floor -4))"),
-            "((lit num (+ nil (t)) (+ nil (t))) (lit num (+ nil (t)) (+ nil (t))) (lit num (+ (t t t) (t)) (+ nil (t))) (lit num (- (t t t t) (t)) (+ nil (t))) (lit num (- (t t t t) (t)) (+ nil (t))))");
-        crate::assert_value(&run("(list (= (mod 7 20) 7) (= (mod 17 3) 2) (= (mod -17 3) 1) (= (mod 17 -3) -1) (= (mod 7/2 3/2) 1/2))"), "(t t t t t)");
-        crate::assert_value(&run("(let x 7 (let y (floor x) (list (id (cadr (numr y)) (cadr (numr x))) (id (caddr (numr y)) i1) (id (numi y) srzero))))"), "(nil t t)");
-        crate::assert_value(&run("(let y (floor -7/2) (id (cdr (cdr (cdr (cadr (numr y))))) i1))"), "t");
-        crate::assert_value(&run("(let x 7 (let y (mod x 20) (list (id (cadr (numr y)) (cadr (numr x))) (id (cdr (cdr (cdr (cdr (cdr (cdr (cadr (numr y)))))))) i1) (id (caddr (numr y)) i1) (id (numi y) srzero))))"), "(nil t t nil)");
-    }
-
     #[test]
     fn floor_and_mod_preserve_live_helpers_errors_and_mutated_syntax() {
         for (probe, replacement, expected) in [
@@ -7835,19 +7710,10 @@ mod literal_dispatch_probe_tests {
     #[test]
     fn leading_type_handoff_preserves_errors_and_predicate_effects() {
         let mut e = Evaluator::for_stdin_document().unwrap();
-        for (text, expected) in [
-            ("(let f (fn ((t x symbol) y) (list x y)) (f 'a 'b))", "(a b)"),
-            ("(eif e ((fn ((t x symbol)) x) '(a)) e nil)", "mistype"),
-            ("(eif e ((fn ((t x symbol) y) x) 'a) e nil)", "underargs"),
-            ("(eif e ((fn ((t x symbol)) x) 'a 'b) e nil)", "overargs"),
-            ("(let seen (list nil) (let p (fn (x) (xdr seen (join x (cdr seen)))) (list ((fn ((t v p)) v) 'a) seen)))", "(a (nil a))"),
-            ("(dyn symbol (fn (arg) nil) (eif e ((fn ((t x symbol)) x) 'a) e nil))", "mistype"),
-            ("(let seen (list nil) (let p (fn (x) (xdr seen (join x (cdr seen))))
-                (list ((fn ((t v p) (o y) (o z)) (list v y z)) 'a 'b) seen)))",
-             "((a b nil) (nil a))"),
-        ] {
-            let result = e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
-            crate::assert_value(&result, expected);
+        // The performance checks also run these examples with AOT disabled.
+        let source = include_str!("../../areas/rbel/test-parameters.rbel.md");
+        for name in ["typed-arity", "typed-predicate"] {
+            crate::document::check_named_example(&mut e, source, name).unwrap();
         }
     }
 
@@ -10291,22 +10157,8 @@ mod compiled_plain_closure_binding_tests {
     }
 
     #[test]
-    fn plain_pass_observes_predicates_arguments_and_pending_threads() {
+    fn plain_pass_observes_pending_thread_writes_to_arguments() {
         let mut e = Evaluator::for_stdin_document().unwrap();
-        for (text, expected) in [
-            ("(let cap 'outer ((fn ((t x symbol) (y . z)) (list cap x y z)) 'a '(b . c)))", "(outer a b c)"),
-            ("(let tail (list 'rest) (id tail (apply (fn ((t x symbol) y . r) r) 'a 'b tail)))", "t"),
-            ("(dyn y 'live ((fn ((t x symbol) y) y) 'first 'second))", "live"),
-            ("(let args (list 'first 'before)
-                 (let p (fn (x) (do (xar (cdr args) 'after) t))
-                   (apply (fn ((t x p) y) y) args)))", "after"),
-            ("(eif e ((fn ((t x symbol) y z) x) 'a 'b) e nil)", "underargs"),
-            ("(eif e ((fn ((t x symbol) y) x) 'a 'b 'c) e nil)", "overargs"),
-            ("(eif e ((fn ((t x symbol) (y z)) x) 'a 'b) e nil)", "atom-arg"),
-        ] {
-            let result = e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
-            crate::assert_value(&result, expected);
-        }
         let form = crate::Reader::new(
             "(let args (list 'first 'before)
                (let worker (fu (s r m)

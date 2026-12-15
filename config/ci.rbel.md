@@ -148,9 +148,15 @@ python3 -B -m unittest test_launcher_modes test_cache_images")
       "python3 projects/bel-source-completion/check-source.py
 python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'
 ")
-    (ci/step "Build native test binary"
-      "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test")
-    (ci/step "Run native tests" "\"$RUNNER_TEMP/rbel-tests\"")))
+    (ci/step "Build test runner and native checks"
+      "export RBEL_IMAGE_CACHE=$RUNNER_TEMP/images
+sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test
+sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo")
+    (ci/step "Run RBel tests"
+      "export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
+\"$RUNNER_TEMP/rbel\" test --catalog | python3 -c 'import json, sys
+for case in json.load(sys.stdin): print(\"RBEL_CASE\", json.dumps(case))'
+\"$RUNNER_TEMP/rbel\" test")))
 
 (set ci/default-build
   (list 'array (ci/checkout 2) ci/zsh
@@ -163,8 +169,6 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
   (list 'array (ci/checkout 1) ci/zsh
     (ci/step "Build CWR and the RBel CLI without PGO"
       "sh coworkers/cwr/build.sh")
-    '(object ("id" "examples") ("name" "Run standalone RBel examples")
-       ("run" "\"$PWD/tmp/cwr-rbel\" test"))
     '(object ("id" "config") ("name" "Check generated repository configuration")
        ("run" "coworkers/bin/cwr config check"))
     (ci/step "Test document arguments and read-only checks"
@@ -192,7 +196,7 @@ both introduce an unknown job and leave a required job without a name.
                       '("needs" (array "native-suite" "default-build" "reference-behavior"))
                       '("if" "always()"))
                     (list "reference-behavior" 20 ci/reference
-                      '("outputs" (object ("verified" "${{ steps.examples.outcome == 'success' && steps.config.outcome == 'success' }}"))))))
+                      '("outputs" (object ("verified" "${{ steps.config.outcome == 'success' }}"))))))
 
 (def ci/check-ids (entries expected problem)
   (if (no entries) nil
@@ -275,7 +279,7 @@ unit tests. Replay reads the results and diff using code from main.
                       ("ref" "refs/heads/main")
                       ("persist-credentials" false))))
                 (object
-                  ("name" "Read native results and diff without executing PR code")
+                  ("name" "Read RBel results and diff without executing PR code")
                   ("env" (object
                       ("GH_TOKEN" "${{ github.token }}")
                       ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
@@ -296,6 +300,7 @@ unzip -q op.zip op
                       ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
                   ("run" "dir=\"$RUNNER_TEMP/replay\"
 score=(python3 -I coworkers/test-selection/shadow.py \"$dir/suite.log\" \"$dir/change.diff\" --output \"$dir/report.json\")
+if [[ -f \"$dir/catalog.json\" ]]; then score+=(--catalog \"$dir/catalog.json\"); fi
 if [[ \"$OPENROUTER_API_KEY\" == op://* && -n \"$OP_SERVICE_ACCOUNT_TOKEN\" ]]; then
   if \"$RUNNER_TEMP/op\" run -- env -u OP_SERVICE_ACCOUNT_TOKEN \"${score[@]}\" --live >> \"$GITHUB_STEP_SUMMARY\"; then
     exit 0

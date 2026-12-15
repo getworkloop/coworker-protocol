@@ -39,7 +39,7 @@ def read_suite(log, *, subset=False):
 
 def read_examples(log, catalog):
     """Accept a full standalone run only when every catalog name appears once."""
-    rows = re.findall(r"^test (.+?) \.\.\. (ok|FAILED) \(([\d.]+) ms\)$", log, re.M)
+    rows = re.findall(r"^test (.+?) \.\.\. (ok|FAILED) \((?:([\d.]+) ms|batch)\)$", log, re.M)
     results = {name: status for name, status, _ in rows}
     names = [case["ref"] for case in catalog]
     passed = list(results.values()).count("ok")
@@ -47,7 +47,10 @@ def read_examples(log, catalog):
     if (not names or sorted(names) != sorted(results) or len(rows) != len(results)
             or log.rstrip().splitlines()[-1] != summary):
         raise ValueError("Expected a full RBel run matching the catalog")
-    return results, round(sum(float(ms) for _, _, ms in rows) / 1000, 4)
+    batches = re.findall(r"^batch time: ([\d.]+) ms$", log, re.M)
+    if len(batches) != int(any(not ms for _, _, ms in rows)):
+        raise ValueError("Expected exactly one timing for a batched run")
+    return results, round((sum(map(float, batches)) + sum(float(ms) for _, _, ms in rows if ms)) / 1000, 4)
 
 
 def test_context(catalog, names):
@@ -134,17 +137,25 @@ def predict(diff, names, send, catalog=()):
             "seconds": round(time.monotonic() - start, 2)}
 
 
+def select(names, plan):
+    """Return the exact references accepted by rbel test, without needing any outcomes."""
+    names = set(names)
+    if plan["fallback"] or set(plan["choices"]) != names:
+        return sorted(names)
+    protected = {"native-" + name.replace("_", "-") for name in SMOKE}
+    return sorted(name for name in names if plan["choices"][name] != "skip"
+                  or name.split("::")[-1] in SMOKE or name.split("#")[-1] in protected)
+
+
 def score(results, plan):
-    if plan["fallback"] or set(plan["choices"]) != set(results):
-        return sorted(results), []
-    skipped = {name for name, choice in plan["choices"].items()
-               if choice == "skip" and name.split("::")[-1] not in SMOKE}
-    return sorted(results.keys() - skipped), sorted(n for n in skipped if results[n] == "FAILED")
+    selected = select(results, plan)
+    return selected, sorted(n for n in results.keys() - set(selected) if results[n] == "FAILED")
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("log", type=Path)
+    parser.add_argument("log", nargs="?", type=Path)
+    parser.add_argument("--pick", action="store_true", help="Select catalog references before a run")
     parser.add_argument("diff", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--catalog", type=Path, help="JSON from rbel test --catalog at the tested revision")
@@ -152,6 +163,21 @@ def main():
     args = parser.parse_args()
     live = args.live and os.environ.get("OPENROUTER_API_KEY")
     catalog = json.loads(args.catalog.read_text()) if args.catalog else ()
+    if args.pick:
+        if args.log or not catalog:
+            parser.error("--pick needs a nonempty --catalog and no result log")
+        names = [case["ref"] for case in catalog]
+        if len(set(names)) != len(names) or not all(name.startswith("~@/") for name in names):
+            parser.error("expected unique rooted test references")
+        plan = predict(args.diff.read_text(errors="replace"), names, decide if live else None, catalog)
+        selected = select(names, plan)
+        args.output.write_text(json.dumps(dict(plan, selected=selected), indent=2))
+        print(f"Selected {len(selected)}/{len(names)} tests")
+        if plan["fallback"]:
+            print("Full suite selected:", plan["fallback"])
+        return
+    if not args.log:
+        parser.error("expected a result log or --pick")
     # Concurrent native diagnostics can split UTF-8 bytes across result lines.
     # Both readers still require complete, uniquely identified test results.
     log = args.log.read_text(errors="replace")

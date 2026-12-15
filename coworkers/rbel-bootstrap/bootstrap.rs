@@ -631,7 +631,7 @@ fn main() -> ExitCode {
         ("benchmark", [_, path]) => benchmark::run(path),
         ("file", [path, rest @ ..]) => load_document(path, rest, print_result).map(|_| ()),
         ("usage", _) => {
-            eprintln!("usage: rbel [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file> | test [--dir DIR] [~@/FILE#ID | NAME | --list | --catalog]");
+            eprintln!("usage: rbel [<file> [args ...]] | --read '<expression>' | --eval '<expression>' ... | --eval-with <file> '<expression>' ... | --benchmark <file> | test [--dir DIR] [NAME|~@/FILE#ID ... | --list | --catalog | --register-native]");
             return ExitCode::from(2);
         }
         _ => Err(format!("CLI router returned an invalid action for these arguments: {action}")),

@@ -77,11 +77,18 @@
           python3 projects/bel-source-completion/check-source.py
           python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'
       -
-        "name": "Build native test binary"
-        "run": "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test"
+        "name": "Build test runner and native checks"
+        "run": |2-
+          export RBEL_IMAGE_CACHE=$RUNNER_TEMP/images
+          sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel-tests" --test
+          sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel" --no-pgo
       -
-        "name": "Run native tests"
-        "run": "\"$RUNNER_TEMP/rbel-tests\""
+        "name": "Run RBel tests"
+        "run": |2-
+          export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
+          "$RUNNER_TEMP/rbel" test --catalog | python3 -c 'import json, sys
+          for case in json.load(sys.stdin): print("RBEL_CASE", json.dumps(case))'
+          "$RUNNER_TEMP/rbel" test
   "default-build":
     "name": "Check default RBel build"
     "runs-on": "ubuntu-latest"
@@ -117,7 +124,7 @@
     "name": "Bel reference behavior"
     "runs-on": "ubuntu-latest"
     "outputs":
-      "verified": "${{ steps.examples.outcome == 'success' && steps.config.outcome == 'success' }}"
+      "verified": "${{ steps.config.outcome == 'success' }}"
     "timeout-minutes": 20
     "steps":
       -
@@ -131,10 +138,6 @@
       -
         "name": "Build CWR and the RBel CLI without PGO"
         "run": "sh coworkers/cwr/build.sh"
-      -
-        "id": "examples"
-        "name": "Run standalone RBel examples"
-        "run": "\"$PWD/tmp/cwr-rbel\" test"
       -
         "id": "config"
         "name": "Check generated repository configuration"

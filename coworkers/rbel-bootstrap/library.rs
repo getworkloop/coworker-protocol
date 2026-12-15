@@ -1680,17 +1680,6 @@ mod tests {
 
     #[test]
     #[cfg(rbel_startup_images)]
-    fn destructured_search_runs_only_reached_tests_and_rereads_the_key() {
-        let mut e = Evaluator::for_stdin_document().unwrap();
-        let result = evaluate(&mut e, "(with (key 'b seen nil rows '((a x) (b y) (a x) (c z) (c w)))
-            (let match (find (fn ((k v)) (and (= key k)
-                              (do (push v seen) (set key 'c) (id v 'z)))) rows)
-              (list match seen)))");
-        crate::assert_value(&result, "((c z) (z y))");
-    }
-
-    #[test]
-    #[cfg(rbel_startup_images)]
     fn projected_identity_preserves_aliases_and_reads_the_live_key() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
@@ -2118,38 +2107,6 @@ mod tests {
     }
 
     #[test]
-    fn compact_decimal_order_observes_live_comparison_behavior() {
-        for (source, expected) in [
-            (r#"(let x (rbel/decimal/from-text "-0.25") (let y (rbel/decimal/from-text "0.5") (list (< x y) (< y x) (< x x))))"#, "(t nil nil)"),
-            (r#"(let x (rbel/decimal/from-text "0.25") (let y (rbel/decimal/from-text "0.5") (< x y) (com (fn (v) (number v)) (fn (a b) nil)) (< x y)))"#, "nil"),
-            (r#"(let x (rbel/decimal/from-text "0.25") (let y (rbel/decimal/from-text "0.5") (< x y) (set bin< (fn args nil)) (< x y)))"#, "nil"),
-            (r#"(let x (rbel/decimal/from-text "0.25") (let y (rbel/decimal/from-text "0.5") (< x y) (dyn bin< (fn args nil) (< x y))))"#, "nil"),
-            (r#"(onerr 'limited (< (rbel/decimal/from-text "1e100001") (rbel/decimal/from-text "0.5")))"#, "limited"),
-        ] {
-            let mut evaluator = Evaluator::for_stdin_document().unwrap();
-            crate::assert_value(&evaluate(&mut evaluator, source), expected);
-        }
-    }
-
-    #[test]
-    fn compact_real_preserves_live_handlers_and_number_mutation() {
-        for (source, expected) in [
-            (r#"(let x (* (rbel/decimal/from-text "0.5") (litnum srone srone)) (list (real (rbel/decimal/from-text "0.5")) (real x)))"#, "(t nil)"),
-            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (set numi (fn (n) srone)) (real x))"#, "nil"),
-            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (set = (fn args nil)) (onerr 'failed (real x)))"#, "nil"),
-            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (set srzero (list '- (list t) (list t))) (real x))"#, "nil"),
-            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (dyn numi (fn (n) srone) (real x)))"#, "nil"),
-            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (set real (fn (n) nil)) (real x))"#, "nil"),
-            (r#"(let x (rbel/decimal/from-text "0.5") (real x) (xar (numr x) '-) (real x))"#, "t"),
-            (r#"(onerr 'limited (real (rbel/decimal/from-text "1e100001")))"#, "limited"),
-            (r#"(let x (rbel/decimal/from-text "0.25") (let y (rbel/decimal/from-text "0.5") (< x y) (com (fn (v) (number v)) (fn (a b) nil)) (< x y)))"#, "nil"),
-        ] {
-            let mut evaluator = Evaluator::for_stdin_document().unwrap();
-            crate::assert_value(&evaluate(&mut evaluator, source), expected);
-        }
-    }
-
-    #[test]
     fn character_reader_preflight_declines_before_input_or_buffer_changes() {
         let path = std::env::temp_dir().join(format!("rbel-reader-preflight-{}", std::process::id()));
         std::fs::write(&path, b"A").unwrap();
@@ -2507,18 +2464,6 @@ mod len_bridge_trial_tests {
     }
 
     #[test]
-    fn len_public_errors_dynamic_and_lexical_helpers_keep_their_behavior() {
-        for text in [
-            "(dyn compose (fn fs (fn args 'shadow)) (len '(a)))",
-            "(dyn len (fn (xs) 'shadow) (len '(a)))",
-            "(let len (fn (xs) 'shadow) (len '(a)))",
-        ] {
-            let mut e = Evaluator::for_stdin_document().unwrap();
-            crate::assert_value(&evaluate(&mut e, text), "shadow");
-        }
-    }
-
-    #[test]
     fn len_queued_thread_mutation_precedes_parameter_binding() {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let form = crate::Reader::new(concat!(
@@ -2530,18 +2475,6 @@ mod len_bridge_trial_tests {
             "      (len '(after after))))))",
         )).read_one().unwrap();
         let result = e.runtime_form(form).unwrap();
-        crate::assert_value(&result, "t");
-    }
-
-    #[test]
-    fn len_does_not_traverse_a_cyclic_element_in_a_finite_spine() {
-        let mut e = Evaluator::for_stdin_document().unwrap();
-        let result = evaluate(&mut e, concat!(
-            "(let payload (list 'cycle) ",
-            " (let changed (xdr payload payload) ",
-            "  (let count (len (list payload)) ",
-            "   (let restored (xdr payload nil) (= count (len '(item)))))))",
-        ));
         crate::assert_value(&result, "t");
     }
 

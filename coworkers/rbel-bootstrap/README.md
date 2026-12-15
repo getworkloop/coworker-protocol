@@ -37,9 +37,29 @@ registration or rebuild. Each named example gets a fresh evaluator, and
 each form needs an expectation. See the [CLI policy](../../areas/rbel/cli.rbel.md)
 for custom directories and catalog output.
 
-Run `rbel test` for language behavior. The Rust suite still embeds the JSON
-and REPL fixtures to check host-specific setup, rendering and reload behavior.
-Rebuild the Rust test binary when checking those assertions after a fixture edit.
+Use standalone examples for results, errors and effects a Bel program can
+observe. Keep assertions about compiler plans, caches, host APIs and private
+runtime state in Rust. When a native check needs a specific evaluator setup,
+reuse the named example with `document::check_named_example`. For instance,
+the [callback tests](../../areas/rbel/test-callbacks.rbel.md) also run with
+compiler dependencies protected. Rebuild the native test binary after
+editing an embedded fixture.
+
+### Register a native test
+
+After adding or renaming a Rust test, regenerate the named examples and
+commit them alongside the Rust change. The full run compares the registered
+targets with the compiled test list before running any checks.
+
+```sh
+coworkers/bin/rbel test --register-native > tmp/registry.md &&
+  mv tmp/registry.md areas/rbel/test-native.rbel.md
+coworkers/bin/rbel test if-skips-false-branch native-active-reference-examples-run-in-source-order
+```
+
+The repository launcher caches the native test executable. For an existing
+build, set `RBEL_NATIVE_TESTS` to its path. Catalog and list commands only
+read the documents. The runner passes exact names to one native process.
 
 ### Share startup images across builds
 
