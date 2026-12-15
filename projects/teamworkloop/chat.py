@@ -14,6 +14,12 @@ PROJECT = Path(__file__).resolve().parent
 HOST = PROJECT.parent / "rbel-log/target/debug/rbel-log"
 PEOPLE = ("randall", "dan")
 SERVER = "launch.local"
+# Each revision adds one reader without rewriting earlier messages.
+ROOMS = {
+    "assistant": ("launch-v2", "launch.sqlite", PEOPLE),
+    "team": ("launch-v3", "launch-v3.sqlite", (*PEOPLE, "justin")),
+    "launch": ("launch-v4", "launch-v4.sqlite", (*PEOPLE, "justin", "jose")),
+}
 
 
 def initialize(folder):
@@ -35,12 +41,12 @@ def line(value):
 
 
 class Launch:
-    def __init__(self, process, folder, assistant):
+    def __init__(self, process, folder, assistant, people):
         self.assistant = assistant
         self.wake = asyncio.Event()
         self.process = process
         self.members = {}
-        for name in (*PEOPLE, "justin") if (folder / "justin.invite").exists() else PEOPLE:
+        for name in people:
             invite = json.loads((folder / f"{name}.invite").read_text())
             self.members[invite["token"]] = name
         self.clients = {}
@@ -126,12 +132,15 @@ async def serve(args):
         raise SystemExit("This conversation already has a host.")
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(folder / "host.pem", folder / "host.key")
-    team = (folder / "justin.invite").exists()
-    if team and not args.assistant:
+    role = "assistant"
+    for candidate, (_, filename, _) in ROOMS.items():
+        if (folder / filename).exists():
+            role = candidate
+    if role != "assistant" and not args.assistant:
         raise SystemExit("This room requires --assistant")
-    role = "team" if team else "assistant"
+    _, database, people = ROOMS[role]
     process = await asyncio.create_subprocess_exec(
-        HOST, "--project", PROJECT, folder / ("launch-v3.sqlite" if team else "launch.sqlite"),
+        HOST, "--project", PROJECT, folder / database,
         *([role] if args.assistant else []),
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
         limit=16 * 1024 * 1024,
@@ -139,7 +148,7 @@ async def serve(args):
     try:
         if await process.stdout.readline() != line(["ready"]):
             raise RuntimeError("Could not open launch conversation")
-        launch = Launch(process, folder, args.assistant)
+        launch = Launch(process, folder, args.assistant, people)
         server = await asyncio.start_server(launch.connect, args.bind, args.port,
                                             ssl=tls, limit=4096)
         async with server:

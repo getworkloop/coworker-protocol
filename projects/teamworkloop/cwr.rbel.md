@@ -29,6 +29,7 @@ drive the assistant session. The worker may restart between turns.
                   'grants (append (list (list 'host 'randall (cons 'create--conversation access))
                                         (list 'guest 'dan access))
                             (when (mem 'justin launch/people) (list (list 'design 'justin access)))
+                            (when (mem 'jose launch/people) (list (list 'jose 'jose access)))
                             (when enabled '((worker assistant (read-resource reply_to--message
                                                 execute--invocation complete--invocation)))))
                   'execution_grants (when enabled '(((assistant assistant) (worker))))))
@@ -37,7 +38,10 @@ drive the assistant session. The worker may restart between turns.
 (def launch/open (enabled)
   (withs (graph (launch/graph enabled)
           draft (list (car graph) (list (cwr/get--graph-state graph)))
-          shared (graph-log/shared graph draft "log" (if (mem 'justin launch/people) "launch-v3" enabled "launch-v2" "launch-v1")))
+          revision (if (mem 'jose launch/people) "launch-v4"
+                       (mem 'justin launch/people) "launch-v3"
+                       enabled "launch-v2" "launch-v1")
+          shared (graph-log/shared graph draft "log" revision))
     (set launch/edit (caddr shared)
          launch/thread (cwr/create--ref graph 'conversation 1)
          launch/sessions (map launch/people (fn (name) (cwr/open--session graph name)))
@@ -102,8 +106,9 @@ drive the assistant session. The worker may restart between turns.
         (withs (session (launch/session name launch/sessions)
                 thread (cwr/read--resource session launch/thread)
                 refs (record/get thread 'message_refs)
-                since (record/get thread 'justin-joined))
-          (cons 'array (map (if (and since (= name "justin"))
+                since (if (= name "justin") (record/get thread 'justin-joined)
+                          (= name "jose") (record/get thread 'jose-joined)))
+          (cons 'array (map (if since
                                (keep (fn (ref) (> (caddr ref) since)) refs)
                                refs)
             (fn (ref) (launch/read session ref)))))
@@ -114,11 +119,13 @@ drive the assistant session. The worker may restart between turns.
         (err 'invalid-command))))
 
 (def launch/write (value)
-  (rbel/write-text (append (rbel/json (list 'encode value)) (list \lf)) rbel/stdout))
+  (rbel/write-text (rbel/json (list 'encode value)) rbel/stdout)
+  (rbel/write-text (list \lf) rbel/stdout))
 
 (def project/open ((o role nil))
-  (set launch/people (if (id role 'team) '(randall dan justin) '(randall dan)))
-  (let enabled (mem role '(assistant team))
+  (set launch/people (if (id role 'launch) '(randall dan justin jose)
+                         (id role 'team) '(randall dan justin) '(randall dan)))
+  (let enabled (mem role '(assistant team launch))
     (launch/open enabled)
     (launch/write '(array "ready"))
     (whilet line (rbel/read-line rbel/stdin)

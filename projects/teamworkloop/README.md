@@ -97,16 +97,15 @@ source. A failed Codex command produces a visible failure reply, so retry
 with a new mention. Run `python3 projects/teamworkloop/test_assistant.py`
 to test interruption, offline completion and restart with a local fixture.
 
-## Add Justin to an assistant room
+## Add Justin and Jose to an assistant room
 
-Stop the host when there is no pending turn. Run
-`python3 projects/teamworkloop/add_justin.py "$ROOM"` from the repository
-root, then restart the same host with `--assistant`. Connected clients
-will need to rejoin. The migration creates `launch-v3.sqlite` and verifies
-both original histories before writing `justin.invite`. The host selects
-the new log when that invitation exists. Keep it in the room directory.
+Stop the host when there is no pending turn. From the repository root run
+`python3 projects/teamworkloop/add_member.py "$ROOM" justin` to upgrade
+the two-person assistant room to launch-v3. Use the same command with
+`jose` to upgrade the three-person room to launch-v4. Restart with the
+same directory and `--assistant`. Clients will need to reconnect.
 
-Randall and Dan keep their invitations and full history. Justin can read
-messages sent after he joins the membership list and ask the assistant
-questions. Give him his invitation privately. The old log remains a
-snapshot and does not receive subsequent writes.
+Each upgrade checks that existing members keep their histories and that
+the new member starts with an empty history. Give each person only their
+own invitation privately. The host selects the newest room database.
+Earlier databases remain snapshots and do not receive subsequent writes.
