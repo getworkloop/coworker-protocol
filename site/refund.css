@@ -1,6 +1,16 @@
 .opening { text-align: center; padding-top: clamp(1rem, 5vh, 4rem) }
 .opening h1 { font-size: clamp(36px, 5.5vw, 58px); text-wrap: balance; line-height: 1.04 }
-.opening em { color: var(--rust) }
+/* Bolt Foundry light-theme highlight, repeated on each wrapped line. */
+.opening h1 em {
+  font-style: normal;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 88' preserveAspectRatio='none'%3E%3Cpath fill='%23ff6633' fill-opacity='.20' d='M8 45c2-13 5-28 11-32 41-2 85-6 126-9 54-4 107-3 161-3 70 0 141 1 211 1 36 0 73 2 109 0 33-1 66 2 97 7-1 13-5 26-15 37-67-2-135-7-203-8-82-2-164 2-246 2-68 0-136 1-204 6-16 1-31 0-47-1z'/%3E%3C/svg%3E");
+  background-position: 0 130%;
+  background-repeat: no-repeat;
+  background-size: 100% .96em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-inline: .04em;
+}
 .opening p { max-width: 29rem; margin: 1rem auto }
 .opening a { font: var(--ui); font-weight: 650 }
 .opening figure { margin: 1.8rem 0 0; color: var(--rust) }
@@ -111,4 +121,13 @@ input[aria-invalid=true] { outline: 2px solid var(--rust) }
   #graders form { grid-template-columns: 1fr }
   .scores { max-width: none }
   .results { gap: .5rem; min-height: 6.5em }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .traveler { animation: follow-strand 6s linear infinite }
+  @keyframes follow-strand {
+    0% { offset-distance: 0%; opacity: 0 }
+    6%, 82% { opacity: 1 }
+    88%, 100% { offset-distance: 100%; opacity: 0 }
+  }
 }

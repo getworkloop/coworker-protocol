@@ -6,7 +6,7 @@
   <a href="#refund">Try the refund demo <span aria-hidden="true">↓</span></a>
   <figure aria-label="The founder sets a limit, support decides what’s fair, and billing records the payment.">
     <svg viewBox="0 0 660 94" fill="none" aria-hidden="true">
-      <g stroke="currentColor" stroke-width="1.3">
+      <g class="strands" stroke="currentColor" stroke-width="1.3">
         <path d="M51 47 C141 -61 230 155 330 47 S516 155 609 47"/>
         <path d="M51 47 C141 -32 230 126 330 47 S516 126 609 47"/>
         <path d="M51 47 C141 -3 230 97 330 47 S516 97 609 47"/>
@@ -19,6 +19,7 @@
         <path d="M330 30l17 17-17 17-17-17Z"/>
         <rect x="596" y="34" width="26" height="26" rx="3"/>
       </g>
+      <circle class="traveler" r="5" fill="currentColor" stroke="white" stroke-width="1.5" opacity="0"/>
     </svg>
     <figcaption><span>Founder</span><span>Support</span><span>Billing</span></figcaption>
   </figure>
@@ -26,7 +27,6 @@
 
 <section id="refund">
   <h2>Can support refund this customer?</h2>
-  <p class="note">This JavaScript simulation uses a sample chat and payment ledger. No money moves.</p>
   <p id="editor" hidden>Sam paid <label><span>$</span><input id="amount" aria-label="Workshop price in dollars" type="number" min="1" max="9999" value="60" required></label> for a workshop. Grade support’s decision as the founder.</p>
   <div id="controls" hidden>
     <button id="cost">Try a $101 workshop</button>
@@ -91,6 +91,7 @@
       </details>
     </div>
   </div>
+  <p class="note">Simulated demo</p>
   <noscript>Enable JavaScript to change the refund and grade the decision.</noscript>
 </section>
 <p class="build-link"><a href="/company/">Run the refund rule in RBel <span aria-hidden="true">→</span></a></p>

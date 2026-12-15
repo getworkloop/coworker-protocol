@@ -230,3 +230,15 @@ limit.disabled = false
 byId('editor').hidden = byId('controls').hidden = false
 render()
 if (!form.hidden) playChat({initial: true})
+
+// Switch strands while the dot is faded out between trips.
+const traveler = document.querySelector('.opening .traveler')
+const strands = [...document.querySelectorAll('.opening .strands path')]
+let previousStrand
+function chooseStrand() {
+  const choices = strands.filter(path => path !== previousStrand)
+  previousStrand = choices[Math.floor(Math.random() * choices.length)]
+  traveler.style.offsetPath = 'path("' + previousStrand.getAttribute('d') + '")'
+}
+chooseStrand()
+traveler.addEventListener('animationiteration', chooseStrand)
