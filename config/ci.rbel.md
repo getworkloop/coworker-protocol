@@ -1,18 +1,16 @@
 # RBel CI
 
-RBel CI helps developers see the effects of a change while the work is
-still fresh. When we choose which checks to run and when to run them,
-we prioritize a fast development feedback loop first, correctness second,
-and runtime performance third.
+RBel CI helps developers catch problems while a change is still fresh.
+When choosing which checks to run and when, we prioritize fast feedback
+for developers first, correctness second, and runtime performance third.
 
-## Generate or check
+Edit this file to change the workflows, who reviews a change, or which
+checks GitHub requires before merge. Run `rbel config/ci.rbel.md --check`
+from the repository root to compare all six outputs. Omit `--check` to
+regenerate them. The [shared generator](generate.rbel.md) handles both modes.
 
-Run this document from the repository root. With no arguments it writes
-`.github/workflows/rbel-tests.yml`, `.github/workflows/jev-shadow.yml`,
-`.github/workflows/link-stack.yml`, `.github/CODEOWNERS`,
-`infra/github/ci.json` and `infra/github/rulesets.tf.json`. Only
-`--check` selects a read-only comparison. Reject other arguments before
-rendering the outputs.
+RBel puts the function first. Here `(load "generate.rbel.md")` loads
+the generator and `set` gives the result a name.
 
 ```rbel code=load
 (namespace nil)
@@ -36,42 +34,62 @@ the names below.
              ("reference-behavior" "Bel reference behavior")))))
 ```
 
-The job IDs connect the workflow to its consumers. The names are strings,
-including when a name happens to look like a YAML boolean. Check IDs before
-building the JSON schema so a repeated key can still be identified.
+The quote before the list keeps its entries as data. A job ID stays
+stable even when its display name changes. Look up a label by ID.
 
-```rbel code=validate
-(def ci/expression (text)
-  (and text (or (begins text "${{") (ci/expression (cdr text)))))
-
-(def ci/check-name (field name)
-  (unless (string name) (err (append "Invalid " field ": expected one string")))
-  (unless (and (rbel/printable? name)
-               (some (fn (ch) (no (id ch (car " ")))) name)
-               (no (ci/expression name)))
-    (err (append "Invalid " field ": '" name "'. Use printable, nonblank literal text."))))
-
-(def ci/check-jobs (jobs seen)
-  (when jobs
-    (let job (car jobs)
-      (unless (and (pair job) (string (car job)))
-        (err (list "Invalid job ID" job)))
-      (let key (car job)
-        (when (record/get seen key) (err (append "Duplicate job ID: " key)))
-        (unless (and (proper job) (= (len job) 2) (string (cadr job)))
-          (err (append "Invalid job name for " key ": expected one string")))
-        (let label (cadr job)
-          (ci/check-name (append "job name for " key) label)
-          (map seen (fn ((other previous))
-            (when (= label previous)
-              (err (append "Duplicate job name '" label "' for " other ", " key)))))
-          (ci/check-jobs (cdr jobs) (join job seen)))))))
-
+```rbel code=lookups
 (set ci/jobs (record/get ci/names "jobs"))
 (set ci/title (record/get ci/names "workflow"))
 ```
 
-Encode the same ordered names for Terraform and the performance runner.
+```rbel example=job-label
+(record/get ci/jobs "default-build")
+=> "Check default RBel build"
+```
+
+### Validate names
+
+GitHub evaluates expressions inside workflow strings. A check name must
+stay the same across runs so that GitHub can match it to the merge rule.
+
+```rbel code=validate
+(def ci/contains-expression? (text)
+  (and text (or (begins text "${{") (ci/contains-expression? (cdr text)))))
+
+(def ci/check--name (name field)
+  (unless (string name) (err (append "Invalid " field ": expected one string")))
+  (unless (and (rbel/printable? name)
+               (some (fn (ch) (no (id ch (car " ")))) name)
+               (no (ci/contains-expression? name)))
+    (err (append "Invalid " field ": '" name "'. Use printable, nonblank literal text."))))
+```
+
+Check each entry before looking up its label. A repeated ID would hide
+one entry and a repeated label would make two checks indistinguishable.
+
+```rbel code=job-names
+(def ci/check--job (job seen)
+  (unless (and (pair job) (string (car job)))
+    (err (list "Invalid job ID" job)))
+  (let key (car job)
+    (when (record/get seen key) (err (append "Duplicate job ID: " key)))
+    (unless (and (proper job) (= (len job) 2) (string (cadr job)))
+      (err (append "Invalid job name for " key ": expected one string")))
+    (ci/check--name (cadr job) (append "job name for " key))
+    (map seen (fn ((other previous))
+      (when (= (cadr job) previous)
+        (err (append "Duplicate job name '" previous "' for " other ", " key)))))))
+
+(def ci/check--jobs (jobs seen)
+  (when jobs
+    (ci/check--job (car jobs) seen)
+    (ci/check--jobs (cdr jobs) (join (car jobs) seen))))
+```
+
+### Share names with Terraform and the performance runner
+
+The JSON schema keeps every display name a string, even when a name
+looks like a boolean. Build its properties from the validated job IDs.
 
 ```rbel code=encode
 (def ci/job-property (job)
@@ -89,11 +107,12 @@ Encode the same ordered names for Terraform and the performance runner.
 
 ## Workflow
 
-The required check waits for the native suite, default build and reference
-behavior jobs. It requires the first two jobs, the standalone RBel examples
-and the generated configuration check to pass. Later reference checks remain
-advisory. The default build job compares the pull request merge against its
-base and exits successfully when no build inputs changed.
+The `native-tests` job combines three results. The native suite and
+default build must pass. The reference job must reach and pass its
+configuration check. Failures later in that job are advisory.
+
+Each step below becomes a YAML object. Use `ci/run` for a single command
+and `ci/step` when a label helps someone find a failure in the log.
 
 ```rbel code=steps
 (def ci/checkout (depth)
@@ -128,7 +147,13 @@ compiler and source checks ahead of the longer native suite.
     (ci/run "terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly")
     (ci/run "terraform -chdir=infra/cloudflare validate")
     (ci/run "terraform -chdir=infra/cloudflare test")))
+```
 
+The launcher needs zsh. Check the compiler and published source before
+spending time on the native suite. Jev can select tests on same-repository
+pull requests. On `main` the runner executes the full suite.
+
+```rbel code=native-suite
 (set ci/zsh
   (ci/step "Ensure zsh is available"
     "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi"))
@@ -159,14 +184,24 @@ sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo")
          ("JEV_ACTIVE" "${{ vars.JEV_ACTIVE == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}")))
        ("run" "export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
 python3 -B coworkers/test-selection/active.py \"$RUNNER_TEMP/rbel\""))))
+```
 
+The default build compares the change with its base. Fetch two commits
+so the script can skip the build when its inputs are unchanged.
+
+```rbel code=default-build
 (set ci/default-build
   (list 'array (ci/checkout 2) ci/zsh
     '(object
        ("name" "Smoke-test the default launcher when build inputs change")
        ("env" (object ("BASE_SHA" "${{ github.event.pull_request.base.sha || github.event.before }}")))
        ("run" "sh config/check-default-build.sh \"$BASE_SHA\""))))
+```
 
+Give the configuration step a stable ID. The merge check reads its
+outcome independently of the later reference checks.
+
+```rbel code=reference
 (set ci/reference
   (list 'array (ci/checkout 1) ci/zsh
     (ci/step "Build CWR and the RBel CLI without PGO"
@@ -184,39 +219,61 @@ python3 projects/bel-source-completion/check-streams.py \"$PWD/tmp/cwr-rbel\"
 ")))
 ```
 
-Match each job to its display name before emitting the outputs. A typo can
-both introduce an unknown job and leave a required job without a name.
+### Decide whether the PR passes
+
+Run the required job even when a dependency fails. It reports one result
+to GitHub and uses the configuration step's output to distinguish a stale
+file from a later advisory failure.
+
+```rbel code=merge-check
+(set ci/merge-check
+  '(array (object
+    ("name" "Check results")
+    ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.verified }}' = true"))))
+```
+
+Each entry gives the job ID, timeout in minutes, steps and any extra
+options. A missing timeout leaves the GitHub default in place.
 
 ```rbel code=workflow
-(set ci/specs (list (list "terraform" nil ci/terraform)
-                    (list "native-suite" 30 ci/native
-                      '("permissions" (object ("contents" "read") ("actions" "read") ("pull-requests" "read"))))
-                    (list "default-build" 20 ci/default-build)
-                    (list "native-tests" 5
-                      '(array (object
-                        ("name" "Check results")
-                        ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.verified }}' = true")))
-                      '("needs" (array "native-suite" "default-build" "reference-behavior"))
-                      '("if" "always()"))
-                    (list "reference-behavior" 20 ci/reference
-                      '("outputs" (object ("verified" "${{ steps.config.outcome == 'success' }}"))))))
+(set ci/specs
+  (list
+    (list "terraform" nil ci/terraform)
+    (list "native-suite" 30 ci/native
+      '("permissions" (object ("contents" "read") ("actions" "read") ("pull-requests" "read"))))
+    (list "default-build" 20 ci/default-build)
+    (list "native-tests" 5 ci/merge-check
+      '("needs" (array "native-suite" "default-build" "reference-behavior"))
+      '("if" "always()"))
+    (list "reference-behavior" 20 ci/reference
+      '("outputs" (object ("verified" "${{ steps.config.outcome == 'success' }}"))))))
+```
 
-(def ci/check-ids (entries expected problem)
+Check both directions. A typo can leave one ID without a job and another
+without a name. Report both in the same run.
+
+```rbel code=job-ids
+(def ci/check--ids (entries expected problem)
   (if (no entries) nil
       (let key (car (car entries))
         (append (unless (mem key expected) (append problem " job ID '" key "'" (list \lf)))
-                (ci/check-ids (cdr entries) expected problem)))))
+                (ci/check--ids (cdr entries) expected problem)))))
 
 (def ci/validate ()
-  (ci/check-name "workflow name" ci/title)
-  (ci/check-jobs ci/jobs nil)
-  (let errors (append (ci/check-ids ci/jobs (map ci/specs car) "Invalid")
-                      (ci/check-ids ci/specs (map ci/jobs car) "Missing"))
+  (ci/check--name ci/title "workflow name")
+  (ci/check--jobs ci/jobs nil)
+  (let errors (append (ci/check--ids ci/jobs (map ci/specs car) "Invalid")
+                      (ci/check--ids ci/specs (map ci/jobs car) "Missing"))
     (when errors (err errors)))
   (unless (record/get ci/jobs "native-tests")
     (err "Missing job ID 'native-tests' required by infra/github/rulesets.tf.json")))
+```
 
-(def ci/job ((key minutes steps . options))
+Each job inherits the runner and gets its name from the shared list.
+Preserve job-specific options such as permissions and dependencies.
+
+```rbel code=assemble-workflow
+(def ci/create--job ((key minutes steps . options))
   (list key
     (append (list 'object (list "name" (record/get ci/jobs key))
                   '("runs-on" "ubuntu-latest"))
@@ -229,97 +286,100 @@ both introduce an unknown job and leave a required job without a name.
     (list "name" ci/title)
     '("on" (object ("pull_request" null) ("push" (object ("branches" (array "main"))))))
     '("permissions" (object ("contents" "read")))
-    (list "jobs" (cons 'object (map ci/specs ci/job)))))
+    (list "jobs" (cons 'object (map ci/specs ci/create--job)))))
 ```
 
 ## Jev test selection
 
-Jev follows the native workflow by its display name. Use the same title
-for the trigger so a rename keeps replay connected. Pull requests run the
-unit tests. When active, Jev scores the proposed merge while the PR builds.
-Only the trusted main workflow uses the model. The PR runner checks the
-merge revision and catalog before running the selection. On main it runs
-every test and compares results with the matching PR when available.
+Jev scores a proposed merge while the PR builds. Only the workflow on
+`main` uses the model. The PR runner checks the merge revision and test
+catalog before using the selection. On `main` it runs every test and
+compares the results with the matching PR when available.
 
-```rbel code=jev
-(def ci/jev ()
-  (list 'object
-    '("name" "Jev test selection trial")
-    '("run-name" "Jev ${{ github.event.action }} ${{ github.event.workflow_run.id || inputs.run_id || github.run_id }}")
-    (list "on" (list 'object
-      '("pull_request" (object
-        ("paths" (array "coworkers/test-selection/**" ".github/workflows/jev-shadow.yml"))))
-      (list "workflow_run" (list 'object
-        (list "workflows" (list 'array ci/title))
-        '("types" (array "requested" "completed"))))
-      '("workflow_dispatch" (object
-        ("inputs" (object
-          ("run_id" (object
-            ("description" "Completed RBel PR run ID or benchmark")
-            ("required" t)
-            ("type" "string")))))))))
-    '("permissions" (object ("contents" "read") ("actions" "read")))
-    '("jobs" (object
-        ("test" (object
-            ("if" "github.event_name == 'pull_request'")
-            ("runs-on" "ubuntu-latest")
-            ("steps" (array
-                (object
-                  ("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
-                  ("with" (object
-                      ("persist-credentials" false))))
-                (object
-                  ("run" "python3 -B -m unittest discover -s coworkers/test-selection"))))))
-        ("replay" (object
-            ("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
- (github.event.workflow_run.event == 'pull_request' &&
-  github.event.workflow_run.head_repository.full_name == github.repository &&
-  ((vars.JEV_ACTIVE == 'true' && github.event.action == 'requested') ||
-   (vars.JEV_ACTIVE != 'true' && vars.JEV_SHADOW_ENABLED == 'true' && github.event.action == 'completed' &&
-    contains(fromJSON('[\"success\",\"failure\"]'), github.event.workflow_run.conclusion)))))")
-            ("env" (object ("BENCHMARK" "${{ github.event_name == 'workflow_dispatch' && inputs.run_id == 'benchmark' }}")
-                           ("PICK" "${{ github.event.action == 'requested' }}")))
-            ("runs-on" "ubuntu-latest")
-            ("timeout-minutes" 8)
-            ("environment" "agents")
-            ("steps" (array
-                (object
-                  ("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
-                  ("with" (object
-                      ("ref" "refs/heads/main")
-                      ("persist-credentials" false))))
-                (object
-                  ("name" "Read the tested change without executing PR code")
-                  ("if" "env.BENCHMARK != 'true'")
-                  ("env" (object
-                      ("GH_TOKEN" "${{ github.token }}")
-                      ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
-                  ("run" "args=()
+GitHub connects workflows by display name. Reuse `ci/title` so a rename
+keeps selection and replay connected.
+
+```rbel code=jev-events
+(set ci/jev-events
+  (list "on" (list 'object
+    '("pull_request" (object
+      ("paths" (array "coworkers/test-selection/**" ".github/workflows/jev-shadow.yml"))))
+    (list "workflow_run" (list 'object
+      (list "workflows" (list 'array ci/title))
+      '("types" (array "requested" "completed"))))
+    '("workflow_dispatch" (object
+      ("inputs" (object
+        ("run_id" (object
+          ("description" "Completed RBel PR run ID or benchmark")
+          ("required" t)
+          ("type" "string"))))))))))
+```
+
+A PR that edits Jev runs its unit tests without access to the model.
+
+```rbel code=jev-tests
+(set ci/jev-tests
+  '("test" (object
+    ("if" "github.event_name == 'pull_request'")
+    ("runs-on" "ubuntu-latest")
+    ("steps" (array
+        (object
+          ("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
+          ("with" (object
+              ("persist-credentials" false))))
+        (object
+          ("run" "python3 -B -m unittest discover -s coworkers/test-selection")))))))
+```
+
+Check out `main` and read the proposed change as data. A benchmark uses
+known failures instead of a PR, so it skips preparation.
+
+```rbel code=jev-prepare
+(set ci/jev-prepare
+  '((object
+      ("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
+      ("with" (object
+        ("ref" "refs/heads/main")
+        ("persist-credentials" false))))
+    (object
+      ("name" "Read the tested change without executing PR code")
+      ("if" "env.BENCHMARK != 'true'")
+      ("env" (object
+          ("GH_TOKEN" "${{ github.token }}")
+          ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
+      ("run" "args=()
 if [[ \"$PICK\" == true ]]; then args+=(--pick); else args+=(--current); fi
-python3 -I coworkers/test-selection/prepare.py \"${args[@]}\" \"$RUN_ID\" \"$RUNNER_TEMP/replay\""))
-                (object
-                  ("name" "Install pinned 1Password CLI")
-                  ("if" "vars.OPENROUTER_API_KEY_REF != ''")
-                  ("working-directory" "${{ runner.temp }}")
-                  ("run" "curl --fail --silent --show-error --proto '=https' --tlsv1.2 -o op.zip \\
+python3 -I coworkers/test-selection/prepare.py \"${args[@]}\" \"$RUN_ID\" \"$RUNNER_TEMP/replay\""))))
+```
+
+The benchmark needs a live model. For a PR, a failed live request falls
+back to the full suite so a model outage cannot skip tests.
+
+```rbel code=jev-score
+(set ci/jev-score
+  '((object
+      ("name" "Install pinned 1Password CLI")
+      ("if" "vars.OPENROUTER_API_KEY_REF != ''")
+      ("working-directory" "${{ runner.temp }}")
+      ("run" "curl --fail --silent --show-error --proto '=https' --tlsv1.2 -o op.zip \\
   https://cache.agilebits.com/dist/1P/op2/pkg/v2.33.0/op_linux_amd64_v2.33.0.zip
 echo '299f113a8591dc088b659ff1bf47252d7261856518d37999ac2440724025dce8  op.zip' | sha256sum --check
 unzip -q op.zip op
 "))
-                (object
-                  ("name" "Score verified synthetic failures")
-                  ("if" "env.BENCHMARK == 'true'")
-                  ("env" (object
-                      ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
-                      ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
-                  ("run" "\"$RUNNER_TEMP/op\" run -- env -u OP_SERVICE_ACCOUNT_TOKEN python3 -B coworkers/test-selection/benchmark.py --live"))
-                (object
-                  ("name" "Select tests or replay a completed suite")
-                  ("if" "env.BENCHMARK != 'true'")
-                  ("env" (object
-                      ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
-                      ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
-                  ("run" "dir=\"$RUNNER_TEMP/replay\"
+    (object
+      ("name" "Score verified synthetic failures")
+      ("if" "env.BENCHMARK == 'true'")
+      ("env" (object
+          ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
+          ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
+      ("run" "\"$RUNNER_TEMP/op\" run -- env -u OP_SERVICE_ACCOUNT_TOKEN python3 -B coworkers/test-selection/benchmark.py --live"))
+    (object
+      ("name" "Select tests or replay a completed suite")
+      ("if" "env.BENCHMARK != 'true'")
+      ("env" (object
+          ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
+          ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
+      ("run" "dir=\"$RUNNER_TEMP/replay\"
 input=\"$dir/suite.log\"
 if [[ \"$PICK\" == true ]]; then input=--pick; fi
 score=(python3 -I coworkers/test-selection/shadow.py \"$input\" \"$dir/change.diff\" --output \"$dir/report.json\")
@@ -332,18 +392,64 @@ if [[ \"$OPENROUTER_API_KEY\" == op://* && -n \"$OP_SERVICE_ACCOUNT_TOKEN\" ]]; 
   echo \"1Password or live replay unavailable. Falling back to the full suite.\" >> \"$GITHUB_STEP_SUMMARY\"
 fi
 \"${score[@]}\" >> \"$GITHUB_STEP_SUMMARY\"
-"))
-                (object
-                  ("name" "Publish selection for the PR runner")
-                  ("if" "env.PICK == 'true'")
-                  ("run" "python3 -B coworkers/test-selection/active.py publish \"$RUNNER_TEMP/replay\""))
-                (object
-                  ("name" "Log replay counts")
-                  ("if" "env.BENCHMARK != 'true'")
-                  ("run" "jq -c '{live: (.fallback == null and .requests > 0), requests, cost,
+"))))
+```
+
+Publish a selection only while the PR runner is waiting for one. A replay
+reports how many failures the selection would have missed.
+
+```rbel code=jev-report
+(set ci/jev-report
+  '((object
+      ("name" "Publish selection for the PR runner")
+      ("if" "env.PICK == 'true'")
+      ("run" "python3 -B coworkers/test-selection/active.py publish \"$RUNNER_TEMP/replay\""))
+    (object
+      ("name" "Log replay counts")
+      ("if" "env.BENCHMARK != 'true'")
+      ("run" "jq -c '{live: (.fallback == null and .requests > 0), requests, cost,
   decisions: (.choices | length), selected: (.selected | length),
   failures: (.failures | length), missed: (.missed | length)}' \"$RUNNER_TEMP/replay/report.json\"
-"))))))))))
+"))))
+```
+
+### When Jev runs
+
+Active selection starts when GitHub requests the native run. Shadow mode
+waits for results so it can compare the prediction with actual failures.
+Both paths accept only same-repository PRs. A manual dispatch can replay
+a run or start a benchmark.
+
+```rbel code=jev-replay
+(set ci/jev-steps
+  (cons 'array (append ci/jev-prepare ci/jev-score ci/jev-report)))
+
+(set ci/jev-replay
+  (list "replay" (list 'object
+    '("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+ (github.event.workflow_run.event == 'pull_request' &&
+  github.event.workflow_run.head_repository.full_name == github.repository &&
+  ((vars.JEV_ACTIVE == 'true' && github.event.action == 'requested') ||
+   (vars.JEV_ACTIVE != 'true' && vars.JEV_SHADOW_ENABLED == 'true' && github.event.action == 'completed' &&
+    contains(fromJSON('[\"success\",\"failure\"]'), github.event.workflow_run.conclusion)))))")
+    '("env" (object ("BENCHMARK" "${{ github.event_name == 'workflow_dispatch' && inputs.run_id == 'benchmark' }}")
+                   ("PICK" "${{ github.event.action == 'requested' }}")))
+    '("runs-on" "ubuntu-latest")
+    '("timeout-minutes" 8)
+    '("environment" "agents")
+    (list "steps" ci/jev-steps))))
+```
+
+The workflow gives both jobs read access.
+
+```rbel code=jev
+(def ci/jev ()
+  (list 'object
+    '("name" "Jev test selection trial")
+    '("run-name" "Jev ${{ github.event.action }} ${{ github.event.workflow_run.id || inputs.run_id || github.run_id }}")
+    ci/jev-events
+    '("permissions" (object ("contents" "read") ("actions" "read")))
+    (list "jobs" (list 'object ci/jev-tests ci/jev-replay))))
 ```
 
 ## Link dependent pull requests
@@ -351,140 +457,234 @@ fi
 The link job can update pull requests. Use only GitHub metadata and keep
 the script inline so the job never checks out or runs pull request code.
 
-```rbel code=link-stack
-(def ci/link-stack ()
-  '(object
-    ("name" "Link dependent pull requests")
-    ("on" (object
-      ("pull_request" (object ("types" (array "opened" "reopened" "edited"))))))
-    ("permissions" (object ("pull-requests" "write")))
-    ("jobs" (object
-      ("link" (object
-        ("if" "github.event.pull_request.head.repo.id == github.event.repository.id && (github.event.action != 'edited' || github.event.changes.base.ref.from != '')")
-        ("runs-on" "ubuntu-latest")
-        ("timeout-minutes" 2)
-        ("steps" (array
-          (object
-            ("name" "Append an unambiguous child to the current stack tip")
-            ("shell" "python")
-            ("env" (object ("GH_TOKEN" "${{ github.token }}")))
-            ("run" "import json
+The script checks that the parent is still the stack tip and that its
+head still matches the child's base before appending the child.
+
+```rbel string bind=ci/link-script
+import json
 import os
 import subprocess
 
-event = json.load(open(os.environ[\"GITHUB_EVENT_PATH\"]))
-repo = event[\"repository\"]
-endpoint = \"repos/\" + repo[\"full_name\"]
-number = event[\"number\"]
+event = json.load(open(os.environ["GITHUB_EVENT_PATH"]))
+repo = event["repository"]
+endpoint = "repos/" + repo["full_name"]
+number = event["number"]
 
 def skip(reason):
-    print(f\"Skipping #{number} — {reason}\")
+    print(f"Skipping #{number} — {reason}")
     raise SystemExit(0)
 
 pages = json.loads(subprocess.check_output([
-    \"gh\", \"api\", \"--paginate\", \"--slurp\", endpoint + \"/pulls?per_page=100\"
+    "gh", "api", "--paginate", "--slurp", endpoint + "/pulls?per_page=100"
 ]))
 pulls = [p for page in pages for p in page
-         if (p[\"head\"][\"repo\"] or {}).get(\"id\") == repo[\"id\"]]
-child = next((p for p in pulls if p[\"number\"] == number), None)
-if not child or child.get(\"stack\"):
-    skip(\"already linked or no longer open in this repository\")
-base = child[\"base\"][\"ref\"]
-if base == repo[\"default_branch\"] or base != event[\"pull_request\"][\"base\"][\"ref\"]:
-    skip(\"default branch or outdated event\")
-parents = [p for p in pulls if p[\"head\"][\"ref\"] == base]
-siblings = [p for p in pulls if p[\"base\"][\"ref\"] == base]
+         if (p["head"]["repo"] or {}).get("id") == repo["id"]]
+child = next((p for p in pulls if p["number"] == number), None)
+if not child or child.get("stack"):
+    skip("already linked or no longer open in this repository")
+base = child["base"]["ref"]
+if base == repo["default_branch"] or base != event["pull_request"]["base"]["ref"]:
+    skip("default branch or outdated event")
+parents = [p for p in pulls if p["head"]["ref"] == base]
+siblings = [p for p in pulls if p["base"]["ref"] == base]
 if len(parents) != 1 or len(siblings) != 1:
-    skip(\"no unique parent and child\")
+    skip("no unique parent and child")
 parent = parents[0]
-stack = parent.get(\"stack\")
-if not stack or stack[\"position\"] != stack[\"size\"]:
-    skip(\"parent is not the top of a stack\")
-if parent[\"head\"][\"sha\"] != child[\"base\"][\"sha\"]:
-    skip(\"base changed during lookup\")
+stack = parent.get("stack")
+if not stack or stack["position"] != stack["size"]:
+    skip("parent is not the top of a stack")
+if parent["head"]["sha"] != child["base"]["sha"]:
+    skip("base changed during lookup")
 
-target = stack[\"number\"]
-print(f\"Appending #{number} to stack #{target}\")
+target = stack["number"]
+print(f"Appending #{number} to stack #{target}")
 subprocess.run([
-    \"gh\", \"api\", \"--silent\", \"--method\", \"POST\",
-    f\"{endpoint}/stacks/{target}/add\", \"--input\", \"-\"
-], input=json.dumps({\"pull_requests\": [number]}), text=True, check=True)
-"))))))))))
+    "gh", "api", "--silent", "--method", "POST",
+    f"{endpoint}/stacks/{target}/add", "--input", "-"
+], input=json.dumps({"pull_requests": [number]}), text=True, check=True)
+```
+
+Run only for a PR in this repository. On edits, check whether the base
+changed before looking up the stack.
+
+```rbel code=link-step
+(set ci/link-step
+  (list 'object
+    '("name" "Append an unambiguous child to the current stack tip")
+    '("shell" "python")
+    '("env" (object ("GH_TOKEN" "${{ github.token }}")))
+    (list "run" ci/link-script)))
+
+(set ci/link-job
+  (list 'object
+    '("if" "github.event.pull_request.head.repo.id == github.event.repository.id && (github.event.action != 'edited' || github.event.changes.base.ref.from != '')")
+    '("runs-on" "ubuntu-latest")
+    '("timeout-minutes" 2)
+    (list "steps" (list 'array ci/link-step))))
+```
+
+The link workflow needs write access to update pull requests.
+
+```rbel code=link-stack
+(def ci/link-stack ()
+  (list 'object
+    '("name" "Link dependent pull requests")
+    '("on" (object
+      ("pull_request" (object ("types" (array "opened" "reopened" "edited"))))))
+    '("permissions" (object ("pull-requests" "write")))
+    (list "jobs" (list 'object (list "link" ci/link-job)))))
 ```
 
 ## Code owner review
 
-On `main`, changes to the checks that decide whether a PR can merge
-require approval from a member of `@getworkloop/production-controls`.
-That includes Jev's selection logic because it decides which tests run.
-Protect the ownership list and the Terraform configuration that enforces it. Use `INTENT.protected.rbel.md` for decisions that need the
-same review, starting with the repository, CWP, CWR and RBel intents.
-Ordinary `INTENT.md` files stay outside this rule.
+GitHub uses [CODEOWNERS](../.github/CODEOWNERS) to choose reviewers.
+The [ruleset](#github-rulesets) decides when a review blocks a merge.
+Both refer to the same team. CODEOWNERS uses its handle and Terraform
+uses its numeric ID.
 
 ```rbel code=owners
 (set ci/owner "@getworkloop/production-controls")
 (set ci/team-id "20937381")
+```
+
+Protect the files that decide what runs before merge, including Jev's
+test selection, the generated workflows and the rules themselves.
+A leading slash anchors a path at the repository root. The final pattern
+matches `INTENT.protected.rbel.md` anywhere, including the repository,
+CWP, CWR and RBel roots. Ordinary `INTENT.md` files remain outside it.
+
+```rbel code=protected-paths
 (set ci/protected
-  '("/.github/CODEOWNERS" "/.github/workflows/" "/config/ci.rbel.md"
-    "/config/all.rbel.md" "/config/generate.rbel.md" "/config/check-default-build.sh"
-    "/config/test_ci.py" "/coworkers/test-selection/" "/infra/github/"
+  '("/.github/CODEOWNERS"
+    "/.github/workflows/"
+    "/config/ci.rbel.md"
+    "/config/all.rbel.md"
+    "/config/generate.rbel.md"
+    "/config/check-default-build.sh"
+    "/config/test_ci.py"
+    "/coworkers/test-selection/"
+    "/infra/github/"
     "INTENT.protected.rbel.md"))
 
+(def ci/format--owner (path)
+  (append path " " ci/owner))
+```
+
+```rbel example=owner-entry
+(ci/format--owner "/.github/CODEOWNERS")
+=> "/.github/CODEOWNERS @getworkloop/production-controls"
+```
+
+Each pattern gets its own line. Use the same source notice on every
+generated file that accepts comments.
+
+```rbel code=codeowners
+(set ci/notice (append "# Generated from config/ci.rbel.md." (list \lf)))
+
 (def ci/codeowners ()
-  (append "# Generated from config/ci.rbel.md." (list \lf)
-          (apply append (map ci/protected
-            (fn (path) (append path " " ci/owner (list \lf)))))))
+  (append ci/notice
+    (apply append (map ci/protected
+      (fn (path) (append (ci/format--owner path) (list \lf)))))))
 ```
 
 ## GitHub rulesets
 
-Keep the existing Terraform resource names so the runner updates them in
-place. The native check and linear history retain their existing exceptions.
-The team can override owner review only through a pull request. Setting
-the general approval count to zero keeps unrelated PRs moving. GitHub
-enforces this policy once [rollout](../infra/github/README.md) is complete. The separate Linear main history rule still controls squash
-merges and force pushes.
+After [rollout](../infra/github/README.md), GitHub applies these rules
+independently. The team can bypass the existing native check and linear
+history rules directly. It can override owner review only through a PR.
+The separately managed Linear main history rule still restricts merge
+methods and force pushes.
 
-```rbel code=rulesets
-(def ci/ruleset (name ref mode rules)
-  (list 'object (list "name" name) '("repository" "coworker-protocol")
-    '("target" "branch") '("enforcement" "active")
-    (list "bypass_actors" (list 'object (list "actor_id" ci/team-id)
-      '("actor_type" "Team") (list "bypass_mode" mode)))
-    (list "conditions" (list 'object (list "ref_name" (list 'object
-      (list "include" (list 'array ref)) '("exclude" (array))))))
-    (list "rules" rules)
-    '("lifecycle" (object ("prevent_destroy" t)))))
+```rbel code=scope
+(set ci/main "refs/heads/main")
 
-(def ci/rulesets ()
-  (let main "refs/heads/main"
-    (list 'object (list "resource" (list 'object
-      (list "github_repository_ruleset" (list 'object
-        (list "native_tests" (ci/ruleset "RBel native tests" main "always"
-          '(object ("required_status_checks" (object
-            ("strict_required_status_checks_policy" false)
-            ("required_check" (object
-              ("context" "${jsondecode(file(\"${path.module}/ci.json\")).jobs[\"native-tests\"]}")
-              ("integration_id" "15368"))))))))
-        (list "linear_all_branches"
-          (ci/ruleset "Linear history on all branches" "~ALL" "always"
-            '(object ("required_linear_history" t))))
-        (list "code_owners" (ci/ruleset "Code owner review" main "pull_request"
-          '(object ("pull_request" (object
-            ("required_approving_review_count" 0)
-            ("require_code_owner_review" t)
-            ("allowed_merge_methods" (array "squash"))))))))))))))
+(def ci/create--bypass (mode)
+  (list 'object
+    (list "actor_id" ci/team-id)
+    '("actor_type" "Team")
+    (list "bypass_mode" mode)))
+
+(def ci/create--conditions (ref)
+  (let branches (list 'object (list "include" (list 'array ref)) '("exclude" (array)))
+    (list 'object (list "ref_name" branches))))
 ```
 
-## Publish or compare
+Each ruleset names its branches and bypass mode alongside the rule.
+Keep Terraform's deletion protection on every ruleset.
+
+```rbel code=ruleset
+(def ci/create--ruleset (name ref mode rules)
+  (list 'object
+    (list "name" name)
+    '("repository" "coworker-protocol")
+    '("target" "branch")
+    '("enforcement" "active")
+    (list "bypass_actors" (ci/create--bypass mode))
+    (list "conditions" (ci/create--conditions ref))
+    (list "rules" rules)
+    '("lifecycle" (object ("prevent_destroy" t)))))
+```
+
+### Required check and linear history
+
+Terraform reads the job label from [ci.json](../infra/github/ci.json).
+Only GitHub Actions (integration `15368`) can report this check. The
+check applies to `main`, while every branch must keep a linear history.
+
+```rbel code=existing-rules
+(set ci/native-check
+  '(object
+    ("required_status_checks" (object
+      ("strict_required_status_checks_policy" false)
+      ("required_check" (object
+        ("context" "${jsondecode(file(\"${path.module}/ci.json\")).jobs[\"native-tests\"]}")
+        ("integration_id" "15368")))))))
+
+(set ci/linear-history '(object ("required_linear_history" t)))
+```
+
+### Approval on protected paths
+
+Require a code owner to approve changes to matching files. Zero general
+approvals lets unrelated PRs merge without waiting for a reviewer.
+
+```rbel code=owner-review
+(set ci/owner-review
+  '(object
+    ("pull_request" (object
+      ("required_approving_review_count" 0)
+      ("require_code_owner_review" t)
+      ("allowed_merge_methods" (array "squash"))))))
+```
+
+### Terraform resources
+
+Keep the resource keys stable. Terraform uses them to identify the
+existing rulesets even if their GitHub display names change.
+
+```rbel code=rulesets
+(set ci/policies
+  (list 'object
+    (list "native_tests"
+      (ci/create--ruleset "RBel native tests" ci/main "always" ci/native-check))
+    (list "linear_all_branches"
+      (ci/create--ruleset "Linear history on all branches" "~ALL" "always" ci/linear-history))
+    (list "code_owners"
+      (ci/create--ruleset "Code owner review" ci/main "pull_request" ci/owner-review))))
+
+(def ci/rulesets ()
+  (let resources (list 'object (list "github_repository_ruleset" ci/policies))
+    (list 'object (list "resource" resources))))
+```
+
+## Generate or check
 
 Validate names and IDs before rendering any files. The [shared generator](generate.rbel.md)
 compares all six files in check mode or stages them for replacement with rollback.
 
 ```rbel code=outputs
 (def ci/render (workflow)
-  (append "# Generated from config/ci.rbel.md." (list \lf)
-          (std/yaml/encode workflow)))
+  (append ci/notice (std/yaml/encode workflow)))
 
 (def ci/outputs ()
   (ci/validate)
