@@ -5,7 +5,12 @@ once and generate the files each tool reads. For example, changing the
 workflow name in [CI](ci.rbel.md#workflow-and-job-names) updates the native
 workflow, Jev’s replay trigger and the names Terraform reads together.
 
-From the repository root, run `rbel config/all.rbel.md` to regenerate all
+From the repository root, use [the local config coworker](../coworkers/cwr/README.md)
+to check or regenerate the files. `cwr config check` is read-only and
+`cwr config generate` replaces all six files. Add `--target ci` to the
+check command to limit it to the workflows and Terraform names.
+
+To use RBel directly, run `rbel config/all.rbel.md` to regenerate all
 six files. Run `rbel config/all.rbel.md --check` for the same read-only
 comparison CI uses. A failed check lists every stale or missing file.
 

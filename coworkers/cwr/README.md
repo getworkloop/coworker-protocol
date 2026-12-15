@@ -1,12 +1,13 @@
 # Run a local coworker action
 
 The repository's `.envrc` puts [the launcher](../bin/cwr) on PATH alongside
-`rbel`. From the repository root with direnv active, run either example.
+`rbel`. From the repository root with direnv active, try these read-only examples.
 The launcher builds the host and interpreter on first use and rebuilds
 when a source file is newer than the host.
 
 ```sh
 cwr calendar find-time --minutes 30
+cwr config check
 cwr config check --target ci
 ```
 
@@ -15,13 +16,19 @@ Without direnv, use `coworkers/bin/cwr` directly or run
 For a fresh build, enter the development shell with `nix develop`.
 If another CLI shares the name, check `command -v cwr` before running it.
 
-The first command asks a fictional calendar for a slot.
-It returns `((start "Tuesday 10 am") (minutes 30))`. The second runs the
-repository's existing read-only check using the RBel executable selected
-by `RBEL` (defaults to the sibling `cwr-rbel` built alongside the host,
-then `rbel` on PATH). A current checkout returns
-`((target "ci") (exit_code 0))`. A stale output fails the command and
-leaves both files untouched. The calendar needs no separate interpreter.
+The calendar returns `((start "Tuesday 10 am") (minutes 30))` offline.
+`cwr config check` compares all six [generated files](../../config/README.md)
+and returns `((target "all") (exit_code 0))` when they match. Add
+`--target ci` to check only the workflows and Terraform names. A stale
+or missing file fails the check and leaves the checkout unchanged.
+
+Run `cwr config generate` to replace all six files. Review the diff before
+committing. The local caller has a separate `write-config` grant for this
+action. Removing that grant keeps checking available and hides generation
+from help.
+
+Both actions use the RBel executable selected by `RBEL` (defaults to the
+sibling `cwr-rbel` built alongside the host, then `rbel` on PATH).
 
 ## Discover local actions
 
