@@ -1,0 +1,77 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { env } from "node:process";
+import { test } from "node:test";
+import { RBel } from "./mod.ts";
+
+const wasm = await WebAssembly.compile(
+  readFileSync(
+    env.RBEL_WASM ?? homedir() + "/.cache/rbel/rbel-typescript.wasm",
+  ),
+);
+const entry = "areas/cwr/scenarios/hello-assistant.rbel.md";
+const nested = "areas/cwr/adapters/model-response.rbel.md";
+const root = new URL("../../../../", import.meta.url);
+const files = new Map(
+  [
+    entry,
+    nested,
+    "areas/cwr/adapters/codex-model.rbel.md",
+    "areas/cwr/adapters/codex-app-server.rbel.md",
+    "areas/cwr/assistant-defaults.rbel.md",
+  ].map((path) => [path, readFileSync(new URL(path, root), "utf8")] as const),
+);
+
+test("a missing nested document identifies the resolved path", async () => {
+  const missing = new Map(files);
+  missing.delete(nested);
+  const vm = await RBel.create(wasm, missing);
+  assert.throws(() => vm.load(entry), (e: Error) => e.message.includes(nested));
+  vm.close();
+});
+
+test("Hello Assistant keeps the same readable conversation across calls", async () => {
+  const vm = await RBel.create(wasm, files);
+  vm.load(entry);
+  assert.equal(
+    vm.eval(
+      "(and hello/graph hello/session hello/conversation (no codex-app-server/server))",
+    ),
+    true,
+  );
+  const ref =
+    "(list 'array (nom (car hello/conversation)) (nom (cadr hello/conversation)) (caddr hello/conversation))";
+  const first = vm.eval(ref);
+  assert.deepEqual(first, ["hello-graph", "conversation", 1]);
+  assert.equal(
+    vm.eval(
+      "(no (record/get (cwr/read--resource hello/session hello/conversation (cwr/get--session-grants hello/session)) 'message_refs))",
+    ),
+    true,
+  );
+  assert.deepEqual(vm.eval(ref), first);
+  vm.close();
+});
+
+test("text stays data, examples stay inert, and state is private", async () => {
+  const source = [
+    "```rbel code",
+    "(namespace test)",
+    "(def echo (text) text)",
+    "(export echo)",
+    "```",
+    "```rbel example",
+    '(err "example ran")',
+    "```",
+  ].join("\n");
+  const vm = await RBel.create(wasm, new Map([["echo.rbel.md", source]]));
+  vm.load("echo.rbel.md");
+  const data = '"); (err "oops")\n café 🚀\0';
+  assert.equal(vm.evalText("test/echo", data), data);
+  const other = await RBel.create(wasm);
+  assert.throws(() => other.evalText("test/echo", data), /test\/echo/);
+  other.close();
+  vm.close();
+  assert.throws(() => vm.eval("1"), /closed/);
+});

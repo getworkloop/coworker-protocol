@@ -58,6 +58,21 @@ fn with_evaluator(call: impl FnOnce(&mut RbelHost) -> Result<String, String>) ->
     })
 }
 
+// Load an entry from the host's read-source directory into the same session
+// used by rbel_eval and rbel_eval_text. The document loader owns nested paths.
+#[no_mangle]
+pub unsafe extern "C" fn rbel_load(input: *const u8, size: usize,
+                                    output: *mut u8, capacity: usize) -> i32 {
+    let result = with_evaluator(|host| {
+        let entry = std::str::from_utf8(std::slice::from_raw_parts(input, size))
+            .map_err(|_| "invalid UTF-8 source path")?;
+        host.use_source_capability()?;
+        host.load_document(std::path::Path::new(entry))?;
+        Ok("null".into())
+    });
+    write_result(result, output, capacity)
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn rbel_eval(input: *const u8, size: usize,
                                     output: *mut u8, capacity: usize) -> i32 {

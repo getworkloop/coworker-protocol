@@ -6,7 +6,7 @@ For [milestone 1](INTENT.md), let a TypeScript caller load a real RBel program o
 
 ## Current State
 
-The [browser host](../../site/tools/runtime.ts) supplies a named source map. The [Wasm bridge](../../coworkers/rbel-bootstrap/wasm_host.rs) has several evaluation paths with different lifetimes. Supplying only the top-level scenario to the Python host failed on a nested import.
+The [TypeScript integration](../../areas/rbel/integrations/typescript/README.md) loads Hello Assistant unchanged through the host source map. Node and Deno tests read the new conversation across calls and verify evaluator isolation. The next [host milestone](host.tactical.intent.md) covers live Codex turns.
 
 ## End State
 
