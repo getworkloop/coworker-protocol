@@ -15,6 +15,7 @@ fixtures, iteration counts and compiler settings. See the
 
 | Document | Question |
 | --- | --- |
+| [CWR records](benchmark-echo-find-record.rbel.md) | Does the exported lookup return the correct version and preserve record identity? |
 | [Full scans](benchmark-echo-search.rbel.md) | Can last and missing searches meet 1 ms in the standard suite? |
 | [Short controls](benchmark-echo.rbel.md) | What do early exit, reversal and a smaller search cost? |
 | [Scaling](benchmark-echo-scaling.rbel.md) | How do length, key values, equality and capture affect a search? |
