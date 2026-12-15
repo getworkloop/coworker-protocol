@@ -9,7 +9,13 @@ REPO = "getworkloop/coworker-protocol"
 
 
 def api(path):
-    return subprocess.check_output(["gh", "api", f"repos/{REPO}/actions/{path}"])
+    command = ["gh", "api", f"repos/{REPO}/actions/{path}"]
+    # Newer gh versions require explicit consent for ANSI in captured logs.
+    # Keep the bytes off the terminal. Older versions lack this flag.
+    if path.endswith("/logs") and b"--allow-escape-sequences" in subprocess.check_output(
+            ["gh", "api", "--help"]):
+        command.append("--allow-escape-sequences")
+    return subprocess.check_output(command)
 
 
 def revisions(log, head):
@@ -36,7 +42,7 @@ def main():
                                       and s["conclusion"] in ("success", "failure")
                                       for s in j["steps"])]
     log = api(f"jobs/{native['id']}/logs")
-    base, merge = revisions(log.decode(), run["head_sha"])
+    base, merge = revisions(log.decode(errors="replace"), run["head_sha"])
     args.directory.mkdir(parents=True, exist_ok=True)
     (args.directory / "suite.log").write_bytes(log)
     # Only read Git objects. Never run or import anything from the candidate.
