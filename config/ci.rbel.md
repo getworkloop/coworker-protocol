@@ -9,7 +9,8 @@ and runtime performance third.
 
 Run this document from the repository root. With no arguments it writes
 `.github/workflows/rbel-tests.yml`, `.github/workflows/jev-shadow.yml`,
-`.github/workflows/link-stack.yml` and `infra/github/ci.json`. Only
+`.github/workflows/link-stack.yml`, `.github/CODEOWNERS`,
+`infra/github/ci.json` and `infra/github/rulesets.tf.json`. Only
 `--check` selects a read-only comparison. Reject other arguments before
 rendering the outputs.
 
@@ -213,7 +214,7 @@ both introduce an unknown job and leave a required job without a name.
                       (ci/check-ids ci/specs (map ci/jobs car) "Missing"))
     (when errors (err errors)))
   (unless (record/get ci/jobs "native-tests")
-    (err "Missing job ID 'native-tests' required by infra/github/main.tf")))
+    (err "Missing job ID 'native-tests' required by infra/github/rulesets.tf.json")))
 
 (def ci/job ((key minutes steps . options))
   (list key
@@ -411,10 +412,74 @@ subprocess.run([
 "))))))))))
 ```
 
+## Code owner review
+
+On `main`, changes to the checks that decide whether a PR can merge
+require approval from a member of `@getworkloop/production-controls`.
+That includes Jev's selection logic because it decides which tests run.
+Protect the ownership list and the Terraform configuration that enforces it. Use `INTENT.protected.rbel.md` for decisions that need the
+same review, starting with the repository, CWP, CWR and RBel intents.
+Ordinary `INTENT.md` files stay outside this rule.
+
+```rbel code=owners
+(set ci/owner "@getworkloop/production-controls")
+(set ci/team-id "20937381")
+(set ci/protected
+  '("/.github/CODEOWNERS" "/.github/workflows/" "/config/ci.rbel.md"
+    "/config/all.rbel.md" "/config/generate.rbel.md" "/config/check-default-build.sh"
+    "/config/test_ci.py" "/coworkers/test-selection/" "/infra/github/"
+    "INTENT.protected.rbel.md"))
+
+(def ci/codeowners ()
+  (append "# Generated from config/ci.rbel.md." (list \lf)
+          (apply append (map ci/protected
+            (fn (path) (append path " " ci/owner (list \lf)))))))
+```
+
+## GitHub rulesets
+
+Keep the existing Terraform resource names so the runner updates them in
+place. The native check and linear history retain their existing exceptions.
+The team can override owner review only through a pull request. Setting
+the general approval count to zero keeps unrelated PRs moving. GitHub
+enforces this policy once [rollout](../infra/github/README.md) is complete. The separate Linear main history rule still controls squash
+merges and force pushes.
+
+```rbel code=rulesets
+(def ci/ruleset (name ref mode rules)
+  (list 'object (list "name" name) '("repository" "coworker-protocol")
+    '("target" "branch") '("enforcement" "active")
+    (list "bypass_actors" (list 'object (list "actor_id" ci/team-id)
+      '("actor_type" "Team") (list "bypass_mode" mode)))
+    (list "conditions" (list 'object (list "ref_name" (list 'object
+      (list "include" (list 'array ref)) '("exclude" (array))))))
+    (list "rules" rules)
+    '("lifecycle" (object ("prevent_destroy" t)))))
+
+(def ci/rulesets ()
+  (let main "refs/heads/main"
+    (list 'object (list "resource" (list 'object
+      (list "github_repository_ruleset" (list 'object
+        (list "native_tests" (ci/ruleset "RBel native tests" main "always"
+          '(object ("required_status_checks" (object
+            ("strict_required_status_checks_policy" false)
+            ("required_check" (object
+              ("context" "${jsondecode(file(\"${path.module}/ci.json\")).jobs[\"native-tests\"]}")
+              ("integration_id" "15368"))))))))
+        (list "linear_all_branches"
+          (ci/ruleset "Linear history on all branches" "~ALL" "always"
+            '(object ("required_linear_history" t))))
+        (list "code_owners" (ci/ruleset "Code owner review" main "pull_request"
+          '(object ("pull_request" (object
+            ("required_approving_review_count" 0)
+            ("require_code_owner_review" t)
+            ("allowed_merge_methods" (array "squash"))))))))))))))
+```
+
 ## Publish or compare
 
 Validate names and IDs before rendering any files. The [shared generator](generate.rbel.md)
-compares all four files in check mode or stages them for replacement with rollback.
+compares all six files in check mode or stages them for replacement with rollback.
 
 ```rbel code=outputs
 (def ci/render (workflow)
@@ -430,12 +495,15 @@ compares all four files in check mode or stages them for replacement with rollba
         (list ".github/workflows/jev-shadow.yml"
               (ci/render (ci/jev)))
         (list ".github/workflows/link-stack.yml"
-              (ci/render (ci/link-stack)))))
+              (ci/render (ci/link-stack)))
+        (list ".github/CODEOWNERS" (ci/codeowners))
+        (list "infra/github/rulesets.tf.json"
+              (append (rbel/json (list 'encode (ci/rulesets))) (list \lf)))))
 
 (set ci/result (config/document "config/ci.rbel.md" ci/outputs))
 ```
 
-From the repository root, build the CLI without PGO and regenerate all four files.
+From the repository root, build the CLI without PGO and regenerate all six files.
 
 ```sh
 mkdir -p tmp
@@ -444,8 +512,8 @@ tmp/rbel config/ci.rbel.md
 tmp/rbel config/ci.rbel.md --check
 ```
 
-Edit job steps in this document. Commit the
-rendered workflows and [job names](../infra/github/ci.json) so GitHub,
-Terraform and the runner can start without RBel. Regeneration changes files
+Commit the workflows, [job names](../infra/github/ci.json),
+[CODEOWNERS](../.github/CODEOWNERS) and [rulesets](../infra/github/rulesets.tf.json)
+together so GitHub and Terraform can use them without RBel. Regeneration changes files
 locally. Coordinate a live rename with the ruleset update so pull requests
 can still merge.

@@ -25,7 +25,7 @@ Graphs are in memory by default. The optional [graph log](adapters/graph-log.rbe
 ## Constraints
 
 - Store the Motherboard workflow’s records durably. Reopening stored state must preserve identities and must not rerun completed work.
-- Apply the [workspace intent](../../INTENT.md) and [Coworker Protocol intent](../cwp/INTENT.md).
+- Apply the [workspace intent](../../INTENT.protected.rbel.md) and [Coworker Protocol intent](../cwp/INTENT.protected.rbel.md).
 - Write shared runtime behavior in RBel, with explanations and executable examples together. Adapters connect that behavior to people, agents, and host services.
 - Derive authorship and execution identity from participant-bound sessions. Changing an integration must preserve the coworker's identity and action contract.
 - Check applicable authority before dispatching effects. Loading a pack or requesting an action does not itself grant permission to carry it out.
@@ -83,9 +83,9 @@ Revisit this intent when a real workflow exposes missing behavior or a protocol 
 ## Appendix
 
 - [Motherboard milestone intent](../../projects/motherboard/INTENT.md)
-- [Parent workspace intent](../../INTENT.md)
-- [Coworker Protocol intent](../cwp/INTENT.md)
+- [Parent workspace intent](../../INTENT.protected.rbel.md)
+- [Coworker Protocol intent](../cwp/INTENT.protected.rbel.md)
 - [Coworker Protocol draft](../cwp/cwp.rbel.md)
 - [In-memory runtime](runtime.rbel.md)
-- [RBel intent](../rbel/INTENT.md)
+- [RBel intent](../rbel/INTENT.protected.rbel.md)
 - [CWR CLI policy draft](../../memos/policies/cwr-cli.md)

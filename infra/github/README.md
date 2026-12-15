@@ -1,12 +1,20 @@
-# GitHub ruleset
+# GitHub rulesets
 
-`main.tf` defines the required RBel test check in its own ruleset. The existing
-Linear main history ruleset remains independently managed and is not imported
-or changed. The check must run successfully on a pull request before the new
-ruleset is applied.
+Edit [CI](../../config/ci.rbel.md#github-rulesets) and run
+`rbel config/ci.rbel.md` from the repository root. Commit the generated
+[rulesets](rulesets.tf.json), [check names](ci.json), [CODEOWNERS](../../.github/CODEOWNERS)
+and workflows together. Keep the provider, backend and existing import in
+[main.tf](main.tf). The separate Linear main history ruleset stays outside
+Terraform because the provider cannot represent all its fields.
 
-The required name comes from [ci.json](ci.json). Edit the [RBel source](../../config/ci.rbel.md)
-and regenerate both the workflow and JSON together.
+## Rollout
+
+Confirm that the visible `@getworkloop/production-controls` team has explicit
+write access before relying on CODEOWNERS. Once CODEOWNERS lands on main,
+check that GitHub requests the team on a PR touching a protected file.
+Review the plan for one new code owner rule and no replacement of existing
+rules. After apply, verify that a covered PR waits for team approval, an
+unrelated PR needs no approval, and the team can override review only via PR.
 
 The `wlp-mono` Terraform R2 runner executes this root with its existing GitHub
 App and a separate R2 state key. Merge the workflow and this configuration

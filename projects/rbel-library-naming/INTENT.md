@@ -28,7 +28,7 @@ The prefix describes the operation’s purpose regardless of whether its impleme
 
 ## Constraints
 
-- Follow the [RBel intent](../../areas/rbel/INTENT.md). This is a naming convention, not a module system: do not introduce file-private scope, import/export rules, automatic qualification, or a different global lookup model.
+- Follow the [RBel intent](../../areas/rbel/INTENT.protected.rbel.md). This is a naming convention, not a module system: do not introduce file-private scope, import/export rules, automatic qualification, or a different global lookup model.
 - Expose original Bel operations through `bel/*`. RBel can choose its own names and argument order. RBel additions such as `set-unsafe` retain explicitly agreed names; do not prefix them merely because they are new.
 - Rename Bel bindings according to ownership and purpose. Do not mechanically replace every matching string, quoted symbol, or path.
 - Preserve quoted protocol field keys, resource references, action names such as `respond_to--message`, file names, and other data contracts unless a separate change authorizes them. A quoted symbol used to look up an actual binding must follow that binding’s rename.
@@ -69,7 +69,7 @@ Revisit it if real library use demonstrates that the prefix does not identify ow
 
 ## Appendix
 
-- [Parent RBel intent](../../areas/rbel/INTENT.md)
+- [Parent RBel intent](../../areas/rbel/INTENT.protected.rbel.md)
 - [Implementation plan](../../areas/rbel/implementation-plan.md)
 - [Standard library](../../areas/rbel/stdlib.rbel.md)
 - [Bel source completion](../bel-source-completion/INTENT.md)

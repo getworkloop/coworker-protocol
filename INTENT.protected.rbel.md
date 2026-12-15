@@ -4,7 +4,7 @@
 
 Make coworkerprotocol.org a place where people can understand, run, and build on Coworker Protocol (CWP). Bring the protocol, the RBel language, and working examples together so readers can follow an idea into executable behavior and verify its result.
 
-The [Coworker Protocol intent](areas/cwp/INTENT.md) governs how coworkers cooperate. This intent guides the work that makes the protocol accessible and usable through this project.
+The [Coworker Protocol intent](areas/cwp/INTENT.protected.rbel.md) governs how coworkers cooperate. This intent guides the work that makes the protocol accessible and usable through this project.
 
 ## Current State
 
@@ -62,9 +62,9 @@ This intent is active for work in this workspace. The next CWR milestone is Team
 ## Appendix
 
 - [Motherboard milestone intent](projects/motherboard/INTENT.md)
-- [Coworker Runtime intent](areas/cwr/INTENT.md)
-- [Coworker Protocol intent](areas/cwp/INTENT.md)
+- [Coworker Runtime intent](areas/cwr/INTENT.protected.rbel.md)
+- [Coworker Protocol intent](areas/cwp/INTENT.protected.rbel.md)
 - [Coworker Protocol draft](areas/cwp/cwp.rbel.md)
-- [RBel intent](areas/rbel/INTENT.md)
+- [RBel intent](areas/rbel/INTENT.protected.rbel.md)
 - [RBel language draft](areas/rbel/rbel.rbel.md)
 - [Bel guide and source](areas/rbel/bel.rbel.md)

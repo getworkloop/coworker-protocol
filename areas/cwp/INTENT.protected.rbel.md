@@ -81,7 +81,7 @@ Revisit this intent when an example exposes an ambiguity or when coworkers canno
 
 ## Appendix
 
-- [Parent coworkerprotocol.org intent](../../INTENT.md)
+- [Parent coworkerprotocol.org intent](../../INTENT.protected.rbel.md)
 - [Coworker Protocol draft](./cwp.rbel.md)
 - [Writing style](../../memos/policies/writing-style.md)
 - [RBel style guide](../rbel/style-guide.rbel.md)

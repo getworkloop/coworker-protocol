@@ -45,4 +45,4 @@ input preparation, and exact result checks take place outside the timer.
 - [Strategic Intent](python-integration.strategic.intent.md)
 - [Tactical Intent](python-integration.tactical.intent.md)
 - [Async host tactical Intent](async-host.tactical.intent.md)
-- [RBel Intent](../INTENT.md)
+- [RBel Intent](../INTENT.protected.rbel.md)
