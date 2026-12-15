@@ -1,6 +1,6 @@
 # Generate or check repository files
 
-Load this helper from a configuration document. Call `config/run` with its
+Load this helper from a configuration document. Call `config/document` with its
 repository-relative document path and a function of no arguments. The
 function validates the configuration and returns a list of `(path text)`
 pairs. Keep it free of writes so `--check` stays read-only.
@@ -60,4 +60,12 @@ individual replacements. Both modes reject non-regular files and symlinks.
                                (config/escape rbel/executable) "' '"
                                (config/escape document) "'"))
             (err "Configuration is stale"))))))
+```
+
+When [all.rbel.md](all.rbel.md) loads a document, defer its output until
+all renderers are ready. Standalone commands run immediately.
+
+```rbel code=document
+(def config/document (path render)
+  (unless (safe config/collect) (config/run path render)))
 ```

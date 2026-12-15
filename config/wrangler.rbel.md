@@ -13,6 +13,7 @@ The entry point is relative to the TOML file. Wrangler expects the compatibility
 date as a string, so keep the quotes when updating it.
 
 ```rbel code=worker
+(namespace nil)
 (set wrangler/generator (load "generate.rbel.md"))
 (set wrangler/worker
   '(object
@@ -24,9 +25,9 @@ date as a string, so keep the quotes when updating it.
 The same renderer supplies the bytes for generation and read-only comparison.
 
 ```rbel code=output
-(set wrangler/result
-  (config/run "config/wrangler.rbel.md"
-    (fn ()
-      (list (list "experiments/async-host/wrangler.toml"
-                  (std/toml/encode wrangler/worker))))))
+(def wrangler/outputs ()
+  (list (list "experiments/async-host/wrangler.toml"
+              (std/toml/encode wrangler/worker))))
+
+(set wrangler/result (config/document "config/wrangler.rbel.md" wrangler/outputs))
 ```

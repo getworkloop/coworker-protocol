@@ -13,7 +13,8 @@ BINARY = Path(os.environ.get("RBEL_TEST_BINARY", ROOT / "tmp/rbel")).resolve()
 NAMES = Path("infra/github/ci.json")
 NATIVE = Path(".github/workflows/rbel-tests.yml")
 JEV = Path(".github/workflows/jev-shadow.yml")
-OUTPUTS = (NAMES, NATIVE, JEV)
+LINK = Path(".github/workflows/link-stack.yml")
+OUTPUTS = (NAMES, NATIVE, JEV, LINK)
 
 
 class DocumentArguments(unittest.TestCase):
@@ -25,7 +26,9 @@ class DocumentArguments(unittest.TestCase):
         self.binary.symlink_to(BINARY)
 
     def invoke(self, *args, status=0):
-        result = subprocess.run([self.binary, *args], cwd=self.root, capture_output=True, text=True, timeout=90 if args and args[0] == "config/ci.rbel.md" else 10)
+        timeout = 90 if args and args[0] in ("config/ci.rbel.md", "config/all.rbel.md") else 10
+        result = subprocess.run([self.binary, *args], cwd=self.root, capture_output=True,
+                                text=True, timeout=timeout)
         self.assertEqual(result.returncode, status, result.stderr)
         return result
 
@@ -229,6 +232,28 @@ rbel/args
         self.assertEqual(target.read_bytes(), (ROOT / path).read_bytes())
         self.assertEqual(self.invoke(document, "--check").stdout, "")
 
+    def test_all(self):
+        self.prepare_ci()
+        document = "config/all.rbel.md"
+        worker = Path("experiments/async-host/wrangler.toml")
+        site = Path("site/site.json")
+        paths = (*OUTPUTS, worker, site)
+        for path in (worker, site):
+            (self.root / path.parent).mkdir(parents=True)
+        shutil.copyfile(ROOT / "site/site.rbel.md", self.root / "site/site.rbel.md")
+        before = self.snapshot()
+        failure = self.invoke(document, "--check", status=1)
+        self.assertIn("Stale: " + ", ".join(map(str, paths)), failure.stderr)
+        self.assertIn(document, failure.stderr)
+        self.invoke(document, "--unknown", status=1)
+        self.assertEqual(self.snapshot(), before)
+        for path in (worker, site):
+            self.assertFalse((self.root / path).exists())
+        self.invoke(document)
+        for path in paths:
+            self.assertEqual((self.root / path).read_bytes(), (ROOT / path).read_bytes())
+        self.invoke(document, "--check")
+
     def test_ci(self):
         shutil.copytree(ROOT / "config", self.root / "config")
         for path in OUTPUTS:
@@ -240,6 +265,7 @@ rbel/args
         self.invoke(document, "--check")
         stale, missing = self.root / NAMES, self.root / NATIVE
         (self.root / JEV).write_bytes(b"stale")
+        (self.root / LINK).unlink()
         stale.write_bytes(b"stale")
         missing.unlink()
         before = self.snapshot()

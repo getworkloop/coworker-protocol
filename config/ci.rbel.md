@@ -8,12 +8,13 @@ and runtime performance third.
 ## Generate or check
 
 Run this document from the repository root. With no arguments it writes
-`.github/workflows/rbel-tests.yml`, `.github/workflows/jev-shadow.yml`
-and `infra/github/ci.json`. Only
+`.github/workflows/rbel-tests.yml`, `.github/workflows/jev-shadow.yml`,
+`.github/workflows/link-stack.yml` and `infra/github/ci.json`. Only
 `--check` selects a read-only comparison. Reject other arguments before
 rendering the outputs.
 
 ```rbel code=load
+(namespace nil)
 (set ci/generator (load "generate.rbel.md"))
 ```
 
@@ -164,10 +165,8 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
       "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo")
     '(object ("id" "examples") ("name" "Run standalone RBel examples")
        ("run" "\"$RUNNER_TEMP/rbel\" test"))
-    (ci/step "Check generated CI configuration"
-      "\"$RUNNER_TEMP/rbel\" config/ci.rbel.md --check")
-    (ci/step "Check generated site definition"
-      "\"$RUNNER_TEMP/rbel\" site/site.rbel.md --check")
+    (ci/step "Check generated repository configuration"
+      "\"$RUNNER_TEMP/rbel\" config/all.rbel.md --check")
     (ci/step "Test document arguments and read-only checks"
       "RBEL_TEST_BINARY=\"$RUNNER_TEMP/rbel\" python3 config/test_ci.py")
     (ci/step "Check reference library and streams"
@@ -311,10 +310,81 @@ fi
 "))))))))))
 ```
 
+## Link dependent pull requests
+
+The link job can update pull requests. Use only GitHub metadata and keep
+the script inline so the job never checks out or runs pull request code.
+Keep the Python block as the final field of the last step. Emitting this
+long literal directly saves about 85 seconds per local generation.
+
+```rbel code=link-stack
+(def ci/link-stack ()
+  '(object
+    ("name" "Link dependent pull requests")
+    ("on" (object
+      ("pull_request" (object ("types" (array "opened" "reopened" "edited"))))))
+    ("permissions" (object ("pull-requests" "write")))
+    ("jobs" (object
+      ("link" (object
+        ("if" "github.event.pull_request.head.repo.id == github.event.repository.id && (github.event.action != 'edited' || github.event.changes.base.ref.from != '')")
+        ("runs-on" "ubuntu-latest")
+        ("timeout-minutes" 2)
+        ("steps" (array
+          (object
+            ("name" "Append an unambiguous child to the current stack tip")
+            ("shell" "python")
+            ("env" (object ("GH_TOKEN" "${{ github.token }}"))))))))))))
+
+(def ci/link-script ()
+  "        \"run\": |
+          import json
+          import os
+          import subprocess
+
+          event = json.load(open(os.environ[\"GITHUB_EVENT_PATH\"]))
+          repo = event[\"repository\"]
+          endpoint = \"repos/\" + repo[\"full_name\"]
+          number = event[\"number\"]
+
+          def skip(reason):
+              print(f\"Skipping #{number} — {reason}\")
+              raise SystemExit(0)
+
+          pages = json.loads(subprocess.check_output([
+              \"gh\", \"api\", \"--paginate\", \"--slurp\", endpoint + \"/pulls?per_page=100\"
+          ]))
+          pulls = [p for page in pages for p in page
+                   if (p[\"head\"][\"repo\"] or {}).get(\"id\") == repo[\"id\"]]
+          child = next((p for p in pulls if p[\"number\"] == number), None)
+          if not child or child.get(\"stack\"):
+              skip(\"already linked or no longer open in this repository\")
+          base = child[\"base\"][\"ref\"]
+          if base == repo[\"default_branch\"] or base != event[\"pull_request\"][\"base\"][\"ref\"]:
+              skip(\"default branch or outdated event\")
+          parents = [p for p in pulls if p[\"head\"][\"ref\"] == base]
+          siblings = [p for p in pulls if p[\"base\"][\"ref\"] == base]
+          if len(parents) != 1 or len(siblings) != 1:
+              skip(\"no unique parent and child\")
+          parent = parents[0]
+          stack = parent.get(\"stack\")
+          if not stack or stack[\"position\"] != stack[\"size\"]:
+              skip(\"parent is not the top of a stack\")
+          if parent[\"head\"][\"sha\"] != child[\"base\"][\"sha\"]:
+              skip(\"base changed during lookup\")
+
+          target = stack[\"number\"]
+          print(f\"Appending #{number} to stack #{target}\")
+          subprocess.run([
+              \"gh\", \"api\", \"--silent\", \"--method\", \"POST\",
+              f\"{endpoint}/stacks/{target}/add\", \"--input\", \"-\"
+          ], input=json.dumps({\"pull_requests\": [number]}), text=True, check=True)
+")
+```
+
 ## Publish or compare
 
 Validate names and IDs before rendering any files. The [shared generator](generate.rbel.md)
-compares all three files in check mode or stages them for replacement with rollback.
+compares all four files in check mode or stages them for replacement with rollback.
 
 ```rbel code=outputs
 (def ci/render (workflow)
@@ -328,12 +398,14 @@ compares all three files in check mode or stages them for replacement with rollb
         (list ".github/workflows/rbel-tests.yml"
               (ci/render (ci/workflow)))
         (list ".github/workflows/jev-shadow.yml"
-              (ci/render (ci/jev)))))
+              (ci/render (ci/jev)))
+        (list ".github/workflows/link-stack.yml"
+              (append (ci/render (ci/link-stack)) (ci/link-script)))))
 
-(set ci/result (config/run "config/ci.rbel.md" ci/outputs))
+(set ci/result (config/document "config/ci.rbel.md" ci/outputs))
 ```
 
-From the repository root, build the CLI without PGO and regenerate all three files.
+From the repository root, build the CLI without PGO and regenerate all four files.
 
 ```sh
 mkdir -p tmp
