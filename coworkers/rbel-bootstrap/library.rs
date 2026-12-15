@@ -1253,7 +1253,14 @@ impl Evaluator {
         let key = captures.get(&key)?;
         // A cold branch or unsupported equality case may enter ordinary
         // recursion. Keep dotted, cyclic and unbounded inputs in public Bel.
-        closure_regions::bounded_list(items.clone(), 512)?;
+        // Validate only the spine. The bound also rejects cycles, and
+        // the predicate loop reads each live row from the original list.
+        let mut tail = items.clone();
+        for _ in 0..512 {
+            let Value::Pair(cell) = tail else { break };
+            tail = cell.borrow().1.clone();
+        }
+        if !matches!(tail, Value::Nil) { return None; }
         let mut scope = Scope::default();
         scope.insert("same".into(), Value::Primitive(comparison));
         scope.insert("wanted".into(), key.clone());
@@ -1929,6 +1936,21 @@ mod tests {
             e.fast_library(&[op.clone(), list([callback, rows.clone()]), Value::Nil, globe.clone()]).unwrap()
         };
         let callback = evaluate(&mut e, "(let key 'b (fn (x) (= (car x) key)))");
+        // A match at the first row must not skip validation of the suffix.
+        let Value::Pair(root) = &op else { unreachable!() };
+        let target = e.library.targets[&Rc::as_ptr(root)].1.clone();
+        let limit = list(vec![second.clone(); 512]);
+        let cycle = list([second.clone()]);
+        let Value::Pair(link) = &cycle else { unreachable!() };
+        link.borrow_mut().1 = cycle.clone();
+        for bad in [Value::pair(second.clone(), symbol("dotted")),
+                    Value::pair(second.clone(), limit.clone()), cycle.clone()] {
+            assert!(e.projected_search(&list([callback.clone(), bad]), &Value::Nil, &globe, &target).is_none());
+        }
+        link.borrow_mut().1 = Value::Nil;
+        let at_limit = e.projected_search(&list([callback.clone(), limit]),
+                                          &Value::Nil, &globe, &target).unwrap();
+        assert!(identical(&at_limit, &second));
         let [hit] = base::fields(&invoke(&mut e, callback.clone())).unwrap();
         assert!(identical(&hit, &second));
         let Value::Pair(cell) = &first else { unreachable!() };

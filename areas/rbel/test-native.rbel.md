@@ -2795,6 +2795,13 @@ Compact equality scan preserves short circuit and cycles.
 => t
 ```
 
+Compact marks release shared cells on success decline and budget exhaustion.
+
+```rbel example=native-compact-marks-release-shared-cells-on-success-decline-and-budget-exhaustion
+(rust/test "eval::base::large_integer_tests::compact_marks_release_shared_cells_on_success_decline_and_budget_exhaustion")
+=> t
+```
+
 Compact scanners terminate on cyclic and mutated values.
 
 ```rbel example=native-compact-scanners-terminate-on-cyclic-and-mutated-values

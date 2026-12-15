@@ -71,7 +71,11 @@ impl Predicate {
         let head;
         let value = match self.selector {
             Selector::Item => item,
-            Selector::Head => { head = car(item).ok()?; &head }
+            Selector::Head => match item {
+                Value::Nil => item,
+                Value::Pair(pair) => { head = pair.borrow(); &head.0 }
+                _ => return None,
+            },
         };
         match self.comparison {
             Comparison::Structural => super::super::scan_equal(value, &self.key, &mut e.library.unary_lengths.borrow_mut()),
