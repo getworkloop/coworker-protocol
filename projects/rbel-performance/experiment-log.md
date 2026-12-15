@@ -8140,3 +8140,32 @@ before deciding. No correctness or acceptance criterion changes.
 256-row search. Holding the key constant more than halved miss time in the
 scaling document. A larger difference between documents warrants isolating
 setup and execution order before choosing an evaluator change.
+
+## Echo · root closure capture validation
+
+Starting from ea9395fa on the M4 Max. The standard 256-row last lookup
+is primary. Its sampled character guard walks captures including unused
+rows. Test skipping captures absent from the current root syntax, with
+no changes to actual closures or compiled calls. Predict at least 50%
+less time and a smaller gap between 28 and 29 extra globals. Check live
+edits, lookup aliases, opaque syntax, cycles, argument data and nested
+closures. Compare missing keys, scaling and packing alongside the suite.
+Keep raw runs under tmp/echo-guard.
+
+### Three-machine discovery on ea9395fa
+
+The MacBook builds both PGO binaries and remains the reference machine.
+Studio R compares 28 and 29 distinct names to 29 assignments of one name.
+Studio B measures the standard search against an identical copy, then
+screens the root-capture hypothesis. Use 10% and at least four wins in
+five alternating pairs to advance. Keep the test change isolated until
+we can rule out indirect access to skipped values and shared roots.
+
+[Three-machine measurements and diagnostic patch](results/echo-ea9395fa/README.md)
+showed a 95.77% median paired reduction in last-row search on Studio B
+(5/5) and 95.46% on Studio R (10/10 with paths swapped). The scope
+discontinuity largely disappeared. Turn 20 packing slowed in 14 of 15
+pairs. Keep the diagnostic out of the evaluator. Next, restrict the
+optimization to provably safe closures and measure the cost of inspecting
+small scopes. The earlier baseline suite log also records an examine_bell
+REPL replay failure that needs separate reproduction before acceptance.
