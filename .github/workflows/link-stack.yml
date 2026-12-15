@@ -19,7 +19,7 @@
         "shell": "python"
         "env":
           "GH_TOKEN": "${{ github.token }}"
-        "run": |
+        "run": |2+
           import json
           import os
           import subprocess

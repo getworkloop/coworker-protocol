@@ -314,8 +314,6 @@ fi
 
 The link job can update pull requests. Use only GitHub metadata and keep
 the script inline so the job never checks out or runs pull request code.
-Keep the Python block as the final field of the last step. Emitting this
-long literal directly saves about 85 seconds per local generation.
 
 ```rbel code=link-stack
 (def ci/link-stack ()
@@ -333,52 +331,49 @@ long literal directly saves about 85 seconds per local generation.
           (object
             ("name" "Append an unambiguous child to the current stack tip")
             ("shell" "python")
-            ("env" (object ("GH_TOKEN" "${{ github.token }}"))))))))))))
+            ("env" (object ("GH_TOKEN" "${{ github.token }}")))
+            ("run" "import json
+import os
+import subprocess
 
-(def ci/link-script ()
-  "        \"run\": |
-          import json
-          import os
-          import subprocess
+event = json.load(open(os.environ[\"GITHUB_EVENT_PATH\"]))
+repo = event[\"repository\"]
+endpoint = \"repos/\" + repo[\"full_name\"]
+number = event[\"number\"]
 
-          event = json.load(open(os.environ[\"GITHUB_EVENT_PATH\"]))
-          repo = event[\"repository\"]
-          endpoint = \"repos/\" + repo[\"full_name\"]
-          number = event[\"number\"]
+def skip(reason):
+    print(f\"Skipping #{number} — {reason}\")
+    raise SystemExit(0)
 
-          def skip(reason):
-              print(f\"Skipping #{number} — {reason}\")
-              raise SystemExit(0)
+pages = json.loads(subprocess.check_output([
+    \"gh\", \"api\", \"--paginate\", \"--slurp\", endpoint + \"/pulls?per_page=100\"
+]))
+pulls = [p for page in pages for p in page
+         if (p[\"head\"][\"repo\"] or {}).get(\"id\") == repo[\"id\"]]
+child = next((p for p in pulls if p[\"number\"] == number), None)
+if not child or child.get(\"stack\"):
+    skip(\"already linked or no longer open in this repository\")
+base = child[\"base\"][\"ref\"]
+if base == repo[\"default_branch\"] or base != event[\"pull_request\"][\"base\"][\"ref\"]:
+    skip(\"default branch or outdated event\")
+parents = [p for p in pulls if p[\"head\"][\"ref\"] == base]
+siblings = [p for p in pulls if p[\"base\"][\"ref\"] == base]
+if len(parents) != 1 or len(siblings) != 1:
+    skip(\"no unique parent and child\")
+parent = parents[0]
+stack = parent.get(\"stack\")
+if not stack or stack[\"position\"] != stack[\"size\"]:
+    skip(\"parent is not the top of a stack\")
+if parent[\"head\"][\"sha\"] != child[\"base\"][\"sha\"]:
+    skip(\"base changed during lookup\")
 
-          pages = json.loads(subprocess.check_output([
-              \"gh\", \"api\", \"--paginate\", \"--slurp\", endpoint + \"/pulls?per_page=100\"
-          ]))
-          pulls = [p for page in pages for p in page
-                   if (p[\"head\"][\"repo\"] or {}).get(\"id\") == repo[\"id\"]]
-          child = next((p for p in pulls if p[\"number\"] == number), None)
-          if not child or child.get(\"stack\"):
-              skip(\"already linked or no longer open in this repository\")
-          base = child[\"base\"][\"ref\"]
-          if base == repo[\"default_branch\"] or base != event[\"pull_request\"][\"base\"][\"ref\"]:
-              skip(\"default branch or outdated event\")
-          parents = [p for p in pulls if p[\"head\"][\"ref\"] == base]
-          siblings = [p for p in pulls if p[\"base\"][\"ref\"] == base]
-          if len(parents) != 1 or len(siblings) != 1:
-              skip(\"no unique parent and child\")
-          parent = parents[0]
-          stack = parent.get(\"stack\")
-          if not stack or stack[\"position\"] != stack[\"size\"]:
-              skip(\"parent is not the top of a stack\")
-          if parent[\"head\"][\"sha\"] != child[\"base\"][\"sha\"]:
-              skip(\"base changed during lookup\")
-
-          target = stack[\"number\"]
-          print(f\"Appending #{number} to stack #{target}\")
-          subprocess.run([
-              \"gh\", \"api\", \"--silent\", \"--method\", \"POST\",
-              f\"{endpoint}/stacks/{target}/add\", \"--input\", \"-\"
-          ], input=json.dumps({\"pull_requests\": [number]}), text=True, check=True)
-")
+target = stack[\"number\"]
+print(f\"Appending #{number} to stack #{target}\")
+subprocess.run([
+    \"gh\", \"api\", \"--silent\", \"--method\", \"POST\",
+    f\"{endpoint}/stacks/{target}/add\", \"--input\", \"-\"
+], input=json.dumps({\"pull_requests\": [number]}), text=True, check=True)
+"))))))))))
 ```
 
 ## Publish or compare
@@ -400,7 +395,7 @@ compares all four files in check mode or stages them for replacement with rollba
         (list ".github/workflows/jev-shadow.yml"
               (ci/render (ci/jev)))
         (list ".github/workflows/link-stack.yml"
-              (append (ci/render (ci/link-stack)) (ci/link-script)))))
+              (ci/render (ci/link-stack)))))
 
 (set ci/result (config/document "config/ci.rbel.md" ci/outputs))
 ```
