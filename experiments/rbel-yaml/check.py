@@ -68,7 +68,7 @@ class TestYaml(unittest.TestCase):
         step, = [s for s in reference["steps"] if s.get("id") == "config"]
         self.assertEqual(step["run"], "coworkers/bin/cwr config check")
         self.assertEqual(reference["outputs"]["verified"],
-                         "${{ steps.examples.outcome == 'success' && steps.config.outcome == 'success' }}")
+                         "${{ steps.config.outcome == 'success' }}")
         gate = jobs["native-tests"]["steps"][0]["run"]
         self.assertIn("test '${{ needs.reference-behavior.outputs.verified }}' = true", gate)
 

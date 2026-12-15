@@ -1,13 +1,14 @@
 # Would Jev have caught the regression?
 
-This coworker evaluates a proposed test selection against a completed native
+This coworker evaluates a proposed test selection against a completed RBel
 suite. The required CI workflow still runs every test. No prediction can
 change a check or merge a PR.
 
-Use the module-qualified Rust test names as the catalog. Sort the names so
-completion order gives no hint about failures. By default Jev sees those names and
-the tested merge diff against its first parent, excluding archived benchmark
-results and the performance experiment log. It receives no test output.
+Use the rooted references from `rbel test --catalog`. Each question includes
+the test description and example. Sort the references so completion order
+gives no hint about failures. Jev sees the merge diff against its first parent,
+excluding archived benchmark results and the performance experiment log.
+It receives no test output.
 The trial runs after CI so it can include generated tests and work without a
 second build or a model credential on the PR runner. It cannot save CI time
 yet.
@@ -19,19 +20,29 @@ Select everything for an empty diff, over 96,000 bytes of diff, over 20
 batches, no provider, or any incomplete batch. Exclude fallback runs from
 accuracy measurements. Reject partial logs and filtered suites.
 
-## Include RBel examples
+## Pick tests before a run
 
-For a checkout matching the tested revision, run
-`coworkers/bin/rbel test --catalog > tmp/examples.json` and add
-`--catalog tmp/examples.json` to the shadow command below. Jev receives
-the description and executable example for each uniquely matching native
-test name. Inspect the examples along with the diff before live scoring.
-The catalog is optional and never changes the list of native tests.
+Run from the repository root with a diff in `tmp/change.diff`. This example
+stays offline and falls back to every test. Add `--live` only in an approved
+scoring environment. Inspect the catalog and diff first. Run the tests in
+a separate environment without model credentials.
 
-To score standalone examples (including cases with no Rust counterpart),
-supply stdout from the full `coworkers/bin/rbel test` run as the log
-and its matching catalog. The reported time sums the individual example
-times and excludes discovery. A partial run or mismatched name list fails.
+```sh
+coworkers/bin/rbel test --catalog > tmp/catalog.json
+python3 -I coworkers/test-selection/shadow.py --pick --catalog tmp/catalog.json \
+  tmp/change.diff --output tmp/plan.json
+python3 - <<'PY'
+import json, subprocess
+plan = json.load(open("tmp/plan.json"))
+refs = plan["selected"]
+subprocess.run(["coworkers/bin/rbel", "test", *([] if plan["fallback"] else refs)], check=True)
+PY
+```
+
+A replay uses the same catalog with stdout from a full run. Timings count
+the native batch once and sum the standalone examples. The runner reports
+no individual native durations. Missing, duplicate or partial results fail
+the comparison.
 
 ## Replay a PR
 
@@ -43,7 +54,9 @@ a passing suite. Logs must still be available from GitHub.
 trial=coworkers/test-selection
 out=tmp/jev-49019618900
 python3 -I "$trial/prepare.py" 49019618900 "$out"
-python3 -I "$trial/shadow.py" "$out/suite.log" "$out/change.diff" --output "$out/report.json"
+set --
+if [ -f "$out/catalog.json" ]; then set -- --catalog "$out/catalog.json"; fi
+python3 -I "$trial/shadow.py" "$@" "$out/suite.log" "$out/change.diff" --output "$out/report.json"
 python3 -B -m unittest discover -s "$trial"
 ```
 
@@ -53,15 +66,16 @@ to an approved 1Password field reference and run
 
 ```sh
 OPENROUTER_API_KEY="$OPENROUTER_API_KEY_REF" op run -- python3 -I "$trial/shadow.py" \
-  "$out/suite.log" "$out/change.diff" --output "$out/report.json" --live
+  "$@" "$out/suite.log" "$out/change.diff" --output "$out/report.json" --live
 ```
 
 Review missed failures, selected counts, latency and reported cost. Missing
 cost means unknown. To measure execution time on a trusted, passing revision,
-supply its matching prebuilt Rust test binary locally, outside 1Password.
+supply the matching RBel launcher locally, outside 1Password. For historical
+native-only runs, supply the prebuilt Rust test binary instead.
 
 ```sh
-python3 -B "$trial/measure.py" "$out/report.json" /path/to/rbel-tests
+python3 -B "$trial/measure.py" "$out/report.json" coworkers/bin/rbel
 ```
 
 This runs the full binary and then the proposed exact names. Both must pass

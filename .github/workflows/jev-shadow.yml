@@ -47,7 +47,7 @@
           "ref": "refs/heads/main"
           "persist-credentials": false
       -
-        "name": "Read native results and diff without executing PR code"
+        "name": "Read RBel results and diff without executing PR code"
         "env":
           "GH_TOKEN": "${{ github.token }}"
           "RUN_ID": "${{ inputs.run_id || github.event.workflow_run.id }}"
@@ -69,6 +69,7 @@
         "run": |2+
           dir="$RUNNER_TEMP/replay"
           score=(python3 -I coworkers/test-selection/shadow.py "$dir/suite.log" "$dir/change.diff" --output "$dir/report.json")
+          if [[ -f "$dir/catalog.json" ]]; then score+=(--catalog "$dir/catalog.json"); fi
           if [[ "$OPENROUTER_API_KEY" == op://* && -n "$OP_SERVICE_ACCOUNT_TOKEN" ]]; then
             if "$RUNNER_TEMP/op" run -- env -u OP_SERVICE_ACCOUNT_TOKEN "${score[@]}" --live >> "$GITHUB_STEP_SUMMARY"; then
               exit 0

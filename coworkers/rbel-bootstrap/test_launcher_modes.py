@@ -110,6 +110,16 @@ esac
             self.assertIn("RBEL_BUILD_MODE must be pgo (default) or no-pgo", result.stderr)
             self.assertEqual(len(builds.read_text().splitlines()), 5)
 
+            (root / "areas/rbel/test-native.rbel.md").write_text("registry")
+            env.pop("RBEL_NATIVE_TESTS", None)
+            for args in (["--catalog"], ["--list"], ["example"]):
+                subprocess.run([launcher, "test", *args], cwd=root, env=env, check=True, capture_output=True)
+            self.assertEqual(len(builds.read_text().splitlines()), 5)
+            for args in (["example", "~@/areas/rbel/test-native.rbel.md#native-one"],
+                         ["native-one"], [], ["--dir", "areas/rbel"]):
+                subprocess.run([launcher, "test", *args], cwd=root, env=env, check=True, capture_output=True)
+                self.assertEqual(builds.read_text().splitlines()[5:], ["--test"])
+
 
 if __name__ == "__main__":
     unittest.main()

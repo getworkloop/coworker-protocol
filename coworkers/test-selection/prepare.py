@@ -27,6 +27,25 @@ def revisions(log, head):
     return match[3], sha[1]
 
 
+def extract_suite(log, directory):
+    """Read framed catalog rows and runner output from a timestamped Actions job."""
+    cases, rows = [], []
+    for line in log.decode(errors="replace").splitlines():
+        line = re.sub(r"^\d{4}-\d\d-\d\dT\S+Z ", "", line)
+        if line.startswith("RBEL_CASE "):
+            cases.append(json.loads(line.removeprefix("RBEL_CASE ")))
+        elif line.startswith(("test ~@/", "batch time: ")) or re.fullmatch(r"\d+ passed, \d+ failed", line):
+            rows.append(line)
+    if cases or rows:
+        if not cases or not rows:
+            raise ValueError("Missing catalog or test output")
+        (directory / "catalog.json").write_text(json.dumps(cases))
+        (directory / "suite.log").write_text("\n".join(rows) + "\n")
+    else:
+        # Replays of runs from before the unified runner.
+        (directory / "suite.log").write_bytes(log)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("run", type=int)
@@ -38,13 +57,13 @@ def main():
             or run["head_repository"]["full_name"] != REPO):
         raise ValueError("Expected a same-repository RBel PR run")
     jobs = json.loads(api(path + "/jobs"))["jobs"]
-    native, = [j for j in jobs if any(s["name"] == "Run native tests"
+    native, = [j for j in jobs if any(s["name"] in ("Run native tests", "Run RBel tests")
                                       and s["conclusion"] in ("success", "failure")
                                       for s in j["steps"])]
     log = api(f"jobs/{native['id']}/logs")
     base, merge = revisions(log.decode(errors="replace"), run["head_sha"])
     args.directory.mkdir(parents=True, exist_ok=True)
-    (args.directory / "suite.log").write_bytes(log)
+    extract_suite(log, args.directory)
     # Only read Git objects. Never run or import anything from the candidate.
     for sha in (base, merge):
         if subprocess.run(["git", "cat-file", "-e", sha], stderr=subprocess.DEVNULL).returncode:

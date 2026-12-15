@@ -74,6 +74,29 @@ if [[ ${1:-} == --benchmark-prebuilt ]]; then
   fingerprint=$(build_key) || exit 1
   exec "$2"
 fi
+# Only the repository runner needs the test harness. Discovery and ordinary
+# examples stay independent of native builds.
+if [[ $1 == test && -z ${RBEL_NATIVE_TESTS:-} && -f areas/rbel/test-native.rbel.md ]]; then
+  selectors=("${@:2}")
+  if [[ $2 == --dir ]]; then selectors=("${@:4}"); fi
+  if (( ! ${#selectors} )) && [[ $# == 1 || $3 == areas/rbel ]]; then selectors=(--all); fi
+  for selector in "${selectors[@]}"; do
+    if [[ $selector == (native-*|"~@"/areas/rbel/test-native.rbel.md\#*|--all|--register-native) ]]; then
+      native_key=$(
+        setopt pipefail
+        { build_key && "${checksum[@]}" "$repo"/areas/rbel/test-*.rbel.md; } | "${checksum[@]}"
+      ) || exit 1
+      export RBEL_NATIVE_TESTS="$cache_dir/${native_key%% *}-tests"
+      if [[ ! -x $RBEL_NATIVE_TESTS ]]; then
+        mkdir -p "$cache_dir" || exit 1
+        staging=$(mktemp -d "$cache_dir/.tests.XXXXXXXX") || exit 1
+        "$bootstrap/build.sh" "$staging/tests" --test >&2 &&
+          mv "$staging/tests" "$RBEL_NATIVE_TESTS" && rmdir "$staging" || exit 1
+      fi
+      break
+    fi
+  done
+fi
 if fingerprint=$(build_key); then
   binary="$cache_dir/${fingerprint%% *}"
   if [[ -f "$binary" && -x "$binary" ]]; then

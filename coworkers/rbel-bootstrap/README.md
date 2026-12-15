@@ -45,6 +45,22 @@ the [callback tests](../../areas/rbel/test-callbacks.rbel.md) also run with
 compiler dependencies protected. Rebuild the native test binary after
 editing an embedded fixture.
 
+### Register a native test
+
+After adding or renaming a Rust test, regenerate the named examples and
+commit them alongside the Rust change. The full run compares the registered
+targets with the compiled test list before running any checks.
+
+```sh
+coworkers/bin/rbel test --register-native > tmp/registry.md &&
+  mv tmp/registry.md areas/rbel/test-native.rbel.md
+coworkers/bin/rbel test if-skips-false-branch native-active-reference-examples-run-in-source-order
+```
+
+The repository launcher caches the native test executable. For an existing
+build, set `RBEL_NATIVE_TESTS` to its path. Catalog and list commands only
+read the documents. The runner passes exact names to one native process.
+
 ### Share startup images across builds
 
 For related builds on one machine, set `RBEL_IMAGE_CACHE` to a private

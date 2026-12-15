@@ -8,7 +8,15 @@ example in `areas/rbel/test-*.rbel.md`. Use `test --list` to see references,
 the source, line, description and executable example. Put `--dir DIR`
 immediately after `test` to use another directory under the working directory.
 
-Each example starts in a fresh environment. Forms inside it share state.
+Pass several names or references to run a selection. The runner checks the
+whole selection before starting and rejects unknown or repeated tests.
+The generated `test-native.rbel.md` registers one Rust check per named block.
+Its `(rust/test "module::name")` form is specific to this test document.
+The launcher builds the native harness on demand. A prebuilt CLI uses
+`RBEL_NATIVE_TESTS` to locate it. Selected native checks run together in
+one process and report a single batch time.
+
+Each standalone example starts in a fresh environment. Forms inside it share state.
 Keep setup inside the example. The runner checks every expectation, reports
 elapsed time and exits unsuccessfully for a failure or an empty selection.
 Names must be unique within each file. A short name must match exactly
@@ -19,7 +27,7 @@ rbel test '~@/areas/rbel/test-number-arithmetic.rbel.md#experimental-decimal-pub
 ```
 
 The same resolver used by `load` resolves `~@/` from the working directory.
-The fragment is the exact example name. Only the selected file is scanned.
+The fragment is the exact example name. A single qualified reference scans only its file.
 Prose immediately above an example describes the case.
 The normal file command still executes code blocks.
 

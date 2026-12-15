@@ -123,6 +123,58 @@ class Trial(unittest.TestCase):
             with self.assertRaises(ValueError):
                 read_suite(log)
 
+    def test_pick_needs_no_results(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from shadow import main
+
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            catalog, diff, output = [folder / name for name in ("catalog", "diff", "plan")]
+            refs = ["~@/tests.md#one", "~@/tests.md#two"]
+            catalog.write_text(json.dumps([dict(ref=ref, name=ref.split("#")[1],
+                                                description="check", example="t") for ref in refs]))
+            diff.write_text("example change")
+            argv = ["shadow.py", "--pick", "--catalog", str(catalog), str(diff), "--output", str(output)]
+            with patch("sys.argv", argv), patch("builtins.print"):
+                main()
+                self.assertEqual(json.loads(output.read_text())["selected"], refs)
+                argv.append("--live")
+                with patch.dict("os.environ", OPENROUTER_API_KEY="fixture"), patch("shadow.decide", skip):
+                    main()
+                self.assertEqual(json.loads(output.read_text())["selected"], [])
+
+    def test_mixed_catalog_and_batch(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from prepare import extract_suite
+        from shadow import select
+
+        smoke = "~@/areas/rbel/test-native.rbel.md#native-" + sorted(SMOKE)[0].replace("_", "-")
+        regular = "~@/areas/rbel/test-language.rbel.md#branch"
+        refs = [smoke, regular]
+        catalog = [dict(ref=ref, name=ref.split("#")[1], description="Check", example="t") for ref in refs]
+        lines = ["RBEL_CASE " + json.dumps(case) for case in catalog] + [
+            f"test {smoke} ... ok (batch)", "batch time: 350.00 ms",
+            f"test {regular} ... FAILED (1.00 ms)", "1 passed, 1 failed"]
+        log = "".join("2026-12-15T12:32:01.1111111Z " + line + "\n" for line in lines)
+        with tempfile.TemporaryDirectory() as d:
+            extract_suite(log.encode(), Path(d))
+            self.assertEqual(json.loads((Path(d) / "catalog.json").read_text()), catalog)
+            suite = (Path(d) / "suite.log").read_text()
+        results, seconds = read_examples(suite, catalog)
+        self.assertEqual(seconds, .351)
+        plan = predict("diff", refs, skip, catalog)
+        self.assertEqual(select(refs, plan), [smoke])
+        self.assertEqual(score(results, plan), ([smoke], [regular]))
+        self.assertEqual(select(refs, predict("diff", refs, None, catalog)), sorted(refs))
+        for bad in (suite.replace("batch time:", "missing:"), suite + "batch time: 3 ms\n",
+                    suite.replace(regular, smoke)):
+            with self.assertRaises(ValueError):
+                read_examples(bad, catalog)
+
     def test_exact_merge(self):
         head, base, merge = "a"*40, "b"*40, "c"*40
         log = (f"HEAD is now at ccccccc Merge {head} into {base}\n"
