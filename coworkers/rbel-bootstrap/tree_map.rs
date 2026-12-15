@@ -1,0 +1,317 @@
+//! Lower closed, unary conditionals that map their own closure over
+//! sublists. Discard the whole activation on unsupported input.
+use super::*;
+use base::fields;
+
+enum Op {
+    Input,
+    Literal(Value),
+    Test(Test),
+    Branch(Vec<Op>),
+    Pair(Box<Op>, Box<Op>),
+    List(Vec<Op>),
+    Name,
+    IntegerText,
+    Map,
+    Decline,
+}
+enum Test {
+    Nil,
+    Symbol,
+    Is(Value),
+    Text,
+    Integer,
+    Proper,
+}
+
+fn named(v: &Value, name: &str) -> bool {
+    matches!(v, Value::Symbol(n) if n.as_ref()==name)
+}
+
+struct Compiler<'a> {
+    source: &'a Value,
+    param: Value,
+    globe: &'a Value,
+    recursive: bool,
+    remaining: usize,
+}
+
+impl Compiler<'_> {
+    fn lower(&mut self, form: &Value, depth: usize) -> Option<Op> {
+        self.remaining = self.remaining.checked_sub(1)?;
+        let depth = depth.checked_sub(1)?;
+        if identical(form, &self.param) {
+            return Some(Op::Input);
+        }
+        if matches!(form, Value::Nil | Value::Character(_)) {
+            return Some(Op::Literal(form.clone()));
+        }
+        let parts = closure_regions::bounded_list(form.clone(), 16)?;
+        let (operator, args) = parts.split_first()?;
+        if parts.iter().all(|x| matches!(x, Value::Character(_))) {
+            return Some(Op::Literal(form.clone()));
+        }
+        let Value::Symbol(name) = operator else { return None };
+        if identical(operator, &self.param) {
+            return None;
+        }
+        Some(match (name.as_ref(), args) {
+            ("if", _) => Op::Branch(args.iter().map(|a| self.lower(a, depth)).collect::<Option<_>>()?),
+            ("quote", [v]) => Op::Literal(v.clone()),
+            ("list", _) => Op::List(args.iter().map(|a| self.lower(a, depth)).collect::<Option<_>>()?),
+            ("cons", [a, b]) => Op::Pair(Box::new(self.lower(a, depth)?), Box::new(self.lower(b, depth)?)),
+            ("map", [x, f @ Value::Symbol(n)])
+                if identical(x, &self.param)
+                    && !identical(f, &self.param)
+                    && !matches!(n.as_ref(), "t" | "o" | "apply")
+                    && closure_regions::dynamic_flag(n) == 0 =>
+            {
+                if !identical(&value_for(f, self.globe.clone())?, self.source) {
+                    return None;
+                }
+                self.recursive = true;
+                Op::Map
+            }
+            ("id", [a, b]) => {
+                let [ty, x] = fields(a)?;
+                let [q, k] = fields(b)?;
+                if !named(&ty, "type")
+                    || !identical(&x, &self.param)
+                    || !named(&q, "quote")
+                    || identical(&ty, &self.param)
+                {
+                    return None;
+                }
+                Op::Test(Test::Is(k))
+            }
+            ("err", _) => Op::Decline,
+            (name, [x]) if identical(&self.param, x) => match name {
+                "no" => Op::Test(Test::Nil),
+                "symbol" => Op::Test(Test::Symbol),
+                "string" => Op::Test(Test::Text),
+                "proper" => Op::Test(Test::Proper),
+                "int" => Op::Test(Test::Integer),
+                "rbel/integer/to-text" => Op::IntegerText,
+                "nom" => Op::Name,
+                _ => return None,
+            },
+            _ => return None,
+        })
+    }
+}
+
+fn whole(x: &Value) -> Option<Option<usize>> {
+    let Value::Pair(first) = x else { return Some(None) };
+    if !named(&first.borrow().0, "lit") {
+        return Some(None);
+    }
+    base::aot::whole_length(x, 512).map(Some)
+}
+
+impl Op {
+    fn run(&self, e: &mut Evaluator, root: &Op, x: &Value, fuel: &mut usize, depth: usize) -> Option<Value> {
+        if matches!(x, Value::Closure(_) | Value::Primitive(_)) {
+            return None;
+        }
+        *fuel = fuel.checked_sub(1)?;
+        let depth = depth.checked_sub(1)?;
+        Some(match self {
+            Op::Input => x.clone(),
+            Op::Literal(v) => v.clone(),
+            Op::Test(test) => Value::truth(match test {
+                Test::Nil => matches!(x, Value::Nil),
+                Test::Symbol => matches!(x, Value::Nil | Value::Symbol(_)),
+                Test::Is(kind) => identical(&x.type_symbol(), kind),
+                Test::Integer => whole(x)?.is_some(),
+                Test::Text | Test::Proper if matches!(x, Value::Pair(_) | Value::Nil) => {
+                    let items = closure_regions::bounded_list(x.clone(), 1024)?;
+                    matches!(test, Test::Proper)
+                        || items
+                            .iter()
+                            .all(|v| matches!(v, Value::Character(_) | Value::Surrogate(_)))
+                }
+                _ => false,
+            }),
+            Op::Branch(forms) => {
+                for arm in forms.chunks(2) {
+                    if arm.len() == 1 {
+                        return arm[0].run(e, root, x, fuel, depth);
+                    }
+                    if !matches!(arm[0], Op::Test(_)) {
+                        return None;
+                    }
+                    if !matches!(arm[0].run(e, root, x, fuel, depth)?, Value::Nil) {
+                        return arm[1].run(e, root, x, fuel, depth);
+                    }
+                }
+                Value::Nil
+            }
+            Op::Pair(a, b) => Value::pair(a.run(e, root, x, fuel, depth)?, b.run(e, root, x, fuel, depth)?),
+            Op::List(ops) => list(
+                ops.iter()
+                    .map(|a| a.run(e, root, x, fuel, depth))
+                    .collect::<Option<Vec<_>>>()?,
+            ),
+            Op::Name => Primitive::Nom.call(e, std::slice::from_ref(x)).ok()?,
+            Op::IntegerText => {
+                base::aot::whole_length(x, 512)?;
+                let [text] = fields(&e.runtime_call("rbel/prs-tree-certified", vec![x.clone()]).ok()?)?;
+                text
+            }
+            Op::Map => {
+                let items = closure_regions::bounded_list(x.clone(), 1024)?;
+                list(
+                    items
+                        .iter()
+                        .map(|v| root.run(e, root, v, fuel, depth))
+                        .collect::<Option<Vec<_>>>()?,
+                )
+            }
+            Op::Decline => return None,
+        })
+    }
+}
+
+impl Evaluator {
+    #[inline(never)]
+    pub(super) fn tree_map(
+        &mut self,
+        source: &Value,
+        args: &Value,
+        stack: &Value,
+        globe: &Value,
+    ) -> Option<Value> {
+        let [input @ Value::Pair(_)] = fields(args)? else {
+            return None;
+        };
+        let [tag, kind, Value::Nil, params, body] = fields(source)? else {
+            return None;
+        };
+        let [param @ Value::Symbol(_)] = fields(&params)? else {
+            return None;
+        };
+        let Value::Pair(form) = &body else { return None };
+        if !named(&form.borrow().0, "if") || !named(&tag, "lit") || !named(&kind, "clo") {
+            return None;
+        }
+        let Value::Symbol(name) = &param else { return None };
+        if matches!(name.as_ref(), "t" | "nil" | "o" | "lit" | "apply" | "quote" | "if")
+            || closure_regions::dynamic_flag(name) != 0
+        {
+            return None;
+        }
+        if !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe) {
+            return None;
+        }
+        let mut c = Compiler {
+            source,
+            param,
+            globe,
+            recursive: false,
+            remaining: 128,
+        };
+        let op = c.lower(&body, 16)?;
+        if !c.recursive {
+            return None;
+        }
+        if !self.stable_embedded_printer_spelling()
+            || !self.private_controls_current()
+            || !self.region_sources_current()
+            || self.trace.is_some()
+            || self.compiled_character_check
+            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
+        {
+            return None;
+        }
+        region_stack(
+            stack.clone(),
+            self.globals.get("smark")?,
+            self.globals.get("rbel/source-mark")?,
+        )?;
+        let map = value_for(&symbol("map"), globe.clone())?;
+        if !base::aot::same_syntax(
+            &map,
+            &crate::Reader::new("(lit clo nil (items transform) (bel/map transform items))")
+                .read_one()
+                .ok()?,
+        ) {
+            return None;
+        }
+        if !self.library.tree_dependencies.matches(globe) {
+            return None;
+        }
+        for (name, primitive) in [
+            ("nom", Primitive::Nom),
+            ("id", Primitive::Id),
+            ("type", Primitive::Type),
+            ("join", Primitive::Join),
+            ("=", Primitive::CompactEqual),
+        ] {
+            let live = value_for(&symbol(name), self.globals.get("bootstrap-primitives")?.clone())?;
+            if !identical(&live, &Value::Primitive(primitive)) {
+                return None;
+            }
+        }
+        self.isolated_expansions(|e| op.run(e, &op, &input, &mut 65536, 128))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn eval(e: &mut Evaluator, expression: &str) -> Value {
+        e.evaluate_bel(crate::Reader::new(expression).read_one().unwrap())
+            .unwrap()
+    }
+
+    #[test]
+    fn recursive_map_respects_live_bindings_and_character_lists() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+            return;
+        }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        eval(&mut e, "(def walk (node) (if (symbol node) (nom node) (string node) node (int node) (rbel/integer/to-text node) (proper node) (map node walk) (err 'bad)))");
+        let op = eval(&mut e, "walk");
+        let globe = e.globals["globe"].clone();
+        let invoke = |e: &mut Evaluator, input: Value| {
+            e.fast_library(&[op.clone(), list([input]), Value::Nil, globe.clone()])
+                .unwrap()
+        };
+        let input = eval(&mut e, "'(a 2 (b 3))");
+        let [result] = fields(&invoke(&mut e, input.clone())).unwrap();
+        crate::assert_value(&result, r#"("a" "2" ("b" "3"))"#);
+        let text = list([Value::Surrogate(0xd800)]);
+        let [result] = fields(&invoke(&mut e, text.clone())).unwrap();
+        assert!(identical(&result, &text));
+        assert!(matches!(
+            invoke(&mut e, list([Value::Primitive(Primitive::Nom)])),
+            Value::Nil
+        ));
+        assert!(matches!(
+            invoke(&mut e, Value::pair(symbol("a"), symbol("b"))),
+            Value::Nil
+        ));
+        for name in [
+            "map",
+            "walk",
+            "int",
+            "nom",
+            "rbel/integer/to-text",
+            "bel/map",
+            "string",
+            "proper",
+        ] {
+            let Value::Pair(cell) = association(&symbol(name), globe.clone()).unwrap() else {
+                unreachable!()
+            };
+            let old = cell.borrow().1.clone();
+            cell.borrow_mut().1 = Value::Nil;
+            notify_binding_write(&cell, false);
+            assert!(matches!(invoke(&mut e, input.clone()), Value::Nil), "{name}");
+            cell.borrow_mut().1 = old;
+            notify_binding_write(&cell, false);
+            assert!(fields::<1>(&invoke(&mut e, input.clone())).is_some());
+        }
+    }
+}

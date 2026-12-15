@@ -6,6 +6,9 @@ use std::collections::{HashMap, HashSet};
 pub(super) mod closure_regions;
 #[path = "supplied.rs"]
 mod supplied;
+#[cfg(rbel_startup_images)]
+#[path = "tree_map.rs"]
+mod tree_map;
 
 // The evaluator retains its own function-first map.
 fn public_name(name: &str) -> &str {
@@ -105,6 +108,7 @@ pub(super) struct Library {
     binding_template: LibraryGuard,
     cursor: LibraryGuard,
     source_templates: LibraryGuard,
+    tree_dependencies: LibraryGuard,
     printer: LibraryGuard,
     comparison_registry: Option<Vec<(Value, Value, Value, Value)>>,
     comparison_registry_initialized: bool,
@@ -473,6 +477,15 @@ impl Library {
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
         library.all.expected = reachable_bindings(&bindings, roots.copied().map(public_name));
+        let mut reference = bindings.clone();
+        if let Some(original) = reference.get("rbel/reference-prsymbol").cloned() {
+            reference.insert(Rc::from("prsymbol"), original);
+            let operators = ["no", "symbol", "id", "type", "string", "int", "proper", "cons", "list",
+                             "nom", "bel/map", "rbel/integer/to-text", "prs"];
+            if operators.iter().all(|name| reference.contains_key(*name)) {
+                library.tree_dependencies.expected = reachable_bindings(&reference, operators.into_iter());
+            }
+        }
         library.cursor.expected = reachable_bindings(&bindings,
             ["while", "loop", "rfn", "yc", "when", "letu", "vmark", "uvar",
              "bquote", "spa", "spd", "do", "fn", "let", "set", "list", "and", "or"].into_iter());
@@ -517,6 +530,7 @@ impl Library {
         pending.extend(library.cursor.expected.into_values());
         pending.extend(library.binding_template.expected.into_values());
         pending.extend(library.source_templates.expected.into_values());
+        pending.extend(library.tree_dependencies.expected.into_values());
     }
 
     pub(super) fn initial_forms(&self, globe: &Value) -> bool {
@@ -995,6 +1009,12 @@ impl Evaluator {
                 || super::base::function_observer::selected(&Value::Pair(pair.clone()))
             {
                 return Ok(Value::Nil);
+            }
+        }
+        #[cfg(rbel_startup_images)]
+        if target.is_none() {
+            if let Some(value) = self.tree_map(&arguments[0], args, stack, globe) {
+                return Ok(list([value]));
             }
         }
         #[cfg(rbel_startup_images)]
