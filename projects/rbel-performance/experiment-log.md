@@ -8268,3 +8268,23 @@ Test the combined patch on the reference M4 Max. Require at least 10%
 above A/A variation on echo-response-other and symbol-reader, four
 wins in five and eight in ten swapped-path pairs. Check the full
 conversation independently against #326 and repeat flagged regressions.
+
+## Echo · identity projections on 3c3f359c
+
+The identity experiment on Studio R checks a captured pair against the
+first field of a row. Reuse the VM's predicate traversal with the identity
+primitive, preserving live operators, original row identity and first-hit
+order. Test an equal-looking but distinct pair, mutation, and misses.
+Predict at least 10% savings above A/A variation on the short-list hit,
+four of five screening pairs and eight of ten fresh pairs. Keep evidence
+under tmp/identity. Verify the whole app separately on the pinned host.
+
+The minimal pair-valued lookup did not reach the expected improvement.
+It already took 0.0026 ms on both arms. A separate probe added before
+candidate timing invokes the exported CWR function on three distinct
+sessions. Its five baseline-copy pairs varied by 0.7–1.8% (median absolute
+paired percentage). All positions improved in five screening pairs and
+ten fresh pairs after swapping paths. First, middle and last medians fell
+from 0.0568, 0.0782 and 0.1000 ms to 0.0246, 0.0233 and 0.0233 ms.
+Use the exported function as the representative target for independent
+reference confirmation. Keep the bare cases as controls.

@@ -1081,7 +1081,7 @@ impl Evaluator {
         Some(list([source.clone(), list([callback, suffix])]))
     }
 
-    // Lower a unary equality predicate into the existing private list
+    // Lower a unary comparison of a captured key into the existing private list
     // traversal. Resolve the live key on every call and keep the public
     // callback's syntax out of the private evaluator's expansion cache.
     #[cfg(rbel_startup_images)]
@@ -1091,21 +1091,30 @@ impl Evaluator {
         let [tag, kind, env, params, body] = fields(&callback)?;
         if !identical(&tag, &symbol("lit")) || !identical(&kind, &symbol("clo")) { return None; }
         let [Value::Symbol(item)] = fields(&params)? else { return None };
-        let [equal, projection, Value::Symbol(key)] = fields(&body)? else { return None };
+        let [Value::Symbol(op), left, right] = fields(&body)? else { return None };
+        // Identity is symmetric. Normalize a captured left key into the
+        // existing projected predicate without changing structural equality.
+        let (comparison, projection, key) = match (op.as_ref(), left, right) {
+            ("=", x, Value::Symbol(key)) => (Primitive::CompactEqual, x, key),
+            ("id", Value::Symbol(key), x) | ("id", x, Value::Symbol(key)) =>
+                (Primitive::Id, x, key),
+            _ => return None,
+        };
         let [car, arg] = fields(&projection)?;
-        if !identical(&equal, &symbol("=")) || !identical(&car, &symbol("car"))
+        if !identical(&car, &symbol("car"))
             || !identical(&arg, &Value::Symbol(item.clone())) || key == item
-            || [&key, &item].iter().any(|name| matches!(name.as_ref(), "t" | "nil" | "o" | "lit" | "apply" | "car" | "=")
+            || [&key, &item].iter().any(|name| *name == &op
+                || matches!(name.as_ref(), "t" | "nil" | "o" | "lit" | "apply" | "car")
                 || closure_regions::dynamic_flag(name) != 0)
         { return None; }
         let captures = self.search_captures(env, stack, globe,
-            &[("=", Primitive::CompactEqual), ("car", Primitive::Car)])?;
+            &[(op.as_ref(), comparison), ("car", Primitive::Car)])?;
         let key = captures.get(&key)?;
         // A cold branch or unsupported equality case may enter ordinary
         // recursion. Keep dotted, cyclic and unbounded inputs in public Bel.
         closure_regions::bounded_list(items.clone(), 512)?;
         let mut scope = Scope::default();
-        scope.insert("same".into(), Value::Primitive(Primitive::CompactEqual));
+        scope.insert("same".into(), Value::Primitive(comparison));
         scope.insert("wanted".into(), key.clone());
         let form = list([symbol("rbel-closure"), list([symbol("item")]),
             list([symbol("same"), list([symbol("car"), symbol("item")]), symbol("wanted")])]);
@@ -1630,6 +1639,42 @@ mod tests {
                               (do (push v seen) (set key 'c) (id v 'z)))) rows)
               (list match seen)))");
         crate::assert_value(&result, "((c z) (z y))");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn projected_identity_preserves_aliases_and_reads_the_live_key() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "find");
+        let globe = e.globals["globe"].clone();
+        let callback = evaluate(&mut e, "(let key (list 'token) (fn (row) (id key (car row))))");
+        let [_, _, env, _, _] = base::fields(&callback).unwrap();
+        let Value::Pair(binding) = base::aot::live_association(&symbol("key"), env).unwrap() else { unreachable!() };
+        let key = binding.borrow().1.clone();
+        let other = list([symbol("token")]);
+        let first = list([other.clone()]);
+        let second = list([key.clone()]);
+        let suffix = list([second.clone(), list([key])]);
+        let rows = Value::pair(first.clone(), suffix.clone());
+        let invoke = |e: &mut Evaluator, op: &Value, callback: &Value| {
+            e.fast_library(&[op.clone(), list([callback.clone(), rows.clone()]), Value::Nil, globe.clone()]).unwrap()
+        };
+        let [hit] = base::fields(&invoke(&mut e, &op, &callback)).unwrap();
+        assert!(identical(&hit, &second));
+        let some = evaluate(&mut e, "some");
+        let [tail] = base::fields(&invoke(&mut e, &some, &callback)).unwrap();
+        assert!(identical(&tail, &suffix));
+        binding.borrow_mut().1 = other;
+        let [hit] = base::fields(&invoke(&mut e, &op, &callback)).unwrap();
+        assert!(identical(&hit, &first));
+        binding.borrow_mut().1 = list([symbol("token")]);
+        let [miss] = base::fields(&invoke(&mut e, &op, &callback)).unwrap();
+        assert!(matches!(miss, Value::Nil));
+        for name in ["car", "id"] {
+            let shadow = evaluate(&mut e, &format!("(let {name} (fn args t) (let key 'a (fn (row) (id key (car row)))))"));
+            assert!(matches!(invoke(&mut e, &op, &shadow), Value::Nil));
+        }
     }
 
     #[test]
