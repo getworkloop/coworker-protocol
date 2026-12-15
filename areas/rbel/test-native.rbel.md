@@ -4594,6 +4594,13 @@ Borrowed stack guards preserve shadow set and source identity.
 => t
 ```
 
+Bounded find preserves aliases short circuit and live captures.
+
+```rbel example=native-bounded-find-preserves-aliases-short-circuit-and-live-captures
+(rust/test "eval::library::tests::bounded_find_preserves_aliases_short_circuit_and_live_captures")
+=> t
+```
+
 Canonical macro guard declines rebound helpers and mutated transformers.
 
 ```rbel example=native-canonical-macro-guard-declines-rebound-helpers-and-mutated-transformers

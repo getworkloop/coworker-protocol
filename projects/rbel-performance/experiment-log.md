@@ -8350,3 +8350,15 @@ comparison and 18% after swapping paths. Try borrowing the first
 owned cursor. Keep the same fuel, depth, foreign-value checks, equality
 order and unary mutation tracking. Require at least 10% on the historical
 miss vs 1eee5d6c and repeat with the clean d757a438 build.
+
+### Guarded equality and inclusive bound in find on ad37279e
+
+Coordinator, MacBook build and Studio confirmation. Against a5e7d0ec
+the guarded symbol patch saved about 66% on conjunctions. Latest and
+missing record reads were 10–12% slower on one Studio even after
+swapping paths. Test a complete read-only find using the existing
+equality and whole-number checks. Preserve first-match identity, order,
+short circuit, live bindings, budgets and ordinary fallback. Require
+10% on latest and missing versus the draft and recheck full Echo with
+the same pinned host. A field borrowing trial saved only 0.36 ms and
+scoped compact-scan marks saved 2.24 ms on turn 20. Neither is included.

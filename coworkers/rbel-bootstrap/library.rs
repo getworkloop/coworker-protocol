@@ -1103,6 +1103,25 @@ impl Evaluator {
             || !matches!(base::aot::live_association(and, forms.clone())?, Value::Nil)
             || !matches!(base::aot::live_association(&symbol("="), forms.clone())?, Value::Nil)
         { return None; }
+        if identical(source, self.library.all.expected.get("find")?) {
+            // Only a complete, read-only predicate can answer find here.
+            // Unlike some, find returns the first matching row, not its suffix.
+            let [bound] = rest else { return None };
+            let [eq, Value::Symbol(key), field] = fields(first)? else { return None };
+            let [le, version, Value::Symbol(limit)] = fields(bound)? else { return None };
+            if !identical(&eq, &symbol("=")) || !identical(&le, &symbol("<="))
+                || !identical(names.first()?, &field) || !identical(names.get(1)?, &version)
+                || !valid(&key) || !valid(&limit) || captures.contains_key("<=")
+                || names.iter().any(|x| identical(x, &le)
+                    || matches!(x, Value::Symbol(n) if n == &key || n == &limit))
+                || !self.library.all.expected.contains_key("<=")
+                || !matches!(base::aot::live_association(&le, forms.clone())?, Value::Nil)
+                || !ordinary_stack(stack.clone(), &self.globals["smark"])
+                || !self.trusted_bundled_dependencies_current()
+            { return None; }
+            return self.find_under_bound(items, names.len(), captures.get(&key)?, captures.get(&limit)?, stack, globe)
+                .map(|v| list([v]));
+        }
         if matches!(fields(first), Some([Value::Symbol(op), _, _]) if op.as_ref() == "id") {
             return self.symbol_conjunction(&tests[1..], &names, &captures, &items, stack, globe).map(|v| list([v]));
         }
@@ -1124,16 +1143,48 @@ impl Evaluator {
     }
 
     #[cfg(rbel_startup_images)]
+    fn find_under_bound(&mut self, mut rows: Value, width: usize, key: &Value, limit: &Value,
+                        stack: &Value, globe: &Value) -> Option<Value> {
+        let guard = self.character_guard.as_ref()?;
+        if !guard.matches(globe, stack) { return None; }
+        let mut remaining = 512usize;
+        while let Value::Pair(link) = &rows {
+            remaining = remaining.checked_sub(1)?;
+            let entry = link.borrow();
+            let guard = self.character_guard.as_ref()?;
+            if guard.is_table(&rows) || guard.is_table(&entry.0) { return None; }
+            let Value::Pair(head) = &entry.0 else { return None };
+            let first = head.borrow();
+            if !Self::exact_tail(&first.1, width.checked_sub(1)?) { return None; }
+            let equal = base::scan_equal(key, &first.0, &mut self.library.unary_lengths.borrow_mut())?;
+            if equal {
+                let Value::Pair(second) = &first.1 else { return None };
+                let args = [second.borrow().0.clone(), limit.clone()];
+                if !matches!(self.whole_comparison(&args, globe)?, Value::Nil) {
+                    return Some(entry.0.clone());
+                }
+            }
+            let next = entry.1.clone();
+            drop(first);
+            drop(entry);
+            rows = next;
+        }
+        matches!(rows, Value::Nil).then_some(Value::Nil)
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn exact_tail(row: &Value, width: usize) -> bool {
+        if width == 0 { return matches!(row, Value::Nil); }
+        let Value::Pair(cell) = row else { return false };
+        Self::exact_tail(&cell.borrow().1, width - 1)
+    }
+
+    #[cfg(rbel_startup_images)]
     fn skip_rows(&mut self, source: &Value, callback: Value, items: Value, width: usize,
                  equal: Option<&Value>, prefix: Option<&tagged_prefix::Prefix>) -> Option<Value> {
         // Destructuring patterns are bounded to 16 fields. For an equality
         // prefix only the first value is read. Check the remaining spine
         // without cloning either the fields or their enclosing pairs.
-        fn exact_tail(row: &Value, width: usize) -> bool {
-            if width == 0 { return matches!(row, Value::Nil); }
-            let Value::Pair(cell) = row else { return false };
-            exact_tail(&cell.borrow().1, width - 1)
-        }
         let mut suffix = items.clone();
         let mut remaining = 512usize;
         if let Some(key) = equal {
@@ -1144,7 +1195,7 @@ impl Evaluator {
                     let entry = link.borrow();
                     let Value::Pair(row) = &entry.0 else { return None };
                     let row = row.borrow();
-                    if !exact_tail(&row.1, width.checked_sub(1)?) ||
+                    if !Self::exact_tail(&row.1, width.checked_sub(1)?) ||
                         base::scan_equal(key, &row.0, &mut lengths)? { break; }
                     entry.1.clone()
                 };
@@ -1286,10 +1337,8 @@ impl Evaluator {
         #[cfg(rbel_startup_images)]
         if let Some((name, target)) = &target {
             if matches!(name.as_ref(), "find" | "some") {
-                if name.as_ref() == "some" {
-                    if let Some(result) = self.skip_mismatches(&arguments[0], args, stack, globe) {
-                        return Ok(result);
-                    }
+                if let Some(result) = self.skip_mismatches(&arguments[0], args, stack, globe) {
+                    return Ok(result);
                 }
                 if let Some(value) = self.projected_search(args, stack, globe, target) {
                     return Ok(list([value]));
@@ -1759,6 +1808,42 @@ mod tests {
             // Other compiled regions may accept cases this scan must decline.
             assert!(e.skip_mismatches(&op, &list([pred, rows.clone()]), &Value::Nil, &globe).is_none(), "{body}");
         }
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn bounded_find_preserves_aliases_short_circuit_and_live_captures() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "find");
+        let globe = e.globals["globe"].clone();
+        let body = "(fn ((k v)) (and (= key k) (<= v limit)))";
+        let pred = evaluate(&mut e, &format!("(let key 'b (let limit (litnum (list '+ i2 i1) srzero) {body}))"));
+        let rows = list([list([symbol("a"), symbol("bad")]),
+            list([symbol("b"), crate::eval::integer_value(10)]),
+            list([symbol("b"), crate::eval::integer_value(2)]),
+            list([symbol("b"), crate::eval::integer_value(1)])]);
+        let [_, newer, hit, _] = base::fields(&rows).unwrap();
+        let find = |e: &mut Evaluator, f: &Value, xs: &Value| {
+            e.skip_mismatches(&op, &list([f.clone(), xs.clone()]), &Value::Nil, &globe)
+        };
+        let [answer] = base::fields(&find(&mut e, &pred, &rows).unwrap()).unwrap();
+        assert!(identical(&hit, &answer));
+        let [_, _, env, _, _] = base::fields(&pred).unwrap();
+        let Value::Pair(binding) = base::aot::live_association(&symbol("limit"), env).unwrap() else { unreachable!() };
+        binding.borrow_mut().1 = crate::eval::integer_value(10);
+        let [answer] = base::fields(&find(&mut e, &pred, &rows).unwrap()).unwrap();
+        assert!(identical(&newer, &answer));
+        let miss = evaluate(&mut e, &format!("(let key 'x (let limit (litnum (list '+ i2 i1) srzero) {body}))"));
+        crate::assert_value(&find(&mut e, &miss, &rows).unwrap(), "(nil)");
+        let shadow = evaluate(&mut e, &format!("(let <= (fn args nil) (let key 'b (let limit (litnum (list '+ i2 i1) srzero) {body})))"));
+        assert!(find(&mut e, &shadow, &rows).is_none());
+        let bad = evaluate(&mut e, "'((b broken))");
+        assert!(find(&mut e, &pred, &bad).is_none());
+        let cycle = list([hit]);
+        e.runtime_call("xdr", vec![cycle.clone(), cycle.clone()]).unwrap();
+        assert!(find(&mut e, &miss, &cycle).is_none());
+        e.runtime_call("xdr", vec![cycle, Value::Nil]).unwrap();
     }
 
     #[test]
