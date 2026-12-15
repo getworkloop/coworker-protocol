@@ -654,10 +654,10 @@ fn symbol_bindings(entries: Value) -> Option<HashMap<Rc<str>, Value>> {
 fn collect_symbol_bindings(
     mut entries: Value, guard: Option<&HashMap<Rc<str>, Value>>,
 ) -> Option<HashMap<Rc<str>, Value>> {
-    let mut seen = HashSet::new();
+    let mut seen = closure_regions::Spine::default();
     let mut bindings = HashMap::new();
     while let Value::Pair(link) = entries {
-        if !seen.insert(Rc::as_ptr(&link)) { return None; }
+        seen.advance(&link)?;
         let (cell, tail) = link.borrow().clone();
         if guard.is_some() { watch_binding_fields(&link, BINDING_HEAD | BINDING_TAIL); }
         let Value::Pair(pair) = cell else { return None };
@@ -1221,11 +1221,22 @@ impl Evaluator {
             || !self.stable_embedded_printer_spelling() || !self.private_controls_current()
             || !self.library_definitions_current() || !self.region_sources_current()
             || !self.library.matches(globe) { return None; }
+        // matches() above has verified the binding but the table can
+        // still be edited in place. Walk the bounded snapshot in lockstep.
         let expected = self.library.comparison_registry.as_ref()?;
-        let live = comparison_registry(&value_for(&symbol("comfns"), globe.clone())?)?;
-        if expected.len() != live.len() || !expected.iter().zip(&live).all(|(a, b)|
-            identical(&a.0, &b.0) && identical(&a.1, &b.1) && identical(&a.2, &b.2) && identical(&a.3, &b.3))
-        { return None; }
+        let mut live = self.library.all.expected.get("comfns").cloned()
+            .or_else(|| value_for(&symbol("comfns"), globe.clone()))?;
+        for (link, entry, predicate, compare) in expected {
+            if !identical(&live, link) { return None; }
+            let Value::Pair(cell) = link else { return None };
+            let fields = cell.borrow();
+            if !identical(&fields.0, entry) { return None; }
+            let Value::Pair(pair) = entry else { return None };
+            let parts = pair.borrow();
+            if !identical(&parts.0, predicate) || !identical(&parts.1, compare) { return None; }
+            live = fields.1.clone();
+        }
+        if !matches!(live, Value::Nil) { return None; }
         let mut last = 0;
         let mut ordered = true;
         for arg in args {
@@ -2184,6 +2195,13 @@ mod tests {
         crate::assert_value(&e.whole_comparison(&reversed, &globe).unwrap(), "nil");
         reversed[2] = symbol("other");
         assert!(e.whole_comparison(&reversed, &globe).is_none());
+        let registry = value_for(&symbol("comfns"), globe.clone()).unwrap();
+        let Value::Pair(head) = &registry else { unreachable!() };
+        let tail = head.borrow().1.clone();
+        head.borrow_mut().1 = registry.clone();
+        assert!(e.whole_comparison(&args, &globe).is_none());
+        head.borrow_mut().1 = tail;
+        assert!(e.whole_comparison(&args, &globe).is_some());
         evaluate(&mut e, "(set <= (fn args 'changed))");
         assert!(e.whole_comparison(&args, &globe).is_none());
         crate::assert_value(&evaluate(&mut e, "(<= nil t t)"), "changed");

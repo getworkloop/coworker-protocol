@@ -8326,3 +8326,18 @@ to 0.0306 ms. Paired baseline variation 4.3% and 4.6%, respectively.
 The preceding borrowed-field change alone saved 1–2.5% in isolation.
 The combined #329 revision passed 810 Rust and 46 language tests and
 the ten-pair MacBook confirmation cleared the historical miss regression.
+
+### Avoid hashing every cell of a simple spine on 6d09fd6c
+
+Try constant-space cycle detection for read-only bounded list conversion
+and binding collection. No changes to graph walks or visited set semantics
+for shared subtrees. Look for 10% lower identity-binding-middle and
+conjunction-hit time, then check durable turn 20. Keep all existing
+limits and reject improper and cyclic inputs.
+
+The first spine prototype cut durable turn 20 from 108.06 to 105.73 ms
+on Bolty. Separately, the original conjunction revision slowed whole-upper
+and whole-outside on Randall's Studio. Try checking live comparison
+registry cells directly against their installed snapshot, retaining
+identity checks and the final nil requirement. Target 10% on whole-upper
+and whole-outside relative to d757a438. Test live edits and cycles.
