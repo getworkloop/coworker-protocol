@@ -8,7 +8,7 @@ integrations using the same adapter need runtime support. Live Codex turns are
 pending. Supply a model function or select Apple.
 
 ```rbel code=load
-(namespace nil)
+(namespace abracadabra)
 (load "~@/areas/cwr/runtime.rbel.md")
 (load "~@/areas/cwr/trace.rbel.md")
 (load "~@/experiments/apple-model-host/apple.rbel.md")
@@ -17,7 +17,7 @@ pending. Supply a model function or select Apple.
 ```
 
 ```rbel code=proposal-setup
-(set abracadabra/setup
+(set setup
   '((ref abracadabra-instance) (runtime_ref abracadabra-runtime) (owner_ref user) (parameters nil)
     (grants ((caller-invoke user (create--conversation send-message read-resource respond_to--message))
              (proposal-read proposer (read-resource))
@@ -25,12 +25,14 @@ pending. Supply a model function or select Apple.
              (proposal-execute proposer (execute--invocation complete--invocation))))
     (execution_grants (((proposer proposer-codex) (proposal-execute))
                        ((proposer proposer-apple) (proposal-execute))))))
-(set abracadabra/session-id 'local)
+(set session-id 'local)
 
+(export setup)
+(export session-id)
 ```
 
 ```rbel code=open-conversation
-(def abracadabra/open ((o model-turn nil) (o session-id abracadabra/session-id)
+(def open ((o model-turn nil) (o session-id abracadabra/session-id)
                        (o selected-integration (record/get abracadabra/proposer 'default_integration))
                        (o apple-turn apple/turn))
   (withs (all-preferences (record/get abracadabra/proposer 'integration_preferences)
@@ -64,16 +66,17 @@ pending. Supply a model function or select Apple.
                        (put 'default_integration (list selected-integration) coworker)
                        coworker))))
                  abracadabra/pack)
-          graph (cwr/create--graph pack (record/get abracadabra/setup 'owner_ref) abracadabra/setup adapters)
+          graph (cwr/create--graph pack (record/get setup 'owner_ref) setup adapters)
           session (cwr/open--session graph 'user 'user-session)
           creation (cwr/invoke--action session (cwr/get--graph-resource-ref graph 'conversations)
                                'create--conversation nil '(caller-invoke))
           outcome (cwr/read--resource session (cwr/await--outcome session creation) '(caller-invoke)))
     (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
+(export open)
 ```
 
 ```rbel code=propose
-(def abracadabra/propose (conversation text)
+(def propose (conversation text)
   (cwr/trace--event "propose_start")
   (let (session ref counter) conversation
     (let number (xar counter (+ 1 (car counter)))
@@ -91,4 +94,5 @@ pending. Supply a model function or select Apple.
         (record/get
           (cwr/read--resource session
             (record/get (record/get outcome 'result) 'reply_message_ref) '(caller-invoke)) 'text)))))
+(export propose)
 ```

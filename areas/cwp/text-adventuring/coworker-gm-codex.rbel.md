@@ -11,10 +11,10 @@ thread. The first turn carries the scenario and opening state. Later turns
 carry conversation messages that arrived since the previous turn.
 
 ```rbel code
-(namespace nil)
+(namespace text-adventuring)
 ```
 
-```rbel string bind=text-adventuring/gm-text-instructions
+```rbel string bind=gm-text-instructions
 You are @gm. Run this adventure using its scenario and conversation. Describe consequences without choosing the player's actions.
 Reply with brief narration and a question.
 
@@ -33,12 +33,12 @@ replays the recorded conversation, including replies from other game masters.
 (if (no (get 'text-adventuring/gm-seen globe id))
     (set text-adventuring/gm-seen nil))
 
-(def text-adventuring/gm-opening (session graph grants)
+(def gm-opening (session graph grants)
   (let state (cwr/read--resource session (cwr/get--graph-resource-ref graph 'game-state) grants)
     (append "Scenario: " (record/get (text-adventuring/scenario session grants) 'text)
             (list \lf) "Opening game state: " (prs state) (list \lf))))
 
-(def text-adventuring/gm-events (session refs previous-response grants)
+(def gm-events (session refs previous-response grants)
   (apply append
     (map refs
          (fn (ref)
@@ -48,7 +48,7 @@ replays the recorded conversation, including replies from other game masters.
                  (append "@" (prs (record/get message 'author_ref)) ": "
                          (record/get message 'text) (list \lf))))))))
 
-(def text-adventuring/gm-live-reply (live session invocation conversation grants)
+(def gm-live-reply (live session invocation conversation grants)
   (let (actor graph) (cwr/resolve--session session)
     (withs (key (prs (list (record/get (car graph) 'runtime_ref) conversation))
             record (cwr/read--resource session conversation grants)
@@ -60,11 +60,11 @@ replays the recorded conversation, including replies from other game masters.
                       (set used-thread thread)
                       (let known (and (no fresh) (= thread (car seen))
                                       (mem (cadr seen) refs))
-                        (append (if (no known) (text-adventuring/gm-opening session graph grants))
+                        (append (if (no known) (gm-opening session graph grants))
                                 "Conversation:" (list \lf)
-                                (text-adventuring/gm-events session (if known (cdr known) refs)
+                                (gm-events session (if known (cdr known) refs)
                                   (if known (caddr seen)) grants))))
-                    nil nil text-adventuring/gm-text-instructions))
+                    nil nil gm-text-instructions))
       (set text-adventuring/gm-seen
         (put key (list (list used-thread (last refs) invocation)) text-adventuring/gm-seen))
       reply)))
@@ -79,17 +79,18 @@ hook is installed, the responder builds its input for the active Codex thread. I
 prepared reply. Each path must return nonempty text before CWR submits it.
 
 ```rbel code=gm-codex-respond
-(def text-adventuring/gm-codex-respond (session invocation source conversation read-grant reply-grant)
+(def gm-codex-respond (session invocation source conversation read-grant reply-grant)
   (with (live (cdr (get 'text-adventuring/codex-live-text globe id))
          tool-turn (cdr (get 'text-adventuring/codex-tool-turn globe id)))
     (let text (if tool-turn
                   (tool-turn session invocation source conversation)
                   live
-                  (text-adventuring/gm-live-reply live session invocation conversation (list read-grant))
+                  (gm-live-reply live session invocation conversation (list read-grant))
                   (record/get (text-adventuring/scenario session (list read-grant)) 'prepared_reply))
       (if (and text (string text))
           (text-adventuring/submit-reply session invocation conversation text nil (list reply-grant))
           (err 'missing-codex-reply)))))
+(export gm-codex-respond)
 ```
 
 ## Try the prepared reply offline

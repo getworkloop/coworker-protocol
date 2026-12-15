@@ -5,8 +5,8 @@ can reuse this interpreter with their own grants. Other moves receive a scope
 explanation without rolling again.
 
 ```rbel code=software-gm-response
-(namespace nil)
-(def text-adventuring/submit-reply (session invocation conversation text evidence grants)
+(namespace text-adventuring)
+(def submit-reply (session invocation conversation text evidence grants)
   (cwr/request--invocation session conversation 'reply_to--message
     (list (list 'request_id (prs invocation))
           (list 'fulfills_invocation_ref invocation)
@@ -14,16 +14,16 @@ explanation without rolling again.
           (list 'evidence_refs evidence))
     grants))
 
-(def text-adventuring/scenario (session grants)
+(def scenario (session grants)
   (let (actor graph) (cwr/resolve--session session)
     (cwr/read--resource session (cwr/get--graph-resource-ref graph 'scenario) grants)))
 
-(def text-adventuring/gm-software-respond (session invocation source conversation)
+(def gm-software-respond (session invocation source conversation)
   (text-adventuring/rule-response session invocation source conversation
     '(gm-read-grant) '(gm-fulfill-grant) '(gm-roll-grant)))
 
-(def text-adventuring/rule-response (session invocation source conversation read-grants reply-grants roll-grants)
-  (withs (scenario (text-adventuring/scenario session read-grants)
+(def rule-response (session invocation source conversation read-grants reply-grants roll-grants)
+  (withs (scenario (scenario session read-grants)
           rule (record/get scenario 'software_rule)
           message (cwr/read--resource session source read-grants))
     (if (= (record/get message 'text) (record/get rule 'move))
@@ -31,11 +31,15 @@ explanation without rolling again.
                              (record/get rule 'sides) (record/get rule 'seed) roll-grants)
                 outcome (cwr/read--resource session outcome-ref read-grants)
                 value (record/get (record/get outcome 'result) 'value))
-          (text-adventuring/submit-reply session invocation conversation
+          (submit-reply session invocation conversation
             (record/get rule (if (<= (record/get rule 'threshold) value) 'success 'failure))
             (list outcome-ref) reply-grants))
-        (text-adventuring/submit-reply session invocation conversation
+        (submit-reply session invocation conversation
           (append "My software rule handles this move: " (record/get rule 'move)
                   " Ask @gm to continue other actions.")
           nil reply-grants))))
+(export submit-reply)
+(export scenario)
+(export gm-software-respond)
+(export rule-response)
 ```

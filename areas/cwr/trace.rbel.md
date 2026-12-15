@@ -6,11 +6,12 @@ default; the host may set `cwr/trace-enabled` when it opens a worker.
 `cwr/trace--event` also serves as the callback for adapters that report stages.
 
 ```rbel code=trace
-(namespace nil)
+(namespace cwr)
 (if (no (get 'cwr/trace-enabled globe id))
     (set cwr/trace-enabled nil))
 
-(def cwr/trace--event (name)
+(def trace--event (name)
   (if cwr/trace-enabled
       (rbel/write-text (append "CWR_TRACE " name (list \lf)) rbel/stderr)))
+(export trace--event)
 ```

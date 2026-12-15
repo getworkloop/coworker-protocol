@@ -14,10 +14,11 @@ sequential calls, while still starting a fresh thread per turn. Stop it with
 the next call starts and initializes another one.
 
 ```rbel code=codex-model
-(namespace nil)
+(namespace codex-app-server)
 (load "codex-app-server.rbel.md")
-(set codex-app-server/on-delta nil)
-(def codex-app-server/await-text (thread-id request-id)
+(set on-delta nil)
+(export on-delta)
+(def await-text (thread-id request-id)
   (with (turn-id nil completions nil messages nil completed nil
          deadline (rbel/deadline 300))
     (while (no completed)
@@ -29,12 +30,12 @@ the next call starts and initializes another one.
               (and id (= id request-id))
                 (do (set turn-id (record/get (record/get (record/get message "result") "turn") "id"))
                     (if (no turn-id) (err 'codex-turn-start-failed)))
-              (and codex-app-server/on-delta turn-id
+              (and on-delta turn-id
                    (= method "item/agentMessage/delta")
                    (= (record/get params "threadId") thread-id)
                    (= (record/get params "turnId") turn-id)
                    (record/get params "delta"))
-                (codex-app-server/on-delta (record/get params "delta"))
+                (on-delta (record/get params "delta"))
               (and (= (record/get params "threadId") thread-id)
                    (= method "item/completed"))
                 (set messages (cons (list (record/get params "turnId")
@@ -54,14 +55,14 @@ the next call starts and initializes another one.
       (if (no entry) (err 'codex-missing-assistant-message))
       (record/get (cadr entry) "text"))))
 
-(def codex-app-server/model-turn (key prompt instructions (o model))
+(def model-turn (key prompt instructions (o model))
   (eif result
     (do (codex-app-server/start)
         (codex-app-server/initialize)
         (withs (thread (codex-app-server/start-thread model)
                 thread-id (record/get (record/get thread "thread") "id"))
           (if (no thread-id) (err 'codex-missing-thread-id))
-          (codex-app-server/await-text thread-id
+          (await-text thread-id
             (codex-app-server/start-turn thread-id (append instructions (list \lf) prompt)))))
     (do (safe (codex-app-server/stop)) (err result))
     (do (codex-app-server/stop) result)))
@@ -69,11 +70,11 @@ the next call starts and initializes another one.
 (if (no (get 'codex-app-server/initialized-model-server globe id))
     (set codex-app-server/initialized-model-server nil))
 
-(def codex-app-server/stop-model ()
+(def stop-model ()
   (set codex-app-server/initialized-model-server nil)
   (codex-app-server/stop))
 
-(def codex-app-server/reusing-model-turn (key prompt instructions (o model))
+(def reusing-model-turn (key prompt instructions (o model))
   (eif result
     (let server (codex-app-server/start)
       (if (no (id server codex-app-server/initialized-model-server))
@@ -82,8 +83,12 @@ the next call starts and initializes another one.
       (withs (thread (codex-app-server/start-thread model)
               thread-id (record/get (record/get thread "thread") "id"))
         (if (no thread-id) (err 'codex-missing-thread-id))
-        (codex-app-server/await-text thread-id
+        (await-text thread-id
           (codex-app-server/start-turn thread-id (append instructions (list \lf) prompt)))))
-    (do (safe (codex-app-server/stop-model)) (err result))
+    (do (safe (stop-model)) (err result))
     result))
+(export await-text)
+(export model-turn)
+(export stop-model)
+(export reusing-model-turn)
 ```

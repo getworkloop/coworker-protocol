@@ -84,10 +84,11 @@ class LocalGraph(LocalCLI):
         self.read(*SEND, "one")
         # Require access to the existing private assistant inbox in this fixture.
         adapter = self.checkout / "areas/cwr/adapters/local-chat.rbel.md"
-        adapter.write_text(adapter.read_text().replace(
-            "(let thread (cwr/read--resource chat/session hello/conversation)",
-            "(cwr/read--resource chat/session (cwr/get--graph-resource-ref hello/graph 'assistant-inbox))"
-            "\n  (let thread (cwr/read--resource chat/session hello/conversation)"))
+        source = adapter.read_text()
+        read_thread = "(let thread (cwr/read--resource active-session hello/conversation)"
+        self.assertEqual(source.count(read_thread), 1)
+        read_inbox = "(cwr/read--resource active-session (cwr/get--graph-resource-ref hello/graph 'assistant-inbox))"
+        adapter.write_text(source.replace(read_thread, f"{read_inbox}\n  {read_thread}"))
         with ThreadPoolExecutor(max_workers=2) as clients:
             allowed = clients.submit(self.read, "--as", "assistant", *HISTORY)
             denied = clients.submit(self.call, "--as", "you", *HISTORY, error="resource-unavailable")

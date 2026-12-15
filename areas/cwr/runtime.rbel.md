@@ -20,39 +20,43 @@ existed at a particular checkpoint. Starting a new graph gives the
 walkthrough a fresh adventure.
 
 ```rbel code=graph-storage
-(namespace nil)
+(namespace cwr)
 ; The protocol walkthrough loads this runtime after defining the pack constructor.
 (if (no (get 'cwp/define--pack globe id))
     (load "~cwp"))
-(def cwr/initialize--graph (configuration)
+(def initialize--graph (configuration)
   (let records (map (record/get configuration 'resources) (fn ((ref data readers)) (list ref 0 readers data)))
     (list configuration (list (list 0 records nil)))))
 
-(def cwr/get--graph-state (instance)
+(def get--graph-state (instance)
   (car (cadr instance)))
 
-(def cwr/commit--checkpoint (instance checkpoint records sends)
+(def commit--checkpoint (instance checkpoint records sends)
   (xar (cadr instance)
-       (list checkpoint (append records (cadr (cwr/get--graph-state instance))) sends)))
+       (list checkpoint (append records (cadr (get--graph-state instance))) sends)))
 
-(def cwr/find--record (instance ref checkpoint)
+(def find--record (instance ref checkpoint)
   (find (fn ((record-ref version readers data))
           (and (= ref record-ref) (<= version checkpoint)))
-        (cadr (cwr/get--graph-state instance))))
+        (cadr (get--graph-state instance))))
 
-(def cwr/read--record (instance actor ref checkpoint)
-  (let record (cwr/find--record instance ref checkpoint)
+(def read--record (instance actor ref checkpoint)
+  (let record (find--record instance ref checkpoint)
     (if (and record (mem actor (caddr record)))
         ; The target shares the outcome, but only the caller gets grant details.
         (let (key version readers data) record
           (if (and (< 0 version) (pair key) (id (cadr key) 'outcome)
                    (= 403 (record/get data 'status_code))
                    (record/get (record/get data 'result) 'explanation)
-                   (let invocation (cwr/find--record instance (record/get data 'invocation_ref) version)
+                   (let invocation (find--record instance (record/get data 'invocation_ref) version)
                      (no (id actor (record/get (caddr (cdr invocation)) 'caller_ref)))))
               (list key version readers (record/with data 'result '((reason permission-denied))))
               record))
         (err 'resource-unavailable))))
+(export initialize--graph)
+(export get--graph-state)
+(export find--record)
+(export read--record)
 ```
 
 `cwr/open--session` uses the graph’s runtime and the participant’s default
@@ -69,7 +73,7 @@ returns data with the checkpoint and version for a historical or latest read.
 (if (no (get 'cwr/demo-sessions globe id))
     (set cwr/demo-sessions nil))
 
-(def cwr/open--session (graph participant
+(def open--session (graph participant
                         (o integration (record/get (record/get (car graph) 'bindings) participant)))
   (let fixture (car graph)
     (if (and integration (record/get fixture 'runtime_ref)
@@ -83,40 +87,47 @@ returns data with the checkpoint and version for a historical or latest read.
           session)
         (err 'invalid-session-binding))))
 
-(def cwr/get--session-binding (session)
+(def get--session-binding (session)
   (or (cdr (find (fn (entry) (id session (car entry))) cwr/demo-sessions))
       (err 'invalid-session)))
 
-(def cwr/resolve--session (session)
-  (let (actor instance integration) (cwr/get--session-binding session)
+(def resolve--session (session)
+  (let (actor instance integration) (get--session-binding session)
     (list actor instance)))
 
-(def cwr/get--session-grants (session)
-  (let (actor instance) (cwr/resolve--session session)
+(def get--session-grants (session)
+  (let (actor instance) (resolve--session session)
     (map (keep (fn ((ref grantee operations)) (id actor grantee))
                    (record/get (car instance) 'grants)) first)))
 
-(def cwr/authorize--operation (session operation grants)
-  (let (actor instance) (cwr/resolve--session session)
+(def authorize--operation (session operation grants)
+  (let (actor instance) (resolve--session session)
     (if (some (fn ((ref grantee operations))
                 (and (id actor grantee) (mem ref grants) (mem operation operations)))
               (record/get (car instance) 'grants))
         (list actor instance)
         (err 'permission-denied))))
 
-(def cwr/read--resource (session ref (o grants (cwr/get--session-grants session)))
+(def read--resource (session ref (o grants (get--session-grants session)))
   (record/get (cwr/read--resource-version session ref 'latest grants) 'data))
 
-(def cwr/read--resource-version (session ref at grants)
-  (let (actor instance) (cwr/authorize--operation session 'read-resource grants)
-    (let latest (car (cwr/get--graph-state instance))
+(def read--resource-version (session ref at grants)
+  (let (actor instance) (authorize--operation session 'read-resource grants)
+    (let latest (car (get--graph-state instance))
       (let checkpoint (if (id at 'latest) latest at)
         (if (<= 0 checkpoint latest)
-            (let (ref version readers data) (cwr/read--record instance actor ref checkpoint)
+            (let (ref version readers data) (read--record instance actor ref checkpoint)
               (list (list 'checkpoint_ref checkpoint)
                     (list 'version_ref version)
                     (list 'data data)))
             (err 'unknown-checkpoint))))))
+(export open--session)
+(export get--session-binding)
+(export resolve--session)
+(export get--session-grants)
+(export authorize--operation)
+(export read--resource)
+(export read--resource-version)
 ```
 
 ## Grade a resource
@@ -128,35 +139,35 @@ matching assessment from its reviewer for that version and rubric.
 Other grades remain available for context.
 
 ```rbel code=resource-grades
-(def cwr/grade--resource (session subject score (o reason) (o rubric) (o at 'latest))
-  (withs (receipt (cwr/read--resource-version session subject at (cwr/get--session-grants session))
+(def grade--resource (session subject score (o reason) (o rubric) (o at 'latest))
+  (withs (receipt (read--resource-version session subject at (get--session-grants session))
           version (record/get receipt 'version_ref)
-          binding (cwr/resolve--session session)
+          binding (resolve--session session)
           actor (first binding)
           graph (cadr binding)
-          state (cwr/get--graph-state graph)
+          state (get--graph-state graph)
           next (+ 1 (first state))
           ref (cwr/create--ref graph 'grade next)
-          readers (caddr (cwr/read--record graph actor subject version))
+          readers (caddr (read--record graph actor subject version))
           data (cwp/define--grade subject version actor score reason rubric))
-    (if (cwr/find--record graph ref next) (err 'duplicate-resource-ref))
-    (cwr/commit--checkpoint graph next (list (list ref next readers data)) (caddr state))
+    (if (find--record graph ref next) (err 'duplicate-resource-ref))
+    (commit--checkpoint graph next (list (list ref next readers data)) (caddr state))
     ref))
 
-(def cwr/list--grades (session subject (o at 'latest))
-  (withs (receipt (cwr/read--resource-version session subject at (cwr/get--session-grants session))
+(def list--grades (session subject (o at 'latest))
+  (withs (receipt (read--resource-version session subject at (get--session-grants session))
           version (record/get receipt 'version_ref)
-          graph (cadr (cwr/resolve--session session)))
+          graph (cadr (resolve--session session)))
     (map (keep (fn ((ref checkpoint readers data))
                  (and (> checkpoint 0)
                       (= ref (cwr/create--ref graph 'grade checkpoint))
                       (= subject (record/get data 'subject_ref))
                       (= version (record/get data 'version_ref))))
-               (cadr (cwr/get--graph-state graph)))
+               (cadr (get--graph-state graph)))
          (fn ((ref checkpoint readers data)) (record/with data 'grade_ref ref)))))
 
-(def cwr/review--resource (session subject rule (o at 'latest))
-  (withs (grades (cwr/list--grades session subject at)
+(def review--resource (session subject rule (o at 'latest))
+  (withs (grades (list--grades session subject at)
           grade (find (fn (item)
                         (and (= (record/get item 'grader_ref) (record/get rule 'reviewer_ref))
                              (= (record/get item 'rubric_ref) (record/get rule 'rubric_ref)))) grades)
@@ -164,6 +175,9 @@ Other grades remain available for context.
     (record/create 'requirement rule 'grade grade
       'status (if (no grade) 'missing (= score 0) 'ungradable
                   (>= score (record/get rule 'minimum)) 'passed 'below-threshold))))
+(export grade--resource)
+(export list--grades)
+(export review--resource)
 ```
 
 For configured actions the host maps each target and action to a proposal
@@ -172,12 +186,12 @@ Until the review passes, retrying the request leaves no invocation or
 consumed grant. Already admitted requests retain normal retry semantics.
 
 ```rbel code=require-review
-(def cwr/check--review (session graph target action input)
+(def check--review (session graph target action input)
   (let policy (record/get (record/get (car graph) 'reviews) (list target action))
     (if policy
         (let subject (cwr/get--graph-resource-ref graph (record/get policy 'slot))
-          (if (no (= input (cwr/read--resource session subject))) (err 'different-proposal))
-          (let review (cwr/review--resource session subject (record/get policy 'rule))
+          (if (no (= input (read--resource session subject))) (err 'different-proposal))
+          (let review (review--resource session subject (record/get policy 'rule))
             (if (no (id 'passed (record/get review 'status)))
                 (err (list 'review-required (record/get review 'status)))))))))
 ```
@@ -193,59 +207,63 @@ ref, using the calling participant's graph grants. The underlying operations
 remain available when the caller needs the invocation or outcome itself.
 
 ```rbel code=demo-create-conversation
-(def cwr/create--completed-invocation (outcome)
+(def create--completed-invocation (outcome)
   (list '(state completed) (list 'final_outcome_ref outcome)))
 
-(def cwr/create--ref (instance kind checkpoint)
+(def create--ref (instance kind checkpoint)
   (list (record/get (car instance) 'ref) kind checkpoint))
 
-(def cwr/create--outcome (status invocation checkpoint result)
+(def create--outcome (status invocation checkpoint result)
   (list (list 'status_code status) '(complete t)
         (list 'invocation_ref invocation)
         (list 'checkpoint_ref checkpoint)
         (list 'result result)))
 
-(def cwr/invoke--action (session collection action input grants)
+(def invoke--action (session collection action input grants)
   (if (and (id action 'create--conversation) (no input))
-      (let (actor instance) (cwr/authorize--operation session action grants)
-        (let (latest records sends) (cwr/get--graph-state instance)
-          (let (ref version readers config) (cwr/read--record instance actor collection latest)
+      (let (actor instance) (authorize--operation session action grants)
+        (let (latest records sends) (get--graph-state instance)
+          (let (ref version readers config) (read--record instance actor collection latest)
             (let checkpoint (+ latest 1)
-              (with (conversation (cwr/create--ref instance 'conversation checkpoint)
-                     invocation (cwr/create--ref instance 'create-conversation checkpoint)
-                     outcome (cwr/create--ref instance 'create-conversation-outcome checkpoint)
+              (with (conversation (create--ref instance 'conversation checkpoint)
+                     invocation (create--ref instance 'create-conversation checkpoint)
+                     outcome (create--ref instance 'create-conversation-outcome checkpoint)
                      members (or (record/get config 'members) (record/get config 'participants)))
                 (if (and (id action (record/get config 'action)) (mem actor members))
                     (do
-                      (cwr/commit--checkpoint instance checkpoint
+                      (commit--checkpoint instance checkpoint
                         (list
                           (list conversation checkpoint members
                             (list (list 'participants members)
                                   (list 'inboxes (record/get config 'inboxes))
                                   '(message_refs nil)))
-                          (list invocation checkpoint members (cwr/create--completed-invocation outcome))
+                          (list invocation checkpoint members (create--completed-invocation outcome))
                           (list outcome checkpoint members
-                            (cwr/create--outcome 200 invocation checkpoint
+                            (create--outcome 200 invocation checkpoint
                               (list (list 'conversation_ref conversation)))))
                         sends)
                       invocation)
                     (err 'permission-denied)))))))
       (err 'unsupported-invocation)))
 
-(def cwr/await--outcome (session invocation)
-  (let (actor instance) (cwr/resolve--session session)
+(def await--outcome (session invocation)
+  (let (actor instance) (resolve--session session)
     (let (ref version readers data)
-         (cwr/read--record instance actor invocation (car (cwr/get--graph-state instance)))
+         (read--record instance actor invocation (car (get--graph-state instance)))
       (or (record/get data 'final_outcome_ref) (err 'outcome-unavailable)))))
 
-(def cwr/create--conversation (session collection)
-  (withs (grants (cwr/get--session-grants session)
-          invocation (cwr/invoke--action session collection 'create--conversation nil grants)
-          outcome (cwr/read--resource session
-                               (cwr/await--outcome session invocation) grants))
+(def create--conversation (session collection)
+  (withs (grants (get--session-grants session)
+          invocation (invoke--action session collection 'create--conversation nil grants)
+          outcome (read--resource session
+                               (await--outcome session invocation) grants))
     (if (no (= 200 (record/get outcome 'status_code))) (err 'conversation-creation-failed))
     (or (record/get (record/get outcome 'result) 'conversation_ref)
         (err 'conversation-creation-failed))))
+(export create--ref)
+(export invoke--action)
+(export await--outcome)
+(export create--conversation)
 ```
 
 Sending a message stores the caller's text and adds an item to each subscribed
@@ -255,9 +273,9 @@ its existing receipt. Reusing the same send ID for a different conversation or
 text raises a conflict.
 
 ```rbel code=demo-send-message
-(def cwr/create--delivery (instance latest checkpoint message subscription)
+(def create--delivery (instance latest checkpoint message subscription)
   (let (recipient inbox) subscription
-    (let (ref version readers data) (cwr/read--record instance recipient inbox latest)
+    (let (ref version readers data) (read--record instance recipient inbox latest)
       (let item (list (list 'item_ref (list message recipient))
                       '(reason subscription)
                       (list 'source_message_ref message)
@@ -266,24 +284,24 @@ text raises a conflict.
         (list inbox checkpoint readers
           (list (list 'items (cons item (record/get data 'items)))))))))
 
-(def cwr/append--ref (data field ref)
+(def append--ref (data field ref)
   (put field
        (list (append (record/get data field) (list ref)))
        data))
 
-(def cwr/post--message (instance actor conversation send-id text)
-  (let (latest records sends) (cwr/get--graph-state instance)
-    (let (ref version members data) (cwr/read--record instance actor conversation latest)
+(def post--message (instance actor conversation send-id text)
+  (let (latest records sends) (get--graph-state instance)
+    (let (ref version members data) (read--record instance actor conversation latest)
       (let checkpoint (+ latest 1)
-        (with (message (cwr/create--ref instance 'message checkpoint)
-               invocation (cwr/create--ref instance 'post checkpoint)
-               outcome (cwr/create--ref instance 'post-outcome checkpoint)
+        (with (message (create--ref instance 'message checkpoint)
+               invocation (create--ref instance 'post checkpoint)
+               outcome (create--ref instance 'post-outcome checkpoint)
                recipients (keep (fn (entry) (no (id actor (car entry))))
                                 (record/get data 'inboxes)))
           (let receipt (list (list 'message_ref message)
                              (list 'invocation_ref invocation)
                              (list 'checkpoint_ref checkpoint))
-            (cwr/commit--checkpoint instance checkpoint
+            (commit--checkpoint instance checkpoint
               (append
                 (list
                   (list message checkpoint members
@@ -291,22 +309,22 @@ text raises a conflict.
                           (list 'conversation_ref conversation)
                           (list 'text text)))
                   (list conversation checkpoint members
-                    (cwr/append--ref data 'message_refs message))
-                  (list invocation checkpoint members (cwr/create--completed-invocation outcome))
+                    (append--ref data 'message_refs message))
+                  (list invocation checkpoint members (create--completed-invocation outcome))
                   (list outcome checkpoint members
-                    (cwr/create--outcome 200 invocation checkpoint
+                    (create--outcome 200 invocation checkpoint
                       (list (list 'message_ref message)))))
                 (map recipients
                      (fn (subscription)
-                       (cwr/create--delivery instance latest checkpoint message subscription))))
+                       (create--delivery instance latest checkpoint message subscription))))
               (cons (list (list actor send-id) conversation text receipt) sends))
             receipt))))))
 
-(def cwr/send--message (session conversation request grants)
-  (let (actor instance) (cwr/authorize--operation session 'send-message grants)
+(def send--message (session conversation request grants)
+  (let (actor instance) (authorize--operation session 'send-message grants)
     (with (send-id (record/get request 'send_id)
            text (record/get request 'text)
-           sends (caddr (cwr/get--graph-state instance)))
+           sends (caddr (get--graph-state instance)))
       (if (and (pair conversation) (id (cadr conversation) 'conversation)
                (string send-id) send-id (string text) text)
           (let previous (get (list actor send-id) sends)
@@ -315,8 +333,9 @@ text raises a conflict.
                   (if (and (= conversation previous-conversation) (= text previous-text))
                       receipt
                       (err 'send-id-conflict)))
-                (cwr/post--message instance actor conversation send-id text)))
+                (post--message instance actor conversation send-id text)))
           (err 'invalid-message)))))
+(export send--message)
 ```
 
 Starting a response links pending work to the source message. When @gm supplies
@@ -324,22 +343,22 @@ an inbox item, the runtime checks the acknowledgement grant and updates that
 item in the same commit. The inbox record stays visible to its owner.
 
 ```rbel code=demo-start-response
-(def cwr/create--request-key (operation actor request-id)
+(def create--request-key (operation actor request-id)
   (if (and request-id (string request-id))
       (list operation actor request-id)
       (err 'invalid-request-id)))
 
-(def cwr/retry--request (key input requests)
+(def retry--request (key input requests)
   (let previous (get key requests)
     (if previous
         (if (= input (cadr previous))
             (caddr previous)
             (err 'request-id-conflict)))))
 
-(def cwr/acknowledge--item (instance actor conversation source item-ref latest checkpoint)
-  (let (ref version readers thread) (cwr/read--record instance actor conversation latest)
+(def acknowledge--item (instance actor conversation source item-ref latest checkpoint)
+  (let (ref version readers thread) (read--record instance actor conversation latest)
     (let inbox (record/get (record/get thread 'inboxes) actor)
-      (let (ref version readers data) (cwr/read--record instance actor inbox latest)
+      (let (ref version readers data) (read--record instance actor inbox latest)
         (let items (record/get data 'items)
           (let item (find (fn (entry) (= item-ref (record/get entry 'item_ref))) items)
             (if (and item (= source (record/get item 'source_message_ref))
@@ -351,20 +370,20 @@ item in the same commit. The inbox record stays visible to its owner.
                            (if (id entry item) (put 'state '(acknowledged) entry) entry))))))
                 (err 'inbox-item-unavailable))))))))
 
-(def cwr/admit--response (instance caller actor integration request key)
-  (let (latest records requests) (cwr/get--graph-state instance)
+(def admit--response (instance caller actor integration request key)
+  (let (latest records requests) (get--graph-state instance)
     (with (source (record/get request 'source_message_ref)
            item-ref (record/get request 'acknowledge_inbox_item_ref)
            checkpoint (+ latest 1))
-      (let (ref version members message) (cwr/read--record instance actor source latest)
+      (let (ref version members message) (read--record instance actor source latest)
         (let conversation (record/get message 'conversation_ref)
           (if (and conversation (pair source) (id 'message (cadr source))
                    (mem caller members))
-              (let invocation (cwr/create--ref instance 'response checkpoint)
+              (let invocation (create--ref instance 'response checkpoint)
                 (let receipt (list (list 'invocation_ref invocation)
                                    (list 'checkpoint_ref checkpoint)
                                    (list 'execution_integration_ref integration))
-                  (cwr/commit--checkpoint instance checkpoint
+                  (commit--checkpoint instance checkpoint
                     (cons
                       (list invocation checkpoint members
                         (append
@@ -378,24 +397,25 @@ item in the same commit. The inbox record stays visible to its owner.
                                     (list 'caller_ref caller)
                                     (list 'required_execution_integration_ref integration)))))
                       (if item-ref
-                          (list (cwr/acknowledge--item instance actor conversation
+                          (list (acknowledge--item instance actor conversation
                                   source item-ref latest checkpoint))))
                     (cons (list key (list actor request) receipt) requests))
                   receipt))
               (err 'invalid-source-message)))))))
 
-(def cwr/start--response (session participant request grants)
-  (let (actor instance) (cwr/authorize--operation session 'start-response grants)
-    (let integration (caddr (cwr/get--session-binding session))
+(def start--response (session participant request grants)
+  (let (actor instance) (authorize--operation session 'start-response grants)
+    (let integration (caddr (get--session-binding session))
       (if (no (and (id actor participant)
                    (id integration (record/get (record/get (car instance) 'bindings) actor))))
           (err 'permission-denied)
           (do
             (if (record/get request 'acknowledge_inbox_item_ref)
-                (cwr/authorize--operation session 'acknowledge-inbox-item grants))
-            (let key (cwr/create--request-key 'start-response actor (record/get request 'request_id))
-              (or (cwr/retry--request key (list participant request) (caddr (cwr/get--graph-state instance)))
-                  (cwr/admit--response instance actor participant integration request key))))))))
+                (authorize--operation session 'acknowledge-inbox-item grants))
+            (let key (create--request-key 'start-response actor (record/get request 'request_id))
+              (or (retry--request key (list participant request) (caddr (get--graph-state instance)))
+                  (admit--response instance actor participant integration request key))))))))
+(export start--response)
 ```
 
 `reply_to--message` checks the declared resource versions before storing
@@ -403,16 +423,16 @@ the reply. A successful commit links the reply to the original message and
 completes the response and the reply action together.
 
 ```rbel code=demo-reply
-(def cwr/find--reply-conflict (instance actor latest dependencies)
+(def find--reply-conflict (instance actor latest dependencies)
   (find (fn ((ref expected))
-          (let (ref version readers data) (cwr/read--record instance actor ref latest)
+          (let (ref version readers data) (read--record instance actor ref latest)
             (no (= expected version))))
         dependencies))
 
-(def cwr/finish--response (instance actor integration conversation request key)
-  (let (latest records requests) (cwr/get--graph-state instance)
+(def finish--response (instance actor integration conversation request key)
+  (let (latest records requests) (get--graph-state instance)
     (let response (record/get request 'fulfills_invocation_ref)
-      (let (ref version members data) (cwr/read--record instance actor response latest)
+      (let (ref version members data) (read--record instance actor response latest)
         (if (no (and (id actor (record/get data 'executor_ref))
                      (id integration (record/get data 'execution_integration_ref))
                      (= conversation (record/get data 'conversation_ref))
@@ -422,22 +442,22 @@ completes the response and the reply action together.
                    evidence (record/get request 'evidence_refs)
                    dependencies (record/get request 'resource_version_dependencies)
                    checkpoint (+ latest 1))
-              (with (invocation (cwr/create--ref instance 'reply-action checkpoint)
-                     outcome (cwr/create--ref instance 'reply-action-outcome checkpoint)
-                     reply (cwr/create--ref instance 'message checkpoint)
-                     response-outcome (cwr/create--ref instance 'response-outcome checkpoint))
-                (let conflict (cwr/find--reply-conflict instance actor latest dependencies)
+              (with (invocation (create--ref instance 'reply-action checkpoint)
+                     outcome (create--ref instance 'reply-action-outcome checkpoint)
+                     reply (create--ref instance 'message checkpoint)
+                     response-outcome (create--ref instance 'response-outcome checkpoint))
+                (let conflict (find--reply-conflict instance actor latest dependencies)
                   (let status (if conflict 409
                                   (and text (string text)
                                        (no (record/get request 'game_state_edits))
                                        (all (fn (evidence-ref)
-                                              (cwr/read--record instance actor evidence-ref latest))
+                                              (read--record instance actor evidence-ref latest))
                                             evidence)) 200
                                   400)
-                    (cwr/commit--checkpoint instance checkpoint
+                    (commit--checkpoint instance checkpoint
                       (if (= status 200)
                           (let (ref version readers thread)
-                               (cwr/read--record instance actor conversation latest)
+                               (read--record instance actor conversation latest)
                             (list
                               (list reply checkpoint members
                                 (append
@@ -448,16 +468,16 @@ completes the response and the reply action together.
                                         (list 'text text))
                                   (if evidence (list (list 'evidence_refs evidence)))))
                               (list conversation checkpoint readers
-                                (cwr/append--ref thread 'message_refs reply))
+                                (append--ref thread 'message_refs reply))
                               (list response checkpoint members
                                 (put 'final_outcome_ref (list response-outcome)
                                   (put 'state '(completed) data)))
                               (list response-outcome checkpoint members
-                                (cwr/create--outcome 200 response checkpoint
+                                (create--outcome 200 response checkpoint
                                   (list (list 'reply_message_ref reply))))
-                              (list invocation checkpoint members (cwr/create--completed-invocation outcome))
+                              (list invocation checkpoint members (create--completed-invocation outcome))
                               (list outcome checkpoint members
-                                (cwr/create--outcome 200 invocation checkpoint
+                                (create--outcome 200 invocation checkpoint
                                   (list (list 'reply_message_ref reply)
                                         (list 'fulfilled_invocation_ref response)
                                         (list 'response_outcome_ref response-outcome))))))
@@ -465,7 +485,7 @@ completes the response and the reply action together.
                             (list invocation checkpoint (list actor)
                               (list '(state failed) (list 'final_outcome_ref outcome)))
                             (list outcome checkpoint (list actor)
-                              (cwr/create--outcome status invocation checkpoint
+                              (create--outcome status invocation checkpoint
                                 (if conflict (list (list 'conflicting_dependency conflict))
                                     '((reason invalid-reply)))))))
                       (cons (list key (list conversation request) invocation) requests))
@@ -478,22 +498,24 @@ admits the response under @gm’s identity, then calls that integration with its
 own session. Repeating the request returns the original invocation ref.
 
 ```rbel code=demo-request-response
-(def cwr/fail--unfinished-response (instance actor invocation)
-  (let (latest records requests) (cwr/get--graph-state instance)
-    (let (ref version readers data) (cwr/read--record instance actor invocation latest)
+(def fail--unfinished-response (instance actor invocation)
+  (let (latest records requests) (get--graph-state instance)
+    (let (ref version readers data) (read--record instance actor invocation latest)
       (if (id 'pending (record/get data 'state))
           (let checkpoint (+ latest 1)
-            (let outcome (cwr/create--ref instance 'response-outcome checkpoint)
-              (cwr/commit--checkpoint instance checkpoint
+            (let outcome (create--ref instance 'response-outcome checkpoint)
+              (commit--checkpoint instance checkpoint
                 (list
                   (list invocation checkpoint readers
                     (put 'final_outcome_ref (list outcome) (put 'state '(failed) data)))
                   (list outcome checkpoint readers
-                    (cwr/create--outcome 500 invocation checkpoint
+                    (create--outcome 500 invocation checkpoint
                       '((reason software-response-failed)))))
                 requests)))))))
 
-(def cwr/dispatch--response (instance caller target request key)
+(export fail--unfinished-response)
+
+(def dispatch--response (instance caller target request key)
   (withs (fixture (car instance)
          integration (or (record/get request 'required_execution_integration_ref)
                          (record/get (record/get fixture 'bindings) target)))
@@ -501,27 +523,27 @@ own session. Repeating the request returns the original invocation ref.
                    (list target integration))
       (if (no handler) (err 'unsupported-response-integration)
           (if (record/get request 'acknowledge_inbox_item_ref) (err 'invalid-response-request)
-              (let receipt (cwr/admit--response instance caller target integration request key)
+              (let receipt (admit--response instance caller target integration request key)
                 (with (invocation (record/get receipt 'invocation_ref)
-                       session (cwr/open--session instance target integration))
+                       session (open--session instance target integration))
                   (let (ref version readers data)
-                       (cwr/read--record instance target invocation (record/get receipt 'checkpoint_ref))
+                       (read--record instance target invocation (record/get receipt 'checkpoint_ref))
                     (safe (handler session invocation
                             (record/get data 'source_message_ref) (record/get data 'conversation_ref)))
-                    (cwr/fail--unfinished-response instance target invocation)
+                    (fail--unfinished-response instance target invocation)
                     invocation))))))))
 
-(def cwr/request--message-invocation (session target action request grants)
+(def request--message-invocation (session target action request grants)
   (if (no (mem action '(reply_to--message respond_to--message))) (err 'unsupported-invocation)
-      (let (actor instance) (cwr/authorize--operation session action grants)
-        (let key (cwr/create--request-key action actor (record/get request 'request_id))
-          (let previous (cwr/retry--request key (list target request) (caddr (cwr/get--graph-state instance)))
+      (let (actor instance) (authorize--operation session action grants)
+        (let key (create--request-key action actor (record/get request 'request_id))
+          (let previous (retry--request key (list target request) (caddr (get--graph-state instance)))
             (if (id action 'respond_to--message)
                 (if previous (record/get previous 'invocation_ref)
-                    (cwr/dispatch--response instance actor target request key))
+                    (dispatch--response instance actor target request key))
                 (or previous
-                    (cwr/finish--response instance actor
-                      (caddr (cwr/get--session-binding session)) target request key))))))))
+                    (finish--response instance actor
+                      (caddr (get--session-binding session)) target request key))))))))
 ```
 
 A read receipt identifies the version @gm saw. A reaction records the emoji
@@ -529,9 +551,9 @@ A read receipt identifies the version @gm saw. A reaction records the emoji
 the refs stored there.
 
 ```rbel code=demo-message-activity
-(def cwr/record--message-activity (instance actor operation source request key)
-  (let (latest records requests) (cwr/get--graph-state instance)
-    (let (ref version readers message) (cwr/read--record instance actor source latest)
+(def record--message-activity (instance actor operation source request key)
+  (let (latest records requests) (get--graph-state instance)
+    (let (ref version readers message) (read--record instance actor source latest)
       (with (audience (record/get request 'audience_ref)
              reaction (record/get request 'reaction)
              source-version (record/get request 'source_version_ref)
@@ -542,18 +564,18 @@ the refs stored there.
                        (if read-receipt (= source-version version)
                            (and emoji (string emoji)))))
               (err 'invalid-message-activity)
-              (let (ref version members thread) (cwr/read--record instance actor audience latest)
+              (let (ref version members thread) (read--record instance actor audience latest)
                 (let checkpoint (+ latest 1)
-                  (with (activity (cwr/create--ref instance
+                  (with (activity (create--ref instance
                                     (if read-receipt 'read-receipt 'reaction) checkpoint)
-                         invocation (cwr/create--ref instance operation checkpoint)
-                         outcome (cwr/create--ref instance 'message-activity-outcome checkpoint))
+                         invocation (create--ref instance operation checkpoint)
+                         outcome (create--ref instance 'message-activity-outcome checkpoint))
                     (let result (list
                             (list (if read-receipt 'read_receipt_ref 'reaction_ref) activity))
                       (let receipt
                            (append result (list (list 'invocation_ref invocation)
                                                 (list 'checkpoint_ref checkpoint)))
-                        (cwr/commit--checkpoint instance checkpoint
+                        (commit--checkpoint instance checkpoint
                           (list
                             (list activity checkpoint members
                               (list (list 'author_ref actor)
@@ -562,25 +584,27 @@ the refs stored there.
                                     (if read-receipt (list 'source_version_ref source-version)
                                         (list 'reaction reaction))))
                             (list audience checkpoint members
-                              (cwr/append--ref thread
+                              (append--ref thread
                                 (if read-receipt 'read_receipt_refs 'reaction_refs) activity))
-                            (list invocation checkpoint members (cwr/create--completed-invocation outcome))
+                            (list invocation checkpoint members (create--completed-invocation outcome))
                             (list outcome checkpoint members
-                              (cwr/create--outcome 200 invocation checkpoint result)))
+                              (create--outcome 200 invocation checkpoint result)))
                           (cons (list key (list source request) receipt) requests))
                         receipt)))))))))))
 
-(def cwr/publish--message-activity (session operation source request grants)
-  (let (actor instance) (cwr/authorize--operation session operation grants)
-    (let key (cwr/create--request-key operation actor (record/get request 'request_id))
-      (or (cwr/retry--request key (list source request) (caddr (cwr/get--graph-state instance)))
-          (cwr/record--message-activity instance actor operation source request key)))))
+(def publish--message-activity (session operation source request grants)
+  (let (actor instance) (authorize--operation session operation grants)
+    (let key (create--request-key operation actor (record/get request 'request_id))
+      (or (retry--request key (list source request) (caddr (get--graph-state instance)))
+          (record--message-activity instance actor operation source request key)))))
 
-(def cwr/publish--read-receipt (session source request grants)
-  (cwr/publish--message-activity session 'publish-read-receipt source request grants))
+(def publish--read-receipt (session source request grants)
+  (publish--message-activity session 'publish-read-receipt source request grants))
 
-(def cwr/add--reaction (session source request grants)
-  (cwr/publish--message-activity session 'add-reaction source request grants))
+(def add--reaction (session source request grants)
+  (publish--message-activity session 'add-reaction source request grants))
+(export publish--read-receipt)
+(export add--reaction)
 ```
 
 Once the response is pending, its executor can publish `responding` to the
@@ -589,9 +613,9 @@ outcome at the same checkpoint. The outcome stays in history when the reply
 completes the response.
 
 ```rbel code=demo-publish-progress
-(def cwr/record--progress (instance actor invocation request key)
-  (let (latest records requests) (cwr/get--graph-state instance)
-    (let (ref version readers response) (cwr/read--record instance actor invocation latest)
+(def record--progress (instance actor invocation request key)
+  (let (latest records requests) (get--graph-state instance)
+    (let (ref version readers response) (read--record instance actor invocation latest)
       (with (audience (record/get request 'audience_ref)
              activity (record/get request 'activity))
         (if (no (and (id actor (record/get response 'executor_ref))
@@ -599,30 +623,31 @@ completes the response.
                      (id 'responding activity)
                      (= audience (record/get response 'conversation_ref))))
             (err 'invalid-progress)
-            (let (ref version members thread) (cwr/read--record instance actor audience latest)
+            (let (ref version members thread) (read--record instance actor audience latest)
               (let checkpoint (+ latest 1)
-                (let outcome (cwr/create--ref instance 'progress-outcome checkpoint)
+                (let outcome (create--ref instance 'progress-outcome checkpoint)
                   (let published
                        (list '(status_code 200) '(complete nil)
                              (list 'invocation_ref invocation)
                              (list 'outcome_ref outcome)
                              (list 'checkpoint_ref checkpoint)
                              (list 'result (list (list 'activity activity))))
-                    (cwr/commit--checkpoint instance checkpoint
+                    (commit--checkpoint instance checkpoint
                       (list
                         (list outcome checkpoint members published)
                         (list invocation checkpoint readers
                           (put 'progress_outcome_ref (list outcome) response))
                         (list audience checkpoint members
-                          (cwr/append--ref thread 'progress_outcome_refs outcome)))
+                          (append--ref thread 'progress_outcome_refs outcome)))
                       (cons (list key (list invocation request) published) requests))
                     published)))))))))
 
-(def cwr/publish--progress (session invocation request grants)
-  (let (actor instance) (cwr/authorize--operation session 'publish-progress grants)
-    (let key (cwr/create--request-key 'publish-progress actor (record/get request 'submission_id))
-      (or (cwr/retry--request key (list invocation request) (caddr (cwr/get--graph-state instance)))
-          (cwr/record--progress instance actor invocation request key)))))
+(def publish--progress (session invocation request grants)
+  (let (actor instance) (authorize--operation session 'publish-progress grants)
+    (let key (create--request-key 'publish-progress actor (record/get request 'submission_id))
+      (or (retry--request key (list invocation request) (caddr (get--graph-state instance)))
+          (record--progress instance actor invocation request key)))))
+(export publish--progress)
 ```
 
 ## Action admission and execution
@@ -639,14 +664,16 @@ request neither calls a handler nor waits for a result. Request IDs recover the
 same invocation; changed inputs under an existing ID are conflicts.
 
 ```rbel code=action-admission
-(def cwr/action-permitted? (graph actor capability grants)
+(def action-permitted? (graph actor capability grants)
   (some (fn ((ref grantee operations))
           (and (id actor grantee) (mem ref grants) (mem capability operations)))
         (record/get (car graph) 'grants)))
 
-(def cwr/get--action-contract (graph target action)
+(def get--action-contract (graph target action)
   (record/get (record/get (car graph) 'actions) (list target action)))
 
+(export action-permitted?)
+(export get--action-contract)
 ```
 
 ## Issue one grant for a pending task
@@ -663,15 +690,15 @@ Only the issuer, recipient and graph owner can read this record, and
 each still needs read permission.
 
 ```rbel code=issue-grant
-(def cwr/issue--grant (session authority task)
-  (let (issuer graph) (cwr/resolve--session session)
-    (let (latest records requests) (cwr/get--graph-state graph)
+(def issue--grant (session authority task)
+  (let (issuer graph) (resolve--session session)
+    (let (latest records requests) (get--graph-state graph)
       (withs (policy (record/get (record/get (car graph) 'delegations) authority)
               recipient (record/get policy 'recipient)
-              ref (cwr/create--ref graph 'issued-grant authority)
-              prior (cwr/find--record graph ref latest))
+              ref (create--ref graph 'issued-grant authority)
+              prior (find--record graph ref latest))
         (if (no (id issuer (record/get policy 'issuer))) (err 'permission-denied))
-        (let (key version readers work) (cwr/read--record graph issuer task latest)
+        (let (key version readers work) (read--record graph issuer task latest)
           (if (no (and (id (cadr task) 'invocation)
                        (id issuer (record/get work 'caller_ref))
                        (id recipient (record/get work 'executor_ref))
@@ -683,12 +710,13 @@ each still needs read permission.
                   ref (err 'permission-denied))
               (no (id 'pending (record/get work 'state))) (err 'permission-denied)
               (let grant (record/with policy 'authority_ref authority 'task_ref task)
-                (cwr/commit--checkpoint graph (+ latest 1)
+                (commit--checkpoint graph (+ latest 1)
                   (list (list ref (+ latest 1)
                           (list issuer recipient (record/get (car graph) 'owner_ref)) grant))
                   requests)
                 ref)))))))
 
+(export issue--grant)
 ```
 
 ### Withdraw permission before admission
@@ -699,22 +727,23 @@ unchanged. Once CWR selects the executor the grant is spent, so revocation
 cannot cancel an admitted call or undo a completed booking.
 
 ```rbel code=revoke-grant
-(def cwr/revoke--grant (session ref)
-  (let (actor graph) (cwr/resolve--session session)
+(def revoke--grant (session ref)
+  (let (actor graph) (resolve--session session)
     (if (no (and (id actor (record/get (car graph) 'owner_ref))
                  (pair ref) (id (cadr ref) 'issued-grant)))
         (err 'permission-denied))
-    (let (latest records requests) (cwr/get--graph-state graph)
-      (let (key version readers grant) (cwr/read--record graph actor ref latest)
+    (let (latest records requests) (get--graph-state graph)
+      (let (key version readers grant) (read--record graph actor ref latest)
         (if (no (< 0 version)) (err 'permission-denied)
             (record/get grant 'used_by) (err 'grant-already-used)
             (no (record/get grant 'revoked_by))
-            (cwr/commit--checkpoint graph (+ latest 1)
+            (commit--checkpoint graph (+ latest 1)
               (list (list key (+ latest 1) readers
                       (record/with grant 'revoked_by actor 'revoked_at (+ latest 1))))
               requests))
         ref))))
 
+(export revoke--grant)
 ```
 
 ### Explain a refused grant
@@ -725,16 +754,16 @@ without copying values. Exact equality still decides whether the grant
 applies, including for non-record inputs and reordered fields.
 
 ```rbel code=evaluate-issued-grant
-(def cwr/changed--fields (approved requested)
+(def changed--fields (approved requested)
   (if (and (cwr/assembly-record? approved) (cwr/assembly-record? requested))
       (keep (fn (key) (no (= (get key approved) (get key requested))))
             (dedup (map (append approved requested) first)))))
 
 ; Return (entry explanation). Only an entry can authorize execution.
-(def cwr/evaluate--issued-grant (session graph actor target action request grants)
+(def evaluate--issued-grant (session graph actor target action request grants)
   (if (and (pair grants) (no (cdr grants)) (pair (car grants))
            (id (cadr (car grants)) 'issued-grant))
-      (let entry (cwr/find--record graph (car grants) (car (cwr/get--graph-state graph)))
+      (let entry (find--record graph (car grants) (car (get--graph-state graph)))
         (if (and entry (< 0 (cadr entry)))
             (let grant (caddr (cdr entry))
               (if (and (id actor (record/get grant 'recipient))
@@ -747,10 +776,10 @@ applies, including for non-record inputs and reordered fields.
                                      (record/get grant 'revoked_by) 'grant-revoked
                                      (no (= approved requested)) 'input-mismatch))
                     (if (no reason) (list entry nil)
-                        (safe (cwr/read--resource session (car grants)))
+                        (safe (read--resource session (car grants)))
                         (list nil (if (id reason 'input-mismatch)
                                       (record/create 'reason reason 'fields
-                                        (cwr/changed--fields approved requested))
+                                        (changed--fields approved requested))
                                       (record/create 'reason reason)))))))))))
 ```
 
@@ -764,10 +793,10 @@ Only the child caller and target can read its records, and they still
 need a read grant. The child requires its own action grant.
 
 ```rbel code=check-parent
-(def cwr/check--parent (session parent)
-  (let (actor graph route) (cwr/get--session-binding session)
+(def check--parent (session parent)
+  (let (actor graph route) (get--session-binding session)
     (let (ref version audience data)
-         (cwr/read--record graph actor parent (car (cwr/get--graph-state graph)))
+         (read--record graph actor parent (car (get--graph-state graph)))
       (if (no (and (id actor (record/get data 'executor_ref))
                    (id route (record/get data 'execution_integration_ref))
                    (or (and (id 'invocation (cadr ref)) (id 'running (record/get data 'state)))
@@ -779,13 +808,13 @@ Admission records the parent reference alongside the child's own caller,
 input and grants. The outcome keeps the same readers as the invocation.
 
 ```rbel code=admit-action
-(def cwr/admit--action (session graph actor target action request grants key)
+(def admit--action (session graph actor target action request grants key)
   (if (record/get request 'parent_invocation_ref)
-      (cwr/check--parent session (record/get request 'parent_invocation_ref)))
-  (let (latest records requests) (cwr/get--graph-state graph)
+      (check--parent session (record/get request 'parent_invocation_ref)))
+  (let (latest records requests) (get--graph-state graph)
     (let checkpoint (+ latest 1)
-      (let invocation (cwr/create--ref graph 'invocation checkpoint)
-        (cwr/commit--checkpoint graph checkpoint
+      (let invocation (create--ref graph 'invocation checkpoint)
+        (commit--checkpoint graph checkpoint
           (list (list invocation checkpoint (list actor target)
             (append
               (list '(state pending)
@@ -802,10 +831,10 @@ input and grants. The outcome keeps the same readers as the invocation.
         invocation))))
 
 ; Assign the executor and consume the grant at the same checkpoint.
-(def cwr/select--action (graph actor invocation integration issued)
-  (let (latest records requests) (cwr/get--graph-state graph)
-    (let (ref version readers data) (cwr/read--record graph actor invocation latest)
-      (cwr/commit--checkpoint graph (+ latest 1)
+(def select--action (graph actor invocation integration issued)
+  (let (latest records requests) (get--graph-state graph)
+    (let (ref version readers data) (read--record graph actor invocation latest)
+      (commit--checkpoint graph (+ latest 1)
         (cons (list invocation (+ latest 1) readers
                 (put 'execution_integration_ref (list integration)
                   (put 'executor_ref (list (record/get data 'target_ref)) data)))
@@ -816,19 +845,19 @@ input and grants. The outcome keeps the same readers as the invocation.
         requests)
       invocation)))
 
-(def cwr/finish--action (graph actor invocation status result)
-  (let (latest records requests) (cwr/get--graph-state graph)
-    (let (ref version readers data) (cwr/read--record graph actor invocation latest)
+(def finish--action (graph actor invocation status result)
+  (let (latest records requests) (get--graph-state graph)
+    (let (ref version readers data) (read--record graph actor invocation latest)
       (let checkpoint (+ latest 1)
-        (let outcome (cwr/create--ref graph 'outcome checkpoint)
-          (cwr/commit--checkpoint graph checkpoint
+        (let outcome (create--ref graph 'outcome checkpoint)
+          (commit--checkpoint graph checkpoint
             (list
               (list invocation checkpoint readers
                 (put 'state (list (if (= status 200) 'completed 'failed))
                   (put 'final_outcome_ref (list outcome)
-                    (cwr/append--ref data 'outcome_refs outcome))))
+                    (append--ref data 'outcome_refs outcome))))
               (list outcome checkpoint readers
-                (cwr/create--outcome status invocation checkpoint result)))
+                (create--outcome status invocation checkpoint result)))
             requests)
           invocation)))))
 
@@ -840,7 +869,7 @@ A session can receive the request by hand. Automated integrations also
 need a handler for the requested action.
 
 ```rbel code=select-action-integration
-(def cwr/select--action-integration (fixture target action required)
+(def select--action-integration (fixture target action required)
   (let default (record/get (record/get fixture 'bindings) target)
     (if (or (no required) (id required default)) default
         (and (symbol required)
@@ -849,35 +878,37 @@ need a handler for the requested action.
                  (record/get (record/get fixture 'action_handlers) (list target required action))))
           required)))
 
-(def cwr/request--action (session target action request grants)
-  (let (actor graph) (cwr/resolve--session session)
-    (let key (cwr/create--request-key action actor (record/get request 'request_id))
-      (or (cwr/retry--request key (list target request grants) (caddr (cwr/get--graph-state graph)))
-          (do (cwr/check--review session graph target action (record/get request 'input))
-            (let invocation (cwr/admit--action session graph actor target action request grants key)
+(def request--action (session target action request grants)
+  (let (actor graph) (resolve--session session)
+    (let key (create--request-key action actor (record/get request 'request_id))
+      (or (retry--request key (list target request grants) (caddr (get--graph-state graph)))
+          (do (check--review session graph target action (record/get request 'input))
+            (let invocation (admit--action session graph actor target action request grants key)
               (withs (input (record/get request 'input)
-                     contract (cwr/get--action-contract graph target action)
-                     decision (cwr/evaluate--issued-grant session graph actor target action request grants)
+                     contract (get--action-contract graph target action)
+                     decision (evaluate--issued-grant session graph actor target action request grants)
                      issued (car decision)
-                     integration (cwr/select--action-integration (car graph) target action
+                     integration (select--action-integration (car graph) target action
                                    (record/get request 'required_execution_integration_ref)))
                 (if (no contract)
-                    (cwr/finish--action graph actor invocation 404 '((reason action-unavailable)))
+                    (finish--action graph actor invocation 404 '((reason action-unavailable)))
                     (no (safe ((record/get contract 'input_valid) input)))
-                    (cwr/finish--action graph actor invocation 400 '((reason invalid-action-input)))
-                    (no (or issued (cwr/action-permitted? graph actor (record/get contract 'capability) grants)))
-                    (cwr/finish--action graph actor invocation 403
+                    (finish--action graph actor invocation 400 '((reason invalid-action-input)))
+                    (no (or issued (action-permitted? graph actor (record/get contract 'capability) grants)))
+                    (finish--action graph actor invocation 403
                       (if (cadr decision)
                           (record/create 'reason 'permission-denied 'explanation (cadr decision))
                           '((reason permission-denied))))
                     (no integration)
-                    (cwr/finish--action graph actor invocation 422 '((reason integration-unavailable)))
-                    (cwr/select--action graph actor invocation integration issued)))))))))
+                    (finish--action graph actor invocation 422 '((reason integration-unavailable)))
+                    (select--action graph actor invocation integration issued)))))))))
 
-(def cwr/request--invocation (session target action request grants)
+(def request--invocation (session target action request grants)
   (if (mem action '(reply_to--message respond_to--message))
-      (cwr/request--message-invocation session target action request grants)
-      (cwr/request--action session target action request grants)))
+      (request--message-invocation session target action request grants)
+      (request--action session target action request grants)))
+(export select--action-integration)
+(export request--invocation)
 ```
 
 ## Say something and receive a response
@@ -890,38 +921,40 @@ call the individual operations directly when retries need stable IDs or when
 the invocation itself is needed.
 
 ```rbel code=say
-(def cwr/create--message-id (instance actor number)
+(def create--message-id (instance actor number)
   (let candidate (append "cwr-say-" (prs number))
-    (let requests (caddr (cwr/get--graph-state instance))
+    (let requests (caddr (get--graph-state instance))
       (if (or (get (list actor candidate) requests)
               (get (list 'respond_to--message actor candidate) requests))
-          (cwr/create--message-id instance actor (+ number 1))
+          (create--message-id instance actor (+ number 1))
           candidate))))
 
-(def cwr/send--prompt (session conversation text (o recipient))
+(def send--prompt (session conversation text (o recipient))
   (if (no (and text (string text))) (err 'expected-message))
-  (let (actor instance) (cwr/resolve--session session)
-    (withs (grants (cwr/get--session-grants session)
-            thread (cwr/read--resource session conversation grants)
+  (let (actor instance) (resolve--session session)
+    (withs (grants (get--session-grants session)
+            thread (read--resource session conversation grants)
             others (keep (fn (participant) (no (id participant actor)))
                          (record/get thread 'participants))
             target (if recipient
                        (if (mem recipient others) recipient (err 'invalid-recipient))
                        (if (and others (no (cdr others))) (car others)
                            (err 'ambiguous-recipient)))
-            checked-send (cwr/authorize--operation session 'send-message grants)
-            checked-response (cwr/authorize--operation session 'respond_to--message grants)
-            request-id (cwr/create--message-id instance actor (car (cwr/get--graph-state instance)))
-            post (cwr/send--message session conversation
+            checked-send (authorize--operation session 'send-message grants)
+            checked-response (authorize--operation session 'respond_to--message grants)
+            request-id (create--message-id instance actor (car (get--graph-state instance)))
+            post (send--message session conversation
                     (list (list 'send_id request-id) (list 'text text)) grants)
-            invocation (cwr/request--invocation session target 'respond_to--message
+            invocation (request--invocation session target 'respond_to--message
                          (list (list 'request_id request-id)
                                (list 'source_message_ref (record/get post 'message_ref))) grants)
-            outcome (cwr/read--resource session
-                                 (cwr/await--outcome session invocation) grants))
+            outcome (read--resource session
+                                 (await--outcome session invocation) grants))
       (if (no (= 200 (record/get outcome 'status_code))) (err 'response-failed))
-      (record/get (cwr/read--resource session
+      (record/get (read--resource session
                    (record/get (record/get outcome 'result) 'reply_message_ref) grants) 'text))))
+(export create--message-id)
+(export send--prompt)
 ```
 
 ## Request a declared tool
@@ -936,38 +969,40 @@ then uses ordinary action admission to validate arguments and check grants.
 The parent invocation and call ID identify repeated delivery of the same call.
 
 ```rbel code=request-declared-tool
-(def cwr/resolve--tool (session)
-  (let (actor graph integration) (cwr/get--session-binding session)
+(def resolve--tool (session)
+  (let (actor graph integration) (get--session-binding session)
     (let (ref version readers coworker)
-         (cwr/read--record graph actor actor (car (cwr/get--graph-state graph)))
+         (read--record graph actor actor (car (get--graph-state graph)))
       (let selection (record/get (record/get coworker 'native_tools) integration)
         (with (target (record/get selection 'target)
                action (record/get selection 'action)
                binding (record/get selection 'integration))
-          (let contract (cwr/get--action-contract graph target action)
+          (let contract (get--action-contract graph target action)
             (if (and contract (record/get contract 'input)
                      (record/get (record/get (car graph) 'action_handlers) (list target binding action)))
                 (put 'input (list (record/get contract 'input)) selection)
                 (err 'unavailable-tool-action))))))))
 
-(def cwr/request--tool (session parent name call-id arguments grants)
-  (let (actor graph integration) (cwr/get--session-binding session)
+(def request--tool (session parent name call-id arguments grants)
+  (let (actor graph integration) (get--session-binding session)
     (let (ref version readers response)
-         (cwr/read--record graph actor parent (car (cwr/get--graph-state graph)))
+         (read--record graph actor parent (car (get--graph-state graph)))
       (if (no (and (id actor (record/get response 'executor_ref))
                    (id integration (record/get response 'execution_integration_ref))
                    (id 'respond_to--message (record/get response 'action))
                    (id 'pending (record/get response 'state))))
           (err 'tool-parent-unavailable))))
-  (let tool (cwr/resolve--tool session)
+  (let tool (resolve--tool session)
     (if (no (= name (append "cwp." (record/get tool 'name))))
         (err 'unavailable-tool-action))
-    (cwr/request--invocation session (record/get tool 'target) (record/get tool 'action)
+    (request--invocation session (record/get tool 'target) (record/get tool 'action)
       (list (list 'request_id (prs (list parent call-id)))
             (list 'parent_invocation_ref parent)
             (list 'input arguments)
             (list 'required_execution_integration_ref (record/get tool 'integration)))
       grants)))
+(export resolve--tool)
+(export request--tool)
 ```
 
 Here, the game master owns a pending response but has no declared tool. CWR
@@ -1001,28 +1036,29 @@ its recorded input and context. Receiving running work again reads the same
 context without another state change. Caller grants do not authorize completion.
 
 ```rbel code=receive-invocation
-(def cwr/get--executor-data (session invocation operation grants)
-  (let (actor graph) (cwr/authorize--operation session operation grants)
+(def get--executor-data (session invocation operation grants)
+  (let (actor graph) (authorize--operation session operation grants)
     (let (ref version readers data)
-         (cwr/read--record graph actor invocation (car (cwr/get--graph-state graph)))
+         (read--record graph actor invocation (car (get--graph-state graph)))
       (if (and (id actor (record/get data 'executor_ref))
-               (id (caddr (cwr/get--session-binding session))
+               (id (caddr (get--session-binding session))
                    (record/get data 'execution_integration_ref)))
           data
           (err 'wrong-invocation-executor)))))
 
-(def cwr/receive--invocation (session invocation grants)
-  (let data (cwr/get--executor-data session invocation 'execute--invocation grants)
+(def receive--invocation (session invocation grants)
+  (let data (get--executor-data session invocation 'execute--invocation grants)
     (if (record/get data 'final_outcome_ref) (err 'invocation-completed))
     (if (no (mem (record/get data 'state) '(pending running))) (err 'invocation-unavailable))
-    (let (actor graph) (cwr/resolve--session session)
+    (let (actor graph) (resolve--session session)
       (let running (put 'state '(running) data)
         (if (id 'pending (record/get data 'state))
-            (let (latest records requests) (cwr/get--graph-state graph)
-              (let (ref version readers data) (cwr/read--record graph actor invocation latest)
-                (cwr/commit--checkpoint graph (+ latest 1)
+            (let (latest records requests) (get--graph-state graph)
+              (let (ref version readers data) (read--record graph actor invocation latest)
+                (commit--checkpoint graph (+ latest 1)
                   (list (list invocation (+ latest 1) readers running)) requests))))
         (cons (list 'invocation_ref invocation) running)))))
+(export receive--invocation)
 ```
 
 ## Submit a result
@@ -1038,15 +1074,15 @@ Changing its contents conflicts. A new submission after final completion is
 rejected. Reads and rejected executor identities create no new records.
 
 ```rbel code=submit-invocation-result
-(def cwr/reject--action-result (graph actor invocation)
-  (let (latest records requests) (cwr/get--graph-state graph)
-    (let (ref version readers data) (cwr/read--record graph actor invocation latest)
+(def reject--action-result (graph actor invocation)
+  (let (latest records requests) (get--graph-state graph)
+    (let (ref version readers data) (read--record graph actor invocation latest)
       (let checkpoint (+ latest 1)
-        (let outcome (cwr/create--ref graph 'outcome checkpoint)
-          (cwr/commit--checkpoint graph checkpoint
+        (let outcome (create--ref graph 'outcome checkpoint)
+          (commit--checkpoint graph checkpoint
             (list
               (list invocation checkpoint readers
-                (cwr/append--ref data 'outcome_refs outcome))
+                (append--ref data 'outcome_refs outcome))
               (list outcome checkpoint readers
                 (list '(status_code 400) '(complete nil)
                       (list 'invocation_ref invocation)
@@ -1055,37 +1091,38 @@ rejected. Reads and rejected executor identities create no new records.
             requests)
           outcome)))))
 
-(def cwr/submit--result (session invocation request grants)
-  (let data (cwr/get--executor-data session invocation 'complete--invocation grants)
-    (let (actor graph) (cwr/resolve--session session)
-      (let key (cwr/create--request-key 'complete--invocation actor
+(def submit--result (session invocation request grants)
+  (let data (get--executor-data session invocation 'complete--invocation grants)
+    (let (actor graph) (resolve--session session)
+      (let key (create--request-key 'complete--invocation actor
                     (record/get request 'submission_id))
         (let input (list invocation request grants)
-          (or (cwr/retry--request key input (caddr (cwr/get--graph-state graph)))
+          (or (retry--request key input (caddr (get--graph-state graph)))
               (do
                 (if (record/get data 'final_outcome_ref) (err 'invocation-completed))
                 (if (no (id 'running (record/get data 'state))) (err 'invocation-not-running))
                 (with (status (or (record/get request 'status_code) 200)
                        result (record/get request 'result)
-                       contract (cwr/get--action-contract graph (record/get data 'target_ref)
+                       contract (get--action-contract graph (record/get data 'target_ref)
                                                       (record/get data 'action)))
                   (if (no (mem status '(200 500))) (err 'invalid-completion-status))
                   (let outcome
                        (if (and (= status 200)
                                 (no (safe ((record/get contract 'output_valid)
                                              (record/get data 'input) result))))
-                           (cwr/reject--action-result graph actor invocation)
-                           (do (cwr/finish--action graph actor invocation status result)
-                               (cwr/await--outcome session invocation)))
-                    (let (latest records requests) (cwr/get--graph-state graph)
+                           (reject--action-result graph actor invocation)
+                           (do (finish--action graph actor invocation status result)
+                               (await--outcome session invocation)))
+                    (let (latest records requests) (get--graph-state graph)
                       (let (ref version readers outcome-data)
-                           (cwr/read--record graph actor outcome latest)
+                           (read--record graph actor outcome latest)
                         (let receipt (list (list 'invocation_ref invocation)
                                            (list 'outcome_ref outcome)
                                            (list 'complete (record/get outcome-data 'complete)))
-                          (cwr/commit--checkpoint graph latest nil
+                          (commit--checkpoint graph latest nil
                             (cons (list key input receipt) requests))
                           receipt))))))))))))
+(export submit--result)
 ```
 
 ## Run configured software explicitly
@@ -1098,29 +1135,30 @@ handler. The shared [software adapter](adapters/software.rbel.md) executes
 pack-supplied handlers through this lifecycle.
 
 ```rbel code=run-software-invocation
-(def cwr/run--invocation (session invocation grants)
-  (let existing (cwr/get--executor-data session invocation 'execute--invocation grants)
-    (cwr/get--executor-data session invocation 'complete--invocation grants)
+(def run--invocation (session invocation grants)
+  (let existing (get--executor-data session invocation 'execute--invocation grants)
+    (get--executor-data session invocation 'complete--invocation grants)
     (if (record/get existing 'final_outcome_ref)
         (record/get existing 'final_outcome_ref)
-        (let context (cwr/receive--invocation session invocation grants)
-          (let (actor graph) (cwr/resolve--session session)
+        (let context (receive--invocation session invocation grants)
+          (let (actor graph) (resolve--session session)
             (let handler (record/get (record/get (car graph) 'action_handlers)
                            (list actor (record/get context 'execution_integration_ref)
                                        (record/get context 'action)))
               (if (no handler) (err 'software-handler-unavailable))
               (let returned (safe (list (handler session invocation (record/get context 'input))))
                 (let receipt
-                     (cwr/submit--result session invocation
+                     (submit--result session invocation
                        (list (list 'submission_id (append "software-result-" (prs (caddr invocation))))
                              (list 'status_code (if returned 200 500))
                              (list 'result (if returned (car returned) '((reason executor-failed)))))
                        grants)
                   (if (no (record/get receipt 'complete))
-                      (cwr/submit--result session invocation
+                      (submit--result session invocation
                         (list (list 'submission_id (append "software-failure-" (prs (caddr invocation))))
                               '(status_code 500) '(result ((reason invalid-action-result)))) grants))
-                  (cwr/await--outcome session invocation)))))))))
+                  (await--outcome session invocation)))))))))
+(export run--invocation)
 ```
 
 The adventure's software game master uses the same action dispatcher for dice
@@ -1129,32 +1167,32 @@ session. The child roll retains that parent ref. Its outcome remains readable
 by the response's audience so the player can follow the reply's evidence.
 
 ```rbel code=adventure-roll-action
-(def cwr/request--roll (session target parent sides seed grants)
-  (let (actor graph) (cwr/resolve--session session)
+(def request--roll (session target parent sides seed grants)
+  (let (actor graph) (resolve--session session)
     (let (ref version readers response)
-         (cwr/read--record graph actor parent (car (cwr/get--graph-state graph)))
+         (read--record graph actor parent (car (get--graph-state graph)))
       (if (no (and (id 'pending (record/get response 'state))
                    (id actor (record/get response 'executor_ref))
-                   (id (caddr (cwr/get--session-binding session))
+                   (id (caddr (get--session-binding session))
                        (record/get response 'execution_integration_ref))))
           (err 'roll-unavailable)
           (let invocation
-               (cwr/request--invocation session target 'roll--die
+               (request--invocation session target 'roll--die
                  (list (list 'request_id (prs (list parent target sides seed)))
                        (list 'parent_invocation_ref parent)
                        (list 'input (list (list 'sides sides) (list 'seed seed))))
                  grants)
-            (let execution (cwr/run--invocation
-                             (cwr/open--session graph target)
+            (let execution (run--invocation
+                             (open--session graph target)
                              invocation
                              (record/get (record/get (car graph) 'execution_grants)
                                (list target (record/get (record/get (car graph) 'bindings) target))))
-              (let outcome (cwr/await--outcome session invocation)
-              (let (latest records requests) (cwr/get--graph-state graph)
-                (let (ref version audience data) (cwr/read--record graph actor invocation latest)
-                  (let (ref version audience result) (cwr/read--record graph actor outcome latest)
+              (let outcome (await--outcome session invocation)
+              (let (latest records requests) (get--graph-state graph)
+                (let (ref version audience data) (read--record graph actor invocation latest)
+                  (let (ref version audience result) (read--record graph actor outcome latest)
                     (if (no (= 200 (record/get result 'status_code))) (err 'roll-failed))
-                    (cwr/commit--checkpoint graph (+ latest 1)
+                    (commit--checkpoint graph (+ latest 1)
                       (list
                         (list invocation (+ latest 1) readers
                           (put 'source_message_ref
@@ -1162,6 +1200,7 @@ by the response's audience so the player can follow the reply's evidence.
                         (list outcome (+ latest 1) readers result))
                       requests)
                     outcome))))))))))
+(export request--roll)
 ```
 
 ## Assemble a graph from a pack
@@ -1192,56 +1231,58 @@ See the [Codex wiring walkthrough](../cwp/text-adventuring/live-roller-tool.rbel
 for an example of a pack and host registration assembled together.
 
 ```rbel code=assembly-values
-(def cwr/assembly-record? (record)
+(def assembly-record? (record)
   (and (proper record)
        (all (fn (entry) (and (proper entry) (= 2 (len entry)))) record)
        (no (dups (map record first)))))
 
-(def cwr/assembly-function? (value)
+(def assembly-function? (value)
   (and (pair value) (id 'lit (car value)) (pair (cdr value)) (mem (cadr value) '(clo prim))))
 
-(def cwr/copy--data (value)
-  (if (or (atom value) (cwr/assembly-function? value)) value
-      (cons (cwr/copy--data (car value)) (cwr/copy--data (cdr value)))))
+(def copy--data (value)
+  (if (or (atom value) (assembly-function? value)) value
+      (cons (copy--data (car value)) (copy--data (cdr value)))))
 
-(def cwr/assembly-value? (schema value)
+(def assembly-value? (schema value)
   (if (id schema 'text) (and value (string value))
       (id schema 'integer) (int value)
-      (id schema 'record) (cwr/assembly-record? value)
+      (id schema 'record) (assembly-record? value)
       (id schema 'symbol) (and value (symbol value))
-      (and (cwr/assembly-record? schema) (cwr/assembly-record? value)
+      (and (assembly-record? schema) (assembly-record? value)
            (= (len schema) (len value))
            (all (fn ((field type))
                   (and (get field value)
-                       (cwr/assembly-value? type (record/get value field)))) schema))))
+                       (assembly-value? type (record/get value field)))) schema))))
 
-(def cwr/get--parameter-value (path parameters)
-  (if (no path) (cwr/copy--data parameters)
+(def get--parameter-value (path parameters)
+  (if (no path) (copy--data parameters)
       (if (get (car path) parameters)
-          (cwr/get--parameter-value (cdr path) (record/get parameters (car path)))
+          (get--parameter-value (cdr path) (record/get parameters (car path)))
           (err 'unknown-assembly-parameter))))
 
-(def cwr/expand--parameters (value parameters)
-  (if (or (atom value) (cwr/assembly-function? value)) value
+(def expand--parameters (value parameters)
+  (if (or (atom value) (assembly-function? value)) value
       (id (car value) 'cwr/parameter)
         (if (and (proper value) (cdr value))
-            (cwr/get--parameter-value (cdr value) parameters)
+            (get--parameter-value (cdr value) parameters)
             (err 'unknown-assembly-parameter))
-      (cons (cwr/expand--parameters (car value) parameters)
-            (cwr/expand--parameters (cdr value) parameters))))
+      (cons (expand--parameters (car value) parameters)
+            (expand--parameters (cdr value) parameters))))
 
-(def cwr/expand--template (value parameters refs)
-  (if (or (atom value) (cwr/assembly-function? value)) value
+(def expand--template (value parameters refs)
+  (if (or (atom value) (assembly-function? value)) value
       (id (car value) 'cwr/parameter)
         (if (and (proper value) (cdr value))
-            (cwr/get--parameter-value (cdr value) parameters)
+            (get--parameter-value (cdr value) parameters)
             (err 'unknown-assembly-parameter))
       (id (car value) 'cwr/resource)
         (if (and (proper value) (= 2 (len value)) (record/get refs (cadr value)))
             (record/get refs (cadr value))
             (err 'unknown-assembly-resource))
-      (cons (cwr/expand--template (car value) parameters refs)
-            (cwr/expand--template (cdr value) parameters refs))))
+      (cons (expand--template (car value) parameters refs)
+            (expand--template (cdr value) parameters refs))))
+(export assembly-record?)
+(export expand--template)
 ```
 
 Validation checks coworkers, integration ownership and modes, default routes,
@@ -1250,12 +1291,12 @@ describe the pack's local operating needs; the host must supply them explicitly
 in setup. Loading pack declarations alone grants no authority and creates no graph.
 
 ```rbel code=validate-assembly
-(def cwr/assembly-valid? (pack setup adapters)
-  (and (cwr/assembly-value? (record/get pack 'parameters) (record/get setup 'parameters))
+(def assembly-valid? (pack setup adapters)
+  (and (assembly-value? (record/get pack 'parameters) (record/get setup 'parameters))
        (cwr/expanded-assembly-valid?
-         (cwr/expand--parameters pack (record/get setup 'parameters)) setup adapters)))
+         (expand--parameters pack (record/get setup 'parameters)) setup adapters)))
 
-(def cwr/expanded-assembly-valid? (pack setup adapters)
+(def expanded-assembly-valid? (pack setup adapters)
   (with (actors (record/get pack 'coworkers)
          integrations (record/get pack 'integrations)
          defaults (record/get pack 'bindings)
@@ -1263,7 +1304,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          resources (record/get pack 'resources)
          parameters (record/get setup 'parameters)
          grants (record/get setup 'grants))
-    (and (cwr/assembly-record? pack) (cwr/assembly-record? setup)
+    (and (assembly-record? pack) (assembly-record? setup)
          (record/get pack 'ref) (record/get setup 'ref) (record/get setup 'runtime_ref)
          (symbol (record/get pack 'ref)) (symbol (record/get setup 'ref))
          (symbol (record/get setup 'runtime_ref))
@@ -1276,43 +1317,43 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (all (fn (entry)
                 (and (proper entry) (mem (len entry) '(3 4)) (car entry) (symbol (car entry))
                      (if (= 4 (len entry))
-                         (and (id (cadr entry) 'response) (cwr/assembly-function? (cadr (cddr entry)))) t)
+                         (and (id (cadr entry) 'response) (assembly-function? (cadr (cddr entry)))) t)
                      (mem (cadr entry) '(session response action provider))
                      (if (id 'session (cadr entry)) (no (caddr entry))
-                         (cwr/assembly-function? (caddr entry))))) adapters)
+                         (assembly-function? (caddr entry))))) adapters)
          (proper integrations) (no (dups (map integrations first)))
          (all (fn (entry)
                 (and (proper entry) (= 4 (len entry)) (car entry) (symbol (car entry))
                      (mem (cadr entry) actors)
                      (let adapter (get (caddr entry) adapters)
                        (and adapter (id (cadr adapter) (cadr (cddr entry))))))) integrations)
-         (cwr/assembly-record? defaults) (= (len actors) (len defaults))
+         (assembly-record? defaults) (= (len actors) (len defaults))
          (all (fn ((actor integration))
                 (and (mem actor actors)
                      (or (no integration) (id actor (cadr (get integration integrations)))))) defaults)
-         (cwr/assembly-record? actions)
+         (assembly-record? actions)
          (all (fn ((key contract))
                 (and (proper key) (= 2 (len key))
                      (or (mem (car key) actors)
                          (get (car key) resources))
                      (symbol (cadr key))
-                     (cwr/assembly-record? contract)
+                     (assembly-record? contract)
                      (mem (record/get contract 'capability) (record/get pack 'capabilities))
-                     (cwr/assembly-function? (record/get contract 'input_valid))
-                     (cwr/assembly-function? (record/get contract 'output_valid)))) actions)
-         (cwr/assembly-record? (record/get pack 'parameters))
-         (cwr/assembly-value? (record/get pack 'parameters) parameters)
-         (cwr/assembly-record? resources)
+                     (assembly-function? (record/get contract 'input_valid))
+                     (assembly-function? (record/get contract 'output_valid)))) actions)
+         (assembly-record? (record/get pack 'parameters))
+         (assembly-value? (record/get pack 'parameters) parameters)
+         (assembly-record? resources)
          (all (fn ((slot template))
                 (and slot (symbol slot) (no (mem slot actors))
-                     (cwr/assembly-record? template)
+                     (assembly-record? template)
                      (get 'data template)
                      (proper (record/get template 'readers))
                      (all (fn (actor) (mem actor actors)) (record/get template 'readers)))) resources)
-         (cwr/assembly-record? (record/get setup 'resource_refs))
+         (assembly-record? (record/get setup 'resource_refs))
          (all (fn ((slot ref)) (and (get slot resources) ref (no (mem ref actors))))
               (record/get setup 'resource_refs))
-         (cwr/assembly-record? (record/get setup 'reviews))
+         (assembly-record? (record/get setup 'reviews))
          (all (fn ((key policy))
                 (with (rule (record/get policy 'rule)
                        template (record/get resources (record/get policy 'slot)))
@@ -1321,9 +1362,9 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
                        (mem (record/get rule 'reviewer_ref) (record/get template 'readers))
                        (mem (record/get rule 'minimum) '(1 2 3)))))
               (record/get setup 'reviews))
-         (cwr/assembly-record? (record/get setup 'delegations))
+         (assembly-record? (record/get setup 'delegations))
          (all (fn ((name policy))
-                (and name (symbol name) (cwr/assembly-record? policy)
+                (and name (symbol name) (assembly-record? policy)
                      (= 5 (len policy)) (get 'input policy)
                      (mem (record/get policy 'issuer) actors)
                      (mem (record/get policy 'recipient) actors)
@@ -1353,9 +1394,9 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
                                        (= 4 (len (get (caddr route) adapters)))))
                               (record/get actions (list actor action))
                               (if (= 4 (len entry))
-                                  (cwr/assembly-function? (cadr (cddr entry))) t))))))
+                                  (assembly-function? (cadr (cddr entry))) t))))))
               (record/get pack 'action_bindings))
-         (cwr/assembly-record? (record/get setup 'execution_grants))
+         (assembly-record? (record/get setup 'execution_grants))
          (all (fn ((key refs))
                 (let route (get (cadr key) integrations)
                   (and (id (car key) (cadr route)) (proper refs) refs
@@ -1368,6 +1409,8 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
                 (record/get (record/get setup 'execution_grants)
                            (list (car entry) (cadr entry))))
               (record/get pack 'action_bindings)))))
+(export assembly-valid?)
+(export expanded-assembly-valid?)
 ```
 
 After validation, the assembler resolves every resource template and builds the
@@ -1376,22 +1419,22 @@ reference checks succeed. All intermediate values are local; failed assembly
 does not register sessions or publish a partially usable graph.
 
 ```rbel code=create-pack-graph
-(def cwr/create--graph (pack owner setup adapters)
+(def create--graph (pack owner setup adapters)
   (if (and (get 'owner_ref setup) (no (id owner (record/get setup 'owner_ref))))
       (err 'conflicting-graph-owner))
   (with (pack (cwp/compose--pack pack) setup (record/with setup 'owner_ref owner))
-    (if (no (safe (cwr/assembly-value? (record/get pack 'parameters)
+    (if (no (safe (assembly-value? (record/get pack 'parameters)
                                       (record/get setup 'parameters))))
         (err 'invalid-graph-parameters))
     (cwr/assemble--graph
-      (cwr/expand--parameters pack (record/get setup 'parameters)) setup adapters)))
+      (expand--parameters pack (record/get setup 'parameters)) setup adapters)))
 
-(def cwr/get--graph-resource-ref (graph slot)
+(def get--graph-resource-ref (graph slot)
   (or (record/get (record/get (car graph) 'resource_refs) slot)
       (err 'unknown-graph-resource)))
 
-(def cwr/assemble--graph (pack setup adapters)
-  (if (no (safe (cwr/assembly-valid? pack setup adapters))) (err 'invalid-graph-configuration))
+(def assemble--graph (pack setup adapters)
+  (if (no (safe (assembly-valid? pack setup adapters))) (err 'invalid-graph-configuration))
   (each review (record/get setup 'reviews)
     (let reviewer (record/get (record/get (cadr review) 'rule) 'reviewer_ref)
       (if (no (some (fn ((ref grantee operations))
@@ -1408,13 +1451,13 @@ does not register sessions or publish a partially usable graph.
          (map (record/get pack 'resources)
               (fn ((slot template))
                 (list (record/get refs slot)
-                      (cwr/expand--template (record/get template 'data) (record/get setup 'parameters) refs)
-                      (cwr/copy--data (record/get template 'readers)))))
+                      (expand--template (record/get template 'data) (record/get setup 'parameters) refs)
+                      (copy--data (record/get template 'readers)))))
       (set resources
         (append resources
           (map (record/get pack 'coworker_resources)
                (fn ((ref coworker))
-                 (list ref (cwr/copy--data coworker) (dedup (list (record/get setup 'owner_ref) ref)))))))
+                 (list ref (copy--data coworker) (dedup (list (record/get setup 'owner_ref) ref)))))))
       (let configuration
            (list (list 'ref (record/get setup 'ref))
                  (list 'runtime_ref (record/get setup 'runtime_ref))
@@ -1422,10 +1465,10 @@ does not register sessions or publish a partially usable graph.
                  (list 'pack_ref (record/get pack 'ref))
                  (list 'assembly_inputs (list pack setup adapters))
                  (list 'resource_refs refs)
-                 (list 'bindings (cwr/copy--data (record/get pack 'bindings)))
-                 (list 'grants (cwr/copy--data (record/get setup 'grants)))
-                 (list 'reviews (cwr/copy--data (record/get setup 'reviews)))
-                 (list 'delegations (cwr/copy--data (record/get setup 'delegations)))
+                 (list 'bindings (copy--data (record/get pack 'bindings)))
+                 (list 'grants (copy--data (record/get setup 'grants)))
+                 (list 'reviews (copy--data (record/get setup 'reviews)))
+                 (list 'delegations (copy--data (record/get setup 'delegations)))
                  (list 'resources resources)
                  (list 'actions
                    (map (record/get pack 'actions)
@@ -1433,7 +1476,7 @@ does not register sessions or publish a partially usable graph.
                           (list (list (or (record/get refs (car key)) (car key)) (cadr key)) contract))))
                  (list 'manual_integrations
                    (map (keep (fn (route) (id 'session (cadr (cddr route)))) integrations) (fn ((ref actor adapter mode)) (list actor ref))))
-                 (list 'execution_grants (cwr/copy--data (record/get setup 'execution_grants)))
+                 (list 'execution_grants (copy--data (record/get setup 'execution_grants)))
                  (list 'software_responses
                    (map (keep (fn (route) (mem (cadr (cddr route)) '(response provider))) integrations)
                         (fn ((ref actor adapter mode))
@@ -1469,7 +1512,10 @@ does not register sessions or publish a partially usable graph.
                                     (fn (session invocation input)
                                       (adapter handler session invocation input)))
                                   adapter))))))))
-        (cwr/initialize--graph configuration)))))
+        (initialize--graph configuration)))))
+(export create--graph)
+(export get--graph-resource-ref)
+(export assemble--graph)
 ```
 
 ## Extend an instance before play
@@ -1482,14 +1528,14 @@ Validation finishes before the existing graph changes, and existing session
 handles continue to refer to that graph. No adapter runs during extension.
 
 ```rbel code=extend-pack-graph
-(def cwr/extend--graph (session additions setup-additions adapters)
-  (let (actor graph) (cwr/resolve--session session)
+(def extend--graph (session additions setup-additions adapters)
+  (let (actor graph) (resolve--session session)
     (let additions (cwp/compile--coworkers additions)
     (if (no (id actor (record/get (car graph) 'owner_ref)))
         (err 'graph-owner-required))
-    (if (no (= 0 (car (cwr/get--graph-state graph)))) (err 'graph-already-started))
-    (if (no (and (cwr/assembly-record? additions)
-                 (cwr/assembly-record? setup-additions)
+    (if (no (= 0 (car (get--graph-state graph)))) (err 'graph-already-started))
+    (if (no (and (assembly-record? additions)
+                 (assembly-record? setup-additions)
                  (all (fn ((key value))
                         (mem key '(coworkers coworker_resources integrations bindings actions action_bindings
                                    capabilities required_grants resources))) additions)
@@ -1511,10 +1557,11 @@ handles continue to refer to that graph. No adapter runs during extension.
            (fn ((key value))
              (set extended-setup
                (put key (list (append (record/get extended-setup key) value)) extended-setup))))
-      (let candidate (cwr/create--graph extended actor extended-setup (append installed adapters))
+      (let candidate (create--graph extended actor extended-setup (append installed adapters))
         (xar graph (car candidate))
         (xar (cdr graph) (cadr candidate))
         graph)))))
+(export extend--graph)
 ```
 
 ## Grade by replying
@@ -1524,7 +1571,7 @@ A host passes the checkpoint of the item being answered. A signed score
 ordinary replies in the conversation without adding a grade.
 
 ```rbel code=grade-reply
-(def cwr/grade--reply (session subject checkpoint text (o rubric))
+(def grade--reply (session subject checkpoint text (o rubric))
   (if (and text (string text))
     (withs (width (if (= (car text) (car "0")) 1 2)
             token (take text width)
@@ -1533,5 +1580,6 @@ ordinary replies in the conversation without adding a grade.
                                 ("−1" -1) ("−2" -2) ("−3" -3)) token)
             rest (drop width text))
       (if (and score (or (no rest) (= (take rest 2) ", ")))
-        (cwr/grade--resource session subject score (drop 2 rest) rubric checkpoint)))))
+        (grade--resource session subject score (drop 2 rest) rubric checkpoint)))))
+(export grade--reply)
 ```

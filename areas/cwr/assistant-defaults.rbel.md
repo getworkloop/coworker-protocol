@@ -12,8 +12,8 @@ and the assistant's integration. The names of the grants are stable so the
 provider can use them when reading and replying.
 
 ```rbel code=assistant-setup
-(namespace nil)
-(def cwr/create--local-assistant-setup (graph runtime person assistant integration)
+(namespace cwr)
+(def create--local-assistant-setup (graph runtime person assistant integration)
   (list (list 'ref graph) (list 'runtime_ref runtime) (list 'owner_ref person)
         '(parameters nil)
         (list 'grants
@@ -24,6 +24,7 @@ provider can use them when reading and replying.
                 (list 'assistant-execute assistant '(execute--invocation complete--invocation))))
         (list 'execution_grants
           (list (list (list assistant integration) '(assistant-execute))))))
+(export create--local-assistant-setup)
 ```
 
 ```rbel example=assistant-grants
@@ -37,10 +38,11 @@ The provider's read and reply grants match the setup above.
 
 ```rbel code=assistant-adapters
 (load "adapters/model-response.rbel.md")
-(def cwr/trace--assistant-stage (stage) nil)
-(def cwr/create--local-assistant-adapters (provider model-turn session-id instructions)
+(def trace--assistant-stage (stage) nil)
+(def create--local-assistant-adapters (provider model-turn session-id instructions)
   (list '(rbel-session session nil)
         (list provider 'provider
           (cwr/create--model-provider model-turn session-id instructions
-            '(assistant-read) '(assistant-reply) cwr/trace--assistant-stage))))
+            '(assistant-read) '(assistant-reply) trace--assistant-stage))))
+(export create--local-assistant-adapters)
 ```

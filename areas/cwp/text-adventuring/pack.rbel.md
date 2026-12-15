@@ -8,7 +8,7 @@ decide the outcome. Adventures can add their own coworkers after setup.
 Load the supporting pack definitions, which also load the core coworker declaration.
 
 ```rbel code=load-pack-definitions
-(namespace nil)
+(namespace text-adventuring)
 (load "~@/areas/cwp/cwp.rbel.md")
 (load "~@/areas/cwp/roller/pack.rbel.md")
 ```
@@ -19,10 +19,11 @@ The game master’s `respond_to--message` action takes a source message
 reference and returns a reply message reference.
 
 ```rbel code=respond-to-message-action
-(set text-adventuring/respond-to-message-action
+(set respond-to-message-action
   (list '(capability respond_to--message)
         (list 'input_valid (fn (input) (record/get input 'source_message_ref)))
         (list 'output_valid (fn (input output) (record/get output 'reply_message_ref)))))
+(export respond-to-message-action)
 ```
 
 ## Coworkers
@@ -30,9 +31,12 @@ reference and returns a reply message reference.
 Use these references to address the player, game master, and Roller.
 
 ```rbel code=you-coworker
-(set text-adventuring/@you/coworker 'you)
-(set text-adventuring/@gm/coworker 'gm)
-(set text-adventuring/roller/coworker 'roller/coworker)
+(set @you/coworker 'you)
+(set @gm/coworker 'gm)
+(set roller/coworker 'roller/coworker)
+(export @you/coworker)
+(export @gm/coworker)
+(export roller/coworker)
 ```
 
 ## Integrations
@@ -46,11 +50,11 @@ Roller supports random rolls and repeatable rolls with a seed. The
 integration. CWR checks `@gm`’s grant when the model calls the tool.
 
 ```rbel code=adventure-coworkers
-(set text-adventuring/you-definition
+(set you-definition
   (cwp/define--coworker
     '((ref you) (integrations ((you-rbel-session rbel-session session)))
       (default_integration you-rbel-session))))
-(set text-adventuring/gm-definition
+(set gm-definition
   (cwp/define--coworker
     (list '(ref gm)
           '(native_tools
@@ -58,7 +62,7 @@ integration. CWR checks `@gm`’s grant when the model calls the tool.
               ((name "roller--roll--die") (target roller/coworker)
                (action roll--die) (integration roller/coworker/integration/software)))))
           (list 'actions
-            (list (list 'respond_to--message text-adventuring/respond-to-message-action)))
+            (list (list 'respond_to--message respond-to-message-action)))
           '(integrations ((gm-person-integration rbel-session session)
                           (gm-software-integration gm-software response)
                           (gm-codex-integration gm-codex response)))
@@ -72,7 +76,7 @@ and opening state. The pack treats the scenario as a record of adventure data.
 Adventure setup may add coworkers and give them access before play begins.
 
 ```rbel code=adventure-resources
-(set text-adventuring/resources
+(set resources
   '((conversations
       ((data ((action create--conversation)
               (participants ((cwp/ref you) (cwp/ref gm)))
@@ -83,6 +87,7 @@ Adventure setup may add coworkers and give them access before play begins.
                (readers (gm))))
     (game-state ((data ((scene (cwr/parameter scenario opening_scene))))
                  (readers (gm))))))
+(export resources)
 ```
 
 ## Pack assembly
@@ -98,7 +103,7 @@ The runtime currently supplies the conversation operations through its existing
 entry points; their migration to the generic executor remains separate work.
 
 ```rbel code=text-adventuring-pack
-(set text-adventuring/required-grants
+(set required-grants
   '((roller-execute-grant roller/coworker (execute--invocation complete--invocation))
     (you-invocation-grant you (create--conversation send-message read-resource))
     (you-read-grant you (read-resource))
@@ -112,17 +117,19 @@ entry points; their migration to the generic executor remains separate work.
     (gm-fulfill-grant gm (reply_to--message))
     (gm-roll-grant gm (roll--die))))
 
-(set text-adventuring/pack
+(set pack
   (cwp/define--pack
     (list '(ref text-adventuring)
           (list 'includes (list (list 'roller roller/pack)))
-          (list 'coworkers (list text-adventuring/you-definition text-adventuring/gm-definition))
+          (list 'coworkers (list you-definition gm-definition))
           '(parameters ((scenario record)))
-          (list 'resources text-adventuring/resources)
+          (list 'resources resources)
           '(capabilities (create--conversation send-message read-resource respond_to--message
                          publish-read-receipt add-reaction start-response acknowledge-inbox-item
                          publish-progress reply_to--message roll--die))
-          (list 'required_grants text-adventuring/required-grants))))
+          (list 'required_grants required-grants))))
+(export required-grants)
+(export pack)
 ```
 
 ## Inspect the composed pack

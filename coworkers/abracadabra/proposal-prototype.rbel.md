@@ -63,7 +63,7 @@ CWR supplies conversation, action, and session operations. Loading it
 defines those operations without contacting a model.
 
 ```rbel code=load-runtime
-(namespace nil)
+(namespace abracadabra)
 (load "~@/areas/cwr/runtime.rbel.md")
 (load "~@/experiments/apple-model-host/apple.rbel.md")
 ```
@@ -79,7 +79,7 @@ run each proposal.
 Each proposal describes its kind of work, its source, and confidence.
 The conversation and earlier replies are supplied on each turn.
 
-```rbel string bind=abracadabra/prompt
+```rbel string bind=prompt
 Find concrete requests for work in the conversation. Propose an action only
 when someone asks for it now. Return [] for discussion, acknowledgements,
 vague future ideas, or work already proposed. Do not invent requests or use
@@ -97,10 +97,13 @@ When tracing is enabled, the coworker writes stage markers to standard error.
 The host timestamps them without including transcript contents.
 
 ```rbel code=trace-stage
-(set abracadabra/trace nil)
-(def abracadabra/trace-stage (name)
-  (if abracadabra/trace
+(export prompt)
+(set trace nil)
+(def trace-stage (name)
+  (if trace
       (rbel/write-text (append "CWR_TRACE " name (list \lf)) rbel/stderr)))
+(export trace)
+(export trace-stage)
 ```
 
 ## Respond to a transcript
@@ -112,15 +115,17 @@ to the same conversation, fulfilling the invocation. A missing reply fails
 the turn.
 
 ```rbel code=codex-turn pending
-(def abracadabra/codex-turn (key prompt instructions)
+(def codex-turn (key prompt instructions)
   (codex/turn key prompt nil nil nil codex/progress instructions))
+(export codex-turn)
 ```
 
 ```rbel code=respond-to-transcript
 (load "~@/areas/cwr/adapters/model-response.rbel.md")
-(def abracadabra/respond (model-turn session-id session invocation source conversation)
+(def respond (model-turn session-id session invocation source conversation)
   (cwr/generate--model-response model-turn session-id session invocation source conversation
-    abracadabra/prompt '(proposal-read) '(proposal-reply) abracadabra/trace-stage))
+    prompt '(proposal-read) '(proposal-reply) trace-stage))
+(export respond)
 ```
 
 ## Declare the response action
@@ -130,17 +135,20 @@ A successful response identifies the reply message. CWR checks these fields
 at the action boundary.
 
 ```rbel code=response-action
-(set abracadabra/response-action cwp/respond-to-message-action)
-(set abracadabra/propose-action
+(set response-action cwp/respond-to-message-action)
+(set propose-action
   (list '(capability propose--work)
         (list 'input_valid (fn (input) (string (record/get input 'text))))
         (list 'output_valid (fn (input output) (string (record/get output 'text))))))
-(def abracadabra/run-custom (model-turn session-id session invocation input)
+(def run-custom (model-turn session-id session invocation input)
   (let context (cwr/read--resource session invocation '(proposal-read))
     (list (list 'text
       (model-turn (prs (list 'abracadabra session-id invocation))
         (append "Action: " (prs (record/get context 'action)) " Input: " (prs input))
-        abracadabra/prompt)))))
+        prompt)))))
+(export response-action)
+(export propose-action)
+(export run-custom)
 ```
 
 For example, the declared capability is the action the caller requests.

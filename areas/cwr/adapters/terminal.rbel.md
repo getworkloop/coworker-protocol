@@ -5,11 +5,11 @@ action inputs come from flags. Use the contract's field order even when
 the caller supplies flags in a different order.
 
 ```rbel code=arguments
-(namespace nil)
+(namespace terminal)
 (load "~cwr")
 (load "~adapters/software.rbel.md")
 
-(def terminal/value (kind text)
+(def parse-value (kind text)
   (if (= kind '(string)) text
       (= kind '(integer))
         (let digits (if (id (car text) \-) (cdr text) text)
@@ -19,30 +19,31 @@ the caller supplies flags in a different order.
             (if (id (car text) \-) (- 0 value) value)))
       (err 'unsupported-terminal-type)))
 
-(def terminal/options (fields args seen)
+(def options (fields args seen)
   (if (no args) seen
       (no (cdr args)) (err (append "missing-flag-value: " (car args)))
       (let (flag value . rest) args
         (let field (find (fn (f) (= flag (append "--" (nom (car f))))) fields)
           (unless field (err (append "unknown-flag: " flag)))
           (when (get (car field) seen) (err (append "duplicate-flag: " flag)))
-          (terminal/options fields rest
-            (cons (list (car field) (terminal/value (cadr field) value)) seen))))))
+          (options fields rest
+            (cons (list (car field) (parse-value (cadr field) value)) seen))))))
 
-(def terminal/input (fields args)
-  (let values (terminal/options fields args nil)
+(def input (fields args)
+  (let values (options fields args nil)
     (map (keep (fn (field)
                  (or (get (car field) values)
                      (and (mem '(required) (cddr field)) (err (append "missing-required-flag: --" (nom (car field)))))))
                fields)
          (fn (field) (get (car field) values)))))
+(export input)
 ```
 
 Each process submits one request to a fresh graph. Only pending work
 reaches the selected executor. CWR records denied and invalid requests too.
 
 ```rbel code=dispatch
-(def terminal/invoke (session target action input)
+(def invoke (session target action input)
   (withs (work (cwr/request--invocation session target action
                  (record/create 'request_id "terminal-1" 'input input)
                  (cwr/get--session-grants session))
@@ -62,7 +63,7 @@ Use the same capability test as action admission. The terminal needs
 read access to retrieve the outcome. Help never submits a request.
 
 ```rbel code=discovery
-(def terminal/actions (session)
+(def actions (session)
   (let (actor graph) (cwr/resolve--session session)
     (let grants (cwr/get--session-grants session)
       (and (cwr/action-permitted? graph actor 'read-resource grants)
@@ -73,61 +74,62 @@ read access to retrieve the outcome. Help never submits a request.
                                       (list target route action)))))
                  (record/get (car graph) 'actions))))))
 
-(def terminal/matches (path entry)
+(def matches (path entry)
   (let ((target action) contract) entry
     (and (or (no path) (= (nom target) (car path)))
          (or (no (cdr path)) (= (nom action) (cadr path))))))
 
-(def terminal/required (field)
+(def required (field)
   (if (mem '(required) (cddr field)) t nil))
 
-(def terminal/flag (field)
+(def flag (field)
   (let flag (append "--" (nom (car field)) " <" (nom (car (cadr field))) ">")
-    (if (terminal/required field) flag (append "[" flag "]"))))
+    (if (required field) flag (append "[" flag "]"))))
 
-(def terminal/line (text)
+(def line (text)
   (rbel/write-text text rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
-(def terminal/quote (text)
+(def quote-text (text)
   (if (and text (all (fn (c) (mem c "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-")) text))
       text
       (append "'" (apply append (map text (fn (c)
         (if (id c (car "'")) "'\\''" (list c))))) "'")))
 
-(def terminal/show (((target action) contract) detail)
+(def show (((target action) contract) detail)
   (withs (name (append "cwr " (nom target) " " (nom action))
           fields (record/get contract 'input))
-    (terminal/line
-      (append name (apply append (map fields (fn (f) (append " " (terminal/flag f)))))))
+    (line
+      (append name (apply append (map fields (fn (f) (append " " (flag f)))))))
     (when (record/get contract 'description)
-      (terminal/line (append "  " (record/get contract 'description))))
+      (line (append "  " (record/get contract 'description))))
     (when (and detail (all (fn (f) (record/get (cddr f) 'example)) fields))
-      (terminal/line
+      (line
         (append "Example: " name
           (apply append (map fields (fn (f)
-            (append " --" (nom (car f)) " " (terminal/quote (record/get (cddr f) 'example)))))))))))
+            (append " --" (nom (car f)) " " (quote-text (record/get (cddr f) 'example)))))))))))
 
-(def terminal/json-field (field)
+(def json-field (field)
   (list 'object (list "name" (nom (car field)))
                 (list "type" (nom (car (cadr field))))
-                (list "required" (or (terminal/required field) 'false))
+                (list "required" (or (required field) 'false))
                 (list "example" (or (record/get (cddr field) 'example) 'null))))
 
-(def terminal/json-action (((target action) contract))
+(def json-action (((target action) contract))
   (list 'object (list "coworker" (nom target)) (list "action" (nom action))
         (list "description" (or (record/get contract 'description) 'null))
-        (list "input" (cons 'array (map (record/get contract 'input) terminal/json-field)))))
+        (list "input" (cons 'array (map (record/get contract 'input) json-field)))))
 
-(def terminal/help (entries path json)
+(def show-help (entries path json)
   (when (and path (no entries)) (err "unknown-coworker-or-action: try cwr --help"))
   (if json
-      (terminal/line (rbel/json (list 'encode (cons 'array (map entries terminal/json-action)))))
-      (do (terminal/line "Usage: cwr [--json] COWORKER ACTION [--field value ...]")
-          (unless entries (terminal/line "No actions available."))
-          (map entries (fn (entry) (terminal/show entry (cdr path))))
-          (unless (cdr path) (terminal/line "Use cwr COWORKER [ACTION] --help for details."))))
+      (line (rbel/json (list 'encode (cons 'array (map entries json-action)))))
+      (do (line "Usage: cwr [--json] COWORKER ACTION [--field value ...]")
+          (unless entries (line "No actions available."))
+          (map entries (fn (entry) (show entry (cdr path))))
+          (unless (cdr path) (line "Use cwr COWORKER [ACTION] --help for details."))))
   "ok")
+(export line)
 ```
 
 ## Run a command
@@ -137,31 +139,33 @@ after an input flag is still data. Keep permission checks ahead of parsing
 so an unavailable action cannot reveal its fields through errors.
 
 ```rbel code=command
-(def terminal/json-result (result)
+(def json-result (result)
   (rbel/json (list 'encode
     (cons 'object (map result (fn ((key value))
       (list (nom key) (if (int value) (std/json/writer/integer value) value))))))))
 
-(def terminal/run (session entries args json)
+(def run (session entries args json)
   (unless (cdr args) (err "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))
   (unless entries (err "unknown-coworker-or-action or permission-denied: try cwr --help"))
   (let ((target action) contract) (car entries)
-    (withs (input (terminal/input (record/get contract 'input) (cddr args))
-            outcome (terminal/invoke session target action input)
+    (withs (input (input (record/get contract 'input) (cddr args))
+            outcome (invoke session target action input)
             result (record/get outcome 'result))
       (unless (= 200 (record/get outcome 'status_code))
         (err (append (nom (record/get result 'reason)) ": try cwr "
                      (nom target) " " (nom action) " --help")))
-      (terminal/line (if json (terminal/json-result result) (prs result)))
+      (line (if json (json-result result) (prs result)))
       (if (= 0 (record/get result 'exit_code 0)) "ok" "failed"))))
 
-(set terminal/extra nil)
-(def terminal/main (session argv)
+(set extra nil)
+(def main (session argv)
   (withs (json (= (car argv) "--json")
           args (if json (cdr argv) argv)
           help (and (<= (len args) 3) (= (car (rev args)) "--help"))
           path (if help (rev (cdr (rev args))) args)
-          entries (keep (fn (entry) (terminal/matches path entry)) (append (and session (terminal/actions session)) terminal/extra)))
-    (if help (terminal/help entries path json)
-        (terminal/run session entries args json))))
+          entries (keep (fn (entry) (matches path entry)) (append (and session (actions session)) extra)))
+    (if help (show-help entries path json)
+        (run session entries args json))))
+(export extra)
+(export main)
 ```
