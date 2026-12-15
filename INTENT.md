@@ -14,6 +14,8 @@ A saved Motherboard exchange supplies a ParentSquare question, Gmail search and 
 
 ## End State
 
+TeamWorkloop can run a launch in one live CWR conversation. Three people and their three assistants participate from six machines. Work continues while the laptops are closed, and everyone can catch up on the decisions that need them.
+
 Motherboard works with one real AI coworker running through RBel CWR. A person asks “What is the latest email from ParentSquare?” The coworker searches and reads saved Gmail results, then answers in the same Motherboard conversation with a link to the question.
 
 Motherboard’s conversation, coworker identities, requests, invocations, tool results, and replies survive a runtime restart. The reopened conversation retains its authorship and reply links and can continue with the same coworker.
@@ -21,8 +23,8 @@ Motherboard’s conversation, coworker identities, requests, invocations, tool r
 ## Constraints
 
 - Store the Motherboard workflow’s records durably. Reopening stored state must preserve identities and must not rerun completed work.
-- Work only on changes needed for the Motherboard acceptance case.
-- Use saved Gmail results for this milestone.
+- Keep changes focused on the TeamWorkloop and Motherboard acceptance cases.
+- Use saved Gmail results for the Motherboard milestone.
 - Treat people, AI, and deterministic software as peers in the protocol. Each coworker’s authority comes from the applicable grants and their scope.
 - Make strategic intent explicit. Leave implementation choices open wherever coworkers can exercise judgment within the agreed boundaries.
 - Keep RBel grounded in Bel. Follow the [RBel style guide](areas/rbel/style-guide.rbel.md): introduce each idea before its code, define dependencies before executable uses, and place runnable examples beside the rules they illustrate.
@@ -30,7 +32,9 @@ Motherboard’s conversation, coworker identities, requests, invocations, tool r
 
 ## Judgement Guidance
 
-Choose the smallest complete path that lets the coworker receive the question, use tools, and answer in Motherboard. Reuse runtime and adapter behavior where it serves that path.
+For TeamWorkloop, start with two RBel processes sharing a durable log and verify that observation continues across restarts.
+
+For Motherboard, choose the smallest complete path that lets the coworker receive the question, use tools, and answer in Motherboard. Reuse runtime and adapter behavior where it serves that path.
 
 Use the [Motherboard project intent](projects/motherboard/INTENT.md) for the acceptance outcome. Keep implementation choices open within the constraints.
 
@@ -39,6 +43,10 @@ Use the [Motherboard project intent](projects/motherboard/INTENT.md) for the acc
 Escalate when authority is unclear, when an action would exceed its granted scope, or when a proposed change would alter a shared protocol guarantee. State the decision needed and who or what would be affected.
 
 ## Verification Steps
+
+Follow the [TeamWorkloop project intent](projects/teamworkloop/INTENT.md) for the log, recovery and six-coworker launch checks.
+
+### Motherboard
 
 - Submit the ParentSquare question through Motherboard and run a real AI coworker through RBel CWR.
 - Verify that the coworker requests search and read operations and receives the saved Gmail results through the runtime’s tool path.
@@ -49,7 +57,7 @@ Escalate when authority is unclear, when an action would exceed its granted scop
 
 ## Activation / Revalidation
 
-This intent is active for work in this workspace. Making Motherboard work with one coworker through RBel CWR is the highest priority. Revalidate after the acceptance case passes or when evidence changes the required outcome.
+This intent is active for work in this workspace. The next CWR milestone is TeamWorkloop’s shared conversation. Motherboard remains the acceptance case for tool use. Revalidate after the acceptance case passes or when evidence changes the required outcome.
 
 ## Appendix
 
