@@ -1054,34 +1054,52 @@ impl Evaluator {
     #[cfg(rbel_startup_images)]
     fn skip_rows(&mut self, source: &Value, callback: Value, items: Value, width: usize,
                  equal: Option<&Value>, prefix: Option<&tagged_prefix::Prefix>) -> Option<Value> {
+        // Destructuring patterns are bounded to 16 fields. For an equality
+        // prefix only the first value is read. Check the remaining spine
+        // without cloning either the fields or their enclosing pairs.
+        fn exact_tail(row: &Value, width: usize) -> bool {
+            if width == 0 { return matches!(row, Value::Nil); }
+            let Value::Pair(cell) = row else { return false };
+            exact_tail(&cell.borrow().1, width - 1)
+        }
         let mut suffix = items.clone();
         let mut remaining = 512usize;
-        let mut cells = Vec::with_capacity(width);
-        while let Value::Pair(link) = &suffix {
-            remaining = remaining.checked_sub(1)?;
-            let (mut row, next) = link.borrow().clone();
-            cells.clear();
-            for _ in 0..width {
-                let Value::Pair(cell) = row else { return None };
-                let (field, tail) = cell.borrow().clone();
-                cells.push(field);
-                row = tail;
+        if let Some(key) = equal {
+            let mut lengths = self.library.unary_lengths.borrow_mut();
+            while let Value::Pair(link) = &suffix {
+                remaining = remaining.checked_sub(1)?;
+                let next = {
+                    let entry = link.borrow();
+                    let Value::Pair(row) = &entry.0 else { return None };
+                    let row = row.borrow();
+                    if !exact_tail(&row.1, width.checked_sub(1)?) ||
+                        base::scan_equal(key, &row.0, &mut lengths)? { break; }
+                    entry.1.clone()
+                };
+                suffix = next;
             }
-            if !matches!(row, Value::Nil) { break; }
-            let matches = if let Some(key) = equal {
-                base::scan_equal(key, &cells[0], &mut self.library.unary_lengths.borrow_mut())?
-            } else {
-                prefix?.possible(self, &cells)?
-            };
-            if matches { break; }
-            suffix = next;
+        } else {
+            let mut cells = Vec::with_capacity(width);
+            while let Value::Pair(link) = &suffix {
+                remaining = remaining.checked_sub(1)?;
+                let (mut row, next) = link.borrow().clone();
+                cells.clear();
+                for _ in 0..width {
+                    let Value::Pair(cell) = row else { return None };
+                    let (field, tail) = cell.borrow().clone();
+                    cells.push(field);
+                    row = tail;
+                }
+                if !matches!(row, Value::Nil) || prefix?.possible(self, &cells)? { break; }
+                suffix = next;
+            }
         }
         if matches!(suffix, Value::Nil) { return Some(list([Value::Nil])); }
         if !matches!(suffix, Value::Pair(_)) || identical(&suffix, &items) { return None; }
         Some(list([source.clone(), list([callback, suffix])]))
     }
 
-    // Lower a unary equality predicate into the existing private list
+    // Lower a unary comparison of a captured key into the existing private list
     // traversal. Resolve the live key on every call and keep the public
     // callback's syntax out of the private evaluator's expansion cache.
     #[cfg(rbel_startup_images)]
@@ -1091,26 +1109,59 @@ impl Evaluator {
         let [tag, kind, env, params, body] = fields(&callback)?;
         if !identical(&tag, &symbol("lit")) || !identical(&kind, &symbol("clo")) { return None; }
         let [Value::Symbol(item)] = fields(&params)? else { return None };
-        let [equal, projection, Value::Symbol(key)] = fields(&body)? else { return None };
+        let [Value::Symbol(op), left, right] = fields(&body)? else { return None };
+        // Identity is symmetric. Normalize a captured left key into the
+        // existing projected predicate without changing structural equality.
+        let (comparison, projection, key) = match (op.as_ref(), left, right) {
+            ("=", x, Value::Symbol(key)) => (Primitive::CompactEqual, x, key),
+            ("id", Value::Symbol(key), x) | ("id", x, Value::Symbol(key)) =>
+                (Primitive::Id, x, key),
+            _ => return None,
+        };
         let [car, arg] = fields(&projection)?;
-        if !identical(&equal, &symbol("=")) || !identical(&car, &symbol("car"))
+        if !identical(&car, &symbol("car"))
             || !identical(&arg, &Value::Symbol(item.clone())) || key == item
-            || [&key, &item].iter().any(|name| matches!(name.as_ref(), "t" | "nil" | "o" | "lit" | "apply" | "car" | "=")
+            || [&key, &item].iter().any(|name| *name == &op
+                || matches!(name.as_ref(), "t" | "nil" | "o" | "lit" | "apply" | "car")
                 || closure_regions::dynamic_flag(name) != 0)
         { return None; }
         let captures = self.search_captures(env, stack, globe,
-            &[("=", Primitive::CompactEqual), ("car", Primitive::Car)])?;
+            &[(op.as_ref(), comparison), ("car", Primitive::Car)])?;
         let key = captures.get(&key)?;
         // A cold branch or unsupported equality case may enter ordinary
         // recursion. Keep dotted, cyclic and unbounded inputs in public Bel.
         closure_regions::bounded_list(items.clone(), 512)?;
         let mut scope = Scope::default();
-        scope.insert("same".into(), Value::Primitive(Primitive::CompactEqual));
+        scope.insert("same".into(), Value::Primitive(comparison));
         scope.insert("wanted".into(), key.clone());
         let form = list([symbol("rbel-closure"), list([symbol("item")]),
             list([symbol("same"), list([symbol("car"), symbol("item")]), symbol("wanted")])]);
         let predicate = self.eval(form, &scope, 0).ok()?;
         self.call(target.clone(), vec![predicate, items], &Scope::default(), 0).ok()
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn whole_comparison(&mut self, args: &[Value], globe: &Value) -> Option<Value> {
+        // rbel/whole-order compares adjacent unary counts. Only use the
+        // canonical, nonnegative representation and the live standard table.
+        if args.len() < 2 || base::function_observer::active() || self.trace.is_some()
+            || self.compiled_character_check || !identical(globe, &self.globals["globe"])
+            || !self.stable_embedded_printer_spelling() || !self.private_controls_current()
+            || !self.library_definitions_current() || !self.region_sources_current()
+            || !self.library.matches(globe) { return None; }
+        let expected = self.library.comparison_registry.as_ref()?;
+        let live = comparison_registry(&value_for(&symbol("comfns"), globe.clone())?)?;
+        if expected.len() != live.len() || !expected.iter().zip(&live).all(|(a, b)|
+            identical(&a.0, &b.0) && identical(&a.1, &b.1) && identical(&a.2, &b.2) && identical(&a.3, &b.3))
+        { return None; }
+        let mut last = 0;
+        let mut ordered = true;
+        for arg in args {
+            let count = base::aot::whole_length(arg, 512)?;
+            ordered &= last <= count;
+            last = count;
+        }
+        Some(Value::truth(ordered))
     }
 
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
@@ -1362,6 +1413,12 @@ impl Evaluator {
             return result;
         }
         let mut args = proper_list(args.clone())?;
+        #[cfg(rbel_startup_images)]
+        if name.as_ref() == "<=" {
+            if let Some(answer) = self.whole_comparison(&args, globe) {
+                return Ok(list([answer]));
+            }
+        }
         #[cfg(rbel_startup_images)]
         if let (Value::Closure(root), [items]) = (&target, args.as_slice()) {
             if let Some(value) = base::aot::RightInsertion::public(self, root, items) {
@@ -1630,6 +1687,42 @@ mod tests {
                               (do (push v seen) (set key 'c) (id v 'z)))) rows)
               (list match seen)))");
         crate::assert_value(&result, "((c z) (z y))");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn projected_identity_preserves_aliases_and_reads_the_live_key() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "find");
+        let globe = e.globals["globe"].clone();
+        let callback = evaluate(&mut e, "(let key (list 'token) (fn (row) (id key (car row))))");
+        let [_, _, env, _, _] = base::fields(&callback).unwrap();
+        let Value::Pair(binding) = base::aot::live_association(&symbol("key"), env).unwrap() else { unreachable!() };
+        let key = binding.borrow().1.clone();
+        let other = list([symbol("token")]);
+        let first = list([other.clone()]);
+        let second = list([key.clone()]);
+        let suffix = list([second.clone(), list([key])]);
+        let rows = Value::pair(first.clone(), suffix.clone());
+        let invoke = |e: &mut Evaluator, op: &Value, callback: &Value| {
+            e.fast_library(&[op.clone(), list([callback.clone(), rows.clone()]), Value::Nil, globe.clone()]).unwrap()
+        };
+        let [hit] = base::fields(&invoke(&mut e, &op, &callback)).unwrap();
+        assert!(identical(&hit, &second));
+        let some = evaluate(&mut e, "some");
+        let [tail] = base::fields(&invoke(&mut e, &some, &callback)).unwrap();
+        assert!(identical(&tail, &suffix));
+        binding.borrow_mut().1 = other;
+        let [hit] = base::fields(&invoke(&mut e, &op, &callback)).unwrap();
+        assert!(identical(&hit, &first));
+        binding.borrow_mut().1 = list([symbol("token")]);
+        let [miss] = base::fields(&invoke(&mut e, &op, &callback)).unwrap();
+        assert!(matches!(miss, Value::Nil));
+        for name in ["car", "id"] {
+            let shadow = evaluate(&mut e, &format!("(let {name} (fn args t) (let key 'a (fn (row) (id key (car row)))))"));
+            assert!(matches!(invoke(&mut e, &op, &shadow), Value::Nil));
+        }
     }
 
     #[test]
@@ -1969,6 +2062,26 @@ mod tests {
 
         evaluate(&mut evaluator, "(set numi (fn (value) srone))");
         assert!(matches!(evaluator.fast_library(&call).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn whole_comparison_checks_every_operand_and_live_dependencies() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "<=");
+        let globe = e.globals["globe"].clone();
+        let args = [0, 61, 61].map(crate::eval::integer_value);
+        crate::assert_value(&e.whole_comparison(&args, &globe).unwrap(), "t");
+        let call = [op, list(args.clone()), Value::Nil, globe.clone()];
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+        let mut reversed = [61, 0, 61].map(crate::eval::integer_value);
+        crate::assert_value(&e.whole_comparison(&reversed, &globe).unwrap(), "nil");
+        reversed[2] = symbol("other");
+        assert!(e.whole_comparison(&reversed, &globe).is_none());
+        evaluate(&mut e, "(set <= (fn args 'changed))");
+        assert!(e.whole_comparison(&args, &globe).is_none());
+        crate::assert_value(&evaluate(&mut e, "(<= nil t t)"), "changed");
     }
 
     #[test]
