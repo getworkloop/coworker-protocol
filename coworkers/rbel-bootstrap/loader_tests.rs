@@ -758,6 +758,21 @@ fn benchmark_examples_share_the_setup_scope() {
 }
 
 #[test]
+fn configuration_writers_load_independently_and_keep_helpers_private() {
+    let files = Files::new();
+    let mut evaluator = run(&files.document("writers.rbel.md", ""));
+    let bindings = "(keep (fn (name) (get name globe id))
+                          '(std/toml/document std/toml/assignment
+                            std/yaml/node std/yaml/excluded-characters std/yaml/children))";
+    super::assert_value(&value(&mut evaluator, bindings).unwrap(), "nil");
+    value(&mut evaluator, "(std/toml/encode '(object))").unwrap();
+    super::assert_value(&value(&mut evaluator, bindings).unwrap(), "(std/toml/document)");
+    value(&mut evaluator, "(std/yaml/encode '(array))").unwrap();
+    super::assert_value(&value(&mut evaluator, bindings).unwrap(),
+        "(std/toml/document std/yaml/node std/yaml/excluded-characters)");
+}
+
+#[test]
 fn bundled_yaml_preserves_order_types_and_script_indentation() {
     let files = Files::new();
     let mut evaluator = run(&files.document("yaml.rbel.md", ""));
