@@ -1006,6 +1006,75 @@ impl Evaluator {
         None
     }
 
+    // Evaluate pure conjunctions of symbol tests over flat rows. The first
+    // success returns the original suffix. If a live operand is unfamiliar,
+    // replay from the start, since no test here can have side effects.
+    #[cfg(rbel_startup_images)]
+    fn symbol_conjunction(&mut self, tests: &[Value], names: &[Value], captures: &HashMap<Rc<str>, Value>,
+                          items: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+        use base::fields;
+        enum Operand { Field(usize), Constant(Value) }
+        impl Operand {
+            fn read<'a>(&'a self, row: &'a [Value]) -> &'a Value {
+                match self { Self::Field(i) => &row[*i], Self::Constant(v) => v }
+            }
+        }
+        let operand = |value: &Value| {
+            let Value::Symbol(key) = value else { return None };
+            if matches!(key.as_ref(), "t" | "nil" | "lit" | "apply" | "o" | "and" | "id" | "mem" | "=")
+                || closure_regions::dynamic_flag(key) != 0 { return None; }
+            if let Some(i) = names.iter().position(|v| identical(v, value)) { return Some(Operand::Field(i)); }
+            Some(Operand::Constant(captures.get(key)?.clone()))
+        };
+        let mut plan = Vec::new();
+        for test in tests {
+            let [Value::Symbol(op), a, b] = fields(test)? else { return None };
+            if !matches!(op.as_ref(), "id" | "mem") { return None; }
+            plan.push((op.as_ref() == "id", operand(&a)?, operand(&b)?));
+        }
+        self.library.public_mem.as_ref()?;
+        for name in ["id", "mem"] {
+            if captures.contains_key(name) || names.iter().any(|v| identical(v,&symbol(name)))
+                || !matches!(base::aot::live_association(&symbol(name), self.library.all.expected.get("forms")?.clone())?, Value::Nil)
+            { return None; }
+        }
+        self.search_captures(Value::Nil, stack, globe, &[("id", Primitive::Id), ("car", Primitive::Car), ("cdr", Primitive::Cdr)])?;
+        let guard = self.character_guard.as_ref()?;
+        if !guard.matches(globe, stack) { return None; }
+        let mut tail = items.clone();
+        'rows: for _ in 0..64 {
+            if guard.is_table(&tail) { return None; }
+            let Value::Pair(link) = &tail else { return matches!(tail, Value::Nil).then_some(Value::Nil) };
+            let (row, next) = link.borrow().clone();
+            if guard.is_table(&row) { return None; }
+            let row = closure_regions::bounded_list(row, names.len())?;
+            if row.len() != names.len() { return None; }
+            for (id, a, b) in &plan {
+                let key @ Value::Symbol(_) = a.read(&row) else { return None };
+                let other = b.read(&row);
+                let hit = if *id {
+                    if !matches!(other, Value::Symbol(_)) { return None; }
+                    identical(key, other)
+                } else {
+                    let mut cursor = other.clone();
+                    let mut budget = 64usize;
+                    while let Value::Pair(cell) = &cursor {
+                        budget = budget.checked_sub(1)?;
+                        if guard.is_table(&cursor) { return None; }
+                        let (item, rest) = cell.borrow().clone();
+                        if !matches!(item, Value::Symbol(_)) { return None; }
+                        if identical(&item, key) { break; }
+                        cursor = rest;
+                    }
+                    match cursor { Value::Nil => false, Value::Pair(_) => true, _ => return None }
+                };
+                if !hit { tail = next; continue 'rows; }
+            }
+            return Some(tail);
+        }
+        None
+    }
+
     // Only skip rows whose leading tests are provably false. Resume public
     // some at the original tail for the first possible match, so the
     // remaining operands can run arbitrary code and change later comparisons.
@@ -1034,6 +1103,9 @@ impl Evaluator {
             || !matches!(base::aot::live_association(and, forms.clone())?, Value::Nil)
             || !matches!(base::aot::live_association(&symbol("="), forms.clone())?, Value::Nil)
         { return None; }
+        if matches!(fields(first), Some([Value::Symbol(op), _, _]) if op.as_ref() == "id") {
+            return self.symbol_conjunction(&tests[1..], &names, &captures, &items, stack, globe).map(|v| list([v]));
+        }
         let equal = if let Some([op, Value::Symbol(key), field]) = fields(first) {
             if !identical(&op, &symbol("=")) || !identical(names.first()?, &field)
                 || !valid(&key) || names.iter().any(|n| matches!(n, Value::Symbol(v) if v == &key))
@@ -1687,6 +1759,39 @@ mod tests {
                               (do (push v seen) (set key 'c) (id v 'z)))) rows)
               (list match seen)))");
         crate::assert_value(&result, "((c z) (z y))");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn symbol_conjunction_tracks_live_rows_and_declines_shadowed_calls() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let some = evaluate(&mut e, "some");
+        let globe = e.globals["globe"].clone();
+        let make = |e: &mut Evaluator, prefix: &str| evaluate(e, &format!(
+            "(let who 'a (let wanted '(blue) (let pick 'read {prefix})))"));
+        let body = "(fn ((key owner ops)) (and (id owner who) (mem key wanted) (mem pick ops)))";
+        let pred = make(&mut e, body);
+        let ops = list([symbol("read")]);
+        let blue = list([symbol("blue"),symbol("a"),ops.clone()]);
+        let tail = list([blue.clone(), blue.clone()]);
+        let rows = Value::pair(list([symbol("red"),symbol("a"),ops.clone()]),tail.clone());
+        let call = |e: &mut Evaluator, f: &Value, xs: &Value| {
+            e.skip_mismatches(&some, &list([f.clone(), xs.clone()]), &Value::Nil, &globe)
+        };
+        let [found] = base::fields(&call(&mut e,&pred,&rows).unwrap()).unwrap();
+        assert!(identical(&found,&tail));
+        e.runtime_call("xar", vec![ops.clone(),symbol("write")]).unwrap();
+        crate::assert_value(&call(&mut e,&pred,&rows).unwrap(), "(nil)");
+        e.runtime_call("xdr", vec![ops.clone(),ops.clone()]).unwrap();
+        assert!(call(&mut e,&pred,&rows).is_none());
+        e.runtime_call("xdr", vec![ops.clone(),Value::Nil]).unwrap();
+        e.runtime_call("xar", vec![ops,symbol("read")]).unwrap();
+        assert!(call(&mut e,&pred,&list([list([symbol("blue")])])).is_none());
+        for name in ["and", "mem", "id"] {
+            let shadow = make(&mut e, &format!("(let {name} (fn args nil) {body})"));
+            assert!(call(&mut e,&shadow,&rows).is_none());
+        }
     }
 
     #[test]

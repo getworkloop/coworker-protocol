@@ -8309,3 +8309,20 @@ in ten fresh pairs. Do not advance that version. Test whether borrowing
 keys and avoiding unused clones in destructuring scans recovers at least
 10% on echo-record-missing relative to 622ee0e5. Preserve the exact
 row width check before rejecting a row, and measure against main again.
+
+### Symbol conjunction on 622ee0e5
+
+Test whether some can return the original suffix for conjunctions of
+identity and default membership on symbol operands. Decline uncertain
+syntax and data. Require at least 10% above A/A variation on checked
+searches, four of five wins and eight of ten fresh swapped-path wins.
+Check the unchanged conversation independently. In an initial application
+screen on Randall's Studio, turn 20 fell from 108.67 to 103.76 ms across
+five pairs. All 400 requests and final state checks passed.
+
+Reapplied on d757a438, the optimized Studio screen and confirmation won
+5/5 then 10/10 on both operands. Hit 0.0810 to 0.0358 ms, miss 0.0651
+to 0.0306 ms. Paired baseline variation 4.3% and 4.6%, respectively.
+The preceding borrowed-field change alone saved 1–2.5% in isolation.
+The combined #329 revision passed 810 Rust and 46 language tests and
+the ten-pair MacBook confirmation cleared the historical miss regression.
