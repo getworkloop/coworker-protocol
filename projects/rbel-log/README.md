@@ -16,6 +16,23 @@ In a second terminal in the same directory, run
 writer prints `1` and the waiting reader prints `(1 (message "hello"))`.
 Repeat the write to see `stale`. Repeat the read to replay the greeting.
 
+See the [Echo latency measurements and reproduction steps](PROFILE.md).
+
+## Run a conversation project
+
+From the repository root in the development shell, try
+`coworkers/bin/rbel run projects/echo`. See [Echo](../echo/README.md)
+for a session transcript and instructions for adding a coworker.
+
+The launcher changes to the project directory and loads the codec, graph
+adapter, [local runner](runner.rbel.md), and the project's `cwr.rbel.md`.
+It calls `(project/open)` before accepting input. With `rbel run PROJECT ROLE`
+it passes the role as a symbol to `project/open`. The project decides whether
+to return to the prompt or keep processing work. A terminal opens the
+document REPL. Piped input accepts one expression per line and exits on
+the first error. The project has the full authority of the local user.
+Use a dedicated SQLite file for each trusted project.
+
 ## Using the log
 
 - `(log/append "log" 0 'hello)` commits only if the current position is zero.

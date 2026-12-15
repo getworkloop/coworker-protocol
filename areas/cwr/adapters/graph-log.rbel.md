@@ -20,14 +20,16 @@ A competing writer invalidates our view. Reopen before retrying.
   (let next (log/append cap position entry)
     (if (id next 'stale) (err 'stale-graph) next)))
 
-(def writer (cap position)
-  (fn (checkpoint rows requests previous)
+(def change (checkpoint rows requests previous)
     (let added nil
       (while (no (id requests previous))
         (unless requests (err 'missing-request-history))
         (push (pop requests) added))
-      (set position (store cap position
-                      (list 'commit checkpoint rows (rev added)))))))
+      (list 'commit checkpoint rows (rev added))))
+
+(def writer (cap position)
+  (fn (checkpoint rows requests previous)
+    (set position (store cap position (change checkpoint rows requests previous)))))
 ```
 
 ## Recover without executing work
@@ -37,7 +39,7 @@ entries in order, restoring data directly. Install the writer only after
 recovery so reading old results never calls an executor or appends records.
 
 ```rbel code=open
-(def restore (state entry)
+(def restore-one (state entry)
   (let (tag version rows requests) entry
     (unless (and (id tag 'commit) (= 4 (len entry))
                  (or (= version (+ 1 (car state)))
@@ -45,24 +47,60 @@ recovery so reading old results never calls an executor or appends records.
       (err 'invalid-graph-commit))
     (list version (append rows (cadr state)) (append requests (caddr state)))))
 
-(def open (graph cap revision)
-  (withs (cell (cadr graph) state (car cell)
-          ref (record/get (car graph) 'ref))
-    (unless (and ref revision (string revision) (= 0 (car state)) (no (cdr cell)))
+(def restore (state entry)
+  (if (id (car entry) 'batch)
+      (do (unless (cdr entry) (err 'empty-graph-batch))
+          (each change (cdr entry) (set state (restore-one state change)))
+          state)
+      (restore-one state entry)))
+
+(def catch-up (cell cap position (o block nil))
+  (with (state (car cell) row (if block (log/follow cap position) (log/read cap position)))
+    (while row
+      (unless (= (car row) (+ 1 position)) (err 'missing-graph-entry))
+      (set state (restore state (cadr row)) position (car row) row (log/read cap position)))
+    (xar cell state)
+    position))
+
+(def attach (graph cap revision mode)
+  (with (cell (cadr graph) ref (record/get (car graph) 'ref))
+    (unless (and ref revision (string revision) (= 0 (car (car cell))) (no (cdr cell)))
       (err 'expected-fresh-graph))
     (withs (header (list 'cwr-log-v1 ref revision)
             first (log/read cap 0)
-            position (if first
-                         (if (= (cadr first) header) (car first) (err 'wrong-graph-log))
-                         (store cap 0 header))
-            row nil)
-      (while (set row (log/read cap position))
-        (unless (= (car row) (+ 1 position)) (err 'missing-graph-entry))
-        (set state (restore state (cadr row)) position (car row)))
-      (xar cell state)
-      (xdr cell (list (writer cap position)))
-      graph)))
+            start (if first
+                      (if (and (= (car first) 1) (= (cadr first) header))
+                          1 (err 'wrong-graph-log))
+                      (id mode 'shared)
+                      (if (id 'stale (log/append cap 0 header))
+                          (if (= (log/read cap 0) (list 1 header)) 1 (err 'wrong-graph-log))
+                          1)
+                      mode (store cap 0 header)
+                      (err 'missing-graph-log))
+            position (catch-up cell cap start))
+      (if (id mode 'shared)
+          (do (xdr cell (list (fn args (err 'read-only-graph)))) position)
+          mode
+          (do (xdr cell (list (writer cap position))) graph)
+          (do (xdr cell (list (fn args (err 'read-only-graph))))
+              (fn () (set position (catch-up cell cap position))))))))
+
+(def open (graph cap revision) (attach graph cap revision t))
 (export open)
+```
+
+## Follow commits in a read-only graph
+
+Call `(graph-log/reader graph "log" "launch-v1")` on a fresh graph with an
+existing log. It restores the graph once and returns a function. Call that
+function before reading to apply subsequent commits and get the new log
+position. Existing sessions see the updated state. A gap or invalid commit
+leaves the previous state and position intact. Only the log position is
+shared. Each consumer tracks its own progress through the conversation.
+
+```rbel code=reader
+(def reader (graph cap revision) (attach graph cap revision nil))
+(export reader)
 ```
 
 See the [restart example](../../../projects/teamworkloop/recovery.rbel.md)
@@ -75,3 +113,40 @@ Recovery restores recorded state. It cannot establish whether a pending
 external action took effect before a crash. Reconcile that action with its
 executor before retrying. Replay currently reads the full history, including
 each revision of the conversation's message list.
+
+## Share a graph between writers
+
+Open a fresh graph and a private working copy with the same configuration.
+Readers see only committed state. Run a change on the working copy and
+append all its checkpoints in one log record. If another process wins,
+refresh and run the change again. Keep external effects outside the change.
+A failed attempt leaves the public graph untouched.
+
+```rbel code=shared
+
+(def stage (draft state edit)
+  (let changes nil
+    (xar (cadr draft) state)
+    (xdr (cadr draft) (list (fn (version rows requests previous)
+      (push (change version rows requests previous) changes))))
+    (let result (edit)
+      (list result (if (cdr changes) (cons 'batch (rev changes)) (car changes))))))
+
+(export stage)
+(def shared (graph draft cap revision)
+  (withs (cell (cadr graph)
+          position (attach graph cap revision 'shared)
+          sync (fn () (set position (catch-up cell cap position)))
+          wait (fn () (set position (catch-up cell cap position t))))
+    (list sync wait
+      (fn (edit)
+        (with (next 'stale result nil)
+          (while (id next 'stale)
+            (sync)
+            (let (value entry) (stage draft (car cell) edit)
+              (set result value next (if entry (log/append cap position entry) position))))
+          (set position next)
+          (xar cell (car (cadr draft)))
+          result)))))
+(export shared)
+```

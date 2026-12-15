@@ -23,20 +23,29 @@ pub(super) fn prepare(mut evaluator: Evaluator, startup: Source, text: &str) -> 
 }
 
 pub(super) fn run(startup: &str) -> Result<(), String> {
+    let (evaluator, state, text) = start(startup)?;
+    run_prepared(evaluator, state, &text)
+}
+
+pub(super) fn start(startup: &str) -> Result<(Evaluator, Value, String), String> {
     let startup = Source::bundled(startup)?;
     let text = startup.read()?;
     #[cfg(not(rbel_startup_images))]
-    let (mut evaluator, state) = prepare(Evaluator::for_stdin_document()?, startup, &text)?;
+    let (evaluator, state) = prepare(Evaluator::for_stdin_document()?, startup, &text)?;
     #[cfg(rbel_startup_images)]
-    let (mut evaluator, state) = match startup {
+    let (evaluator, state) = match startup {
         Source::Bundled("repl-start.rbel.md") => {
             Evaluator::restore_embedded(super::source::Document::stdin()?, super::eval::EmbeddedImage::Repl)?
         }
         _ => prepare(Evaluator::for_stdin_document()?, startup, &text)?,
     };
+    Ok((evaluator, state, text.to_string()))
+}
+
+pub(super) fn run_prepared(mut evaluator: Evaluator, state: Value, text: &str) -> Result<(), String> {
     let _terminal = Terminal::enter()?;
     evaluator.streams.repl_live = true;
-    interact(&mut evaluator, state, &text, &mut io::stdin().lock(), &mut io::stdout().lock())
+    interact(&mut evaluator, state, text, &mut io::stdin().lock(), &mut io::stdout().lock())
         .map_err(|error| error.to_string())
 }
 

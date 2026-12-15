@@ -1,6 +1,7 @@
 use rbel_host::RbelHost;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
+use std::io::{self, IsTerminal};
 use std::{env, error::Error, path::Path, thread, time::Duration};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -58,8 +59,26 @@ fn request(db: &Connection, input: &str) -> Result<Value> {
 
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().collect();
-    let [_, path, document] = args.as_slice() else {
-        return Err("usage: rbel-log DATABASE DOCUMENT.rbel.md".into());
+    let (path, document, startup) = match args.as_slice() {
+        [_, flag, directory, database, args @ ..] if flag == "--project" && args.len() <= 1 => {
+            let mut startup = "(project/open)".to_owned();
+            if let Some(arg) = args.first() {
+                let role = arg.to_str().ok_or("invalid role")?;
+                if role.is_empty() || !role.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+                    return Err("expected a role name".into());
+                }
+                startup = format!("(project/open (sym \"{role}\"))");
+            }
+            let root = Path::new(directory);
+            if !root.join("cwr.rbel.md").is_file() {
+                return Err(format!("missing {}/cwr.rbel.md", root.display()).into());
+            }
+            let db = env::current_dir()?.join(database);
+            env::set_current_dir(root)?;
+            (db, None, startup)
+        }
+        [_, database, document] => (database.into(), Some(Path::new(document)), String::new()),
+        _ => return Err("usage: rbel-log DATABASE DOCUMENT.rbel.md | --project DIR DATABASE [ROLE]".into()),
     };
     let db = Connection::open(path)?;
     db.busy_timeout(Duration::from_secs(5))?;
@@ -68,13 +87,48 @@ fn main() -> Result<()> {
         position INTEGER PRIMARY KEY, entry TEXT NOT NULL
     ) STRICT;",
     )?;
+    if document.is_none() && io::stdin().is_terminal() {
+        RbelHost::run_repl(|host| initialize(host, db, None, &startup))?;
+        return Ok(());
+    }
     let mut host = RbelHost::new()?;
+    initialize(&mut host, db, document, &startup)?;
+    if document.is_none() {
+        for line in io::stdin().lines() {
+            let line = line?;
+            if !line.trim().is_empty() {
+                println!("=> {}", host.eval_printed(&line)?);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn initialize(
+    host: &mut RbelHost,
+    db: Connection,
+    document: Option<&Path>,
+    startup: &str,
+) -> std::result::Result<(), String> {
     host.bind("log", move |input| {
         request(&db, input)
             .map(|v| v.to_string())
             .map_err(|e| e.to_string())
     });
     host.load_document_source(Path::new("log.rbel.md"), include_str!("../log.rbel.md"))?;
-    host.load_document(Path::new(document))?;
+    if let Some(document) = document {
+        host.load_document(document)?;
+        return Ok(());
+    }
+    host.load_document_source(
+        Path::new("graph-log.rbel.md"),
+        include_str!("../../../areas/cwr/adapters/graph-log.rbel.md"),
+    )?;
+    host.load_document_source(Path::new("runner.rbel.md"), include_str!("../runner.rbel.md"))?;
+    host.load_document(Path::new("cwr.rbel.md"))?;
+    host.eval_printed(startup)?;
     Ok(())
 }
+
+#[cfg(test)]
+mod profile;
