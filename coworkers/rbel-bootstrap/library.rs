@@ -1054,27 +1054,45 @@ impl Evaluator {
     #[cfg(rbel_startup_images)]
     fn skip_rows(&mut self, source: &Value, callback: Value, items: Value, width: usize,
                  equal: Option<&Value>, prefix: Option<&tagged_prefix::Prefix>) -> Option<Value> {
+        // Destructuring patterns are bounded to 16 fields. For an equality
+        // prefix only the first value is read. Check the remaining spine
+        // without cloning either the fields or their enclosing pairs.
+        fn exact_tail(row: &Value, width: usize) -> bool {
+            if width == 0 { return matches!(row, Value::Nil); }
+            let Value::Pair(cell) = row else { return false };
+            exact_tail(&cell.borrow().1, width - 1)
+        }
         let mut suffix = items.clone();
         let mut remaining = 512usize;
-        let mut cells = Vec::with_capacity(width);
-        while let Value::Pair(link) = &suffix {
-            remaining = remaining.checked_sub(1)?;
-            let (mut row, next) = link.borrow().clone();
-            cells.clear();
-            for _ in 0..width {
-                let Value::Pair(cell) = row else { return None };
-                let (field, tail) = cell.borrow().clone();
-                cells.push(field);
-                row = tail;
+        if let Some(key) = equal {
+            let mut lengths = self.library.unary_lengths.borrow_mut();
+            while let Value::Pair(link) = &suffix {
+                remaining = remaining.checked_sub(1)?;
+                let next = {
+                    let entry = link.borrow();
+                    let Value::Pair(row) = &entry.0 else { return None };
+                    let row = row.borrow();
+                    if !exact_tail(&row.1, width.checked_sub(1)?) ||
+                        base::scan_equal(key, &row.0, &mut lengths)? { break; }
+                    entry.1.clone()
+                };
+                suffix = next;
             }
-            if !matches!(row, Value::Nil) { break; }
-            let matches = if let Some(key) = equal {
-                base::scan_equal(key, &cells[0], &mut self.library.unary_lengths.borrow_mut())?
-            } else {
-                prefix?.possible(self, &cells)?
-            };
-            if matches { break; }
-            suffix = next;
+        } else {
+            let mut cells = Vec::with_capacity(width);
+            while let Value::Pair(link) = &suffix {
+                remaining = remaining.checked_sub(1)?;
+                let (mut row, next) = link.borrow().clone();
+                cells.clear();
+                for _ in 0..width {
+                    let Value::Pair(cell) = row else { return None };
+                    let (field, tail) = cell.borrow().clone();
+                    cells.push(field);
+                    row = tail;
+                }
+                if !matches!(row, Value::Nil) || prefix?.possible(self, &cells)? { break; }
+                suffix = next;
+            }
         }
         if matches!(suffix, Value::Nil) { return Some(list([Value::Nil])); }
         if !matches!(suffix, Value::Pair(_)) || identical(&suffix, &items) { return None; }

@@ -8301,3 +8301,11 @@ Five A/A pairs differed by less than 1% in medians. The candidate won
 5/5 screening and 10/10 swapped-path pairs for both cases. Confirmation
 medians in ms per call were 0.09520 to 0.00922 at the inclusive bound
 and 0.09075 to 0.00931 outside. This is screening evidence only.
+
+On the reference MacBook, both bounds and all three session positions
+won 5/5 and 10/10 against 3c3f359c. The 132-workload suite had no new
+misses, but a separate historical miss regressed 14.35%, then 14.14%
+in ten fresh pairs. Do not advance that version. Test whether borrowing
+keys and avoiding unused clones in destructuring scans recovers at least
+10% on echo-record-missing relative to 622ee0e5. Preserve the exact
+row width check before rejecting a row, and measure against main again.
