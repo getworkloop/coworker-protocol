@@ -38,7 +38,7 @@ jobs:
         contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)))
     runs-on: ubuntu-latest
     timeout-minutes: 8
-    environment: jev-shadow
+    environment: agents
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -50,7 +50,7 @@ jobs:
           RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
         run: python3 -I coworkers/test-selection/prepare.py "$RUN_ID" "$RUNNER_TEMP/replay"
       - name: Install pinned 1Password CLI
-        if: vars.JEV_OPENROUTER_REF != ''
+        if: vars.OPENROUTER_API_KEY_REF != ''
         working-directory: ${{ runner.temp }}
         run: |
           curl --fail --silent --show-error --proto '=https' --tlsv1.2 -o op.zip \
@@ -59,8 +59,8 @@ jobs:
           unzip -q op.zip op
       - name: Compare decisions with full results
         env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_JEV_READ_TOKEN }}
-          OPENROUTER_API_KEY: ${{ vars.JEV_OPENROUTER_REF }}
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          OPENROUTER_API_KEY: ${{ vars.OPENROUTER_API_KEY_REF }}
         run: |
           dir="$RUNNER_TEMP/replay"
           score=(python3 -I coworkers/test-selection/shadow.py "$dir/suite.log" "$dir/change.diff" --output "$dir/report.json")

@@ -48,11 +48,11 @@ python3 -B -m unittest discover -s "$trial"
 ```
 
 The default run stays offline after preparation. Inspect the public diff
-before sending it to OpenRouter. For live scoring, set `JEV_OPENROUTER_REF`
+before sending it to OpenRouter. For live scoring, set `OPENROUTER_API_KEY_REF`
 to an approved 1Password field reference and run
 
 ```sh
-OPENROUTER_API_KEY="$JEV_OPENROUTER_REF" op run -- python3 -I "$trial/shadow.py" \
+OPENROUTER_API_KEY="$OPENROUTER_API_KEY_REF" op run -- python3 -I "$trial/shadow.py" \
   "$out/suite.log" "$out/change.diff" --output "$out/report.json" --live
 ```
 
@@ -76,11 +76,11 @@ same-repository RBel PR run ID. It checks out main and reads the PR as
 Git objects. The job summary reports the comparison. The PR job runs only
 offline unit tests.
 
-For live scoring, restrict the `jev-shadow` environment to main. Give a
-dedicated read-only 1Password service account access only to a trial vault
-with a spending-limited OpenRouter key. Store its service account token in
-the environment secret `OP_JEV_READ_TOKEN` and the field reference in
-the environment variable `JEV_OPENROUTER_REF`. No OpenRouter key goes
+For live scoring, use the shared `agents` environment restricted to `main`.
+Use a read-only 1Password service account scoped to the vault needed by
+the approved workflows. Store its service account token in
+the environment secret `OP_SERVICE_ACCOUNT_TOKEN` and the field reference in
+the environment variable `OPENROUTER_API_KEY_REF`. No OpenRouter key goes
 in GitHub settings. After manual validation, set the repository variable
 `JEV_SHADOW_ENABLED=true` to score completed same-repository PR runs.
 Leave it unset to keep automatic replay off.
