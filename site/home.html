@@ -1,13 +1,9 @@
 <link rel="stylesheet" href="/refund.css">
 <script type="module" src="/refund.js"></script>
 <div class="opening">
-  <h1>The protocol for running an autonomous organization</h1>
-  <p>Coworker Protocol is a framework for defining how people, AI agents, and software work together. It gives AI coworkers room to exercise judgment and surface only the cases that need human judgment.</p>
-</div>
-
-<section class="organization">
-  <h2>The autonomous organization</h2>
-  <p>With Coworker Protocol, people, AI agents, and software share one definition of how the team works. You set the goal, give each coworker authority to make specific decisions, and leave them room to figure out how to get the job done.</p>
+  <h1>The protocol for running an <em>autonomous organization</em></h1>
+  <p>Coworker Protocol lets people, AI agents, and software work as a team. You set the goal and decide what each coworker can do on their own.</p>
+  <a href="#refund">Try the refund demo <span aria-hidden="true">↓</span></a>
   <figure aria-label="The founder sets a limit, support decides what’s fair, and billing records the payment.">
     <svg viewBox="0 0 660 94" fill="none" aria-hidden="true">
       <g stroke="currentColor" stroke-width="1.3">
@@ -26,81 +22,75 @@
     </svg>
     <figcaption><span>Founder</span><span>Support</span><span>Billing</span></figcaption>
   </figure>
-</section>
+</div>
 
 <section id="refund">
   <h2>Can support refund this customer?</h2>
+  <p class="note">This JavaScript simulation uses a sample chat and payment ledger. No money moves.</p>
+  <p id="editor" hidden>Sam paid <label><span>$</span><input id="amount" aria-label="Workshop price in dollars" type="number" min="1" max="9999" value="60" required></label> for a workshop. Grade support’s decision as the founder.</p>
+  <div id="controls" hidden>
+    <button id="cost">Try a $101 workshop</button>
+    <button id="raise">Set a $120 limit</button>
+    <button id="reset">Start over</button>
+  </div>
   <div class="comparison">
-    <div>
-      <h3>Sam · Customer</h3>
-      <p>I couldn’t get into the workshop all day. I paid <span id="price">$60</span> and missed the whole thing. Can I get my money back?</p>
-      <h3>Support</h3>
-      <p id="reply">Yes. You missed the entire workshop, so I’ve refunded the full $60.</p>
-      <p class="note">Simulated conversation and payment ledger</p>
+    <div class="chat">
+      <h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H9l-6 4Z"/><path d="M7 9h10M7 13h6"/></svg>Workshop support</h3>
+      <div class="messages" role="group" aria-label="Workshop support chat">
+        <div class="customer">Sam<span class="typing" role="img" aria-label="is typing"><i></i><i></i><i></i></span></div>
+        <p>I couldn’t get in and missed the whole workshop. Can I get my <span id="price">$60</span> back?</p>
+        <div class="support">Support<span class="typing" role="img" aria-label="is typing"><i></i><i></i><i></i></span></div>
+        <p id="reply">I’m sorry you missed it! I’ve refunded the full $60.</p>
+      </div>
     </div>
-    <div>
+    <div class="decision">
       <h3>Founder’s rule</h3>
-      <p>Support can refund up to <span id="ceiling">$100</span>. Anything more needs my approval.</p>
+      <p>Support can refund up to <label><span>$</span><input id="limit" aria-label="Founder’s refund limit in dollars" type="number" min="0" max="9999" value="100" required disabled></label> without asking me. I review larger refunds.</p>
       <div id="receipt" data-paid="true">
         <h3>Payment ledger</h3>
-        <strong id="total">✓ $60 refunded</strong>
         <span>Sam · Workshop</span>
-        <span id="entry">Payment recorded</span>
+        <strong id="total">✓ $60 refunded</strong>
       </div>
-      <div id="editor" hidden>
-        <h3>Edit the amounts in dollars</h3>
-        <div class="rule">
-          <code>(set amount <input type="number" id="amount" aria-label="Workshop price in dollars" min="1" max="9999" value="60" required>)</code>
-          <code>(set limit <input type="number" id="limit" aria-label="Refund limit in dollars" min="0" max="9999" value="100" required>)</code>
-          <code>(&gt; amount limit) <output id="approval">→ nil</output></code>
+      <p id="explanation" role="status">$60 is within the $100 limit.</p>
+    </div>
+  </div>
+  <div id="graders">
+    <form hidden>
+      <div class="results" tabindex="-1">
+        <div><span id="first-label"></span><strong id="first-result"></strong></div>
+        <div><span id="second-label"></span><strong id="second-result"></strong></div>
+      </div>
+      <fieldset id="scoring" disabled aria-describedby="score-help">
+        <legend>Would you change your refund rule?</legend>
+        <div class="scores">
+          <label><input type="radio" name="grade" value="-3" required>−3</label>
+          <label><input type="radio" name="grade" value="-2">−2</label>
+          <label><input type="radio" name="grade" value="-1">−1</label>
+          <label><input type="radio" name="grade" value="1">+1</label>
+          <label><input type="radio" name="grade" value="2">+2</label>
+          <label><input type="radio" name="grade" value="3">+3</label>
         </div>
-      </div>
+        <p id="score-help">Negative scores suggest a new limit. Positive scores keep the current one.</p>
+        <p id="reason-help">The limit controls the replay. Your reason stays in grade history.</p>
+      </fieldset>
+      <fieldset id="proposal" disabled>
+        <legend>Reason</legend>
+        <textarea id="reason" aria-label="Reason for grade" aria-describedby="reason-help" placeholder="Pick a score to suggest a reason and limit." required maxlength="500" rows="3"></textarea>
+        <div class="actions">
+          <span>Next limit <label><span>$</span><input id="proposed" aria-label="Proposed refund limit in dollars" type="number" min="0" max="9999" required></label></span>
+          <button class="mac-download">Apply limit &amp; rerun</button>
+        </div>
+      </fieldset>
+    </form>
+    <div id="feedback" hidden>
+      <h3>Latest grade</h3>
+      <p id="latest"></p>
+      <details hidden>
+        <summary>Earlier grades</summary>
+        <ol id="history"></ol>
+      </details>
     </div>
   </div>
   <noscript>Enable JavaScript to change the refund and grade the decision.</noscript>
-  <div id="controls" hidden>
-    <p id="explanation" role="status"></p>
-    <div class="questions">
-      <button id="cost">What if it cost $101?</button>
-      <button id="raise">What if the limit increases to $120?</button>
-      <button id="reset">Start over</button>
-    </div>
-  </div>
 </section>
-
-<section id="graders">
-  <h2>Graders keep your AI coworkers aligned with your judgment</h2>
-  <h3>Was that a good call?</h3>
-  <p>A <em>grader</em> is a repeatable way to judge a coworker’s work. You decide what counts as a good outcome. For refunds, one test is simple. When support tells a customer they’ve been refunded, does the ledger show a payment to that customer for that loss?</p>
-  <p>With a grader, your team can try a change, compare the old and new decisions, and check whether the change helps on fresh cases. You set the standard. Coworkers can run those checks themselves as they improve how they work.</p>
-  <form hidden>
-    <fieldset aria-describedby="grade-reply">
-      <legend>Grade support’s reply to Sam</legend>
-      <p id="grade-reply"></p>
-      <div class="scores">
-        <label><input type="radio" name="grade" value="-3" required>−3</label>
-        <label><input type="radio" name="grade" value="-2">−2</label>
-        <label><input type="radio" name="grade" value="-1">−1</label>
-        <label><input type="radio" name="grade" value="1">+1</label>
-        <label><input type="radio" name="grade" value="2">+2</label>
-        <label><input type="radio" name="grade" value="3">+3</label>
-      </div>
-    </fieldset>
-    <label for="reason">What mattered in this grade?</label>
-    <textarea id="reason" required maxlength="500" rows="2"></textarea>
-    <button>Submit grade</button>
-    <p class="note">A negative grade tries founder review for every refund. A positive grade keeps the limit and checks the receipt. Your reason stays on this page.</p>
-  </form>
-  <div id="feedback" role="status" hidden>
-    <div class="comparison">
-      <div><h3 id="score"></h3><p id="why"></p></div>
-      <div><h3>Rule for the next case</h3><p id="adjustment"></p></div>
-    </div>
-    <h3>Next case · Lee missed the same workshop</h3>
-    <p id="next"></p>
-    <p id="ledger"></p>
-    <p id="change"></p>
-    <button id="again">Grade again</button>
-  </div>
-</section>
-<p class="build-link"><a href="/company/">Build your own coworker <span aria-hidden="true">→</span></a></p>
+<p class="build-link"><a href="/company/">Run the refund rule in RBel <span aria-hidden="true">→</span></a></p>

@@ -1,52 +1,114 @@
-.organization figure { margin: 1.6rem 0 0; color: var(--rust) }
-.organization svg { display: block; width: 100% }
-.organization figcaption { display: grid; grid-template-columns: 16% auto 16%; justify-items: center; color: var(--muted); font: var(--ui); margin-top: .4em }
-.comparison { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.6rem; border-block: 1px solid var(--rule); padding: 1.1rem 0 }
-.comparison > div + div { border-left: 1px solid var(--rule); padding-left: 1.4rem }
-.comparison p { margin: .2em 0 1em }
-.comparison p:last-child { margin-bottom: 0 }
-#refund h3, #feedback h3, #graders legend, #graders label, .note, #receipt span, #explanation { font: var(--ui) }
-#refund h3, #feedback h3, #graders legend, #graders label { font-weight: 650; margin: 0 }
-#receipt { display: grid; gap: .15rem }
-#receipt strong { font-weight: 540; font-size: 1.24em; line-height: 1.25; color: var(--rust) }
-#receipt[data-paid=true] strong { color: #00715b }
-.note, #receipt span, #explanation { color: var(--muted) }
-.note { margin: .6rem 0 }
-#editor { margin-top: 1rem }
-.rule { display: grid; justify-items: start }
-.rule input { font: inherit; color: var(--rust); width: 5ch; padding: 0; border: none; border-bottom: 1px solid; background: transparent; height: 44px; appearance: textfield }
-.rule input::-webkit-inner-spin-button { appearance: none }
-.rule input[aria-invalid=true] { outline: 2px solid var(--rust) }
-.rule code { white-space: nowrap; line-height: 44px; font-size: min(.8rem, 16px) }
-.rule output { color: var(--muted) }
-#explanation { margin: .5rem 0 }
-.questions { display: flex; flex-wrap: wrap; gap: 0 1em }
-#refund button, #graders button { color: var(--rust); font-weight: 600; text-align: left }
-#refund button:hover, #graders button:hover { color: var(--ink) }
+.opening { text-align: center; padding-top: clamp(1rem, 5vh, 4rem) }
+.opening h1 { font-size: clamp(36px, 5.5vw, 58px); text-wrap: balance; line-height: 1.04 }
+.opening em { color: var(--rust) }
+.opening p { max-width: 29rem; margin: 1rem auto }
+.opening a { font: var(--ui); font-weight: 650 }
+.opening figure { margin: 1.8rem 0 0; color: var(--rust) }
+.opening svg { display: block; width: 100% }
+.opening figcaption { display: grid; grid-template-columns: 16% auto 16%; justify-items: center; margin-top: .4em }
+.opening figcaption, .note, #receipt span, #explanation, #feedback details { color: var(--muted); font: var(--ui) }
+#refund h3, #graders legend, #graders label { font: var(--ui); font-weight: 650; margin: 0 }
+#controls button { color: var(--rust); font-weight: 600 }
+#controls button:hover { color: var(--ink) }
 #refund #reset { color: var(--muted); font-weight: 450 }
-#graders fieldset { border: none; padding: 0; margin: 1rem 0; min-width: 0 }
-#grade-reply {
-  margin: .5rem 0 0;
-  padding: .8rem 1rem;
+#refund h2 { margin-bottom: .2rem }
+#editor { margin: 0 }
+#controls { display: flex; margin-top: 10px; flex-wrap: wrap; gap: 0 1em; margin-bottom: .4rem }
+.comparison { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 1.4rem }
+.chat { font: var(--ui); border: 1px solid var(--rule); border-radius: .8rem; overflow: hidden }
+.chat h3 { display: flex; gap: .55em; align-items: center; padding: .45rem .8rem; border-bottom: 1px solid var(--rule) }
+.chat svg { color: var(--rust) }
+.messages { padding: .55rem; color: var(--muted) }
+.messages p { width: fit-content; max-width: 90%; margin: .2rem 0 0; padding: .5rem .7rem; color: var(--ink); background: #f6f5f1; border-radius: .9rem .9rem .9rem .15rem }
+/* Reserve both bubbles so the grader stays still during the conversation. */
+.messages[data-waiting=sam] > :not(.customer),
+.messages[data-waiting=support] #reply { visibility: hidden }
+.customer, .support { position: relative }
+.typing {
+  display: none;
+  position: absolute;
+  top: calc(100% + .2rem);
+  left: 0;
+  gap: 4px;
+  padding: .5rem .7rem;
+  height: calc(1lh + 1rem);
+  align-items: center;
   background: #f6f5f1;
-  border: 1px solid var(--rule);
-  border-radius: .35rem;
+  border-radius: .9rem .9rem .9rem .15rem;
 }
-.scores { display: flex; gap: .3rem; margin-top: .5rem; max-width: 21rem }
+.customer .typing { left: auto; right: 0; background: var(--ink); color: white; border-radius: .9rem .9rem .15rem .9rem }
+.messages[data-waiting=sam] .customer .typing,
+.messages[data-waiting=support] .support .typing { display: flex }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+@media (prefers-reduced-motion: no-preference) {
+  .typing i { animation: typing-dot .9s ease-in-out infinite }
+  .typing i:nth-child(2) { animation-delay: .14s }
+  .typing i:nth-child(3) { animation-delay: .28s }
+  @keyframes typing-dot {
+    0%, 60%, 100% { opacity: .45 }
+    30% { opacity: 1; transform: translateY(-3px) }
+  }
+}
+.customer { text-align: right }
+.customer + p { margin: .2rem 0 .6rem auto; background: var(--ink); color: white; border-radius: .9rem .9rem .15rem .9rem }
+.decision p { margin: .25rem 0 .75rem }
+#receipt { display: grid; gap: .15rem; padding-top: .75rem; border-top: 1px solid var(--rule) }
+#receipt strong { font-weight: 540; font-size: 1.24em; line-height: 1.25; color: var(--rust) }
+#receipt[data-paid=pending] strong { color: var(--muted); font-weight: 400 }
+#explanation { min-height: 3lh }
+#receipt[data-paid=true] strong { color: #00715b }
+#refund label:has(input[type=number]) {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  color: var(--rust);
+  font: italic 1em Source, serif;
+  background: linear-gradient(currentColor 0 0) center calc(75% + .24em) / 100% 1px no-repeat;
+}
+#refund label:has(input[type=number]) > span { position: absolute; left: 0; pointer-events: none }
+input[type=number] { font: inherit; color: inherit; width: 5.6ch; padding: 0 0 0 1.1ch; border: none; background: transparent; height: 44px; appearance: textfield }
+input[type=number]::-webkit-inner-spin-button { appearance: none }
+input[aria-invalid=true] { outline: 2px solid var(--rust) }
+#graders fieldset { border: none; padding: 0; margin: 0; min-width: 0 }
+.scores { display: flex; justify-content: space-between; gap: .3rem; margin-top: .45rem; max-width: 23rem }
 #graders .scores label { flex: 1; text-align: center; line-height: 44px; border: 1px solid var(--rule); cursor: pointer; position: relative }
 .scores input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; width: 100%; height: 100% }
-.scores label:hover { color: var(--rust) }
+#scoring:disabled .scores label { color: var(--muted); background: #f6f5f1 }
+#scoring:disabled input { cursor: default }
+#scoring:enabled .scores label:hover { color: var(--rust) }
 .scores label:has(:checked) { background: var(--ink); color: white }
-.scores label:has(:focus-visible) { outline: 2px solid #2462aa; outline-offset: 2px }
-#graders textarea { display: block; font: inherit; color: inherit; width: 100%; margin-top: .35rem; padding: .45rem; border: 1px solid var(--muted); resize: vertical }
-#feedback .comparison { margin-bottom: 1rem }
-#ledger { font: var(--ui) }
+.scores label:has(:focus-visible) { outline: 2px solid #2462aa; outline-offset: 4px }
+#graders textarea { display: block; font: var(--ui); color: inherit; width: 100%; margin-top: .45rem; padding: .45rem; border: 1px solid var(--muted); resize: vertical }
+#graders form { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1rem; margin-top: .8rem; font: var(--ui) }
+.results { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: .55rem 0; border-block: 1px solid var(--rule); color: var(--muted) }
+.results strong { display: block; color: var(--ink); font-weight: 600 }
+#graders legend { padding: 0 }
+.actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .2rem; margin-top: 12px }
+.actions button { padding: .5em .75em }
+.actions button:disabled { background: var(--muted); cursor: default }
+#score-help, #reason-help { margin: .45rem 0 0; color: var(--muted) }
+#feedback { font: var(--ui); border-top: 1px solid var(--rule); padding-top: .75rem; margin-top: .75rem }
+#latest { margin: .25rem 0 }
+#refund .note { margin: .5rem 0 }
+#receipt[data-paid=false] strong { font-size: 1em; line-height: 1.55 }
+.results:focus { outline-offset: 4px }
+#reply { min-height: calc(3lh + 1rem) }
+#feedback summary { cursor: pointer; line-height: 44px }
+#history { padding-left: 1.2rem }
+#history li { margin-bottom: .6rem }
 .build-link { margin-top: 2rem; font-size: 1.3em }
 @media (max-width: 570px) {
   .comparison { grid-template-columns: 1fr; gap: 1rem }
-  .comparison > div + div { border: 0; border-top: 1px solid var(--rule); padding: 1rem 0 0 }
-  .organization figcaption { grid-template-columns: 1fr 1fr 1fr; font-size: 13px }
-  .organization span:first-child { justify-self: start }
-  .organization span:last-child { justify-self: end }
+  .opening figcaption { grid-template-columns: 1fr 1fr 1fr; font-size: 13px }
+  .opening span:first-child { justify-self: start }
+  .opening span:last-child { justify-self: end }
   .scores { gap: 2px }
+}
+@supports (field-sizing: content) {
+  input[type=number] { field-sizing: content; width: auto; min-width: 3.1ch; max-width: 7.1ch; padding-right: .15em }
+}
+@media (max-width: 680px) {
+  #graders form { grid-template-columns: 1fr }
+  .scores { max-width: none }
+  .results { gap: .5rem; min-height: 6.5em }
 }
