@@ -14,6 +14,18 @@
 
 > “The example checks one document edit. We still need to check edits across multiple documents.”
 
+### Forced folksiness
+
+**Before**
+
+> “We repeated each decision in configuration, code, and commentary.
+> Keeping all three in agreement was enough of a pain that we built RBel.”
+
+**After**
+
+> “We repeated each decision in configuration, code, and commentary.
+> We built RBel so we could express all three in a single document.”
+
 ### Insidery
 
 **Before**
@@ -67,6 +79,20 @@
 1. **Setup.** A person asks an AI coworker to change Room 3 to Room 4 and grants the editor permission to patch one document.
 2. **Decision.** The AI submits the patch. The runtime resolves the target and checks the grant.
 3. **Outcome.** The runtime dispatches the matching edit and records the diff. In a second attempt, it denies the edit to a different document before dispatch.
+
+## Comparison
+
+**Before**
+
+> To write a function call in RBel, move the opening parenthesis before
+> the function name and remove the commas.
+
+**After**
+
+> In JavaScript, multiplying two numbers looks like `a * b` and calling
+> a function looks like `multiply(a, b)`. In RBel those expressions are
+> `(* a b)` and `(multiply a b)`. In RBel, `*` is itself a function.
+> We can pass it to another function just as we’d pass `multiply`.
 
 ## Prose and executable examples
 
