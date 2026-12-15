@@ -1,0 +1,42 @@
+<div class="opening">
+  <h1>What can you count on when an agent changes its mind?</h1>
+  <p class="byline"><a href="/introduction/">Randall Bennett</a> <time datetime="2026-12-14">December 14, 2026</time></p>
+</div>
+<p>My agent books a meeting. The confirmation gets lost. It tries again. Why is there still only one meeting?</p>
+<section id="example" aria-label="Booking experiment">
+  <cwp-wave-demo>
+    <noscript>Enable JavaScript to simulate bookings or read the test below.</noscript>
+  </cwp-wave-demo>
+  <script type="module" src="/wave-demo.js"></script>
+  <p>The browser simulation explains each refusal using the meeting details and booking history. The runtime itself returns <code>403</code> with <code>permission-denied</code>.</p>
+  <p>In the executable test, my assistant <b>Chief</b> gives the grant to <b>Scheduler</b>, the agent making the requests above. The test checks which request used the grant in Coworker Runtime.</p>
+  <div class="links"><a href="/office/#test-the-limits">Read the booking test</a><a href="/office/">Run The Office</a><a href="#run">Run the test locally</a></div>
+</section>
+<section>
+  <h2>What happens to the second request?</h2>
+  <p>The agent can search for any time. When it tries to write to the calendar, the runtime checks the time, duration and guests. A refused request leaves the grant available.</p>
+  <p>Once the meeting is booked, the request ID matters. A retry with the same ID retrieves the original result. A new ID asks for another booking. By then the agent has spent its grant.</p>
+  <p>That guarantee depends on every calendar write passing through the check. If the agent has a separate way to write directly to the calendar, it can bypass the rule.</p>
+</section>
+<section id="run">
+  <h2>Read the test in three lines</h2>
+  <p>Open the <a href="/office/#test-the-limits">booking test</a> and choose <b>Page tools</b>, then <b>Literate</b>, to see the code. Look for the names on the left. The quoted words are request IDs. The test calls the same booking function three times.</p>
+  <pre><code><!-- attempts --></code></pre>
+  <p><code>booking</code> succeeds with status 200. The check <code>(= booking retry)</code> asks whether the retry returned the same result. It must be true. For <code>again</code>, the expected status is 403, even after the assistant asks for the grant again.</p>
+  <h2 id="download">Try RBel on your Mac</h2>
+  <p>RBel runs the code in these documents. The ZIP includes a signed and notarized command-line tool for Apple Silicon and Intel Macs.</p>
+  <p><a class="mac-download" href="https://getworkloop.com/download/rbel/mac">Download RBel for macOS <span aria-hidden="true">↓</span></a></p>
+  <p>Unzip the download. In Terminal, open the folder containing <code>rbel</code> and compare two request IDs.</p>
+  <pre><code>./rbel --eval "(= 'request-42 'request-42)"</code></pre>
+  <p>Matching IDs return <code>t</code>. Change the second ID to <code>request-43</code> and you’ll get <code>nil</code>.</p>
+  <h2>Run the full booking test from source</h2>
+  <p>Use Git and <a href="https://nixos.org/download/">Nix</a> with flakes enabled. The test uses simulated calendars and needs no model account.</p>
+  <pre><code><!-- commands --></code></pre>
+  <p>Look for <code>grant-covers-only-one-exact-booking</code> in the results. The first build can take a few minutes.</p>
+</section>
+<section>
+  <h2>Beyond the calendar</h2>
+  <p>Think of the last time an agent surprised you. Which decision did you want it to make on its own? Which action would you have wanted to approve?</p>
+  <p>Follow the <a href="/office/">whole delegation</a> to see how the assistant hands the job to the scheduler, and how I can trace the booking back to my approval.</p>
+  <p>What if the agent handles refunds? <a href="/company/">Build and run a company pack</a> to see which payments support can make on its own and when a founder has to step in.</p>
+</section>

@@ -53,7 +53,8 @@ const header = `<header>
 <a class="git" href="${repo}">GitHub</a>
 <details id="docs"><summary id="menu">Documentation</summary>
 <nav aria-label="Documentation">
-<a href="/#download">Download RBel for macOS</a>
+<a href="/booking/">Booking demo</a>
+<a href="/booking/#download">Download RBel for macOS</a>
 ${pages.map(({route,label}) => `<a href="${escape(hrefFor(route))}">${escape(label)}</a>`).join('\n')}
 <a href="${repo}">GitHub</a>
 </nav></details>
@@ -117,7 +118,7 @@ for (const {route,title,file,bundle,example,before,after} of documents) {
     }
     body=pageTools(body,sourceUrl,'/_rbel/'+route+'.json',escape)+'<script type="module" src="/_rbel/main.js"></script>'
   }
-  page(route,title,`<article>${body}<aside><a href="${repo}/blob/${revision}/${file}">View source</a> ${download}${route===site.walkthrough?'<a href="/#run">Run this example locally</a>':''}</aside></article>`)
+  page(route,title,`<article>${body}<aside><a href="${repo}/blob/${revision}/${file}">View source</a> ${download}${route===site.walkthrough?'<a href="/booking/#run">Run this example locally</a>':''}</aside></article>`)
 }
 const intro=source(pages.find(page => page.route === site.introduction).file)
 const office=pages.find(page => page.route === site.walkthrough).file
@@ -129,7 +130,10 @@ const limits = source(office).split('code=limits')[1].split('```')[0]
 const attempts = limits.split('\n').map(line => line.trim())
   .filter(line => /^(booking|retry|again) \(attempt /.test(line))
 assert.equal(attempts.length,3)
-page('',home.title,source(home.file)
+page('',home.title,source(home.file))
+write(reserve('refund.js'),read('refund.js'))
+write(reserve('refund.css'),read('refund.css'))
+page('booking','On delegation',source('site/booking.html')
   .replace('<!-- attempts -->',escape(attempts.join('\n')))
   .replace('<!-- commands -->',escape(commands)))
 page('404',site.missing,source(site.errorPage).trim())
