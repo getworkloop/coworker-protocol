@@ -1,7 +1,9 @@
 import json
 import os
 from pathlib import Path
+import tempfile
 import unittest
+import prepare
 from unittest.mock import patch
 
 import active
@@ -57,6 +59,15 @@ class Selection(unittest.TestCase):
                          {self.refs[1]: "FAILED"})
         with self.assertRaises(ValueError):
             historical({"removed": "FAILED"}, catalog)
+
+    def test_pick_with_local_revisions(self):
+        run = dict(event="pull_request", path=".github/workflows/rbel-tests.yml",
+                   head_repository=dict(full_name=prepare.REPO))
+        with tempfile.TemporaryDirectory() as directory, patch("prepare.api", return_value=json.dumps(run)), \
+                patch("prepare.candidate", return_value=("HEAD", "HEAD")), \
+                patch("sys.argv", ["prepare.py", "--pick", "42", directory]):
+            prepare.main()
+            self.assertEqual((Path(directory) / "change.diff").read_bytes(), b"")
 
     def test_real_catalog(self):
         catalog = candidate_catalog("HEAD")

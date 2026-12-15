@@ -110,7 +110,7 @@ def main():
     for sha in (base, merge):
         if subprocess.run(["git", "cat-file", "-e", sha], stderr=subprocess.DEVNULL).returncode:
             depth = ["--depth=2"] if subprocess.check_output(["git", "rev-parse", "--is-shallow-repository"]).strip() == b"true" else []
-    subprocess.run(["git", "fetch", "--no-tags", *depth, "origin", sha], check=True)
+            subprocess.run(["git", "fetch", "--no-tags", *depth, "origin", sha], check=True)
     diff = subprocess.check_output(["git", "diff", "--no-ext-diff", "--no-textconv",
                                     "-U1", base, merge, "--", ".",
                                     ":!projects/rbel-performance/results/**",
