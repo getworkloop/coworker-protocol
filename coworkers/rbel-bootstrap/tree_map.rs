@@ -312,7 +312,7 @@ mod tests {
             pack)"#);
         let [_, _, env, _, _] = fields(&op).unwrap();
         let [Value::Pair(cell)] = fields(&env).unwrap() else { panic!() };
-        let input = eval(&mut e, "'(ok 2)");
+        let input = list([symbol("ok"), crate::eval::integer_value(2)]);
         let globe = e.globals["globe"].clone();
         let mut invoke = || e.fast_library(&[op.clone(), list([input.clone()]), Value::Nil, globe.clone()]).unwrap();
         let [result] = fields(&invoke()).unwrap();
