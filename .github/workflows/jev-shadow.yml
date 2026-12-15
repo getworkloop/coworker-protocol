@@ -15,7 +15,7 @@
   "workflow_dispatch":
     "inputs":
       "run_id":
-        "description": "Completed RBel PR run ID"
+        "description": "Completed RBel PR run ID or benchmark"
         "required": true
         "type": "string"
 "permissions":
@@ -41,6 +41,7 @@
          (vars.JEV_ACTIVE != 'true' && vars.JEV_SHADOW_ENABLED == 'true' && github.event.action == 'completed' &&
           contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)))))
     "env":
+      "BENCHMARK": "${{ github.event_name == 'workflow_dispatch' && inputs.run_id == 'benchmark' }}"
       "PICK": "${{ github.event.action == 'requested' }}"
     "runs-on": "ubuntu-latest"
     "timeout-minutes": 8
@@ -53,6 +54,7 @@
           "persist-credentials": false
       -
         "name": "Read the tested change without executing PR code"
+        "if": "env.BENCHMARK != 'true'"
         "env":
           "GH_TOKEN": "${{ github.token }}"
           "RUN_ID": "${{ inputs.run_id || github.event.workflow_run.id }}"
@@ -70,7 +72,15 @@
           echo '299f113a8591dc088b659ff1bf47252d7261856518d37999ac2440724025dce8  op.zip' | sha256sum --check
           unzip -q op.zip op
       -
+        "name": "Score verified synthetic failures"
+        "if": "env.BENCHMARK == 'true'"
+        "env":
+          "OP_SERVICE_ACCOUNT_TOKEN": "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}"
+          "OPENROUTER_API_KEY": "${{ vars.OPENROUTER_API_KEY_REF }}"
+        "run": "\"$RUNNER_TEMP/op\" run -- env -u OP_SERVICE_ACCOUNT_TOKEN python3 -B coworkers/test-selection/benchmark.py --live"
+      -
         "name": "Select tests or replay a completed suite"
+        "if": "env.BENCHMARK != 'true'"
         "env":
           "OP_SERVICE_ACCOUNT_TOKEN": "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}"
           "OPENROUTER_API_KEY": "${{ vars.OPENROUTER_API_KEY_REF }}"
@@ -94,6 +104,7 @@
         "run": "python3 -B coworkers/test-selection/active.py publish \"$RUNNER_TEMP/replay\""
       -
         "name": "Log replay counts"
+        "if": "env.BENCHMARK != 'true'"
         "run": |2+
           jq -c '{live: (.fallback == null and .requests > 0), requests, cost,
             decisions: (.choices | length), selected: (.selected | length),
