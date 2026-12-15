@@ -144,15 +144,4 @@ mod tests {
         crate::assert_value(&suffix, "(((b ok) ((status done))) ((c ok) ((status open))))");
     }
 
-    #[test]
-    fn tagged_prefix_keeps_lazy_untrusted_calls_and_live_rows() {
-        let mut e = Evaluator::for_stdin_document().unwrap();
-        let result = eval(&mut e, "(with (seen nil rows '(((a x) skip) ((b y) first) ((c x) skip) ((d y) second)))
-            (let hit (find (fn ((r value))
-                       (and (pair r) (id 'y (cadr r))
-                            (do (push value seen)
-                                (if (id value 'first) (do (xar (cdr (car (caddr rows))) 'y) (xar (cdr (caddr rows)) 'changed) nil) t)))) rows)
-              (list (id hit (caddr rows)) seen)))");
-        crate::assert_value(&result, "(t (changed first))");
-    }
 }

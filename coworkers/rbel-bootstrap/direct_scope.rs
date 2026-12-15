@@ -418,21 +418,6 @@ mod tests {
     }
 
     #[test]
-    fn direct_scope_rechecks_generated_operators_and_never_replays_effects() {
-        for (source, expected) in [
-            ("(let let (list 'lit 'mac (fn args ''replaced)) (withs (x 'original) x))", "replaced"),
-            ("(withs (x (do (mac withs args ''changed) 'first) y 'second) y)", "changed"),
-            ("(let effects nil (list (eif problem
-                (let (x y) (do (set effects (join 'once effects)) 'atom) x)
-                problem nil) effects))", "(atom-arg (once))"),
-            ("(ccc (fn (escape) (let x (escape 'left) (err 'unreachable))))", "left"),
-        ] {
-            let mut e = Evaluator::for_stdin_document().unwrap();
-            crate::assert_value(&run(&mut e, source), expected);
-        }
-    }
-
-    #[test]
     fn direct_scope_declines_shadows_and_edited_helpers() {
         if !aot_enabled() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();

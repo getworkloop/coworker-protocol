@@ -1151,27 +1151,10 @@ mod tests {
 
     #[test]
     fn typed_traversal_rechecks_predicates_operators_and_recursion() {
-        let mut e = evaluator();
-        evaluate(&mut e, "(def region-hop (n|whole xs) (if xs (region-hop (- n 2) (cdr xs)) nil))");
-        for (text, expected) in [
-            ("(eif msg (region-hop 1 '(a)) msg nil)", "mistype"),
-            ("(eif msg (bel/first -1 nil) msg nil)", "mistype"),
-            ("(eif msg (bel/first 1) msg nil)", "underargs"),
-            ("(eif msg (bel/first 1 nil nil) msg nil)", "overargs"),
-            ("(dyn whole (fn (x) nil) (eif msg (bel/first 1 '(a)) msg nil))", "mistype"),
-            ("(dyn - (fn (a b) 0) (bel/first 2 '(a b)))", "(a)"),
-            // The public and macro also calls cons to construct executable
-            // syntax during whole. Change only the traversal's data call.
-            ("(let original cons
-                (dyn cons (fn args (if (id (car args) 'region-row) 'changed (apply original args)))
-                     (bel/first 1 '(region-row))))", "changed"),
-            ("(onerr 'caught (bel/first 2 '(a . tail)))", "caught"),
-        ] {
-            crate::assert_value(&evaluate(&mut e, text), expected);
-        }
-        evaluate(&mut e, "(set saved-prefix bel/first)");
-        evaluate(&mut e, "(set bel/first (fn (n xs) 'replacement))");
-        crate::assert_value(&evaluate(&mut e, "(saved-prefix 2 '(a b))"), "(a . replacement)");
+        crate::document::check_named_example(
+            &mut evaluator(), include_str!("../../areas/rbel/test-callbacks.rbel.md"),
+            "typed-traversal-rechecks-predicates-operators-and-recursion",
+        ).unwrap();
     }
 
     #[test]
@@ -1725,73 +1708,17 @@ mod tests {
 
     #[test]
     fn general_regions_preserve_dynamic_bindings_and_optional_scope() {
-        let mut e = evaluator();
-        let run = |e: &mut Evaluator, text: &str| {
-            e.evaluate_bel(crate::Reader::new(text).read_one().unwrap())
-                .unwrap()
-        };
-        for text in [
-            "(def region-read-err () err)",
-            "(def region-child () err)",
-            "(def region-parent () (region-child))",
-            "(def region-default ((o x err)) x)",
-            "(def region-default-self ((o get get)) get)",
-            "(def region-earlier (get (o x get)) x)",
-            "(def region-later ((o x get) (o get 'later)) x)",
-            "(def region-read-lock () lock)",
-            "(def region-local-err (err) err)",
-        ] {
-            run(&mut e, text);
-        }
-        run(&mut e, "(region-read-err)");
-        run(&mut e, "(region-parent)");
-        run(&mut e, "(region-default)");
-        for text in [
-            "(dyn err 'changed (region-read-err))",
-            "(dyn err 'changed (region-parent))",
-            "(dyn err 'changed (region-default))",
-            "(dyn lock 'changed (region-read-lock))",
-            "(dyn err 'changed (region-local-err 'argument))",
-            "(let err 'captured (let callback (fn () err) (dyn err 'changed (callback))))",
-        ] {
-            assert!(
-                identical(&run(&mut e, text), &symbol("changed")),
-                "{}",
-                text
-            );
-        }
-        assert!(identical(
-            &run(&mut e, "(id (region-default-self) get)"),
-            &symbol("t")
-        ));
-        assert!(identical(
-            &run(&mut e, "(region-earlier 'earlier)"),
-            &symbol("earlier")
-        ));
-        assert!(identical(
-            &run(&mut e, "(id (region-later) get)"),
-            &symbol("t")
-        ));
+        crate::document::check_named_example(
+            &mut evaluator(), include_str!("../../areas/rbel/test-callbacks.rbel.md"),
+            "general-regions-preserve-dynamic-bindings-and-optional-scope",
+        ).unwrap();
     }
     #[test]
     fn implicit_macro_constructor_shadow_is_not_bypassed() {
-        let mut e = evaluator();
-        for text in [
-            "(def region-replacement (unused) 'override)",
-            "(mac region-constructor (params body) 'region-replacement)",
-            "(def region-implicit-fn (fn) (let x 'value x))",
-        ] {
-            e.evaluate_bel(crate::Reader::new(text).read_one().unwrap())
-                .unwrap();
-        }
-        let actual = e
-            .evaluate_bel(
-                crate::Reader::new("(region-implicit-fn region-constructor)")
-                    .read_one()
-                    .unwrap(),
-            )
-            .unwrap();
-        assert!(identical(&actual, &symbol("override")));
+        crate::document::check_named_example(
+            &mut evaluator(), include_str!("../../areas/rbel/test-callbacks.rbel.md"),
+            "implicit-macro-constructor-shadow-is-not-bypassed",
+        ).unwrap();
     }
     #[test]
     fn speculative_cyclic_argument_list_declines_in_bounded_time() {
@@ -1993,15 +1920,10 @@ mod tests {
 
     #[test]
     fn captured_binary_callback_preserves_suffix_and_dynamic_effect_order() {
-        let mut e = evaluator();
-        let mut evaluate = |text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
-        crate::assert_value(&evaluate("(let rows '((a) (b) (c)) (id (mem 'b rows caris) (cdr rows)))"), "t");
-        evaluate("(set region-mem-events (join nil nil))");
-        let result = evaluate("(dyn caris (fn (row key)
-            (do (xdr region-mem-events (join (car row) (cdr region-mem-events))) (id (car row) key)))
-            (mem 'b '((a) (b) (c)) caris))");
-        crate::assert_value(&result, "((b) (c))");
-        crate::assert_value(&evaluate("(cdr region-mem-events)"), "(b a)");
+        crate::document::check_named_example(
+            &mut evaluator(), include_str!("../../areas/rbel/test-callbacks.rbel.md"),
+            "captured-binary-callback-preserves-suffix-and-dynamic-effect-order",
+        ).unwrap();
     }
 
     #[test]
@@ -2256,10 +2178,10 @@ mod tests {
     }
     #[test]
     fn captured_callback_error_replays_public_handler_once() {
-        let mut e = evaluator();
-        let text = "(do (set region-error-events (join nil nil)) (let f (fn (x) (err 'failure)) (dyn lock t (dyn err (fn (message) (do (xdr region-error-events (join message (cdr region-error-events))) nil)) (keep (fn (x) (f x)) '(a))))))";
-        e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
-        crate::assert_value(&e.evaluate_bel(symbol("region-error-events")).unwrap(), "(nil failure)");
+        crate::document::check_named_example(
+            &mut evaluator(), include_str!("../../areas/rbel/test-callbacks.rbel.md"),
+            "captured-callback-error-replays-public-handler-once",
+        ).unwrap();
     }
 
 
