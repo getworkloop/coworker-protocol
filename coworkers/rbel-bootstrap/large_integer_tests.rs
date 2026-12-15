@@ -482,3 +482,27 @@ fn unary_comparison_covers_the_scan_budget_and_declines_longer_lists() {
     let longer = Value::pair(symbol("t"), limit.clone());
     assert_eq!(super::scan_equal(&limit, &longer, &mut lengths), None);
 }
+
+#[test]
+fn compact_marks_release_shared_cells_on_success_decline_and_budget_exhaustion() {
+    let shared = list([symbol("plain")]);
+    let Value::Pair(cell) = &shared else { unreachable!() };
+    let graph = list([shared.clone(), shared.clone()]);
+    let count = std::rc::Rc::strong_count(cell);
+    assert!(!contains_compact_candidate(&graph));
+    assert!(!cell.compact_seen.get());
+    cell.borrow_mut().0 = compact("42");
+    for _ in 0..2 {
+        assert!(contains_compact_candidate(&graph));
+        assert!(!cell.compact_seen.get());
+    }
+    cell.borrow_mut().0 = symbol("plain");
+    cell.borrow_mut().1 = shared.clone();
+    assert!(!contains_compact_candidate_for_full_traversal(&graph));
+    assert!(!cell.compact_seen.get());
+    cell.borrow_mut().1 = Value::Nil;
+    assert!(super::scan_compact_candidate(&shared, Some(0)));
+    assert!(!cell.compact_seen.get());
+    assert_eq!(std::rc::Rc::strong_count(cell), count);
+    assert!(!contains_compact_candidate(&graph));
+}

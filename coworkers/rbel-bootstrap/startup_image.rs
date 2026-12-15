@@ -261,7 +261,7 @@ impl<'a> Input<'a> {
                     private_source: Cell::new(false),
                     public_syntax: Cell::new(false),
                     library_binding_fields: Cell::new(0),
-                    character_watch: Cell::new(0),
+                    compact_seen: Cell::new(false), character_watch: Cell::new(0),
                     character_revision: Cell::new(0),
                     host_expansion: RefCell::new(None),
                     stable_expansion_shape: Cell::new(false),

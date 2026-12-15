@@ -903,6 +903,16 @@ pub(super) struct MapCompact {
     tag: Option<(std::rc::Weak<Pair>, u64)>,
 }
 
+// These walks never call the evaluator or run user code. Share marks only
+// across the elements of one walk and clear them even on early returns.
+#[derive(Default)]
+struct ScanMarks(Vec<Rc<Pair>>);
+impl Drop for ScanMarks {
+    fn drop(&mut self) {
+        for pair in &self.0 { pair.compact_seen.set(false); }
+    }
+}
+
 impl MapCompact {
     pub(super) fn check(&mut self, arguments: &Value) -> bool {
         let Some([callback, mut input]) = fields(arguments) else {
@@ -916,7 +926,7 @@ impl MapCompact {
                 && *writes != u64::MAX && *writes == crate::SYNTAX_WRITES.get()
             { return true; }
         }
-        let mut values = std::collections::HashSet::new();
+        let mut values = ScanMarks::default();
         if scan_compact_candidate_with_seen(&callback, None, &mut values) {
             #[cfg(rbel_startup_images)]
             if let Value::Pair(root) = callback {
@@ -958,7 +968,7 @@ pub(super) fn map_inputs_may_contain_compact(arguments: &Value) -> bool {
     if !matches!(rest, Value::Nil) { return true; }
     if lists.is_empty() { return false; }
     let mut seen = std::collections::HashSet::new();
-    let mut value_seen = std::collections::HashSet::new();
+    let mut value_seen = ScanMarks::default();
     let mut checked_callback = false;
     loop {
         if lists.iter().any(|value| matches!(value, Value::Nil)) { return false; }
@@ -983,10 +993,10 @@ pub(super) fn map_inputs_may_contain_compact(arguments: &Value) -> bool {
 }
 
 fn scan_compact_candidate(value: &Value, scan_limit: Option<usize>) -> bool {
-    scan_compact_candidate_with_seen(value, scan_limit, &mut std::collections::HashSet::new())
+    scan_compact_candidate_with_seen(value, scan_limit, &mut ScanMarks::default())
 }
 
-fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, seen: &mut std::collections::HashSet<*const Pair>) -> bool {
+fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, seen: &mut ScanMarks) -> bool {
     compact_scan::<false>(value, scan_limit, seen)
 }
 
@@ -996,13 +1006,13 @@ fn scan_compact_candidate_with_seen(value: &Value, scan_limit: Option<usize>, se
 #[cfg(rbel_startup_images)]
 pub(super) fn compact_declines_text(input: &Value) -> bool {
     if !matches!(input, Value::Pair(_)) { return false; }
-    compact_scan::<true>(&list([input.clone()]), Some(COMPACT_LIMIT), &mut std::collections::HashSet::new())
+    compact_scan::<true>(&list([input.clone()]), Some(COMPACT_LIMIT), &mut ScanMarks::default())
 }
 
 pub(super) const UNARY_LIMIT: usize = 4096;
 
 fn compact_scan<const TEXT: bool>(
-    value: &Value, scan_limit: Option<usize>, seen: &mut std::collections::HashSet<*const Pair>,
+    value: &Value, scan_limit: Option<usize>, seen: &mut ScanMarks,
 ) -> bool {
 
     fn named(value: &Value, expected: &str) -> bool {
@@ -1018,7 +1028,10 @@ fn compact_scan<const TEXT: bool>(
         // cursor, a join or cycle entry has at least two owning edges (the
         // root counts as one). Map also retains the original argument lists
         // while scanning cloned elements. Only these joins need deduplication.
-        if Rc::strong_count(&pair) > 2 && !seen.insert(Rc::as_ptr(&pair)) { continue; }
+        if Rc::strong_count(&pair) > 2 {
+            if pair.compact_seen.replace(true) { continue; }
+            seen.0.push(pair.clone());
+        }
         let (head, tail) = &*pair.borrow();
         if TEXT && ordinary_pairs != 0 && !matches!(head, Value::Character(_)) {
             return false;
@@ -3365,10 +3378,11 @@ mod tests {
         let parent = Value::pair(symbol("inner"), text_value("single-owner tail"));
         let left = list([parent.clone()]);
         let right = list([parent]);
-        let mut seen = std::collections::HashSet::new();
+        let mut seen = ScanMarks::default();
         assert!(!scan_compact_candidate_with_seen(&left, None, &mut seen));
         // Only the new root counts against the second scan's budget.
         assert!(!scan_compact_candidate_with_seen(&right, Some(1), &mut seen));
+        drop(seen);
         assert!(!map_inputs_may_contain_compact(&list([symbol("f"), list([left, right])])));
     }
 

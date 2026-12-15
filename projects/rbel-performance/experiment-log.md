@@ -8362,3 +8362,24 @@ short circuit, live bindings, budgets and ordinary fallback. Require
 10% on latest and missing versus the draft and recheck full Echo with
 the same pinned host. A field borrowing trial saved only 0.36 ms and
 scoped compact-scan marks saved 2.24 ms on turn 20. Neither is included.
+
+### Scoped marks on shared compact scan nodes after 28c03da6
+
+Coordinator on MacBook, one checked 20-turn host per Studio. The first
+Bolty trial of bounded find cut SQLite turn 20 to 102.65 ms. Sampling
+found compact scanning among the largest costs in pending checks. A
+temporary mark occupying padding on a shared pair can eliminate hashing
+for graph joins. Test all exits, cycles, shared tails, and invalidation
+after mutation. Keep limits, scan order and the public model unchanged.
+Measure whether this brings durable turn 20 below 100 ms against the
+same pinned host. First five Bolty pairs yielded a 99.78 ms median with a
+100.13 ms maximum. A separate capture lookup trial lacked consistent wins.
+
+In ten further alternating pairs with reversed launch order, scoped marks
+won all ten turn-20 comparisons per Studio. Medians fell 98.58 to 96.64 ms
+and 102.12 to 99.55 ms. Two individual turns exceeded 100 ms on the
+second machine. Six focused checks passed, including alias edits after
+early returns. On a separate no-PGO comparison a retained 96-row
+association list improved by 71% for get and 19% for record/get. Use
+both checks as primaries with the normal 2% noise floor raised to the
+median absolute A/A spread, plus the unchanged Echo and full suites.
