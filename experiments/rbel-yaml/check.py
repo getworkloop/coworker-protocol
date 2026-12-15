@@ -113,6 +113,7 @@ class TestYaml(unittest.TestCase):
     def test_scripts(self):
         self.check_types(
             [
+                {"script": ("  echo café\n\n" * 128) + "done\n"},
                 "a\nb",
                 "a\nb\n",
                 "\n",

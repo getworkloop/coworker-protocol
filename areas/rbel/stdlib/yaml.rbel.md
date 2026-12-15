@@ -21,6 +21,10 @@ once per document so library setup has no character table to build.
 Quote even a literal block first to reject unpaired surrogates before
 returning text that a file writer cannot encode.
 
+Check each character against the short exclusion list. For a literal block,
+collect the output in reverse order, adding spaces only at the start of
+nonempty lines. Leave the final line feed to the enclosing node.
+
 ```rbel code=yaml-text
 (namespace std)
 (def yaml/excluded-characters ()
@@ -35,7 +39,7 @@ returning text that a file writer cannot encode.
 (export yaml/excluded-characters)
 
 (def check-text (text excluded)
-  (if (some (fn (ch) (mem ch text)) excluded)
+  (if (some (fn (ch) (mem ch excluded id)) text)
       (err 'unsupported-yaml-character)))
 
 (def quote-text (value)
@@ -49,17 +53,18 @@ returning text that a file writer cannot encode.
                           (std/json/reader/control-character? ch controls)))
                    text)))))
 
+(def literal-lines (text indent start result)
+  (if (no text) (rev result)
+      (and (no (cdr text)) (id (car text) \lf)) (rev result)
+      (id (car text) \lf)
+      (literal-lines (cdr text) indent t (cons \lf result))
+      (literal-lines (cdr text) indent nil
+        (cons (car text) (if start (append indent result) result)))))
+
 (def literal (text indent)
-  (withs (keep (id (last text) \lf)
-          result nil
-          start t)
-    (each ch text
-      (if (and start (no (id ch \lf)))
-          (set result (append (rev indent) result)))
-      (set result (cons ch result))
-      (set start (id ch \lf)))
+  (let keep (id (last text) \lf)
     (append (if keep "|2+" "|2-") (list \lf)
-            (rev (if keep (cdr result) result)))))
+            (literal-lines text indent t nil))))
 ```
 
 ## Collections
