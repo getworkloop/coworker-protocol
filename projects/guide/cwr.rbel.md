@@ -1,19 +1,53 @@
 # Ask Guide
 
-Only Guide can delegate. The model selects between a direct answer and
-one read of Echo's instructions. Its output is always data.
+Guide saves its decision before delegating. Tasks reads the saved title
+and returns the first value stored for this message, even after a crash.
 
 ```rbel code=guide
 (namespace nil)
-(set project/names '(guide docs))
+(set project/names '(guide docs tasks))
 (def guide/answer (result)
-  (unless (and (= (cadr result) "answer") (string (caddr result)) (caddr result))
+  (unless (and (id (car result) 'array) (= (len result) 3)
+               (= (cadr result) "answer") (string (caddr result)) (tokens (caddr result)))
     (err 'invalid-model-answer))
   (caddr result))
 
-(def guide/respond (question)
-  (let result (rbel/capability "model" (list 'array question))
-    (if (= result '(array "docs"))
+(def guide/saved (key)
+  (let saved (rbel/capability "records" (list 'array "get" "routes" key))
+    (unless (id saved 'null) (rbel/json (list 'decode saved)))))
+
+(def guide/task-request (choice)
+  (and (id (car choice) 'array) (= (len choice) 3)
+       (= (cadr choice) "task") (string (caddr choice)) (tokens (caddr choice))))
+
+(def guide/decide (question)
+  (let choice (rbel/capability "model" (list 'array question))
+    (unless (or (= choice '(array "docs")) (guide/task-request choice))
+      (guide/answer choice))
+    choice))
+
+; Another worker may have saved a decision first. Use the value returned by put.
+(def guide/save (key choice)
+  (withs (encoded (rbel/json (list 'encode choice))
+          stored (rbel/capability "records" (list 'array "put" "routes" key encoded)))
+    (rbel/json (list 'decode stored))))
+
+(def guide/choose (question key)
+  (or (guide/saved key) (guide/save key (guide/decide question))))
+
+(def tasks () (cdr (rbel/capability "records" '(array "list" "tasks"))))
+(def tasks/save (title key)
+  (rbel/capability "records" (list 'array "put" "tasks" key title)))
+(def tasks/respond (question source)
+  (withs (key (prs source) choice (guide/saved key))
+    (if (guide/task-request choice)
+        (append "Created task: " (tasks/save (caddr choice) key))
+        "Ask Guide to create a task.")))
+
+(def guide/respond (question source)
+  (let result (guide/choose question (prs source))
+    (if (guide/task-request result) (list 'delegate 'tasks (fn (receipt) receipt))
+        (= result '(array "docs"))
         (list 'delegate 'docs
           (fn (manual)
             (guide/answer (rbel/capability "model" (list 'array question manual)))))
@@ -21,7 +55,8 @@ one read of Echo's instructions. Its output is always data.
 
 (def project/open ((o role nil))
   (runner/open (runner/pack 'guide-pack project/names)
-    (runner/setup 'guide-graph project/names '(guide)) "guide-v1"
+    (runner/setup 'guide-graph project/names '(guide)) "guide-v2"
     (record/create 'guide guide/respond
-                   'docs (fn (question) (std/io/read-text "../echo/README.md"))) role))
+                   'docs (fn (question source) (std/io/read-text "../echo/README.md"))
+                   'tasks tasks/respond) role t))
 ```

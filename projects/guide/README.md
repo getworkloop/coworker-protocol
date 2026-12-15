@@ -1,6 +1,6 @@
-# Ask Guide about Echo
+# Create local tasks and ask Guide about Echo
 
-Guide uses Apple’s on-device language model. It can answer directly or ask
+Guide delegates explicit task requests to Tasks. For questions, Guide uses Apple’s on-device language model. It can answer directly or ask
 Docs for the [Echo manual](../echo/README.md) before answering. Docs reads
 one fixed file. The question and model output cannot select a path or command.
 
@@ -11,6 +11,7 @@ helper from the repository root using the system Swift compiler (tested on
 macOS 27.2.1 with Swift 6.4.2). Then run the project in the development shell.
 
 ```sh
+export RBEL_LOG="$PWD/projects/guide/.rbel.sqlite-v2"
 export RBEL_MODEL="$(mktemp -d)/guide"
 swiftc -parse-as-library projects/guide/model.swift -o "$RBEL_MODEL"
 direnv exec . coworkers/bin/rbel run projects/guide
@@ -22,14 +23,28 @@ direnv exec . coworkers/bin/rbel run projects/guide
 (map (history) first)
 ```
 
+Guide v2 adds Tasks. Use a fresh database and keep any v1 log separate.
 In a fresh log expect `(console guide console docs guide)`. Each question
 starts a new model session. History includes the full manual when Docs
 replies. Use a new RBEL_LOG path to start over. Only run trusted projects
 and executables. The log contains plaintext.
 
+## Create a task
+
+```lisp
+(ask 'guide "Please create a task to buy milk")
+(tasks)
+```
+
+Expect `"Created task: buy milk"` and `("buy milk")`. The Swift helper
+recognizes an explicit “create a task” or “add a task” prefix, optionally
+preceded by “please”. It removes a leading “to”, “called” or colon from
+the title and preserves the remaining text. This path skips inference.
+Use `(tasks)` to list titles in creation order. The list lives in RBEL_LOG.
+
 For separate processes, run the same launcher with the roles `console`,
-`docs` and `guide` in three terminals sharing the same log. Only the Guide
-process needs RBEL_MODEL. Run the live three-process test with
+`docs`, `tasks` and `guide` in four terminals sharing the same log. Only the Guide
+process needs RBEL_MODEL. Run the question test with
 `direnv exec . python3 -B projects/guide/test.py`. Unset RBEL_MODEL to
 run it with a deterministic fixture instead.
 
@@ -38,13 +53,19 @@ run it with a deterministic fixture instead.
 The host starts the absolute executable in RBEL_MODEL for each call. It
 passes a JSON array on stdin containing the question and optionally the
 manual. The executable returns `["answer", text]` or, on the first call
-only, `["docs"]`. RBel handles delegation and commits the reply.
-A failed helper stops the worker. Restart with the same log to resume.
+only, `["docs"]` or `["task", title]`. Guide records the first valid choice
+under the original message reference before it delegates. A restarted
+Guide reuses that choice. A Docs follow-up can repeat inference.
 
-A retry can repeat model inference and change the routing decision.
-The runtime deduplicates the child request by parent invocation. Reading
-the manual is safe to repeat. For a future tool that writes externally,
-persist the chosen action and its arguments before dispatch, reuse a
-stable key per invocation and action with the receiving service, and save
-the receipt. If the service cannot deduplicate or confirm an uncertain
-result, pause for reconciliation before retrying.
+Tasks reads the saved choice and inserts the title under the same message
+reference in a separate collection. SQLite enforces one row per collection
+and key. A retry returns the stored title even if the first process died
+before posting its reply. Submitting a new message creates a new task,
+even with the same title. This guarantee applies to the local database.
+An external service would need its own deduplication or reconciliation.
+
+Run `direnv exec . python3 -B projects/guide/test_tasks.py` with the helper
+above or unset RBEL_MODEL for a fixture. The test kills Tasks after the
+write and before its reply, kills Guide, then restarts both without a
+model. It checks for one task and one reply from each worker before
+submitting the same text again as a new request.

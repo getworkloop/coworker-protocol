@@ -57,6 +57,41 @@ fn request(db: &Connection, input: &str) -> Result<Value> {
     }
 }
 
+// A project can durably choose a value once, independently of its reply.
+// Concurrent or restarted writers all receive the winning value.
+fn records(db: &Connection, input: &str) -> Result<Value> {
+    let args: Vec<String> = serde_json::from_str(input)?;
+    let [op, collection, rest @ ..] = args.as_slice() else {
+        return Err("missing record operation or collection".into());
+    };
+    db.execute_batch("CREATE TABLE IF NOT EXISTS records (
+        collection TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
+        UNIQUE(collection, key)
+    ) STRICT;")?;
+    match (op.as_str(), rest) {
+        ("list", []) => {
+            let mut stmt = db.prepare("SELECT value FROM records WHERE collection=? ORDER BY rowid")?;
+            let rows = stmt.query_map([collection], |row| row.get::<_, String>(0))?;
+            Ok(json!(rows.collect::<rusqlite::Result<Vec<_>>>()?))
+        }
+        ("get", [key]) | ("put", [key, _]) => {
+            if let [_, value] = rest {
+                db.execute(
+                    "INSERT INTO records(collection,key,value) VALUES (?,?,?)
+                     ON CONFLICT(collection,key) DO NOTHING",
+                    params![collection, key, value],
+                )?;
+            }
+            Ok(json!(db.query_row(
+                "SELECT value FROM records WHERE collection=? AND key=?",
+                params![collection, key],
+                |row| row.get::<_, String>(0),
+            ).optional()?))
+        }
+        _ => Err("invalid record request".into()),
+    }
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().collect();
     let (path, document, startup) = match args.as_slice() {
@@ -110,6 +145,13 @@ fn initialize(
     document: Option<&Path>,
     startup: &str,
 ) -> std::result::Result<(), String> {
+    let db = std::rc::Rc::new(db);
+    if document.is_none() {
+        let store = db.clone();
+        host.bind("records", move |input| {
+            records(&store, input).map(|v| v.to_string()).map_err(|e| e.to_string())
+        });
+    }
     host.bind("log", move |input| {
         request(&db, input)
             .map(|v| v.to_string())

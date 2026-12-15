@@ -75,6 +75,8 @@ the next checkpoint, so choose the ID inside the retry.
 A handler can return text or a target and a function to apply to its reply.
 Use the parent invocation as the retry key so a restart finds the same child.
 The child answers the original message in the shared conversation.
+With pass-source enabled the handler also receives the reference shared by
+the parent and child. Two submissions of identical text have distinct refs.
 
 ```rbel code=dispatch
 (def runner/delegate (session writer work source instruction)
@@ -96,7 +98,8 @@ The child answers the original message in the shared conversation.
       (whilet work (cwr/next--response session grants)
         (withs (data (cwr/read--resource session work grants)
                 source (record/get data 'source_message_ref)
-                answer (handler (record/get (cwr/read--resource session source grants) 'text))
+                question (record/get (cwr/read--resource session source grants) 'text)
+                answer (if runner/pass-source (handler question source) (handler question))
                 text (if (string answer) answer
                        (runner/delegate session writer work source answer)))
           (unless (and text (string text)) (err 'expected-reply-text))
@@ -120,8 +123,8 @@ only submits and reads. With no role the interactive example serves all
 workers locally, including outstanding requests from an earlier session.
 
 ```rbel code=open
-(def runner/open (pack setup revision handlers (o role nil))
-  (set runner/names (map handlers first) runner/role role)
+(def runner/open (pack setup revision handlers (o role nil) (o pass-source nil))
+  (set runner/names (map handlers first) runner/role role runner/pass-source pass-source)
   (unless (= runner/names (cdr (record/get (cwp/compose--pack pack) 'coworkers)))
     (err 'expected-worker-handlers))
   (unless (or (no role) (id role 'console) (mem role runner/names)) (err 'unknown-coworker))

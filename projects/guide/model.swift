@@ -18,15 +18,31 @@ struct Guide {
         }
     }
 
+    // Only an explicit command can write. A missing title needs clarification.
+    static func taskRequest(_ question: String) -> [String]? {
+        let command = #/^(?i:\s*(?:please\s+)?(?:create|add)\s+(?:a\s+)?task)(?=\s|:|$)/#
+        guard let prefix = question.prefixMatch(of: command) else { return nil }
+
+        let remainder = question[prefix.range.upperBound...]
+        let separator = #/^(?i:\s*(?:to|called)(?=\s|$)|\s*:)/#
+        let title = remainder.trimmingPrefix(separator).trimmingCharacters(in: .whitespacesAndNewlines)
+        if title.isEmpty { return ["answer", "What should the task be called?"] }
+        return ["task", title]
+    }
+
     static func respond() async throws {
-        guard case .available = SystemLanguageModel.default.availability else {
-            FileHandle.standardError.write(Data("Enable Apple Intelligence and wait for the model download.\n".utf8))
-            exit(1)
-        }
         let input = FileHandle.standardInput.readDataToEndOfFile()
         let args = try JSONDecoder().decode([String].self, from: input)
         guard (1...2).contains(args.count) else { exit(2) }
         let question = args[0]
+        if args.count == 1, let result = taskRequest(question) {
+            FileHandle.standardOutput.write(try JSONEncoder().encode(result))
+            return
+        }
+        guard case .available = SystemLanguageModel.default.availability else {
+            FileHandle.standardError.write(Data("Enable Apple Intelligence and wait for the model download.\n".utf8))
+            exit(1)
+        }
         if args.count == 1 {
             let router = LanguageModelSession(instructions: """
                 Select echoGuide for questions about running, testing or using the Echo or Mirror coworker demo.
