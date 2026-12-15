@@ -45,6 +45,7 @@ function render() {
   byId('price').textContent = dollars(price)
   byId('ceiling').textContent = dollars(ceiling)
   byId('reply').textContent = reply
+  byId('grade-reply').textContent = reply
   byId('receipt').dataset.paid = Boolean(payment)
   byId('total').textContent = receipt(payment)
   byId('entry').textContent = payment ? 'Payment recorded' : 'Awaiting founder approval'
