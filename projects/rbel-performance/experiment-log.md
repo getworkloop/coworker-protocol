@@ -8383,3 +8383,16 @@ early returns. On a separate no-PGO comparison a retained 96-row
 association list improved by 71% for get and 19% for record/get. Use
 both checks as primaries with the normal 2% noise floor raised to the
 median absolute A/A spread, plus the unchanged Echo and full suites.
+
+On the MacBook, 301a3f10 improved both primaries in all five screening
+pairs and in 10/10 and 9/10 fresh pairs by 58.5% and 12.6%. A/A
+variation was 6.62% and 3.72%. All 889 checks passed. In the 132-case
+suite, append-eight and a scope miss added 355 ns and 3 ns on repeat.
+Hold this revision. The 512-row last hit took 32% longer in a separate
+ten-pair repeat. On one Studio the recomputed large-key miss added
+12.8% (9 µs) despite remaining under its absolute target.
+
+The next MacBook and Studio comparison retains both primary workloads
+and thresholds against the clean #332 binary. Check the projected input
+spine without collecting the rows and borrow each projected head. Require
+the scaling regressions to clear, including with swapped executable paths.
