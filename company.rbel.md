@@ -11,6 +11,21 @@ a refund. The founders keep the final say on payments over $100.
 We’ll build the pack, then run it with two customers. A script supplies
 the decisions and billing records the refunds in memory. No money moves.
 
+## Try the pack
+
+On this page, choose **Run** to see the two refunds. To run the same pack
+locally, install Git and [Nix](https://nixos.org/download/) with flakes
+enabled. You won’t need a model account or payment credentials.
+
+```sh
+git clone https://github.com/getworkloop/coworker-protocol.git
+cd coworker-protocol
+RBEL_BUILD_MODE=no-pgo nix develop -c ./coworkers/bin/rbel company.rbel.md
+```
+
+The ledger should show $125 and $100, newest first. Only the larger
+payment needed a founder’s approval.
+
 ## A company
 
 A customer writes, “I finally got back into my account. Am I going to

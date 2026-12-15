@@ -1,0 +1,133 @@
+.opening { text-align: center; padding-top: clamp(1rem, 5vh, 4rem) }
+.opening h1 { font-size: clamp(36px, 5.5vw, 58px); text-wrap: balance; line-height: 1.04 }
+/* Bolt Foundry light-theme highlight, repeated on each wrapped line. */
+.opening h1 em {
+  font-style: normal;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 88' preserveAspectRatio='none'%3E%3Cpath fill='%23ff6633' fill-opacity='.20' d='M8 45c2-13 5-28 11-32 41-2 85-6 126-9 54-4 107-3 161-3 70 0 141 1 211 1 36 0 73 2 109 0 33-1 66 2 97 7-1 13-5 26-15 37-67-2-135-7-203-8-82-2-164 2-246 2-68 0-136 1-204 6-16 1-31 0-47-1z'/%3E%3C/svg%3E");
+  background-position: 0 130%;
+  background-repeat: no-repeat;
+  background-size: 100% .96em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-inline: .04em;
+}
+.opening p { max-width: 29rem; margin: 1rem auto }
+.opening a { font: var(--ui); font-weight: 650 }
+.opening figure { margin: 1.8rem 0 0; color: var(--rust) }
+.opening svg { display: block; width: 100% }
+.opening figcaption { display: grid; grid-template-columns: 16% auto 16%; justify-items: center; margin-top: .4em }
+.opening figcaption, .note, #receipt span, #explanation, #feedback details { color: var(--muted); font: var(--ui) }
+#refund h3, #graders legend, #graders label { font: var(--ui); font-weight: 650; margin: 0 }
+#controls button { color: var(--rust); font-weight: 600 }
+#controls button:hover { color: var(--ink) }
+#refund #reset { color: var(--muted); font-weight: 450 }
+#refund h2 { margin-bottom: .2rem }
+#editor { margin: 0 }
+#controls { display: flex; margin-top: 10px; flex-wrap: wrap; gap: 0 1em; margin-bottom: .4rem }
+.comparison { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 1.4rem }
+.chat { font: var(--ui); border: 1px solid var(--rule); border-radius: .8rem; overflow: hidden }
+.chat h3 { display: flex; gap: .55em; align-items: center; padding: .45rem .8rem; border-bottom: 1px solid var(--rule) }
+.chat svg { color: var(--rust) }
+.messages { padding: .55rem; color: var(--muted) }
+.messages p { width: fit-content; max-width: 90%; margin: .2rem 0 0; padding: .5rem .7rem; color: var(--ink); background: #f6f5f1; border-radius: .9rem .9rem .9rem .15rem }
+/* Reserve both bubbles so the grader stays still during the conversation. */
+.messages[data-waiting=sam] > :not(.customer),
+.messages[data-waiting=support] #reply { visibility: hidden }
+.customer, .support { position: relative }
+.typing {
+  display: none;
+  position: absolute;
+  top: calc(100% + .2rem);
+  left: 0;
+  gap: 4px;
+  padding: .5rem .7rem;
+  height: calc(1lh + 1rem);
+  align-items: center;
+  background: #f6f5f1;
+  border-radius: .9rem .9rem .9rem .15rem;
+}
+.customer .typing { left: auto; right: 0; background: var(--ink); color: white; border-radius: .9rem .9rem .15rem .9rem }
+.messages[data-waiting=sam] .customer .typing,
+.messages[data-waiting=support] .support .typing { display: flex }
+.typing i { width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+@media (prefers-reduced-motion: no-preference) {
+  .typing i { animation: typing-dot .9s ease-in-out infinite }
+  .typing i:nth-child(2) { animation-delay: .14s }
+  .typing i:nth-child(3) { animation-delay: .28s }
+  @keyframes typing-dot {
+    0%, 60%, 100% { opacity: .45 }
+    30% { opacity: 1; transform: translateY(-3px) }
+  }
+}
+.customer { text-align: right }
+.customer + p { margin: .2rem 0 .6rem auto; background: var(--ink); color: white; border-radius: .9rem .9rem .15rem .9rem }
+.decision p { margin: .25rem 0 .75rem }
+#receipt { display: grid; gap: .15rem; padding-top: .75rem; border-top: 1px solid var(--rule) }
+#receipt strong { font-weight: 540; font-size: 1.24em; line-height: 1.25; color: var(--rust) }
+#receipt[data-paid=pending] strong { color: var(--muted); font-weight: 400 }
+#explanation { min-height: 3lh }
+#receipt[data-paid=true] strong { color: #00715b }
+#refund label:has(input[type=number]) {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  color: var(--rust);
+  font: italic 1em Source, serif;
+  background: linear-gradient(currentColor 0 0) center calc(75% + .24em) / 100% 1px no-repeat;
+}
+#refund label:has(input[type=number]) > span { position: absolute; left: 0; pointer-events: none }
+input[type=number] { font: inherit; color: inherit; width: 5.6ch; padding: 0 0 0 1.1ch; border: none; background: transparent; height: 44px; appearance: textfield }
+input[type=number]::-webkit-inner-spin-button { appearance: none }
+input[aria-invalid=true] { outline: 2px solid var(--rust) }
+#graders fieldset { border: none; padding: 0; margin: 0; min-width: 0 }
+.scores { display: flex; justify-content: space-between; gap: .3rem; margin-top: .45rem; max-width: 23rem }
+#graders .scores label { flex: 1; text-align: center; line-height: 44px; border: 1px solid var(--rule); cursor: pointer; position: relative }
+.scores input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; width: 100%; height: 100% }
+#scoring:disabled .scores label { color: var(--muted); background: #f6f5f1 }
+#scoring:disabled input { cursor: default }
+#scoring:enabled .scores label:hover { color: var(--rust) }
+.scores label:has(:checked) { background: var(--ink); color: white }
+.scores label:has(:focus-visible) { outline: 2px solid #2462aa; outline-offset: 4px }
+#graders textarea { display: block; font: var(--ui); color: inherit; width: 100%; margin-top: .45rem; padding: .45rem; border: 1px solid var(--muted); resize: vertical }
+#graders form { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1rem; margin-top: .8rem; font: var(--ui) }
+.results { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: .55rem 0; border-block: 1px solid var(--rule); color: var(--muted) }
+.results strong { display: block; color: var(--ink); font-weight: 600 }
+#graders legend { padding: 0 }
+.actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .2rem; margin-top: 12px }
+.actions button { padding: .5em .75em }
+.actions button:disabled { background: var(--muted); cursor: default }
+#score-help, #reason-help { margin: .45rem 0 0; color: var(--muted) }
+#feedback { font: var(--ui); border-top: 1px solid var(--rule); padding-top: .75rem; margin-top: .75rem }
+#latest { margin: .25rem 0 }
+#refund .note { margin: .5rem 0 }
+#receipt[data-paid=false] strong { font-size: 1em; line-height: 1.55 }
+.results:focus { outline-offset: 4px }
+#reply { min-height: calc(3lh + 1rem) }
+#feedback summary { cursor: pointer; line-height: 44px }
+#history { padding-left: 1.2rem }
+#history li { margin-bottom: .6rem }
+.build-link { margin-top: 2rem; font-size: 1.3em }
+@media (max-width: 570px) {
+  .comparison { grid-template-columns: 1fr; gap: 1rem }
+  .opening figcaption { grid-template-columns: 1fr 1fr 1fr; font-size: 13px }
+  .opening span:first-child { justify-self: start }
+  .opening span:last-child { justify-self: end }
+  .scores { gap: 2px }
+}
+@supports (field-sizing: content) {
+  input[type=number] { field-sizing: content; width: auto; min-width: 3.1ch; max-width: 7.1ch; padding-right: .15em }
+}
+@media (max-width: 680px) {
+  #graders form { grid-template-columns: 1fr }
+  .scores { max-width: none }
+  .results { gap: .5rem; min-height: 6.5em }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .traveler { animation: follow-strand 6s linear infinite }
+  @keyframes follow-strand {
+    0% { offset-distance: 0%; opacity: 0 }
+    6%, 82% { opacity: 1 }
+    88%, 100% { offset-distance: 100%; opacity: 0 }
+  }
+}

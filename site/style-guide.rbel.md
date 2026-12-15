@@ -5,7 +5,7 @@ Help readers see what their decision changes. If a visual effect makes
 the result harder to read, simplify the effect. The words and history
 should tell the whole story even with motion turned off.
 
-Give the reader a decision they can try. On the [home page](home.html),
+Give the reader a decision they can try. On the [home page](home.html), change the workshop price and check the refund against the ledger. In the [booking demo](booking.html),
 a meeting confirmation goes missing. The reader can send the request
 again and count the meetings. By the time they reach the explanation,
 they have a reason to care about request IDs.
@@ -147,7 +147,7 @@ Use [site styles](style.css) for type, color, layout, and responsive
 behavior. The [wave component](wave-demo.js) draws the strands and
 handles requests and motion. Edit its [controls](wave-demo.html) and
 [styles](wave-demo.css) alongside it. The [site builder](build.mjs)
-bundles the component for the [home page](home.html).
+bundles the component for the [booking demo](booking.html).
 [Tool styles](tools/style.css) cover the runnable examples and REPL.
 
 See the [shared writing guide](../memos/policies/writing-style.md) for

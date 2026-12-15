@@ -16,7 +16,7 @@ is always included.
 (namespace nil)
 (set site/generator (load "~@/config/generate.rbel.md"))
 (set site/pages
-  '(("/" "On delegation" "Overview" "site/home.html")
+  '(("/" "The protocol for running an autonomous organization" "Overview" "site/home.html")
     ("introduction" "Introduction" "Introduction" "README.md")
     ("company" "Building a Coworker Protocol pack" "Build a company pack" "company.rbel.md"
       "self" "company/ledger"
