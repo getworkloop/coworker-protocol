@@ -1,0 +1,66 @@
+# A durable log
+
+Two RBel programs can share a sequence of records. The host binds one local
+SQLite file as the capability named `"log"`. Position zero means the beginning.
+Save the position of the last record you have processed to resume after it.
+
+## Preserve data
+
+Tag symbols, integers, characters and proper lists so they survive a JSON
+round trip alongside strings. Integer digits travel as text. A record that
+looks like a program stays data when read back.
+
+```rbel code=records
+(namespace log)
+(def pack (x)
+  (if (no x) 'null
+      (symbol x) (list 'array "symbol" (nom x))
+      (id (type x) 'char) (list 'array "char" (list x))
+      (string x) x
+      (int x) (list 'array "integer" (rbel/integer/to-text x))
+      (proper x) (cons 'array (cons "list" (map x pack)))
+      (err 'unsupported-log-value)))
+
+(def unpack (x)
+  (if (id x 'null) nil
+      (string x) x
+      (no (id (car x) 'array)) (err 'invalid-log-record)
+      (= (cadr x) "symbol") (sym (caddr x))
+      (= (cadr x) "char") (car (caddr x))
+      (= (cadr x) "integer") (rbel/integer/from-text (caddr x))
+      (= (cadr x) "list") (map (cddr x) unpack)
+      (err 'invalid-log-record)))
+```
+
+## Append
+
+Supply the position you believe is current. A successful append returns the
+new position. If another writer has advanced the log, the result is the
+symbol `stale`. Read the changes before deciding whether to try again.
+
+```rbel code=append
+(def append (cap expected value)
+  (let result (rbel/capability cap
+                (list 'array "append" (rbel/integer/to-text expected)
+                  (rbel/json (list 'encode (pack value)))))
+    (if (= result "stale") 'stale (rbel/integer/from-text result))))
+(export append)
+```
+
+## Read or wait
+
+Both operations return the next `(position value)` pair. At the end,
+`read` returns nil and `follow` waits for one more record. To keep following,
+pass the returned position to the next call.
+
+```rbel code=observe
+(def next (cap op after)
+  (let row (rbel/capability cap (list 'array op (rbel/integer/to-text after)))
+    (unless (id row 'null)
+      (list (rbel/integer/from-text (cadr row))
+            (unpack (rbel/json (list 'decode (caddr row))))))))
+(def read (cap after) (next cap "read" after))
+(def follow (cap after) (next cap "follow" after))
+(export read)
+(export follow)
+```
