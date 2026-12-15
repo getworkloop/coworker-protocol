@@ -8255,3 +8255,16 @@ historical and missing lookups under 1 ms with at least 10% improvement,
 four wins in five pairs and eight in ten new pairs after swapping paths.
 Keep the history algorithm unchanged. Compare durable turns separately
 on the development app with the same reviewed fingerprint in both arms.
+
+## Echo · pending scans and symbol membership on 38e8c937
+
+In the isolated development app, 109 ms of the 172 ms twentieth durable
+request remained in pending scans. Two Studio trials target different
+parts of that work. One skips rows that fail a proven leading test in a
+destructuring predicate. The other returns the original matching tail for
+default symbol membership. Keep all live reads, grants and callbacks.
+
+Test the combined patch on the reference M4 Max. Require at least 10%
+above A/A variation on echo-response-other and symbol-reader, four
+wins in five and eight in ten swapped-path pairs. Check the full
+conversation independently against #326 and repeat flagged regressions.
