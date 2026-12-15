@@ -166,7 +166,7 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
     '(object ("id" "examples") ("name" "Run standalone RBel examples")
        ("run" "\"$PWD/tmp/cwr-rbel\" test"))
     (ci/step "Check generated repository configuration"
-      "\"$PWD/tmp/cwr-rbel\" config/all.rbel.md --check")
+      "coworkers/bin/cwr config check")
     (ci/step "Test document arguments and read-only checks"
       "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py")
     (ci/step "Test local CWR actions"
