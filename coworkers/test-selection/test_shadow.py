@@ -1,7 +1,9 @@
 from threading import Barrier
 import unittest
 
-from prepare import revisions
+from unittest.mock import patch
+
+from prepare import api, revisions
 from shadow import test_context as example_context, predict, read_examples, read_suite, score, SMOKE
 
 LOG = """running 3 tests
@@ -19,6 +21,17 @@ def skip(payload):
 
 
 class Trial(unittest.TestCase):
+    def test_capture_colored_job_logs_across_gh_versions(self):
+        log = b"\x1b[32mok\x1b[0m"
+        for help_text in (b"", b"--allow-escape-sequences"):
+            with patch("prepare.subprocess.check_output", side_effect=[help_text, log]) as run:
+                self.assertEqual(api("jobs/42/logs"), log)
+                self.assertEqual("--allow-escape-sequences" in run.call_args.args[0], bool(help_text))
+        with patch("prepare.subprocess.check_output", return_value=b"{}") as run:
+            api("runs/42")
+            run.assert_called_once()
+            self.assertNotIn("--allow-escape-sequences", run.call_args.args[0])
+
     def test_split_diagnostic_bytes_do_not_hide_failures(self):
         raw = LOG.encode().replace(b"test example::second", b"\xcetest example::second") + b"\xbb"
         self.assertEqual(read_suite(raw.decode(errors="replace")), read_suite(LOG))
