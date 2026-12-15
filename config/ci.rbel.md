@@ -8,9 +8,10 @@ and runtime performance third.
 ## Generate or check
 
 Run this document from the repository root. With no arguments it writes
-`.github/workflows/rbel-tests.yml` and `infra/github/ci.json`. Only
+`.github/workflows/rbel-tests.yml`, `.github/workflows/jev-shadow.yml`
+and `infra/github/ci.json`. Only
 `--check` selects a read-only comparison. Reject other arguments before
-rendering either output.
+rendering the outputs.
 
 ```rbel code=load
 (set ci/generator (load "generate.rbel.md"))
@@ -176,7 +177,7 @@ python3 projects/bel-source-completion/check-streams.py \"$RUNNER_TEMP/rbel\"
 ")))
 ```
 
-Match each job to its display name before emitting either output. A typo can
+Match each job to its display name before emitting the outputs. A typo can
 both introduce an unknown job and leave a required job without a name.
 
 ```rbel code=workflow
@@ -223,24 +224,116 @@ both introduce an unknown job and leave a required job without a name.
     (list "jobs" (cons 'object (map ci/specs ci/job)))))
 ```
 
+## Jev test selection
+
+Jev follows the native workflow by its display name. Use the same title
+for the trigger so a rename keeps replay connected. Pull requests run the
+unit tests. Replay reads the results and diff using code from main.
+
+```rbel code=jev
+(def ci/jev ()
+  (list 'object
+    '("name" "Jev test selection trial")
+    (list "on" (list 'object
+      '("pull_request" (object
+        ("paths" (array "coworkers/test-selection/**" ".github/workflows/jev-shadow.yml"))))
+      (list "workflow_run" (list 'object
+        (list "workflows" (list 'array ci/title))
+        '("types" (array "completed"))))
+      '("workflow_dispatch" (object
+        ("inputs" (object
+          ("run_id" (object
+            ("description" "Completed RBel PR run ID")
+            ("required" t)
+            ("type" "string")))))))))
+    '("permissions" (object ("contents" "read") ("actions" "read")))
+    '("jobs" (object
+        ("test" (object
+            ("if" "github.event_name == 'pull_request'")
+            ("runs-on" "ubuntu-latest")
+            ("steps" (array
+                (object
+                  ("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
+                  ("with" (object
+                      ("persist-credentials" false))))
+                (object
+                  ("run" "python3 -B -m unittest discover -s coworkers/test-selection"))))))
+        ("replay" (object
+            ("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+ (vars.JEV_SHADOW_ENABLED == 'true' &&
+  github.event.workflow_run.event == 'pull_request' &&
+  github.event.workflow_run.head_repository.full_name == github.repository &&
+  contains(fromJSON('[\"success\",\"failure\"]'), github.event.workflow_run.conclusion)))")
+            ("runs-on" "ubuntu-latest")
+            ("timeout-minutes" 8)
+            ("environment" "agents")
+            ("steps" (array
+                (object
+                  ("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
+                  ("with" (object
+                      ("ref" "refs/heads/main")
+                      ("persist-credentials" false))))
+                (object
+                  ("name" "Read native results and diff without executing PR code")
+                  ("env" (object
+                      ("GH_TOKEN" "${{ github.token }}")
+                      ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
+                  ("run" "python3 -I coworkers/test-selection/prepare.py \"$RUN_ID\" \"$RUNNER_TEMP/replay\""))
+                (object
+                  ("name" "Install pinned 1Password CLI")
+                  ("if" "vars.OPENROUTER_API_KEY_REF != ''")
+                  ("working-directory" "${{ runner.temp }}")
+                  ("run" "curl --fail --silent --show-error --proto '=https' --tlsv1.2 -o op.zip \\
+  https://cache.agilebits.com/dist/1P/op2/pkg/v2.33.0/op_linux_amd64_v2.33.0.zip
+echo '299f113a8591dc088b659ff1bf47252d7261856518d37999ac2440724025dce8  op.zip' | sha256sum --check
+unzip -q op.zip op
+"))
+                (object
+                  ("name" "Compare decisions with full results")
+                  ("env" (object
+                      ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
+                      ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
+                  ("run" "dir=\"$RUNNER_TEMP/replay\"
+score=(python3 -I coworkers/test-selection/shadow.py \"$dir/suite.log\" \"$dir/change.diff\" --output \"$dir/report.json\")
+if [[ \"$OPENROUTER_API_KEY\" == op://* && -n \"$OP_SERVICE_ACCOUNT_TOKEN\" ]]; then
+  if \"$RUNNER_TEMP/op\" run -- env -u OP_SERVICE_ACCOUNT_TOKEN \"${score[@]}\" --live >> \"$GITHUB_STEP_SUMMARY\"; then
+    exit 0
+  fi
+  echo \"1Password or live replay unavailable. Falling back to the full suite.\" >> \"$GITHUB_STEP_SUMMARY\"
+fi
+\"${score[@]}\" >> \"$GITHUB_STEP_SUMMARY\"
+"))
+                (object
+                  ("name" "Log replay counts")
+                  ("run" "jq -c '{live: (.fallback == null and .requests > 0), requests, cost,
+  decisions: (.choices | length), selected: (.selected | length),
+  failures: (.failures | length), missed: (.missed | length)}' \"$RUNNER_TEMP/replay/report.json\"
+"))))))))))
+```
+
 ## Publish or compare
 
-Validate names and IDs before rendering either file. The [shared generator](generate.rbel.md)
-compares both files in check mode or stages both for replacement with rollback.
+Validate names and IDs before rendering any files. The [shared generator](generate.rbel.md)
+compares all three files in check mode or stages them for replacement with rollback.
 
 ```rbel code=outputs
+(def ci/render (workflow)
+  (append "# Generated from config/ci.rbel.md." (list \lf)
+          (std/yaml/encode workflow)))
+
 (def ci/outputs ()
   (ci/validate)
   (list (list "infra/github/ci.json"
               (append (std/json/encode ci/names (ci/schema)) (list \lf)))
         (list ".github/workflows/rbel-tests.yml"
-              (append "# Generated from config/ci.rbel.md." (list \lf)
-                      (std/yaml/encode (ci/workflow))))))
+              (ci/render (ci/workflow)))
+        (list ".github/workflows/jev-shadow.yml"
+              (ci/render (ci/jev)))))
 
 (set ci/result (config/run "config/ci.rbel.md" ci/outputs))
 ```
 
-From the repository root, build the CLI without PGO and regenerate both files.
+From the repository root, build the CLI without PGO and regenerate all three files.
 
 ```sh
 mkdir -p tmp
@@ -250,7 +343,7 @@ tmp/rbel config/ci.rbel.md --check
 ```
 
 Edit job steps in this document. Commit the
-rendered workflow and [job names](../infra/github/ci.json) so GitHub,
+rendered workflows and [job names](../infra/github/ci.json) so GitHub,
 Terraform and the runner can start without RBel. Regeneration changes files
 locally. Coordinate a live rename with the ruleset update so pull requests
 can still merge.

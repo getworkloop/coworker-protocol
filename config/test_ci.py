@@ -10,7 +10,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 BINARY = Path(os.environ.get("RBEL_TEST_BINARY", ROOT / "tmp/rbel")).resolve()
-OUTPUTS = (Path("infra/github/ci.json"), Path(".github/workflows/rbel-tests.yml"))
+NAMES = Path("infra/github/ci.json")
+NATIVE = Path(".github/workflows/rbel-tests.yml")
+JEV = Path(".github/workflows/jev-shadow.yml")
+OUTPUTS = (NAMES, NATIVE, JEV)
 
 
 class DocumentArguments(unittest.TestCase):
@@ -105,7 +108,7 @@ rbel/args
         shutil.copytree(ROOT / "config", self.root / "config")
         for path in OUTPUTS:
             target = self.root / path
-            target.parent.mkdir(parents=True)
+            target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(b"local edits")
         return self.root / "config/ci.rbel.md"
 
@@ -165,12 +168,20 @@ rbel/args
                         self.assertIn(message, result.stderr)
                     self.assertEqual(self.snapshot(), before)
 
+    def test_jev_follows_workflow_rename(self):
+        document = self.prepare_ci()
+        document.write_text(document.read_text().replace("RBel tests", "Native checks", 1))
+        self.invoke("config/ci.rbel.md")
+        self.assertEqual(json.loads((self.root / NAMES).read_text())["workflow"], "Native checks")
+        self.assertIn('"name": "Native checks"', (self.root / NATIVE).read_text())
+        self.assertIn('"workflows":\n      - "Native checks"', (self.root / JEV).read_text())
+
     def test_unicode_names(self):
         document = self.prepare_ci()
         label = "Cafe\u0301 ✈️"
         document.write_text(document.read_text().replace("Bel reference behavior", label))
         self.invoke("config/ci.rbel.md")
-        for path in OUTPUTS:
+        for path in (NAMES, NATIVE):
             self.assertIn(label, (self.root / path).read_text())
 
     def test_required_job_cannot_be_renamed_in_both_tables(self):
@@ -183,23 +194,23 @@ rbel/args
 
     def test_unwritable_destination(self):
         self.prepare_ci()
-        first, second = (self.root / path for path in OUTPUTS)
+        first, second = self.root / NAMES, self.root / NATIVE
         second.unlink()
         second.mkdir()
         result = self.invoke("config/ci.rbel.md", status=1)
-        self.assertIn(str(OUTPUTS[1]), result.stderr)
+        self.assertIn(str(NATIVE), result.stderr)
         self.assertEqual(first.read_bytes(), b"local edits")
         self.assertTrue(second.is_dir())
 
     def test_symlink_destination(self):
         self.prepare_ci()
-        first, second = (self.root / path for path in OUTPUTS)
+        first, second = self.root / NAMES, self.root / NATIVE
         second.unlink()
         second.symlink_to(first)
         before = self.snapshot()
         for args in [(), ("--check",)]:
             result = self.invoke("config/ci.rbel.md", *args, status=1)
-            self.assertIn(str(OUTPUTS[1]), result.stderr)
+            self.assertIn(str(NATIVE), result.stderr)
             self.assertTrue(second.is_symlink())
             self.assertEqual(self.snapshot(), before)
 
@@ -221,13 +232,14 @@ rbel/args
     def test_ci(self):
         shutil.copytree(ROOT / "config", self.root / "config")
         for path in OUTPUTS:
-            (self.root / path).parent.mkdir(parents=True)
+            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
         document = "config/ci.rbel.md"
         self.invoke(document)
         for path in OUTPUTS:
             self.assertEqual((self.root / path).read_bytes(), (ROOT / path).read_bytes())
         self.invoke(document, "--check")
-        stale, missing = (self.root / path for path in OUTPUTS)
+        stale, missing = self.root / NAMES, self.root / NATIVE
+        (self.root / JEV).write_bytes(b"stale")
         stale.write_bytes(b"stale")
         missing.unlink()
         before = self.snapshot()
