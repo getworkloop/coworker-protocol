@@ -38,7 +38,7 @@ class Terminal(unittest.TestCase):
             self.outputs.append(path)
 
     def snapshot(self):
-        return [(p.read_bytes(), p.stat().st_mtime_ns, p.stat().st_ino)
+        return [(p.read_bytes() if p.is_file() else None, p.stat().st_mtime_ns, p.stat().st_ino)
                 if p.exists() else None for p in self.outputs]
 
     def call(self, *args, error=None, exe=CWR, writes=False):
@@ -89,6 +89,16 @@ class Terminal(unittest.TestCase):
         for path in self.outputs:
             self.assertEqual(path.read_bytes(), (ROOT / path.relative_to(self.root)).read_bytes())
         self.assertEqual(json.loads(self.call("--json", *CHECK)), expected)
+
+    def test_generation_failure_preserves_previous_outputs(self):
+        for path in self.outputs[:-1]:
+            path.write_text("local edits")
+        destination = self.outputs[-1]
+        destination.unlink()
+        destination.mkdir()
+        result = self.call("--json", *GENERATE, error="site/site.json")
+        self.assertEqual(json.loads(result), dict(target="all", exit_code=1))
+        self.assertTrue(destination.is_dir())
 
     def test_check_only(self):
         self.project.write_text(self.project.read_text().replace(WRITE_GRANT, ""))
