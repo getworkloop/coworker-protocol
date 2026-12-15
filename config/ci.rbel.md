@@ -160,19 +160,21 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
        ("run" "sh config/check-default-build.sh \"$BASE_SHA\""))))
 
 (set ci/reference
-  (list 'array (ci/checkout 1)
-    (ci/step "Build native CLI without PGO"
-      "sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo")
+  (list 'array (ci/checkout 1) ci/zsh
+    (ci/step "Build CWR and the RBel CLI without PGO"
+      "sh coworkers/cwr/build.sh")
     '(object ("id" "examples") ("name" "Run standalone RBel examples")
-       ("run" "\"$RUNNER_TEMP/rbel\" test"))
+       ("run" "\"$PWD/tmp/cwr-rbel\" test"))
     (ci/step "Check generated repository configuration"
-      "\"$RUNNER_TEMP/rbel\" config/all.rbel.md --check")
+      "\"$PWD/tmp/cwr-rbel\" config/all.rbel.md --check")
     (ci/step "Test document arguments and read-only checks"
-      "RBEL_TEST_BINARY=\"$RUNNER_TEMP/rbel\" python3 config/test_ci.py")
+      "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py")
+    (ci/step "Test local CWR actions"
+      "python3 -B coworkers/cwr/test.py -v")
     (ci/step "Check reference library and streams"
-      "python3 projects/bel-source-completion/check-public-bindings.py \"$RUNNER_TEMP/rbel\"
-python3 projects/bel-source-completion/check-library.py \"$RUNNER_TEMP/rbel\"
-python3 projects/bel-source-completion/check-streams.py \"$RUNNER_TEMP/rbel\"
+      "python3 projects/bel-source-completion/check-public-bindings.py \"$PWD/tmp/cwr-rbel\"
+python3 projects/bel-source-completion/check-library.py \"$PWD/tmp/cwr-rbel\"
+python3 projects/bel-source-completion/check-streams.py \"$PWD/tmp/cwr-rbel\"
 ")))
 ```
 
