@@ -69,3 +69,26 @@ above or unset RBEL_MODEL for a fixture. The test kills Tasks after the
 write and before its reply, kills Guide, then restarts both without a
 model. It checks for one task and one reply from each worker before
 submitting the same text again as a new request.
+
+## Measure task creation
+
+From the repository root in the development shell, build the same host
+as the launcher and run the benchmark.
+
+```sh
+cargo build --locked --manifest-path projects/rbel-log/Cargo.toml \
+  --target-dir projects/rbel-log/target --config 'profile.dev.package.rbel-host.opt-level=3'
+python3 projects/guide/bench_tasks.py
+```
+
+To compare two builds, save the first executable before rebuilding and
+pass both paths to `bench_tasks.py --runs 6 BEFORE AFTER`. The benchmark
+alternates their order, starts each run with a fresh database and uses a
+fixed task response so it works without Apple Intelligence.
+
+The first request includes process startup. The second runs in the same
+process. The last measurement repeats the four log appends from the second
+request with the decoded values already in memory. It includes packing,
+JSON encoding and SQLite writes. The benchmark checks both receipts, both
+tasks and byte-for-byte agreement of the log entries across runs and builds.
+It discards the database after each run.
