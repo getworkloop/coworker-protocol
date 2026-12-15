@@ -1,52 +1,74 @@
 # Local coworkers
 
-From this trusted checkout run `cwr config check --target ci` or
-`cwr calendar find-time --minutes 30`. The calendar is an offline example.
-The checker uses the same RBel program as CI and never regenerates files.
+From this trusted checkout, run `cwr config check` to compare all six
+generated files without writing. Use `cwr config check --target ci` to
+limit the check to workflows and Terraform names. Run `cwr config generate`
+to replace all six files from their [RBel sources](config/README.md).
+
+The calendar is an offline example. Try `cwr calendar find-time --minutes 30`.
 
 ```rbel code=actions
 (namespace nil)
-(def project/check (session invocation input)
-  (let process (car (subprocess/start 'inherit 'inherit 'inherit
-                      rbel/executable "config/ci.rbel.md" "--check"))
+(def project/config-result (target args)
+  (let process (car (apply subprocess/start
+                      (append (list 'inherit 'inherit 'inherit rbel/executable) args)))
     (subprocess/wait process)
-    (record/create 'target (record/get input 'target)
-                   'exit_code (subprocess/status process))))
+    (record/create 'target target 'exit_code (subprocess/status process))))
+
+(def project/check (session invocation input)
+  (if input
+      (project/config-result "ci" '("config/ci.rbel.md" "--check"))
+      (project/config-result "all" '("config/all.rbel.md" "--check"))))
+
+(def project/generate (session invocation input)
+  (project/config-result "all" '("config/all.rbel.md")))
+
+(def project/config-answer (input result)
+  (and (= (record/get result 'target) (record/get input 'target "all"))
+       (int (record/get result 'exit_code))))
 
 (def project/calendar (session invocation input)
   (record/create 'start "Tuesday 10 am" 'minutes (record/get input 'minutes)))
 
-(def project/software (actor action route description fields accepts answers handler)
-  (let contract (record/with (cwp/define--action-contract action accepts answers)
-                   'description description 'input fields)
-    (cwp/define--coworker
-      (record/create 'ref actor 'actions (list (list action contract))
-        'integrations (list (list route 'cwr/adapters/software 'action))
-        'default_integration route
-        'action_bindings (list (list route action handler))))))
+(def project/action (name description fields accepts answers handler)
+  (list name (record/with (cwp/define--action-contract name accepts answers)
+               'description description 'input fields)
+        handler))
+
+(def project/software (actor route . actions)
+  (cwp/define--coworker
+    (record/create 'ref actor
+      'actions (map actions (fn ((name contract handler)) (list name contract)))
+      'integrations (list (list route 'cwr/adapters/software 'action))
+      'default_integration route
+      'action_bindings (map actions (fn ((name contract handler)) (list route name handler))))))
 
 (set project/config
-  (project/software 'config 'check 'checker
-    "Check generated CI files without changing them."
-    '((target (string) (required) (example "ci")))
-    (fn (input) (= input '((target "ci"))))
-    (fn (input result)
-      (and (= (record/get result 'target) "ci") (int (record/get result 'exit_code))))
-    project/check))
+  (project/software 'config 'checker
+    (project/action 'check
+      "Check all generated files without writing. Use --target ci for workflows and Terraform names."
+      '((target (string) (example "ci")))
+      (fn (input) (or (no input) (= input '((target "ci")))))
+      project/config-answer project/check)
+    (project/action 'generate
+      "Regenerate all six files from their RBel sources."
+      nil (fn (input) (no input))
+      project/config-answer project/generate)))
 
 (set project/schedule
-  (project/software 'calendar 'find-time 'scheduler
-    "Find a fictional meeting slot for 30 or 60 minutes."
-    '((minutes (integer) (required) (example "30")))
-    (fn (input) (or (= input '((minutes 30))) (= input '((minutes 60)))))
-    (fn (input result)
-      (and (string (record/get result 'start))
-           (= (record/get input 'minutes) (record/get result 'minutes))))
-    project/calendar))
+  (project/software 'calendar 'scheduler
+    (project/action 'find-time
+      "Find a fictional meeting slot for 30 or 60 minutes."
+      '((minutes (integer) (required) (example "30")))
+      (fn (input) (or (= input '((minutes 30))) (= input '((minutes 60)))))
+      (fn (input result)
+        (and (string (record/get result 'start))
+             (= (record/get input 'minutes) (record/get result 'minutes))))
+      project/calendar)))
 ```
 
-The local graph uses fixture grants. The caller may check CI and request a
-time. Each executor has a separate grant for its own session.
+The local caller can check files and request a time with `ask`.
+Only the separate `write-config` grant lets the caller request generation.
 
 ```rbel code=project
 (def project/open ()
@@ -58,11 +80,12 @@ time. Each executor has a separate grant for its own session.
         (list '(ref local-project)
               (list 'coworkers (list person project/config project/schedule))
               '(parameters nil) '(resources nil)
-              '(capabilities (read-resource check find-time execute--invocation complete--invocation))))
+              '(capabilities (read-resource check generate find-time execute--invocation complete--invocation))))
       'person
       '((ref demo) (runtime_ref local) (parameters nil)
         (grants ((inspect person (read-resource))
                  (ask person (check find-time))
+                 (write-config person (generate))
                  (run-config config (execute--invocation complete--invocation))
                  (run-calendar calendar (execute--invocation complete--invocation))))
         (execution_grants (((config checker) (run-config))

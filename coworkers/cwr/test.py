@@ -11,7 +11,10 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 CWR = ROOT / "coworkers/bin/cwr"
 RBEL = Path(os.environ.get("RBEL", ROOT / "tmp/cwr-rbel")).resolve()
-CI = ("config", "check", "--target", "ci")
+CHECK = ("config", "check")
+GENERATE = ("config", "generate")
+CI = (*CHECK, "--target", "ci")
+WRITE_GRANT = "(write-config person (generate))"
 CALENDAR = ("calendar", "find-time", "--minutes", "30")
 
 
@@ -23,9 +26,12 @@ class Terminal(unittest.TestCase):
         self.project = self.root / "cwr.rbel.md"
         shutil.copyfile(ROOT / self.project.name, self.project)
         shutil.copytree(ROOT / "config", self.root / "config")
+        (self.root / "site").mkdir()
+        shutil.copyfile(ROOT / "site/site.rbel.md", self.root / "site/site.rbel.md")
         self.outputs = []
         for name in (".github/workflows/rbel-tests.yml", "infra/github/ci.json",
-                     ".github/workflows/jev-shadow.yml", ".github/workflows/link-stack.yml"):
+                     ".github/workflows/jev-shadow.yml", ".github/workflows/link-stack.yml",
+                     "experiments/async-host/wrangler.toml", "site/site.json"):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, path)
@@ -35,11 +41,12 @@ class Terminal(unittest.TestCase):
         return [(p.read_bytes(), p.stat().st_mtime_ns, p.stat().st_ino)
                 if p.exists() else None for p in self.outputs]
 
-    def call(self, *args, error=None, exe=CWR):
+    def call(self, *args, error=None, exe=CWR, writes=False):
         before = self.snapshot()
         result = subprocess.run([exe, *args], cwd=self.root, capture_output=True,
                                 text=True, env=dict(os.environ, RBEL=str(RBEL)), timeout=120)
-        self.assertEqual(self.snapshot(), before)
+        if not writes:
+            self.assertEqual(self.snapshot(), before)
         self.assertEqual(result.returncode, int(error is not None), result)
         if error:
             self.assertIn(error, result.stderr)
@@ -70,19 +77,40 @@ class Terminal(unittest.TestCase):
         self.outputs[1].unlink()
         self.assertIn("exit_code 1", self.call(*CI, error="Stale:"))
 
+    def test_generate_and_check(self):
+        self.outputs[-1].unlink()
+        self.outputs[-2].write_text("local edits")
+        self.assertIn("exit_code 0", self.call(*CI))
+        self.assertIn("exit_code 1", self.call(*CHECK, error="site/site.json"))
+        for path in self.outputs[:-2]:
+            path.write_text("stale")
+        expected = dict(target="all", exit_code=0)
+        self.assertEqual(json.loads(self.call("--json", *GENERATE, writes=True)), expected)
+        for path in self.outputs:
+            self.assertEqual(path.read_bytes(), (ROOT / path.relative_to(self.root)).read_bytes())
+        self.assertEqual(json.loads(self.call("--json", *CHECK)), expected)
+
+    def test_check_only(self):
+        self.project.write_text(self.project.read_text().replace(WRITE_GRANT, ""))
+        self.assertIn("exit_code 0", self.call(*CHECK))
+        self.assertNotIn("cwr config generate", self.call("config", "--help"))
+        self.outputs[-1].unlink()
+        self.call(*GENERATE, error="permission-denied")
+
     def trap_handlers(self):
         source = self.project.read_text()
-        self.assertEqual(source.count("(session invocation input)"), 2)
+        self.assertEqual(source.count("(session invocation input)"), 3)
         self.project.write_text(source.replace("(session invocation input)",
                                                "(session invocation input) (err 'unexpected-dispatch)"))
 
     def test_help(self):
         self.trap_handlers()
         root = self.call("--help")
-        self.assertIn("cwr config check --target <string>", root)
+        self.assertIn("cwr config check [--target <string>]", root)
         self.assertIn("cwr calendar find-time --minutes <integer>", root)
         group = self.call("config", "--help")
-        self.assertIn("Check generated CI files", group)
+        self.assertIn("Check all generated files", group)
+        self.assertIn("cwr config generate", group)
         self.assertNotIn("calendar", group)
         self.assertIn("Example: cwr config check --target ci",
                       self.call("config", "check", "--help"))
@@ -91,7 +119,7 @@ class Terminal(unittest.TestCase):
 
     def test_filtered_help(self):
         self.trap_handlers()
-        self.project.write_text(self.project.read_text().replace(
+        self.project.write_text(self.project.read_text().replace(WRITE_GRANT, "").replace(
             "(ask person (check find-time))", "(ask person (find-time))"
         ).replace("find-time", "suggest").replace("(required) (example \"30\")", "(example \"30\")"))
         root = self.call("--help")
@@ -114,7 +142,7 @@ class Terminal(unittest.TestCase):
 
     def test_no_handler(self):
         self.project.write_text(self.project.read_text().replace(
-            "(list (list route action handler))", "nil"))
+            "(map actions (fn ((name contract handler)) (list route name handler)))", "nil"))
         self.assertEqual(json.loads(self.call("--json", "--help")), [])
 
     def test_json(self):
@@ -123,20 +151,22 @@ class Terminal(unittest.TestCase):
         self.assertEqual(json.loads(self.call("--json", *CI)), dict(target="ci", exit_code=0))
         action, = json.loads(self.call("--json", "config", "check", "--help"))
         self.assertEqual(action["coworker"], "config")
-        self.assertTrue(action["input"][0]["required"])
+        self.assertFalse(action["input"][0]["required"])
 
     def test_denied(self):
         self.trap_handlers()
-        self.project.write_text(self.project.read_text().replace("(ask person (check find-time))", ""))
+        self.project.write_text(self.project.read_text().replace(WRITE_GRANT, "").replace(
+            "(ask person (check find-time))", ""))
         self.assertEqual(json.loads(self.call("--json", "--help")), [])
-        for args in (CI, CALENDAR):
+        for args in (CI, CHECK, GENERATE, CALENDAR):
             self.assertEqual(self.call(*args, error="permission-denied"), "")
 
     def test_invalid(self):
         self.trap_handlers()
         for args, error in [
-            ((), "Usage"), (("config", "generate"), "unknown-coworker-or-action"),
-            (CI[:2], "missing-required-flag"), (CI[:-1], "missing-flag-value"),
+            ((), "Usage"), (("config", "missing"), "unknown-coworker-or-action"),
+            (CALENDAR[:2], "missing-required-flag"), (CI[:-1], "missing-flag-value"),
+            (GENERATE + CI[2:], "unknown-flag"),
             (CI + CI[2:], "duplicate-flag"), (CI + ("--caller", "other"), "unknown-flag"),
             (CI[:-1] + ("other",), "invalid-action-input"),
             (CALENDAR[:-1] + ("30.5",), "expected-integer"),
