@@ -8309,3 +8309,44 @@ in ten fresh pairs. Do not advance that version. Test whether borrowing
 keys and avoiding unused clones in destructuring scans recovers at least
 10% on echo-record-missing relative to 622ee0e5. Preserve the exact
 row width check before rejecting a row, and measure against main again.
+
+### Symbol conjunction on 622ee0e5
+
+Test whether some can return the original suffix for conjunctions of
+identity and default membership on symbol operands. Decline uncertain
+syntax and data. Require at least 10% above A/A variation on checked
+searches, four of five wins and eight of ten fresh swapped-path wins.
+Check the unchanged conversation independently. In an initial application
+screen on Randall's Studio, turn 20 fell from 108.67 to 103.76 ms across
+five pairs. All 400 requests and final state checks passed.
+
+Reapplied on d757a438, the optimized Studio screen and confirmation won
+5/5 then 10/10 on both operands. Hit 0.0810 to 0.0358 ms, miss 0.0651
+to 0.0306 ms. Paired baseline variation 4.3% and 4.6%, respectively.
+The preceding borrowed-field change alone saved 1–2.5% in isolation.
+The combined #329 revision passed 810 Rust and 46 language tests and
+the ten-pair MacBook confirmation cleared the historical miss regression.
+
+### Avoid hashing every cell of a simple spine on 6d09fd6c
+
+Try constant-space cycle detection for read-only bounded list conversion
+and binding collection. No changes to graph walks or visited set semantics
+for shared subtrees. Look for 10% lower identity-binding-middle and
+conjunction-hit time, then check durable turn 20. Keep all existing
+limits and reject improper and cyclic inputs.
+
+The first spine prototype cut durable turn 20 from 108.06 to 105.73 ms
+on Bolty. Separately, the original conjunction revision slowed whole-upper
+and whole-outside on Randall's Studio. Try checking live comparison
+registry cells directly against their installed snapshot, retaining
+identity checks and the final nil requirement. Target 10% on whole-upper
+and whole-outside relative to d757a438. Test live edits and cycles.
+
+### Borrow shallow equality paths on 1eee5d6c
+
+On Randall's Studio, echo-record-missing slowed 21% on the first
+comparison and 18% after swapping paths. Try borrowing the first
+16 comparisons across the nested key before switching to the existing
+owned cursor. Keep the same fuel, depth, foreign-value checks, equality
+order and unary mutation tracking. Require at least 10% on the historical
+miss vs 1eee5d6c and repeat with the clean d757a438 build.

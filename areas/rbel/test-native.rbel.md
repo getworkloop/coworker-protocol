@@ -3061,6 +3061,13 @@ Compiled repl fields share the input and preserve missing fields.
 => t
 ```
 
+Scan equal borrowed prefix keeps cursor fuel order and cycle limits.
+
+```rbel example=native-scan-equal-borrowed-prefix-keeps-cursor-fuel-order-and-cycle-limits
+(rust/test "eval::base::scan_equal_borrowed_prefix_keeps_cursor_fuel_order_and_cycle_limits")
+=> t
+```
+
 Compiled ordinary or tracks peer if at current revision.
 
 ```rbel example=native-compiled-ordinary-or-tracks-peer-if-at-current-revision
@@ -3520,6 +3527,13 @@ Exhausted walk remembers only work beyond the limit.
 
 ```rbel example=native-exhausted-walk-remembers-only-work-beyond-the-limit
 (rust/test "eval::library::closure_regions::dependency_limits::tests::exhausted_walk_remembers_only_work_beyond_the_limit")
+=> t
+```
+
+Spine checks keep exact budgets and reject cycles beyond a prefix.
+
+```rbel example=native-spine-checks-keep-exact-budgets-and-reject-cycles-beyond-a-prefix
+(rust/test "eval::library::closure_regions::spine_checks_keep_exact_budgets_and_reject_cycles_beyond_a_prefix")
 => t
 ```
 
@@ -4766,6 +4780,13 @@ Reattachment rejects partial foreign and interrupted restorations.
 
 ```rbel example=native-reattachment-rejects-partial-foreign-and-interrupted-restorations
 (rust/test "eval::library::tests::reattachment_rejects_partial_foreign_and_interrupted_restorations")
+=> t
+```
+
+Symbol conjunction tracks live rows and declines shadowed calls.
+
+```rbel example=native-symbol-conjunction-tracks-live-rows-and-declines-shadowed-calls
+(rust/test "eval::library::tests::symbol_conjunction_tracks_live_rows_and_declines_shadowed_calls")
 => t
 ```
 
