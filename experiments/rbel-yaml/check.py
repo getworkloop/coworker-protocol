@@ -72,14 +72,27 @@ class TestYaml(unittest.TestCase):
         self.assertEqual(workflow["permissions"], {"contents": "read"})
         jobs = workflow["jobs"]
         self.assertEqual(list(jobs), ["linux", "mac"])
-        native = self.original["jobs"]["native-tests"]["steps"]
+        steps = [
+            {
+                "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803",
+                "with": {"persist-credentials": False},
+            },
+            {
+                "name": "Check published Bel source",
+                "run": (
+                    "python3 projects/bel-source-completion/check-source.py\n"
+                    "python3 -m unittest discover -s projects/bel-source-completion "
+                    "-p 'test_compare*.py'\n"
+                ),
+            },
+        ]
         for key, runner, name in [
             ("linux", "ubuntu-latest", "true"),
             ("mac", "macos-latest", 'Build: "native"'),
         ]:
             self.assertEqual(
                 jobs[key],
-                {"name": name, "runs-on": runner, "steps": [native[0], native[3]]},
+                {"name": name, "runs-on": runner, "steps": steps},
             )
 
     def test_scalars_and_empty_collections(self):
@@ -113,6 +126,7 @@ class TestYaml(unittest.TestCase):
     def test_scripts(self):
         self.check_types(
             [
+                {"script": ("  echo café\n\n" * 128) + "done\n"},
                 "a\nb",
                 "a\nb\n",
                 "\n",
