@@ -70,26 +70,3 @@ time. Each executor has a separate grant for its own session.
       (list '(local session nil)
             (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))))
 ```
-
-## Local conversation commands
-
-This checkout includes Hello Assistant. Two trusted clients can select
-different participants with `--as you` and `--as assistant`. The CLI adds
-the assistant's permission to post without requesting a model response.
-
-```rbel code=local-commands
-(def project/local-commands (actor)
-  (append
-    (when (= actor "you")
-      '(((assistant chat) ((description "Chat with Codex in the current conversation.")))
-        ((assistant say)
-         ((description "Ask Codex using the current conversation.")
-          (input ((text (string) (required) (example "Hello")) (request-id (string))))))))
-    '(((conversation send)
-     ((description "Post as the selected participant without starting Codex.")
-      (input ((text (string) (required) (example "Hello")) (request-id (string))))))
-    ((conversation history) ((description "Read the shared conversation.")))
-    ((graph status) ((description "Print the bound graph ID.")))
-    ((graph bind) ((description "Connect this checkout to a local graph.")
-                   (input ((id (string) (required)))))))))
-```

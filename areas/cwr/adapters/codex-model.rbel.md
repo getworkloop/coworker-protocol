@@ -16,8 +16,6 @@ the next call starts and initializes another one.
 ```rbel code=codex-model
 (namespace codex-app-server)
 (load "codex-app-server.rbel.md")
-(set on-delta nil)
-(export on-delta)
 (def await-text (thread-id request-id)
   (with (turn-id nil completions nil messages nil completed nil
          deadline (rbel/deadline 300))
@@ -30,12 +28,6 @@ the next call starts and initializes another one.
               (and id (= id request-id))
                 (do (set turn-id (record/get (record/get (record/get message "result") "turn") "id"))
                     (if (no turn-id) (err 'codex-turn-start-failed)))
-              (and on-delta turn-id
-                   (= method "item/agentMessage/delta")
-                   (= (record/get params "threadId") thread-id)
-                   (= (record/get params "turnId") turn-id)
-                   (record/get params "delta"))
-                (on-delta (record/get params "delta"))
               (and (= (record/get params "threadId") thread-id)
                    (= method "item/completed"))
                 (set messages (cons (list (record/get params "turnId")
