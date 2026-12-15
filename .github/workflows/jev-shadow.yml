@@ -1,5 +1,6 @@
 # Generated from config/ci.rbel.md.
 "name": "Jev test selection trial"
+"run-name": "Jev ${{ github.event.action }} ${{ github.event.workflow_run.id || inputs.run_id || github.run_id }}"
 "on":
   "pull_request":
     "paths":
@@ -9,6 +10,7 @@
     "workflows":
       - "RBel tests"
     "types":
+      - "requested"
       - "completed"
   "workflow_dispatch":
     "inputs":
@@ -33,10 +35,13 @@
   "replay":
     "if": |2-
       github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
-       (vars.JEV_SHADOW_ENABLED == 'true' &&
-        github.event.workflow_run.event == 'pull_request' &&
+       (github.event.workflow_run.event == 'pull_request' &&
         github.event.workflow_run.head_repository.full_name == github.repository &&
-        contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)))
+        ((vars.JEV_ACTIVE == 'true' && github.event.action == 'requested') ||
+         (vars.JEV_ACTIVE != 'true' && vars.JEV_SHADOW_ENABLED == 'true' && github.event.action == 'completed' &&
+          contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)))))
+    "env":
+      "PICK": "${{ github.event.action == 'requested' }}"
     "runs-on": "ubuntu-latest"
     "timeout-minutes": 8
     "environment": "agents"
@@ -47,11 +52,14 @@
           "ref": "refs/heads/main"
           "persist-credentials": false
       -
-        "name": "Read RBel results and diff without executing PR code"
+        "name": "Read the tested change without executing PR code"
         "env":
           "GH_TOKEN": "${{ github.token }}"
           "RUN_ID": "${{ inputs.run_id || github.event.workflow_run.id }}"
-        "run": "python3 -I coworkers/test-selection/prepare.py \"$RUN_ID\" \"$RUNNER_TEMP/replay\""
+        "run": |2-
+          args=()
+          if [[ "$PICK" == true ]]; then args+=(--pick); else args+=(--current); fi
+          python3 -I coworkers/test-selection/prepare.py "${args[@]}" "$RUN_ID" "$RUNNER_TEMP/replay"
       -
         "name": "Install pinned 1Password CLI"
         "if": "vars.OPENROUTER_API_KEY_REF != ''"
@@ -62,14 +70,17 @@
           echo '299f113a8591dc088b659ff1bf47252d7261856518d37999ac2440724025dce8  op.zip' | sha256sum --check
           unzip -q op.zip op
       -
-        "name": "Compare decisions with full results"
+        "name": "Select tests or replay a completed suite"
         "env":
           "OP_SERVICE_ACCOUNT_TOKEN": "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}"
           "OPENROUTER_API_KEY": "${{ vars.OPENROUTER_API_KEY_REF }}"
         "run": |2+
           dir="$RUNNER_TEMP/replay"
-          score=(python3 -I coworkers/test-selection/shadow.py "$dir/suite.log" "$dir/change.diff" --output "$dir/report.json")
+          input="$dir/suite.log"
+          if [[ "$PICK" == true ]]; then input=--pick; fi
+          score=(python3 -I coworkers/test-selection/shadow.py "$input" "$dir/change.diff" --output "$dir/report.json")
           if [[ -f "$dir/catalog.json" ]]; then score+=(--catalog "$dir/catalog.json"); fi
+          if [[ -f "$dir/current.json" ]]; then score+=(--current "$dir/current.json"); fi
           if [[ "$OPENROUTER_API_KEY" == op://* && -n "$OP_SERVICE_ACCOUNT_TOKEN" ]]; then
             if "$RUNNER_TEMP/op" run -- env -u OP_SERVICE_ACCOUNT_TOKEN "${score[@]}" --live >> "$GITHUB_STEP_SUMMARY"; then
               exit 0
@@ -77,6 +88,10 @@
             echo "1Password or live replay unavailable. Falling back to the full suite." >> "$GITHUB_STEP_SUMMARY"
           fi
           "${score[@]}" >> "$GITHUB_STEP_SUMMARY"
+      -
+        "name": "Publish selection for the PR runner"
+        "if": "env.PICK == 'true'"
+        "run": "python3 -B coworkers/test-selection/active.py publish \"$RUNNER_TEMP/replay\""
       -
         "name": "Log replay counts"
         "run": |2+

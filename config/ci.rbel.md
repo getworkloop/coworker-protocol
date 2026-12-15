@@ -152,11 +152,12 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
       "export RBEL_IMAGE_CACHE=$RUNNER_TEMP/images
 sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test
 sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo")
-    (ci/step "Run RBel tests"
-      "export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
-\"$RUNNER_TEMP/rbel\" test --catalog | python3 -c 'import json, sys
-for case in json.load(sys.stdin): print(\"RBEL_CASE\", json.dumps(case))'
-\"$RUNNER_TEMP/rbel\" test")))
+    '(object ("name" "Run RBel tests")
+       ("env" (object
+         ("GH_TOKEN" "${{ github.token }}")
+         ("JEV_ACTIVE" "${{ vars.JEV_ACTIVE == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}")))
+       ("run" "export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
+python3 -B coworkers/test-selection/active.py \"$RUNNER_TEMP/rbel\""))))
 
 (set ci/default-build
   (list 'array (ci/checkout 2) ci/zsh
@@ -187,7 +188,8 @@ both introduce an unknown job and leave a required job without a name.
 
 ```rbel code=workflow
 (set ci/specs (list (list "terraform" nil ci/terraform)
-                    (list "native-suite" 30 ci/native)
+                    (list "native-suite" 30 ci/native
+                      '("permissions" (object ("contents" "read") ("actions" "read") ("pull-requests" "read"))))
                     (list "default-build" 20 ci/default-build)
                     (list "native-tests" 5
                       '(array (object
@@ -233,18 +235,22 @@ both introduce an unknown job and leave a required job without a name.
 
 Jev follows the native workflow by its display name. Use the same title
 for the trigger so a rename keeps replay connected. Pull requests run the
-unit tests. Replay reads the results and diff using code from main.
+unit tests. When active, Jev scores the proposed merge while the PR builds.
+Only the trusted main workflow uses the model. The PR runner checks the
+merge revision and catalog before running the selection. On main it runs
+every test and compares results with the matching PR when available.
 
 ```rbel code=jev
 (def ci/jev ()
   (list 'object
     '("name" "Jev test selection trial")
+    '("run-name" "Jev ${{ github.event.action }} ${{ github.event.workflow_run.id || inputs.run_id || github.run_id }}")
     (list "on" (list 'object
       '("pull_request" (object
         ("paths" (array "coworkers/test-selection/**" ".github/workflows/jev-shadow.yml"))))
       (list "workflow_run" (list 'object
         (list "workflows" (list 'array ci/title))
-        '("types" (array "completed"))))
+        '("types" (array "requested" "completed"))))
       '("workflow_dispatch" (object
         ("inputs" (object
           ("run_id" (object
@@ -265,10 +271,12 @@ unit tests. Replay reads the results and diff using code from main.
                   ("run" "python3 -B -m unittest discover -s coworkers/test-selection"))))))
         ("replay" (object
             ("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
- (vars.JEV_SHADOW_ENABLED == 'true' &&
-  github.event.workflow_run.event == 'pull_request' &&
+ (github.event.workflow_run.event == 'pull_request' &&
   github.event.workflow_run.head_repository.full_name == github.repository &&
-  contains(fromJSON('[\"success\",\"failure\"]'), github.event.workflow_run.conclusion)))")
+  ((vars.JEV_ACTIVE == 'true' && github.event.action == 'requested') ||
+   (vars.JEV_ACTIVE != 'true' && vars.JEV_SHADOW_ENABLED == 'true' && github.event.action == 'completed' &&
+    contains(fromJSON('[\"success\",\"failure\"]'), github.event.workflow_run.conclusion)))))")
+            ("env" (object ("PICK" "${{ github.event.action == 'requested' }}")))
             ("runs-on" "ubuntu-latest")
             ("timeout-minutes" 8)
             ("environment" "agents")
@@ -279,11 +287,13 @@ unit tests. Replay reads the results and diff using code from main.
                       ("ref" "refs/heads/main")
                       ("persist-credentials" false))))
                 (object
-                  ("name" "Read RBel results and diff without executing PR code")
+                  ("name" "Read the tested change without executing PR code")
                   ("env" (object
                       ("GH_TOKEN" "${{ github.token }}")
                       ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
-                  ("run" "python3 -I coworkers/test-selection/prepare.py \"$RUN_ID\" \"$RUNNER_TEMP/replay\""))
+                  ("run" "args=()
+if [[ \"$PICK\" == true ]]; then args+=(--pick); else args+=(--current); fi
+python3 -I coworkers/test-selection/prepare.py \"${args[@]}\" \"$RUN_ID\" \"$RUNNER_TEMP/replay\""))
                 (object
                   ("name" "Install pinned 1Password CLI")
                   ("if" "vars.OPENROUTER_API_KEY_REF != ''")
@@ -294,13 +304,16 @@ echo '299f113a8591dc088b659ff1bf47252d7261856518d37999ac2440724025dce8  op.zip' 
 unzip -q op.zip op
 "))
                 (object
-                  ("name" "Compare decisions with full results")
+                  ("name" "Select tests or replay a completed suite")
                   ("env" (object
                       ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
                       ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
                   ("run" "dir=\"$RUNNER_TEMP/replay\"
-score=(python3 -I coworkers/test-selection/shadow.py \"$dir/suite.log\" \"$dir/change.diff\" --output \"$dir/report.json\")
+input=\"$dir/suite.log\"
+if [[ \"$PICK\" == true ]]; then input=--pick; fi
+score=(python3 -I coworkers/test-selection/shadow.py \"$input\" \"$dir/change.diff\" --output \"$dir/report.json\")
 if [[ -f \"$dir/catalog.json\" ]]; then score+=(--catalog \"$dir/catalog.json\"); fi
+if [[ -f \"$dir/current.json\" ]]; then score+=(--current \"$dir/current.json\"); fi
 if [[ \"$OPENROUTER_API_KEY\" == op://* && -n \"$OP_SERVICE_ACCOUNT_TOKEN\" ]]; then
   if \"$RUNNER_TEMP/op\" run -- env -u OP_SERVICE_ACCOUNT_TOKEN \"${score[@]}\" --live >> \"$GITHUB_STEP_SUMMARY\"; then
     exit 0
@@ -309,6 +322,10 @@ if [[ \"$OPENROUTER_API_KEY\" == op://* && -n \"$OP_SERVICE_ACCOUNT_TOKEN\" ]]; 
 fi
 \"${score[@]}\" >> \"$GITHUB_STEP_SUMMARY\"
 "))
+                (object
+                  ("name" "Publish selection for the PR runner")
+                  ("if" "env.PICK == 'true'")
+                  ("run" "python3 -B coworkers/test-selection/active.py publish \"$RUNNER_TEMP/replay\""))
                 (object
                   ("name" "Log replay counts")
                   ("run" "jq -c '{live: (.fallback == null and .requests > 0), requests, cost,

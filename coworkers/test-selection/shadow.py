@@ -152,6 +152,17 @@ def score(results, plan):
     return selected, sorted(n for n in results.keys() - set(selected) if results[n] == "FAILED")
 
 
+def historical(results, catalog):
+    targets = {}
+    for case in catalog:
+        match = re.fullmatch(r'\(rust/test "([^"]+)"\)\s*=> t', case["example"].strip())
+        if match:
+            targets[match[1]] = case["ref"]
+    if any(status == "FAILED" and name not in targets for name, status in results.items()):
+        raise ValueError("A historical failure has no current registration")
+    return {targets[name]: status for name, status in results.items() if name in targets}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("log", nargs="?", type=Path)
@@ -159,6 +170,7 @@ def main():
     parser.add_argument("diff", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--catalog", type=Path, help="JSON from rbel test --catalog at the tested revision")
+    parser.add_argument("--current", type=Path, help="Map historical native failures onto a current catalog")
     parser.add_argument("--live", action="store_true")
     args = parser.parse_args()
     live = args.live and os.environ.get("OPENROUTER_API_KEY")
@@ -185,15 +197,22 @@ def main():
         results, seconds = read_examples(log, catalog)
     else:
         results, seconds = read_suite(log)
-    plan = predict(args.diff.read_text(errors="replace"), results.keys(), decide if live else None, catalog)
-    selected, missed = score(results, plan)
+    names = results.keys()
+    if args.current:
+        catalog = json.loads(args.current.read_text())
+        names = [case["ref"] for case in catalog]
+        results = historical(results, catalog)
+        print(f"Historical replay: {len(results)} matching outcomes. Timing belongs to the original run.")
+    plan = predict(args.diff.read_text(errors="replace"), names, decide if live else None, catalog)
+    selected = select(names, plan)
+    missed = sorted(n for n in results.keys() - set(selected) if results[n] == "FAILED")
     failures = sorted(k for k, v in results.items() if v == "FAILED")
     args.output.write_text(json.dumps(dict(plan, selected=selected, missed=missed,
                                            failures=failures, full_seconds=seconds), indent=2))
     print("### Jev test selection (shadow only)")
     if plan["fallback"]:
         print(f"Fallback: {plan['fallback']}. Full suite selected. No accuracy claim.")
-    print(f"\nWould run {len(selected)}/{len(results)} tests. Reported test time was {seconds}s.")
+    print(f"\nWould run {len(selected)}/{len(names)} tests. Reported test time was {seconds}s.")
     print(f"\n{len(failures)} failures. Would miss {len(missed)}.")
     if not plan["fallback"]:
         print("Raw decisions: " + ", ".join(

@@ -46,28 +46,71 @@ def extract_suite(log, directory):
         (directory / "suite.log").write_bytes(log)
 
 
+def candidate_catalog(merge):
+    # Read fences as data. Neither the interpreter nor any PR file is executed
+    # on the scoring runner. The PR runner verifies all references independently.
+    files = subprocess.check_output(["git", "ls-tree", "--name-only", merge, "areas/rbel/"], text=True)
+    cases = []
+    for path in files.splitlines():
+        if not re.fullmatch(r"areas/rbel/test-[\w.-]+\.rbel\.md", path):
+            continue
+        doc = subprocess.check_output(["git", "show", f"{merge}:{path}"], text=True)
+        for match in re.finditer(r"^```rbel example=([\w-]+)\n(.*?)^```$", doc, re.M | re.S):
+            name, body = match.groups()
+            prose = doc[:match.start()].rstrip().split("\n\n")[-1]
+            cases.append(dict(ref=f"~@/{path}#{name}", name=name, example=body,
+                              description=" ".join(line.strip() for line in prose.splitlines())))
+    if not cases:
+        raise ValueError("Missing RBel catalog")
+    return cases
+
+
+def candidate(run, directory):
+    pr, = run["pull_requests"]
+    if pr["base"]["ref"] != "main" or pr["head"]["sha"] != run["head_sha"]:
+        raise ValueError("Expected current PR targeting main")
+    depth = ["--depth=2"] if subprocess.check_output(["git", "rev-parse", "--is-shallow-repository"]).strip() == b"true" else []
+    subprocess.run(["git", "fetch", "--no-tags", *depth, "origin",
+                    f"refs/pull/{int(pr['number'])}/merge"], check=True)
+    merge, base, head = subprocess.check_output(
+        ["git", "rev-list", "--parents", "-1", "FETCH_HEAD"], text=True).split()
+    if head != run["head_sha"] or base != pr["base"]["sha"]:
+        raise ValueError("PR changed during selection")
+    (directory / "catalog.json").write_text(json.dumps(candidate_catalog(merge)))
+    (directory / "merge").write_text(merge)
+    return base, merge
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("run", type=int)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--pick", action="store_true")
+    parser.add_argument("--current", action="store_true", help="Use current references for historical Rust logs")
     args = parser.parse_args()
     path = f"runs/{args.run}"
     run = json.loads(api(path))
     if (run["event"] != "pull_request" or run["path"] != ".github/workflows/rbel-tests.yml"
             or run["head_repository"]["full_name"] != REPO):
         raise ValueError("Expected a same-repository RBel PR run")
-    jobs = json.loads(api(path + "/jobs"))["jobs"]
-    native, = [j for j in jobs if any(s["name"] in ("Run native tests", "Run RBel tests")
-                                      and s["conclusion"] in ("success", "failure")
-                                      for s in j["steps"])]
-    log = api(f"jobs/{native['id']}/logs")
-    base, merge = revisions(log.decode(errors="replace"), run["head_sha"])
     args.directory.mkdir(parents=True, exist_ok=True)
-    extract_suite(log, args.directory)
+    if args.pick:
+        base, merge = candidate(run, args.directory)
+    else:
+        jobs = json.loads(api(path + "/jobs"))["jobs"]
+        native, = [j for j in jobs if any(s["name"] in ("Run native tests", "Run RBel tests")
+                                          and s["conclusion"] in ("success", "failure")
+                                          for s in j["steps"])]
+        log = api(f"jobs/{native['id']}/logs")
+        base, merge = revisions(log.decode(errors="replace"), run["head_sha"])
+        extract_suite(log, args.directory)
+        if args.current and not (args.directory / "catalog.json").exists():
+            (args.directory / "current.json").write_text(json.dumps(candidate_catalog("HEAD")))
     # Only read Git objects. Never run or import anything from the candidate.
     for sha in (base, merge):
         if subprocess.run(["git", "cat-file", "-e", sha], stderr=subprocess.DEVNULL).returncode:
-            subprocess.run(["git", "fetch", "--no-tags", "origin", sha], check=True)
+            depth = ["--depth=2"] if subprocess.check_output(["git", "rev-parse", "--is-shallow-repository"]).strip() == b"true" else []
+    subprocess.run(["git", "fetch", "--no-tags", *depth, "origin", sha], check=True)
     diff = subprocess.check_output(["git", "diff", "--no-ext-diff", "--no-textconv",
                                     "-U1", base, merge, "--", ".",
                                     ":!projects/rbel-performance/results/**",

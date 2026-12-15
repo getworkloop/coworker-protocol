@@ -47,6 +47,10 @@
   "native-suite":
     "name": "Run native suite and compiler checks"
     "runs-on": "ubuntu-latest"
+    "permissions":
+      "contents": "read"
+      "actions": "read"
+      "pull-requests": "read"
     "timeout-minutes": 30
     "steps":
       -
@@ -84,11 +88,12 @@
           sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel" --no-pgo
       -
         "name": "Run RBel tests"
+        "env":
+          "GH_TOKEN": "${{ github.token }}"
+          "JEV_ACTIVE": "${{ vars.JEV_ACTIVE == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}"
         "run": |2-
           export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
-          "$RUNNER_TEMP/rbel" test --catalog | python3 -c 'import json, sys
-          for case in json.load(sys.stdin): print("RBEL_CASE", json.dumps(case))'
-          "$RUNNER_TEMP/rbel" test
+          python3 -B coworkers/test-selection/active.py "$RUNNER_TEMP/rbel"
   "default-build":
     "name": "Check default RBel build"
     "runs-on": "ubuntu-latest"

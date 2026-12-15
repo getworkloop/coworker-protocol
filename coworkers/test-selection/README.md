@@ -1,18 +1,28 @@
-# Would Jev have caught the regression?
+# Pick RBel tests for a pull request
 
-This coworker evaluates a proposed test selection against a completed RBel
-suite. The required CI workflow still runs every test. No prediction can
-change a check or merge a PR.
+Set the repository variable `JEV_ACTIVE=true` to select tests on first runs
+of same-repository PRs targeting main. Set it to `false` to go back to full
+PR runs. Main, forks and reruns always run every test.
+
+While the PR builds, the Jev workflow on main reads the proposed merge as
+Git objects. It extracts named examples without running candidate code.
+Only the trusted job has model credentials. The PR runner looks for that
+run’s completed decision, checks the merge SHA and sorted catalog digest,
+and verifies the native registry. Missing or inconsistent data runs the
+full suite. A selected test failure still fails CI.
+
+The PR job summary shows selection cost, decision latency and suite wall
+time. Main compares failures and suite duration only when the PR and main
+trees and catalogs match. The timing difference excludes build time and
+can vary with runner load. Manual replays of older Rust logs match recorded
+outcomes to current references by exact native name. A missing failure
+invalidates the comparison.
 
 Use the rooted references from `rbel test --catalog`. Each question includes
 the test description and example. Sort the references so completion order
 gives no hint about failures. Jev sees the merge diff against its first parent,
 excluding archived benchmark results and the performance experiment log.
 It receives no test output.
-The trial runs after CI so it can include generated tests and work without a
-second build or a model credential on the PR runner. It cannot save CI time
-yet.
-
 Only an explicit `skip` can remove a test from the proposed list. Keep
 the document scanner, named code and shared-program smoke tests even then.
 Send up to four Decisions requests concurrently with 64 questions per batch.
@@ -83,7 +93,7 @@ and match their expected test lists. Repeat to check noise and cache effects.
 Compare decision latency with compile time separately. Test count alone
 cannot predict wall time.
 
-## GitHub trial
+## Replay on GitHub
 
 Use the **Jev test selection trial** workflow on main with a completed
 same-repository RBel PR run ID. It checks out main and reads the PR as
@@ -96,5 +106,5 @@ the approved workflows. Store its service account token in
 the environment secret `OP_SERVICE_ACCOUNT_TOKEN` and the field reference in
 the environment variable `OPENROUTER_API_KEY_REF`. No OpenRouter key goes
 in GitHub settings. After manual validation, set the repository variable
-`JEV_SHADOW_ENABLED=true` to score completed same-repository PR runs.
+`JEV_SHADOW_ENABLED=true` to score completed same-repository PR runs when active selection is off.
 Leave it unset to keep automatic replay off.

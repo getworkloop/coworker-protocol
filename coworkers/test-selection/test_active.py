@@ -1,0 +1,64 @@
+import json
+import os
+from pathlib import Path
+import unittest
+from unittest.mock import patch
+
+import active
+from prepare import candidate_catalog
+from shadow import historical
+
+
+class Selection(unittest.TestCase):
+    refs = ["~@/test-a.rbel.md#example", "~@/test-native.rbel.md#native-other"]
+    env = dict(GITHUB_EVENT_NAME="pull_request", JEV_ACTIVE="true", GITHUB_RUN_ATTEMPT="1")
+
+    def plan(self):
+        return dict(sha="merge", catalog=active.digest(self.refs), bits="01", seconds=1, cost=0.01)
+
+    def test_bound_to_exact_catalog_and_merge(self):
+        plan = self.plan()
+        self.assertEqual(active.decision(self.refs, plan, "merge"), self.refs[1:])
+        for bad in [dict(bits=x) for x in ("", "0", "00", "01x", "0x")] + [
+                dict(sha="other"), dict(catalog="stale")]:
+            with self.assertRaises(ValueError):
+                active.decision(self.refs, plan | bad, "merge")
+
+    def test_fallback(self):
+        with patch("active.lookup", side_effect=TimeoutError) as lookup:
+            for overrides in [dict(JEV_ACTIVE="false"), dict(GITHUB_EVENT_NAME="push"),
+                              dict(GITHUB_RUN_ATTEMPT="2")]:
+                with patch.dict(os.environ, self.env | overrides):
+                    self.assertEqual(active.pick(self.refs, "runner"), (self.refs, {}))
+            lookup.assert_not_called()
+            with patch.dict(os.environ, self.env):
+                self.assertEqual(active.pick(self.refs, "runner"), (self.refs, {}))
+
+    def test_runner(self):
+        with patch.dict(os.environ, self.env), patch("active.lookup", return_value=self.plan()), \
+                patch("active.git", return_value="merge"), patch("active.subprocess.check_output", return_value=b"new"):
+            with patch.object(Path, "read_bytes", return_value=b"old"):
+                self.assertEqual(active.pick(self.refs, "runner"), (self.refs, {}))
+            with patch.object(Path, "read_bytes", return_value=b"new"):
+                self.assertEqual(active.pick(self.refs, "runner")[0], self.refs[1:])
+
+    def test_run_lookup(self):
+        run = dict(display_title="Jev requested 42", head_branch="main", event="workflow_run",
+                   conclusion="success", id=123)
+        jobs = dict(jobs=[dict(name="replay", conclusion="success", id=456)])
+        rows = [json.dumps(dict(workflow_runs=[run])), json.dumps(jobs),
+                ("2026-12-15T11:35:00Z JEV_PLAN " + json.dumps(self.plan()) + "\n").encode()]
+        with patch.dict(os.environ, GITHUB_RUN_ID="42"), patch("active.api", side_effect=rows):
+            self.assertEqual(active.lookup(), self.plan())
+
+    def test_legacy_outcomes(self):
+        catalog = [dict(ref=self.refs[1], example='(rust/test "a::other")\n=> t\n')]
+        self.assertEqual(historical({"old": "ok", "a::other": "FAILED"}, catalog),
+                         {self.refs[1]: "FAILED"})
+        with self.assertRaises(ValueError):
+            historical({"removed": "FAILED"}, catalog)
+
+    def test_real_catalog(self):
+        catalog = candidate_catalog("HEAD")
+        self.assertEqual(len(active.references(catalog)), len(catalog))
+        self.assertTrue(any(c["name"] == "if-skips-false-branch" for c in catalog))
