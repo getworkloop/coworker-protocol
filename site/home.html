@@ -70,38 +70,36 @@
 
 <section id="graders">
   <h2>Graders keep your AI coworkers aligned with your judgment</h2>
-  <details>
-    <summary>Was that a good call?</summary>
-    <p>A <em>grader</em> is a repeatable way to judge a coworker’s work. You decide what counts as a good outcome. For refunds, one test is simple. When support tells a customer they’ve been refunded, does the ledger show a payment to that customer for that loss?</p>
-    <p>With a grader, your team can try a change, compare the old and new decisions, and check whether the change helps on fresh cases. You set the standard. Coworkers can run those checks themselves as they improve how they work.</p>
-    <form hidden>
-      <fieldset>
-        <legend>Grade support’s reply to Sam</legend>
-        <div class="scores">
-          <label><input type="radio" name="grade" value="-3" required>−3</label>
-          <label><input type="radio" name="grade" value="-2">−2</label>
-          <label><input type="radio" name="grade" value="-1">−1</label>
-          <label><input type="radio" name="grade" value="1">+1</label>
-          <label><input type="radio" name="grade" value="2">+2</label>
-          <label><input type="radio" name="grade" value="3">+3</label>
-        </div>
-      </fieldset>
-      <label for="reason">What mattered in this grade?</label>
-      <textarea id="reason" required maxlength="500" rows="2"></textarea>
-      <button>Submit grade</button>
-      <p class="note">A negative grade tries founder review for every refund. A positive grade keeps the limit and checks the receipt. Your reason stays on this page.</p>
-    </form>
-    <div id="feedback" role="status" hidden>
-      <div class="comparison">
-        <div><h3 id="score"></h3><p id="why"></p></div>
-        <div><h3>Rule for the next case</h3><p id="adjustment"></p></div>
+  <h3>Was that a good call?</h3>
+  <p>A <em>grader</em> is a repeatable way to judge a coworker’s work. You decide what counts as a good outcome. For refunds, one test is simple. When support tells a customer they’ve been refunded, does the ledger show a payment to that customer for that loss?</p>
+  <p>With a grader, your team can try a change, compare the old and new decisions, and check whether the change helps on fresh cases. You set the standard. Coworkers can run those checks themselves as they improve how they work.</p>
+  <form hidden>
+    <fieldset>
+      <legend>Grade support’s reply to Sam</legend>
+      <div class="scores">
+        <label><input type="radio" name="grade" value="-3" required>−3</label>
+        <label><input type="radio" name="grade" value="-2">−2</label>
+        <label><input type="radio" name="grade" value="-1">−1</label>
+        <label><input type="radio" name="grade" value="1">+1</label>
+        <label><input type="radio" name="grade" value="2">+2</label>
+        <label><input type="radio" name="grade" value="3">+3</label>
       </div>
-      <h3>Next case · Lee missed the same workshop</h3>
-      <p id="next"></p>
-      <p id="ledger"></p>
-      <p id="change"></p>
-      <button id="again">Grade again</button>
+    </fieldset>
+    <label for="reason">What mattered in this grade?</label>
+    <textarea id="reason" required maxlength="500" rows="2"></textarea>
+    <button>Submit grade</button>
+    <p class="note">A negative grade tries founder review for every refund. A positive grade keeps the limit and checks the receipt. Your reason stays on this page.</p>
+  </form>
+  <div id="feedback" role="status" hidden>
+    <div class="comparison">
+      <div><h3 id="score"></h3><p id="why"></p></div>
+      <div><h3>Rule for the next case</h3><p id="adjustment"></p></div>
     </div>
-  </details>
+    <h3>Next case · Lee missed the same workshop</h3>
+    <p id="next"></p>
+    <p id="ledger"></p>
+    <p id="change"></p>
+    <button id="again">Grade again</button>
+  </div>
 </section>
 <p class="build-link"><a href="/company/">Build your own coworker <span aria-hidden="true">→</span></a></p>
