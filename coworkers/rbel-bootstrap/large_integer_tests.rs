@@ -471,3 +471,14 @@ fn cached_unary_lengths_follow_shared_head_and_tail_edits() {
     cell.borrow_mut().0 = symbol("changed");
     assert_eq!(super::scan_equal(&left, &right, &mut cache), None);
 }
+
+#[test]
+fn unary_comparison_covers_the_scan_budget_and_declines_longer_lists() {
+    let unary = |n| list((0..n).map(|_| symbol("t")));
+    let mut lengths = super::UnaryLengths::default();
+    let limit = unary(super::UNARY_LIMIT);
+    assert_eq!(super::scan_equal(&limit, &unary(super::UNARY_LIMIT), &mut lengths), Some(true));
+    assert_eq!(super::scan_equal(&limit, &unary(512), &mut lengths), Some(false));
+    let longer = Value::pair(symbol("t"), limit.clone());
+    assert_eq!(super::scan_equal(&limit, &longer, &mut lengths), None);
+}

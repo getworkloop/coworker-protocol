@@ -1575,7 +1575,7 @@ impl UnaryLengths {
         let address = Rc::as_ptr(root);
         if let Some((_, n)) = self.entries.get(&address) { return Some(*n); }
         let mut cursor = root.clone();
-        for n in 1..=480 {
+        for n in 1..=UNARY_LIMIT {
             cursor.character_watch.set(cursor.character_watch.get() | crate::UNARY_WATCH);
             let parts = cursor.borrow();
             if !compact_named(&parts.0, "t") { return None; }

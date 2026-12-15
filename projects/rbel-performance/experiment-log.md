@@ -8189,3 +8189,15 @@ spent most samples hashing the input. Limiting the speculative walk's
 unary work and using the existing compiled predicate loop brought every
 release sample below 1 ms. Keep the earlier capture patch out. Packing
 and the 512-row scaling discontinuity remain open. No merge yet.
+
+## Echo · unary length budget on 6b39099f
+
+A 512-row search compares a unary key larger than the length cache's
+480-cell cutoff. Test the existing compact scanner's unary limit instead.
+Predict under 1 ms for echo-scale-last-512. Check the first value beyond
+the bound, mutation and cycles. Compare search, scaling and packing on
+Studio R and then the reference Mac. Keep raw evidence under tmp/next.
+
+Advance only for at least a 10% median paired reduction above A/A noise,
+four wins in five and eight in ten fresh pairs. Use the existing optimized
+6b39099f executable and rebuild the candidate with identical PGO flags.
