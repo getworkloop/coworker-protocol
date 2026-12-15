@@ -1,6 +1,7 @@
 use rbel_host::RbelHost;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
+use std::io::{self, IsTerminal};
 use std::{env, error::Error, path::Path, thread, time::Duration};
 
 type Result<T> = std::result::Result<T, Box<dyn Error>>;
@@ -56,10 +57,63 @@ fn request(db: &Connection, input: &str) -> Result<Value> {
     }
 }
 
+// A project can durably choose a value once, independently of its reply.
+// Concurrent or restarted writers all receive the winning value.
+fn records(db: &Connection, input: &str) -> Result<Value> {
+    let args: Vec<String> = serde_json::from_str(input)?;
+    let [op, collection, rest @ ..] = args.as_slice() else {
+        return Err("missing record operation or collection".into());
+    };
+    db.execute_batch("CREATE TABLE IF NOT EXISTS records (
+        collection TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
+        UNIQUE(collection, key)
+    ) STRICT;")?;
+    match (op.as_str(), rest) {
+        ("list", []) => {
+            let mut stmt = db.prepare("SELECT value FROM records WHERE collection=? ORDER BY rowid")?;
+            let rows = stmt.query_map([collection], |row| row.get::<_, String>(0))?;
+            Ok(json!(rows.collect::<rusqlite::Result<Vec<_>>>()?))
+        }
+        ("get", [key]) | ("put", [key, _]) => {
+            if let [_, value] = rest {
+                db.execute(
+                    "INSERT INTO records(collection,key,value) VALUES (?,?,?)
+                     ON CONFLICT(collection,key) DO NOTHING",
+                    params![collection, key, value],
+                )?;
+            }
+            Ok(json!(db.query_row(
+                "SELECT value FROM records WHERE collection=? AND key=?",
+                params![collection, key],
+                |row| row.get::<_, String>(0),
+            ).optional()?))
+        }
+        _ => Err("invalid record request".into()),
+    }
+}
+
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().collect();
-    let [_, path, document] = args.as_slice() else {
-        return Err("usage: rbel-log DATABASE DOCUMENT.rbel.md".into());
+    let (path, document, startup) = match args.as_slice() {
+        [_, flag, directory, database, args @ ..] if flag == "--project" && args.len() <= 1 => {
+            let mut startup = "(project/open)".to_owned();
+            if let Some(arg) = args.first() {
+                let role = arg.to_str().ok_or("invalid role")?;
+                if role.is_empty() || !role.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
+                    return Err("expected a role name".into());
+                }
+                startup = format!("(project/open (sym \"{role}\"))");
+            }
+            let root = Path::new(directory);
+            if !root.join("cwr.rbel.md").is_file() {
+                return Err(format!("missing {}/cwr.rbel.md", root.display()).into());
+            }
+            let db = env::current_dir()?.join(database);
+            env::set_current_dir(root)?;
+            (db, None, startup)
+        }
+        [_, database, document] => (database.into(), Some(Path::new(document)), String::new()),
+        _ => return Err("usage: rbel-log DATABASE DOCUMENT.rbel.md | --project DIR DATABASE [ROLE]".into()),
     };
     let db = Connection::open(path)?;
     db.busy_timeout(Duration::from_secs(5))?;
@@ -68,13 +122,76 @@ fn main() -> Result<()> {
         position INTEGER PRIMARY KEY, entry TEXT NOT NULL
     ) STRICT;",
     )?;
+    if document.is_none() && io::stdin().is_terminal() {
+        RbelHost::run_repl(|host| initialize(host, db, None, &startup))?;
+        return Ok(());
+    }
     let mut host = RbelHost::new()?;
+    initialize(&mut host, db, document, &startup)?;
+    if document.is_none() {
+        for line in io::stdin().lines() {
+            let line = line?;
+            if !line.trim().is_empty() {
+                println!("=> {}", host.eval_printed(&line)?);
+            }
+        }
+    }
+    Ok(())
+}
+
+fn initialize(
+    host: &mut RbelHost,
+    db: Connection,
+    document: Option<&Path>,
+    startup: &str,
+) -> std::result::Result<(), String> {
+    let db = std::rc::Rc::new(db);
+    if document.is_none() {
+        let store = db.clone();
+        host.bind("records", move |input| {
+            records(&store, input).map(|v| v.to_string()).map_err(|e| e.to_string())
+        });
+    }
     host.bind("log", move |input| {
         request(&db, input)
             .map(|v| v.to_string())
             .map_err(|e| e.to_string())
     });
     host.load_document_source(Path::new("log.rbel.md"), include_str!("../log.rbel.md"))?;
-    host.load_document(Path::new(document))?;
+    if let Some(document) = document {
+        host.load_document(document)?;
+        return Ok(());
+    }
+    host.load_document_source(
+        Path::new("graph-log.rbel.md"),
+        include_str!("../../../areas/cwr/adapters/graph-log.rbel.md"),
+    )?;
+    host.load_document_source(Path::new("runner.rbel.md"), include_str!("../runner.rbel.md"))?;
+    if let Some(program) = env::var_os("RBEL_MODEL") {
+        if !Path::new(&program).is_absolute() {
+            return Err("RBEL_MODEL requires an absolute executable path".into());
+        }
+        host.bind("model", move |input| {
+            use std::io::Write;
+            use std::process::{Command, Stdio};
+            let mut child = Command::new(&program)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()
+                .map_err(|e| format!("starting model: {e}"))?;
+            let sent = child.stdin.take().unwrap().write_all(input.as_bytes());
+            let output = child.wait_with_output().map_err(|e| e.to_string())?;
+            if !output.status.success() {
+                return Err(format!("model exited with {}", output.status));
+            }
+            sent.map_err(|e| e.to_string())?;
+            String::from_utf8(output.stdout).map_err(|e| e.to_string())
+        });
+    }
+    host.load_document(Path::new("cwr.rbel.md"))?;
+    host.eval_printed(startup)?;
     Ok(())
 }
+
+#[cfg(test)]
+mod profile;

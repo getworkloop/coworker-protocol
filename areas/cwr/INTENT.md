@@ -20,7 +20,7 @@ Motherboard is a later acceptance case for tools and recovery: a real AI coworke
 
 The [in-memory runtime](runtime.rbel.md) supplies participant-bound sessions, versioned resource reads, conversations, and action execution. It separates admitting work, receiving it as the selected executor, and submitting a result. Pack assembly combines included in-memory pack values before creating a graph.
 
-The current runtime keeps state only for its lifetime. Durable storage and reopening the Motherboard conversation remain to be implemented and verified. Grants are fixture operation allowlists. The complete [Motherboard workflow](../../projects/motherboard/INTENT.md) needs verification through RBel CWR.
+Graphs are in memory by default. The optional [graph log](adapters/graph-log.rbel.md) restores records and retry receipts across processes for a fixed pack and setup. The [TeamWorkloop recovery example](../../projects/teamworkloop/recovery.rbel.md) exercises a conversation with a local model substitute. Grants are fixture operation allowlists. The complete [Motherboard workflow](../../projects/motherboard/INTENT.md) needs verification through RBel CWR.
 
 ## Constraints
 

@@ -1,0 +1,162 @@
+# Local conversation runner
+
+A trusted project supplies the worker names and a text handler for each.
+Each name serves as its session integration ID as well. The console opens the conversation. A worker with a response grant can
+ask another worker to help with the original message.
+
+```rbel code=declarations
+(namespace nil)
+(load "~cwr")
+(def runner/participant (name)
+  (cwp/define--coworker
+    (record/create 'ref name
+      'actions (unless (id name 'console)
+                 (list (list 'respond_to--message cwp/respond-to-message-action)))
+      'integrations (list (list name 'rbel-session 'session))
+      'default_integration name)))
+
+(def runner/pack (name workers)
+  (let actors (cons 'console workers)
+    (cwp/define--pack
+      (record/create 'ref name
+        'coworkers (map actors runner/participant)
+        'parameters nil
+        'resources (list (list 'threads
+          (record/create 'readers '(console)
+            'data (record/create 'action 'create--conversation
+                    'participants (map actors (fn (actor) (list 'cwp/ref actor)))))))
+        'capabilities '(create--conversation send-message read-resource respond_to--message
+                        reply_to--message execute--invocation complete--invocation)))))
+
+(def runner/setup (name workers (o delegates nil))
+  (record/create 'ref name 'runtime_ref 'local 'owner_ref 'console 'parameters nil
+    'grants (cons '(console console (create--conversation send-message read-resource respond_to--message))
+              (map workers (fn (actor)
+                (list actor actor (append (when (mem actor delegates) '(respond_to--message))
+                  '(read-resource reply_to--message execute--invocation complete--invocation))))))
+    'execution_grants (map workers (fn (actor) (list (list actor actor) (list actor))))))
+```
+
+## Submit a message
+
+The console writes the message and its response request to a private graph.
+Only a successful append makes either visible. A competing writer can change
+the next checkpoint, so choose the ID inside the retry.
+
+```rbel code=submit
+(def coworkers () runner/names)
+(def runner/admit (name key post)
+  (cwr/request--invocation runner/sender name 'respond_to--message
+    (record/create 'request_id key 'source_message_ref (record/get post 'message_ref))
+    '(console)))
+
+(def submit (name text)
+  (unless (mem name (coworkers)) (err 'unknown-coworker))
+  (runner/edit (fn ()
+    (withs (key (cwr/create--message-id runner/draft 'console
+                  (car (cwr/get--graph-state runner/draft)))
+            post (cwr/send--message runner/sender runner/thread
+                   (record/create 'send_id key 'text text) '(console)))
+      (runner/admit name key post)))))
+
+(def runner/result (session work)
+  (let outcome (cwr/read--resource session (cwr/await--outcome session work))
+    (record/get (cwr/read--resource session
+      (record/get (record/get outcome 'result) 'reply_message_ref)) 'text)))
+
+(def runner/wait-for (session work)
+  (while (id 'pending (record/get (cwr/read--resource session work) 'state))
+    (runner/wait))
+  (runner/result session work))
+```
+
+## Delegate and reply
+
+A handler can return text or a target and a function to apply to its reply.
+Use the parent invocation as the retry key so a restart finds the same child.
+The child answers the original message in the shared conversation.
+With pass-source enabled the handler also receives the reference shared by
+the parent and child. Two submissions of identical text have distinct refs.
+
+```rbel code=dispatch
+(def runner/delegate (session writer work source instruction)
+  (let (tag target combine) instruction
+    (unless (and (id tag 'delegate) (mem target runner/names)
+                 (no (id target (car (cwr/resolve--session session)))))
+      (err 'invalid-delegation))
+    (let child (runner/edit (fn ()
+                 (cwr/request--invocation writer target 'respond_to--message
+                   (record/create 'request_id (append "delegate-" (prs (caddr work)))
+                                  'source_message_ref source)
+                   (cwr/get--session-grants writer))))
+      (unless runner/role (runner/serve (get target runner/workers)))
+      (combine (runner/wait-for session child)))))
+
+(def runner/serve (entry)
+  (let (name session handler writer) entry
+    (let grants (cwr/get--session-grants session)
+      (whilet work (cwr/next--response session grants)
+        (withs (data (cwr/read--resource session work grants)
+                source (record/get data 'source_message_ref)
+                question (record/get (cwr/read--resource session source grants) 'text)
+                answer (if runner/pass-source (handler question source) (handler question))
+                text (if (string answer) answer
+                       (runner/delegate session writer work source answer)))
+          (unless (and text (string text)) (err 'expected-reply-text))
+          (runner/edit (fn ()
+            (when (id 'pending (record/get (cwr/read--resource writer work grants) 'state))
+              (cwr/request--invocation writer runner/thread 'reply_to--message
+                (record/create 'request_id (append "reply-" (prs (caddr work)))
+                               'fulfills_invocation_ref work 'reply (record/create 'text text))
+                grants)))))))))
+
+(def resume-work ()
+  (runner/sync)
+  (each entry runner/workers (runner/serve entry))
+  nil)
+```
+
+## Open the project
+
+A named worker follows the log from its last observed position. A console
+only submits and reads. With no role the interactive example serves all
+workers locally, including outstanding requests from an earlier session.
+
+```rbel code=open
+(def runner/open (pack setup revision handlers (o role nil) (o pass-source nil))
+  (set runner/names (map handlers first) runner/role role runner/pass-source pass-source)
+  (unless (= runner/names (cdr (record/get (cwp/compose--pack pack) 'coworkers)))
+    (err 'expected-worker-handlers))
+  (unless (or (no role) (id role 'console) (mem role runner/names)) (err 'unknown-coworker))
+  (set runner/graph (cwr/create--graph pack 'console setup '((rbel-session session nil)))
+       runner/draft (list (car runner/graph) (list (cwr/get--graph-state runner/graph))))
+  (let (sync wait edit) (graph-log/shared runner/graph runner/draft "log" revision)
+    (set runner/sync sync runner/wait wait runner/edit edit))
+  (set runner/thread (cwr/create--ref runner/graph 'conversation 1))
+  (when (or (no role) (id role 'console))
+    (set runner/owner (cwr/open--session runner/graph 'console)
+         runner/sender (cwr/open--session runner/draft 'console))
+    (runner/edit (fn ()
+      (when (= 0 (car (cwr/get--graph-state runner/draft)))
+        (cwr/create--conversation runner/sender (cwr/get--graph-resource-ref runner/draft 'threads))))))
+  (set runner/workers
+    (map (keep (fn (entry) (or (no role) (id role (car entry)))) handlers)
+      (fn ((name handler))
+        (list name (cwr/open--session runner/graph name) handler
+                   (cwr/open--session runner/draft name)))))
+  (if (mem role runner/names)
+      (do (rbel/write-text (append (nom role) " ready" (list \lf)) rbel/stdout)
+          (while t (resume-work) (runner/wait)))
+      (resume-work)))
+
+(def history ()
+  (runner/sync)
+  (map (record/get (cwr/read--resource runner/owner runner/thread) 'message_refs)
+    (fn (ref)
+      (let msg (cwr/read--resource runner/owner ref)
+        (list (record/get msg 'author_ref) (record/get msg 'text))))))
+(def ask (name text)
+  (let work (submit name text)
+    (unless runner/role (resume-work))
+    (runner/wait-for runner/owner work)))
+```

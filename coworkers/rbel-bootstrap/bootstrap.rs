@@ -81,6 +81,22 @@ impl RbelHost {
         document::run_source(&mut self.evaluator, path, source, |_, _| Ok(())).map(|_| ())
     }
 
+    /// Configure a native REPL after the standard editor has initialized.
+    #[cfg(not(target_os = "wasi"))]
+    pub fn run_repl(setup: impl FnOnce(&mut Self) -> Result<(), String>) -> Result<(), String> {
+        let (evaluator, state, text) = document_repl::start("repl-start.rbel.md")?;
+        let mut host = Self { evaluator };
+        setup(&mut host)?;
+        document_repl::run_prepared(host.evaluator, state, &text)
+    }
+
+    /// Evaluate one form and render its result using the REPL printer.
+    pub fn eval_printed(&mut self, expression: &str) -> Result<String, String> {
+        let form = document_repl::read_one(&mut self.evaluator, expression)?;
+        let value = self.evaluator.evaluate_bel(form)?;
+        self.evaluator.format_value(value)
+    }
+
     /// Evaluate one RBel expression and return a JSON-encoded result.
     pub fn eval_json(&mut self, expression: &str) -> Result<String, String> {
         let form = document_repl::read_one(&mut self.evaluator, expression)?;

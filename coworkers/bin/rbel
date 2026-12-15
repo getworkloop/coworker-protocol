@@ -5,6 +5,22 @@ if ! command -v rustc >/dev/null; then
 fi
 
 repo=${0:A:h:h:h}
+if [[ ${1:-} == run ]]; then
+  if [[ $# -lt 2 || $# -gt 3 || ! -f "$2/cwr.rbel.md" ]]; then
+    print -u2 "usage: rbel run PROJECT [ROLE] (expected PROJECT/cwr.rbel.md)"
+    exit 2
+  fi
+  project=${2:A}
+  log_host="$repo/projects/rbel-log"
+  if ! build_output=$(cargo build --quiet --locked --manifest-path "$log_host/Cargo.toml" \
+      --target-dir "$log_host/target" --config 'profile.dev.package.rbel-host.opt-level=3' 2>&1); then
+    print -ru2 -- "$build_output"
+    exit 1
+  fi
+  umask 077
+  exec "$log_host/target/debug/rbel-log" --project "$project" "${RBEL_LOG:-$project/.rbel.sqlite}" "${@:3}"
+fi
+
 bootstrap="$repo/coworkers/rbel-bootstrap"
 rbel_build_mode=${RBEL_BUILD_MODE:-pgo}
 if [[ $rbel_build_mode != no-pgo && $rbel_build_mode != pgo ]]; then

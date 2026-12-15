@@ -4,7 +4,7 @@ This runtime stores CWP graph records in memory and supplies participant-bound
 sessions, checkpoint reads, and action execution. The [Roller lifecycle](../cwp/text-adventuring/invocation-roller.rbel.md)
 shows a complete software action; the [person-backed lifecycle](../cwp/text-adventuring/invocation-person.rbel.md)
 shows pending work completed through the REPL. [Pocket Monsters](../cwp/text-adventuring/invocation-pocket-monster.rbel.md)
-uses the same records and execution path. Stopping the runtime discards its state.
+uses the same records and execution path. By default, stopping the runtime discards its state.
 
 This is a small executable implementation of the [action lifecycle](cwr.rbel.md#action-lifecycle).
 Its fixture grants are operation allowlists, not the full policy model described
@@ -19,6 +19,10 @@ runtime keeps earlier versions in memory so callers can read a resource as it
 existed at a particular checkpoint. Starting a new graph gives the
 walkthrough a fresh adventure.
 
+The optional [log adapter](adapters/graph-log.rbel.md) attaches a writer to
+the state cell after recovery. It records the change before the new state
+becomes visible. A failed append leaves the old state in place.
+
 ```rbel code=graph-storage
 (namespace cwr)
 ; The protocol walkthrough loads this runtime after defining the pack constructor.
@@ -32,8 +36,11 @@ walkthrough a fresh adventure.
   (car (cadr instance)))
 
 (def commit--checkpoint (instance checkpoint records sends)
-  (xar (cadr instance)
-       (list checkpoint (append records (cadr (get--graph-state instance))) sends)))
+  (withs (cell (cadr instance)
+          before (car cell)
+          after (list checkpoint (append records (cadr before)) sends))
+    (when (cdr cell) ((cadr cell) checkpoint records sends (caddr before)))
+    (xar cell after)))
 
 (def find--record (instance ref checkpoint)
   (find (fn ((record-ref version readers data))
@@ -515,23 +522,55 @@ own session. Repeating the request returns the original invocation ref.
 
 (export fail--unfinished-response)
 
+```
+
+A session integration with a declared response action and execution grants
+can pull pending responses. Admission persists the work before returning.
+A pull leaves it pending until the atomic reply commit, so one consumer
+per integration can resume after a restart. This scan assumes a small graph.
+Inline handlers still run to completion during dispatch.
+
+```rbel code=session-responses
+(def session-response? (fixture actor integration)
+  (let route (list actor integration)
+    (and (mem route (record/get fixture 'manual_integrations))
+         (record/get (record/get fixture 'execution_grants) route)
+         (record/get (record/get fixture 'actions) (list actor 'respond_to--message)))))
+
+(def next--response (session grants)
+  (let (actor instance) (authorize--operation session 'execute--invocation grants)
+    (let integration (caddr (get--session-binding session))
+      (unless (session-response? (car instance) actor integration)
+        (err 'unsupported-response-integration))
+      (let row (find (fn ((ref version readers data))
+                       (and (pair ref) (id 'response (cadr ref))
+                            (id 'pending (record/get data 'state))
+                            (id 'respond_to--message (record/get data 'action))
+                            (id actor (record/get data 'executor_ref))
+                            (id integration (record/get data 'execution_integration_ref))
+                            (id 'pending (record/get (read--resource session ref grants) 'state))))
+                     (rev (cadr (get--graph-state instance))))
+        (when row (car row))))))
+(export next--response)
+
 (def dispatch--response (instance caller target request key)
   (withs (fixture (car instance)
-         integration (or (record/get request 'required_execution_integration_ref)
-                         (record/get (record/get fixture 'bindings) target)))
-    (let handler (record/get (record/get fixture 'software_responses)
-                   (list target integration))
-      (if (no handler) (err 'unsupported-response-integration)
-          (if (record/get request 'acknowledge_inbox_item_ref) (err 'invalid-response-request)
-              (let receipt (admit--response instance caller target integration request key)
-                (with (invocation (record/get receipt 'invocation_ref)
-                       session (open--session instance target integration))
-                  (let (ref version readers data)
-                       (read--record instance target invocation (record/get receipt 'checkpoint_ref))
-                    (safe (handler session invocation
-                            (record/get data 'source_message_ref) (record/get data 'conversation_ref)))
-                    (fail--unfinished-response instance target invocation)
-                    invocation))))))))
+          integration (or (record/get request 'required_execution_integration_ref)
+                          (record/get (record/get fixture 'bindings) target))
+          handler (record/get (record/get fixture 'software_responses) (list target integration)))
+    (unless (or handler (session-response? fixture target integration))
+      (err 'unsupported-response-integration))
+    (when (record/get request 'acknowledge_inbox_item_ref) (err 'invalid-response-request))
+    (let receipt (admit--response instance caller target integration request key)
+      (let invocation (record/get receipt 'invocation_ref)
+        (when handler
+          (let session (open--session instance target integration)
+            (let (ref version readers data)
+                 (read--record instance target invocation (record/get receipt 'checkpoint_ref))
+              (safe (handler session invocation
+                      (record/get data 'source_message_ref) (record/get data 'conversation_ref)))
+              (fail--unfinished-response instance target invocation))))
+        invocation))))
 
 (def request--message-invocation (session target action request grants)
   (if (no (mem action '(reply_to--message respond_to--message))) (err 'unsupported-invocation)
@@ -1533,7 +1572,8 @@ handles continue to refer to that graph. No adapter runs during extension.
     (let additions (cwp/compile--coworkers additions)
     (if (no (id actor (record/get (car graph) 'owner_ref)))
         (err 'graph-owner-required))
-    (if (no (= 0 (car (get--graph-state graph)))) (err 'graph-already-started))
+    (if (or (cdr (cadr graph)) (no (= 0 (car (get--graph-state graph)))))
+        (err 'graph-already-started))
     (if (no (and (assembly-record? additions)
                  (assembly-record? setup-additions)
                  (all (fn ((key value))
