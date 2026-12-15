@@ -13,7 +13,7 @@ drive the assistant session. The worker may restart between turns.
       'default_integration name)))
 
 (def launch/graph (enabled)
-  (withs (people (map '(randall dan) launch/person)
+  (withs (people (map launch/people launch/person)
           workers (if enabled (append people (list (runner/participant 'assistant))) people)
           pack (cwp/define--pack
             (record/create 'ref 'launch-pack 'coworkers workers 'parameters nil
@@ -28,6 +28,7 @@ drive the assistant session. The worker may restart between turns.
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
                   'grants (append (list (list 'host 'randall (cons 'create--conversation access))
                                         (list 'guest 'dan access))
+                            (when (mem 'justin launch/people) (list (list 'design 'justin access)))
                             (when enabled '((worker assistant (read-resource reply_to--message
                                                 execute--invocation complete--invocation)))))
                   'execution_grants (when enabled '(((assistant assistant) (worker))))))
@@ -36,11 +37,11 @@ drive the assistant session. The worker may restart between turns.
 (def launch/open (enabled)
   (withs (graph (launch/graph enabled)
           draft (list (car graph) (list (cwr/get--graph-state graph)))
-          shared (graph-log/shared graph draft "log" (if enabled "launch-v2" "launch-v1")))
+          shared (graph-log/shared graph draft "log" (if (mem 'justin launch/people) "launch-v3" enabled "launch-v2" "launch-v1")))
     (set launch/edit (caddr shared)
          launch/thread (cwr/create--ref graph 'conversation 1)
-         launch/sessions (map '(randall dan) (fn (name) (cwr/open--session graph name)))
-         launch/writers (map '(randall dan) (fn (name) (cwr/open--session draft name))))
+         launch/sessions (map launch/people (fn (name) (cwr/open--session graph name)))
+         launch/writers (map launch/people (fn (name) (cwr/open--session draft name))))
     (when enabled
       (set launch/assistant (cwr/open--session graph 'assistant)
            launch/responder (cwr/open--session draft 'assistant)))
@@ -99,8 +100,13 @@ drive the assistant session. The worker may restart between turns.
   (let (op name key text . rest) (append (cdr args) '(nil nil nil nil))
     (if (= op "history")
         (withs (session (launch/session name launch/sessions)
-                thread (cwr/read--resource session launch/thread))
-          (cons 'array (map (record/get thread 'message_refs) (fn (ref) (launch/read session ref)))))
+                thread (cwr/read--resource session launch/thread)
+                refs (record/get thread 'message_refs)
+                since (record/get thread 'justin-joined))
+          (cons 'array (map (if (and since (= name "justin"))
+                               (keep (fn (ref) (> (caddr ref) since)) refs)
+                               refs)
+            (fn (ref) (launch/read session ref)))))
         (= op "send") (launch/deliver (launch/post name key text nil))
         (and enabled (= op "ask")) (launch/deliver (launch/post name key text t))
         (and enabled (= op "next")) (launch/pending)
@@ -111,7 +117,8 @@ drive the assistant session. The worker may restart between turns.
   (rbel/write-text (append (rbel/json (list 'encode value)) (list \lf)) rbel/stdout))
 
 (def project/open ((o role nil))
-  (let enabled (id role 'assistant)
+  (set launch/people (if (id role 'team) '(randall dan justin) '(randall dan)))
+  (let enabled (mem role '(assistant team))
     (launch/open enabled)
     (launch/write '(array "ready"))
     (whilet line (rbel/read-line rbel/stdin)

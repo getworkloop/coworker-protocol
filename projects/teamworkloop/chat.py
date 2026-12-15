@@ -1,4 +1,4 @@
-"""Two terminals sharing a single CWR launch conversation."""
+"""Team terminals sharing a single CWR launch conversation."""
 import argparse
 import asyncio
 import fcntl
@@ -40,7 +40,7 @@ class Launch:
         self.wake = asyncio.Event()
         self.process = process
         self.members = {}
-        for name in PEOPLE:
+        for name in (*PEOPLE, "justin") if (folder / "justin.invite").exists() else PEOPLE:
             invite = json.loads((folder / f"{name}.invite").read_text())
             self.members[invite["token"]] = name
         self.clients = {}
@@ -126,9 +126,13 @@ async def serve(args):
         raise SystemExit("This conversation already has a host.")
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(folder / "host.pem", folder / "host.key")
+    team = (folder / "justin.invite").exists()
+    if team and not args.assistant:
+        raise SystemExit("This room requires --assistant")
+    role = "team" if team else "assistant"
     process = await asyncio.create_subprocess_exec(
-        HOST, "--project", PROJECT, folder / "launch.sqlite",
-        *(["assistant"] if args.assistant else []),
+        HOST, "--project", PROJECT, folder / ("launch-v3.sqlite" if team else "launch.sqlite"),
+        *([role] if args.assistant else []),
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
         limit=16 * 1024 * 1024,
     )

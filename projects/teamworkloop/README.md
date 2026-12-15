@@ -96,3 +96,17 @@ can run again. A committed reply closes the request and links to its
 source. A failed Codex command produces a visible failure reply, so retry
 with a new mention. Run `python3 projects/teamworkloop/test_assistant.py`
 to test interruption, offline completion and restart with a local fixture.
+
+## Add Justin to an assistant room
+
+Stop the host when there is no pending turn. Run
+`python3 projects/teamworkloop/add_justin.py "$ROOM"` from the repository
+root, then restart the same host with `--assistant`. Connected clients
+will need to rejoin. The migration creates `launch-v3.sqlite` and verifies
+both original histories before writing `justin.invite`. The host selects
+the new log when that invitation exists. Keep it in the room directory.
+
+Randall and Dan keep their invitations and full history. Justin can read
+messages sent after he joins the membership list and ask the assistant
+questions. Give him his invitation privately. The old log remains a
+snapshot and does not receive subsequent writes.
