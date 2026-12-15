@@ -46,7 +46,7 @@ requires hard link support and a single writer. Readers can observe
 individual replacements. Both modes reject non-regular files and symlinks.
 
 ```rbel code=run
-(def config/run (document render)
+(def config/run (document render (o recovery))
   (unless (or (no rbel/args) (= rbel/args '("--check")))
     (err (append "Usage: rbel " document " [--check]")))
   (let outputs (render)
@@ -56,9 +56,10 @@ individual replacements. Both modes reject non-regular files and symlinks.
         (let stale (config/stale outputs)
           (when stale
             (rbel/warn (append "Stale: " stale (list \lf)
-                               "Regenerate from the repository root: '"
-                               (config/escape rbel/executable) "' '"
-                               (config/escape document) "'"))
+                               "Regenerate from the repository root: "
+                               (or recovery
+                                   (append "'" (config/escape rbel/executable) "' '"
+                                           (config/escape document) "'"))))
             (err "Configuration is stale"))))))
 ```
 

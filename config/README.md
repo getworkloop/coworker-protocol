@@ -27,8 +27,9 @@ rbel config/ci.rbel.md
 rbel config/ci.rbel.md --check
 ```
 
-Commit the source and generated files together. If a check reports a stale
-file, run the regeneration command it prints and review the diff.
+The required PR check fails when generated files are stale or missing.
+Run `cwr config generate`, review the diff, and commit the updated files
+alongside the RBel source.
 
 For a new configuration, follow the [Worker example](wrangler.rbel.md).
 Return the output paths and contents from a function that validates the

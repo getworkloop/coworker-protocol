@@ -62,6 +62,16 @@ class TestYaml(unittest.TestCase):
         self.assertEqual(result.count(b'"run": |2+'), 2)
         lint(result)
 
+    def test_required_configuration_check(self):
+        jobs = self.original["jobs"]
+        reference = jobs["reference-behavior"]
+        step, = [s for s in reference["steps"] if s.get("id") == "config"]
+        self.assertEqual(step["run"], "coworkers/bin/cwr config check")
+        self.assertEqual(reference["outputs"]["verified"],
+                         "${{ steps.examples.outcome == 'success' && steps.config.outcome == 'success' }}")
+        gate = jobs["native-tests"]["steps"][0]["run"]
+        self.assertIn("test '${{ needs.reference-behavior.outputs.verified }}' = true", gate)
+
     def test_jobs(self):
         path = HERE / "jobs.rbel.md"
         result = run(path)

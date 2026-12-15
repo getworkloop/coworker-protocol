@@ -14,5 +14,5 @@ Run `rbel config/all.rbel.md --check` for a read-only comparison.
 (def config/outputs ()
   (append (ci/outputs) (wrangler/outputs) (site/outputs)))
 
-(set config/result (config/run "config/all.rbel.md" config/outputs))
+(set config/result (config/run "config/all.rbel.md" config/outputs "cwr config generate"))
 ```
