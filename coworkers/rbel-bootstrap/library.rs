@@ -1,6 +1,9 @@
 //! Call the existing host copy of a public Bel list routine when both
 //! environments still implement the same closed group of definitions.
 use super::*;
+#[cfg(rbel_startup_images)]
+#[path = "tagged_prefix.rs"]
+mod tagged_prefix;
 use std::collections::{HashMap, HashSet};
 #[path = "closure_regions.rs"]
 pub(super) mod closure_regions;
@@ -100,6 +103,8 @@ pub(super) struct Library {
     compiled_writes: u64,
     #[cfg(rbel_startup_images)]
     projection_seal: Option<(u64, Rc<Closure>)>,
+    #[cfg(rbel_startup_images)]
+    public_mem: Option<Value>,
     local_edit: Option<LocalEdit>,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
     all: LibraryGuard,
@@ -477,6 +482,15 @@ impl Library {
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
         library.all.expected = reachable_bindings(&bindings, roots.copied().map(public_name));
+        // The public optional predicate differs from the private rest
+        // parameter. Recognize only the exact default-taking public wrapper.
+        #[cfg(rbel_startup_images)]
+        if let Some(mem) = library.all.expected.get("mem") {
+            let mut wrapper = crate::Reader::new("(lit clo nil (x ys (o f =)) (some (fn (_) (f _ x)) ys))");
+            if wrapper.read_one().is_ok_and(|form| base::aot::same_syntax(mem, &form)) {
+                library.public_mem = Some(mem.clone());
+            }
+        }
         let mut reference = bindings.clone();
         if let Some(original) = reference.get("rbel/reference-prsymbol").cloned() {
             reference.insert(Rc::from("prsymbol"), original);
@@ -962,9 +976,39 @@ impl Evaluator {
         Some(captures)
     }
 
-    // Only skip rows whose first test is provably false. Resume public
+    // Two-argument mem uses the live equality primitive. On symbols that
+    // operation is identity. Return the original tail, just as some does.
+    // Any uncertain comparison or exhausted budget replays the whole call.
+    #[cfg(rbel_startup_images)]
+    fn symbol_membership(&mut self, args: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+        let [key @ Value::Symbol(_), mut items] = base::fields(args)? else { return None };
+        if base::function_observer::active() || !self.library_definitions_current() {
+            return None;
+        }
+        self.search_captures(Value::Nil, stack, globe, &[
+            ("=", Primitive::CompactEqual), ("car", Primitive::Car),
+            ("cdr", Primitive::Cdr), ("id", Primitive::Id),
+        ])?;
+        let guard = self.character_guard.as_ref()?;
+        if !guard.matches(globe, stack) { return None; }
+        for _ in 0..128 {
+            if guard.is_table(&items) { return None; }
+            let Value::Pair(cell) = &items else {
+                return matches!(items, Value::Nil).then_some(Value::Nil);
+            };
+            let pair = cell.borrow();
+            if !matches!(pair.0, Value::Symbol(_)) { return None; }
+            if identical(&key, &pair.0) { return Some(items.clone()); }
+            let next = pair.1.clone();
+            drop(pair);
+            items = next;
+        }
+        None
+    }
+
+    // Only skip rows whose leading tests are provably false. Resume public
     // some at the original tail for the first possible match, so the
-    // second operand can run arbitrary code and change later comparisons.
+    // remaining operands can run arbitrary code and change later comparisons.
     #[cfg(rbel_startup_images)]
     fn skip_mismatches(&mut self, source: &Value, args: &Value, stack: &Value, globe: &Value) -> Option<Value> {
         use base::fields;
@@ -972,41 +1016,64 @@ impl Evaluator {
         let [tag, kind, env, params, body] = fields(&callback)?;
         if !identical(&tag, &symbol("lit")) || !identical(&kind, &symbol("clo")) { return None; }
         let [pattern] = fields(&params)?;
-        let [and, test, _] = fields(&body)?;
-        let [equal, Value::Symbol(key), field] = fields(&test)? else { return None };
+        let tests = closure_regions::bounded_list(body, 16)?;
+        let [and, first, rest @ ..] = tests.as_slice() else { return None };
+        if !identical(and, &symbol("and")) || rest.is_empty() { return None; }
         let names = closure_regions::bounded_list(pattern, 16)?;
-        if !identical(&and, &symbol("and")) || !identical(&equal, &symbol("="))
-            || !identical(names.first()?, &field) { return None; }
         let valid = |name: &str| !matches!(name, "t" | "nil" | "o" | "lit" | "apply" | "and" | "=")
             && closure_regions::dynamic_flag(name) == 0;
-        if !valid(&key) { return None; }
         for (i, arg) in names.iter().enumerate() {
             let Value::Symbol(name) = arg else { return None };
-            if !valid(name) || name == &key || names[..i].iter().any(|prev| identical(prev, arg)) {
+            if !valid(name) || names[..i].iter().any(|prev| identical(prev, arg)) {
                 return None;
             }
         }
         let captures = self.search_captures(env, stack, globe, &[("=", Primitive::CompactEqual)])?;
         let forms = self.library.all.expected.get("forms")?;
         if captures.contains_key("and") || !self.library.all.expected.contains_key("and")
-            || !matches!(base::aot::live_association(&and, forms.clone())?, Value::Nil)
-            || !matches!(base::aot::live_association(&equal, forms.clone())?, Value::Nil)
+            || !matches!(base::aot::live_association(and, forms.clone())?, Value::Nil)
+            || !matches!(base::aot::live_association(&symbol("="), forms.clone())?, Value::Nil)
         { return None; }
-        let key = captures.get(&key)?;
+        let equal = if let Some([op, Value::Symbol(key), field]) = fields(first) {
+            if !identical(&op, &symbol("=")) || !identical(names.first()?, &field)
+                || !valid(&key) || names.iter().any(|n| matches!(n, Value::Symbol(v) if v == &key))
+            { return None; }
+            Some(captures.get(&key)?)
+        } else { None };
+        if equal.is_some() {
+            return self.skip_rows(source, callback, items, names.len(), equal, None);
+        }
+        // Roll back any newly prepared helper templates and expansion
+        // sites, including after a successful speculative rejection.
+        self.isolated_expansions(|e| {
+            let prefix = e.tagged_prefix(&tests[1..], &names, &captures, stack, globe)?;
+            e.skip_rows(source, callback, items, names.len(), None, Some(&prefix))
+        })
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn skip_rows(&mut self, source: &Value, callback: Value, items: Value, width: usize,
+                 equal: Option<&Value>, prefix: Option<&tagged_prefix::Prefix>) -> Option<Value> {
         let mut suffix = items.clone();
-        let mut lengths = self.library.unary_lengths.borrow_mut();
         let mut remaining = 512usize;
+        let mut cells = Vec::with_capacity(width);
         while let Value::Pair(link) = &suffix {
             remaining = remaining.checked_sub(1)?;
-            let (row, next) = link.borrow().clone();
-            let Value::Pair(first) = &row else { break };
-            let mut rest = row.clone();
-            for _ in &names {
-                let Value::Pair(cell) = rest else { return None };
-                rest = cell.borrow().1.clone();
+            let (mut row, next) = link.borrow().clone();
+            cells.clear();
+            for _ in 0..width {
+                let Value::Pair(cell) = row else { return None };
+                let (field, tail) = cell.borrow().clone();
+                cells.push(field);
+                row = tail;
             }
-            if !matches!(rest, Value::Nil)
-                || base::scan_equal(key, &first.borrow().0, &mut lengths) != Some(false) { break; }
+            if !matches!(row, Value::Nil) { break; }
+            let matches = if let Some(key) = equal {
+                base::scan_equal(key, &cells[0], &mut self.library.unary_lengths.borrow_mut())?
+            } else {
+                prefix?.possible(self, &cells)?
+            };
+            if matches { break; }
             suffix = next;
         }
         if matches!(suffix, Value::Nil) { return Some(list([Value::Nil])); }
@@ -1073,6 +1140,11 @@ impl Evaluator {
         }
         #[cfg(rbel_startup_images)]
         if target.is_none() {
+            if self.library.public_mem.as_ref().is_some_and(|mem| identical(mem, &arguments[0])) {
+                if let Some(result) = self.symbol_membership(args, stack, globe) {
+                    return Ok(list([result]));
+                }
+            }
             if let Some(value) = self.tree_map(&arguments[0], args, stack, globe) {
                 return Ok(list([value]));
             }
@@ -2741,5 +2813,36 @@ mod traversal_control_tests {
         check_writing_traversal("(withs (xs '((a) (b)) out nil)
             (while xs (let (item tail) (list (car xs) (cdr xs))
                 (set out (join (car item) out)) (set xs tail))) out)", "(b a)", 4);
+    }
+}
+
+#[cfg(all(test, rbel_startup_images))]
+mod symbol_membership_tests {
+    use super::*;
+
+    #[test]
+    fn symbol_membership_returns_live_tails_and_declines_uncertain_inputs() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        if !e.stable_embedded_printer_spelling() { return; }
+        let globe = e.globals["globe"].clone();
+        let mem = value_for(&symbol("mem"), globe.clone()).unwrap();
+        assert!(e.mixed_route(&mem).is_none());
+        let tail = list([symbol("b"), symbol("c")]);
+        let rows = Value::pair(symbol("a"), tail.clone());
+        let args = list([symbol("b"), rows.clone()]);
+        let [result] = base::fields(&e.fast_library(&[
+            mem, args.clone(), Value::Nil, globe.clone(),
+        ]).unwrap()).unwrap();
+        assert!(identical(&result, &tail));
+        let mut lookup = |args| e.symbol_membership(&args, &Value::Nil, &globe);
+        assert!(matches!(lookup(list([symbol("x"), rows.clone()])), Some(Value::Nil)));
+        assert!(lookup(list([symbol("x"), rows, symbol("id")])).is_none());
+        assert!(lookup(list([symbol("x"), list([list([symbol("a")])])])).is_none());
+        assert!(lookup(list([symbol("x"), Value::pair(symbol("a"), symbol("b"))])).is_none());
+        let Value::Pair(cell) = association(&symbol("="), globe.clone()).unwrap() else { panic!() };
+        cell.borrow_mut().1 = Value::Nil;
+        notify_binding_write(&cell, false);
+        assert!(lookup(args).is_none());
     }
 }
