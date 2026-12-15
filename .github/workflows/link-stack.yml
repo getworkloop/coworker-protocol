@@ -1,26 +1,25 @@
-name: Link dependent pull requests
-
-on:
-  pull_request:
-    types: [opened, reopened, edited]
-
-permissions:
-  pull-requests: write
-
-jobs:
-  link:
-    if: >-
-      github.event.pull_request.head.repo.id == github.event.repository.id &&
-      (github.event.action != 'edited' || github.event.changes.base.ref.from != '')
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      # Use only GitHub metadata. Never check out or execute PR code here.
-      - name: Append an unambiguous child to the current stack tip
-        shell: python
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
+# Generated from config/ci.rbel.md.
+"name": "Link dependent pull requests"
+"on":
+  "pull_request":
+    "types":
+      - "opened"
+      - "reopened"
+      - "edited"
+"permissions":
+  "pull-requests": "write"
+"jobs":
+  "link":
+    "if": "github.event.pull_request.head.repo.id == github.event.repository.id && (github.event.action != 'edited' || github.event.changes.base.ref.from != '')"
+    "runs-on": "ubuntu-latest"
+    "timeout-minutes": 2
+    "steps":
+      -
+        "name": "Append an unambiguous child to the current stack tip"
+        "shell": "python"
+        "env":
+          "GH_TOKEN": "${{ github.token }}"
+        "run": |2+
           import json
           import os
           import subprocess

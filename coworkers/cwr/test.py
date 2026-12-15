@@ -25,7 +25,7 @@ class Terminal(unittest.TestCase):
         shutil.copytree(ROOT / "config", self.root / "config")
         self.outputs = []
         for name in (".github/workflows/rbel-tests.yml", "infra/github/ci.json",
-                     ".github/workflows/jev-shadow.yml"):
+                     ".github/workflows/jev-shadow.yml", ".github/workflows/link-stack.yml"):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / name, path)

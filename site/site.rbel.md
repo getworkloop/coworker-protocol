@@ -1,7 +1,7 @@
 # coworkerprotocol.org
 
 Edit this document, then run `tmp/rbel site/site.rbel.md` from the repository
-root and commit site.json with it. CI runs the same command with `--check`.
+root and commit site.json with it. CI checks it with `rbel config/all.rbel.md --check`.
 The renderer reads the generated JSON, so publishing needs no native RBel CLI.
 
 ## Pages
@@ -13,6 +13,7 @@ experiment in Markdown. Use `self` for a standalone page. The page itself
 is always included.
 
 ```rbel code=pages
+(namespace nil)
 (set site/generator (load "~@/config/generate.rbel.md"))
 (set site/pages
   '(("/" "On delegation" "Overview" "site/home.html")
@@ -105,5 +106,5 @@ checks, not a list of files to copy into production.
                      (apply std/json/schema/properties (map site/settings site/property)))
     (list (list "site/site.json" (append (std/json/encode site/settings schema) (list \lf))))))
 
-(set site/result (config/run "site/site.rbel.md" site/outputs))
+(set site/result (config/document "site/site.rbel.md" site/outputs))
 ```
