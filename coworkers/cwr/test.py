@@ -90,6 +90,15 @@ class Terminal(unittest.TestCase):
             self.assertEqual(path.read_bytes(), (ROOT / path.relative_to(self.root)).read_bytes())
         self.assertEqual(json.loads(self.call("--json", *CHECK)), expected)
 
+    def test_unregenerated_worker_definition(self):
+        source = self.root / "config/wrangler.rbel.md"
+        source.write_text(source.read_text().replace("rbel-async-spike", "updated-worker"))
+        result = self.call("--json", *CHECK, error="cwr config generate")
+        self.assertEqual(json.loads(result), dict(target="all", exit_code=1))
+        self.call(*GENERATE, writes=True)
+        self.assertIn("updated-worker", (self.root / "experiments/async-host/wrangler.toml").read_text())
+        self.assertIn("exit_code 0", self.call(*CHECK))
+
     def test_generation_failure_preserves_previous_outputs(self):
         for path in self.outputs[:-1]:
             path.write_text("local edits")

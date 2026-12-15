@@ -112,12 +112,12 @@
     "steps":
       -
         "name": "Check results"
-        "run": "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.examples }}' = success"
+        "run": "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.verified }}' = true"
   "reference-behavior":
     "name": "Bel reference behavior"
     "runs-on": "ubuntu-latest"
     "outputs":
-      "examples": "${{ steps.examples.outcome }}"
+      "verified": "${{ steps.examples.outcome == 'success' && steps.config.outcome == 'success' }}"
     "timeout-minutes": 20
     "steps":
       -
@@ -136,6 +136,7 @@
         "name": "Run standalone RBel examples"
         "run": "\"$PWD/tmp/cwr-rbel\" test"
       -
+        "id": "config"
         "name": "Check generated repository configuration"
         "run": "coworkers/bin/cwr config check"
       -

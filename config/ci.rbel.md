@@ -89,10 +89,10 @@ Encode the same ordered names for Terraform and the performance runner.
 ## Workflow
 
 The required check waits for the native suite, default build and reference
-behavior jobs. It requires the first two jobs and the standalone RBel examples
-to pass. Later reference checks remain advisory. The default build job compares
-the pull request merge against its base and exits successfully when no build
-inputs changed.
+behavior jobs. It requires the first two jobs, the standalone RBel examples
+and the generated configuration check to pass. Later reference checks remain
+advisory. The default build job compares the pull request merge against its
+base and exits successfully when no build inputs changed.
 
 ```rbel code=steps
 (def ci/checkout (depth)
@@ -165,8 +165,8 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
       "sh coworkers/cwr/build.sh")
     '(object ("id" "examples") ("name" "Run standalone RBel examples")
        ("run" "\"$PWD/tmp/cwr-rbel\" test"))
-    (ci/step "Check generated repository configuration"
-      "coworkers/bin/cwr config check")
+    '(object ("id" "config") ("name" "Check generated repository configuration")
+       ("run" "coworkers/bin/cwr config check"))
     (ci/step "Test document arguments and read-only checks"
       "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py")
     (ci/step "Test local CWR actions"
@@ -188,11 +188,11 @@ both introduce an unknown job and leave a required job without a name.
                     (list "native-tests" 5
                       '(array (object
                         ("name" "Check results")
-                        ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.examples }}' = success")))
+                        ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.verified }}' = true")))
                       '("needs" (array "native-suite" "default-build" "reference-behavior"))
                       '("if" "always()"))
                     (list "reference-behavior" 20 ci/reference
-                      '("outputs" (object ("examples" "${{ steps.examples.outcome }}"))))))
+                      '("outputs" (object ("verified" "${{ steps.examples.outcome == 'success' && steps.config.outcome == 'success' }}"))))))
 
 (def ci/check-ids (entries expected problem)
   (if (no entries) nil

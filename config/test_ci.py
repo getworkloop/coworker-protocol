@@ -244,7 +244,7 @@ rbel/args
         before = self.snapshot()
         failure = self.invoke(document, "--check", status=1)
         self.assertIn("Stale: " + ", ".join(map(str, paths)), failure.stderr)
-        self.assertIn(document, failure.stderr)
+        self.assertIn("Regenerate from the repository root: cwr config generate", failure.stderr)
         self.invoke(document, "--unknown", status=1)
         self.assertEqual(self.snapshot(), before)
         for path in (worker, site):
