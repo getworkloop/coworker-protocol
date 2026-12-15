@@ -8218,3 +8218,11 @@ on the unary cache change (#324). Also guard the private car and cdr
 registry entries for reference traversal. Repeat verification against
 afa2da22 on the M4 Max with swapped executable locations. Preserve the
 512-row search result. Record paired runs and the suite under tmp/tree.
+
+The closed-only release cut turn 20 from 195.88 to 2.09 ms in five
+reference screening pairs, but 400 checked Echo requests on Studio B
+showed no comparable effect. The app captures a private recursive function
+in a single lexical cell. Test a second version that verifies the cell
+still points to the running closure, rejects shadowing and otherwise
+keeps the original fallback. Require the same checked probe and a gain
+in durable Echo. Compare against #324 on the reference machine.

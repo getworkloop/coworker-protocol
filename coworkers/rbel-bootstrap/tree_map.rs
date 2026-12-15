@@ -1,4 +1,4 @@
-//! Lower closed, unary conditionals that map their own closure over
+//! Lower closed or self-capturing, unary conditionals that map their own closure over
 //! sublists. Discard the whole activation on unsupported input.
 use super::*;
 use base::fields;
@@ -32,6 +32,7 @@ struct Compiler<'a> {
     source: &'a Value,
     param: Value,
     globe: &'a Value,
+    lexical_self: Option<Value>,
     recursive: bool,
     remaining: usize,
 }
@@ -66,7 +67,11 @@ impl Compiler<'_> {
                     && !matches!(n.as_ref(), "t" | "o" | "apply")
                     && closure_regions::dynamic_flag(n) == 0 =>
             {
-                if !identical(&value_for(f, self.globe.clone())?, self.source) {
+                let same = match &self.lexical_self {
+                    Some(key) => identical(key, f),
+                    None => identical(&value_for(f, self.globe.clone())?, self.source),
+                };
+                if !same {
                     return None;
                 }
                 self.recursive = true;
@@ -184,7 +189,7 @@ impl Evaluator {
         let [input @ Value::Pair(_)] = fields(args)? else {
             return None;
         };
-        let [tag, kind, Value::Nil, params, body] = fields(source)? else {
+        let [tag, kind, captures, params, body] = fields(source)? else {
             return None;
         };
         let [param @ Value::Symbol(_)] = fields(&params)? else {
@@ -203,7 +208,29 @@ impl Evaluator {
         if !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe) {
             return None;
         }
+        // A namespace can capture a private recursive function in its own
+        // binding cell. Recheck the live cell on every call. Only the map
+        // operand may read it, never an operator, special name or parameter.
+        let lexical_self = if matches!(captures, Value::Nil) {
+            None
+        } else {
+            let [Value::Pair(cell)] = fields(&captures)? else { return None };
+            let binding = cell.borrow();
+            let Value::Symbol(key) = &binding.0 else { return None };
+            if !identical(&binding.1, source)
+                || identical(&binding.0, &param)
+                || closure_regions::dynamic_flag(key) != 0
+                || matches!(key.as_ref(),
+                    "nil" | "t" | "o" | "apply" | "lit" | "quote" | "if" | "map" |
+                    "list" | "cons" | "id" | "type" | "no" | "symbol" | "string" |
+                    "proper" | "int" | "nom" | "rbel/integer/to-text")
+            {
+                return None;
+            }
+            Some(binding.0.clone())
+        };
         let mut c = Compiler {
+            lexical_self,
             source,
             param,
             globe,
@@ -265,6 +292,33 @@ mod tests {
     fn eval(e: &mut Evaluator, expression: &str) -> Value {
         e.evaluate_bel(crate::Reader::new(expression).read_one().unwrap())
             .unwrap()
+    }
+
+    #[test]
+    fn private_recursive_map_rechecks_the_single_self_cell() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+            return;
+        }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = eval(&mut e, r#"(let pack nil
+            (set pack (fn (x)
+              (if (no x) 'null
+                  (symbol x) (list 'array "symbol" (nom x))
+                  (id (type x) 'char) (list 'array "char" (list x))
+                  (string x) x
+                  (int x) (list 'array "integer" (rbel/integer/to-text x))
+                  (proper x) (cons 'array (cons "list" (map x pack)))
+                  (err 'unsupported-log-value))))
+            pack)"#);
+        let [_, _, env, _, _] = fields(&op).unwrap();
+        let [Value::Pair(cell)] = fields(&env).unwrap() else { panic!() };
+        let input = eval(&mut e, "'(ok 2)");
+        let globe = e.globals["globe"].clone();
+        let mut invoke = || e.fast_library(&[op.clone(), list([input.clone()]), Value::Nil, globe.clone()]).unwrap();
+        let [result] = fields(&invoke()).unwrap();
+        crate::assert_value(&result, r#"(array "list" (array "symbol" "ok") (array "integer" "2"))"#);
+        cell.borrow_mut().1 = Value::Nil;
+        assert!(matches!(invoke(), Value::Nil));
     }
 
     #[test]
