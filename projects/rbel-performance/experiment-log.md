@@ -8226,3 +8226,32 @@ in a single lexical cell. Test a second version that verifies the cell
 still points to the running closure, rejects shadowing and otherwise
 keeps the original fallback. Require the same checked probe and a gain
 in durable Echo. Compare against #324 on the reference machine.
+
+## Echo · destructuring predicates on 8d7319f9
+
+Record worker on Randall’s Studio, isolated perf/echo-record checkout.
+The exported CWR lookup checks a destructured first field before a
+version condition. Test whether public some can skip proved mismatches
+without evaluating any version checks or copying the tail. Expect the
+historical hit and miss under 1 ms, latest lookup unchanged. Check live
+bindings, row arity, callback effects, and suffix identity. Raw runs
+under tmp/scan. Recorded after writing the prototype, before comparing
+optimized builds.
+
+[Studio R samples](results/echo-record/studio-r.csv) for
+[the checked CWR lookup](benchmarks/echo-probe/benchmark-echo-find-record.rbel.md)
+compare PGO builds of 8d7319f9 and 778f3b42. Run each binary with
+`--benchmark` on the same document, alternating order between pairs.
+Five A/A pairs showed median differences of 3.0–3.7%. Both full scans
+won five pilot pairs and all ten fresh pairs after swapping executable
+paths. On the fresh pairs, historical lookup fell from 13.798 to
+0.351 ms and misses from 11.419 to 0.107 ms. Latest lookup took
+0.249 ms against 0.257 ms. All candidate times were below 0.371 ms.
+The measurement covers the exported lookup on a synthetic graph,
+excluding packing and conversation replay.
+
+Recheck on the reference M4 Max after #325 on 7eb08cfb. Require both
+historical and missing lookups under 1 ms with at least 10% improvement,
+four wins in five pairs and eight in ten new pairs after swapping paths.
+Keep the history algorithm unchanged. Compare durable turns separately
+on the development app with the same reviewed fingerprint in both arms.

@@ -942,6 +942,78 @@ impl Evaluator {
         Ok(Some(text_value(&text)))
     }
 
+    #[cfg(rbel_startup_images)]
+    fn search_captures(&mut self, env: Value, stack: &Value, globe: &Value,
+                       primitives: &[(&str, Primitive)]) -> Option<HashMap<Rc<str>, Value>> {
+        if !self.stable_embedded_printer_spelling() || !self.private_controls_current()
+            || !self.region_sources_current() || self.trace.is_some() || self.compiled_character_check
+            || !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe)
+            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
+        { return None; }
+        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
+        let captures = symbol_bindings(env)?;
+        for &(name, primitive) in primitives {
+            let expected = list([symbol("lit"), symbol("prim"), symbol(name)]);
+            let live = value_for(&symbol(name), self.globals.get("bootstrap-primitives")?.clone())?;
+            if captures.contains_key(name) || !identical(&live, &Value::Primitive(primitive))
+                || !base::aot::same_syntax(self.library.all.expected.get(name)?, &expected)
+            { return None; }
+        }
+        Some(captures)
+    }
+
+    // Only skip rows whose first test is provably false. Resume public
+    // some at the original tail for the first possible match, so the
+    // second operand can run arbitrary code and change later comparisons.
+    #[cfg(rbel_startup_images)]
+    fn skip_mismatches(&mut self, source: &Value, args: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+        use base::fields;
+        let [callback, items] = fields(args)?;
+        let [tag, kind, env, params, body] = fields(&callback)?;
+        if !identical(&tag, &symbol("lit")) || !identical(&kind, &symbol("clo")) { return None; }
+        let [pattern] = fields(&params)?;
+        let [and, test, _] = fields(&body)?;
+        let [equal, Value::Symbol(key), field] = fields(&test)? else { return None };
+        let names = closure_regions::bounded_list(pattern, 16)?;
+        if !identical(&and, &symbol("and")) || !identical(&equal, &symbol("="))
+            || !identical(names.first()?, &field) { return None; }
+        let valid = |name: &str| !matches!(name, "t" | "nil" | "o" | "lit" | "apply" | "and" | "=")
+            && closure_regions::dynamic_flag(name) == 0;
+        if !valid(&key) { return None; }
+        for (i, arg) in names.iter().enumerate() {
+            let Value::Symbol(name) = arg else { return None };
+            if !valid(name) || name == &key || names[..i].iter().any(|prev| identical(prev, arg)) {
+                return None;
+            }
+        }
+        let captures = self.search_captures(env, stack, globe, &[("=", Primitive::CompactEqual)])?;
+        let forms = self.library.all.expected.get("forms")?;
+        if captures.contains_key("and") || !self.library.all.expected.contains_key("and")
+            || !matches!(base::aot::live_association(&and, forms.clone())?, Value::Nil)
+            || !matches!(base::aot::live_association(&equal, forms.clone())?, Value::Nil)
+        { return None; }
+        let key = captures.get(&key)?;
+        let mut suffix = items.clone();
+        let mut lengths = self.library.unary_lengths.borrow_mut();
+        let mut remaining = 512usize;
+        while let Value::Pair(link) = &suffix {
+            remaining = remaining.checked_sub(1)?;
+            let (row, next) = link.borrow().clone();
+            let Value::Pair(first) = &row else { break };
+            let mut rest = row.clone();
+            for _ in &names {
+                let Value::Pair(cell) = rest else { return None };
+                rest = cell.borrow().1.clone();
+            }
+            if !matches!(rest, Value::Nil)
+                || base::scan_equal(key, &first.borrow().0, &mut lengths) != Some(false) { break; }
+            suffix = next;
+        }
+        if matches!(suffix, Value::Nil) { return Some(list([Value::Nil])); }
+        if !matches!(suffix, Value::Pair(_)) || identical(&suffix, &items) { return None; }
+        Some(list([source.clone(), list([callback, suffix])]))
+    }
+
     // Lower a unary equality predicate into the existing private list
     // traversal. Resolve the live key on every call and keep the public
     // callback's syntax out of the private evaluator's expansion cache.
@@ -959,20 +1031,8 @@ impl Evaluator {
             || [&key, &item].iter().any(|name| matches!(name.as_ref(), "t" | "nil" | "o" | "lit" | "apply" | "car" | "=")
                 || closure_regions::dynamic_flag(name) != 0)
         { return None; }
-        if !self.stable_embedded_printer_spelling() || !self.private_controls_current()
-            || !self.region_sources_current() || self.trace.is_some() || self.compiled_character_check
-            || !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe)
-            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
-        { return None; }
-        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
-        let captures = symbol_bindings(env)?;
-        for (name, primitive) in [("=", Primitive::CompactEqual), ("car", Primitive::Car)] {
-            let expected = list([symbol("lit"), symbol("prim"), symbol(name)]);
-            let live = value_for(&symbol(name), self.globals.get("bootstrap-primitives")?.clone())?;
-            if captures.contains_key(name) || !identical(&live, &Value::Primitive(primitive))
-                || !base::aot::same_syntax(self.library.all.expected.get(name)?, &expected)
-            { return None; }
-        }
+        let captures = self.search_captures(env, stack, globe,
+            &[("=", Primitive::CompactEqual), ("car", Primitive::Car)])?;
         let key = captures.get(&key)?;
         // A cold branch or unsupported equality case may enter ordinary
         // recursion. Keep dotted, cyclic and unbounded inputs in public Bel.
@@ -1020,6 +1080,11 @@ impl Evaluator {
         #[cfg(rbel_startup_images)]
         if let Some((name, target)) = &target {
             if matches!(name.as_ref(), "find" | "some") {
+                if name.as_ref() == "some" {
+                    if let Some(result) = self.skip_mismatches(&arguments[0], args, stack, globe) {
+                        return Ok(result);
+                    }
+                }
                 if let Some(value) = self.projected_search(args, stack, globe, target) {
                     return Ok(list([value]));
                 }
@@ -1446,6 +1511,53 @@ mod tests {
 
     fn evaluate(evaluator: &mut Evaluator, source: &str) -> Value {
         evaluator.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn destructured_search_resumes_on_original_suffix() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "some");
+        let globe = e.globals["globe"].clone();
+        let rows = evaluate(&mut e, "'((a x) (b y) (b z))");
+        let invoke = |e: &mut Evaluator, callback: &Value, rows: &Value| {
+            e.fast_library(&[op.clone(), list([callback.clone(), rows.clone()]), Value::Nil, globe.clone()]).unwrap()
+        };
+        let callback = evaluate(&mut e, "(let key 'b (fn ((k v)) (and (= key k) (accept v))))");
+        let [callee, args] = base::fields(&invoke(&mut e, &callback, &rows)).unwrap();
+        let [pred, tail] = base::fields(&args).unwrap();
+        let Value::Pair(link) = &rows else { unreachable!() };
+        assert!(identical(&callee, &op) && identical(&pred, &callback) && identical(&tail, &link.borrow().1));
+        assert!(matches!(invoke(&mut e, &callback, &tail), Value::Nil));
+        let [_, _, env, _, _] = base::fields(&callback).unwrap();
+        let Value::Pair(binding) = base::aot::live_association(&symbol("key"), env).unwrap() else { unreachable!() };
+        binding.borrow_mut().1 = symbol("missing");
+        crate::assert_value(&invoke(&mut e, &callback, &rows), "(nil)");
+        for text in ["((a))", "((a b c))", "((a . b))"] {
+            let malformed = evaluate(&mut e, &format!("'{text}"));
+            assert!(matches!(invoke(&mut e, &callback, &malformed), Value::Nil));
+        }
+        for body in ["(let = (fn args t) (fn ((k v)) (and (= key k) v)))",
+                     "(let and (fn args t) (fn ((k v)) (and (= key k) v)))",
+                     "(fn ((k k)) (and (= key k) t))",
+                     "(fn ((k key)) (and (= key k) t))",
+                     "(fn ((k (o v))) (and (= key k) v))"] {
+            let pred = evaluate(&mut e, &format!("(let key 'missing {body})"));
+            // Other compiled regions may accept cases this scan must decline.
+            assert!(e.skip_mismatches(&op, &list([pred, rows.clone()]), &Value::Nil, &globe).is_none(), "{body}");
+        }
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn destructured_search_runs_only_reached_tests_and_rereads_the_key() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let result = evaluate(&mut e, "(with (key 'b seen nil rows '((a x) (b y) (a x) (c z) (c w)))
+            (let match (find (fn ((k v)) (and (= key k)
+                              (do (push v seen) (set key 'c) (id v 'z)))) rows)
+              (list match seen)))");
+        crate::assert_value(&result, "((c z) (z y))");
     }
 
     #[test]
