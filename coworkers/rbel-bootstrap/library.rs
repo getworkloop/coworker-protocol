@@ -654,10 +654,10 @@ fn symbol_bindings(entries: Value) -> Option<HashMap<Rc<str>, Value>> {
 fn collect_symbol_bindings(
     mut entries: Value, guard: Option<&HashMap<Rc<str>, Value>>,
 ) -> Option<HashMap<Rc<str>, Value>> {
-    let mut seen = HashSet::new();
+    let mut seen = closure_regions::Spine::default();
     let mut bindings = HashMap::new();
     while let Value::Pair(link) = entries {
-        if !seen.insert(Rc::as_ptr(&link)) { return None; }
+        seen.advance(&link)?;
         let (cell, tail) = link.borrow().clone();
         if guard.is_some() { watch_binding_fields(&link, BINDING_HEAD | BINDING_TAIL); }
         let Value::Pair(pair) = cell else { return None };
@@ -1006,6 +1006,75 @@ impl Evaluator {
         None
     }
 
+    // Evaluate pure conjunctions of symbol tests over flat rows. The first
+    // success returns the original suffix. If a live operand is unfamiliar,
+    // replay from the start, since no test here can have side effects.
+    #[cfg(rbel_startup_images)]
+    fn symbol_conjunction(&mut self, tests: &[Value], names: &[Value], captures: &HashMap<Rc<str>, Value>,
+                          items: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+        use base::fields;
+        enum Operand { Field(usize), Constant(Value) }
+        impl Operand {
+            fn read<'a>(&'a self, row: &'a [Value]) -> &'a Value {
+                match self { Self::Field(i) => &row[*i], Self::Constant(v) => v }
+            }
+        }
+        let operand = |value: &Value| {
+            let Value::Symbol(key) = value else { return None };
+            if matches!(key.as_ref(), "t" | "nil" | "lit" | "apply" | "o" | "and" | "id" | "mem" | "=")
+                || closure_regions::dynamic_flag(key) != 0 { return None; }
+            if let Some(i) = names.iter().position(|v| identical(v, value)) { return Some(Operand::Field(i)); }
+            Some(Operand::Constant(captures.get(key)?.clone()))
+        };
+        let mut plan = Vec::new();
+        for test in tests {
+            let [Value::Symbol(op), a, b] = fields(test)? else { return None };
+            if !matches!(op.as_ref(), "id" | "mem") { return None; }
+            plan.push((op.as_ref() == "id", operand(&a)?, operand(&b)?));
+        }
+        self.library.public_mem.as_ref()?;
+        for name in ["id", "mem"] {
+            if captures.contains_key(name) || names.iter().any(|v| identical(v,&symbol(name)))
+                || !matches!(base::aot::live_association(&symbol(name), self.library.all.expected.get("forms")?.clone())?, Value::Nil)
+            { return None; }
+        }
+        self.search_captures(Value::Nil, stack, globe, &[("id", Primitive::Id), ("car", Primitive::Car), ("cdr", Primitive::Cdr)])?;
+        let guard = self.character_guard.as_ref()?;
+        if !guard.matches(globe, stack) { return None; }
+        let mut tail = items.clone();
+        'rows: for _ in 0..64 {
+            if guard.is_table(&tail) { return None; }
+            let Value::Pair(link) = &tail else { return matches!(tail, Value::Nil).then_some(Value::Nil) };
+            let (row, next) = link.borrow().clone();
+            if guard.is_table(&row) { return None; }
+            let row = closure_regions::bounded_list(row, names.len())?;
+            if row.len() != names.len() { return None; }
+            for (id, a, b) in &plan {
+                let key @ Value::Symbol(_) = a.read(&row) else { return None };
+                let other = b.read(&row);
+                let hit = if *id {
+                    if !matches!(other, Value::Symbol(_)) { return None; }
+                    identical(key, other)
+                } else {
+                    let mut cursor = other.clone();
+                    let mut budget = 64usize;
+                    while let Value::Pair(cell) = &cursor {
+                        budget = budget.checked_sub(1)?;
+                        if guard.is_table(&cursor) { return None; }
+                        let (item, rest) = cell.borrow().clone();
+                        if !matches!(item, Value::Symbol(_)) { return None; }
+                        if identical(&item, key) { break; }
+                        cursor = rest;
+                    }
+                    match cursor { Value::Nil => false, Value::Pair(_) => true, _ => return None }
+                };
+                if !hit { tail = next; continue 'rows; }
+            }
+            return Some(tail);
+        }
+        None
+    }
+
     // Only skip rows whose leading tests are provably false. Resume public
     // some at the original tail for the first possible match, so the
     // remaining operands can run arbitrary code and change later comparisons.
@@ -1034,6 +1103,28 @@ impl Evaluator {
             || !matches!(base::aot::live_association(and, forms.clone())?, Value::Nil)
             || !matches!(base::aot::live_association(&symbol("="), forms.clone())?, Value::Nil)
         { return None; }
+        if identical(source, self.library.all.expected.get("find")?) {
+            // Only a complete, read-only predicate can answer find here.
+            // Unlike some, find returns the first matching row, not its suffix.
+            let [bound] = rest else { return None };
+            let [eq, Value::Symbol(key), field] = fields(first)? else { return None };
+            let [le, version, Value::Symbol(limit)] = fields(bound)? else { return None };
+            if !identical(&eq, &symbol("=")) || !identical(&le, &symbol("<="))
+                || !identical(names.first()?, &field) || !identical(names.get(1)?, &version)
+                || !valid(&key) || !valid(&limit) || captures.contains_key("<=")
+                || names.iter().any(|x| identical(x, &le)
+                    || matches!(x, Value::Symbol(n) if n == &key || n == &limit))
+                || !self.library.all.expected.contains_key("<=")
+                || !matches!(base::aot::live_association(&le, forms.clone())?, Value::Nil)
+                || !ordinary_stack(stack.clone(), &self.globals["smark"])
+                || !self.trusted_bundled_dependencies_current()
+            { return None; }
+            return self.find_under_bound(items, names.len(), captures.get(&key)?, captures.get(&limit)?, stack, globe)
+                .map(|v| list([v]));
+        }
+        if matches!(fields(first), Some([Value::Symbol(op), _, _]) if op.as_ref() == "id") {
+            return self.symbol_conjunction(&tests[1..], &names, &captures, &items, stack, globe).map(|v| list([v]));
+        }
         let equal = if let Some([op, Value::Symbol(key), field]) = fields(first) {
             if !identical(&op, &symbol("=")) || !identical(names.first()?, &field)
                 || !valid(&key) || names.iter().any(|n| matches!(n, Value::Symbol(v) if v == &key))
@@ -1052,16 +1143,48 @@ impl Evaluator {
     }
 
     #[cfg(rbel_startup_images)]
+    fn find_under_bound(&mut self, mut rows: Value, width: usize, key: &Value, limit: &Value,
+                        stack: &Value, globe: &Value) -> Option<Value> {
+        let guard = self.character_guard.as_ref()?;
+        if !guard.matches(globe, stack) { return None; }
+        let mut remaining = 512usize;
+        while let Value::Pair(link) = &rows {
+            remaining = remaining.checked_sub(1)?;
+            let entry = link.borrow();
+            let guard = self.character_guard.as_ref()?;
+            if guard.is_table(&rows) || guard.is_table(&entry.0) { return None; }
+            let Value::Pair(head) = &entry.0 else { return None };
+            let first = head.borrow();
+            if !Self::exact_tail(&first.1, width.checked_sub(1)?) { return None; }
+            let equal = base::scan_equal(key, &first.0, &mut self.library.unary_lengths.borrow_mut())?;
+            if equal {
+                let Value::Pair(second) = &first.1 else { return None };
+                let args = [second.borrow().0.clone(), limit.clone()];
+                if !matches!(self.whole_comparison(&args, globe)?, Value::Nil) {
+                    return Some(entry.0.clone());
+                }
+            }
+            let next = entry.1.clone();
+            drop(first);
+            drop(entry);
+            rows = next;
+        }
+        matches!(rows, Value::Nil).then_some(Value::Nil)
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn exact_tail(row: &Value, width: usize) -> bool {
+        if width == 0 { return matches!(row, Value::Nil); }
+        let Value::Pair(cell) = row else { return false };
+        Self::exact_tail(&cell.borrow().1, width - 1)
+    }
+
+    #[cfg(rbel_startup_images)]
     fn skip_rows(&mut self, source: &Value, callback: Value, items: Value, width: usize,
                  equal: Option<&Value>, prefix: Option<&tagged_prefix::Prefix>) -> Option<Value> {
         // Destructuring patterns are bounded to 16 fields. For an equality
         // prefix only the first value is read. Check the remaining spine
         // without cloning either the fields or their enclosing pairs.
-        fn exact_tail(row: &Value, width: usize) -> bool {
-            if width == 0 { return matches!(row, Value::Nil); }
-            let Value::Pair(cell) = row else { return false };
-            exact_tail(&cell.borrow().1, width - 1)
-        }
         let mut suffix = items.clone();
         let mut remaining = 512usize;
         if let Some(key) = equal {
@@ -1072,7 +1195,7 @@ impl Evaluator {
                     let entry = link.borrow();
                     let Value::Pair(row) = &entry.0 else { return None };
                     let row = row.borrow();
-                    if !exact_tail(&row.1, width.checked_sub(1)?) ||
+                    if !Self::exact_tail(&row.1, width.checked_sub(1)?) ||
                         base::scan_equal(key, &row.0, &mut lengths)? { break; }
                     entry.1.clone()
                 };
@@ -1149,11 +1272,22 @@ impl Evaluator {
             || !self.stable_embedded_printer_spelling() || !self.private_controls_current()
             || !self.library_definitions_current() || !self.region_sources_current()
             || !self.library.matches(globe) { return None; }
+        // matches() above has verified the binding but the table can
+        // still be edited in place. Walk the bounded snapshot in lockstep.
         let expected = self.library.comparison_registry.as_ref()?;
-        let live = comparison_registry(&value_for(&symbol("comfns"), globe.clone())?)?;
-        if expected.len() != live.len() || !expected.iter().zip(&live).all(|(a, b)|
-            identical(&a.0, &b.0) && identical(&a.1, &b.1) && identical(&a.2, &b.2) && identical(&a.3, &b.3))
-        { return None; }
+        let mut live = self.library.all.expected.get("comfns").cloned()
+            .or_else(|| value_for(&symbol("comfns"), globe.clone()))?;
+        for (link, entry, predicate, compare) in expected {
+            if !identical(&live, link) { return None; }
+            let Value::Pair(cell) = link else { return None };
+            let fields = cell.borrow();
+            if !identical(&fields.0, entry) { return None; }
+            let Value::Pair(pair) = entry else { return None };
+            let parts = pair.borrow();
+            if !identical(&parts.0, predicate) || !identical(&parts.1, compare) { return None; }
+            live = fields.1.clone();
+        }
+        if !matches!(live, Value::Nil) { return None; }
         let mut last = 0;
         let mut ordered = true;
         for arg in args {
@@ -1203,10 +1337,8 @@ impl Evaluator {
         #[cfg(rbel_startup_images)]
         if let Some((name, target)) = &target {
             if matches!(name.as_ref(), "find" | "some") {
-                if name.as_ref() == "some" {
-                    if let Some(result) = self.skip_mismatches(&arguments[0], args, stack, globe) {
-                        return Ok(result);
-                    }
+                if let Some(result) = self.skip_mismatches(&arguments[0], args, stack, globe) {
+                    return Ok(result);
                 }
                 if let Some(value) = self.projected_search(args, stack, globe, target) {
                     return Ok(list([value]));
@@ -1680,6 +1812,75 @@ mod tests {
 
     #[test]
     #[cfg(rbel_startup_images)]
+    fn bounded_find_preserves_aliases_short_circuit_and_live_captures() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "find");
+        let globe = e.globals["globe"].clone();
+        let body = "(fn ((k v)) (and (= key k) (<= v limit)))";
+        let pred = evaluate(&mut e, &format!("(let key 'b (let limit (litnum (list '+ i2 i1) srzero) {body}))"));
+        let rows = list([list([symbol("a"), symbol("bad")]),
+            list([symbol("b"), crate::eval::integer_value(10)]),
+            list([symbol("b"), crate::eval::integer_value(2)]),
+            list([symbol("b"), crate::eval::integer_value(1)])]);
+        let [_, newer, hit, _] = base::fields(&rows).unwrap();
+        let find = |e: &mut Evaluator, f: &Value, xs: &Value| {
+            e.skip_mismatches(&op, &list([f.clone(), xs.clone()]), &Value::Nil, &globe)
+        };
+        let [answer] = base::fields(&find(&mut e, &pred, &rows).unwrap()).unwrap();
+        assert!(identical(&hit, &answer));
+        let [_, _, env, _, _] = base::fields(&pred).unwrap();
+        let Value::Pair(binding) = base::aot::live_association(&symbol("limit"), env).unwrap() else { unreachable!() };
+        binding.borrow_mut().1 = crate::eval::integer_value(10);
+        let [answer] = base::fields(&find(&mut e, &pred, &rows).unwrap()).unwrap();
+        assert!(identical(&newer, &answer));
+        let miss = evaluate(&mut e, &format!("(let key 'x (let limit (litnum (list '+ i2 i1) srzero) {body}))"));
+        crate::assert_value(&find(&mut e, &miss, &rows).unwrap(), "(nil)");
+        let shadow = evaluate(&mut e, &format!("(let <= (fn args nil) (let key 'b (let limit (litnum (list '+ i2 i1) srzero) {body})))"));
+        assert!(find(&mut e, &shadow, &rows).is_none());
+        let bad = evaluate(&mut e, "'((b broken))");
+        assert!(find(&mut e, &pred, &bad).is_none());
+        let cycle = list([hit]);
+        e.runtime_call("xdr", vec![cycle.clone(), cycle.clone()]).unwrap();
+        assert!(find(&mut e, &miss, &cycle).is_none());
+        e.runtime_call("xdr", vec![cycle, Value::Nil]).unwrap();
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn symbol_conjunction_tracks_live_rows_and_declines_shadowed_calls() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let some = evaluate(&mut e, "some");
+        let globe = e.globals["globe"].clone();
+        let make = |e: &mut Evaluator, prefix: &str| evaluate(e, &format!(
+            "(let who 'a (let wanted '(blue) (let pick 'read {prefix})))"));
+        let body = "(fn ((key owner ops)) (and (id owner who) (mem key wanted) (mem pick ops)))";
+        let pred = make(&mut e, body);
+        let ops = list([symbol("read")]);
+        let blue = list([symbol("blue"),symbol("a"),ops.clone()]);
+        let tail = list([blue.clone(), blue.clone()]);
+        let rows = Value::pair(list([symbol("red"),symbol("a"),ops.clone()]),tail.clone());
+        let call = |e: &mut Evaluator, f: &Value, xs: &Value| {
+            e.skip_mismatches(&some, &list([f.clone(), xs.clone()]), &Value::Nil, &globe)
+        };
+        let [found] = base::fields(&call(&mut e,&pred,&rows).unwrap()).unwrap();
+        assert!(identical(&found,&tail));
+        e.runtime_call("xar", vec![ops.clone(),symbol("write")]).unwrap();
+        crate::assert_value(&call(&mut e,&pred,&rows).unwrap(), "(nil)");
+        e.runtime_call("xdr", vec![ops.clone(),ops.clone()]).unwrap();
+        assert!(call(&mut e,&pred,&rows).is_none());
+        e.runtime_call("xdr", vec![ops.clone(),Value::Nil]).unwrap();
+        e.runtime_call("xar", vec![ops,symbol("read")]).unwrap();
+        assert!(call(&mut e,&pred,&list([list([symbol("blue")])])).is_none());
+        for name in ["and", "mem", "id"] {
+            let shadow = make(&mut e, &format!("(let {name} (fn args nil) {body})"));
+            assert!(call(&mut e,&shadow,&rows).is_none());
+        }
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
     fn projected_identity_preserves_aliases_and_reads_the_live_key() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
@@ -2068,6 +2269,13 @@ mod tests {
         crate::assert_value(&e.whole_comparison(&reversed, &globe).unwrap(), "nil");
         reversed[2] = symbol("other");
         assert!(e.whole_comparison(&reversed, &globe).is_none());
+        let registry = value_for(&symbol("comfns"), globe.clone()).unwrap();
+        let Value::Pair(head) = &registry else { unreachable!() };
+        let tail = head.borrow().1.clone();
+        head.borrow_mut().1 = registry.clone();
+        assert!(e.whole_comparison(&args, &globe).is_none());
+        head.borrow_mut().1 = tail;
+        assert!(e.whole_comparison(&args, &globe).is_some());
         evaluate(&mut e, "(set <= (fn args 'changed))");
         assert!(e.whole_comparison(&args, &globe).is_none());
         crate::assert_value(&evaluate(&mut e, "(<= nil t t)"), "changed");

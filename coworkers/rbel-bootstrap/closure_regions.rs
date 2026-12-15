@@ -108,13 +108,33 @@ enum PatternToken {
     Open,
     Close,
 }
+// Read-only cdr walks have one successor. Compare against a checkpoint
+// at each power of two (Brent) instead of hashing every visited address.
+// Never use this for general graphs or callbacks with observable effects.
+#[derive(Default)]
+pub(in super::super) struct Spine {
+    checkpoint: Option<*const crate::Pair>,
+    index: usize,
+}
+
+impl Spine {
+    pub(in super::super) fn advance(&mut self, cell: &Rc<crate::Pair>) -> Option<()> {
+        let ptr = Rc::as_ptr(cell);
+        if self.checkpoint == Some(ptr) { return None; }
+        self.index = self.index.checked_add(1)?;
+        if self.index.is_power_of_two() { self.checkpoint = Some(ptr); }
+        Some(())
+    }
+}
+
 pub(in super::super) fn bounded_list(mut value: Value, budget: usize) -> Option<Vec<Value>> {
     let mut values = Vec::new();
-    let mut seen = HashSet::new();
+    let mut seen = Spine::default();
     while let Value::Pair(pair) = value {
-        if values.len() == budget || !seen.insert(Rc::as_ptr(&pair)) {
+        if values.len() == budget {
             return None;
         }
+        seen.advance(&pair)?;
         let fields = pair.borrow();
         values.push(fields.0.clone());
         value = fields.1.clone();
@@ -2707,4 +2727,19 @@ fn activation_group_rejects_partial_watches_and_successful_empty_dependencies() 
     peer.runtime_call("xdr", vec![Value::Pair(body), Value::Nil]).unwrap();
     assert!(e.read_only_decline(&deep, &globe).is_none());
     assert!(matches!(params, Value::Pair(_)));
+}
+
+#[cfg(test)]
+#[test]
+fn spine_checks_keep_exact_budgets_and_reject_cycles_beyond_a_prefix() {
+    let tail = list([symbol("x"), symbol("y")]);
+    let data = Value::pair(tail.clone(), Value::pair(tail.clone(), tail.clone()));
+    assert_eq!(bounded_list(data.clone(), 4).unwrap().len(), 4);
+    assert!(bounded_list(data.clone(), 3).is_none());
+    let Value::Pair(first) = &tail else { unreachable!() };
+    let Value::Pair(second) = first.borrow().1.clone() else { unreachable!() };
+    second.borrow_mut().1 = tail.clone();
+    assert!(bounded_list(data.clone(), 128).is_none());
+    second.borrow_mut().1 = symbol("dotted");
+    assert!(bounded_list(data, 128).is_none());
 }
