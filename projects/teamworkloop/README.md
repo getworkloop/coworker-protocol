@@ -62,3 +62,37 @@ reader cannot miss a message between history and live delivery.
 
 This is the two-person part of the [launch milestone](INTENT.md). Each
 join reads the complete history, so use a short demo conversation.
+
+## Leave work with the Studio
+
+For an assistant room, start a **new** directory on a Mac that stays
+awake. Sign in to Codex there first. From the built checkout run
+
+```sh
+python3 -B projects/teamworkloop/chat.py host "$HOME/.launch-assistant" --assistant --port 18142
+```
+
+Keep the host on loopback. Connect with an SSH tunnel to port 18142
+and use the regular client with the corresponding invitation. A macOS
+LaunchAgent can run the same host command with absolute paths, the
+Codex executable on PATH, RunAtLoad and KeepAlive. A user agent runs
+while its owner is logged in. The Studio needs internet access for Codex.
+Restart with the same directory and flag. Two-person logs use launch-v1
+and assistant rooms use launch-v2.
+
+Start a line with `@assistant` followed by a space and a question. For
+example, ask `@assistant What does the homepage say about retries?`
+Wait for the line with your name before disconnecting. Both people can
+ask questions and see the answers. Only the addressed line and the three
+repository excerpts in [assistant.py](assistant.py) are supplied as the
+question and project context. Each turn starts a fresh read-only Codex
+process with shell tools, apps, plugins, multi-agent work and web search
+disabled. The assistant uses the host's Codex account. Only invite people
+you trust with the room history, excerpts and use of that account's quota.
+
+CWR commits the question and response request together. The worker checks
+pending work on startup and after each mention. An interrupted inference
+can run again. A committed reply closes the request and links to its
+source. A failed Codex command produces a visible failure reply, so retry
+with a new mention. Run `python3 projects/teamworkloop/test_assistant.py`
+to test interruption, offline completion and restart with a local fixture.
