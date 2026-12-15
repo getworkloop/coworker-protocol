@@ -1122,6 +1122,30 @@ impl Evaluator {
         self.call(target.clone(), vec![predicate, items], &Scope::default(), 0).ok()
     }
 
+    #[cfg(rbel_startup_images)]
+    fn whole_comparison(&mut self, args: &[Value], globe: &Value) -> Option<Value> {
+        // rbel/whole-order compares adjacent unary counts. Only use the
+        // canonical, nonnegative representation and the live standard table.
+        if args.len() < 2 || base::function_observer::active() || self.trace.is_some()
+            || self.compiled_character_check || !identical(globe, &self.globals["globe"])
+            || !self.stable_embedded_printer_spelling() || !self.private_controls_current()
+            || !self.library_definitions_current() || !self.region_sources_current()
+            || !self.library.matches(globe) { return None; }
+        let expected = self.library.comparison_registry.as_ref()?;
+        let live = comparison_registry(&value_for(&symbol("comfns"), globe.clone())?)?;
+        if expected.len() != live.len() || !expected.iter().zip(&live).all(|(a, b)|
+            identical(&a.0, &b.0) && identical(&a.1, &b.1) && identical(&a.2, &b.2) && identical(&a.3, &b.3))
+        { return None; }
+        let mut last = 0;
+        let mut ordered = true;
+        for arg in args {
+            let count = base::aot::whole_length(arg, 512)?;
+            ordered &= last <= count;
+            last = count;
+        }
+        Some(Value::truth(ordered))
+    }
+
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
         if !self.library_definitions_current() { return Ok(Value::Nil); }
         if let [Value::Symbol(op), stack, globe] = arguments {
@@ -1371,6 +1395,12 @@ impl Evaluator {
             return result;
         }
         let mut args = proper_list(args.clone())?;
+        #[cfg(rbel_startup_images)]
+        if name.as_ref() == "<=" {
+            if let Some(answer) = self.whole_comparison(&args, globe) {
+                return Ok(list([answer]));
+            }
+        }
         #[cfg(rbel_startup_images)]
         if let (Value::Closure(root), [items]) = (&target, args.as_slice()) {
             if let Some(value) = base::aot::RightInsertion::public(self, root, items) {
@@ -2014,6 +2044,26 @@ mod tests {
 
         evaluate(&mut evaluator, "(set numi (fn (value) srone))");
         assert!(matches!(evaluator.fast_library(&call).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn whole_comparison_checks_every_operand_and_live_dependencies() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "<=");
+        let globe = e.globals["globe"].clone();
+        let args = [0, 61, 61].map(crate::eval::integer_value);
+        crate::assert_value(&e.whole_comparison(&args, &globe).unwrap(), "t");
+        let call = [op, list(args.clone()), Value::Nil, globe.clone()];
+        crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+        let mut reversed = [61, 0, 61].map(crate::eval::integer_value);
+        crate::assert_value(&e.whole_comparison(&reversed, &globe).unwrap(), "nil");
+        reversed[2] = symbol("other");
+        assert!(e.whole_comparison(&reversed, &globe).is_none());
+        evaluate(&mut e, "(set <= (fn args 'changed))");
+        assert!(e.whole_comparison(&args, &globe).is_none());
+        crate::assert_value(&evaluate(&mut e, "(<= nil t t)"), "changed");
     }
 
     #[test]

@@ -8288,3 +8288,16 @@ ten fresh pairs after swapping paths. First, middle and last medians fell
 from 0.0568, 0.0782 and 0.1000 ms to 0.0246, 0.0233 and 0.0233 ms.
 Use the exported function as the representative target for independent
 reference confirmation. Keep the bare cases as controls.
+
+### Small whole comparisons after #327
+
+Against 3c3f359c, test whether comparing validated unary lengths directly
+in the existing guarded public <= bridge saves at least 10% on a checked
+three-way whole comparison. Keep unrecognized inputs on the existing path.
+Check the effect on durable Echo turn 20 independently.
+
+Randall's Studio, release rustc -O without PGO, same startup image.
+Five A/A pairs differed by less than 1% in medians. The candidate won
+5/5 screening and 10/10 swapped-path pairs for both cases. Confirmation
+medians in ms per call were 0.09520 to 0.00922 at the inclusive bound
+and 0.09075 to 0.00931 outside. This is screening evidence only.
