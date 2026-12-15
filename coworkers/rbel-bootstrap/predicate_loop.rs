@@ -19,10 +19,12 @@ fn ordinary(form: &Value) -> Option<()> {
 #[derive(Clone, Copy)]
 enum Selector { Item, Head }
 
+enum Comparison { Identity, Atoms, Structural }
+
 struct Predicate {
     key: Value,
     selector: Selector,
-    identity: bool,
+    comparison: Comparison,
 }
 
 impl Predicate {
@@ -48,31 +50,34 @@ impl Predicate {
             { return None; }
             Selector::Head
         };
-        // Resolve both captures again on every call. The comparison is
-        // either primitive identity or an exact compiled two-atom test.
+        // Resolve both captures again on every call.
         let key = f.lexical.get(&right)?.clone();
-        let identity = match f.lexical.get(&op)? {
-            Value::Primitive(Primitive::Id) => true,
+        let comparison = match f.lexical.get(&op)? {
+            Value::Primitive(Primitive::CompactEqual) => Comparison::Structural,
+            Value::Primitive(Primitive::Id) => Comparison::Identity,
             Value::Closure(compare) => {
                 let plan = compare.aot.for_evaluator(e)?;
                 if compare.accumulator.is_some() || plan.arity != (2, 2)
                     || !std::ptr::fn_addr_eq(plan.code, equality) || !atom(&key)
                 { return None; }
-                false
+                Comparison::Atoms
             }
             _ => return None,
         };
-        Some(Self { key, identity, selector })
+        Some(Self { key, comparison, selector })
     }
 
-    fn test(&self, item: &Value) -> Option<bool> {
+    fn test(&self, e: &Evaluator, item: &Value) -> Option<bool> {
         let head;
         let value = match self.selector {
             Selector::Item => item,
             Selector::Head => { head = car(item).ok()?; &head }
         };
-        if !self.identity && !atom(value) { return None; }
-        Some(identical(value, &self.key))
+        match self.comparison {
+            Comparison::Structural => super::super::scan_equal(value, &self.key, &mut e.library.unary_lengths.borrow_mut()),
+            Comparison::Atoms if !atom(value) => None,
+            _ => Some(identical(value, &self.key)),
+        }
     }
 }
 
@@ -114,7 +119,7 @@ pub(super) fn run(
     for _count in 1..=512 {
         let Value::Pair(ref cell) = cursor else { return None };
         let fields = cell.borrow();
-        let matched = predicate.test(&fields.0)?;
+        let matched = predicate.test(e, &fields.0)?;
         if matched || matches!(fields.1, Value::Nil) {
             let answer = if matched { cursor.clone() } else { Value::Nil };
             #[cfg(test)] {

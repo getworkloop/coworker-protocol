@@ -88,6 +88,8 @@ pub(super) struct Library {
     pub(super) scan: Option<Scan>,
     map_compact: base::MapCompact,
     #[cfg(rbel_startup_images)]
+    pub(super) unary_lengths: std::cell::RefCell<base::UnaryLengths>,
+    #[cfg(rbel_startup_images)]
     pub(super) insertions: Vec<base::aot::RightInsertion>,
     #[cfg(test)]
     scan_hits: usize,
@@ -926,6 +928,50 @@ impl Evaluator {
         Ok(Some(text_value(&text)))
     }
 
+    // Lower a unary equality predicate into the existing private list
+    // traversal. Resolve the live key on every call and keep the public
+    // callback's syntax out of the private evaluator's expansion cache.
+    #[cfg(rbel_startup_images)]
+    fn projected_search(&mut self, args: &Value, stack: &Value, globe: &Value, target: &Value) -> Option<Value> {
+        use base::fields;
+        let [callback, items] = fields(args)?;
+        let [tag, kind, env, params, body] = fields(&callback)?;
+        if !identical(&tag, &symbol("lit")) || !identical(&kind, &symbol("clo")) { return None; }
+        let [Value::Symbol(item)] = fields(&params)? else { return None };
+        let [equal, projection, Value::Symbol(key)] = fields(&body)? else { return None };
+        let [car, arg] = fields(&projection)?;
+        if !identical(&equal, &symbol("=")) || !identical(&car, &symbol("car"))
+            || !identical(&arg, &Value::Symbol(item.clone())) || key == item
+            || [&key, &item].iter().any(|name| matches!(name.as_ref(), "t" | "nil" | "o" | "lit" | "apply" | "car" | "=")
+                || closure_regions::dynamic_flag(name) != 0)
+        { return None; }
+        if !self.stable_embedded_printer_spelling() || !self.private_controls_current()
+            || !self.region_sources_current() || self.trace.is_some() || self.compiled_character_check
+            || !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe)
+            || base::aot::no_location(stack, self.globals.get("smark")?) != Some(true)
+        { return None; }
+        region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
+        let captures = symbol_bindings(env)?;
+        for (name, primitive) in [("=", Primitive::CompactEqual), ("car", Primitive::Car)] {
+            let expected = list([symbol("lit"), symbol("prim"), symbol(name)]);
+            let live = value_for(&symbol(name), self.globals.get("bootstrap-primitives")?.clone())?;
+            if captures.contains_key(name) || !identical(&live, &Value::Primitive(primitive))
+                || !base::aot::same_syntax(self.library.all.expected.get(name)?, &expected)
+            { return None; }
+        }
+        let key = captures.get(&key)?;
+        // A cold branch or unsupported equality case may enter ordinary
+        // recursion. Keep dotted, cyclic and unbounded inputs in public Bel.
+        closure_regions::bounded_list(items.clone(), 512)?;
+        let mut scope = Scope::default();
+        scope.insert("same".into(), Value::Primitive(Primitive::CompactEqual));
+        scope.insert("wanted".into(), key.clone());
+        let form = list([symbol("rbel-closure"), list([symbol("item")]),
+            list([symbol("same"), list([symbol("car"), symbol("item")]), symbol("wanted")])]);
+        let predicate = self.eval(form, &scope, 0).ok()?;
+        self.call(target.clone(), vec![predicate, items], &Scope::default(), 0).ok()
+    }
+
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
         if !self.library_definitions_current() { return Ok(Value::Nil); }
         if let [Value::Symbol(op), stack, globe] = arguments {
@@ -949,6 +995,14 @@ impl Evaluator {
                 || super::base::function_observer::selected(&Value::Pair(pair.clone()))
             {
                 return Ok(Value::Nil);
+            }
+        }
+        #[cfg(rbel_startup_images)]
+        if let Some((name, target)) = &target {
+            if matches!(name.as_ref(), "find" | "some") {
+                if let Some(value) = self.projected_search(args, stack, globe, target) {
+                    return Ok(list([value]));
+                }
             }
         }
         if !super::base::function_observer::active() && target.as_ref().is_some_and(|(name, _)| name.as_ref() == "<") {
@@ -1372,6 +1426,37 @@ mod tests {
 
     fn evaluate(evaluator: &mut Evaluator, source: &str) -> Value {
         evaluator.evaluate_bel(crate::Reader::new(source).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn projected_search_rechecks_live_keys_rows_and_operators() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "find");
+        let globe = e.globals["globe"].clone();
+        let first = list([symbol("a")]);
+        let second = list([symbol("b")]);
+        let rows = list([first.clone(), second.clone(), list([symbol("b")])]);
+        let invoke = |e: &mut Evaluator, callback: Value| {
+            e.fast_library(&[op.clone(), list([callback, rows.clone()]), Value::Nil, globe.clone()]).unwrap()
+        };
+        let callback = evaluate(&mut e, "(let key 'b (fn (x) (= (car x) key)))");
+        let [hit] = base::fields(&invoke(&mut e, callback.clone())).unwrap();
+        assert!(identical(&hit, &second));
+        let Value::Pair(cell) = &first else { unreachable!() };
+        cell.borrow_mut().0 = symbol("b");
+        let [hit] = base::fields(&invoke(&mut e, callback.clone())).unwrap();
+        assert!(identical(&hit, &first));
+        let [_, _, env, _, _] = base::fields(&callback).unwrap();
+        let Value::Pair(binding) = base::aot::live_association(&symbol("key"), env).unwrap() else { unreachable!() };
+        binding.borrow_mut().1 = symbol("c");
+        let [miss] = base::fields(&invoke(&mut e, callback)).unwrap();
+        assert!(matches!(miss, Value::Nil));
+        for name in ["car", "="] {
+            let shadow = evaluate(&mut e, &format!("(let {name} (fn args t) (let key 'b (fn (x) (= (car x) key))))"));
+            assert!(matches!(invoke(&mut e, shadow), Value::Nil));
+        }
     }
 
     #[test]

@@ -154,10 +154,15 @@ struct ImmediateCall {
     target: Cell<Option<eval::Primitive>>,
 }
 
+// The low four watch bits belong to character and globe dependencies.
+// Watch either field of any cell contributing to a cached unary length.
+const UNARY_WATCH: u8 = 1 << 4;
+
 // The syntax of a closure and the static expansions reachable from it
 // may be shared by multiple evaluators on this thread.
 #[cfg(rbel_startup_images)]
 thread_local! {
+    static UNARY_WRITES: Cell<u64> = const { Cell::new(0) };
     static SYNTAX_WRITES: Cell<u64> = const { Cell::new(0) };
 }
 
@@ -211,6 +216,10 @@ impl Pair {
     fn borrow_mut(&self) -> std::cell::RefMut<'_, (Value, Value)> {
         #[cfg(rbel_startup_images)]
         note_syntax_write();
+        #[cfg(rbel_startup_images)]
+        if self.character_watch.get() & UNARY_WATCH != 0 {
+            UNARY_WRITES.set(UNARY_WRITES.get().saturating_add(1));
+        }
         if self.compiled_syntax.get() {
             PROGRAM_WRITES.set(PROGRAM_WRITES.get().saturating_add(1));
         }

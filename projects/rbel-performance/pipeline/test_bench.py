@@ -16,8 +16,11 @@ class BenchTest(unittest.TestCase):
             (self.root / path).parent.mkdir(parents=True)
             shutil.copy2(path, self.root / path)
         runner = (self.root / "areas/rbel/benchmark.rbel.md").read_text()
-        for name in re.findall(r'"(benchmark-[\w-]+\.rbel\.md)"', runner):
-            (self.root / "areas/rbel" / name).touch()
+        for name in re.findall(r'"((?:[./\w-]+/)?benchmark-[\w-]+\.rbel\.md)"', runner):
+            fixture = (self.root / "areas/rbel" / name).resolve()
+            self.assertTrue(fixture.is_relative_to(self.root.resolve()))
+            fixture.parent.mkdir(parents=True, exist_ok=True)
+            fixture.touch()
         (self.root / "areas/rbel/benchmark-0-nano.rbel.md").write_text(
             "```rbel example id=sample\n```\n")
         driver = self.root / "projects/cwp-launch/repro-dungeon-repl.py"
