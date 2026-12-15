@@ -8201,3 +8201,20 @@ Studio R and then the reference Mac. Keep raw evidence under tmp/next.
 Advance only for at least a 10% median paired reduction above A/A noise,
 four wins in five and eight in ten fresh pairs. Use the existing optimized
 6b39099f executable and rebuild the candidate with identical PGO flags.
+
+## Echo packing · unary recursive maps on 6b39099f
+
+Studio B explores the pure branch of a recursive list transform. Profiling
+showed many small interpreted calls, pair allocations and binding scans.
+Using a checked constant for integer text left turn 20 at 202 ms.
+Lower unary conditions, constructors and recursive mapping together.
+Aim for over 90% savings on echo-pack-turn-20 and a gain on turn 1.
+Preserve live helper replacement, identity of constants, fresh outputs,
+errors, dynamic scope and observer visibility. Unsupported forms must
+decline without publishing output.
+
+Studio B measured 220.04 to 1.98 ms over five exploratory release pairs
+on the unary cache change (#324). Also guard the private car and cdr
+registry entries for reference traversal. Repeat verification against
+afa2da22 on the M4 Max with swapped executable locations. Preserve the
+512-row search result. Record paired runs and the suite under tmp/tree.

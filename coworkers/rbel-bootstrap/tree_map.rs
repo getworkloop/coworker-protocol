@@ -245,6 +245,8 @@ impl Evaluator {
             ("id", Primitive::Id),
             ("type", Primitive::Type),
             ("join", Primitive::Join),
+            ("car", Primitive::Car),
+            ("cdr", Primitive::Cdr),
             ("=", Primitive::CompactEqual),
         ] {
             let live = value_for(&symbol(name), self.globals.get("bootstrap-primitives")?.clone())?;
