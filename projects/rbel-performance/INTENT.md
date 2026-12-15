@@ -4,6 +4,8 @@
 
 Make RBel fast enough to use interactively and to run small protocol rules repeatedly. A loaded evaluator should finish a small, in-memory Bel operation within 1 ms on the reference machine.
 
+This project puts the [RBel performance area intent](../../areas/rbel/performance/INTENT.md) into practice. Its benchmarks let coworkers compare successive implementations on the same programs.
+
 ## Active Targets
 
 See the [performance roadmap](roadmap.md) for the milestones, benchmark IDs and acceptance checks for each family.
