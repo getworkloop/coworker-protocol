@@ -6,7 +6,7 @@ repo=${0:A:h:h:h}
 host="$repo/tmp/cwr"
 bootstrap="$repo/coworkers/rbel-bootstrap"
 sources=(
-  "$repo"/coworkers/cwr/{build.sh,main.rs,storage.rs}
+  "$repo"/coworkers/cwr/{build.sh,main.rs,storage.rs,chat.rs}
   "$repo"/areas/cwp-db/{Cargo.toml,Cargo.lock,*.sh,src/*.rs,src/*.sql}
   "$bootstrap"/{build.sh,compile_bel.py}
   "$bootstrap"/**/*.rs

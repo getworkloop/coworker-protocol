@@ -81,7 +81,8 @@ the assistant's permission to post without requesting a model response.
 (def project/local-commands (actor)
   (append
     (when (= actor "you")
-      '(((assistant say)
+      '(((assistant chat) ((description "Chat with Codex in the current conversation.")))
+        ((assistant say)
          ((description "Ask Codex using the current conversation.")
           (input ((text (string) (required) (example "Hello")) (request-id (string))))))))
     '(((conversation send)

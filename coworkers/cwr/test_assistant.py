@@ -2,12 +2,16 @@
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import re
+import select
 import shlex
+import signal
+import subprocess
 import sys
 import time
 import unittest
 
-from test_local import HISTORY, SEND, LocalCLI
+from test_local import CWR, HISTORY, SEND, LocalCLI
 
 ASK = ("assistant", "say", "--text")
 
@@ -30,6 +34,10 @@ def serve():
             with Path("prompts").open("a") as log:
                 print(json.dumps(prompt), file=log)
             send(id=request["id"], result={"turn": {"id": "turn"}})
+            send(method="item/agentMessage/delta", params={
+                "threadId": "other", "turnId": "turn", "delta": "Wrong thread"})
+            send(method="item/agentMessage/delta", params={
+                "threadId": "thread", "turnId": "turn", "delta": "Rec"})
             # The parent posts another message while the model is thinking.
             deadline = time.monotonic() + 30
             while not Path("release").exists():
@@ -56,6 +64,53 @@ class Assistant(LocalCLI):
         self.install_fixture(self.bundle)
         (self.checkout / "release").touch()
         self.assertEqual(self.read(*ASK, "Hello")["text"], "Recorded.")
+
+    def chat(self, lines=""):
+        result = subprocess.run([CWR, "assistant", "chat"], input=lines, text=True,
+                                cwd=self.checkout, env=self.env, timeout=40, capture_output=True)
+        self.assertEqual(result.returncode, 0, result)
+        return result
+
+    def test_interrupt_and_recover(self):
+        self.install_fixture(self.home / "codex")
+        command = [CWR, "assistant", "chat"]
+        with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, cwd=self.checkout, env=self.env) as proc:
+            try:
+                proc.stdin.write(b"Remember kelp.\n")
+                proc.stdin.flush()
+                self.assertTrue(select.select([proc.stdout], [], [], 15)[0])
+                self.assertEqual(proc.stdout.read(3), b"Rec")
+                pending = self.chat().stdout
+                retry = re.search(r"/retry [0-9]+", pending).group()
+                self.assertIn("response-in-progress", self.chat(retry + "\n").stderr)
+                proc.send_signal(signal.SIGINT)
+                out, err = proc.communicate(b"/history\n/quit\n", timeout=15)
+                self.assertIn(b"Interrupted", err)
+                self.assertIn(retry.encode(), out)
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+        (self.checkout / "release").touch()
+        recovered = self.chat(f"{retry}\n{retry}\n")
+        self.assertEqual(recovered.stdout.count("Recorded."), 1, recovered)
+        self.assertIn("response-not-pending", recovered.stderr)
+        source, reply = self.read(*HISTORY)
+        self.assertEqual(reply["reply_to"], source["ref"])
+        self.assertEqual(reply["text"], "Recorded.")
+        self.assertNotIn("/retry", self.chat().stdout)
+        self.assertEqual(len((self.checkout / "prompts").read_text().splitlines()), 2)
+
+    def test_chat_reopens_and_streams(self):
+        self.install_fixture(self.home / "codex")
+        (self.checkout / "release").touch()
+        self.assertEqual(self.chat("Remember kelp.\n/quit\n").stdout, "Recorded.\n")
+        result = self.chat("What was it?\n")
+        self.assertEqual(result.stdout, "you: Remember kelp.\nassistant: Recorded.\nRecorded.\n")
+        prompts = (self.checkout / "prompts").read_text().splitlines()
+        self.assertIn("Remember kelp.", prompts[1])
+        self.call("--as", "assistant", "assistant", "chat", error="permission-denied")
+        self.call("--json", "assistant", "chat", error="assistant say")
 
     def test_interleaved_reply_and_restart(self):
         self.install_fixture(self.home / "codex")
