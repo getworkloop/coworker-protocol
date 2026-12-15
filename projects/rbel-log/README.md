@@ -26,9 +26,18 @@ Repeat the write to see `stale`. Repeat the read to replay the greeting.
   cursor and decides when to advance it. A lost acknowledgement requires
   checking the log before attempting another append.
 
-The native host checks SQLite every 20 ms while waiting. This blocks that
-evaluator. Use a separate reader process for now. Only run trusted documents
-against a dedicated local file. No network service or CWR is required.
+Only run trusted documents against a dedicated local file. No network
+service or CWR is required.
 
-For large integer values use `(rbel/integer/from-text "9007199254740993")`.
-The equivalent literal hit the bootstrap evaluator's depth limit during testing.
+## Known limitations
+
+- **Blocking reads.** At the end of the log, `log/follow` blocks the calling
+  evaluator until a record arrives. The [native host](src/main.rs) waits
+  20 ms between SQLite checks. If the evaluator also needs to handle other
+  work, run the follower in a separate process or use `log/read`, which
+  returns nil when caught up.
+- **Large integer literals.** Writing `9007199254740993` directly in RBel
+  source hit the bootstrap evaluator’s depth limit during testing. Use
+  `(rbel/integer/from-text "9007199254740993")` instead. The
+  [round-trip test](test.py) verifies that the log preserves that value
+  without loss of precision.
