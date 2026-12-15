@@ -69,6 +69,37 @@ class Selection(unittest.TestCase):
             prepare.main()
             self.assertEqual((Path(directory) / "change.diff").read_bytes(), b"")
 
+    def test_selected_execution(self):
+        cases = json.dumps([dict(ref=r) for r in reversed(self.refs)]).encode()
+        with patch.dict(os.environ, self.env | dict(GITHUB_STEP_SUMMARY="")), \
+                patch("active.lookup", return_value=self.plan()), patch("active.git", return_value="merge"), \
+                patch.object(Path, "read_bytes", return_value=b"registry"), \
+                patch("active.subprocess.check_output", side_effect=[cases, b"registry"] * 3), \
+                patch("active.subprocess.run") as execute, patch("builtins.print"):
+            result = execute.return_value
+            result.returncode = 0
+            result.stdout = f"test {self.refs[1]} ... ok (1ms)\\n"
+            self.assertEqual(active.run("runner"), 0)
+            self.assertEqual(execute.call_args.args[0], ["runner", "test", self.refs[1]])
+            result.stdout = f"test {self.refs[1]} ... FAILED (1ms)\\n"
+            self.assertNotEqual(active.run("runner"), 0)
+            result.stdout = ""
+            with self.assertRaisesRegex(SystemExit, "results differ"):
+                active.run("runner")
+
+    def test_main_only_compares_identical_trees(self):
+        pr = dict(merged_at="today", number=42, head=dict(sha="head"))
+        runs = dict(workflow_runs=[dict(id=3, conclusion="success")])
+        current = dict(tree="tree", catalog=active.digest(self.refs), elapsed=10)
+        prior = current | dict(bits="01", elapsed=6)
+        with patch.dict(os.environ, GITHUB_SHA="main"), patch("active.summary") as report, \
+                patch("active.subprocess.check_output", return_value=json.dumps([pr])), \
+                patch("active.api", return_value=json.dumps(runs)), patch("active.record", return_value=prior):
+            active.compare_main(current, self.refs, set(self.refs))
+            report.assert_called_once_with("PR #42 skipped 1 tests. Missed failures: 1. Full minus PR suite time: 4.0s.")
+            active.compare_main(current | dict(tree="other"), self.refs, set())
+            report.assert_called_with("No matching PR measurement for this main tree.")
+
     def test_real_catalog(self):
         catalog = candidate_catalog("HEAD")
         self.assertEqual(len(active.references(catalog)), len(catalog))
