@@ -36,7 +36,6 @@ the caller supplies flags in a different order.
                      (and (mem '(required) (cddr field)) (err (append "missing-required-flag: --" (nom (car field)))))))
                fields)
          (fn (field) (get (car field) values)))))
-(export input)
 ```
 
 Each process submits one request to a fresh graph. Only pending work
@@ -129,7 +128,6 @@ read access to retrieve the outcome. Help never submits a request.
           (map entries (fn (entry) (show entry (cdr path))))
           (unless (cdr path) (line "Use cwr COWORKER [ACTION] --help for details."))))
   "ok")
-(export line)
 ```
 
 ## Run a command
@@ -157,15 +155,13 @@ so an unavailable action cannot reveal its fields through errors.
       (line (if json (json-result result) (prs result)))
       (if (= 0 (record/get result 'exit_code 0)) "ok" "failed"))))
 
-(set extra nil)
 (def main (session argv)
   (withs (json (= (car argv) "--json")
           args (if json (cdr argv) argv)
           help (and (<= (len args) 3) (= (car (rev args)) "--help"))
           path (if help (rev (cdr (rev args))) args)
-          entries (keep (fn (entry) (matches path entry)) (append (and session (actions session)) extra)))
+          entries (keep (fn (entry) (matches path entry)) (actions session)))
     (if help (show-help entries path json)
         (run session entries args json))))
-(export extra)
 (export main)
 ```
