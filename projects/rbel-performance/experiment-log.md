@@ -8169,3 +8169,23 @@ pairs. Keep the diagnostic out of the evaluator. Next, restrict the
 optimization to provably safe closures and measure the cost of inspecting
 small scopes. The earlier baseline suite log also records an examine_bell
 REPL replay failure that needs separate reproduction before acceptance.
+
+## Echo · compiled comparison loop on 09b5b859
+
+Test whether the VM can lower a pure unary comparison over list elements
+and a captured operand, with live dependency checks. Predict below 1 ms
+for echo-find-last-256 and echo-find-missing-256. Use the unchanged
+search document, check first match, live edits, dynamic bindings, errors,
+shared data, cycles and observer behavior. Measure packing separately.
+MacBook builds, both M2 Studios check the same binary. Treat any new
+function-specific host implementation as diagnostic pending review.
+
+[Compiled comparison results](results/echo-comparison/README.md) on
+the original probes reached 0.250–0.305 ms for last-row searches and
+0.067–0.073 ms for misses across the three machines. A direct prototype
+with bounded comparisons alone took 2.18 ms on the last row. Watching
+unary cells reduced repeated comparisons, but the character guard still
+spent most samples hashing the input. Limiting the speculative walk's
+unary work and using the existing compiled predicate loop brought every
+release sample below 1 ms. Keep the earlier capture patch out. Packing
+and the 512-row scaling discontinuity remain open. No merge yet.

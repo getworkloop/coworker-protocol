@@ -999,10 +999,12 @@ pub(super) fn compact_declines_text(input: &Value) -> bool {
     compact_scan::<true>(&list([input.clone()]), Some(COMPACT_LIMIT), &mut std::collections::HashSet::new())
 }
 
+pub(super) const UNARY_LIMIT: usize = 4096;
+
 fn compact_scan<const TEXT: bool>(
     value: &Value, scan_limit: Option<usize>, seen: &mut std::collections::HashSet<*const Pair>,
 ) -> bool {
-    const UNARY_LIMIT: usize = 4096;
+
     fn named(value: &Value, expected: &str) -> bool {
         matches!(value, Value::Symbol(name) if name.as_ref() == expected)
     }
@@ -1549,6 +1551,92 @@ enum CompactComparison { Equal, Different, NumericEqual, NumericDifferent, Resou
 fn equality_atom(value: &Value) -> bool {
     matches!(value, Value::Nil | Value::Symbol(_) | Value::Character(_)
         | Value::Stream(_) | Value::Process(_) | Value::Deadline(_))
+}
+
+// Unary numerators often recur across comparisons. A weak identity cannot
+// match a recycled cell. Any watched edit invalidates the lengths, including
+// edits through another evaluator sharing the same graph.
+#[derive(Default)]
+pub(super) struct UnaryLengths {
+    revision: u64,
+    entries: std::collections::HashMap<*const Pair, (std::rc::Weak<Pair>, usize)>,
+}
+
+impl UnaryLengths {
+    fn length(&mut self, root: &Rc<Pair>) -> Option<usize> {
+        #[cfg(rbel_startup_images)]
+        let revision = crate::UNARY_WRITES.get();
+        #[cfg(not(rbel_startup_images))]
+        let revision = u64::MAX;
+        if revision != self.revision || revision == u64::MAX {
+            self.entries.clear();
+            self.revision = revision;
+        }
+        let address = Rc::as_ptr(root);
+        if let Some((_, n)) = self.entries.get(&address) { return Some(*n); }
+        let mut cursor = root.clone();
+        for n in 1..=480 {
+            cursor.character_watch.set(cursor.character_watch.get() | crate::UNARY_WATCH);
+            let parts = cursor.borrow();
+            if !compact_named(&parts.0, "t") { return None; }
+            match &parts.1 {
+                Value::Nil => {
+                    if self.entries.len() >= 2048 { self.entries.clear(); }
+                    self.entries.insert(address, (Rc::downgrade(root), n));
+                    return Some(n);
+                }
+                Value::Pair(next) => {
+                    let next = next.clone();
+                    drop(parts);
+                    cursor = next;
+                }
+                _ => return None,
+            }
+        }
+        None
+    }
+}
+
+#[cfg(test)]
+fn simple_equal(left: &Value, right: &Value) -> Option<bool> {
+    scan_equal(left, right, &mut UnaryLengths::default())
+}
+
+// Structural comparison for a certified binary equality call. Walk cars
+// first, as the public definition does. Budget every visit, including
+// shared tails, so cycles decline even when both roots are identical.
+pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) -> Option<bool> {
+    fn foreign(parts: &(Value, Value)) -> bool {
+        if !compact_named(&parts.0, "lit") { return false; }
+        let Value::Pair(rest) = &parts.1 else { return false };
+        let rest = rest.borrow();
+        compact_named(&rest.0, "num") &&
+            matches!(&rest.1, Value::Pair(next) if compact_named(&next.borrow().0, "foreign"))
+    }
+    fn walk(mut a: Value, mut b: Value, fuel: &mut usize, depth: usize, cache: &mut UnaryLengths) -> Option<bool> {
+        loop {
+            *fuel = fuel.checked_sub(1)?;
+            let (Value::Pair(x), Value::Pair(y)) = (&a, &b) else {
+                return (equality_atom(&a) || equality_atom(&b)).then(|| identical(&a, &b));
+            };
+            let (left, right) = (x.borrow(), y.borrow());
+            if foreign(&left) || foreign(&right) { return None; }
+            if compact_named(&left.0, "t") && compact_named(&right.0, "t") {
+                return Some(cache.length(x)? == cache.length(y)?);
+            }
+            if equality_atom(&left.0) || equality_atom(&right.0) {
+                *fuel = fuel.checked_sub(1)?;
+                if !identical(&left.0, &right.0) { return Some(false); }
+            } else {
+                if depth == 0 { return None; }
+                if !walk(left.0.clone(), right.0.clone(), fuel, depth - 1, cache)? { return Some(false); }
+            }
+            let next = (left.1.clone(), right.1.clone());
+            drop((left, right));
+            (a, b) = next;
+        }
+    }
+    walk(left.clone(), right.clone(), &mut 1024, 32, cache)
 }
 
 fn compact_root(value: &Value) -> bool {

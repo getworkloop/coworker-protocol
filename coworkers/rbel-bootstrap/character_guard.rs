@@ -432,6 +432,7 @@ impl CharacterGuard {
         let mut closure_seen = HashSet::new();
         let mut global_seen = HashSet::new();
         let mut remaining = LIMIT;
+        let mut unary_budget = super::base::UNARY_LIMIT;
         while remaining > 0 {
             remaining -= 1;
             let Some((value, expression, bound)) = pending.pop() else { return true };
@@ -457,6 +458,12 @@ impl CharacterGuard {
                 Value::Pair(pair) if !expression => {
                     if !first_visit(&pair, &mut data_seen, &mut overflow) { continue; }
                     let (head, tail) = &*pair.borrow();
+                    // Use the compact scan's limit for unary data. A decline
+                    // leaves the public call intact, including its lookups.
+                    if matches!(head, Value::Symbol(n) if n.as_ref() == "t") {
+                        if unary_budget == 0 { return false; }
+                        unary_budget -= 1;
+                    }
                     // Only a literal can introduce a closure in data. Match
                     // the exact remaining arity without building a vector
                     // and a cycle set for every suffix of an ordinary list.

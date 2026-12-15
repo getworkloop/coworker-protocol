@@ -417,3 +417,57 @@ fn private_predicate_rebinding_does_not_split_number_recognition() {
     assert_eq!(super::super::integer(&values[2]), Some(3));
     assert_eq!(super::super::integer(&values[3]), Some(2));
 }
+
+#[test]
+fn simple_equality_checks_live_data_in_comparison_order() {
+    use super::simple_equal;
+    let row = |n: usize| list([symbol("x"), list((0..n).map(|_| symbol("t")))]);
+    let left = row(256);
+    let right = row(256);
+    assert_eq!(simple_equal(&left, &right), Some(true));
+    assert_eq!(simple_equal(&left, &row(255)), Some(false));
+    let Value::Pair(root) = &right else { unreachable!() };
+    root.borrow_mut().0 = symbol("edited");
+    assert_eq!(simple_equal(&left, &right), Some(false));
+    let descriptor = compact("42");
+    let tail = list([descriptor]);
+    assert_eq!(simple_equal(&tail, &tail), None);
+    let a = Value::pair(symbol("a"), tail.clone());
+    let b = Value::pair(symbol("b"), tail.clone());
+    assert_eq!(simple_equal(&a, &b), Some(false));
+    let opaque = Value::Primitive(super::Primitive::Id);
+    assert_eq!(simple_equal(&opaque, &opaque), None);
+    assert_eq!(simple_equal(&opaque, &symbol("a")), Some(false));
+}
+
+#[test]
+fn simple_equality_declines_cycles_and_bounds_both_axes() {
+    use super::simple_equal;
+    let cycle = Value::pair(symbol("a"), Value::Nil);
+    let Value::Pair(root) = &cycle else { unreachable!() };
+    root.borrow_mut().1 = cycle.clone();
+    assert_eq!(simple_equal(&cycle, &cycle), None);
+    assert_eq!(simple_equal(&cycle, &list([symbol("b")])), Some(false));
+    root.borrow_mut().1 = Value::Nil;
+    root.borrow_mut().0 = cycle.clone();
+    assert_eq!(simple_equal(&cycle, &cycle), None);
+    root.borrow_mut().0 = Value::Nil;
+    let long = list((0..512).map(|_| Value::Nil));
+    assert_eq!(simple_equal(&long, &long), None);
+}
+
+#[test]
+fn cached_unary_lengths_follow_shared_head_and_tail_edits() {
+    let mut cache = super::UnaryLengths::default();
+    let tail = list([symbol("t")]);
+    let left = Value::pair(symbol("t"), tail.clone());
+    let right = list([symbol("t"), symbol("t")]);
+    assert_eq!(super::scan_equal(&left, &right, &mut cache), Some(true));
+    let Value::Pair(cell) = &tail else { unreachable!() };
+    cell.borrow_mut().1 = list([symbol("t")]);
+    assert_eq!(super::scan_equal(&left, &right, &mut cache), Some(false));
+    cell.borrow_mut().1 = Value::Nil;
+    assert_eq!(super::scan_equal(&left, &right, &mut cache), Some(true));
+    cell.borrow_mut().0 = symbol("changed");
+    assert_eq!(super::scan_equal(&left, &right, &mut cache), None);
+}
