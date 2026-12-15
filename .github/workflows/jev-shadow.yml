@@ -71,3 +71,8 @@ jobs:
             echo "1Password or live replay unavailable. Falling back to the full suite." >> "$GITHUB_STEP_SUMMARY"
           fi
           "${score[@]}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Log replay counts
+        run: |
+          jq -c '{live: (.fallback == null and .requests > 0), requests, cost,
+            decisions: (.choices | length), selected: (.selected | length),
+            failures: (.failures | length), missed: (.missed | length)}' "$RUNNER_TEMP/replay/report.json"
