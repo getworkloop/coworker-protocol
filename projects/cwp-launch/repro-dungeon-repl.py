@@ -16,7 +16,6 @@ output_path = args.output
 command = ['nix','develop','-c','./coworkers/bin/rbel']
 if args.prebuilt:
     command.extend(["--benchmark-prebuilt", str(args.prebuilt.resolve(strict=True))])
-folder=root/'projects/cwp-launch/results'
 master,slave=pty.openpty()
 fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',40,120,0,0))
 started=time.perf_counter()
@@ -56,9 +55,26 @@ def submit(label,command):
 try:
     collect('startup',started)
     submit('load_prepared_adventure','```\n```rbel code\n(load "areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")\n```\n```rbel example\n(record/get dungeon-crawler/last-reply \'text)\n')
-    evidence=(folder/'dungeon-dogfood-2026-12-03.rbel.md').read_text()
-    helper=evidence.split('```rbel code\n(def dungeon-play/move',1)[1].split('```',1)[0]
-    submit('examine_bell','```\n```rbel code\n(def dungeon-play/move'+helper+'```\n```rbel example\n(record/get dungeon-play/bell \'text)\n')
+    submit('examine_bell','''```
+```rbel code
+(def dungeon-play/move (send-id text)
+  (let post (cwr/send--message dungeon-crawler/you dungeon-crawler/conversation-ref
+              (list (list 'send_id send-id) (list 'text text)) '(you-invocation-grant))
+    (let response (cwr/request--invocation dungeon-crawler/you 'gm 'respond_to--message
+                   (list (list 'request_id (append send-id "-response"))
+                         (list 'source_message_ref (record/get post 'message_ref))
+                         '(required_execution_integration_ref gm-software-integration))
+                   '(you-request-response-grant))
+      (let outcome (dungeon-crawler/read dungeon-crawler/you
+                      (cwr/await--outcome dungeon-crawler/you response) '(you-read-grant))
+        (dungeon-crawler/read dungeon-crawler/you
+          (record/get (record/get outcome 'result) 'reply_message_ref) '(you-read-grant))))))
+(set dungeon-play/bell
+  (dungeon-play/move "dogfood-bell" "I examine the bronze bell without touching it. Are there any markings?"))
+```
+```rbel example
+(record/get dungeon-play/bell 'text)
+''')
     submit('leave_crypt','''```
 ```rbel code
 (set dungeon-play/exit
