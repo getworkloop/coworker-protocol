@@ -22,8 +22,8 @@ Quote even a literal block first to reject unpaired surrogates before
 returning text that a file writer cannot encode.
 
 ```rbel code=yaml-text
-(namespace nil)
-(def std/yaml/excluded-characters ()
+(namespace std)
+(def yaml/excluded-characters ()
   (rbel/json
     (list 'decode
       (append "\"\\u007f"
@@ -32,15 +32,16 @@ returning text that a file writer cannot encode.
               "\\u0090\\u0091\\u0092\\u0093\\u0094\\u0095\\u0096\\u0097"
               "\\u0098\\u0099\\u009a\\u009b\\u009c\\u009d\\u009e\\u009f"
               "\\u2028\\u2029\\ufffe\\uffff\""))))
+(export yaml/excluded-characters)
 
-(def std/yaml/check-text (text excluded)
+(def check-text (text excluded)
   (if (some (fn (ch) (mem ch text)) excluded)
       (err 'unsupported-yaml-character)))
 
-(def std/yaml/quote (value)
+(def quote-text (value)
   (rbel/json (list 'encode value)))
 
-(def std/yaml/block? (text)
+(def block? (text)
   (and (mem \lf text)
        (let controls (bel/first 32 chars)
          (no (some (fn (ch)
@@ -48,7 +49,7 @@ returning text that a file writer cannot encode.
                           (std/json/reader/control-character? ch controls)))
                    text)))))
 
-(def std/yaml/literal (text indent)
+(def literal (text indent)
   (withs (keep (id (last text) \lf)
           result nil
           start t)
@@ -69,7 +70,9 @@ prefix. Check each field before writing it so a repeated key fails even
 when its first value is empty.
 
 ```rbel code=yaml-collections
-(def std/yaml/children (value indent excluded)
+; A collection can contain another collection.
+(set yaml/node nil)
+(def children (value indent excluded)
   (withs (object (caris value 'object)
           seen nil)
     (apply append
@@ -78,16 +81,16 @@ when its first value is empty.
           (if object
               (do (if (no (and (proper item) (= (len item) 2) (string (car item))))
                       (err 'invalid-yaml-field))
-                  (std/yaml/check-text (car item) excluded)
-                  (if (> (len (std/yaml/quote (car item))) 1024)
+                  (check-text (car item) excluded)
+                  (if (> (len (quote-text (car item))) 1024)
                       (err 'yaml-key-too-long))
                   (if (mem (car item) seen) (err 'duplicate-yaml-key))
                   (set seen (cons (car item) seen))
-                  (std/yaml/node (cadr item) indent
-                    (append (std/yaml/quote (car item)) ":") excluded))
-              (std/yaml/node item indent "-" excluded)))))))
+                  (yaml/node (cadr item) indent
+                    (append (quote-text (car item)) ":") excluded))
+              (yaml/node item indent "-" excluded)))))))
 
-(def std/yaml/node (value indent prefix excluded)
+(def yaml/node (value indent prefix excluded)
   (withs (object (caris value 'object)
           collection (or object (caris value 'array))
           child (if prefix (append indent "  ") indent)
@@ -95,17 +98,18 @@ when its first value is empty.
     (if (and collection (no (proper value))) (err 'invalid-yaml-collection))
     (if (and collection (cdr value))
         (append indent prefix (if prefix line)
-                (std/yaml/children value child excluded))
+                (children value child excluded))
         (append indent prefix (if prefix " ")
                 (if collection (if object "{}" "[]")
                     (string value)
-                    (let quoted (std/yaml/quote value)
-                      (std/yaml/check-text value excluded)
-                      (if (std/yaml/block? value)
-                          (std/yaml/literal value (append indent "  "))
+                    (let quoted (quote-text value)
+                      (check-text value excluded)
+                      (if (block? value)
+                          (literal value (append indent "  "))
                           quoted))
-                    (in value t 'false 'null) (std/yaml/quote value)
-                    (int value) (std/yaml/quote (std/json/writer/integer value))
+                    (in value t 'false 'null) (quote-text value)
+                    (int value) (quote-text (std/json/writer/integer value))
                     (err 'unsupported-yaml-value))
                 line))))
+(export yaml/node)
 ```
