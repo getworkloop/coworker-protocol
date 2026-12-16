@@ -400,7 +400,7 @@ Compare sorting five whole numbers with sorting four lists by descending
 length. The length sort checks that ties retain their original order.
 
 ```rbel id=bel-sort-integers example
-(sort < bench/sort-integers)
+(bel/sort < bench/sort-integers)
 => ((lit num (+ (t) (t)) (+ nil (t)))
     (lit num (+ (t t) (t)) (+ nil (t)))
     (lit num (+ (t t t) (t)) (+ nil (t)))
@@ -409,7 +409,7 @@ length. The length sort checks that ties retain their original order.
 ```
 
 ```rbel id=bel-sort-by-length example
-(sort (of > bel/len) '((a b) (c) (d e) (f)))
+(bel/sort (of > bel/len) '((a b) (c) (d e) (f)))
 => ((a b) (d e) (c) (f))
 ```
 

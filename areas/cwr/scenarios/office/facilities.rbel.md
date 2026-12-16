@@ -43,7 +43,7 @@ A missing starting point or an unreachable room leaves the option unranked.
                    (fn ((next minutes))
                      (let rest (walk routes next room (prepend seen start))
                        (if rest (+ minutes rest)))))
-        (first (sort < (filter costs (fn (cost) cost)))))))
+        (first (sort (filter costs (fn (cost) cost)) <)))))
 
 (def office/offer--virtual (minutes preference)
   (and minutes (first preference) (> minutes (second preference))))
@@ -55,7 +55,7 @@ A missing starting point or an unreachable room leaves the option unranked.
           times (map walks second)
           option (record/create 'office office 'room room 'slot slot 'equipment equipment))
     (if (all? times (fn (time) time))
-        (record/with option 'longest (first (sort > times)) 'total (apply + times)
+        (record/with option 'longest (first (sort times >)) 'total (apply + times)
           'virtual (map (filter walks (fn ((person minutes))
                                 (scenarios/office/offer--virtual minutes
                                   (record/get (record/get plan 'virtual) person)))) first))
@@ -82,7 +82,7 @@ a suggestion and leaves the decision to the attendee.
     (if (= x y) (< (record/get a 'total) (record/get b 'total)) (< x y))))
 
 (def office/rank--rooms (options)
-  (let ranked (sort closer? (filter options (fn (x) (record/get x 'longest))))
+  (let ranked (sort (filter options (fn (x) (record/get x 'longest))) closer?)
     (record/create
       'ranked (map ranked (fn (x)
                 (record/create 'office (record/get x 'office) 'room (record/get x 'room)

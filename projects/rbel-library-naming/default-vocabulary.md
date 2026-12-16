@@ -2,7 +2,7 @@
 
 Keep 45 shared names, give 30 operations an RBel spelling or calling convention,
 and require `bel/` for the other 251. This is a proposal. The original proposal covered 326 shared names. The
-[global inventory](global-inventory.md) now has 323.
+[global inventory](global-inventory.md) now has 322.
 
 The proposal would leave **91 unqualified globals**. That includes 45
 shared names, the 16 original RBel definitions, `fn`,
@@ -80,7 +80,7 @@ to omit all equal values. Use `bel/rem` with a custom comparison.
 Use `(duplicates items)` and `(starts-with? items prefix)` for default equality.
 Keep `bel/dups` and `bel/begins` for custom comparisons. Use `(nth items index)` for
 one-based indexing and `(bel/nth index items)` for index-first calls.
-Migrate callers explicitly before changing the argument order of `find` or `sort`.
+RBel takes the list first in `find` and `sort`. Bel takes the function first.
 
 | Current name | Proposed RBel | Files | Matches |
 | --- | --- | ---: | ---: |
@@ -124,7 +124,8 @@ Migrate callers explicitly before changing the argument order of `find` or `sort
   Use `bel/drop` for count-first callbacks. Keep `nth` one-based.
 - Use `(find items predicate)` for the first matching item or `nil`.
   Keep `bel/find` for predicate-first callbacks.
-- For `sort`, `remove`, and `starts-with?`, put the collection first.
+- Use `(sort items before)` with a strict comparator to preserve tie order.
+- For `remove`, and `starts-with?`, put the collection first.
   Preserve comparison behavior, evaluation order for expressions with effects,
   and the order of results. `duplicates` should report each repeated item once.
 
