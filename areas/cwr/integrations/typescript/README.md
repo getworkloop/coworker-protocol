@@ -6,11 +6,12 @@ from TypeScript. Each workspace keeps its own [CWR instance](mod.ts),
 and subprocess host.
 
 ```ts
+import { clock } from "./clock.ts";
 import { CWR } from "./mod.ts";
 
 // Supply a compiled Wasm module, a map of source paths to text, and
 // a host authorized to run the Codex app server. See live.ts.
-const runtime = await CWR.create(wasm, { sources, capabilities: { subprocess } });
+const runtime = await CWR.create(wasm, { sources, capabilities: { subprocess, clock } });
 try {
   const chat = await runtime.loadPack("areas/cwr/scenarios/hello-assistant.rbel.md", "hello");
   const reader = chat.events().getReader();
@@ -55,6 +56,19 @@ Keep them scoped to the workspace.
 - Operations run sequentially within a workspace. Cancel unused readers to
   release queued messages. Closing the runtime ends streams and disposes
   of the evaluator and its host resources. Reopening starts fresh.
+
+## Try the clock
+
+Include `areas/cwr/adapters/software.rbel.md` in the source map alongside
+the model adapters. Register the [clock](clock.ts) capability as shown above.
+Ask “What time is it in Tokyo?” The model can use `cwr_list_actions` and then
+`cwr_invoke_action` with `{"address":"@clock--get--time","input":{"timezone":"Asia/Tokyo"}}`.
+Only the assistant's explicit reply appears as a new conversation message.
+
+The [action discovery API](../../../../projects/cwr-action-discovery/INTENT.md)
+supports one declared software action per integration. The caller needs the
+action grant even when it already knows the address. The software handler
+runs synchronously under its own execution grants.
 
 ## Verify
 
