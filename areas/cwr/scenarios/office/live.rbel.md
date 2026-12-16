@@ -183,7 +183,7 @@ Only Chief and the independent reviewer take fresh model turns.
             (push (observe run model policy i assess) rows))))))
       (set i (+ i 1)))
     (record/create 'shortlist (record/get original 'shortlist) 'feedback (record/get original 'feedback)
-                   'reviewer scenarios/office/peer-model 'summary (summarize (rev rows)) 'trials (rev rows))))
+                   'reviewer scenarios/office/peer-model 'summary (summarize (reverse rows)) 'trials (reverse rows))))
 (export office/compare--chiefs)
 ```
 

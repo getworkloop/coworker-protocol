@@ -152,11 +152,11 @@ Each binary parse and random draw allocates a fresh imaginary component.
 
 ```rbel example=fresh-imaginary-parts
 (let parse (fn () (parsenum "0" '(t t)))
-  (id (bel/cadr (cddr (parse))) (bel/cadr (cddr (parse)))))
+  (id (bel/cadr (bel/cddr (parse))) (bel/cadr (bel/cddr (parse)))))
 => nil
 
 (let draw (fn () (rand (lit num (+ (t) (t)) (+ nil (t)))))
-  (id (bel/cadr (cddr (draw))) (bel/cadr (cddr (draw)))))
+  (id (bel/cadr (bel/cddr (draw))) (bel/cadr (bel/cddr (draw)))))
 => nil
 ```
 

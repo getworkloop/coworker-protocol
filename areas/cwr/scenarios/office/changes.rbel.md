@@ -92,8 +92,8 @@ authorized Friday.
 (scenarios/office/send--message office "Book it.")
 (scenarios/office/check--result 'chief-books-friday-after-approval
   (let calls (scenarios/office/review--chat office)
-    (let last-call (first (rev calls))
-      (list (= before (rev (rest (cddr (rev calls)))))
+    (let last-call (first (reverse calls))
+      (list (= before (reverse (rest (drop (reverse calls) 2))))
             (record/get last-call 'message) (record/get last-call 'caller)
             (record/get last-call 'grants) (record/get last-call 'result))))
   (list t "Book it." 'chief '(reserve) (record/with scenarios/office/tuesday-meeting 'start 'friday-3)))

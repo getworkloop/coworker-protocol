@@ -1,11 +1,11 @@
 # Which Bel names belong in RBel?
 
 Keep 45 shared names, give 30 operations an RBel spelling or calling convention,
-and require `bel/` for the other 251. This is a proposal. The current
-[global inventory](global-inventory.md) has 326 shared names.
+and require `bel/` for the other 251. This is a proposal. The original proposal covered 326 shared names. The
+[global inventory](global-inventory.md) now has 325.
 
 The proposal would leave **91 unqualified globals**. That includes 45
-shared names, the 16 current RBel definitions, `fn`,
+shared names, the 16 original RBel definitions, `fn`,
 and 29 distinct replacements because `cddr` and `drop` share one operation.
 
 `second` and `third` are now available. The original scan found 217 matches
@@ -72,9 +72,9 @@ equal contents without sharing identity. Keep `set-unsafe` as agreed in the
 
 ## Give 30 operations an RBel interface
 
-The proposed names below are design choices. Four names already exist with
-Bel argument order. Migrate those callers explicitly before changing what
-`drop`, `nth`, `find`, or `sort` means.
+The table records the original proposal. RBel now uses `(drop items count)`
+and `(reverse items)`. Migrate callers explicitly before changing the
+argument order of `nth`, `find`, or `sort`.
 
 | Current name | Proposed RBel | Files | Matches |
 | --- | --- | ---: | ---: |
@@ -114,8 +114,8 @@ Bel argument order. Migrate those callers explicitly before changing what
 - `(second xs)` uses `(first (rest xs))` and `(third xs)` uses
   `(first (rest (rest xs)))`. Both return `nil` for missing positions
   in proper lists. For dotted pairs, keep explicit Bel operations.
-- Replace `(cddr xs)` with `(rest (rest xs))` for now. Later use
-  `(drop xs 2)` for proper lists. Keep `nth` one-based.
+- Use `(drop xs 2)` for proper lists and `(reverse xs)` to reverse them.
+  Use `bel/drop` for count-first callbacks. Keep `nth` one-based.
 - For `find`, `sort`, `remove`, and `starts-with?`, put the collection first.
   Preserve comparison behavior, evaluation order for expressions with effects,
   and the order of results. `duplicates` should report each repeated item once.

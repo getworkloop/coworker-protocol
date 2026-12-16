@@ -54,8 +54,8 @@ nonempty lines. Leave the final line feed to the enclosing node.
                    text)))))
 
 (def literal-lines (text indent start result)
-  (if (no text) (rev result)
-      (and (no (bel/cdr text)) (id (bel/car text) \lf)) (rev result)
+  (if (no text) (reverse result)
+      (and (no (bel/cdr text)) (id (bel/car text) \lf)) (reverse result)
       (id (bel/car text) \lf)
       (literal-lines (bel/cdr text) indent t (bel/cons \lf result))
       (literal-lines (bel/cdr text) indent nil

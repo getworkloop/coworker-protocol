@@ -14,6 +14,6 @@
   (let key (list 'graph 'response n)
     (find (fn (row) (= (car row) key)) rows)))
 (set bench/zero 0 bench/one 1 bench/small 32 bench/large 256)
-(set bench/last-short (car (rev bench/short))
-     bench/last-long (car (rev bench/long)))
+(set bench/last-short (car (reverse bench/short))
+     bench/last-long (car (reverse bench/long)))
 ```

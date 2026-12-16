@@ -386,8 +386,21 @@ is too short. `take` returns a list, even when you ask for one item.
 (def third (items) (first (rest (rest items))))
 (def length (items) (bel/len items))
 (def take (items count) (bel/first count items))
+(def drop (items count) (bel/drop count items))
+(def reverse (items) (bel/rev items))
 (def filter (items predicate) (bel/keep predicate items))
 (def map (items transform) (bel/map transform items))
+```
+
+Drop a whole number of items to get the original suffix. Reversing a list
+returns its items in the opposite order.
+
+```rbel example=list-suffix
+(let xs '(a b c) (list (drop xs 2) (id (drop xs 0) xs) (id (drop xs 2) (bel/cddr xs))))
+=> ((c) t t)
+
+(list (drop '(a) 3) (reverse '(a b c)) (reverse nil))
+=> (nil (c b a) nil)
 ```
 
 ```rbel example=list-first

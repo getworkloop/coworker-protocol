@@ -15,7 +15,7 @@ to distinguish a rejected choice from a booking followed by an error.
           children (filter requests (fn (entry) (mem (first (first entry)) '(check--availability book--meeting)))))
     (scenarios/office/check--result name
       (list result
-        (map (rev children)
+        (map (reverse children)
           (fn (entry)
             (let data (cwr/read--resource chief-session (third entry))
               (if (= parent (record/get data 'parent_invocation_ref))

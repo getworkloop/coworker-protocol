@@ -49,7 +49,7 @@ JSON reader. It keeps the observed cases runnable without requiring that work.
   (withs ((whole fraction) (split (fn (character) (id character \.)) mantissa)
           digits (filter mantissa std/json/reader/digit?)
           shift (- exponent (if fraction (length (rest fraction)) 0))
-          reversed (rev digits))
+          reversed (reverse digits))
     (if (all (fn (character) (id character \0)) digits)
         (list 0)
         (do (while (and (< shift 0) (id (first reversed) \0))
@@ -59,7 +59,7 @@ JSON reader. It keeps the observed cases runnable without requiring that work.
                       (set reversed (prepend reversed \0) shift (- shift 1)))
                     (list (rbel/integer/from-text
                             (append (if (id (first mantissa) \-) "-" nil)
-                                    (rev reversed))))))))))
+                                    (reverse reversed))))))))))
 
 (def std/json/reader/number (text)
   (withs (remaining (std/json/reader/number-end text)

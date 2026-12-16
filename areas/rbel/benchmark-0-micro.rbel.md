@@ -645,13 +645,13 @@ result without `push`. Both run through the public Bel evaluator.
 ```rbel id=captured-list-push-8 example
 (let acc nil
   (do (map '(a b c d e f g h) (fn (x) (push x acc)))
-      (rev acc)))
+      (reverse acc)))
 => (a b c d e f g h)
 ```
 
 ```rbel id=captured-list-set-8 example
 (let acc nil
   (do (map '(a b c d e f g h) (fn (x) (set acc (bel/cons x acc))))
-      (rev acc)))
+      (reverse acc)))
 => (a b c d e f g h)
 ```

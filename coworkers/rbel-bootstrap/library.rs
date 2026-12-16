@@ -484,7 +484,7 @@ impl Library {
         // Follow names in the actual captured closures and transformers too.
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
-        library.all.expected = reachable_bindings(&bindings, roots.copied().map(public_name));
+        library.all.expected = reachable_bindings(&bindings, roots.copied().map(public_name).chain(["bel/rev"]));
         // The public optional predicate differs from the private rest
         // parameter. Recognize only the exact default-taking public wrapper.
         #[cfg(rbel_startup_images)]

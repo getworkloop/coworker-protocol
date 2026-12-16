@@ -51,7 +51,7 @@ const projection = `(do
     (record/get (cwr/read--resource session thread) 'message_refs))
   (def ts-cwr/messages (session thread offset)
     (bel/cons 'array
-      (map (take (drop offset (ts-cwr/refs session thread)) ${pageSize})
+      (map (take (drop (ts-cwr/refs session thread) offset) ${pageSize})
         (fn (r)
           (withs (m (cwr/read--resource session r)
                   source (record/get m 'reply_to_message_ref))

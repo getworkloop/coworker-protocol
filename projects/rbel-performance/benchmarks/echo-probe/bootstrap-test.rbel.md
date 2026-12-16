@@ -7,6 +7,6 @@
 ```
 
 ```rbel id=rev-check example calls=50
-((fn (rows) (car (rev rows))) bench/input)
+((fn (rows) (car (reverse rows))) bench/input)
 => oldest
 ```

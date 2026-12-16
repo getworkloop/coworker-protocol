@@ -10,7 +10,7 @@ A record is a list of key-value pairs. Each key appears once.
 (def create fields
   (if (no fields) nil
       (no (rest fields)) (err 'missing-record-value)
-      (let remaining (apply record/create (cddr fields))
+      (let remaining (apply record/create (drop fields 2))
         (if (bel/get (first fields) remaining) (err 'duplicate-record-key)
             (prepend remaining (list (first fields) (second fields)))))))
 (export create)

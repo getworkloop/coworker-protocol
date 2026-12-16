@@ -56,7 +56,7 @@ graph after admission, so replaying the log never calls it.
 ```rbel code=local-index
 (def local-threads (session)
   (let (actor graph) (cwr/resolve--session session)
-    (map (filter (rev (second (cwr/get--graph-state graph)))
+    (map (filter (reverse (second (cwr/get--graph-state graph)))
            (fn ((ref version readers data))
              (and (pair ref) (id 'conversation (second ref))
                   (= version (third ref)) (mem actor readers))))
@@ -76,7 +76,7 @@ graph after admission, so replaying the log never calls it.
 (def local-receipts (session)
   (let (actor graph) (cwr/resolve--session session)
     (bel/cons 'array
-      (map (filter (rev (third (cwr/get--graph-state graph)))
+      (map (filter (reverse (third (cwr/get--graph-state graph)))
              (fn ((key . rest))
                (and (id 'respond_to--message (first key)) (id actor (second key)))))
            (fn (row) (local-receipt session row))))))

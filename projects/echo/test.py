@@ -39,7 +39,7 @@ def interactive(root):
         try:
             expect(b"example> ")
             for form, result in [(b'(ask \'echo "hello")', b'"HELLO"'),
-                                 (b'(do (def echo-transform (text) (rev text)) 42)', b'42'),
+                                 (b'(do (def echo-transform (text) (reverse text)) 42)', b'42'),
                                  (b'(ask \'echo "hello")', b'"olleh"')]:
                 start = time.monotonic()
                 os.write(master, form + b"\r")

@@ -137,7 +137,7 @@ Recognition and equality share a representation check captured at installation. 
 
 ```rbel example=exact-integer-20
 (let value (rbel/integer/from-text "9007199254740993")
-  (let text (bel/cadr (bel/car (bel/cdr (bel/cdr (cddr value)))))
+  (let text (bel/cadr (bel/car (bel/cdr (bel/cdr (bel/cddr value)))))
     (xar text \x)
     (number value)))
 => nil

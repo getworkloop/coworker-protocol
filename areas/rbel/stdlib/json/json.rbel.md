@@ -159,7 +159,7 @@ Read one ordinary or escaped character and return the remaining input.
   (let character (bel/car text)
     (if (id character (bel/car "\\"))
         (if (bel/cdr text)
-            (list (std/json/reader/string-escape (second text)) (cddr text))
+            (list (std/json/reader/string-escape (second text)) (drop text 2))
             (err 'invalid-json-string))
         (if (if controls (std/json/reader/control-character? character controls)
                 (std/json/reader/control-character? character))
@@ -191,7 +191,7 @@ Read characters until the closing quote, then return the string and remaining in
         (set characters (join character characters))
         (set text remaining)))
     (if (no text) (err 'invalid-json-string))
-    (list (rev characters) (bel/cdr text))))
+    (list (bel/rev characters) (bel/cdr text))))
 (export json/reader/string)
 ```
 
@@ -387,7 +387,7 @@ values can require substantial work with the current number representation.
   (withs ((whole fraction) (split (fn (character) (id character \.)) mantissa)
           digits (bel/keep std/json/reader/digit? mantissa)
           shift (- exponent (if fraction (bel/len (bel/cdr fraction)) 0))
-          reversed (rev digits))
+          reversed (reverse digits))
     (if (all (fn (character) (id character \0)) digits)
         (list 0)
         (do (while (and (< shift 0) (id (bel/car reversed) \0))
@@ -397,7 +397,7 @@ values can require substantial work with the current number representation.
                       (set reversed (bel/cons \0 reversed) shift (- shift 1)))
                     (list (rbel/integer/from-text
                             (append (if (id (bel/car mantissa) \-) "-" nil)
-                                    (rev reversed))))))))))
+                                    (reverse reversed))))))))))
 (export json/reader/integer-spelling)
 
 (def json/reader/number (text)
@@ -455,7 +455,7 @@ The reader matches literal text and leaves any following input for its caller.
 ```rbel code=json-composite-reader
 (def json/reader/literal-value (text spelling value)
   (if (= (bel/first (bel/len spelling) text) spelling)
-      (list value (drop (bel/len spelling) text))
+      (list value (drop text (bel/len spelling)))
       (err 'invalid-json-value)))
 (export json/reader/literal-value)
 ```
@@ -534,7 +534,7 @@ their last value.
 
 ```rbel code=json-read-object-items
 (def json/last-fields (fields)
-  (withs (last-first (rev fields)
+  (withs (last-first (reverse fields)
           seen nil
           result nil)
     (each field last-first
@@ -550,7 +550,7 @@ their last value.
       (if (no (get (bel/car field) seen))
           (do (set seen (bel/cons (list (bel/car field) t) seen))
               (set result (bel/cons field result)))))
-    (rev result)))
+    (reverse result)))
 (export json/first-fields)
 ```
 
@@ -579,10 +579,10 @@ their last value.
             (list (list kind value) remaining)))
         (and (id std/json/reader/node-object std/json/reader/default-node-object)
              (id (bel/car text) \{) (bel/cdr text) (id (second text) \}))
-        (list (list "object" nil) (cddr text))
+        (list (list "object" nil) (drop text 2))
         (and (id std/json/reader/node-array std/json/reader/default-node-array)
              (id (bel/car text) \[) (bel/cdr text) (id (second text) \]))
-        (list (list "array" nil) (cddr text))
+        (list (list "array" nil) (drop text 2))
         (id (bel/car text) \{)
         (let (value remaining) (std/json/reader/node-object text)
           (list (list "object" value) remaining))
@@ -890,7 +890,7 @@ Replacing a reader or schema checker remains observable for empty values.
        std/json/reader/node-value value-reader
        std/json/reader/check-schema schema-checker
        std/json/reader/kind kind-reader)
-  (rev calls))
+  (reverse calls))
 => (schema kind object value schema kind array value)
 ```
 
@@ -1299,7 +1299,7 @@ point in its JSON spelling.
                 (append (if (< value 0) "-" nil)
                         (take digits (- (bel/len digits) places))
                         "."
-                        (drop (- (bel/len digits) places) digits)))))))
+                        (drop digits (- (bel/len digits) places))))))))
 (export json/writer/ordinary-number)
 ```
 

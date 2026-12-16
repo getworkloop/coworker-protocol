@@ -60,7 +60,7 @@ def check_reversal(submit):
         ("admission", """(cwr/request--invocation runner/owner 'echo 'respond_to--message
             (record/create 'request_id key 'source_message_ref (record/get post 'message_ref))
             '(console))"""),
-        ("reverse graph records", "(rev (second (cwr/get--graph-state runner/graph)))"),
+        ("reverse graph records", "(reverse (second (cwr/get--graph-state runner/graph)))"),
     ]
     for label, form in steps:
         print(label, flush=True)

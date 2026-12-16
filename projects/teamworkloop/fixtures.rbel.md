@@ -39,5 +39,5 @@ output. The adapter removes fixtures and stops children on exit.
       (let rows nil
         (while (> count 0)
           (set rows (bel/cons (receive p) rows) count (- count 1)))
-        (list p (rev rows) roster)))))
+        (list p (reverse rows) roster)))))
 ```

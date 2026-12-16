@@ -42,7 +42,7 @@ host. Enter these expressions at the RBel example prompt.
 (coworkers)
 (ask 'echo "hello")
 (ask 'mirror "hello")
-(def echo-transform (text) (rev text))
+(def echo-transform (text) (reverse text))
 (ask 'echo "hello")
 (history)
 ```

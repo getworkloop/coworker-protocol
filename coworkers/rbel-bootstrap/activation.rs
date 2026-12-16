@@ -513,20 +513,21 @@ impl Activation<'_> {
             if self.before_writer && protected && super::super::super::public_name(resolved) == name.as_ref()
                 && matches!((resolved.as_ref(), args.len()), ("len", 1) | ("drop", 2))
             {
-                let drop = name.as_ref() == "drop";
+                let drop = resolved.as_ref() == "drop";
                 if !identical(self.e.library.all.expected.get(name)?, &source)
                     || !identical(self.e.globals.get(if drop { "rbel/whole-drop" } else { "len" })?, host)
                 { return None; }
                 let host = host.clone();
                 return Some(Code::Prefix(drop, host, self.expressions(&args, names, depth)));
             }
-            if !matches!(resolved.as_ref(), "in" | "rev") || !protected || resolved != name {
+            if !protected || !matches!((resolved.as_ref(), name.as_ref()),
+                ("in", "in") | ("rev", "rev" | "bel/rev")) {
                 // Other closed helpers such as no and cadr are lowered from
                 // their live public bodies by invoke, just like caller code.
                 if !matches!(resolved.as_ref(), "no" | "cadr" | "cddr") { return None; }
             } else {
                 let host = host.clone();
-                return Some(Code::Bridge(name.as_ref() == "rev", host, self.expressions(&args, names, depth)));
+                return Some(Code::Bridge(resolved.as_ref() == "rev", host, self.expressions(&args, names, depth)));
             }
         }
         let [_, _, env, params, body] = fields(&source)?;
@@ -1047,6 +1048,7 @@ mod tests {
         let read = |s: &str| crate::Reader::new(s).read_one().unwrap();
         for (name, expression, args, expected, owner, path, replacement, changed) in [
             ("rev", "(rev x)", vec![read("(a b)")], "(b a)", "rev", "ddd", "(quote changed)", "changed"),
+            ("rev", "(bel/rev x)", vec![read("(a b)")], "(b a)", "rev", "ddd", "(quote changed)", "changed"),
             ("in", "(in x x nil)", vec![symbol("a"), symbol("a"), Value::Nil],
                 "(a nil)", "mem", "ddaddd", "(fn (a b) nil)", "nil"),
         ] {

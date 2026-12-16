@@ -35,7 +35,7 @@ fn run() -> Result<bool, String> {
         )?;
     }
     let status = host.eval_json(
-        "(terminal/main (cwr/open--session (project/open) 'person) (rev terminal/args))",
+        "(terminal/main (cwr/open--session (project/open) 'person) (reverse terminal/args))",
     )?;
     Ok(status == "\"ok\"")
 }

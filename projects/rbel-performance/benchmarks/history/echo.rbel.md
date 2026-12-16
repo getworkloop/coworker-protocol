@@ -88,7 +88,7 @@ identity check but omits authorization and the outer history scan.
           expected nil)
     (while rows
       (push (first rows) expected)
-      (set rows (cddr rows)))
+      (set rows (drop rows 2)))
     (list graph (first snapshot) expected)))
 
 (def history/mismatch ((graph checkpoint expected))
