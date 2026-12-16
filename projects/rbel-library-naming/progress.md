@@ -58,12 +58,14 @@ and nine YAML tests passed. Verified 940 globals, 363 unqualified, 322 shared.
 Both reviews, required checks, 903 tests, 113 benchmarks, both pack checks
 and nine YAML tests passed. Verified 942 globals, 365 unqualified, 322 shared.
 
+[PR #386](https://github.com/getworkloop/coworker-protocol/pull/386) merged as `16637810`.
+`to-text` uses `bel/prs` for string construction.
+
 ## Current batch
 
-`rbel-vocab-14-to-text` starts at `adbadc27`. Check `to-text` against
-`bel/prs` for exact output, including nil, multiple arguments and dotted pairs.
-Verify printer benchmarks, callers, inventory, reviews and CI.
+`try` keeps the error branch first and shares the binding rules of `bel/eif`.
+Existing Bel code can continue using `eif` and `bel/eif`.
 
 ## Next
 
-Check the binding and evaluation rules for `try` and `define-macro`.
+Check the binding and evaluation rules for `define-macro`.

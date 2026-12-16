@@ -24,7 +24,7 @@ are JSON lines. The caller supplies instructions and prompt text.
       (record/get (rest object) key)))
 
 (def apple/turn (key prompt instructions)
-  (eif result (apple/run-turn key prompt instructions)
+  (try result (apple/run-turn key prompt instructions)
     (do (apple/shutdown) (err result))
     result))
 

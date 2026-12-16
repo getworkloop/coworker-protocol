@@ -9,7 +9,7 @@ Reject a malformed suffix without exposing any partially refreshed state.
 (def snapshot () (cwr/get--graph-state view))
 (set initial (snapshot) start (refresh))
 (unless (id initial (snapshot)) (err 'replayed-history))
-(unless (id (eif problem (create-thread view) problem nil) 'read-only-graph)
+(unless (id (try problem (create-thread view) problem nil) 'read-only-graph)
   (err 'reader-accepted-write))
 (create-thread graph)
 (unless (and (id initial (snapshot)) (= (refresh) (+ 1 start))
@@ -21,7 +21,7 @@ Reject a malformed suffix without exposing any partially refreshed state.
   (err 'missing-receipt))
 (set stable (snapshot))
 (log/append "log" (log/append "log" pos receipt) '(commit 0 nil nil))
-(unless (and (id (eif problem (refresh) problem nil) 'invalid-graph-commit)
+(unless (and (id (try problem (refresh) problem nil) 'invalid-graph-commit)
              (id stable (snapshot)))
   (err 'partial-refresh))
 ```

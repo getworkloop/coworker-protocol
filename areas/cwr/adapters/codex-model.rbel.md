@@ -52,7 +52,7 @@ the next call starts and initializes another one.
       (record/get (second entry) "text"))))
 
 (def model-turn (key prompt instructions (o model))
-  (eif result
+  (try result
     (do (codex-app-server/start)
         (codex-app-server/initialize)
         (withs (thread (codex-app-server/start-thread model)
@@ -71,7 +71,7 @@ the next call starts and initializes another one.
   (codex-app-server/stop))
 
 (def reusing-model-turn (key prompt instructions (o model))
-  (eif result
+  (try result
     (let server (codex-app-server/start)
       (if (not (id server codex-app-server/initialized-model-server))
           (do (codex-app-server/initialize)
@@ -231,7 +231,7 @@ can reach the CWR callback.
 (def operation-runner ()
   (with (owner nil threads nil)
     (fn (conversation context instructions perform)
-      (eif result
+      (try result
         (let server (codex-app-server/start)
           (if (not (id owner server))
               (do (codex-app-server/initialize t)

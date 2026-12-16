@@ -16,7 +16,7 @@ it even if the exchange fails.
 
 (let original codex-app-server/start
   (set-unsafe codex-app-server/start start-fixture)
-  (eif result (codex-app-server/model-turn nil "prompt" "instructions")
+  (try result (codex-app-server/model-turn nil "prompt" "instructions")
     (do (set-unsafe codex-app-server/start original) (err result))
     (do (set-unsafe codex-app-server/start original)
         (if (not (= result "Fixture response")) (err 'wrong-transport-reply))
