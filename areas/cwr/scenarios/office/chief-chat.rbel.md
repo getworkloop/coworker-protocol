@@ -81,7 +81,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
       (let answer
         (fn (key prompt instructions)
           (if booked (append "Already booked for " (format--time proposal) " with Dan and Alice.")
-              (no proposal)
+              (not proposal)
               (withs (slots (scenarios/office/find--time session parent)
                       label (turn key (append prompt " Scheduler found these shared openings: " (prs slots))
                               "Use no tools. For a request to find a time with Dan and Alice, return just the shared slot label. Otherwise return wait.")
@@ -92,7 +92,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
                     "I haven’t proposed a time. Ask me to find a time with Dan and Alice."))
               (let choice (turn key prompt
                    "Use no tools. Classify Randall's latest message about the proposed meeting. Return exactly scheduler for an explicit request to have Scheduler book it, book for direct confirmation such as Book it, or wait for changes, questions or uncertainty.")
-                (if (no (contains? '("book" "scheduler") choice)) "I’ll leave the time open."
+                (if (not (contains? '("book" "scheduler") choice)) "I’ll leave the time open."
                     (withs (delegated (= choice "scheduler")
                             result (if delegated
                                      (scenarios/office/delegate--booking session parent proposal)
@@ -148,7 +148,7 @@ handler and grants. The calendars keep their original software integrations.
                   'grants (append '((talk randall (create--conversation send-message respond_to--message))
                                     (reply chief (reply_to--message)))
                             (filter (record/get week 'grants)
-                                  (fn (grant) (or reserve (no (id (first grant) 'reserve))))))
+                                  (fn (grant) (or reserve (not (id (first grant) 'reserve))))))
                   'execution_grants (prepend (record/get week 'execution_grants) '((chief chief-ai) (respond))))
           graph (cwr/create--graph pack 'randall setup
                   (list '(rbel-session session nil)

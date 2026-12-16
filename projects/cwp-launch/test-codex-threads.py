@@ -156,7 +156,7 @@ def pending_thread_check():
                    (set test-calls (bel/cons call-id test-calls))
                    (list t "4")))""",
             'test-calls',
-            '(if (no (id first-codex-process (first codex/server))) (err (quote new-codex-process)))',
+            '(if (not (id first-codex-process (first codex/server))) (err (quote new-codex-process)))',
             '(codex/shutdown)',
             '(if (or codex/server (id (subprocess/status first-codex-process) (quote running)))'
             ' (err (quote codex-process-still-running)))'], cwd=ROOT, capture_output=True, text=True,

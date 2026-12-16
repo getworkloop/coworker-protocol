@@ -22,7 +22,7 @@ A competing writer invalidates our view. Reopen before retrying.
 
 (def change (checkpoint rows requests previous)
     (let added nil
-      (while (no (id requests previous))
+      (while (not (id requests previous))
         (unless requests (err 'missing-request-history))
         (push (pop requests) added))
       (list 'commit checkpoint rows (reverse added))))
@@ -43,7 +43,7 @@ recovery so reading old results never calls an executor or appends records.
   (let (tag version rows requests) entry
     (unless (and (id tag 'commit) (= 4 (length entry))
                  (or (= version (+ 1 (first state)))
-                     (and (= version (first state)) (no rows) requests)))
+                     (and (= version (first state)) (not rows) requests)))
       (err 'invalid-graph-commit))
     (list version (append rows (second state)) (append requests (third state)))))
 
@@ -64,7 +64,7 @@ recovery so reading old results never calls an executor or appends records.
 
 (def attach (graph cap revision mode (o prepare))
   (with (cell (second graph) ref (record/get (first graph) 'ref))
-    (unless (and ref revision (string? revision) (= 0 (first (first cell))) (no (rest cell)))
+    (unless (and ref revision (string? revision) (= 0 (first (first cell))) (not (rest cell)))
       (err 'expected-fresh-graph))
     (withs (header (list 'cwr-log-v1 ref revision)
             header-row (log/read cap 0)

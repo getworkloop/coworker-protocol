@@ -41,7 +41,7 @@ pending. Supply a model function or select Apple.
             (list
               (list 'codex-response
                 (fn (preferences)
-                  (if (no (all? preferences (fn (entry) (contains? '(model reasoning-effort) (first entry)))))
+                  (if (not (all? preferences (fn (entry) (contains? '(model reasoning-effort) (first entry)))))
                       (err 'unsupported-provider-preference))
                   (or model-turn
                     (fn (key prompt instructions)
@@ -54,7 +54,7 @@ pending. Supply a model function or select Apple.
             (prepend (map (record/get abracadabra/proposer 'integrations)
                 (fn ((ref adapter mode))
                 (let factory (second (get adapter factories))
-                  (if (no factory) (err 'unavailable-provider-adapter))
+                  (if (not factory) (err 'unavailable-provider-adapter))
                   (list adapter 'provider
                     (cwr/create--model-provider (factory (record/get all-preferences ref)) session-id
                       (or (record/get overrides ref) (record/get abracadabra/proposer 'instructions))
@@ -90,7 +90,7 @@ pending. Supply a model function or select Apple.
                            '(caller-invoke))
               dispatched (cwr/trace--event "invocation_returned")
               outcome (cwr/read--resource session (cwr/await--outcome session invocation) '(caller-invoke)))
-        (if (no (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
+        (if (not (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
         (record/get
           (cwr/read--resource session
             (record/get (record/get outcome 'result) 'reply_message_ref) '(caller-invoke)) 'text)))))

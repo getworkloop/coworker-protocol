@@ -6,7 +6,7 @@ without executing validators or requiring installed adapters.
 
 ```rbel code=pack-definition-checks
 (load "~@/areas/cwp/roller/pack.rbel.md")
-(if (no (id roller/pack (cwp/define--pack roller/pack)))
+(if (not (id roller/pack (cwp/define--pack roller/pack)))
     (err 'pack-constructor-replaced-value))
 (def pack-definition-check/reject (declaration)
   (if (safe (list (cwp/define--pack declaration))) (err 'invalid-pack-accepted)))
@@ -32,7 +32,7 @@ without executing validators or requiring installed adapters.
       (put 'integrations '(((coworker/integration/software uninstalled-adapter action))) roller/coworker))))
 (set pack-definition-check/declaration
   (put 'coworkers (list (list pack-definition-check/coworker)) roller/pack))
-(if (no (id pack-definition-check/declaration
+(if (not (id pack-definition-check/declaration
              (cwp/define--pack pack-definition-check/declaration)))
     (err 'pack-constructor-required-execution))
 'pack-definition-checks-passed

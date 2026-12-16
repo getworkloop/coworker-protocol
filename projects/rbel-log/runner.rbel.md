@@ -82,7 +82,7 @@ the parent and child. Two submissions of identical text have distinct refs.
 (def runner/delegate (session writer work source instruction)
   (let (tag target combine) instruction
     (unless (and (id tag 'delegate) (contains? runner/names target)
-                 (no (id target (first (cwr/resolve--session session)))))
+                 (not (id target (first (cwr/resolve--session session)))))
       (err 'invalid-delegation))
     (let child (runner/edit (fn ()
                  (cwr/request--invocation writer target 'respond_to--message
@@ -127,20 +127,20 @@ workers locally, including outstanding requests from an earlier session.
   (set runner/names (map handlers first) runner/role role runner/pass-source pass-source)
   (unless (= runner/names (rest (record/get (cwp/compose--pack pack) 'coworkers)))
     (err 'expected-worker-handlers))
-  (unless (or (no role) (id role 'console) (contains? runner/names role)) (err 'unknown-coworker))
+  (unless (or (not role) (id role 'console) (contains? runner/names role)) (err 'unknown-coworker))
   (set runner/graph (cwr/create--graph pack 'console setup '((rbel-session session nil)))
        runner/draft (list (first runner/graph) (list (cwr/get--graph-state runner/graph))))
   (let (sync wait edit) (graph-log/shared runner/graph runner/draft "log" revision)
     (set runner/sync sync runner/wait wait runner/edit edit))
   (set runner/thread (cwr/create--ref runner/graph 'conversation 1))
-  (when (or (no role) (id role 'console))
+  (when (or (not role) (id role 'console))
     (set runner/owner (cwr/open--session runner/graph 'console)
          runner/sender (cwr/open--session runner/draft 'console))
     (runner/edit (fn ()
       (when (= 0 (first (cwr/get--graph-state runner/draft)))
         (cwr/create--conversation runner/sender (cwr/get--graph-resource-ref runner/draft 'threads))))))
   (set runner/workers
-    (map (filter handlers (fn (entry) (or (no role) (id role (first entry)))))
+    (map (filter handlers (fn (entry) (or (not role) (id role (first entry)))))
       (fn ((name handler))
         (list name (cwr/open--session runner/graph name) handler
                    (cwr/open--session runner/draft name)))))

@@ -20,8 +20,8 @@ the caller supplies flags in a different order.
       (err 'unsupported-terminal-type)))
 
 (def options (fields args seen)
-  (if (no args) seen
-      (no (rest args)) (err (append "missing-flag-value: " (first args)))
+  (if (not args) seen
+      (not (rest args)) (err (append "missing-flag-value: " (first args)))
       (let (flag value . rest) args
         (let field (find fields (fn (f) (= flag (append "--" (nom (first f))))))
           (unless field (err (append "unknown-flag: " flag)))
@@ -75,8 +75,8 @@ read access to retrieve the outcome. Help never submits a request.
 
 (def matches (path entry)
   (let ((target action) contract) entry
-    (and (or (no path) (= (nom target) (first path)))
-         (or (no (rest path)) (= (nom action) (second path))))))
+    (and (or (not path) (= (nom target) (first path)))
+         (or (not (rest path)) (= (nom action) (second path))))))
 
 (def required (field)
   (contains? (drop field 2) '(required)))
@@ -120,7 +120,7 @@ read access to retrieve the outcome. Help never submits a request.
         (list "input" (prepend (map (record/get contract 'input) json-field) 'array))))
 
 (def show-help (entries path json)
-  (when (and path (no entries)) (err "unknown-coworker-or-action: try cwr --help"))
+  (when (and path (not entries)) (err "unknown-coworker-or-action: try cwr --help"))
   (if json
       (line (rbel/json (list 'encode (prepend (map entries json-action) 'array))))
       (do (line "Usage: cwr [--json] COWORKER ACTION [--field value ...]")

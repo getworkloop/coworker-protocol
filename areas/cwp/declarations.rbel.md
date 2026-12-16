@@ -12,7 +12,7 @@ check record structure, distinct names, and executable function values.
 
 (def names? (value)
   (and (list? value) (all? value (fn (name) (and name (symbol? name))))
-       (no (duplicates value))))
+       (not (duplicates value))))
 
 (def function? (value)
   (and (pair? value) (id 'lit (first value)) (pair? (rest value)) (bel/mem (second value) '(clo prim))))
@@ -56,8 +56,8 @@ integrations chooses one of them as its default.
                (and (list? entry) (= 3 (length entry))
                     (all? entry (fn (name) (and name (symbol? name))))
                     (contains? '(session response action provider) (third entry)))))
-       (no (duplicates (map integrations first)))
-       (if integrations (get default integrations) (no default))))
+       (not (duplicates (map integrations first)))
+       (if integrations (get default integrations) (not default))))
 (export integrations-valid?)
 ```
 
@@ -83,7 +83,7 @@ Two handlers for the same pair would leave the choice ambiguous.
                       (and integration (contains? '(action response) (third integration))))
                     (get (second entry) actions)
                     (if (= 3 (length entry)) (function? (third entry)) t))))
-       (no (duplicates (map bindings (fn (entry) (list (first entry) (second entry))))))))
+       (not (duplicates (map bindings (fn (entry) (list (first entry) (second entry))))))))
 (export bindings-valid?)
 ```
 
@@ -96,7 +96,7 @@ Each field occurs at most once. An instruction override must be a string.
 (def provider-fields-valid? (fields)
   (and (get 'adapter fields)
        (all? fields (fn (field) (and (pair? field) (contains? '(adapter config instructions) (first field)))))
-       (no (duplicates (map fields first)))
+       (not (duplicates (map fields first)))
        (let override (get 'instructions fields)
          (if override (and (= 2 (length override)) (string? (second override))) t))))
 ```
@@ -108,8 +108,8 @@ This gives every integration the same three fields for routing.
 (def normalize--coworker (declaration)
   (withs (original (record/get declaration 'integrations)
           named (filter original (fn (entry) (and (pair? (rest entry)) (pair? (second entry))))))
-    (if (no named) declaration
-        (no (all? named (fn (entry) (provider-fields-valid? (rest entry)))))
+    (if (not named) declaration
+        (not (all? named (fn (entry) (provider-fields-valid? (rest entry)))))
           (err 'invalid-integration-declaration)
         (with (routes (map original (fn (entry)
                              (if (contains? named entry)

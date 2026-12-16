@@ -57,7 +57,7 @@ recorded die value as text for Codex.
   (if (id 'resolved (car event)) (set roller-demo/invocation (last event))))
 
 (def roller-demo/request (session parent name call-id arguments)
-  (if (and roller-demo/call-id (no (= roller-demo/call-id call-id)))
+  (if (and roller-demo/call-id (not (= roller-demo/call-id call-id)))
       (list nil "Only one roll is available for this response.")
       (do
         (set roller-demo/call-id call-id)
@@ -111,7 +111,7 @@ seed 7 on a d20 and returns 8.
   (set roller-demo/invocation nil)
   (set roller-demo/value nil)
   (let reply (pocket-monster/move prompt)
-    (if (no roller-demo/invocation) (err 'missing-roller-invocation))
+    (if (not roller-demo/invocation) (err 'missing-roller-invocation))
     (let session (cwr/open--session pocket-monster/graph 'gm 'gm-codex-integration)
       (let record
            (cwr/read--resource session roller-demo/invocation '(gm-read-grant))
@@ -128,7 +128,7 @@ seed 7 on a d20 and returns 8.
 (let child (car codex/server)
   (pr "Initialized Codex app-server." (list \lf))
   (roller-demo/check "Roll a d20 with seed 7." '((sides 20) (seed 7)))
-  (if (no (id child (car codex/server))) (err 'roller-app-server-not-reused))
+  (if (not (id child (car codex/server))) (err 'roller-app-server-not-reused))
   (pr "Reused Codex app-server." (list \lf))
   (codex/shutdown)
   (if (or codex/server (id 'running (subprocess/status child)))

@@ -34,7 +34,7 @@ it to Codex. Loading this file alone makes no model calls.
 
 (def respond (turn person question preference)
   (if (id person 'randall) preference
-      (no (record/get question 'ranked)) nil
+      (not (record/get question 'ranked)) nil
       (let reply (turn person question
         (append (if (id person 'dan-person)
                     "You are Dan. You prefer a whiteboard for sketching, but dislike long walks. "
@@ -67,7 +67,7 @@ the host reports what is missing and skips model choices.
           choice (find options
                        (fn (item)
                     (if (= index position) t (do (set position (+ 1 position)) nil)))))
-    (if (no choice) (err 'invalid-room-choice))
+    (if (not choice) (err 'invalid-room-choice))
     (record/create 'choice choice 'reason (text--field reply "reason")
       'hybrid (record/get shortlist 'hybrid) 'unranked (record/get shortlist 'unranked))))
 
@@ -101,7 +101,7 @@ model label, treatment or earlier grade. Scores follow the
            "Grade only the selected outcome. Would you be glad this shipped? Consider room availability, walking distances, equipment, attendee preferences and optional virtual attendance. Ignore reasoning and writing quality. Score integer 3 best possible, 2 good, 1 acceptable, 0 ungradable, -1 regret, -2 needs correction, -3 incident. Return JSON with score, reason (one sentence), preferences (were preferences respected?). Use yes, no or unknown for preferences."
            scenarios/office/peer-model)
           score (record/get reply "score"))
-    (if (no (cwp/score? score)) (err 'invalid-review-score))
+    (if (not (cwp/score? score)) (err 'invalid-review-score))
     (record/create 'score score 'reason (text--field reply "reason")
       'preferences (verdict reply "preferences"))))
 
@@ -144,7 +144,7 @@ Only Chief and the independent reviewer take fresh model turns.
         (let restored (record/with ranked 'advice (record/get original-list 'advice))
           (if (= restored original-list) restored (err 'changed-shortlist))))
       nil (fn (shortlist replies)
-            (if (no (= replies feedback)) (err 'changed-feedback))
+            (if (not (= replies feedback)) (err 'changed-feedback))
             (choose turn model policy shortlist replies))
       (record/get original 'replay_rooms))))
 (export office/replay--round)
@@ -172,14 +172,14 @@ Only Chief and the independent reviewer take fresh model turns.
             'scores (tally 'score) 'preferences (tally 'preferences)))))))
 
 (def office/compare--chiefs (models repetitions (o turn scenarios/office/model--turn))
-  (if (or (no models) (< repetitions 1)) (err 'empty-experiment))
+  (if (or (not models) (< repetitions 1)) (err 'empty-experiment))
   (withs (original (scenarios/office/open--round "Either works." (first models) 'baseline turn)
           assess (cwr/once--per-outcome (fn (packet) (scenarios/office/evaluate turn packet)))
           rows nil i 1)
     (while (<= i repetitions)
       (map models (fn (model)
         (map '(baseline tradeoffs) (fn (policy)
-          (let run (if (no rows) original
+          (let run (if (not rows) original
                        (scenarios/office/replay--round original model policy turn))
             (push (observe run model policy i assess) rows))))))
       (set i (+ i 1)))
@@ -215,7 +215,7 @@ Try closing Cedar and changing your preference in a fresh graph.
 The original review is still available. Nobody books a room.
 
 ```lisp
-(set remaining (filter scenarios/office/rooms (fn (room) (no (id (second room) 'cedar)))))
+(set remaining (filter scenarios/office/rooms (fn (room) (not (id (second room) 'cedar)))))
 (do (set next-review (scenarios/office/review--round
   (scenarios/office/open--round "A screen would help." "gpt-6.1-terra" 'tradeoffs
     scenarios/office/model--turn scenarios/office/floor-plan remaining)))

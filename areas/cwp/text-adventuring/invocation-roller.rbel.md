@@ -28,7 +28,7 @@ also checks that it receives a running invocation under Roller's session.
 (def roller-example/execute (session invocation input)
   (let (actor graph) (cwr/resolve--session session)
     (let data (cwr/read--resource session invocation '(roller-read))
-      (if (no (and (id actor 'roller/coworker) (id 'running (record/get data 'state))))
+      (if (not (and (id actor 'roller/coworker) (id 'running (record/get data 'state))))
           (err 'executor-context-missing))
       (set roller-example/executions (+ 1 roller-example/executions))
       (text-adventuring/roll-action session invocation input))))
@@ -83,9 +83,9 @@ and submits its result; the final outcome contains the die value.
 (set roller-example/invocation
   (cwr/request--invocation roller-example/session 'roller/coworker 'roll--die
     roller-example/request '(you-roll)))
-(if (no (and (id 'pending (record/get (roller-example/read roller-example/invocation) 'state))
+(if (not (and (id 'pending (record/get (roller-example/read roller-example/invocation) 'state))
                (= 0 roller-example/executions)
-               (no (safe (cwr/await--outcome roller-example/session roller-example/invocation)))))
+               (not (safe (cwr/await--outcome roller-example/session roller-example/invocation)))))
     (err 'request-executed-before-dispatch))
 (set roller-example/executor-session
   (cwr/open--session roller-example/graph 'roller/coworker 'roller/coworker/integration/software))
@@ -181,7 +181,7 @@ they do not dispatch more work.
 
 ```rbel code=verify-roller-lifecycle
 (let completed (roller-example/read roller-example/invocation)
-  (if (no (and (id 'completed (record/get completed 'state))
+  (if (not (and (id 'completed (record/get completed 'state))
                (id 'you (record/get completed 'caller_ref))
                (id 'roller/coworker (record/get completed 'executor_ref))
                (id 'roller/coworker/integration/software (record/get completed 'execution_integration_ref))
@@ -189,32 +189,32 @@ they do not dispatch more work.
                (= roller-example/outcome (record/get completed 'final_outcome_ref))))
       (err 'incorrect-completed-invocation)))
 (let result (roller-example/read roller-example/outcome)
-  (if (no (and (= 200 (record/get result 'status_code))
+  (if (not (and (= 200 (record/get result 'status_code))
                (record/get result 'complete)
                (= roller-example/invocation (record/get result 'invocation_ref))
                (= 8 (record/get (record/get result 'result) 'value))))
       (err 'incorrect-roll-outcome)))
-(if (no (id 'pending
+(if (not (id 'pending
   (record/get (record/get (cwr/read--resource-version roller-example/session
     roller-example/invocation 1 '(you-read)) 'data) 'state)))
     (err 'admission-not-retained))
 (let denied (roller-example/read
               (cwr/await--outcome roller-example/session roller-example/denied))
-  (if (no (and (= 403 (record/get denied 'status_code))
+  (if (not (and (= 403 (record/get denied 'status_code))
                (id 'permission-denied (record/get (record/get denied 'result) 'reason))
-               (no (record/get (roller-example/read roller-example/denied)
+               (not (record/get (roller-example/read roller-example/denied)
                               'execution_integration_ref))))
       (err 'denial-executed)))
-(if (no (= roller-example/invocation
+(if (not (= roller-example/invocation
            (cwr/request--invocation roller-example/session 'roller/coworker 'roll--die
              roller-example/request '(you-roll))))
     (err 'duplicate-invocation))
 (set roller-example/final-checkpoint (first (cwr/get--graph-state roller-example/graph)))
-(if (no (= roller-example/outcome
+(if (not (= roller-example/outcome
   (cwr/run--invocation roller-example/executor-session roller-example/invocation '(roller-execute))))
     (err 'completed-software-result-changed))
-(if (no (= roller-example/final-checkpoint (first (cwr/get--graph-state roller-example/graph))))
+(if (not (= roller-example/final-checkpoint (first (cwr/get--graph-state roller-example/graph))))
     (err 'completed-software-work-replayed))
-(if (no (= 1 roller-example/executions)) (err 'unexpected-roll-dispatch))
+(if (not (= 1 roller-example/executions)) (err 'unexpected-roll-dispatch))
 'roller-lifecycle-passed
 ```

@@ -22,7 +22,7 @@ that reading a line and decoding it are distinguishable.
            (let line (subprocess/read-line (second codex-app-server/server) deadline)
              (codex-probe/trace "read-done")
              (if (id line 'timeout) (err 'codex-app-server-timed-out)
-                 (no line) (err 'codex-app-server-closed))
+                 (not line) (err 'codex-app-server-closed))
              (codex-probe/trace "decode-start")
              (let message (std/json/decode line)
                (codex-probe/trace "decode-done")

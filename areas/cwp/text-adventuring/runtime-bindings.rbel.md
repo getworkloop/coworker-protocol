@@ -11,7 +11,7 @@ assembly does not start Codex or inspect account credentials.
 (load "coworker-gm-codex.rbel.md")
 (load "coworker-roller-software.rbel.md")
 
-(if (no (get 'text-adventuring/local-adapters globe id))
+(if (not (get 'text-adventuring/local-adapters globe id))
   (set text-adventuring/local-adapters
   (list '(rbel-session session nil)
         (list 'gm-software 'response text-adventuring/gm-software-respond)

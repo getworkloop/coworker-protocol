@@ -3,7 +3,7 @@
 ```rbel code
 (namespace nil)
 (def bench/pack (x)
-  (if (no x) 'null
+  (if (not x) 'null
       (symbol? x) (list 'array "symbol" (nom x))
       (id (type x) 'char) (list 'array "char" (list x))
       (string? x) x

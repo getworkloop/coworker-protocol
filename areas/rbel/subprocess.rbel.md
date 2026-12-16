@@ -97,7 +97,7 @@ signal termination as 128 plus the signal number. Repeated status queries preser
 ```rbel code
 (def status (process)
   (let status (rbel/subprocess (list 'status process))
-    (if (no status) 'running
+    (if (not status) 'running
         (id (bel/car status) 'exit) (second status)
         (+ 128 (second status)))))
 (export status)

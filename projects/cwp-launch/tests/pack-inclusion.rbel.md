@@ -30,7 +30,7 @@ Both use the host's shared software adapter and the unchanged dice handler.
               '((ref you) (integrations ((repl rbel-session session)))
                 (default_integration repl))))))))
 (set inclusion-check/combined (cwp/compose--pack inclusion-check/pack))
-(if (no (and (= '(you combat/coworker loot/coworker)
+(if (not (and (= '(you combat/coworker loot/coworker)
                   (record/get inclusion-check/combined 'coworkers))
              (= '(read-resource roll--die execute--invocation complete--invocation)
                 (record/get inclusion-check/combined 'capabilities))
@@ -65,7 +65,7 @@ symbol `coworker`, the shared external edge, and field names keep their values.
   (cwr/create--graph inclusion-check/pack 'you inclusion-check/setup
     (list '(rbel-session session nil)
           (list 'cwr/adapters/software 'action inclusion-check/adapter))))
-(if (no (= 0 inclusion-check/calls)) (err 'inclusion-executed-software))
+(if (not (= 0 inclusion-check/calls)) (err 'inclusion-executed-software))
 (set inclusion-check/caller (cwr/open--session inclusion-check/graph 'you 'repl))
 (def inclusion-check/play (actor integration work read-grant state-slot title seed expected)
   (withs (executor (cwr/open--session inclusion-check/graph actor integration)
@@ -80,7 +80,7 @@ symbol `coworker`, the shared external edge, and field names keep their values.
           outcome (cwr/run--invocation executor invocation (list work))
           result (cwr/read--resource inclusion-check/caller outcome '(you-read))
           attempt (cwr/read--resource inclusion-check/caller invocation '(you-read)))
-    (if (no (and (= actor (record/get coworker 'ref))
+    (if (not (and (= actor (record/get coworker 'ref))
                  (record/get (record/get coworker 'actions) 'roll--die)
                  (= integration (record/get coworker 'default_integration))
                  (= integration (first (first (record/get coworker 'integrations))))
@@ -100,7 +100,7 @@ symbol `coworker`, the shared external edge, and field names keep their values.
                       'combat/work 'combat/read 'combat/state "Combat" 7 8)
 (inclusion-check/play 'loot/coworker 'loot/coworker/integration/software
                       'loot/work 'loot/read 'loot/state "Loot" 11 12)
-(if (no (= 2 inclusion-check/calls)) (err 'named-inclusion-repeated-work))
+(if (not (= 2 inclusion-check/calls)) (err 'named-inclusion-repeated-work))
 ```
 
 Nested packs extend the chosen path. Duplicate namespaces and independently
@@ -110,13 +110,13 @@ declared identities at the same path fail; distinct namespaces remain separate.
 (set inclusion-check/nested
   (cwp/define--pack
     (list '(ref nested-rolls) (list 'includes (list (list 'rules inclusion-check/pack))))))
-(if (no (= '(rules/you rules/combat/coworker rules/loot/coworker)
+(if (not (= '(rules/you rules/combat/coworker rules/loot/coworker)
            (record/get (cwp/compose--pack inclusion-check/nested) 'coworkers)))
     (err 'nested-inclusion-lost-scope))
 (set inclusion-check/nested-data
   (record/get (record/get (record/get (cwp/compose--pack inclusion-check/nested) 'resources)
                                  'rules/combat/state) 'data))
-(if (no (and (= 'rules/combat/coworker (record/get inclusion-check/nested-data 'actor))
+(if (not (and (= 'rules/combat/coworker (record/get inclusion-check/nested-data 'actor))
              (= 'coworker (record/get inclusion-check/nested-data 'literal))
              (= 'sales/steve (record/get inclusion-check/nested-data 'external))
              (= '(cwr/resource rules/combat/state) (record/get inclusion-check/nested-data 'self))

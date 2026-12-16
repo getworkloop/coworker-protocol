@@ -1,13 +1,13 @@
 # What a fresh RBel REPL knows
 
-A fresh RBel session exposes 936 names, 359 unqualified and 577 qualified.
+A fresh RBel session exposes 937 names, 360 unqualified and 577 qualified.
 Of the unqualified names, 322 initially refer to the same values as their
 `bel/` counterparts, including `list`, `def`, and `let`.
 
 The [default vocabulary proposal](default-vocabulary.md) reviews all 322 shared names.
 
-This snapshot uses the namespace changes in the `rbel-vocab-10-numeric-predicates`
-worktree based on `cae6c2a1`. It counts the keys of `globe`. Syntax and
+This snapshot uses the namespace changes in the `rbel-vocab-11-not`
+worktree based on `aa7b9039`. It counts the keys of `globe`. Syntax and
 contextual names such as `if`, `quote`, `nil`, `scope`, and `globe` itself
 can be used without a row in that list. The arithmetic operators `/`,
 `i/`, `r/`, and `sr/` are unqualified.
@@ -35,10 +35,10 @@ For a yes-or-no question, use `(contains? items item)` or
 ## Unqualified names
 
 The [language entry point](../../areas/rbel/rbel.rbel.md#default-vocabulary)
-defines these 36 names.
+defines these 37 names.
 
 ```text
-all? any? character? contains? difference drop duplicates filter find first integer? intersection length list? map nonnegative-integer? nth number? pair? pipeline prepend real? record? remove rest reverse second
+all? any? character? contains? difference drop duplicates filter find first integer? intersection length list? map nonnegative-integer? not nth number? pair? pipeline prepend real? record? remove rest reverse second
 sort starts-with? string? subset? symbol? take third union unique
 ```
 

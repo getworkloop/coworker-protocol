@@ -46,7 +46,7 @@ Deno.test("hosted pipes preserve partial lines, Unicode, deadlines, EOF and exit
     assert.equal(await vm.eval(read), "\uFEFFhé🚀\n");
     assert.equal(await vm.eval(read), "second\n");
     await vm.eval("(do (cls (third child)) t)");
-    assert.equal(await vm.eval("(no " + read + ")"), true);
+    assert.equal(await vm.eval("(not " + read + ")"), true);
     assert.equal(
       await vm.eval(
         "(do (subprocess/wait (first child)) (cls (second child)) (subprocess/status (first child)))",
@@ -121,7 +121,7 @@ Deno.test("an RBel writer runs after its sibling's read is pending", async () =>
     // set is atomic in Bel. Finish the read before assigning its result.
     await vm.eval(String.raw`(do
      (thread (let line (subprocess/read-line (second child) until) (set received line)))
-     (while (no (rbel/capability "ready" t)) nil)
+     (while (not (rbel/capability "ready" t)) nil)
      (rbel/write-text "delivered" (third child))
      (rbel/write-text (list \lf) (third child)))`);
     assert(waiting);

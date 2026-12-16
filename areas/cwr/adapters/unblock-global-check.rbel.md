@@ -19,10 +19,10 @@ starts Codex nor exercises JSON decoding or transport.
   (let conversation (abracadabra/open codex-app-server/model-turn)
     (list (abracadabra/propose conversation "Please review The New Stack benchmark.")
           (abracadabra/propose conversation "Explain the proposed improvement.")))
-  (if (no (= responses '("Fictional finding: benchmark improvement example."
+  (if (not (= responses '("Fictional finding: benchmark improvement example."
                           "Fictional finding: benchmark improvement example.")))
       (err 'wrong-codex-replies)))
-(if (no (= (map (reverse mocks/codex-requests) (fn (request) (record/get request "method")))
+(if (not (= (map (reverse mocks/codex-requests) (fn (request) (record/get request "method")))
            '("initialize" "initialized" "thread/start" "turn/start"
              "initialize" "initialized" "thread/start" "turn/start")))
     (err 'wrong-codex-requests))
@@ -34,7 +34,7 @@ starts Codex nor exercises JSON decoding or transport.
         params (record/get request "params")
         input (car (record/get params "input"))
         text (record/get input "text"))
-  (if (no (and (= (record/get params "threadId") "mock-thread")
+  (if (not (and (= (record/get params "threadId") "mock-thread")
                (check/contains text "Please review The New Stack benchmark.")
                (check/contains text "Fictional finding: benchmark improvement example.")
                (check/contains text "Explain the proposed improvement.")))

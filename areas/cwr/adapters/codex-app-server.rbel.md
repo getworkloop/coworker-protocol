@@ -12,7 +12,7 @@ Try `codex` on PATH first. If the process cannot start, try the CLI bundled with
 
 ```rbel code=codex-server
 (namespace codex-app-server)
-(if (no (get (quote codex-app-server/server) globe id))
+(if (not (get (quote codex-app-server/server) globe id))
     (set codex-app-server/server nil))
 
 (def launch ()
@@ -94,7 +94,7 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
 (def receive (deadline)
   (let line (subprocess/read-line (second codex-app-server/server) deadline)
     (if (id line 'timeout) (err 'codex-app-server-timed-out)
-        (no line) (err 'codex-app-server-closed)
+        (not line) (err 'codex-app-server-closed)
         (std/json/decode line response-schema))))
 
 ; Use qualified calls so dynamic transport overrides reach every request.
@@ -104,8 +104,8 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
       (list "params" (bel/cons '("clientInfo" (("name" "rbel") ("version" "0.1.0")))
                            (if experimental '(("capabilities" (("experimentalApi" t)))))))))
   (let response (codex-app-server/receive (rbel/deadline 30))
-    (if (or (no (= (record/get response "id") "initialize"))
-            (no (record/get response "result")))
+    (if (or (not (= (record/get response "id") "initialize"))
+            (not (record/get response "result")))
         (err 'codex-initialization-failed))
     (codex-app-server/send '(("method" "initialized")))
     response))
@@ -134,7 +134,7 @@ Here we'll start the server, and run its initialize handshake.
 (codex-app-server/start)
 (let response (codex-app-server/initialize)
   (list (record/get response "id")
-        (no (no (record/get response "result")))))
+        (not (not (record/get response "result")))))
 => ("initialize" t)
 ```
 
@@ -149,11 +149,11 @@ Codex mostly operates through conversation threads. These are typical LLM chats,
   (withs (deadline (rbel/deadline 300)
           response (codex-app-server/receive deadline))
     (while (and (record/get response "method")
-                (no (record/get response "id")))
+                (not (record/get response "id")))
       (set response (codex-app-server/receive deadline)))
     (if (or (record/get response "method")
-            (no (= (record/get response "id") method))
-            (no (record/get response "result")))
+            (not (= (record/get response "id") method))
+            (not (record/get response "result")))
         (err 'codex-thread-request-failed))
     (record/get response "result")))
 
@@ -170,7 +170,7 @@ association list; names used within an example can stay local.
 ```rbel example=start-thread
 (let thread (codex-app-server/start-thread)
   (set codex-app-server/example-state (list (list 'thread thread)))
-  (no (no (record/get (record/get thread "thread") "id"))))
+  (not (not (record/get (record/get thread "thread") "id"))))
 => t
 ```
 
@@ -206,7 +206,7 @@ Now that we started our thread, it's time to get some completions! This lets us 
 ```rbel code=codex-await-turn
 (def await-turn (thread-id request-id)
   (with (turn-id nil completions nil completed nil)
-    (while (no completed)
+    (while (not completed)
       (let message (codex-app-server/receive nil)
         (with (method (record/get message "method")
                id (record/get message "id")
@@ -217,7 +217,7 @@ Now that we started our thread, it's time to get some completions! This lets us 
                 (let result (record/get message "result")
                   (set turn-id (record/get
                                  (record/get result "turn") "id"))
-                  (if (no turn-id) (err 'codex-turn-start-failed)))
+                  (if (not turn-id) (err 'codex-turn-start-failed)))
               (and (= method "turn/completed")
                    (= (record/get params "threadId") thread-id))
                 (set completions
@@ -271,7 +271,7 @@ can read until that event arrives.
 
 ```rbel example=interrupt-wait-for-start
 (with (event nil deadline (rbel/deadline 300))
-  (while (no (= (record/get event "method") "turn/started"))
+  (while (not (= (record/get event "method") "turn/started"))
     (set event (codex-app-server/receive deadline))
     (if (record/get event "error")
         (err 'codex-turn-start-failed)))
@@ -290,7 +290,7 @@ The event contains a turn object with the ID we'll use in the request.
         turn-id (record/get turn "id"))
   (set codex-app-server/example-state
     (prepend codex-app-server/example-state (list 'turn-id turn-id)))
-  (no (no turn-id)))
+  (not (not turn-id)))
 => t
 ```
 
@@ -310,9 +310,9 @@ us the outcome. They can arrive in either order, so we collect both.
 
 ```rbel example=interrupt-wait-for-result
 (with (response nil completion nil deadline (rbel/deadline 300))
-  (while (or (no response) (no completion))
+  (while (or (not response) (not completion))
     (let message (codex-app-server/receive deadline)
-      (if (and (no (record/get message "method"))
+      (if (and (not (record/get message "method"))
                (= (record/get message "id") "turn/interrupt"))
           (set response message))
       (if (= (record/get message "method") "turn/completed")
@@ -320,7 +320,7 @@ us the outcome. They can arrive in either order, so we collect both.
   (set codex-app-server/example-state
     (prepend (prepend codex-app-server/example-state (list 'completion completion))
       (list 'response response)))
-  (no (no response)))
+  (not (not response)))
 => t
 ```
 
@@ -336,10 +336,10 @@ turn. We can then read the turn's status.
                  (record/get codex-app-server/example-state 'thread) "thread")
         thread-id (record/get thread "id")
         turn-id (record/get codex-app-server/example-state 'turn-id))
-  (if (no (record/get response "result"))
+  (if (not (record/get response "result"))
       (err 'codex-turn-interrupt-failed))
-  (if (or (no (= (record/get params "threadId") thread-id))
-          (no (= (record/get turn "id") turn-id)))
+  (if (or (not (= (record/get params "threadId") thread-id))
+          (not (= (record/get turn "id") turn-id)))
       (err 'codex-turn-id-mismatch))
   (record/get turn "status"))
 => "interrupted"

@@ -24,7 +24,7 @@ One planted case selects Cedar at a time outside the available options. It lives
         (withs (run (if original (scenarios/office/replay--round original model policy turn)
                      (scenarios/office/open--round "Either works." model policy turn))
                 packet (scenarios/office/outcome--evidence run (record/get run 'decision)))
-          (if (no original) (do (set original run) (set first-packet packet)))
+          (if (not original) (do (set original run) (set first-packet packet)))
           packet)) evaluate)
     (cwr/save--case path
       (cwp/define--case 'unavailable-time 1 'flawed
@@ -79,7 +79,7 @@ keeps using the first review. Reload the archive to inspect both grades.
 (cwr/regrade--experiment path 'facilities 'walking-v1
   (fn (packet)
     (let choice (record/get (record/get packet 'decision) 'choice)
-      (record/create 'score (if (no choice) 0
+      (record/create 'score (if (not choice) 0
         (= choice (first (record/get (record/get packet 'shortlist) 'ranked))) 3 -1)))))
 ```
 

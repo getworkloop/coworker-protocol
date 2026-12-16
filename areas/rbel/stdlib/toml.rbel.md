@@ -90,14 +90,14 @@ the root settings first, then separate each named table with a blank line.
 (def toml/document (value)
   (withs (fields (table-fields value)
           table? (fn (field) (caris (second field) 'object))
-          settings (lines (bel/keep (fn (field) (no (table? field))) fields))
+          settings (lines (bel/keep (fn (field) (not (table? field))) fields))
           tables (bel/keep table? fields)
           line (list \lf))
     (append settings
       (apply append
         (map tables
           (fn (field)
-            (append (if (or settings (no (id field (bel/car tables)))) line)
+            (append (if (or settings (not (id field (bel/car tables)))) line)
                     "[" (format-key (bel/car field)) "]" line
                     (lines (table-fields (second field))))))))))
 (export toml/document)

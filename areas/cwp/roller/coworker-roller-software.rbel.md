@@ -51,7 +51,7 @@ The result must fit the original request. Its value must be at most
          sides (record/get input 'sides)
          seed (record/get input 'seed))
     (and (<= value sides)
-         (or (no seed) (= value (+ 1 (mod seed sides)))))))
+         (or (not seed) (= value (+ 1 (mod seed sides)))))))
 ```
 
 The output declaration requires one integer `value` of at least 1 and

@@ -34,12 +34,12 @@ calendars from the first column to the second while Chief waits.
 
 (def update--calendar (who changed?)
   (let guest (record/get who 'ref)
-    (if (no (contains? '(dan alice) guest)) who
+    (if (not (contains? '(dan alice) guest)) who
         (let (route action original) (first (record/get who 'action_bindings))
           (record/with who 'action_bindings
             (list (list route action
               (fn (session work query)
-                (if (no (changed?)) (original session work query)
+                (if (not (changed?)) (original session work query)
                     (id guest 'dan) '(monday-9 tuesday-10 friday-3)
                     '(friday-3))))))))))
 

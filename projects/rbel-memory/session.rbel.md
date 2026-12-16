@@ -8,7 +8,7 @@ contains 32 freshly constructed pairs.
 ```rbel code
 (set memory/history nil memory/count 0)
 (set memory/mode (rbel/read-line rbel/stdin))
-(if (no (or (= memory/mode (append "retained" (list \lf)))
+(if (not (or (= memory/mode (append "retained" (list \lf)))
             (= memory/mode (append "cycle" (list \lf)))
             (= memory/mode (append "acyclic" (list \lf)))
             (= memory/mode (append "bounded" (list \lf)))))
@@ -33,7 +33,7 @@ contains 32 freshly constructed pairs.
 (rbel/write-text (append "MEMORY_READY" (list \lf)) rbel/stdout)
 (while (set memory/input (rbel/read-line rbel/stdin))
   (if (= memory/input (append "verify" (list \lf)))
-      (if (no (= (length memory/history) memory/count)) (err 'memory-count-mismatch))
+      (if (not (= (length memory/history) memory/count)) (err 'memory-count-mismatch))
       (= memory/input (append "clear" (list \lf)))
       (set memory/history nil memory/count 0)
       (do (memory/batch)

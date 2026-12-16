@@ -32,7 +32,7 @@ before the response to `turn/start`.
         (= method "initialized") nil
         (err 'unexpected-codex-request))))
 (def codex-receive (deadline)
-  (if (no codex-queue) (err 'mock-codex-queue-empty))
+  (if (not codex-queue) (err 'mock-codex-queue-empty))
   (let message (first codex-queue)
     (set codex-queue (rest codex-queue))
     message))

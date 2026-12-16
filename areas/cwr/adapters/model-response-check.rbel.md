@@ -2,7 +2,7 @@
 
 ```rbel code=check
 (load "model-response.rbel.md")
-(if (no (= (cwr/collect--history '(earlier source later) 'source) '(earlier source)))
+(if (not (= (cwr/collect--history '(earlier source later) 'source) '(earlier source)))
     (err 'wrong-source-boundary))
 (eif problem (cwr/collect--history '(earlier later) 'source)
   nil

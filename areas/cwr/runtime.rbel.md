@@ -26,7 +26,7 @@ becomes visible. A failed append leaves the old state in place.
 ```rbel code=graph-storage
 (namespace cwr)
 ; The protocol walkthrough loads this runtime after defining the pack constructor.
-(if (no (get 'cwp/define--pack globe id))
+(if (not (get 'cwp/define--pack globe id))
     (load "~cwp"))
 (def initialize--graph (configuration)
   (let records (map (record/get configuration 'resources) (fn ((ref data readers)) (list ref 0 readers data)))
@@ -56,7 +56,7 @@ becomes visible. A failed append leaves the old state in place.
                    (= 403 (record/get data 'status_code))
                    (record/get (record/get data 'result) 'explanation)
                    (let invocation (find--record instance (record/get data 'invocation_ref) version)
-                     (no (id actor (record/get (third (rest invocation)) 'caller_ref)))))
+                     (not (id actor (record/get (third (rest invocation)) 'caller_ref)))))
               (list key version readers (record/with data 'result '((reason permission-denied))))
               record))
         (err 'resource-unavailable))))
@@ -77,7 +77,7 @@ read. An explicit empty list grants nothing. `cwr/read--resource-version`
 returns data with the checkpoint and version for a historical or latest read.
 
 ```rbel code=demo-sessions
-(if (no (get 'cwr/demo-sessions globe id))
+(if (not (get 'cwr/demo-sessions globe id))
     (set cwr/demo-sessions nil))
 
 (def open--session (graph participant
@@ -182,7 +182,7 @@ Other grades remain available for context.
                              (= (record/get item 'rubric_ref) (record/get rule 'rubric_ref)))))
           score (if grade (record/get grade 'score)))
     (record/create 'requirement rule 'grade grade
-      'status (if (no grade) 'missing (= score 0) 'ungradable
+      'status (if (not grade) 'missing (= score 0) 'ungradable
                   (>= score (record/get rule 'minimum)) 'passed 'below-threshold))))
 (export grade--resource)
 (export list--grades)
@@ -199,9 +199,9 @@ consumed grant. Already admitted requests retain normal retry semantics.
   (let policy (record/get (record/get (first graph) 'reviews) (list target action))
     (if policy
         (let subject (cwr/get--graph-resource-ref graph (record/get policy 'slot))
-          (if (no (= input (read--resource session subject))) (err 'different-proposal))
+          (if (not (= input (read--resource session subject))) (err 'different-proposal))
           (let review (review--resource session subject (record/get policy 'rule))
-            (if (no (id 'passed (record/get review 'status)))
+            (if (not (id 'passed (record/get review 'status)))
                 (err (list 'review-required (record/get review 'status)))))))))
 ```
 
@@ -229,7 +229,7 @@ remain available when the caller needs the invocation or outcome itself.
         (list 'result result)))
 
 (def invoke--action (session collection action input grants)
-  (if (and (id action 'create--conversation) (no input))
+  (if (and (id action 'create--conversation) (not input))
       (let (actor instance) (authorize--operation session action grants)
         (let (latest records sends) (get--graph-state instance)
           (let (ref version readers config) (read--record instance actor collection latest)
@@ -266,7 +266,7 @@ remain available when the caller needs the invocation or outcome itself.
           invocation (invoke--action session collection 'create--conversation nil grants)
           outcome (read--resource session
                                (await--outcome session invocation) grants))
-    (if (no (= 200 (record/get outcome 'status_code))) (err 'conversation-creation-failed))
+    (if (not (= 200 (record/get outcome 'status_code))) (err 'conversation-creation-failed))
     (or (record/get (record/get outcome 'result) 'conversation_ref)
         (err 'conversation-creation-failed))))
 (export create--ref)
@@ -306,7 +306,7 @@ text raises a conflict.
                invocation (create--ref instance 'post checkpoint)
                outcome (create--ref instance 'post-outcome checkpoint)
                recipients (filter (record/get data 'inboxes)
-                                (fn (entry) (no (id actor (first entry))))))
+                                (fn (entry) (not (id actor (first entry))))))
           (let receipt (list (list 'message_ref message)
                              (list 'invocation_ref invocation)
                              (list 'checkpoint_ref checkpoint))
@@ -414,7 +414,7 @@ item in the same commit. The inbox record stays visible to its owner.
 (def start--response (session participant request grants)
   (let (actor instance) (authorize--operation session 'start-response grants)
     (let integration (third (get--session-binding session))
-      (if (no (and (id actor participant)
+      (if (not (and (id actor participant)
                    (id integration (record/get (record/get (first instance) 'bindings) actor))))
           (err 'permission-denied)
           (do
@@ -435,13 +435,13 @@ completes the response and the reply action together.
   (find dependencies
         (fn ((ref expected))
           (let (ref version readers data) (read--record instance actor ref latest)
-            (no (= expected version))))))
+            (not (= expected version))))))
 
 (def finish--response (instance actor integration conversation request key)
   (let (latest records requests) (get--graph-state instance)
     (let response (record/get request 'fulfills_invocation_ref)
       (let (ref version members data) (read--record instance actor response latest)
-        (if (no (and (id actor (record/get data 'executor_ref))
+        (if (not (and (id actor (record/get data 'executor_ref))
                      (id integration (record/get data 'execution_integration_ref))
                      (= conversation (record/get data 'conversation_ref))
                      (id 'pending (record/get data 'state))))
@@ -457,7 +457,7 @@ completes the response and the reply action together.
                 (let conflict (find--reply-conflict instance actor latest dependencies)
                   (let status (if conflict 409
                                   (and text (string? text)
-                                       (no (record/get request 'game_state_edits))
+                                       (not (record/get request 'game_state_edits))
                                        (all? evidence
                                              (fn (evidence-ref)
                                                (read--record instance actor evidence-ref latest)))) 200
@@ -586,7 +586,7 @@ Inline handlers still run to completion during dispatch.
         invocation))))
 
 (def request--message-invocation (session target action request grants)
-  (if (no (contains? '(reply_to--message respond_to--message) action)) (err 'unsupported-invocation)
+  (if (not (contains? '(reply_to--message respond_to--message) action)) (err 'unsupported-invocation)
       (let (actor instance) (authorize--operation session action grants)
         (let key (create--request-key action actor (record/get request 'request_id))
           (let previous (retry--request key (list target request) (third (get--graph-state instance)))
@@ -611,7 +611,7 @@ the refs stored there.
              source-version (record/get request 'source_version_ref)
              read-receipt (id operation 'publish-read-receipt))
         (let emoji (record/get reaction 'emoji)
-          (if (no (and (pair? source) (id (second source) 'message)
+          (if (not (and (pair? source) (id (second source) 'message)
                        (= audience (record/get message 'conversation_ref))
                        (if read-receipt (= source-version version)
                            (and emoji (string? emoji)))))
@@ -670,7 +670,7 @@ completes the response.
     (let (ref version readers response) (read--record instance actor invocation latest)
       (with (audience (record/get request 'audience_ref)
              activity (record/get request 'activity))
-        (if (no (and (id actor (record/get response 'executor_ref))
+        (if (not (and (id actor (record/get response 'executor_ref))
                      (id 'pending (record/get response 'state))
                      (id 'responding activity)
                      (= audience (record/get response 'conversation_ref))))
@@ -750,9 +750,9 @@ each still needs read permission.
               recipient (record/get policy 'recipient)
               ref (create--ref graph 'issued-grant authority)
               prior (find--record graph ref latest))
-        (if (no (id issuer (record/get policy 'issuer))) (err 'permission-denied))
+        (if (not (id issuer (record/get policy 'issuer))) (err 'permission-denied))
         (let (key version readers work) (read--record graph issuer task latest)
-          (if (no (and (id (second task) 'invocation)
+          (if (not (and (id (second task) 'invocation)
                        (id issuer (record/get work 'caller_ref))
                        (id recipient (record/get work 'executor_ref))
                        (= (record/get policy 'input) (record/get work 'input))))
@@ -761,7 +761,7 @@ each still needs read permission.
               (if (and (< 0 (second prior))
                        (= task (record/get (third (rest prior)) 'task_ref)))
                   ref (err 'permission-denied))
-              (no (id 'pending (record/get work 'state))) (err 'permission-denied)
+              (not (id 'pending (record/get work 'state))) (err 'permission-denied)
               (let grant (record/with policy 'authority_ref authority 'task_ref task)
                 (commit--checkpoint graph (+ latest 1)
                   (list (list ref (+ latest 1)
@@ -782,14 +782,14 @@ cannot cancel an admitted call or undo a completed booking.
 ```rbel code=revoke-grant
 (def revoke--grant (session ref)
   (let (actor graph) (resolve--session session)
-    (if (no (and (id actor (record/get (first graph) 'owner_ref))
+    (if (not (and (id actor (record/get (first graph) 'owner_ref))
                  (pair? ref) (id (second ref) 'issued-grant)))
         (err 'permission-denied))
     (let (latest records requests) (get--graph-state graph)
       (let (key version readers grant) (read--record graph actor ref latest)
-        (if (no (< 0 version)) (err 'permission-denied)
+        (if (not (< 0 version)) (err 'permission-denied)
             (record/get grant 'used_by) (err 'grant-already-used)
-            (no (record/get grant 'revoked_by))
+            (not (record/get grant 'revoked_by))
             (commit--checkpoint graph (+ latest 1)
               (list (list key (+ latest 1) readers
                       (record/with grant 'revoked_by actor 'revoked_at (+ latest 1))))
@@ -810,11 +810,11 @@ applies, including for non-record inputs and reordered fields.
 (def changed--fields (approved requested)
   (if (and (cwr/assembly-record? approved) (cwr/assembly-record? requested))
       (filter (unique (map (append approved requested) first))
-            (fn (key) (no (= (get key approved) (get key requested)))))))
+            (fn (key) (not (= (get key approved) (get key requested)))))))
 
 ; Return (entry explanation). Only an entry can authorize execution.
 (def evaluate--issued-grant (session graph actor target action request grants)
-  (if (and (pair? grants) (no (rest grants)) (pair? (first grants))
+  (if (and (pair? grants) (not (rest grants)) (pair? (first grants))
            (id (second (first grants)) 'issued-grant))
       (let entry (find--record graph (first grants) (first (get--graph-state graph)))
         (if (and entry (< 0 (second entry)))
@@ -827,8 +827,8 @@ applies, including for non-record inputs and reordered fields.
                           requested (record/get request 'input)
                           reason (if (record/get grant 'used_by) 'grant-already-used
                                      (record/get grant 'revoked_by) 'grant-revoked
-                                     (no (= approved requested)) 'input-mismatch))
-                    (if (no reason) (list entry nil)
+                                     (not (= approved requested)) 'input-mismatch))
+                    (if (not reason) (list entry nil)
                         (safe (read--resource session (first grants)))
                         (list nil (if (id reason 'input-mismatch)
                                       (record/create 'reason reason 'fields
@@ -850,7 +850,7 @@ need a read grant. The child requires its own action grant.
   (let (actor graph route) (get--session-binding session)
     (let (ref version audience data)
          (read--record graph actor parent (first (get--graph-state graph)))
-      (if (no (and (id actor (record/get data 'executor_ref))
+      (if (not (and (id actor (record/get data 'executor_ref))
                    (id route (record/get data 'execution_integration_ref))
                    (or (and (id 'invocation (second ref)) (id 'running (record/get data 'state)))
                        (and (id 'response (second ref)) (id 'pending (record/get data 'state))))))
@@ -924,7 +924,7 @@ need a handler for the requested action.
 ```rbel code=select-action-integration
 (def select--action-integration (fixture target action required)
   (let default (record/get (record/get fixture 'bindings) target)
-    (if (or (no required) (id required default)) default
+    (if (or (not required) (id required default)) default
         (and (symbol? required)
              (record/get (record/get fixture 'execution_grants) (list target required))
              (or (contains? (record/get fixture 'manual_integrations) (list target required))
@@ -943,16 +943,16 @@ need a handler for the requested action.
                      issued (first decision)
                      integration (select--action-integration (first graph) target action
                                    (record/get request 'required_execution_integration_ref)))
-                (if (no contract)
+                (if (not contract)
                     (finish--action graph actor invocation 404 '((reason action-unavailable)))
-                    (no (safe ((record/get contract 'input_valid) input)))
+                    (not (safe ((record/get contract 'input_valid) input)))
                     (finish--action graph actor invocation 400 '((reason invalid-action-input)))
-                    (no (or issued (action-permitted? graph actor (record/get contract 'capability) grants)))
+                    (not (or issued (action-permitted? graph actor (record/get contract 'capability) grants)))
                     (finish--action graph actor invocation 403
                       (if (second decision)
                           (record/create 'reason 'permission-denied 'explanation (second decision))
                           '((reason permission-denied))))
-                    (no integration)
+                    (not integration)
                     (finish--action graph actor invocation 422 '((reason integration-unavailable)))
                     (select--action graph actor invocation integration issued)))))))))
 
@@ -988,15 +988,15 @@ the invocation itself is needed.
           candidate))))
 
 (def admit--prompt (session conversation text (o recipient))
-  (if (no (and text (string? text))) (err 'expected-message))
+  (if (not (and text (string? text))) (err 'expected-message))
   (let (actor instance) (resolve--session session)
     (withs (grants (get--session-grants session)
             thread (read--resource session conversation grants)
             others (filter (record/get thread 'participants)
-                         (fn (participant) (no (id participant actor))))
+                         (fn (participant) (not (id participant actor))))
             target (if recipient
                        (if (contains? others recipient) recipient (err 'invalid-recipient))
-                       (if (and others (no (rest others))) (first others)
+                       (if (and others (not (rest others))) (first others)
                            (err 'ambiguous-recipient)))
             checked-send (authorize--operation session 'send-message grants)
             checked-response (authorize--operation session 'respond_to--message grants)
@@ -1009,7 +1009,7 @@ the invocation itself is needed.
                                (list (list 'request_id request-id)
                                      (list 'source_message_ref (record/get post 'message_ref))) grants)
                   outcome (read--resource session (await--outcome session invocation) grants))
-            (if (no (= 200 (record/get outcome 'status_code))) (err 'response-failed))
+            (if (not (= 200 (record/get outcome 'status_code))) (err 'response-failed))
             (record/get (read--resource session
                          (record/get (record/get outcome 'result) 'reply_message_ref) grants) 'text)))))))
 
@@ -1050,13 +1050,13 @@ The parent invocation and call ID identify repeated delivery of the same call.
   (let (actor graph integration) (get--session-binding session)
     (let (ref version readers response)
          (read--record graph actor parent (first (get--graph-state graph)))
-      (if (no (and (id actor (record/get response 'executor_ref))
+      (if (not (and (id actor (record/get response 'executor_ref))
                    (id integration (record/get response 'execution_integration_ref))
                    (id 'respond_to--message (record/get response 'action))
                    (id 'pending (record/get response 'state))))
           (err 'tool-parent-unavailable))))
   (let tool (resolve--tool session)
-    (if (no (= name (append "cwp." (record/get tool 'name))))
+    (if (not (= name (append "cwp." (record/get tool 'name))))
         (err 'unavailable-tool-action))
     (request--invocation session (record/get tool 'target) (record/get tool 'action)
       (list (list 'request_id (prs (list parent call-id)))
@@ -1112,7 +1112,7 @@ context without another state change. Caller grants do not authorize completion.
 (def receive--invocation (session invocation grants)
   (let data (get--executor-data session invocation 'execute--invocation grants)
     (if (record/get data 'final_outcome_ref) (err 'invocation-completed))
-    (if (no (contains? '(pending running) (record/get data 'state))) (err 'invocation-unavailable))
+    (if (not (contains? '(pending running) (record/get data 'state))) (err 'invocation-unavailable))
     (let (actor graph) (resolve--session session)
       (let running (put 'state '(running) data)
         (if (id 'pending (record/get data 'state))
@@ -1163,15 +1163,15 @@ rejected. Reads and rejected executor identities create no new records.
           (or (retry--request key input (third (get--graph-state graph)))
               (do
                 (if (record/get data 'final_outcome_ref) (err 'invocation-completed))
-                (if (no (id 'running (record/get data 'state))) (err 'invocation-not-running))
+                (if (not (id 'running (record/get data 'state))) (err 'invocation-not-running))
                 (with (status (or (record/get request 'status_code) 200)
                        result (record/get request 'result)
                        contract (get--action-contract graph (record/get data 'target_ref)
                                                       (record/get data 'action)))
-                  (if (no (contains? '(200 500) status)) (err 'invalid-completion-status))
+                  (if (not (contains? '(200 500) status)) (err 'invalid-completion-status))
                   (let outcome
                        (if (and (= status 200)
-                                (no (safe ((record/get contract 'output_valid)
+                                (not (safe ((record/get contract 'output_valid)
                                              (record/get data 'input) result))))
                            (reject--action-result graph actor invocation)
                            (do (finish--action graph actor invocation status result)
@@ -1208,7 +1208,7 @@ pack-supplied handlers through this lifecycle.
             (let handler (record/get (record/get (first graph) 'action_handlers)
                            (list actor (record/get context 'execution_integration_ref)
                                        (record/get context 'action)))
-              (if (no handler) (err 'software-handler-unavailable))
+              (if (not handler) (err 'software-handler-unavailable))
               (let returned (safe (list (handler session invocation (record/get context 'input))))
                 (let receipt
                      (submit--result session invocation
@@ -1216,7 +1216,7 @@ pack-supplied handlers through this lifecycle.
                              (list 'status_code (if returned 200 500))
                              (list 'result (if returned (first returned) '((reason executor-failed)))))
                        grants)
-                  (if (no (record/get receipt 'complete))
+                  (if (not (record/get receipt 'complete))
                       (submit--result session invocation
                         (list (list 'submission_id (append "software-failure-" (prs (third invocation))))
                               '(status_code 500) '(result ((reason invalid-action-result)))) grants))
@@ -1234,7 +1234,7 @@ by the response's audience so the player can follow the reply's evidence.
   (let (actor graph) (resolve--session session)
     (let (ref version readers response)
          (read--record graph actor parent (first (get--graph-state graph)))
-      (if (no (and (id 'pending (record/get response 'state))
+      (if (not (and (id 'pending (record/get response 'state))
                    (id actor (record/get response 'executor_ref))
                    (id (third (get--session-binding session))
                        (record/get response 'execution_integration_ref))))
@@ -1254,7 +1254,7 @@ by the response's audience so the player can follow the reply's evidence.
               (let (latest records requests) (get--graph-state graph)
                 (let (ref version audience data) (read--record graph actor invocation latest)
                   (let (ref version audience result) (read--record graph actor outcome latest)
-                    (if (no (= 200 (record/get result 'status_code))) (err 'roll-failed))
+                    (if (not (= 200 (record/get result 'status_code))) (err 'roll-failed))
                     (commit--checkpoint graph (+ latest 1)
                       (list
                         (list invocation (+ latest 1) readers
@@ -1297,7 +1297,7 @@ for an example of a pack and host registration assembled together.
 (def assembly-record? (record)
   (and (list? record)
        (all? record (fn (entry) (and (list? entry) (= 2 (length entry)))))
-       (no (duplicates (map record first)))))
+       (not (duplicates (map record first)))))
 
 (def assembly-function? (value)
   (and (pair? value) (id 'lit (bel/car value)) (pair? (bel/cdr value)) (bel/mem (second value) '(clo prim))))
@@ -1319,7 +1319,7 @@ for an example of a pack and host registration assembled together.
                         (assembly-value? type (record/get value field))))))))
 
 (def get--parameter-value (path parameters)
-  (if (no path) (copy--data parameters)
+  (if (not path) (copy--data parameters)
       (if (get (first path) parameters)
           (get--parameter-value (rest path) (record/get parameters (first path)))
           (err 'unknown-assembly-parameter))))
@@ -1374,19 +1374,19 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (symbol? (record/get setup 'runtime_ref))
          (list? (record/get pack 'capabilities))
          (all? (record/get pack 'capabilities) symbol?)
-         (list? actors) actors (no (duplicates actors))
+         (list? actors) actors (not (duplicates actors))
          (all? actors (fn (actor) (and actor (symbol? actor))))
          (contains? actors (record/get setup 'owner_ref))
-         (list? adapters) (no (duplicates (map adapters first)))
+         (list? adapters) (not (duplicates (map adapters first)))
          (all? adapters
                (fn (entry)
                  (and (list? entry) (contains? '(3 4) (length entry)) (first entry) (symbol? (first entry))
                       (if (= 4 (length entry))
                           (and (id (second entry) 'response) (assembly-function? (second (drop entry 2)))) t)
                       (contains? '(session response action provider) (second entry))
-                      (if (id 'session (second entry)) (no (third entry))
+                      (if (id 'session (second entry)) (not (third entry))
                           (assembly-function? (third entry))))))
-         (list? integrations) (no (duplicates (map integrations first)))
+         (list? integrations) (not (duplicates (map integrations first)))
          (all? integrations
                (fn (entry)
                  (and (list? entry) (= 4 (length entry)) (first entry) (symbol? (first entry))
@@ -1397,7 +1397,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (all? defaults
                (fn ((actor integration))
                  (and (contains? actors actor)
-                      (or (no integration) (id actor (second (get integration integrations)))))))
+                      (or (not integration) (id actor (second (get integration integrations)))))))
          (assembly-record? actions)
          (all? actions
                (fn ((key contract))
@@ -1414,20 +1414,20 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (assembly-record? resources)
          (all? resources
                (fn ((slot template))
-                 (and slot (symbol? slot) (no (contains? actors slot))
+                 (and slot (symbol? slot) (not (contains? actors slot))
                       (assembly-record? template)
                       (get 'data template)
                       (list? (record/get template 'readers))
                       (all? (record/get template 'readers) (fn (actor) (contains? actors actor))))))
          (assembly-record? (record/get setup 'resource_refs))
-         (all? (record/get setup 'resource_refs) (fn ((slot ref)) (and (get slot resources) ref (no (contains? actors ref)))))
+         (all? (record/get setup 'resource_refs) (fn ((slot ref)) (and (get slot resources) ref (not (contains? actors ref)))))
          (assembly-record? (record/get setup 'reviews))
          (all? (record/get setup 'reviews)
                (fn ((key policy))
                  (with (rule (record/get policy 'rule)
                         template (record/get resources (record/get policy 'slot)))
                    (and (record/get actions key)
-                        (no (contains? '(reply_to--message respond_to--message) (second key)))
+                        (not (contains? '(reply_to--message respond_to--message) (second key)))
                         (contains? (record/get template 'readers) (record/get rule 'reviewer_ref))
                         (contains? '(1 2 3) (record/get rule 'minimum))))))
          (assembly-record? (record/get setup 'delegations))
@@ -1439,7 +1439,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
                       (contains? actors (record/get policy 'recipient))
                       (contains? actors (record/get policy 'target))
                       (record/get actions (list (record/get policy 'target) (record/get policy 'action))))))
-         (list? grants) (no (duplicates (map grants first)))
+         (list? grants) (not (duplicates (map grants first)))
          (all? grants
                (fn (grant)
                  (and (list? grant) (= 3 (length grant)) (first grant)
@@ -1451,7 +1451,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
                    (and (id actor (second grant))
                         (all? operations (fn (operation) (contains? (third grant) operation)))))))
          (list? (record/get pack 'action_bindings))
-         (no (duplicates (record/get pack 'action_bindings)))
+         (not (duplicates (record/get pack 'action_bindings)))
          (all? (record/get pack 'action_bindings)
                (fn (entry)
                  (and (list? entry) (contains? '(3 4) (length entry))
@@ -1488,10 +1488,10 @@ does not register sessions or publish a partially usable graph.
 
 ```rbel code=create-pack-graph
 (def create--graph (pack owner setup adapters)
-  (if (and (get 'owner_ref setup) (no (id owner (record/get setup 'owner_ref))))
+  (if (and (get 'owner_ref setup) (not (id owner (record/get setup 'owner_ref))))
       (err 'conflicting-graph-owner))
   (with (pack (cwp/compose--pack pack) setup (record/with setup 'owner_ref owner))
-    (if (no (safe (assembly-value? (record/get pack 'parameters)
+    (if (not (safe (assembly-value? (record/get pack 'parameters)
                                       (record/get setup 'parameters))))
         (err 'invalid-graph-parameters))
     (cwr/assemble--graph
@@ -1502,10 +1502,10 @@ does not register sessions or publish a partially usable graph.
       (err 'unknown-graph-resource)))
 
 (def assemble--graph (pack setup adapters)
-  (if (no (safe (assembly-valid? pack setup adapters))) (err 'invalid-graph-configuration))
+  (if (not (safe (assembly-valid? pack setup adapters))) (err 'invalid-graph-configuration))
   (each review (record/get setup 'reviews)
     (let reviewer (record/get (record/get (second review) 'rule) 'reviewer_ref)
-      (if (no (any? (record/get setup 'grants)
+      (if (not (any? (record/get setup 'grants)
                     (fn ((ref grantee operations))
                       (and (id grantee reviewer) (contains? operations 'read-resource)))))
           (err 'reviewer-cannot-read-proposal))))
@@ -1599,11 +1599,11 @@ handles continue to refer to that graph. No adapter runs during extension.
 (def extend--graph (session additions setup-additions adapters)
   (let (actor graph) (resolve--session session)
     (let additions (cwp/compile--coworkers additions)
-    (if (no (id actor (record/get (first graph) 'owner_ref)))
+    (if (not (id actor (record/get (first graph) 'owner_ref)))
         (err 'graph-owner-required))
-    (if (or (rest (second graph)) (no (= 0 (first (get--graph-state graph)))))
+    (if (or (rest (second graph)) (not (= 0 (first (get--graph-state graph)))))
         (err 'graph-already-started))
-    (if (no (and (assembly-record? additions)
+    (if (not (and (assembly-record? additions)
                  (assembly-record? setup-additions)
                  (all? additions
                        (fn ((key value))
@@ -1622,7 +1622,7 @@ handles continue to refer to that graph. No adapter runs during extension.
                  (list (if (id key 'resources)
                            (append value
                              (filter (record/get extended key)
-                                  (fn ((slot template)) (no (get slot value)))))
+                                  (fn ((slot template)) (not (get slot value)))))
                            (append (record/get extended key) value))) extended))))
       (map setup-additions
            (fn ((key value))
@@ -1650,7 +1650,7 @@ ordinary replies in the conversation without adding a grade.
                                 ("-1" -1) ("-2" -2) ("-3" -3)
                                 ("−1" -1) ("−2" -2) ("−3" -3)) token)
             rest (drop text width))
-      (if (and score (or (no rest) (= (take rest 2) ", ")))
+      (if (and score (or (not rest) (= (take rest 2) ", ")))
         (grade--resource session subject score (drop rest 2) rubric checkpoint)))))
 (export grade--reply)
 ```

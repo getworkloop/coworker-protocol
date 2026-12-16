@@ -7,7 +7,7 @@ default; the host may set `cwr/trace-enabled` when it opens a worker.
 
 ```rbel code=trace
 (namespace cwr)
-(if (no (get 'cwr/trace-enabled globe id))
+(if (not (get 'cwr/trace-enabled globe id))
     (set cwr/trace-enabled nil))
 
 (def trace--event (name)

@@ -22,11 +22,11 @@ and preserve the error, so a later exchange can start cleanly.
               (codex-app-server/model-turn nil "failure" "test"))
             problem 'unexpected-success)
           (codex-app-server/model-turn nil "after failure" "test")))
-  (if (no (= results '("Fictional finding: benchmark improvement example."
+  (if (not (= results '("Fictional finding: benchmark improvement example."
                         "Fictional finding: benchmark improvement example."
                         simulated
                         "Fictional finding: benchmark improvement example.")))
       (err 'codex-lifecycle-result-failed)))
-(if (no (= check/codex-stops 4)) (err 'codex-lifecycle-cleanup-failed))
+(if (not (= check/codex-stops 4)) (err 'codex-lifecycle-cleanup-failed))
 (rbel/write-text (append "codex-lifecycle-passed" (list \lf)) rbel/stdout)
 ```

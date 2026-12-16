@@ -5,7 +5,7 @@ handler binding. Invalid contracts or connections are rejected before execution.
 
 ```rbel code=coworker-definition-checks
 (load "~@/areas/cwp/roller/pack.rbel.md")
-(if (no (id roller/coworker (cwp/define--coworker roller/coworker)))
+(if (not (id roller/coworker (cwp/define--coworker roller/coworker)))
     (err 'coworker-constructor-replaced-value))
 (def coworker-check/reject (declaration)
   (if (safe (list (cwp/define--coworker declaration)))
@@ -30,7 +30,7 @@ handler binding. Invalid contracts or connections are rejected before execution.
                 (first (record/get roller/coworker 'action_bindings)))) roller/coworker))
 (set coworker-check/minimal-pack
   (cwp/define--pack (list '(ref minimal-roller) (list 'coworkers (list roller/coworker)))))
-(if (no (contains? (record/get (cwp/compose--pack coworker-check/minimal-pack) 'capabilities) 'roll--die))
+(if (not (contains? (record/get (cwp/compose--pack coworker-check/minimal-pack) 'capabilities) 'roll--die))
     (err 'coworker-capability-not-derived))
 'coworker-definition-checks-passed
 ```

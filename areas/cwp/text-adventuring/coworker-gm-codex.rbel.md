@@ -30,7 +30,7 @@ adapter opens a new thread, the game master sends the opening context and
 replays the recorded conversation, including replies from other game masters.
 
 ```rbel code=gm-prompt
-(if (no (get 'text-adventuring/gm-seen globe id))
+(if (not (get 'text-adventuring/gm-seen globe id))
     (set text-adventuring/gm-seen nil))
 
 (def gm-opening (session graph grants)
@@ -43,8 +43,8 @@ replays the recorded conversation, including replies from other game masters.
     (map refs
          (fn (ref)
            (let message (cwr/read--resource session ref grants)
-             (if (or (no previous-response)
-                     (no (= previous-response (record/get message 'fulfilled_invocation_ref))))
+             (if (or (not previous-response)
+                     (not (= previous-response (record/get message 'fulfilled_invocation_ref))))
                  (append "@" (prs (record/get message 'author_ref)) ": "
                          (record/get message 'text) (list \lf))))))))
 
@@ -58,9 +58,9 @@ replays the recorded conversation, including replies from other game masters.
             reply (live key
                     (fn (thread fresh)
                       (set used-thread thread)
-                      (let known (and (no fresh) (= thread (first seen))
+                      (let known (and (not fresh) (= thread (first seen))
                                       (contains? refs (second seen)))
-                        (append (if (no known) (gm-opening session graph grants))
+                        (append (if (not known) (gm-opening session graph grants))
                                 "Conversation:" (list \lf)
                                 (gm-events session (if known (rest known) refs)
                                   (if known (third seen)) grants))))

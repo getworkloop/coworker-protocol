@@ -44,7 +44,7 @@ bound to its coworker, integration, and action.
   (list (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))
 (set software-check/graph
   (cwr/create--graph software-check/pack (record/get software-check/setup 'owner_ref) software-check/setup software-check/adapters))
-(if (no (= '(0 0) (list software-check/first-calls software-check/second-calls)))
+(if (not (= '(0 0) (list software-check/first-calls software-check/second-calls)))
     (err 'assembly-called-software))
 (set software-check/caller
   (cwr/open--session software-check/graph 'one 'one/software))
@@ -56,14 +56,14 @@ bound to its coworker, integration, and action.
           executor (cwr/open--session software-check/graph actor integration)
           outcome (cwr/run--invocation executor invocation (list grant))
           data (cwr/read--resource software-check/caller outcome '(read)))
-    (if (no (and (= 200 (record/get data 'status_code))
+    (if (not (and (= 200 (record/get data 'status_code))
                  (= expected (record/get (record/get data 'result) 'value))))
         (err 'wrong-software-result))
-    (if (no (= outcome (cwr/run--invocation executor invocation (list grant))))
+    (if (not (= outcome (cwr/run--invocation executor invocation (list grant))))
         (err 'completed-software-repeated))))
 (software-check/roll 'one 'one/software 'first-work 7 8)
 (software-check/roll 'two 'two/software 'second-work 11 12)
-(if (no (= '(1 1) (list software-check/first-calls software-check/second-calls)))
+(if (not (= '(1 1) (list software-check/first-calls software-check/second-calls)))
     (err 'wrong-software-handler-selected))
 ```
 
@@ -78,7 +78,7 @@ A malformed handler is rejected before graph creation can execute any work.
     (err 'invalid-software-handler-defined))
 (if (safe (list (cwr/create--graph software-check/invalid (record/get software-check/setup 'owner_ref) software-check/setup software-check/adapters)))
     (err 'invalid-software-handler-assembled))
-(if (no (= '(1 1) (list software-check/first-calls software-check/second-calls)))
+(if (not (= '(1 1) (list software-check/first-calls software-check/second-calls)))
     (err 'rejected-assembly-called-software))
 ```
 
@@ -111,7 +111,7 @@ the runtime checkpoint unchanged.
           name (append "cwp." (record/get tool 'name))
           before (first (cwr/get--graph-state pocket-monster/graph)))
     (if (or (safe (scripted-roller/call session parent "cwp.undeclared--roll--die" "unknown"))
-            (no (= before (first (cwr/get--graph-state pocket-monster/graph)))))
+            (not (= before (first (cwr/get--graph-state pocket-monster/graph)))))
         (err 'undeclared-tool-admitted))
     (withs (initial (scripted-roller/call session parent name "1")
             checkpoint (first (cwr/get--graph-state pocket-monster/graph))
@@ -147,7 +147,7 @@ roll.
                 'gm 'gm-codex-integration)
   (let before (first (cwr/get--graph-state pocket-monster/graph))
     (if (or (safe (scripted-roller/call session scripted-roller/parent "cwp.roller--roll--die" "late"))
-            (no (= before (first (cwr/get--graph-state pocket-monster/graph)))))
+            (not (= before (first (cwr/get--graph-state pocket-monster/graph)))))
         (err 'closed-tool-parent-admitted)
         "Verified completed responses cannot start tool calls")))
 'shared-software-adapter-checks-passed

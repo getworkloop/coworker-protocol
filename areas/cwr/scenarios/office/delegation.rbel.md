@@ -96,7 +96,7 @@ the grant to find that request and check its outcome.
             friday (attempt scheduler-session task (record/with meeting 'start 'friday-3) grant "friday")
             both (attempt scheduler-session task
                    (record/with meeting 'start 'friday-3 'guests '(dan)) grant "both")
-            unused (no (record/get (cwr/read--resource scheduler-session grant) 'used_by))
+            unused (not (record/get (cwr/read--resource scheduler-session grant) 'used_by))
             graph (second (cwr/resolve--session scheduler-session))
             outcome-ref (cwr/await--outcome scheduler-session (record/get friday 'invocation_ref))
             calendar-view (cwr/read--record graph 'randall-calendar outcome-ref

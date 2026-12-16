@@ -34,10 +34,10 @@ with TemporaryDirectory() as temporary:
     )
     result = run(
         directory, "--eval",
-        '(if (no (load "cwd.bel")) "direct load")',
+        '(if (not (load "cwd.bel")) "direct load")',
         '(do (load "cwd.bel") (if loaded-from-cwd "load in do"))',
         '((fn () (do (load "cwd.bel") (if loaded-from-cwd "load in function"))))',
-        '(if (no (load "macro-library/main.bel")) "macro loaded")',
+        '(if (not (load "macro-library/main.bel")) "macro loaded")',
         '(do (generated-load) (if loaded-from-cwd "generated load"))',
     )
     assert result.stdout.splitlines() == [
@@ -95,28 +95,28 @@ with TemporaryDirectory() as temporary:
     result = run(
         directory, "--eval",
         "(if (id (set prnice 'rebound) 'rebound) \"assigned prnice\")",
-        "(if (id (set car 'rebound) 'rebound) \"assigned car\")",
+        "(if (id (set bel/car 'rebound) 'rebound) \"assigned bel/car\")",
         "(if (id (set record/get 'rebound) 'rebound) \"assigned record/get\")",
-        "(if (no (rbel/warn \"message on stderr\")) \"printed string\")",
-        "(if (no (rbel/warn \\a)) \"printed char\")",
-        "(if (no (rbel/warn '(\\a . \\b))) \"printed pair\")",
+        "(if (not (rbel/warn \"message on stderr\")) \"printed string\")",
+        "(if (not (rbel/warn \\a)) \"printed char\")",
+        "(if (not (rbel/warn '(\\a . \\b))) \"printed pair\")",
     )
     assert result.stdout.splitlines() == [
-        '"assigned prnice"', '"assigned car"', '"assigned record/get"',
+        '"assigned prnice"', '"assigned bel/car"', '"assigned record/get"',
         '"printed string"', '"printed char"', '"printed pair"',
     ], result
     lines = result.stderr.splitlines()
     assert lines[-3:] == ["message on stderr", "a", "(\\a . \\b)"], result
     check_warnings(lines[:-3], [
         ("prnice", "bel.rbel.md:", "an unknown source"),
-        ("car", "bel.rbel.md", "an unknown source"),
+        ("bel/car", "bel.rbel.md", "an unknown source"),
         ("record/get", "record.rbel.md:", "an unknown source"),
     ])
 
     result = run(
-        directory, "--eval", '(if (no (cls rbel/stderr)) "closed stderr")',
-        '(if (id (set car (quote rebound)) (quote rebound)) "assigned")',
-        '(if (id car (quote rebound)) "binding retained")',
+        directory, "--eval", '(if (not (cls rbel/stderr)) "closed stderr")',
+        '(if (id (set bel/car (quote rebound)) (quote rebound)) "assigned")',
+        '(if (id bel/car (quote rebound)) "binding retained")',
     )
     assert result.stdout == '"closed stderr"\n"assigned"\n"binding retained"\n', result
     assert not result.stderr, result

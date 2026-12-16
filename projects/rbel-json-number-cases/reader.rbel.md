@@ -14,7 +14,7 @@ JSON reader. It keeps the observed cases runnable without requiring that work.
   text)
 
 (def std/json/reader/require-digits (text)
-  (if (no (and text (std/json/reader/digit? (first text))))
+  (if (not (and text (std/json/reader/digit? (first text))))
       (err 'invalid-json-number))
   (std/json/reader/skip-digits text))
 
@@ -36,7 +36,7 @@ JSON reader. It keeps the observed cases runnable without requiring that work.
 
 ```rbel code=json-number-value
 (def std/json/reader/exponent (text)
-  (if (no text) 0
+  (if (not text) 0
       (withs (digits (rest text)
               negative (id (first digits) \-))
         (if (in (first digits) \+ \-) (set digits (rest digits)))

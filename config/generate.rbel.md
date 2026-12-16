@@ -27,7 +27,7 @@ and spaces.
 
 ```rbel code=compare
 (def config/escape (path)
-  (if (no path) nil
+  (if (not path) nil
       (id (first path) (first "'")) (append "'\"'\"'" (config/escape (rest path)))
       (join (first path) (config/escape (rest path)))))
 
@@ -47,12 +47,12 @@ individual replacements. Both modes reject non-regular files and symlinks.
 
 ```rbel code=run
 (def config/run (document render (o recovery))
-  (unless (or (no rbel/args) (= rbel/args '("--check")))
+  (unless (or (not rbel/args) (= rbel/args '("--check")))
     (err (append "Usage: rbel " document " [--check]")))
   (let outputs (render)
     (unless (and outputs (list? outputs)) (err "Expected a list of output files"))
     (config/validate outputs nil)
-    (if (no rbel/args) (rbel/replace-files outputs)
+    (if (not rbel/args) (rbel/replace-files outputs)
         (let stale (config/stale outputs)
           (when stale
             (rbel/warn (append "Stale: " stale (list \lf)

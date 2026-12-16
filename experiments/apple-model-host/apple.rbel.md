@@ -29,12 +29,12 @@ are JSON lines. The caller supplies instructions and prompt text.
     result))
 
 (def apple/next-id (digits)
-  (if (no digits) "1"
+  (if (not digits) "1"
       (id (first digits) \9) (prepend (apple/next-id (rest digits)) \0)
       (prepend (rest digits) (second (bel/mem (first digits) "0123456789")))))
 
 (def apple/run-turn (key prompt instructions)
-  (if (no apple/server)
+  (if (not apple/server)
       (set apple/server (subprocess/start nil nil 'inherit
                           (or (rbel/getenv "RBEL_APPLE_HOST") (err 'missing-apple-host)))))
   (set apple/request-number (apple/next-id apple/request-number))
@@ -44,11 +44,11 @@ are JSON lines. The caller supplies instructions and prompt text.
       (rbel/write-text (append (deprecated/json/encode request) (list \lf)) (third apple/server)))
     (let line (subprocess/read-line (second apple/server) (rbel/deadline apple/timeout-seconds))
       (if (id line 'timeout) (err 'apple-timeout))
-      (if (no line) (err 'apple-host-closed))
+      (if (not line) (err 'apple-host-closed))
       (let response (deprecated/json/decode line)
-        (if (no (= request-id (apple/field response "id"))) (err 'apple-response-id-mismatch))
+        (if (not (= request-id (apple/field response "id"))) (err 'apple-response-id-mismatch))
         (if (apple/field response "error") (err (apple/field response "error")))
         (let text (apple/field response "text")
-          (if (no (string? text)) (err 'apple-missing-text))
+          (if (not (string? text)) (err 'apple-missing-text))
           text)))))
 ```

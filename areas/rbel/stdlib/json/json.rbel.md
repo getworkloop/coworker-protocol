@@ -177,7 +177,7 @@ Read characters until the closing quote, then return the string and remaining in
 
 ```rbel code=json-string
 (def json/reader/string (text)
-  (if (no (and text (id (bel/car text) (bel/car "\""))))
+  (if (not (and text (id (bel/car text) (bel/car "\""))))
       (err 'invalid-json-string))
   (set text (bel/cdr text))
   (withs (characters nil
@@ -185,12 +185,12 @@ Read characters until the closing quote, then return the string and remaining in
                             (id std/json/reader/string-character std/json/reader/default-string-character)
                             (id std/json/reader/string-escape std/json/reader/default-string-escape))
                        (bel/first 32 chars) nil))
-    (while (and text (no (id (bel/car text) (bel/car "\""))))
+    (while (and text (not (id (bel/car text) (bel/car "\""))))
       (let (character remaining) (if controls (std/json/reader/string-character text controls)
                                     (std/json/reader/string-character text))
         (set characters (join character characters))
         (set text remaining)))
-    (if (no text) (err 'invalid-json-string))
+    (if (not text) (err 'invalid-json-string))
     (list (bel/rev characters) (bel/cdr text))))
 (export json/reader/string)
 ```
@@ -319,7 +319,7 @@ Now numbers.
 (export json/reader/skip-digits)
 
 (def json/reader/require-digits (text)
-  (if (no (and text (std/json/reader/digit? (bel/car text))))
+  (if (not (and text (std/json/reader/digit? (bel/car text))))
       (err 'invalid-json-number))
   (std/json/reader/skip-digits text))
 (export json/reader/require-digits)
@@ -373,7 +373,7 @@ values can require substantial work with the current number representation.
 
 ```rbel code=json-number-value
 (def json/reader/exponent (text)
-  (if (no text) 0
+  (if (not text) 0
       (withs (digits (bel/cdr text)
               negative (id (bel/car digits) \-))
         (if (in (bel/car digits) \+ \-) (set digits (bel/cdr digits)))
@@ -538,7 +538,7 @@ their last value.
           seen nil
           result nil)
     (each field last-first
-      (if (no (get (bel/car field) seen))
+      (if (not (get (bel/car field) seen))
           (do (set seen (bel/cons (list (bel/car field) t) seen))
               (set result (bel/cons field result)))))
     (map (std/json/first-fields fields) (fn (field) (get (bel/car field) result)))))
@@ -547,7 +547,7 @@ their last value.
 (def json/first-fields (fields)
   (withs (seen nil result nil)
     (each field fields
-      (if (no (get (bel/car field) seen))
+      (if (not (get (bel/car field) seen))
           (do (set seen (bel/cons (list (bel/car field) t) seen))
               (set result (bel/cons field result)))))
     (reverse result)))
@@ -557,7 +557,7 @@ their last value.
 ```rbel code=json-required-properties
 (def json/check-required (object schema)
   (each name (record/get schema "required")
-    (if (no (get name object)) (err 'missing-required-json-property))))
+    (if (not (get name object)) (err 'missing-required-json-property))))
 (export json/check-required)
 
 (set json/reader/default-field record/get
@@ -569,8 +569,8 @@ their last value.
 ```rbel code=json-read-nodes
 (def json/reader/node (text)
   (let text (std/json/reader/skip-whitespace text)
-    (if (no text) (err "Expected a JSON value"))
-    (if (no (id std/json/reader/kind std/json/reader/default-kind))
+    (if (not text) (err "Expected a JSON value"))
+    (if (not (id std/json/reader/kind std/json/reader/default-kind))
         (let kind (std/json/reader/kind (bel/car text))
           (let (value remaining)
                (if (= kind "array") (std/json/reader/node-array text)
@@ -645,8 +645,8 @@ their last value.
   (if (id schema t) (set schema nil))
   (withs ((kind raw) node
           expected (record/get schema "type"))
-    (if (and expected (no (= expected kind))
-             (no (and (= expected "integer") (= kind "number")
+    (if (and expected (not (= expected kind))
+             (not (and (= expected "integer") (= kind "number")
                       (or (rbel/integer/compact? raw) (integer? raw)))))
         (err 'json-schema-mismatch))
     (let value
@@ -760,9 +760,9 @@ constraints rather than silently ignoring them, including in nested schemas.
 
 ```rbel code=json-reader-check-schema
 (def json/reader/check-properties (properties)
-  (if (no (list? properties)) (err 'invalid-json-schema-properties))
+  (if (not (list? properties)) (err 'invalid-json-schema-properties))
   (each property properties
-    (if (no (and (list? property)
+    (if (not (and (list? property)
                  (= (bel/len property) 2)
                  (string? (bel/car property))))
         (err 'invalid-json-schema-property))
@@ -770,19 +770,19 @@ constraints rather than silently ignoring them, including in nested schemas.
 (export json/reader/check-properties)
 
 (def json/reader/check-required-names (names)
-  (if (no (and (list? names) (all? names string?) (no (duplicates names))))
+  (if (not (and (list? names) (all? names string?) (not (duplicates names))))
       (err 'invalid-json-schema-required)))
 (export json/reader/check-required-names)
 
 (def json/reader/check-schema (schema)
   (if (in schema t 'false) (set schema nil))
-  (if (no (list? schema)) (err 'invalid-json-schema))
+  (if (not (list? schema)) (err 'invalid-json-schema))
   (each entry schema
-    (if (no (and (list? entry) (= (bel/len entry) 2)))
+    (if (not (and (list? entry) (= (bel/len entry) 2)))
         (err 'invalid-json-schema-entry))
     (let (key value) entry
       (if (= key "type")
-          (if (no (in value "null" "boolean" "string" "number" "integer" "array" "object"))
+          (if (not (in value "null" "boolean" "string" "number" "integer" "array" "object"))
               (err 'unsupported-json-schema-type))
           (= key "items") (std/json/reader/check-schema value)
           (= key "properties") (std/json/reader/check-properties value)
@@ -809,13 +809,13 @@ Encoding still requires enough type information to choose a JSON representation.
              (list key
                (if (= key "items") (std/json/schema/external item)
                    (= key "properties")
-                   (do (if (no (and (id (type item) 'pair) (id (bel/car item) 'object)))
+                   (do (if (not (and (id (type item) 'pair) (id (bel/car item) 'object)))
                            (err 'invalid-json-schema-properties))
                        (map (std/json/last-fields (bel/cdr item))
                             (fn ((name child))
                               (list name (std/json/schema/external child)))))
                    (= key "required")
-                   (do (if (no (and (id (type item) 'pair) (id (bel/car item) 'array)))
+                   (do (if (not (and (id (type item) 'pair) (id (bel/car item) 'array)))
                            (err 'invalid-json-schema-required))
                        (bel/cdr item))
                    item))))
@@ -835,12 +835,12 @@ Check the full value before applying conversions.
 
 ```rbel code=implementation-for-std/json/decode
 (def json/decode (text (o schema) (o conversion))
-  (if (or schema (no (id std/json/reader/check-schema std/json/reader/default-check-schema)))
+  (if (or schema (not (id std/json/reader/check-schema std/json/reader/default-check-schema)))
       (std/json/reader/check-schema schema))
   (let (node remaining) (std/json/reader/node text)
     (if (and remaining (std/json/reader/skip-whitespace remaining))
         (err "Unexpected text after the JSON value")
-        (if (and (no schema) (no conversion) (no (second node))
+        (if (and (not schema) (not conversion) (not (second node))
                  (id std/json/reader/node-value std/json/reader/default-node-value)
                  (id record/get std/json/reader/default-field)
                  (id std/json/check-required std/json/reader/default-check-required))
@@ -1246,14 +1246,14 @@ The schema selects how to turn an RBel value into a JSON value.
     (if (= type "string")
         (if (string? value) value (err 'json-schema-mismatch))
         (= type "boolean")
-        (if (id value t) t (no value) 'false (err 'json-schema-mismatch))
+        (if (id value t) t (not value) 'false (err 'json-schema-mismatch))
         (= type "integer")
         (if (integer? value) (std/json/writer/integer value)
             (err 'json-schema-mismatch))
         (= type "number")
         (std/json/writer/number value)
         (= type "null")
-        (if (no value) 'null (err 'json-schema-mismatch))
+        (if (not value) 'null (err 'json-schema-mismatch))
         (= type "array")
         (std/json/writer/array value (record/get schema "items"))
         (= type "object")
@@ -1283,15 +1283,15 @@ point in its JSON spelling.
 (export json/writer/number)
 
 (def json/writer/ordinary-number (value)
-  (if (no (real? value)) (err 'json-schema-mismatch))
+  (if (not (real? value)) (err 'json-schema-mismatch))
   (if (integer? value) value
       (withs (denominator (litnum (list '+ (srden (numr value)) i1))
               scaled value
               places 0)
         (while (integer? (/ denominator 2)) (set denominator (/ denominator 2)))
         (while (integer? (/ denominator 5)) (set denominator (/ denominator 5)))
-        (if (no (= denominator 1)) (err 'nonterminating-json-number))
-        (while (no (integer? scaled))
+        (if (not (= denominator 1)) (err 'nonterminating-json-number))
+        (while (not (integer? scaled))
           (set scaled (* scaled 10) places (+ places 1)))
         (let digits (rbel/json (list 'encode (abs scaled)))
           (while (<= (bel/len digits) places) (set digits (join \0 digits)))
@@ -1309,8 +1309,8 @@ Encode each item using the array's `items` schema.
 
 ```rbel code=json-encode-array
 (def json/writer/array (value items)
-  (if (no (list? value)) (err 'json-schema-mismatch))
-  (if (and value (no items)) (err 'missing-json-item-schema))
+  (if (not (list? value)) (err 'json-schema-mismatch))
+  (if (and value (not items)) (err 'missing-json-item-schema))
   (bel/cons 'array (map value (fn (item) (std/json/writer/value item items)))))
 (export json/writer/array)
 ```
@@ -1321,18 +1321,18 @@ Encode each property using its schema, rejecting duplicate or undescribed names.
 
 ```rbel code=json-encode-object
 (def json/writer/object (value schema)
-  (if (no (list? value)) (err 'json-schema-mismatch))
+  (if (not (list? value)) (err 'json-schema-mismatch))
   (withs (seen nil
           properties (record/get schema "properties")
           fields (map value
                       (fn (entry)
-                        (if (no (and (list? entry) (= (bel/len entry) 2) (string? (bel/car entry))))
+                        (if (not (and (list? entry) (= (bel/len entry) 2) (string? (bel/car entry))))
                             (err 'json-schema-mismatch))
                         (let key (bel/car entry)
                           (if (get key seen) (err 'duplicate-json-property))
                           (set seen (bel/cons (list key t) seen))
                           (let property (get key properties)
-                            (if (no property) (err 'missing-json-property-schema))
+                            (if (not property) (err 'missing-json-property-schema))
                             (list key (std/json/writer/value (second entry) (second property))))))))
     (std/json/check-required value schema)
     (bel/cons 'object fields)))

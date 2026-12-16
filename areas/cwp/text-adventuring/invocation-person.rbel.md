@@ -71,7 +71,7 @@ outcome. Reading pending work does not start it.
 (set person-example/invocation
   (cwr/request--invocation person-example/caller 'roller/coworker 'roll--die
     person-example/request '(you-roll)))
-(if (no (id 'pending (record/get (person-example/read person-example/invocation) 'state)))
+(if (not (id 'pending (record/get (person-example/read person-example/invocation) 'state)))
     (err 'request-did-not-remain-pending))
 (if (safe (cwr/await--outcome person-example/caller person-example/invocation))
     (err 'pending-work-has-final-outcome))
@@ -94,9 +94,9 @@ receives of running work only read its context.
 ```rbel code=receive-person-roll
 (set person-example/context
   (cwr/receive--invocation person-example/executor person-example/invocation '(roller-work)))
-(if (no (= '((sides 20) (seed 7)) (record/get person-example/context 'input)))
+(if (not (= '((sides 20) (seed 7)) (record/get person-example/context 'input)))
     (err 'wrong-executor-input))
-(if (no (= person-example/invocation (record/get person-example/context 'invocation_ref)))
+(if (not (= person-example/invocation (record/get person-example/context 'invocation_ref)))
     (err 'wrong-executor-invocation))
 ```
 
@@ -113,7 +113,7 @@ runtime accepts the valid result and records final completion.
 (if (record/get person-example/invalid 'complete) (err 'invalid-result-completed-work))
 (if (record/get (person-example/read person-example/invocation) 'final_outcome_ref)
     (err 'rejection-closed-invocation))
-(if (no (= 400 (record/get (person-example/read (record/get person-example/invalid 'outcome_ref))
+(if (not (= 400 (record/get (person-example/read (record/get person-example/invalid 'outcome_ref))
                         'status_code)))
     (err 'missing-rejection-outcome))
 (set person-example/result
@@ -123,7 +123,7 @@ runtime accepts the valid result and records final completion.
     person-example/result '(roller-work)))
 (set person-example/outcome
   (cwr/await--outcome person-example/caller person-example/invocation))
-(if (no (and (record/get person-example/completed 'complete)
+(if (not (and (record/get person-example/completed 'complete)
              (= person-example/outcome (record/get person-example/completed 'outcome_ref))
              (= 8 (record/get (record/get (person-example/read person-example/outcome) 'result) 'value))
              (= 2 (length (record/get (person-example/read person-example/invocation) 'outcome_refs)))))
@@ -147,7 +147,7 @@ attempts must leave the graph checkpoint unchanged.
 
 ```rbel code=verify-person-completion
 (set person-example/checkpoint (first (cwr/get--graph-state person-example/graph)))
-(if (no (= person-example/completed
+(if (not (= person-example/completed
   (cwr/submit--result person-example/executor person-example/invocation
     person-example/result '(roller-work))))
     (err 'completion-replayed))
@@ -160,7 +160,7 @@ attempts must leave the graph checkpoint unchanged.
 (if (safe (list (cwr/submit--result person-example/caller person-example/invocation
   '((submission_id "forged-answer") (result ((value 8)))) '(you-complete))))
     (err 'wrong-executor-accepted))
-(if (no (= person-example/checkpoint (first (cwr/get--graph-state person-example/graph))))
+(if (not (= person-example/checkpoint (first (cwr/get--graph-state person-example/graph))))
     (err 'repeated-or-rejected-submit-changed-graph))
 'person-lifecycle-passed
 ```

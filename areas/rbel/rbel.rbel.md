@@ -374,6 +374,19 @@ expressions to the original forms so that only the selected branch runs.
 => a
 ```
 
+### Negate a value
+
+Only `nil` is false. Zero and nonempty lists are true.
+
+```rbel code
+(set not bel/no)
+```
+
+```rbel example=negation
+(map '(nil t 0 (a)) not)
+=> (t nil nil nil)
+```
+
 ### Test strings and symbols
 
 `string?` recognizes lists of characters. `symbol?` recognizes symbols.
@@ -637,7 +650,7 @@ those on the first list who are absent from the second.
   (filter (unique left) (fn (item) (bel/mem item right))))
 
 (def difference (left right)
-  (filter (unique left) (fn (item) (no (bel/mem item right)))))
+  (filter (unique left) (fn (item) (not (bel/mem item right)))))
 ```
 
 ```rbel example=intersection
@@ -684,7 +697,7 @@ keys. The [record library](stdlib/record.rbel.md) creates and updates records.
 (def record? (value)
   (and (list? value)
        (all? value (fn (entry) (and (list? entry) (= 2 (length entry)))))
-       (no (duplicates (map value first)))))
+       (not (duplicates (map value first)))))
 ```
 
 ```rbel example=record-shape

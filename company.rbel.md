@@ -159,7 +159,7 @@ misunderstands it. A routine refund has to fit within the limit.
 
 (def routine? (request)
   (and (refund? request)
-       (no (refund-needs-approval? (record/get request 'amount)))))
+       (not (refund-needs-approval? (record/get request 'amount)))))
 ```
 
 ```rbel example=routine

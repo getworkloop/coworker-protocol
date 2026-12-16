@@ -80,7 +80,7 @@ processing the first client event.
   (unless (exists folder) (initialize))
   (io "lock" (path "host.lock"))
   (let room (or (find (reverse rooms) (fn (r) (exists (path (third r))))) (first rooms))
-    (when (and (no enabled) (no (= room (first rooms)))) (err 'assistant-required))
+    (when (and (not enabled) (not (= room (first rooms)))) (err 'assistant-required))
     (set people (fourth room)
          members (map people (fn (name)
            (list (field (decode (io "file" (invite name))) "token") name)))
@@ -90,7 +90,7 @@ processing the first client event.
   (check-work)
   (while t
     (let (_ kind peer line . extra) (append (io "event") (list nil nil))
-      (if (= kind "closed") (set clients (filter clients (fn (c) (no (= peer (first c))))))
+      (if (= kind "closed") (set clients (filter clients (fn (c) (not (= peer (first c))))))
           (= kind "result") (finish line)
           (= kind "exit") (err 'log-stopped)
           (let client (get peer clients)

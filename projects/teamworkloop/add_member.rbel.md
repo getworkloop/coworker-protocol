@@ -48,7 +48,7 @@ publish the new file after CWR verifies every reader's history.
           dest (path (third target))
           stage (append dest ".staging")
           people (fourth previous))
-    (when (or (exists dest) (exists stage) (exists (invite name)) (no (exists old)))
+    (when (or (exists dest) (exists stage) (exists (invite name)) (not (exists old)))
       (err 'unexpected-room-files))
     (let before (histories old (first previous) people)
       (io "backup" old stage)

@@ -34,7 +34,7 @@ The false value can also be used in lists of schemas and literal values.
 (set json/schema/any-value t)
 
 (def json/schema/schema-value (entries)
-  (if (and (no (bel/cdr entries))
+  (if (and (not (bel/cdr entries))
            (or (id (bel/car entries) t)
                (id (bel/car entries) 'false)))
       (bel/car entries)

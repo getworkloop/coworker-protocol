@@ -241,7 +241,7 @@ empty ordered list.
 
 ```rbel code=insertion-sort pending
 (def insert-ordered (before? item ordered)
-  (if (no ordered)
+  (if (not ordered)
       (join item nil)
       (let first-item (car ordered)
         (if (before? item first-item)
