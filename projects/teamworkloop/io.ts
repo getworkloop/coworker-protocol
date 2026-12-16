@@ -152,10 +152,15 @@ async function respond(delivery: Delivery) {
       const home = codexHome;
       if (!home?.startsWith("/")) throw Error("Set TEAMWORKLOOP_CODEX_HOME");
       const args = ["codex", "app-server"];
-      if (Deno.env.get("TEAMWORKLOOP_ISOLATED_HOST") !== "1") {
+      const workspace = Deno.env.get("TEAMWORKLOOP_CODEX_WORKSPACE");
+      if (
+        workspace &&
+        (!workspace.startsWith("/") || !Deno.statSync(workspace).isDirectory)
+      ) throw Error("Expected absolute workspace directory");
+      if (!workspace && Deno.env.get("TEAMWORKLOOP_ISOLATED_HOST") !== "1") {
         args.push("--disable", "shell_tool", "--disable", "unified_exec");
       }
-      const scratch = temp();
+      const scratch = workspace || temp();
       const env: Record<string, string> = { CODEX_HOME: home };
       for (
         const key of [
@@ -183,6 +188,7 @@ async function respond(delivery: Delivery) {
         id,
         client: new Codex(
           scratch,
+          Boolean(workspace),
           (line) => children.get(id)!.stdin.write(line + "\n"),
           (ms) => read(id, ms),
         ),

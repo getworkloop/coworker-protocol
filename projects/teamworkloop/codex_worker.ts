@@ -33,6 +33,7 @@ export class Codex {
   private serial = 0;
   constructor(
     private cwd: string,
+    private writable: boolean,
     private send: (line: string) => void,
     private read: (ms: number) => Promise<string | null>,
   ) {}
@@ -75,7 +76,13 @@ export class Codex {
     if (!thread || !this.loaded.has(thread.id)) {
       const options = {
         developerInstructions: instructions,
-        sandbox: "read-only",
+        sandbox: this.writable ? "workspace-write" : "read-only",
+        config: this.writable
+          ? {
+            "sandbox_workspace_write.exclude_slash_tmp": true,
+            "sandbox_workspace_write.exclude_tmpdir_env_var": true,
+          }
+          : undefined,
         approvalPolicy: "never",
         model: Deno.env.get("TEAMWORKLOOP_CODEX_MODEL"),
         cwd: this.cwd,

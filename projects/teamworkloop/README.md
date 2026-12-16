@@ -106,9 +106,12 @@ example, ask `@assistant What did we agree on in this thread?`
 Wait for the line with your name before disconnecting. Everyone sees the
 reply and shares the account's quota.
 
-The host runs stock Codex app-server with read-only sandboxing and no
+The host defaults to stock Codex app-server with read-only sandboxing and no
 interactive approvals. Review configured integrations before sharing.
-Shell execution stays disabled unless TEAMWORKLOOP_ISOLATED_HOST=1.
+Set TEAMWORKLOOP_CODEX_WORKSPACE to an existing absolute directory to
+enable shell execution and workspace writes across all room conversations.
+Choose a dedicated directory outside the host, room database and Codex home.
+TEAMWORKLOOP_ISOLATED_HOST=1 alone enables a read-only shell.
 Only enable it in an isolated environment where everything readable by
 the account is safe for every participant, including files outside the
 working directory. A separate Codex home alone does not isolate files.
