@@ -8417,3 +8417,20 @@ On the other Studio, investigate whether a search fallback around 512 rows
 contributes to late turns. Check row identity, effects and miss behavior
 before considering any change. Treat component results separately from
 whole-turn gains.
+## December 16 — Durable Echo with both reviewed fixes
+
+On Randall’s M2 Max Studio, enabling planning on the standard PGO host (#339 at 2dee2a41 plus #354 at 37d22e28) won **one of five** alternating pairs. Median paired time increased 0.70% (7.49 ms across 20 turns). Calibration showed 0.62% median absolute variation across five identical pairs. The result missed the 2% screening floor and four-win criterion. No confirmation run or reliable regression claim.
+
+| Median | PGO | PGO with planner |
+|---|---:|---:|
+| Total request time | 1075.34 ms | 1082.83 ms |
+| Turn 1 | 33.65 ms | 33.77 ms |
+| Turn 10 | 52.20 ms | 52.83 ms |
+| Turn 20 | 75.42 ms | 75.70 ms |
+| Turn 20 RSS | 37792 KiB | 37904 KiB |
+
+Both arms first exceeded the 35 ms median budget on turn 3. All 400 replies and 20 restart checks passed including calibration. This exploratory comparison leaves the 256-response empty poll and 1,000-turn target unverified on this build.
+
+Keep both drafts open. Next, measure index builds and reuse on durable sessions separately from timing. Compare the original planner with #354 on short searches, echo-stale-256 and Dungeon Crawler gm-original-256. Complete launcher acceptance separately on the reference machine.
+
+[Studio samples and reproduction steps](results/studio-planner-354/README.md)
