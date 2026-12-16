@@ -100,12 +100,13 @@ export async function connectRoom(
   function append(frame: unknown[]) {
     const [kind, id, author, text, source, request] = frame;
     if (kind === "conversation" && Array.isArray(id)) {
-      const [n, title, parent, sourceId, status] = id;
+      const [n, title, parent, sourceId, status, announcementId] = id;
       const chat = chats.get(n) ?? makeChat(n);
       Object.assign(chat, {
         title,
         parent,
         sourceId,
+        announcementId,
         archived: status === "archived",
       });
       chats.set(n, chat);
@@ -168,6 +169,7 @@ export async function connectRoom(
       title: "",
       parent: 0,
       sourceId: 0,
+      announcementId: undefined as number | undefined,
       archived: false,
       restore(request: string = crypto.randomUUID()) {
         return edit(request, "restore", n, "restore");
