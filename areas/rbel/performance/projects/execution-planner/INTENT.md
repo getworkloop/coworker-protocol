@@ -71,7 +71,7 @@ LLVM PGO. The native rule handles one captured symbol list per guarded
 conjunction. Since the traversal stops at the first successful row, the
 number of remaining probes is unknown. The initial heuristic waits until
 scans have visited twice the 64-cell limit before building an index.
-The Python experiments below explore a wider range of computations.
+The RBel examples below cover a wider range of computations.
 
 ## First experiment
 
@@ -123,40 +123,12 @@ to ordinary evaluation before behavior can diverge.
   revisiting completed requests while still returning the oldest eligible
   request as completions and access change.
 
-## Running the first experiment
+## Address examples
 
 [Three RBel programs](addresses.rbel.md) isolate the first part of the
 problem. They read an ordered list of active flags and address symbols,
 keep active rows, and return up to ten addresses including repeats.
 This leaves membership and deduplication for a later experiment.
-
-From this directory in the repository development shell, use Python 3.10
-or newer to print the plans and run the checks.
-
-```sh
-RBEL_BUILD_MODE=baseline python3 experiment.py
-RBEL_BUILD_MODE=baseline python3 test_experiment.py -v
-```
-
-The [analyzer](experiment.py) reads closed definitions from a fresh RBel
-process. RBel expands the pipeline. The analyzer substitutes arguments
-through helper calls and recognizes two recursive patterns by how they
-consume a list and update the remaining count. It takes the meanings of
-single-list `bel/map`, `bel/first`, arithmetic and pair operations as given.
-Each program yields the same ordered plan.
-
-```text
-take 10
-  project address
-    select flag
-      input
-```
-
-The [checks](test_experiment.py) run the original programs on four inputs
-and separately vary the loaded forms to test recognition. The plan describes
-the result for finite, well-formed rows and the fixed bindings in this example.
-It cannot authorize skipping calls in arbitrary RBel programs. The interpreter
-still executes the original source.
 
 ## Broader corpus
 
@@ -180,111 +152,6 @@ behavior. The examples check ordinary RBel results before any planner runs.
 | Top five | Full sort, bounded insertion, recursive ranking | A late high score displaces the last tied player. |
 | Reachable nodes | Successive frontiers, queue, handwritten queue and lookup | Visit each node once in breadth-first order through cycles and shared paths. |
 | Oldest open request | Find, filter then first, recursive search | The same list yields A, B, no result, then A as its rows change through aliases. |
-
-### Ordered lookup
-
-The [lookup analyzer](lookup.py) follows closed helpers and single-argument
-callbacks through the corpus. It recognizes lookups in eleven definitions
-across five workloads. Run it from this directory in the development shell.
-
-```sh
-RBEL_BUILD_MODE=baseline python3 lookup.py
-RBEL_BUILD_MODE=baseline python3 -B -m unittest -v test_lookup test_experiment
-```
-
-A lookup describes which list to search, which part of each candidate to
-compare, the comparison (`=` or `id`), the value sought, the result needed,
-and how far the original predicate runs. Arguments and enclosing rows are
-numbered from zero. For example, in the office join, the department of
-the outer row supplies the key for the search in argument 1. Row 0
-denotes the current employee and row 1 denotes the current office.
-
-| Caller | Result needed | Original predicate visits |
-| --- | --- | --- |
-| Intersection | Whether a match exists in the right list. Emit the original left item. | Through the first match |
-| Department counts | Number of matching employees, including repeated rows | All rows |
-| Office join | Every matching office, in order, including duplicates | All rows per employee |
-| Graph neighbors | First matching adjacency row, then read its tail | Through the first match |
-| Oldest open request | First open row, then read its name | Through the first match for search and recursion, all rows for filter followed by first |
-
-The graph search and its recursive counterpart yield the same plan.
-The two intersection variants share a membership check but deduplicate at
-different points. The surrounding operations retain that distinction.
-Outside a truth test, `bel/mem` can expose the original list suffix.
-
-The [recognition tests](test_lookup.py) check the derived structure.
-The analyzer assumes fixed library operations and well-formed inputs.
-It handles the neighbor lookup inside graph traversal and the query inside
-a changing history. It does not plan the whole traversal, track mutations,
-or modify the RBel interpreter. A list can change through an alias between calls.
-
-### Competing physical plans
-
-[The Python experiment](physical.py) takes a computation with one recognized
-lookup over a fixed argument. It runs the surrounding maps, filters,
-projections and deduplication with three strategies.
-
-- A scan visits rows in source order for each probe. It honors the
-  original stopping rule even when the caller only needs one match.
-- An index reads the source on the first probe and serves subsequent
-  probes during this call. It records membership, the first original row,
-  an ordered bucket of every matching row, or a count. No probes means
-  no build. Each new call starts fresh.
-- The adaptive plan estimates the remaining work before each probe. It
-  can switch from scanning to a single index for the rest of the call.
-  It never repeats a completed probe.
-
-Both indexing strategies require an explicit assumption that the lookup
-is pure and total on this input. The examples use fixed definitions,
-immutable proper lists and symbols. A general planner would have to
-establish those conditions before skipping or adding visits. The Python
-model keeps the original row objects but does not model shared list tails
-or arbitrary Bel values.
-
-From this directory run the comparison and [checks](test_physical.py).
-
-```sh
-RBEL_BUILD_MODE=baseline python3 -B physical.py
-RBEL_BUILD_MODE=baseline python3 -B -m unittest -v test_physical
-```
-
-Times are medians of seven batches of five Python executions. Each call
-includes index construction and the surrounding work. Recognition and
-interpreter startup are outside the timing boundary. The counters show
-probe count, source rows scanned or indexed, and distinct keys retained.
-
-With 1,024 distinct keys, eight probes for the first eight keys visited
-36 rows in total. Eight probes for the last eight keys visited 8,164.
-Both index builds read 1,024 rows. Scanning won the first comparison and
-indexing won the second. The input sizes alone cannot distinguish these
-workloads. The adaptive plan uses the depth of recent searches to distinguish them.
-
-### How the adaptive plan decides
-
-For these computations each item left in the enclosing map or filter
-means one more probe, including the current one. Count the actual items
-after earlier operations such as deduplication. A standalone lookup has
-one probe. Full scans have known depth. For searches that can stop early,
-scan once, then give each new observation half the weight and the previous
-estimate the other half.
-
-Compare two estimates in units of work equivalent to visiting a row.
-
-- Scanning costs estimated depth times remaining probes.
-- Indexing costs 1.5 times the source length plus one per remaining probe.
-
-These weights are experimental. They approximate the extra work of inserting
-keys and probing the table. They do not model memory pressure or key size.
-Keep scanning on ties. The report shows the last comparison and the
-one-based probe where indexing began. No observations survive a call.
-
-With eight early matches followed by eight late ones, the first late
-match changes the estimate. Probe ten builds the index. The opposite
-change can fool the estimate. A single late match followed by seven early
-ones triggers a build on probe two that a scan would have avoided.
-Gradually increasing depth can also fool it. For the first 64 consecutive
-keys it keeps scanning, even though building an index at the beginning
-would have been faster in the Python experiment.
 
 ### Independent checks
 

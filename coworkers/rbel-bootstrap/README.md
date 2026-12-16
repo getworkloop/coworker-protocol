@@ -112,7 +112,7 @@ guarded, read-only `some` traversal over symbol rows. After 128 symbol
 visits it can index the first captured membership list on the next probe.
 The index lives only for that traversal. Unsupported data takes the
 existing fallback. The [execution planner project](../../areas/rbel/performance/projects/execution-planner/INTENT.md)
-also contains broader Python experiments.
+includes RBel examples and a four-mode benchmark.
 
 The matrix applies to native executables built by the launcher. A supplied
 binary keeps its own compiler settings. The separate Cargo project host

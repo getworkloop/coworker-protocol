@@ -16,20 +16,8 @@ eight takes 8,164. Building an index reads 1,024 rows in either case.
 The program and input sizes are identical. Where the matches occur
 changes which strategy wins.
 
-| Eight lookups | Always scan | Always index | Adaptive |
-| --- | ---: | ---: | ---: |
-| First eight keys | 9 µs | 104 µs | 10 µs |
-| Last eight keys | 544 µs | 103 µs | 170 µs |
-
-These are local [Python prototype](../areas/rbel/performance/projects/execution-planner/physical.py)
-measurements at `ddf670d3`, including index construction. Each figure is
-the median per-call time across seven batches of five executions. The native
-launcher now supports a narrower membership optimization. The [native comparison](#what-the-first-run-tells-us) measures that rule separately.
-
-The adaptive plan kept scanning in the first case. In the second, it
-paid for one long scan and built the index on the next lookup. That first
-observation can mislead it. When one late match preceded seven early ones,
-the adaptive plan took 170 µs and scanning took 74 µs.
+The [native comparison](#what-the-first-run-tells-us) tests this tradeoff
+on shorter lists within the interpreter’s 64-cell limit.
 
 ## What each profile can teach us
 
@@ -38,8 +26,7 @@ instruments the Rust interpreter, runs [training programs](../coworkers/rbel-boo
 merges the profiles and recompiles with LLVM's feedback. Once both
 strategies exist in Rust, LLVM can optimize the code that implements them.
 
-**RBel could learn starting costs during training.** The prototype assumes
-that indexing a row costs 1.5 times as much as visiting one during a scan.
+**RBel could learn starting costs during training.**
 Measure both strategies on the same inputs in the finished native binary.
 Include build time for the index, lookup time and retained memory. Start
 with the existing training programs where they exercise both strategies.
