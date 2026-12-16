@@ -18,6 +18,7 @@ type Bridge =
   & {
     memory: WebAssembly.Memory;
     rbel_enable_reuse(): void;
+    rbel_take_large_result?(pointer: number): number;
     rbel_alloc(size: number): number;
     rbel_free(pointer: number, size: number): void;
   }
@@ -221,6 +222,23 @@ export class RBel {
       vm!.rbel_free(input, size);
     }
     function resultOf(n: number) {
+      if (
+        n === overflow && operation === "rbel_eval" &&
+        vm!.rbel_take_large_result
+      ) {
+        const length = vm!.rbel_take_large_result(output);
+        if (length) {
+          const memory = vm!.memory.buffer;
+          const ptr = new DataView(memory).getUint32(output, true);
+          try {
+            return JSON.parse(
+              decoder.decode(new Uint8Array(memory, ptr, length)),
+            );
+          } finally {
+            vm!.rbel_free(ptr, length);
+          }
+        }
+      }
       if (n === overflow) throw new Error("RBel result exceeds 1 MiB");
       const result = decoder.decode(
         new Uint8Array(vm!.memory.buffer, output, Math.abs(n)),

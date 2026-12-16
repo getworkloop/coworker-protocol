@@ -93,3 +93,15 @@ test("async host resumes a persistent call once and reports capability errors", 
     await vm.close();
   }
 });
+
+test("a large eval result is transferred without repeating the operation", async () => {
+  const vm = await RBel.create(wasm);
+  try {
+    const text = "\u0001".repeat(175000) + "🚀";
+    vm.evalText("(fn (x) (do (set payload x) (set calls 0) t))", text);
+    assert.equal(vm.eval("(do (set calls (+ calls 1)) payload)"), text);
+    assert.equal(vm.eval("calls"), 1);
+  } finally {
+    vm.close();
+  }
+});

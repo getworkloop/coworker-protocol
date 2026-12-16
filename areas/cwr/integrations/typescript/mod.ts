@@ -37,13 +37,14 @@ export interface Options {
 
 // Project only resources the pack's session can read. Symbols cross as names.
 // RBel nil and the empty string share a representation, so absent links use [].
+const pageSize = 32;
 const projection = `(do
   (def ts-cwr/ref (r) (list 'array (nom (car r)) (nom (cadr r)) (caddr r)))
   (def ts-cwr/refs (session thread)
     (record/get (cwr/read--resource session thread) 'message_refs))
   (def ts-cwr/messages (session thread offset)
     (cons 'array
-      (map (drop offset (ts-cwr/refs session thread))
+      (map (take (drop offset (ts-cwr/refs session thread)) ${pageSize})
         (fn (r)
           (withs (m (cwr/read--resource session r)
                   source (record/get m 'reply_to_message_ref))
@@ -162,10 +163,20 @@ export class CWR {
       ),
       "conversation",
     );
-    const read = async (offset = 0) =>
-      messages(
-        await this.#vm.eval(`(ts-cwr/messages ${session} ${thread} ${offset})`),
-      );
+    const read = async (offset = 0) => {
+      const rows: Message[] = [];
+      while (true) {
+        const batch = messages(
+          await this.#vm.eval(
+            `(ts-cwr/messages ${session} ${thread} ${offset + rows.length})`,
+          ),
+        );
+        rows.push(...batch);
+        if (batch.length < pageSize) return rows;
+      }
+    };
+    // CWR appends committed messages. Only project new records on each send.
+    const history = await read();
     const all = this.#listeners;
     // Wasm cannot be re-entered while the provider is suspended. Keep the
     // last authorized snapshot available to subscribers during that interval.
@@ -203,14 +214,15 @@ export class CWR {
               (ts-cwr/ref (record/get (car ts-cwr/pending) 'message_ref))))`,
             text,
           );
-          const history = await read();
-          const message = history.at(-1);
+          const added = await read(history.length);
+          history.push(...added);
+          const message = added.at(-1);
           if (
             !message || JSON.stringify(message.ref) !== JSON.stringify(admitted)
           ) {
             throw new Error("Missing admitted CWR message");
           }
-          snapshot = Object.freeze(history);
+          snapshot = Object.freeze(history.slice());
           try {
             accepted.resolve({
               conversationRef: id,
@@ -230,6 +242,7 @@ export class CWR {
             ) {
               throw new Error("Missing CWR reply");
             }
+            history.push(reply);
             snapshot = undefined;
             publish(reply);
             return reply;
