@@ -3,7 +3,6 @@
 <div class="opening">
   <h1>The protocol for running an <em>autonomous organization</em></h1>
   <p>Coworker Protocol lets people, AI agents, and software work as a team. You set the goal and decide what each coworker can do on their own.</p>
-  <a href="#refund">Try the refund demo <span aria-hidden="true">↓</span></a>
   <figure aria-label="The founder sets a limit, support decides what’s fair, and billing records the payment.">
     <svg viewBox="0 0 660 94" fill="none" aria-hidden="true">
       <g class="strands" stroke="currentColor" stroke-width="1.3">
@@ -23,6 +22,11 @@
     </svg>
     <figcaption><span>Founder</span><span>Support</span><span>Billing</span></figcaption>
   </figure>
+  <div class="hero-paths">
+    <a href="/framework/" aria-label="Learn about the communication framework">CWP framework<small>Learn more <span aria-hidden="true">→</span></small></a>
+    <a href="/explore-rbel/">Explore RBel<small>Learn more <span aria-hidden="true">→</span></small></a>
+    <a href="https://github.com/getworkloop/coworker-protocol#coworker-runtime-cwr">Use the runtime<small>View on GitHub <span aria-hidden="true">→</span></small></a>
+  </div>
 </div>
 
 <section id="refund">
@@ -56,12 +60,8 @@
   </div>
   <div id="graders">
     <form hidden>
-      <div class="results" tabindex="-1">
-        <div><span id="first-label"></span><strong id="first-result"></strong></div>
-        <div><span id="second-label"></span><strong id="second-result"></strong></div>
-      </div>
       <fieldset id="scoring" disabled aria-describedby="score-help">
-        <legend>Would you change your refund rule?</legend>
+        <legend>Grade how support responded</legend>
         <div class="scores">
           <label><input type="radio" name="grade" value="-3" required>−3</label>
           <label><input type="radio" name="grade" value="-2">−2</label>
@@ -71,27 +71,24 @@
           <label><input type="radio" name="grade" value="3">+3</label>
         </div>
         <p id="score-help">Negative scores suggest a new limit. Positive scores keep the current one.</p>
-        <p id="reason-help">The limit controls the replay. Your reason stays in grade history.</p>
       </fieldset>
       <fieldset id="proposal" disabled>
         <legend>Reason</legend>
-        <textarea id="reason" aria-label="Reason for grade" aria-describedby="reason-help" placeholder="Pick a score to suggest a reason and limit." required maxlength="500" rows="3"></textarea>
+        <textarea id="reason" aria-label="Reason for grade" placeholder="Pick a score to suggest a reason and limit." required maxlength="500" rows="3"></textarea>
         <div class="actions">
-          <span>Next limit <label><span>$</span><input id="proposed" aria-label="Proposed refund limit in dollars" type="number" min="0" max="9999" required></label></span>
-          <button class="mac-download">Apply limit &amp; rerun</button>
+          <button class="mac-download">Update &amp; rerun</button>
         </div>
       </fieldset>
     </form>
     <div id="feedback" hidden>
       <h3>Latest grade</h3>
-      <p id="latest"></p>
+      <p id="latest" tabindex="-1"></p>
       <details hidden>
         <summary>Earlier grades</summary>
         <ol id="history"></ol>
       </details>
     </div>
   </div>
-  <p class="note">Simulated demo</p>
   <noscript>Enable JavaScript to change the refund and grade the decision.</noscript>
 </section>
-<p class="build-link"><a href="/company/">Run the refund rule in RBel <span aria-hidden="true">→</span></a></p>
+<p class="build-link"><a href="/company/">Build your own pack <span aria-hidden="true">→</span></a></p>

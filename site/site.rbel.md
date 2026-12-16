@@ -17,6 +17,8 @@ is always included.
 (set site/generator (require "~@/config/generate.rbel.md"))
 (set site/pages
   '(("/" "The protocol for running an autonomous organization" "Overview" "site/home.html")
+    ("framework" "Coworker Protocol" "Communication framework" "site/framework.md")
+    ("explore-rbel" "Explore RBel" "Explore RBel" "site/explore-rbel.rbel.md" "self" "(type 42)" "What type is the number 42? Choose **Run** to ask RBel. The first run can take a minute." "Try `(type nil)` next. You can edit the expression and run it again.")
     ("introduction" "Introduction" "Introduction" "README.md")
     ("company" "Building a Coworker Protocol pack" "Build a company pack" "company.rbel.md"
       "self" "company/ledger"

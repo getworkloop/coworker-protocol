@@ -12,7 +12,23 @@
   padding-inline: .04em;
 }
 .opening p { max-width: 29rem; margin: 1rem auto }
-.opening a { font: var(--ui); font-weight: 650 }
+.hero-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(4px, 1vw, 12px); margin: 1.25rem auto 0 }
+.hero-paths > * {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: .4rem;
+  padding: .7rem clamp(3px, 1vw, 14px);
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  font: var(--ui);
+  font-weight: 650;
+  line-height: 1.25;
+}
+.hero-paths small { color: var(--muted); font-size: 12px; font-weight: 450 }
+.hero-paths a { text-decoration: none; border-color: var(--rust) }
+.hero-paths a small { color: var(--rust) }
+.hero-paths a:hover small, .hero-paths a:focus-visible small { text-decoration: underline }
 .opening figure { margin: 1.8rem 0 0; color: var(--rust) }
 .opening svg { display: block; width: 100% }
 .opening figcaption { display: grid; grid-template-columns: 16% auto 16%; justify-items: center; margin-top: .4em }
@@ -90,18 +106,15 @@ input[aria-invalid=true] { outline: 2px solid var(--rust) }
 .scores label:has(:focus-visible) { outline: 2px solid #2462aa; outline-offset: 4px }
 #graders textarea { display: block; font: var(--ui); color: inherit; width: 100%; margin-top: .45rem; padding: .45rem; border: 1px solid var(--muted); resize: vertical }
 #graders form { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1rem; margin-top: .8rem; font: var(--ui) }
-.results { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: .55rem 0; border-block: 1px solid var(--rule); color: var(--muted) }
-.results strong { display: block; color: var(--ink); font-weight: 600 }
 #graders legend { padding: 0 }
 .actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .2rem; margin-top: 12px }
 .actions button { padding: .5em .75em }
 .actions button:disabled { background: var(--muted); cursor: default }
-#score-help, #reason-help { margin: .45rem 0 0; color: var(--muted) }
+#score-help { margin: .45rem 0 0; color: var(--muted) }
 #feedback { font: var(--ui); border-top: 1px solid var(--rule); padding-top: .75rem; margin-top: .75rem }
 #latest { margin: .25rem 0 }
 #refund .note { margin: .5rem 0 }
 #receipt[data-paid=false] strong { font-size: 1em; line-height: 1.55 }
-.results:focus { outline-offset: 4px }
 #reply { min-height: calc(3lh + 1rem) }
 #feedback summary { cursor: pointer; line-height: 44px }
 #history { padding-left: 1.2rem }
@@ -120,7 +133,6 @@ input[aria-invalid=true] { outline: 2px solid var(--rust) }
 @media (max-width: 680px) {
   #graders form { grid-template-columns: 1fr }
   .scores { max-width: none }
-  .results { gap: .5rem; min-height: 6.5em }
 }
 
 @media (prefers-reduced-motion: no-preference) {
