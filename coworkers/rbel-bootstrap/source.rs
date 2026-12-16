@@ -105,9 +105,28 @@ fn resolve_binding(reference: &str) -> Result<Source, String> {
     }
 }
 
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum DocumentId {
+    File(PathBuf),
+    Hosted(PathBuf),
+    Bundled(&'static str),
+}
+
+impl Source {
+    pub(super) fn identity(&self) -> DocumentId {
+        match self {
+            Self::File(path) => DocumentId::File(path.clone()),
+            Self::Hosted(path, _) => DocumentId::Hosted(path.clone()),
+            Self::Bundled(name) => DocumentId::Bundled(name),
+        }
+    }
+}
+
 pub(super) struct Document {
+    pub(super) loaded: std::collections::BTreeSet<DocumentId>,
     root: PathBuf,
     pub(super) reader: Option<Rc<dyn Fn(&str) -> Result<Option<String>, String>>>,
+    pub(super) entry: Option<Source>,
     pub(super) chain: Vec<Source>,
 }
 
@@ -115,7 +134,7 @@ impl Document {
     pub(super) fn stdin() -> Result<Self, String> {
         let root = std::env::current_dir().and_then(|path| path.canonicalize())
             .map_err(|error| format!("working directory: {error}"))?;
-        Ok(Self { root, reader: None, chain: vec![] })
+        Ok(Self { root, loaded: Default::default(), entry: None, reader: None, chain: vec![] })
     }
 
     pub(super) fn file(path: &Path) -> Result<Self, String> {
@@ -128,12 +147,22 @@ impl Document {
         Ok(context)
     }
 
+    pub(super) fn current(&self) -> Option<&Source> {
+        self.chain.last().or(self.entry.as_ref())
+    }
+
     pub(super) fn resolve(&self, reference: &str, origin: Option<&Source>) -> Result<Source, String> {
+        self.resolve_request(reference, origin, false)?.ok_or_else(|| "missing source".into())
+    }
+
+    // None means the resolved document was already evaluated. A hosted
+    // reader can be effectful, so consult the registry before calling it.
+    pub(super) fn resolve_request(&self, reference: &str, origin: Option<&Source>, once: bool) -> Result<Option<Source>, String> {
         // ~@ selects the host root even inside a nested or bundled document.
         let rooted = reference.strip_prefix("~@/");
         let (reference, current) = match rooted {
             Some(path) => (path, None),
-            None => (reference, origin.or_else(|| self.chain.last())),
+            None => (reference, origin.or_else(|| self.current())),
         };
         // Reject parent steps before joining or normalizing, even inside the root.
         if reference.split('/').any(|part| part == "..") || reference.contains(['\\', ':', '\0']) {
@@ -142,7 +171,7 @@ impl Document {
         if rooted.is_none() {
             if let Some(binding) = reference.strip_prefix('~') {
                 let source = resolve_binding(binding)?;
-                return self.check_cycle(source);
+                return self.check_cycle(source, once);
             }
         }
         let relative = Path::new(reference);
@@ -163,10 +192,13 @@ impl Document {
                 for part in relative.components() {
                     if let std::path::Component::Normal(name) = part { path.push(name); }
                 }
+                if self.chain.iter().any(|s| matches!(s, Source::Hosted(p, _) if *p == path)) {
+                    return Err(format!("cyclic load: {}", path.display()));
+                }
+                if once && self.loaded.contains(&DocumentId::Hosted(path.clone())) {
+                    return Ok(None);
+                }
                 let read_file = |path: &Path| {
-                    if self.chain.iter().any(|s| s.path() == path) {
-                        return Err(format!("cyclic load: {}", path.display()));
-                    }
                     let key = path.to_str().ok_or("invalid source path")?;
                     read(key).map_err(|e| format!("load {key}: {e}"))
                 };
@@ -189,14 +221,14 @@ impl Document {
                 }
             }
         };
-        self.check_cycle(source)
+        self.check_cycle(source, once)
     }
 
-    fn check_cycle(&self, source: Source) -> Result<Source, String> {
+    fn check_cycle(&self, source: Source, once: bool) -> Result<Option<Source>, String> {
         if self.chain.contains(&source) {
             return Err(format!("cyclic load: {}", source.path().display()));
         }
-        Ok(source)
+        Ok((!once || !self.loaded.contains(&source.identity())).then_some(source))
     }
 
     fn authorize(&self, path: &Path, directory: &Path) -> Result<PathBuf, String> {
@@ -229,7 +261,7 @@ mod tests {
     #[test]
     fn host_root_is_independent_of_the_loading_document() {
         let context = Document {
-            root: PathBuf::new(),
+            root: PathBuf::new(), loaded: Default::default(), entry: None,
             reader: Some(Rc::new(|key| Ok((key != "pkg").then(|| key.to_owned())))),
             chain: vec![Source::Hosted("nested/main.bel".into(), Rc::from(""))],
         };
@@ -244,7 +276,7 @@ mod tests {
     #[test]
     fn local_loads_stay_within_the_canonical_read_boundary() {
         let root = Path::new("areas/rbel").canonicalize().unwrap();
-        let context = Document { root: root.clone(), reader: None, chain: vec![] };
+        let context = Document { root: root.clone(), loaded: Default::default(), entry: None, reader: None, chain: vec![] };
         for reference in ["../cwp/cwp.rbel.md", "missing/../base.bel", "/base.bel", "~@/../cwp/cwp.rbel.md", "cwp://x"] {
             assert!(context.resolve(reference, None).is_err());
         }

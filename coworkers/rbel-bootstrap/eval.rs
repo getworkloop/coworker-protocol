@@ -281,7 +281,7 @@ pub(super) enum Primitive {
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
     RegionBindPrefix, Subprocess, Json, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs, ExactIs, ExactArithmetic, ExactFormat, ExactPart, ExactCompare, ExactMaterialize, ExactDecimalText,
-    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable,
+    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable, Require, Loaded,
 }
 
 struct BundledCompiler {
@@ -553,6 +553,13 @@ impl Evaluator {
     }
 
     pub(super) fn evaluate_source(&mut self, source: Source) -> Result<Option<Value>> {
+        let id = source.identity();
+        let result = self.run_document_source(source)?;
+        self.document.loaded.insert(id);
+        Ok(result)
+    }
+
+    fn run_document_source(&mut self, source: Source) -> Result<Option<Value>> {
         if source == Source::Bundled("bel.rbel.md") {
             // The bundled Bel runtime is installed before any document runs.
             return Ok(None);
@@ -596,7 +603,7 @@ impl Evaluator {
     }
 
     pub(super) fn source(&self) -> Option<Rc<Source>> {
-        self.origin.clone().or_else(|| self.document.chain.last().cloned().map(Rc::new))
+        self.origin.clone().or_else(|| self.document.current().cloned().map(Rc::new))
     }
 
     pub(super) fn at_source<T>(&mut self, origin: Option<Rc<Source>>, evaluate: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {

@@ -6,7 +6,7 @@ use super::super::{HostExpansion, ImmediateCall, Pair};
 use super::base::Program;
 use std::cell::{Cell, OnceCell, RefCell};
 
-const MAGIC: &[u8; 4] = b"RBS4";
+const MAGIC: &[u8; 4] = b"RBS5";
 
 #[cfg(any(rbel_startup_builder, test))]
 #[derive(Eq, Hash, PartialEq)]
@@ -227,7 +227,7 @@ impl<'a> Input<'a> {
                     Primitive::Ops, Primitive::Cls, Primitive::Stat, Primitive::Coin,
                     Primitive::SourceMetadata, Primitive::PrimitiveResult, Primitive::WriteText, Primitive::FastLibrary, Primitive::Sys, Primitive::ReadLine,
                     Primitive::RegionBindPrefix, Primitive::Subprocess, Primitive::Json, Primitive::Capability, Primitive::Trace, Primitive::CompactEqual, Primitive::CompactIs, Primitive::CompactCandidate, Primitive::CompactMembership, Primitive::DecimalIs, Primitive::ExactIs, Primitive::ExactArithmetic, Primitive::ExactFormat, Primitive::ExactPart, Primitive::ExactCompare, Primitive::ExactMaterialize, Primitive::ExactDecimalText,
-                    Primitive::CharFromCodepoint, Primitive::CharCodepoint, Primitive::UnicodeStreamEntry, Primitive::UnicodeCharOrder, Primitive::FileMatches, Primitive::ReplaceFiles, Primitive::Printable];
+                    Primitive::CharFromCodepoint, Primitive::CharCodepoint, Primitive::UnicodeStreamEntry, Primitive::UnicodeCharOrder, Primitive::FileMatches, Primitive::ReplaceFiles, Primitive::Printable, Primitive::Require, Primitive::Loaded];
                 Value::Primitive(*primitives.get(self.byte()? as usize).ok_or("bad primitive")?)
             }
             4 => {
@@ -369,6 +369,13 @@ impl Evaluator {
             self.origin.is_some() || self.block_kind.is_some() {
             return Err("cannot export an evaluator with active document state".into());
         }
+        // Only bundled identities are portable across interpreter hosts.
+        let names: Vec<_> = self.document.loaded.iter().filter_map(|id| match id {
+            super::super::source::DocumentId::Bundled(name) => Some(*name),
+            _ => None,
+        }).collect();
+        word(&mut bytes, names.len() as u32);
+        for name in names { text(&mut bytes, name); }
         let state = encoder.id(state);
         word(&mut bytes, state);
         encoder.bindings(&mut bytes, &self.globals);
@@ -384,9 +391,12 @@ impl Evaluator {
         Ok(bytes)
     }
 
-    pub(in super::super) fn decode_startup(document: Document, bytes: &[u8]) -> Result<(Self, Value)> {
+    pub(in super::super) fn decode_startup(mut document: Document, bytes: &[u8]) -> Result<(Self, Value)> {
         let mut input = Input(bytes);
         if input.take(MAGIC.len())? != MAGIC { return Err("bad startup image magic".into()); }
+        for _ in 0..input.word()? {
+            document.loaded.insert(Source::bundled(input.text()?)?.identity());
+        }
         let state = input.word()?;
         let bindings = input.bindings()?;
         let count = input.word()? as usize;

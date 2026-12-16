@@ -7772,7 +7772,7 @@ mod literal_dispatch_probe_tests {
 fn ordinary_call_operator(value: &Value) -> bool {
     match literal_call(value) {
         Some(LiteralCall::Closure(_)) => true,
-        Some(LiteralCall::Primitive(name)) => !named(&name, "load"),
+        Some(LiteralCall::Primitive(name)) => !["load", "require", "rbel/loader/loaded?"].iter().any(|key| named(&name, key)),
         None => false,
     }
 }

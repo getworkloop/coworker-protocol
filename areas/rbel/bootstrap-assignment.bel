@@ -30,7 +30,9 @@
            (pair (cdr operator))
            (id (cadr operator) 'prim)
            (pair (cddr operator))
-           (id (caddr operator) 'load))))
+           (or (id (caddr operator) 'load)
+               (id (caddr operator) 'require)
+               (id (caddr operator) 'rbel/loader/loaded?)))))
 
 (def evcall2 (call environment stack results machine)
   (let operator (car results)

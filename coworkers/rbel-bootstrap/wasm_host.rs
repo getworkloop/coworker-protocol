@@ -55,15 +55,21 @@ pub extern "C" fn rbel_enable_reuse() {
     REUSE_EVALUATOR.with(|reuse| reuse.set(true));
 }
 
+fn new_session() -> Result<RbelHost, String> {
+    let mut host = RbelHost::new()?;
+    host.use_source_capability()?;
+    Ok(host)
+}
+
 fn with_evaluator(call: impl FnOnce(&mut RbelHost) -> Result<String, String>) -> Result<String, String> {
     if !REUSE_EVALUATOR.with(Cell::get) {
-        return call(&mut RbelHost::new()?);
+        return call(&mut new_session()?);
     }
     SESSION.with(|session| {
         let mut session = session.try_borrow_mut().map_err(|_| "RBel evaluator session is already running")?;
         match &mut *session {
             Some(host) => call(host),
-            empty @ None => call(empty.insert(RbelHost::new()?)),
+            empty @ None => call(empty.insert(new_session()?)),
         }
     })
 }
@@ -76,7 +82,6 @@ pub unsafe extern "C" fn rbel_load(input: *const u8, size: usize,
     let result = with_evaluator(|host| {
         let entry = std::str::from_utf8(std::slice::from_raw_parts(input, size))
             .map_err(|_| "invalid UTF-8 source path")?;
-        host.use_source_capability()?;
         host.load_document(std::path::Path::new(entry))?;
         Ok("null".into())
     });
