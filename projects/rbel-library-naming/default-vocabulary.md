@@ -138,7 +138,7 @@ the original result through `bel/` when the caller consumes more information.
 | --- | --- | --- |
 | `(mem 'b '(a b c))` | `(b c)` | Use `(contains? xs item)` in a condition. Keep `bel/mem` to get the tail. |
 | `(some odd '(2 3 4))` | `(3 4)` | Use `(any? xs predicate)` in a condition. Keep `bel/some` to get the tail. |
-| `(function list)` | `prim` | Keep `bel/function` when the kind matters. Check for local `function?` bindings first. |
+| `(function list)` | `prim` | Use `function?` for a boolean and `bel/function` for the kind. The CWP namespace retains its own `function?` binding. |
 | `(no 0)` | `nil` | Use `not` to test for `nil`. Zero is true. |
 | `(whole 0)` | `t` | Use `nonnegative-integer?` to include zero. |
 | `(int 1/2)` | `nil` | Fractions such as 1/2 satisfy `real?` and `number?`. |
