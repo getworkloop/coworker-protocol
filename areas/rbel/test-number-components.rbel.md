@@ -72,11 +72,11 @@ Mutating a value returned by rpart or ipart updates the original complex number.
 Mutating the denominator through an absolute value changes the original number.
 
 ```rbel example=absolute-value-preserves-component-sharing
-(let x (/ -1 2) (let y (abs x) (xar (cddr (numr y)) i1) (= x -1)))
+(let x (/ -1 2) (let y (abs x) (xar (bel/cddr (numr y)) i1) (= x -1)))
 => t
 
 (let x (rbel/decimal/from-text "-0.5")
-  (let y (abs x) (xar (cddr (numr y)) i1) (= x -1)))
+  (let y (abs x) (xar (bel/cddr (numr y)) i1) (= x -1)))
 => t
 
 (let x (rbel/decimal/from-text "-0.50")
@@ -99,7 +99,7 @@ Negation and repeated absolute values keep shared numeric components live.
 => t
 
 (let x (rbel/decimal/from-text "-0.5")
-  (let y (abs x) (let z (abs y) (xar (cddr (numr x)) i1) (and (= y 1) (= z 1)))))
+  (let y (abs x) (let z (abs y) (xar (bel/cddr (numr x)) i1) (and (= y 1) (= z 1)))))
 => t
 ```
 

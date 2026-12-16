@@ -13,6 +13,6 @@ currently fail. Keep this outside the latency buckets until it passes.
 ```
 
 ```rbel id=echo-rev-5500 example
-(car (rev bench/deep))
+(car (reverse bench/deep))
 => oldest
 ```

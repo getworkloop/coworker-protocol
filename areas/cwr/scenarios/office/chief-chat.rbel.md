@@ -203,7 +203,7 @@ the guest calendar exchanges.
           calls (filter requests
                       (fn (entry)
                         (mem (first (first entry)) '(check--availability arrange--booking book--meeting)))))
-    (map (rev calls) (fn (entry) (describe--call chief-session scheduler-session entry)))))
+    (map (reverse calls) (fn (entry) (describe--call chief-session scheduler-session entry)))))
 (export office/review--chat)
 ```
 

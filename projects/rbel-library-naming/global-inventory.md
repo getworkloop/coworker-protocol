@@ -1,13 +1,13 @@
 # What a fresh RBel REPL knows
 
-A fresh RBel session exposes 920 names, 343 unqualified and 577 qualified.
-Of the unqualified names, 326 initially refer to the same values as their
+A fresh RBel session exposes 921 names, 344 unqualified and 577 qualified.
+Of the unqualified names, 325 initially refer to the same values as their
 `bel/` counterparts, including `list`, `def`, and `let`.
 
-The [default vocabulary proposal](default-vocabulary.md) reviews all 326 shared names.
+The [default vocabulary proposal](default-vocabulary.md) reviews all 325 shared names.
 
-This snapshot uses the namespace changes in the `rbel-list-vocabulary`
-worktree based on `0094a6b4`. It counts the keys of `globe`. Syntax and
+This snapshot uses the namespace changes in the `rbel-vocab-01-drop-reverse`
+worktree based on `57f9474a`. It counts the keys of `globe`. Syntax and
 contextual names such as `if`, `quote`, `nil`, `scope`, and `globe` itself
 can be used without a row in that list. The arithmetic operators `/`,
 `i/`, `r/`, and `sr/` are unqualified.
@@ -31,24 +31,24 @@ operation based on the shape of the data.
 ## Unqualified names
 
 The [language entry point](../../areas/rbel/rbel.rbel.md#default-vocabulary)
-defines these 16 names.
+defines these 18 names.
 
 ```text
-difference filter first intersection length map pipeline prepend record? rest second
+difference drop filter first intersection length map pipeline prepend record? rest reverse second
 subset? take third union unique
 ```
 
-Three short names and their qualified counterparts have different values.
+Four short names and their qualified counterparts have different values.
 `first` returns an item and `bel/first` takes a count and a list. `map`
 takes a list and a transform and `bel/map` takes a function followed by
 one or more lists. `fn` is Bel's function form and `bel/fn` forwards to it.
-The latter distinction accounts for the remaining short name.
+`drop` takes the list first and `bel/drop` takes the count first.
 
 ### Application usage before the list migration
 
 Before the migration, a scan of 135 RBel Markdown files found 91 of the 334 shared names
 immediately after an opening parenthesis in code fences. The table shows
-the 83 that still have short names. The scan excludes
+the 82 that still share bindings. The scan excludes
 the RBel implementation, bootstrap, performance project, planner paths,
 results directories, pending blocks and examples. It can count quoted data
 and parameters, and misses higher-order and generated uses. Treat these
@@ -122,7 +122,6 @@ for removal.
 | `abs` | 1 | 1 |
 | `begins` | 1 | 1 |
 | `combine` | 1 | 1 |
-| `drop` | 1 | 2 |
 | `in` | 1 | 5 |
 | `last` | 1 | 1 |
 | `literal` | 1 | 1 |

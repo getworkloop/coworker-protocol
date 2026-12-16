@@ -310,7 +310,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     assert_eq!(entry_names, [
         "rbel/deadline", "rbel/getenv", "rbel/temp-directory",
         "bel/if", "bel/quote", "bel/fn", "bel/where", "bel/dyn", "bel/after", "bel/ccc", "bel/thread",
-        "first", "rest", "second", "third", "prepend", "length", "take", "filter", "map", "unique", "union",
+        "first", "rest", "second", "third", "prepend", "length", "take", "drop", "reverse", "filter", "map", "unique", "union",
         "intersection", "difference", "subset?", "record?", "pipeline",
     ].into_iter().map(String::from).collect());
 }

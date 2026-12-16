@@ -28,7 +28,7 @@ looks like a program stays data when read back.
       (= (second x) "symbol") (sym (third x))
       (= (second x) "char") (first (third x))
       (= (second x) "integer") (rbel/integer/from-text (third x))
-      (= (second x) "list") (map (cddr x) unpack)
+      (= (second x) "list") (map (drop x 2) unpack)
       (err 'invalid-log-record)))
 ```
 

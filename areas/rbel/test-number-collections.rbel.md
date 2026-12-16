@@ -66,7 +66,7 @@ integer correctly. Count every visit and verify the identity of the match.
           events (list 'start)
           results (bel/map (fn (x) (do (xdr events (join 'hit (bel/cdr events))) (= x value)))
                            values))
-    (list (id (bel/car (rev results)) t)
+    (list (id (bel/car (reverse results)) t)
           (bel/len (bel/cdr events))
           (id (find (fn (x) (= x value)) values) value))))
 => (t 521 t)

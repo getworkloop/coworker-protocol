@@ -10,12 +10,12 @@ two fields with every row. No CWR graph, log or session is opened.
 ```
 
 ```rbel id=echo-rev-32 example calls=10
-(id (car (rev bench/short)) bench/last-short)
+(id (car (reverse bench/short)) bench/last-short)
 => t
 ```
 
 ```rbel id=echo-rev-256 example calls=3
-(id (car (rev bench/long)) bench/last-long)
+(id (car (reverse bench/long)) bench/last-long)
 => t
 ```
 

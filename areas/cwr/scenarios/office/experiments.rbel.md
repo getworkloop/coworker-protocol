@@ -89,7 +89,7 @@ and change its version label. A missing grade is distinct from a zero.
   (map (unique values) (fn (value)
     (list value (length (filter values (fn (v) (= v value))))))))
 (def office/repeat--decision (n scenario decide policy evaluate rubric shortlist feedback)
-  (let samples (map (rev (numbers n))
+  (let samples (map (reverse (numbers n))
                  (fn (i)
                    (let decision (decide shortlist feedback)
                      (let score (evaluate decision)

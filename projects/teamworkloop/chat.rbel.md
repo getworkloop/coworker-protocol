@@ -79,7 +79,7 @@ processing the first client event.
 (def serve (bind port)
   (unless (exists folder) (initialize))
   (io "lock" (path "host.lock"))
-  (let room (or (find (fn (r) (exists (path (third r)))) (rev rooms)) (first rooms))
+  (let room (or (find (fn (r) (exists (path (third r)))) (reverse rooms)) (first rooms))
     (when (and (no enabled) (no (= room (first rooms)))) (err 'assistant-required))
     (set people (fourth room)
          members (map people (fn (name)

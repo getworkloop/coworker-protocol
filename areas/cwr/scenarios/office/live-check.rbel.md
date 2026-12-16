@@ -16,7 +16,7 @@
       (err 'unknown-role)))
 (set run (scenarios/office/open--round "Either" "test" 'baseline pretend))
 (set review (scenarios/office/review--round run pretend))
-(scenarios/office/check--result 'one-turn-each (rev calls)
+(scenarios/office/check--result 'one-turn-each (reverse calls)
   '(scheduler dan-person alice-person chief reviewer))
 (scenarios/office/check--result 'chief-chooses-listed-room
   (record/get (record/get (record/get run 'decision) 'choice) 'room) 'cedar)

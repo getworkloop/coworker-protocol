@@ -26,7 +26,7 @@ The checks below validate that compiled view before a runtime uses it.
               (all (fn (entry)
                      (and (proper entry) (= 4 (length entry))
                           (all (fn (name) (and name (symbol name))) entry)
-                          (mem (second (cddr entry)) '(session response action provider)))) integrations)
+                          (mem (second (drop entry 2)) '(session response action provider)))) integrations)
               (no (dups (map integrations first)))
               (record? bindings)
               (all (fn ((actor integration))
@@ -57,7 +57,7 @@ The checks below validate that compiled view before a runtime uses it.
                           (all (fn (name) (and name (symbol name)))
                                (list (first entry) (second entry) (third entry)))
                           (if (= 4 (length entry))
-                              (cwp/function? (second (cddr entry))) t)))
+                              (cwp/function? (second (drop entry 2))) t)))
                    (record/get declaration 'action_bindings))))))
 (export compiled-pack-valid?)
 ```
@@ -137,7 +137,7 @@ unchanged.
             (err 'invalid-pack-reference))
       (id (bel/car value) 'cwr/parameter)
         (if (and (proper value) (bel/cdr value))
-            (prepend (prepend (cddr value) (create--pack-reference namespace parameters (second value)))
+            (prepend (prepend (drop value 2) (create--pack-reference namespace parameters (second value)))
               'cwr/parameter)
             (err 'invalid-pack-reference))
       (bel/cons (scope--pack-data (bel/car value) namespace names parameters resources)
@@ -217,7 +217,7 @@ lexical bindings.
       (list 'action_bindings
         (map (record/get pack 'action_bindings)
              (fn (entry)
-               (prepend (prepend (cddr entry) (create--pack-reference namespace names (second entry)))
+               (prepend (prepend (drop entry 2) (create--pack-reference namespace names (second entry)))
                  (create--pack-reference namespace names (first entry))))))
       (list 'capabilities (record/get pack 'capabilities))
       (list 'required_grants

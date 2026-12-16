@@ -112,7 +112,7 @@ Custom complex addition receives the ordinary fractional representation of a dec
       (set
         c+
         (fn (a b)
-          (if (= a (cddr (/ 1 2))) (list srone srzero) (list srzero srzero))))
+          (if (= a (bel/cddr (/ 1 2))) (list srone srzero) (list srzero srzero))))
       (= (+ (rbel/decimal/from-text "0.5") 1) 1))
     (set c+ saved)
     result))

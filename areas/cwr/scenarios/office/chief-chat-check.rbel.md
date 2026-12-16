@@ -19,11 +19,11 @@ Only one graph gives Chief booking permission.
           reply (scenarios/office/send--message office confirmation)
           checkpoint (first (cwr/get--graph-state graph))
           calls (scenarios/office/review--chat office)
-          booking (first (rev calls))
+          booking (first (reverse calls))
           randall-session (first office)
           thread (cwr/read--resource randall-session (second office))
           refs (record/get thread 'message_refs)
-          last-reply (cwr/read--resource randall-session (first (rev refs))))
+          last-reply (cwr/read--resource randall-session (first (reverse refs))))
     (scenarios/office/check--result 'chief-waits-for-confirmation
       (list suggestion (map first-review (fn (row) (record/get row 'target)))
             pause (= first-review second-review)
@@ -31,7 +31,7 @@ Only one graph gives Chief booking permission.
             (record/get booking 'caller) (record/get booking 'grants)
             (record/get booking 'result) reply
             (record/get last-reply 'author_ref)
-            (= (record/get last-reply 'reply_to_message_ref) (second (rev refs)))
+            (= (record/get last-reply 'reply_to_message_ref) (second (reverse refs)))
             (= checkpoint (first (cwr/get--graph-state graph))))
       (list "Tuesday at 10 works for both. Shall I book 30 minutes?" '(dan alice)
             "I’ll leave the time open." t
@@ -64,7 +64,7 @@ calendar call and fail the check.
           suggestion (scenarios/office/send--message office question)
           answer (scenarios/office/send--message office instruction)
           calls (scenarios/office/review--chat office)
-          last-call (first (rev calls))
+          last-call (first (reverse calls))
           grant (record/get last-call 'grant))
     (scenarios/office/check--result 'scheduler-uses-its-own-lookup-grant
       (map (list (first calls) (second calls))

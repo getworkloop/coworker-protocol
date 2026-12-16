@@ -25,7 +25,7 @@ A competing writer invalidates our view. Reopen before retrying.
       (while (no (id requests previous))
         (unless requests (err 'missing-request-history))
         (push (pop requests) added))
-      (list 'commit checkpoint rows (rev added))))
+      (list 'commit checkpoint rows (reverse added))))
 
 (def writer (cap position)
   (fn (checkpoint rows requests previous)
@@ -139,7 +139,7 @@ A failed attempt leaves the public graph untouched.
     (xdr (second draft) (list (fn (version rows requests previous)
       (push (change version rows requests previous) changes))))
     (let result (edit)
-      (list result (if (rest changes) (prepend (rev changes) 'batch) (first changes))))))
+      (list result (if (rest changes) (prepend (reverse changes) 'batch) (first changes))))))
 
 (export stage)
 ; One local writer. Stage pure edits as a batch and execute providers on

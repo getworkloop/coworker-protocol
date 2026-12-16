@@ -136,6 +136,8 @@ helps the reader follow the work in order.
 Use `(first meetings)`, `(second meetings)`, or `(third meetings)` for a
 single meeting. Use `(rest meetings)` for the remaining meetings and
 `(take meetings 3)` for a list of up to three.
+Use `(drop meetings 3)` to skip the first three meetings and
+`(reverse meetings)` to list them in the opposite order.
 Even `(take meetings 1)` returns a list. Other collections use names
 such as `record/get`.
 

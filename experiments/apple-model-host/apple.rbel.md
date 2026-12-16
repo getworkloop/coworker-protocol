@@ -38,7 +38,7 @@ are JSON lines. The caller supplies instructions and prompt text.
       (set apple/server (subprocess/start nil nil 'inherit
                           (or (rbel/getenv "RBEL_APPLE_HOST") (err 'missing-apple-host)))))
   (set apple/request-number (apple/next-id apple/request-number))
-  (let request-id (append "apple-" (rev apple/request-number))
+  (let request-id (append "apple-" (reverse apple/request-number))
     (let request (list 'object (list "id" request-id) (list "key" key)
                        (list "instructions" instructions) (list "prompt" prompt))
       (rbel/write-text (append (deprecated/json/encode request) (list \lf)) (third apple/server)))

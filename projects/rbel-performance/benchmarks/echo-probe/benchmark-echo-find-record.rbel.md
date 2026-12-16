@@ -18,7 +18,7 @@ lookup must skip the newer version and return the original list cell.
      fixture/key (list 'echo-graph 'response 256)
      fixture/missing (list 'echo-graph 'response 0)
      fixture/latest (list fixture/key 2 '(echo) '((state updated)))
-     fixture/old (car (rev fixture/rows256))
+     fixture/old (car (reverse fixture/rows256))
      fixture/graph (list nil (list (list 2 (cons fixture/latest fixture/rows256) nil))))
 ```
 

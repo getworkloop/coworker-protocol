@@ -154,7 +154,7 @@ text without calling the callback leaves the invocation unfinished.
             source (record/get input 'source_message_ref)
             thread (cwr/read--resource session conversation '(assistant-read))
             refs (collect--history (record/get thread 'message_refs) source)
-            recent (rev (take (rev refs) 5))
+            recent (reverse (take (reverse refs) 5))
             context (list (list 'action action) (list 'invocation_ref invocation)
                           (list 'source_message_ref source)
                           (list 'messages

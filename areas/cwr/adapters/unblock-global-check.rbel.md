@@ -22,7 +22,7 @@ starts Codex nor exercises JSON decoding or transport.
   (if (no (= responses '("Fictional finding: benchmark improvement example."
                           "Fictional finding: benchmark improvement example.")))
       (err 'wrong-codex-replies)))
-(if (no (= (map (rev mocks/codex-requests) (fn (request) (record/get request "method")))
+(if (no (= (map (reverse mocks/codex-requests) (fn (request) (record/get request "method")))
            '("initialize" "initialized" "thread/start" "turn/start"
              "initialize" "initialized" "thread/start" "turn/start")))
     (err 'wrong-codex-requests))

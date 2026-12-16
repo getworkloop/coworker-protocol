@@ -34,7 +34,7 @@ the caller supplies flags in a different order.
     (map (filter fields
                (fn (field)
                  (or (get (first field) values)
-                     (and (mem '(required) (cddr field)) (err (append "missing-required-flag: --" (nom (first field))))))))
+                     (and (mem '(required) (drop field 2)) (err (append "missing-required-flag: --" (nom (first field))))))))
          (fn (field) (get (first field) values)))))
 ```
 
@@ -79,7 +79,7 @@ read access to retrieve the outcome. Help never submits a request.
          (or (no (rest path)) (= (nom action) (second path))))))
 
 (def required (field)
-  (if (mem '(required) (cddr field)) t nil))
+  (if (mem '(required) (drop field 2)) t nil))
 
 (def flag (field)
   (let flag (append "--" (nom (first field)) " <" (nom (first (second field))) ">")
@@ -102,17 +102,17 @@ read access to retrieve the outcome. Help never submits a request.
       (append name (apply append (map fields (fn (f) (append " " (flag f)))))))
     (when (record/get contract 'description)
       (line (append "  " (record/get contract 'description))))
-    (when (and detail (all (fn (f) (record/get (cddr f) 'example)) fields))
+    (when (and detail (all (fn (f) (record/get (drop f 2) 'example)) fields))
       (line
         (append "Example: " name
           (apply append (map fields (fn (f)
-            (append " --" (nom (first f)) " " (quote-text (record/get (cddr f) 'example)))))))))))
+            (append " --" (nom (first f)) " " (quote-text (record/get (drop f 2) 'example)))))))))))
 
 (def json-field (field)
   (list 'object (list "name" (nom (first field)))
                 (list "type" (nom (first (second field))))
                 (list "required" (or (required field) 'false))
-                (list "example" (or (record/get (cddr field) 'example) 'null))))
+                (list "example" (or (record/get (drop field 2) 'example) 'null))))
 
 (def json-action (((target action) contract))
   (list 'object (list "coworker" (nom target)) (list "action" (nom action))
@@ -146,7 +146,7 @@ so an unavailable action cannot reveal its fields through errors.
   (unless (rest args) (err "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))
   (unless entries (err "unknown-coworker-or-action or permission-denied: try cwr --help"))
   (let ((target action) contract) (first entries)
-    (withs (input (input (record/get contract 'input) (cddr args))
+    (withs (input (input (record/get contract 'input) (drop args 2))
             outcome (invoke session target action input)
             result (record/get outcome 'result))
       (unless (= 200 (record/get outcome 'status_code))
@@ -158,8 +158,8 @@ so an unavailable action cannot reveal its fields through errors.
 (def main (session argv)
   (withs (json (= (first argv) "--json")
           args (if json (rest argv) argv)
-          help (and (<= (length args) 3) (= (first (rev args)) "--help"))
-          path (if help (rev (rest (rev args))) args)
+          help (and (<= (length args) 3) (= (first (reverse args)) "--help"))
+          path (if help (reverse (rest (reverse args))) args)
           entries (filter (actions session) (fn (entry) (matches path entry))))
     (if help (show-help entries path json)
         (run session entries args json))))

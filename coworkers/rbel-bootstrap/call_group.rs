@@ -1068,7 +1068,7 @@ mod tests {
             r#"(set window-token "prefix-")"#,
             "(def window-split (xs key)
                 (if (= (bel/first (bel/len key) xs) key)
-                    (list (drop (bel/len key) xs) key)
+                    (list (bel/drop (bel/len key) xs) key)
                     (err 'wrong-prefix)))",
             "(def window-relay (xs token)
                 (let a (finish-group xs)
@@ -1130,7 +1130,7 @@ mod tests {
         let mut e = prefix_sample();
         let call = "(window-relay window-data window-token)";
         run(&mut e, call);
-        let suffix = run(&mut e, "(drop (bel/len window-token) window-data)");
+        let suffix = run(&mut e, "(bel/drop (bel/len window-token) window-data)");
         let token = run(&mut e, "window-token");
         CHAINED.set(0);
         let revision = e.expansion_revision;
@@ -1144,7 +1144,7 @@ mod tests {
         for program in [
             r#"(onerr 'failed (window-relay window-data "other"))"#,
             r#"(onerr 'failed (window-relay window-data "abcdefghijklmnopq"))"#,
-            "(catch (dyn drop (fn (n xs) (throw 'failed)) (window-relay window-data window-token)))",
+            "(catch (dyn bel/drop (fn (n xs) (throw 'failed)) (window-relay window-data window-token)))",
             "(catch (dyn bel/len (fn (xs) (throw 'failed)) (window-relay window-data window-token)))",
         ] {
             CHAINED.set(0);
@@ -1156,6 +1156,11 @@ mod tests {
         for _ in 0..2 {
             crate::assert_value(&run(&mut e, "(window-shadow window-data (fn (_) 'private))"), "(private)");
         }
+        run(&mut e, "(def window-qualified-shadow (xs bel/drop)
+            (let a (finish-group xs) (let b (bel/drop (bel/car a)) (finish-group b))))");
+        for _ in 0..2 {
+            crate::assert_value(&run(&mut e, "(window-qualified-shadow window-data (fn (_) 'private))"), "(private)");
+        }
     }
 
     #[test]
@@ -1164,7 +1169,7 @@ mod tests {
         let mut e = prefix_sample();
         let call = "(window-relay window-data window-token)";
         run(&mut e, call);
-        let tail = run(&mut e, "(drop (bel/len window-token) window-data)");
+        let tail = run(&mut e, "(bel/drop (bel/len window-token) window-data)");
         // Only the consumed prefix must be text. The suffix is opaque and
         // may not be examined, traversed or copied to prove the call.
         let Value::Pair(cell) = &tail else { unreachable!() };
@@ -1176,12 +1181,12 @@ mod tests {
         let [rest] = fields(&result).unwrap();
         assert!(identical(&rest, &tail));
         assert_eq!(CHAINED.get(), 1);
-        run(&mut e, "(set old-drop drop)");
-        run(&mut e, "(set drop (fn (n xs) 'changed))");
+        run(&mut e, "(set old-drop bel/drop)");
+        run(&mut e, "(set bel/drop (fn (n xs) 'changed))");
         CHAINED.set(0);
         crate::assert_value(&run(&mut e, call), r#"((changed) "prefix-")"#);
         assert_eq!(CHAINED.get(), 0);
-        run(&mut e, "(set drop old-drop)");
+        run(&mut e, "(set bel/drop old-drop)");
         let [wrapped, _] = fields(&run(&mut e, call)).unwrap();
         let [rest] = fields(&wrapped).unwrap();
         assert!(identical(&rest, &tail));
