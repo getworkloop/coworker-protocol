@@ -8540,3 +8540,16 @@ Three preliminary history pairs put the candidate stale poll at 226.75 ms and th
 The log encoder uses a closed helper that calls `bel/join` with its arguments reversed. The existing map compiler recognizes `bel/cons`. Check the live helper body and primitive before choosing the order of the two results. Preserve source evaluation order and decline when the helper captures values, repeats an argument or no longer calls the primitive.
 
 On eb00a23e, compare the old fallback, a direct check for the canonical prepend definition and the general plan in one standard PGO host. Use separate diagnostics for the private recursive function and verify recovery. Predict over 10% less time for 20 durable replies. Calibrate with five identical pairs, screen five alternating comparisons with history controls and confirm over 60 replies in ten fresh pairs. Use the larger of 2% and twice the median absolute paired difference as the floor. Require at least four screening and eight confirmation wins. Keep Echo and CWR unchanged.
+
+### Echo results for PR #380
+
+[PR #380](https://github.com/getworkloop/coworker-protocol/pull/380) merged as `8e89a281`. A separate standard PGO build based on `eb00a23e` selected the old fallback, direct prepend check or general plan. Echo stayed out of training. The selector was absent from the merged patch.
+
+| Durable replies | Old median | General plan median | Median paired saving | Wins |
+| --- | ---: | ---: | ---: | ---: |
+| 20 | 5.07 s | 1.42 s | 71.62% | 5/5 |
+| 60 | 26.36 s | 9.69 s | 63.35% | 10/10 |
+
+Median turn 60 fell from 757 to 326 ms. The direct check took 1.44 s for 20 replies. Its 1.92% paired difference from the general plan fell below the 8.04% calibration floor. All 45 retained sessions verified recovery. Two interrupted comparisons were replaced.
+
+Treat these as historical measurements. Power state was unverified for the comparison. The operator reported Low Power Mode during follow-up work on the MacBook. A separate short Echo history check showed a 9.5% slowdown over seven pairs that varied with run order. That result is inconclusive. Repeat the [power checks and calibration](experiment-protocol.md#schedule-the-machines) on current main before drawing conclusions about merged performance. The 1,000-turn goal remains open.

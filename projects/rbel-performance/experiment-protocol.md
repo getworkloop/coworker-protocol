@@ -19,6 +19,8 @@ independent program outside the discovery set. Record elapsed time, compute
 used and human decisions alongside the result. A useful negative result
 should help the next coworker rule out a specific approach.
 
+For Echo, start with the [execution planner](echo-performance.md#choosing-the-next-optimization). Identify repeated work in a real turn and test whether a reusable rule can avoid it. Pursue VM tuning when a profile shows substantial work remains after planning, or when a missing runtime operation prevents a useful plan.
+
 For [execution planner experiments](../../memos/rbel-profile-guided-execution.md#what-changes-for-performance-work),
 check which strategy the caller actually used in a separate diagnostic run.
 Time the same caller with diagnostics off and PGO held fixed. Report a
@@ -30,6 +32,18 @@ control win separately from any change in application latency.
 2. Use the two M2 Max Studios for independent trials. The third agent can use the local M4 Max when the coordinator releases it. Reserve that machine for final acceptance. Keep SSH aliases and checkout paths in local operator notes. If a machine is unavailable, queue its measurements and continue independent analysis.
 3. Check the revision, pinned development environment, available tools and machine load before timing. Build both arms on the same host with identical flags. Allow one timing job per machine. Keep other builds, tests and profiling off that host while it measures. Never pool timings across machines or compare a Studio candidate with a laptop baseline.
 4. For direct binary comparisons, use the same executable name under sibling directories of equal length. Calibrate A/A with verified copies at both locations. Swap locations for confirmation. If results depend on location, repeat at both original path lengths and report both comparisons. A [baseline copy](results/json-parallel/README.md#control-executable-location) reproduced a 15% arithmetic slowdown without a code change.
+
+Before calibration and after timing, record the power source and active
+energy mode on the machine running the benchmark. On macOS, use
+`pmset -g batt` and `pmset -g`. Check Energy Mode in System Settings
+if the output is unclear. A laptop on AC power can still use Low Power Mode.
+
+If Low Power Mode is active, power settings change, or the machine
+throttles, keep the samples for diagnosis only. Run both arms on a quiet
+Studio for exploration while the laptop is unavailable. For acceptance,
+recalibrate and repeat on the reference machine in its usual power mode.
+If the result changes with run order, report each order separately and
+repeat with balanced ordering before calling a regression.
 
 ### Decide what advances
 
