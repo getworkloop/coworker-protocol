@@ -40,6 +40,10 @@ The component probes below help locate the next cost.
 
 ## Baseline
 
+The [history benchmarks](benchmarks/history/README.md) separate the
+empty poll after a reply, its session reads and the underlying record
+searches. Use the Dungeon Crawler checkpoint reads as a second workload.
+
 See the [five-sample results](results/echo-f61c2c61.md) and
 [checked workloads](benchmarks/echo-probe/README.md). The two full
 256-row searches now run in the 1 ms bucket. Run the remaining controls
