@@ -88,7 +88,7 @@ pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static s
 // Quoted data, parameter lists and user programs keep their spelling.
 pub(super) fn qualify_bel_calls(expr: &Value) -> Value {
     #[derive(Clone, Copy)]
-    enum Part { Operator, Argument, ApplyTarget, CaseValue, CaseKey }
+    enum Part { Operator, Argument, ApplyTarget, CaseValue, CaseKey, Template }
     use Part::*;
 
     // Literal data inside a backquote may still splice executable code.
@@ -115,10 +115,12 @@ pub(super) fn qualify_bel_calls(expr: &Value) -> Value {
         let unquote = matches!(&tail, Value::Pair(args)
             if matches!(&args.borrow().0, Value::Pair(form) if is_status(&form.borrow().0, "comma")));
         if operator && is_status(&head, "quote") && !unquote { return value.clone(); }
-        if operator && is_status(&head, "lit") { return splice(value); }
+        if operator && is_status(&head, "lit") { return value.clone(); }
         // A case key is data. A final unpaired operand is the fallback expression.
         let new_head = if matches!(part, CaseKey) && matches!(tail, Value::Pair(_)) {
             head.clone()
+        } else if matches!(part, Template) && matches!(&head, Value::Pair(form) if is_status(&form.borrow().0, "lit")) {
+            splice(&head)
         } else if matches!(part, Operator | ApplyTarget) || matches!(&head, Value::Symbol(key) if list_override(key).is_some()) {
             bel_override(&head).unwrap_or_else(|| qualify_bel_calls(&head))
         } else {
@@ -127,6 +129,7 @@ pub(super) fn qualify_bel_calls(expr: &Value) -> Value {
         let new_tail = rewrite(&tail, match part {
             Operator if is_status(&head, "apply") => ApplyTarget,
             Operator if is_status(&head, "case") => CaseValue,
+            Operator if is_status(&head, "bquote") => Template,
             CaseValue => CaseKey,
             CaseKey => CaseValue,
             _ => Argument,
@@ -783,6 +786,20 @@ mod tests {
         named_example(&mut evaluator, source, "check_yes").unwrap();
         assert!(check_named_example(&mut evaluator, source, "check_yes").is_err());
         check_named_example(&mut evaluator, &source.replace("=> nil", "=> t"), "check_yes").unwrap();
+    }
+
+    #[test]
+    fn bel_qualification_preserves_case_keys_and_literal_data() {
+        let read = |text| Reader::new(text).read_one().unwrap();
+        for (before, after) in [
+            ("(case f car (car xs) cdr (cdr xs) (len xs))",
+             "(case f car (bel/car xs) cdr (bel/cdr xs) (bel/len xs))"),
+            ("(bquote (lit arr (comma-at (car xs))))", "(bquote (lit arr (comma-at (bel/car xs))))"),
+            ("(lit arr (comma-at (car xs)))", "(lit arr (comma-at (car xs)))"),
+            ("(quote (car xs))", "(quote (car xs))"),
+        ] {
+            crate::assert_value(&qualify_bel_calls(&read(before)), after);
+        }
     }
 
     #[test]
