@@ -409,6 +409,23 @@ a list. The empty list is not a pair. A string is a list of characters.
 => (t t nil nil t)
 ```
 
+### Recognize numbers
+
+Use `integer?` for signed integers and `nonnegative-integer?` when zero
+and positive integers are valid. Both accept compact integers.
+
+```rbel code
+(set number? bel/number)
+(set real? bel/real)
+(set integer? bel/int)
+(set nonnegative-integer? bel/whole)
+```
+
+```rbel example=numeric-predicates
+(list (number? 1/2) (real? 1/2) (integer? 1/2) (integer? -1) (nonnegative-integer? 0))
+=> (t t nil t t)
+```
+
 ### Work with lists
 
 `first`, `second`, and `third` each return one item, or `nil` if the list

@@ -15,7 +15,7 @@ the caller supplies flags in a different order.
         (let digits (if (id (first text) \-) (rest text) text)
           (unless (and digits (all? digits digit)) (err 'expected-integer))
           (let value (read (list digits))
-            (unless (int value) (err 'expected-integer))
+            (unless (integer? value) (err 'expected-integer))
             (if (id (first text) \-) (- 0 value) value)))
       (err 'unsupported-terminal-type)))
 
@@ -140,7 +140,7 @@ so an unavailable action cannot reveal its fields through errors.
 (def json-result (result)
   (rbel/json (list 'encode
     (prepend (map result (fn ((key value))
-      (list (nom key) (if (int value) (std/json/writer/integer value) value)))) 'object))))
+      (list (nom key) (if (integer? value) (std/json/writer/integer value) value)))) 'object))))
 
 (def run (session entries args json)
   (unless (rest args) (err "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))

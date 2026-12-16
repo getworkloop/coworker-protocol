@@ -34,7 +34,7 @@ unknown or repeated keys, and accepts an omitted optional field.
                (let entry (get name input)
                  (if entry
                      (let value (second entry)
-                       (and (get 'integer rules) (int value) (<= (record/get rules 'minimum) value)))
+                       (and (get 'integer rules) (integer? value) (<= (record/get rules 'minimum) value)))
                      (no (get 'required rules))))))))
 (export integer-record-valid)
 ```

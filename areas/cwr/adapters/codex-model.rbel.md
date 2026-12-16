@@ -188,7 +188,7 @@ can reach the CWR callback.
         (list "result" (list (list "success" ok)
           (list "contentItems" (list (list '("type" "inputText")
             (list "text" (if outcome (prs outcome) "Operation rejected by CWR."))))))))
-      (wire-object (list "id" (if (int rpc) '(("type" "integer")) wire-text))
+      (wire-object (list "id" (if (integer? rpc) '(("type" "integer")) wire-text))
         (list "result" (wire-object (list "success" wire-bool)
           (list "contentItems" (wire-array
             (wire-object (list "type" wire-text) (list "text" wire-text))))))))))

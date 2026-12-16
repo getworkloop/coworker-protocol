@@ -25,7 +25,7 @@ The calendar is an offline example. Try `cwr calendar find-time --minutes 30`.
 
 (def project/config-answer (input result)
   (and (= (record/get result 'target) (record/get input 'target "all"))
-       (int (record/get result 'exit_code))))
+       (integer? (record/get result 'exit_code))))
 
 (def project/calendar (session invocation input)
   (record/create 'start "Tuesday 10 am" 'minutes (record/get input 'minutes)))
