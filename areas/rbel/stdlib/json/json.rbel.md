@@ -770,7 +770,7 @@ constraints rather than silently ignoring them, including in nested schemas.
 (export json/reader/check-properties)
 
 (def json/reader/check-required-names (names)
-  (if (no (and (proper names) (all string names) (no (dups names))))
+  (if (no (and (proper names) (all string names) (no (duplicates names))))
       (err 'invalid-json-schema-required)))
 (export json/reader/check-required-names)
 

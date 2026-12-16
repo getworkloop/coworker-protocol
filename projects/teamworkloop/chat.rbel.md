@@ -42,7 +42,7 @@ reference and a receipt only on the connection that posted the message.
         (when delivery
           (send-line peer (frame (third delivery) desktop (if (= peer sender) receipt 'null))))))))
 (def accept-peer (peer line)
-  (withs (desktop (begins line "desktop-v1 ")
+  (withs (desktop (starts-with? line "desktop-v1 ")
           token (io "trim" (if desktop (cut line 12) line))
           name (second (get token members)))
     (if name
@@ -61,7 +61,7 @@ reference and a receipt only on the connection that posted the message.
     (if (and (string receipt) receipt (id t (io "limit" receipt 64))
              (id t (io "printable" receipt)) (valid-text text 1000))
       (withs (trimmed (io "trim" text)
-              ask (and enabled (or (= trimmed "@assistant") (begins trimmed "@assistant ")))
+              ask (and enabled (or (= trimmed "@assistant") (starts-with? trimmed "@assistant ")))
               key (if desktop (cat "desktop:" receipt) receipt)
               result (query store (arr (if ask "ask" "send") name key text)))
         (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))

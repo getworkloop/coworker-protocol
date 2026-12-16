@@ -12,7 +12,7 @@ check record structure, distinct names, and executable function values.
 
 (def names? (value)
   (and (proper value) (all (fn (name) (and name (symbol name))) value)
-       (no (dups value))))
+       (no (duplicates value))))
 
 (def function? (value)
   (and (pair value) (id 'lit (first value)) (pair (rest value)) (bel/mem (second value) '(clo prim))))
@@ -56,7 +56,7 @@ integrations chooses one of them as its default.
                    (all (fn (name) (and name (symbol name))) entry)
                    (contains? '(session response action provider) (third entry))))
             integrations)
-       (no (dups (map integrations first)))
+       (no (duplicates (map integrations first)))
        (if integrations (get default integrations) (no default))))
 (export integrations-valid?)
 ```
@@ -83,7 +83,7 @@ Two handlers for the same pair would leave the choice ambiguous.
                    (get (second entry) actions)
                    (if (= 3 (length entry)) (function? (third entry)) t)))
             bindings)
-       (no (dups (map bindings (fn (entry) (list (first entry) (second entry))))))))
+       (no (duplicates (map bindings (fn (entry) (list (first entry) (second entry))))))))
 (export bindings-valid?)
 ```
 
@@ -97,7 +97,7 @@ Each field occurs at most once. An instruction override must be a string.
   (and (get 'adapter fields)
        (all (fn (field) (and (pair field) (contains? '(adapter config instructions) (first field))))
             fields)
-       (no (dups (map fields first)))
+       (no (duplicates (map fields first)))
        (let override (get 'instructions fields)
          (if override (and (= 2 (length override)) (string (second override))) t))))
 ```

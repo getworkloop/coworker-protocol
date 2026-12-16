@@ -27,7 +27,7 @@ starts Codex nor exercises JSON decoding or transport.
              "initialize" "initialized" "thread/start" "turn/start")))
     (err 'wrong-codex-requests))
 (def check/contains (text part)
-  (if (begins text part) t
+  (if (starts-with? text part) t
       text (check/contains (cdr text) part)
       nil))
 (withs (request (car mocks/codex-requests)

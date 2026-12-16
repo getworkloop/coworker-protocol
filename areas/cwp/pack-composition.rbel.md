@@ -27,7 +27,7 @@ The checks below validate that compiled view before a runtime uses it.
                      (and (proper entry) (= 4 (length entry))
                           (all (fn (name) (and name (symbol name))) entry)
                           (contains? '(session response action provider) (second (drop entry 2))))) integrations)
-              (no (dups (map integrations first)))
+              (no (duplicates (map integrations first)))
               (record? bindings)
               (all (fn ((actor integration))
                      (and actor (symbol actor) (or (no integration) (symbol integration)))) bindings)
@@ -299,7 +299,7 @@ coworker, integration and action can select only one handler.
 
 ```rbel code=unique-grants-and-bindings
 (def unique-grants-and-bindings? (pack)
-  (and (no (dups (map (record/get pack 'required_grants) first)))
-       (no (dups (map (record/get pack 'action_bindings) (fn (entry) (list (first entry) (second entry) (third entry))))))))
+  (and (no (duplicates (map (record/get pack 'required_grants) first)))
+       (no (duplicates (map (record/get pack 'action_bindings) (fn (entry) (list (first entry) (second entry) (third entry))))))))
 (export unique-grants-and-bindings?)
 ```

@@ -388,10 +388,24 @@ is too short. `take` returns a list, even when you ask for one item.
 (def take (items count) (bel/first count items))
 (def drop (items count) (bel/drop count items))
 (def reverse (items) (bel/rev items))
+(def duplicates (items) (bel/dups items))
+(def starts-with? (items prefix) (bel/begins items prefix))
 (def contains? (items item) (if (bel/mem item items) t nil))
 (def any? (items predicate) (if (bel/some predicate items) t nil))
 (def filter (items predicate) (bel/keep predicate items))
 (def map (items transform) (bel/map transform items))
+```
+
+`duplicates` returns each repeated value once, in order of first appearance.
+`starts-with?` accepts lists or strings. An empty prefix always matches.
+For a custom comparison, use `bel/dups` or `bel/begins`.
+
+```rbel example=list-duplicates-and-prefixes
+(duplicates '(a b b a a c))
+=> (a b)
+
+(list (starts-with? "hello" "he") (starts-with? '(a) '(a b)) (starts-with? nil nil))
+=> (t nil t)
 ```
 
 Use `contains?` to test for an equal item and `any?` to test a predicate.
@@ -574,7 +588,7 @@ keys. The [record library](stdlib/record.rbel.md) creates and updates records.
 (def record? (value)
   (and (proper value)
        (all (fn (entry) (and (proper entry) (= 2 (length entry)))) value)
-       (no (dups (map value first)))))
+       (no (duplicates (map value first)))))
 ```
 
 ```rbel example=record-shape
