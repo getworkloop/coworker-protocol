@@ -116,12 +116,15 @@ If the scan itself exceeds its bounds, ordinary evaluation takes over. The [exec
 includes RBel examples and a four-mode benchmark.
 
 The matrix applies to native executables built by the launcher. A supplied
-binary keeps its own compiler settings. The separate Cargo project host
-(`rbel run`), Rust tests, libraries and cross builds retain their existing
+binary keeps its own compiler settings. Rust tests, libraries and cross builds retain their existing
 build settings. Setting the planner mode cannot add PGO to those targets.
 For manual native builds, `build.sh OUTPUT --pgo` and `--no-pgo` choose
 the compiler setting. Set `RBEL_BUILD_MODE` when running that binary to
 choose the planner setting.
+
+The same mode applies to [`rbel run PROJECT`](../../projects/rbel-log/README.md#run-a-conversation-project).
+The launcher builds the project host separately and trains it on the same
+documents as this CLI.
 
 PGO trades a slower cold build for faster execution after the cache is populated.
 In one local proposal-workflow comparison, cold worker readiness took 67 seconds

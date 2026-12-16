@@ -14,6 +14,10 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     root = Path(tmp)
     env = dict(os.environ, RBEL_LOG=str(root / "test.sqlite"))
     model = env.pop("RBEL_MODEL", None)
+    # Pay the cold host build cost outside the worker readiness timeout.
+    subprocess.run([CLI, "run", PROJECT, "console"], stdin=subprocess.DEVNULL,
+                   env=dict(env, RBEL_LOG=str(root / "warmup.sqlite")),
+                   check=True, timeout=600)
     if not model:
         fixture = root / "model"
         fixture.write_text("""#!/usr/bin/env python3
