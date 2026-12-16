@@ -4881,6 +4881,16 @@ Recursive map respects live bindings and character lists.
 => t
 ```
 
+```rbel example=native-extend-once-preserving-order-and-unindexed-rest
+(rust/test "eval::library::row_index::tests::extend_once_preserving_order_and_unindexed_rest")
+=> t
+```
+
+```rbel example=native-reject-second-block-that-loops-into-first
+(rust/test "eval::library::row_index::tests::reject_second_block_that_loops_into_first")
+=> t
+```
+
 Ordered rows follow nested edits.
 
 ```rbel example=native-prefix-preserves-live-tail

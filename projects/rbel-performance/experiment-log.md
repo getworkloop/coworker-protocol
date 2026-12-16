@@ -8478,3 +8478,20 @@ On an M2 Max Studio, enabling planning reduced total warm request time by 4.83% 
 The MacBook build combined #339 at 2dee2a41 and #354 at 37d22e28 with 91d5e4fd and b8d86814. On the same standard PGO executable compare RBEL_BUILD_MODE=pgo and combined. Run benchmarks/echo-probe/conversation.py with --turns 60, --host and a fresh --out per session. Alternate AB and BA. All 40 sessions verified replies and restart. Exclude startup and restart. For each metric use the median of 100 × (1 − B/A) across pairs. Five PGO vs PGO pairs set the floor at the greater of 2% and twice the median absolute paired difference. Require four of five wins to advance and eight of ten to confirm, both above the floor. History workloads use five screening pairs each. These exploratory results compare planner modes, including all enabled rules.
 
 [Session samples](results/early354/sessions.csv) · [Timing summary](results/early354/summary.txt) · [History samples in seconds](results/early354/history.csv)
+
+## December 16 — A second block for the live tail
+
+The first index extension occurred at Echo turn 54. Over turns 96–110, indexed fallbacks dropped from 225 to 56 and indexed cells visited from 472,830 to 41,517. This includes 512 cells per exhausted search and excludes index construction and ordinary evaluation. At turn 110, four of 226 indexed searches still fell back, down from 29.
+
+Compare the preceding one-block integration with the same tree plus the second-block change (original experiment 67da16b1). Build separate standard PGO hosts, disable diagnostics and set RBEL_BUILD_MODE=combined. Use the same durable Echo probe with 110 turns. Pair 0 ran one block then two, pair 1 reversed the order. All replies and restart checks passed. Timing excludes restart.
+
+| Warm request time | Pair 0 change | Pair 1 change |
+| --- | ---: | ---: |
+| First 20 | +11.33% | +7.14% |
+| First 60 | +2.96% | +2.70% |
+| Turns 96–110 | −43.28% | −46.25% |
+| All 110 | −17.91% | −23.35% |
+
+Turn 110 still took 641–643 ms against the 35 ms goal. The MacBook ran on battery with no noise calibration. Compare strategies in a single executable on a powered host before attributing the early slowdown to runtime bookkeeping.
+
+[Request timings](results/second354/turns.csv) · [Instrumented search counts](results/second354/comparison.csv)
