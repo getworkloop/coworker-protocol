@@ -32,14 +32,19 @@ nine YAML tests passed. The character example returned "imps". The inventory
 matched 927 globals, 350 unqualified, 322 shared. The excluded planner
 corpus retains comparator-first sort and already failed on unbound car.
 
+[PR #375](https://github.com/getworkloop/coworker-protocol/pull/375) merged as `05408a1e`.
+Both reviewers cleared the JSON and apply callback fixes. All required
+checks, 899 tests, 113 benchmarks, 16 configuration tests, both pack checks
+and nine YAML tests passed. Verified 929 globals, 352 unqualified, 322 shared.
+
 ## Current batch
 
-`rbel-vocab-08-string-symbol` starts at `795a9c18`. Alias the Bel predicates
-as `string?` and `symbol?`. Both accept nil. Preserve explicit presence checks.
-The 19 compiler and 90 performance-tool tests passed. Verify both reviews,
-CI and the full run in `/tmp/voc08` (tmux `rbel-vocab-08`).
-Expect 929 globals, 352 unqualified and 322 shared bindings.
+`rbel-vocab-09-list-predicates` starts at `05408a1e`. Add `character?`,
+`pair?` and `list?`. Preserve dotted pairs, nil and quoted data.
+The new checks passed on the previous interpreter with aliases loaded.
+Verify independent reviews, CI and local results in `/tmp/voc09`.
+Expect 932 globals, 355 unqualified and 322 shared.
 
 ## Next
 
-Check character?, pair? and list? against Bel, including dotted lists and nil.
+Check number?, real?, integer? and nonnegative-integer? against Bel.

@@ -393,6 +393,22 @@ Use `(and name (symbol? name))` when a name is required.
 => (t t)
 ```
 
+### Recognize characters, pairs and lists
+
+A nonempty list is a pair. A dotted pair is a list only when its tail is
+a list. The empty list is not a pair. A string is a list of characters.
+
+```rbel code
+(set character? bel/char)
+(set pair? bel/pair)
+(set list? bel/proper)
+```
+
+```rbel example=list-shapes
+(list (character? \a) (pair? '(a . b)) (list? '(a . b)) (pair? nil) (list? nil))
+=> (t t nil nil t)
+```
+
 ### Work with lists
 
 `first`, `second`, and `third` each return one item, or `nil` if the list
@@ -432,7 +448,7 @@ Use `(find items predicate)` to return the first matching item or `nil`.
 The predicate runs in order and stops at the first match.
 
 ```rbel example=find-item
-(list (find '(a (b) (c)) pair) (find '(a b) pair))
+(list (find '(a (b) (c)) pair?) (find '(a b) pair?))
 => ((b) nil)
 ```
 
@@ -649,8 +665,8 @@ keys. The [record library](stdlib/record.rbel.md) creates and updates records.
 
 ```rbel code
 (def record? (value)
-  (and (proper value)
-       (all? value (fn (entry) (and (proper entry) (= 2 (length entry)))))
+  (and (list? value)
+       (all? value (fn (entry) (and (list? entry) (= 2 (length entry)))))
        (no (duplicates (map value first)))))
 ```
 
@@ -687,7 +703,7 @@ The example expands to `(record/get (first '(((minutes 30)) ((minutes 60)))) 'mi
 ```rbel code
 (mac pipeline (initial . steps)
   (foldl (fn (step previous)
-           (if (and (pair step) (proper step))
+           (if (and (pair? step) (list? step))
                (prepend (prepend (rest step) previous) (first step))
                (err 'invalid-pipeline-step)))
          initial steps))

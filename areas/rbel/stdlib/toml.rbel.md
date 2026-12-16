@@ -32,11 +32,11 @@ when looking for duplicate names.
 
 ```rbel code=toml-fields
 (def table-fields (table)
-  (unless (and (caris table 'object) (proper table))
+  (unless (and (caris table 'object) (list? table))
     (err 'expected-toml-table))
   (let seen nil
     (each field (bel/cdr table)
-      (unless (and (proper field) (= (bel/len field) 2) (string? (bel/car field)))
+      (unless (and (list? field) (= (bel/len field) 2) (string? (bel/car field)))
         (err 'invalid-toml-field))
       (if (contains? seen (bel/car field)) (err 'duplicate-toml-key))
       (set seen (bel/cons (bel/car field) seen))))
@@ -67,7 +67,7 @@ an empty table. Reject unsupported values such as `null`.
                        (<= value (rbel/integer/from-text "9223372036854775807")))
             (err 'toml-integer-out-of-range))
           (rbel/json (list 'encode (std/json/writer/integer value))))
-      (and (caris value 'array) (proper value))
+      (and (caris value 'array) (list? value))
       (append "[" (comma-list (map (bel/cdr value) format-value)) "]")
       (caris value 'object)
       (let fields (table-fields value)

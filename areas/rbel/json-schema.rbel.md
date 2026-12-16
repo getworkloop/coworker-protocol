@@ -23,10 +23,10 @@ unknown or repeated keys, and accepts an omitted optional field.
 ```rbel code=validate-integer-record
 (namespace json-schema)
 (def integer-record-valid (fields input)
-  (and (proper input)
+  (and (list? input)
        (all? input
              (fn (entry)
-               (and (proper entry) (= 2 (length entry))
+               (and (list? entry) (= 2 (length entry))
                     (get (first entry) fields))))
        (no (duplicates (map input first)))
        (all? fields

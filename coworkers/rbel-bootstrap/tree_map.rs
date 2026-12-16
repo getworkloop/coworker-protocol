@@ -92,13 +92,18 @@ impl Compiler<'_> {
             ("err", _) => Op::Decline,
             (name, [x]) if identical(&self.param, x) => match name {
                 "no" => Op::Test(Test::Nil),
-                "symbol?" | "string?" => {
-                    let original = symbol(name.trim_end_matches('?'));
+                "symbol?" | "string?" | "list?" => {
+                    let (original, test) = match name {
+                        "symbol?" => ("symbol", Test::Symbol),
+                        "string?" => ("string", Test::Text),
+                        _ => ("proper", Test::Proper),
+                    };
+                    let original = symbol(original);
                     if !identical(&value_for(operator, self.globe.clone())?,
                                   &value_for(&original, self.globe.clone())?) {
                         return None;
                     }
-                    Op::Test(if name == "symbol?" { Test::Symbol } else { Test::Text })
+                    Op::Test(test)
                 }
                 "symbol" => Op::Test(Test::Symbol),
                 "string" => Op::Test(Test::Text),
@@ -231,7 +236,7 @@ impl Evaluator {
                 || matches!(key.as_ref(),
                     "nil" | "t" | "o" | "apply" | "lit" | "quote" | "if" | "map" |
                     "list" | "bel/cons" | "id" | "type" | "no" | "symbol" | "string" | "symbol?" | "string?" |
-                    "proper" | "int" | "nom" | "rbel/integer/to-text")
+                    "list?" | "proper" | "int" | "nom" | "rbel/integer/to-text")
             {
                 return None;
             }
@@ -335,7 +340,7 @@ mod tests {
             return;
         }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(def walk (node) (if (symbol? node) (nom node) (string? node) node (int node) (rbel/integer/to-text node) (proper node) (map node walk) (err 'bad)))");
+        eval(&mut e, "(def walk (node) (if (symbol? node) (nom node) (string? node) node (int node) (rbel/integer/to-text node) (list? node) (map node walk) (err 'bad)))");
         let op = eval(&mut e, "walk");
         let globe = e.globals["globe"].clone();
         let invoke = |e: &mut Evaluator, input: Value| {
@@ -366,6 +371,7 @@ mod tests {
             "string",
             "string?",
             "symbol?",
+            "list?",
             "proper",
         ] {
             let Value::Pair(cell) = association(&symbol(name), globe.clone()).unwrap() else {

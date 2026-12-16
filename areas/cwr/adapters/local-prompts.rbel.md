@@ -12,7 +12,7 @@ graph after admission, so replaying the log never calls it.
   (let now (rbel/capability "cwr-now" "milliseconds")
     (each change (if (id (first entry) 'batch) (rest entry) (list entry))
       (each row (third change)
-        (when (and (pair (first row)) (contains? '(message response) (second (first row))))
+        (when (and (pair? (first row)) (contains? '(message response) (second (first row))))
           (let data (rest (rest (rest row)))
             (xar data (put 'recorded_ms (list now) (first data)))))))))
 
@@ -58,7 +58,7 @@ graph after admission, so replaying the log never calls it.
   (let (actor graph) (cwr/resolve--session session)
     (map (filter (reverse (second (cwr/get--graph-state graph)))
            (fn ((ref version readers data))
-             (and (pair ref) (id 'conversation (second ref))
+             (and (pair? ref) (id 'conversation (second ref))
                   (= version (third ref)) (contains? readers actor))))
          first)))
 

@@ -37,10 +37,10 @@ Set `route` to a list containing two nested pairs.
 for `pop` removes that pair’s first item from `route`.
 
 ```rbel example=pop-a-nested-item pending
-(find route pair)
+(find route pair?)
 => (left right)
 
-(pop (find route pair))
+(pop (find route pair?))
 => left
 
 route

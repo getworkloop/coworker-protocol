@@ -191,7 +191,7 @@ the guest calendar exchanges.
                              'target (record/get work 'target_ref)
                              'action action 'grants grants
                              'result (record/get outcome 'result)))
-    (if (pair (first grants))
+    (if (pair? (first grants))
         (record/with row 'invocation ref 'grant (cwr/read--resource chief-session (first grants)))
         row)))
 

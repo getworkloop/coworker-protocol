@@ -55,7 +55,7 @@ reference and a receipt only on the connection that posted the message.
       (io "stop" peer))))
 (def post ((peer name desktop) line)
   (withs (request (if desktop (safe (decode line)) (arr (io "random" 16) line))
-          receipt (when (and (pair request) (id 'array (first request)) (= 3 (length request)))
+          receipt (when (and (pair? request) (id 'array (first request)) (= 3 (length request)))
                     (second request))
           text (when receipt (third request)))
     (if (and (string? receipt) receipt (id t (io "limit" receipt 64))

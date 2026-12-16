@@ -12,14 +12,14 @@ as Bel integers so the action validator can check it.
 ```rbel code=model-tools
 (namespace cwr)
 (def decode--model-tool-number (value)
-  (if (and (pair value) (id 'number (first value)))
+  (if (and (pair? value) (id 'number (first value)))
       (let text (second value)
         (let digits (if (id \- (first text)) (rest text) text)
           (if (and digits (all? digits digit)) (read (list text)) value)))
       value))
 
 (def decode--model-tool-input (arguments)
-  (if (no (and (pair arguments) (id 'object (first arguments))))
+  (if (no (and (pair? arguments) (id 'object (first arguments))))
       (err 'expected-tool-argument-object))
   (map (rest arguments) (fn ((name value)) (list (sym name) (decode--model-tool-number value)))))
 
