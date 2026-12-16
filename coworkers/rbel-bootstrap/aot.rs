@@ -4007,7 +4007,7 @@ mod tests {
     #[test]
     fn public_get_observes_rebinding_after_a_warm_call() {
         for (replacement, expected) in [
-            ("(def find (predicate entries) 'overridden)", "overridden"),
+            ("(def bel/find (predicate entries) 'overridden)", "overridden"),
             ("(def = (left right) t)", "(first . one)"),
             ("(mac let (name value body) '(quote replaced))", "replaced"),
         ] {
