@@ -1,9 +1,11 @@
-//! Process totals for the guarded symbol conjunction path. Only diagnostic
+//! Process totals for the guarded search paths. Only diagnostic
 //! runs take the lock, read clocks or count counterfactual list visits.
 use std::sync::{Mutex, MutexGuard, OnceLock};
 
 #[derive(Default)]
 pub(super) struct Stats {
+    pub row_builds: usize,
+    pub row_probes: usize,
     pub attempts: usize,
     pub candidates: usize,
     pub no_capture: usize,
@@ -30,9 +32,9 @@ pub(crate) struct Report;
 impl Drop for Report {
     fn drop(&mut self) {
         if let Some(s) = collect() {
-            eprintln!("rbel-planner attempts={} candidates={} no_capture={} disabled={} short={} fallback={} builds={} declines={} indexed_probes={} skipped_cells={} selection_ns={} build_ns={}",
+            eprintln!("rbel-planner attempts={} candidates={} no_capture={} disabled={} short={} fallback={} builds={} declines={} indexed_probes={} skipped_cells={} selection_ns={} build_ns={} row_builds={} row_probes={}",
                 s.attempts, s.candidates, s.no_capture, s.disabled, s.short, s.fallback,
-                s.builds, s.declines, s.indexed_probes, s.skipped_cells, s.selection_ns, s.build_ns);
+                s.builds, s.declines, s.indexed_probes, s.skipped_cells, s.selection_ns, s.build_ns, s.row_builds, s.row_probes);
         }
     }
 }

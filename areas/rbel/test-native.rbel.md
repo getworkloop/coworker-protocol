@@ -4881,6 +4881,18 @@ Recursive map respects live bindings and character lists.
 => t
 ```
 
+Ordered rows follow nested edits.
+
+```rbel example=native-prefix-preserves-live-tail
+(rust/test "eval::library::row_index::tests::prefix_preserves_live_tail")
+=> t
+```
+
+```rbel example=native-ordered-rows-follow-nested-edits
+(rust/test "eval::library::row_index::tests::ordered_rows_follow_nested_edits")
+=> t
+```
+
 Withs cyclic binding payload does not prevent first initializer escape.
 
 ```rbel example=native-withs-cyclic-binding-payload-does-not-prevent-first-initializer-escape
@@ -4927,6 +4939,13 @@ Promote once on next probe.
 
 ```rbel example=native-promote-once-on-next-probe
 (rust/test "eval::planner::adaptive_index::tests::promote_once_on_next_probe")
+=> t
+```
+
+An empty lookup adds no evidence for reusing the previous list.
+
+```rbel example=native-empty-lookup-does-not-count-as-reuse
+(rust/test "eval::planner::repeated_search::tests::empty_lookup_does_not_count_as_reuse")
 => t
 ```
 

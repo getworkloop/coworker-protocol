@@ -12,3 +12,6 @@ pub(super) fn enabled() -> bool {
         )
     })
 }
+
+mod repeated_search;
+pub(super) use repeated_search::RepeatedSearch;

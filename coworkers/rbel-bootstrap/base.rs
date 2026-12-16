@@ -1576,7 +1576,7 @@ pub(super) struct UnaryLengths {
 }
 
 impl UnaryLengths {
-    fn length(&mut self, root: &Rc<Pair>) -> Option<usize> {
+    pub(super) fn length(&mut self, root: &Rc<Pair>) -> Option<usize> {
         #[cfg(rbel_startup_images)]
         let revision = crate::UNARY_WRITES.get();
         #[cfg(not(rbel_startup_images))]

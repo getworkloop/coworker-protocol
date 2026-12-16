@@ -8417,3 +8417,64 @@ On the other Studio, investigate whether a search fallback around 512 rows
 contributes to late turns. Check row identity, effects and miss behavior
 before considering any change. Treat component results separately from
 whole-turn gains.
+## December 16 — Durable Echo with both reviewed fixes
+
+On Randall’s M2 Max Studio, enabling planning on the standard PGO host (#339 at 2dee2a41 plus #354 at 37d22e28) won **one of five** alternating pairs. Median paired time increased 0.70% (7.49 ms across 20 turns). Calibration showed 0.62% median absolute variation across five identical pairs. The result missed the 2% screening floor and four-win criterion. No confirmation run or reliable regression claim.
+
+| Median | PGO | PGO with planner |
+|---|---:|---:|
+| Total request time | 1075.34 ms | 1082.83 ms |
+| Turn 1 | 33.65 ms | 33.77 ms |
+| Turn 10 | 52.20 ms | 52.83 ms |
+| Turn 20 | 75.42 ms | 75.70 ms |
+| Turn 20 RSS | 37792 KiB | 37904 KiB |
+
+Both arms first exceeded the 35 ms median budget on turn 3. All 400 replies and 20 restart checks passed including calibration. This exploratory comparison leaves the 256-response empty poll and 1,000-turn target unverified on this build.
+
+Keep both drafts open. Next, measure index builds and reuse on durable sessions separately from timing. Compare the original planner with #354 on short searches, echo-stale-256 and Dungeon Crawler gm-original-256. Complete launcher acceptance separately on the reference machine.
+
+[Studio samples and reproduction steps](results/studio-planner-354/README.md)
+
+## December 16 — Why durable Echo loses indexed lookups
+
+The 512-row index construction limit in #354 explains the drop in indexed lookups. Two diagnostic sessions on 37d22e28 plus 2dee2a41 matched through turn 45. At turn 46 only one of two builds succeeded with the original limit. Across turns 47–60 all 28 attempts failed. Raising just the construction limit to 1,024 restored all 28 builds and 1,400 probes over those turns. Recorded linear scan visits fell from 333,312 to 28,042. Both sessions passed all 60 replies and restart checks.
+
+Even the original rule served 478 probes from 31 builds during turns 1–20. The earlier neutral timing result therefore warrants investigation of construction cost and remaining work. Both limits yielded the same history benchmark counts, with 7 builds and 3,887 probes in Echo and 4 builds and 57 probes in Dungeon Crawler.
+
+No timing claim. The higher cap can move the failure later and the 512-cell scan limit still applies. Keep the change diagnostic only. Next count fallback after scan exhaustion and evaluate a bounded partial index that resumes scanning the uncovered tail while preserving order, identity, version checks and mutation invalidation. Repeat short-search, grant and recovery checks before timing. Standard PGO launcher acceptance remains open.
+
+[Per-turn diagnostics and method](results/durable-diag-354/README.md)
+
+## December 16 — A bounded prefix restores probes but misses early searches
+
+Local candidate 91d5e4fd on 37d22e28 indexes at most 512 rows and passes matching rows in order followed by the live unindexed tail to the existing evaluator. The instrumented run used the same integration tree 4f850eb3 as the previous diagnostic, with the candidate applied. No PGO or timing conclusions.
+
+Across durable Echo turns 47–60, 28 builds served 1,400 indexed probes, matching the 1,024-row diagnostic. Each probe checked one row. Completed unindexed scans recorded 28,042 visits. Another 182 unindexed searches exhausted the 512-cell budget, adding 93,184 visits before fallback. These visits were absent from the older completed-scan metric. Exhaustions grew from zero at turn 47 to 26 at turn 60. On turn 60 the first 13 deep scans on a new root exhausted the budget before two completed scans triggered promotion.
+
+All 60 replies and restart passed. Both modes passed 208 focused tests each and agreed on version bounds, misses, identity and mutation up to 1,025 filler rows. Echo ordering and Dungeon Crawler grant denial passed in both modes, though those two fixtures built no index. History diagnostics produced 7 builds and 3,887 probes for Echo and 4 builds and 57 probes for Dungeon Crawler.
+
+Next test counting exhausted nonempty scans toward promotion before falling back. Verify early deep lookups, cycles, grant changes with active indexes and short-search overhead. The prefix also adds a bounded cycle check on long inputs. Keep both drafts pending performance acceptance.
+
+[Per-turn counters](results/partial354/README.md)
+
+## December 16 — Count exhausted scans before ordinary evaluation
+
+Local b8d86814 builds on 91d5e4fd. When a linear search uses all 512 cells and another row remains, record the work before returning to ordinary evaluation. Keep the two-search threshold and the 512-row prefix. The diagnostic used the same 4f850eb3 integration and probe as the previous partial index experiment.
+
+Over durable Echo turns 47–60, exhausted linear scans fell from 182 to 50 (26 to 4 at turn 60). All 1,582 indexed searches completed within budget. Unlike the previous trace, the 28,628 linear visits already include exhausted scans. Indexed cells rose from 1,400 to 6,950 as probes began searching the live tail. Across both paths the counted cells fell from 122,626 to 35,578. These counts omit construction and ordinary evaluation. No latency claim. Another build ran during diagnostics.
+
+All 60 replies and restart checks passed. Both modes passed 208 focused tests and the version, identity, mutation, order and grant examples. The grant example did not exercise an active index. Next measure the clean PGO integration bb71595a with diagnostics off. Check further tail growth and index invalidation on grant changes before considering a merge.
+
+[Per-turn counters](results/early354/README.md)
+
+### Grant check with a warm index
+
+The short grant example above did not build an index. A separate check in 066b1889 used the long Dungeon Crawler history. Six repeated authorized reads of checkpoint zero preceded another authorized read, an ungranted latest read and an authorized latest read. Both modes returned the original items, permission-denied and the latest items in order. The planner process reported one build and six probes. This verifies per-call grant enforcement in a workload that activated the index. It does not test revocation during a call.
+
+## December 16 — One block over 60 durable Echo requests
+
+On an M2 Max Studio, enabling planning reduced total warm request time by 4.83% in five screening pairs and 4.91% in ten fresh confirmation pairs. Every pair favored planning. The first 20 requests took 0.33% longer in confirmation, inside the 2% floor. Turns 47–60 took 12.14% less time. No history slowdown exceeded its floor. The stale 256-response poll took 176 ms, above the 153 ms goal.
+
+The MacBook build combined #339 at 2dee2a41 and #354 at 37d22e28 with 91d5e4fd and b8d86814. On the same standard PGO executable compare RBEL_BUILD_MODE=pgo and combined. Run benchmarks/echo-probe/conversation.py with --turns 60, --host and a fresh --out per session. Alternate AB and BA. All 40 sessions verified replies and restart. Exclude startup and restart. For each metric use the median of 100 × (1 − B/A) across pairs. Five PGO vs PGO pairs set the floor at the greater of 2% and twice the median absolute paired difference. Require four of five wins to advance and eight of ten to confirm, both above the floor. History workloads use five screening pairs each. These exploratory results compare planner modes, including all enabled rules.
+
+[Session samples](results/early354/sessions.csv) · [Timing summary](results/early354/summary.txt) · [History samples in seconds](results/early354/history.csv)
