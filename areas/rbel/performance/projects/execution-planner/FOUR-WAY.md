@@ -8,11 +8,18 @@ the compiler profile.
 From the repository root with the PGO development tools available, run
 
 ```sh
-python3 areas/rbel/performance/projects/execution-planner/four_way.py \
-  --rounds 4 --output /tmp/rbel-four-way.json
+rustc --edition 2021 areas/rbel/performance/projects/execution-planner/measure.rs -o /tmp/rbel-measure
+/tmp/rbel-measure 4 /tmp/rbel-four-way.json
 ```
 
-The runner warms both builds, checks each workload with diagnostics, then
+[The RBel experiment](four-way.rbel.md) defines the modes, workloads,
+success markers and expected counters. It schedules the [control](control.rbel.md)
+alongside the application checks. The [Rust host](measure.rs) runs each
+request in a fresh process and checks its output. It clears inherited
+`RBEL_PLANNER_STATS` and enables it only for diagnostic requests.
+Training and reference benchmarks also clear the variable.
+
+The experiment warms both builds, checks each workload with diagnostics, then
 rotates which mode runs first each round with diagnostics off. It reports
 medians in milliseconds and saves individual samples in seconds. A rebuild
 during measurement, failed expectation, missing report or broken control

@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+unset RBEL_PLANNER_STATS
 
 cd "$(dirname "$0")/../.."
 runner=$(awk '

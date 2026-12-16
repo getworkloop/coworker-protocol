@@ -3,6 +3,7 @@
 import argparse
 from contextlib import contextmanager, nullcontext
 import fcntl
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -52,6 +53,7 @@ def probe(args):
 
 
 def main():
+    os.environ.pop("RBEL_PLANNER_STATS", None)
     parser = argparse.ArgumentParser(description=__doc__)
     cmds = parser.add_subparsers(dest="action", required=True)
     baseline = cmds.add_parser("refresh", help="Build and measure clean merged main")

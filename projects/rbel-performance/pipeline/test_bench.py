@@ -1,5 +1,6 @@
 """Run the embedded benchmark script with cheap stand-ins for Rust and the PTY."""
 from pathlib import Path
+import os
 import re
 import shutil
 import subprocess
@@ -35,7 +36,7 @@ phases = [{"phase": name, "elapsed_seconds": 0.01}
           for name in ("startup", "load_prepared_adventure", "examine_bell", "leave_crypt")]
 Path(sys.argv[1]).write_text(json.dumps(dict(completed=True, provider_calls=0, phases=phases)))
 """)
-        self.script("native file", 'test "$1" = --benchmark\necho sample >> calls\necho sample 0.000001')
+        self.script("native file", 'test -z "${RBEL_PLANNER_STATS+x}"\ntest "$1" = --benchmark\necho sample >> calls\necho sample 0.000001')
         self.script("test file", "echo tests >> calls\necho 'test result: ok. 10 passed; 0 failed; "
                     "0 ignored; 0 measured; 0 filtered out; finished in 1.23s'")
 
@@ -46,7 +47,8 @@ Path(sys.argv[1]).write_text(json.dumps(dict(completed=True, provider_calls=0, p
 
     def bench(self, *args):
         return subprocess.run(["sh", "coworkers/rbel-bootstrap/bench.sh", *args],
-                              cwd=self.root, capture_output=True, text=True, timeout=30)
+                              cwd=self.root, env=dict(os.environ, RBEL_PLANNER_STATS="1"),
+                              capture_output=True, text=True, timeout=30)
 
     def test_prebuilt_runs_correctness_once_and_retains_all_samples(self):
         result = self.bench("--prebuilt", "test file", "native file")
