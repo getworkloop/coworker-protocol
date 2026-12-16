@@ -91,11 +91,24 @@ drive the assistant session. The worker may restart between turns.
           since (if (= name "justin") (record/get thread 'justin-joined)
                     (= name "jose") (record/get thread 'jose-joined)))
     (if since (filter refs (fn (ref) (> (third ref) since))) refs)))
+```
+
+## Rename a branch
+
+Keep the title from creation so a retry can find the same branch and
+older Desktop announcements still match. Existing seven-field rows
+already carry their original title. Save it separately on the first
+rename. Archive and restore preserve both titles.
+
+```rbel code=branches
+(def launch/original-title (row)
+  (or (first (drop row 7)) (second row)))
+
 (def launch/create (name key title parent source)
   (withs (rows (launch/directory)
-          prior (find rows (fn (r) (= (rest (drop r 4)) (list name key))))
+          prior (find rows (fn (r) (= (take (drop r 5) 2) (list name key))))
           root (get parent rows))
-    (if prior (when (and (= title (second prior)) (= parent (third prior))
+    (if prior (when (and (= title (launch/original-title prior)) (= parent (third prior))
                         (or (= source -1) (= source (third (rest prior))))) prior)
         (and root (= 0 (third root)))
         (let refs (launch/visible name (cwr/create--ref launch/instance 'conversation parent))
@@ -111,14 +124,18 @@ drive the assistant session. The worker may restart between turns.
               row (list (third ref) title parent source "open" name key))
         (launch-store/save--directory launch/draft launch/thread (append rows (list row)))
         row)))))
-(def launch/archive (n status)
+(def launch/update-branch (n title status)
   (withs (rows (launch/directory) old (get n rows))
     (when (and old (> (third old) 0))
-      (let row (append (list n (second old) (third old) (third (rest old)) status) (rest (drop old 4)))
-        (unless (= row old)
-          (launch/edit (fn () (launch-store/save--directory launch/draft launch/thread
-            (map rows (fn (r) (if (= r old) row r)))))))
-        row))))
+      (let (id current parent source state creator key . original) old
+        (let row (append (list id (or title current) parent source (or status state) creator key)
+                         (if (and title (not (= title current)) (not original))
+                             (list current) original))
+          (unless (= row old)
+            (launch/edit (fn ()
+              (launch-store/save--directory launch/draft launch/thread
+                (map rows (fn (r) (if (= r old) row r)))))))
+          row)))))
 ```
 
 ## Identify the original announcement
@@ -129,7 +146,7 @@ and exact announcement before returning the message number. Zero tells
 Desktop to keep every post visible. The request key stays on the host.
 
 ```rbel code=announcement
-(def launch/announcement ((n title parent source status name key))
+(def launch/announcement ((n title parent source status name key . original))
   (if (and (> parent 0) (> source 0))
     (withs (actor (first (cwr/resolve--session (launch/session name launch/sessions)))
             sends (third (cwr/get--graph-state launch/instance))
@@ -139,7 +156,8 @@ Desktop to keep every post visible. The request key stays on the host.
                (any? '("thread" "sub-conversation" "branched-conversation")
                  (fn (kind)
                    (= (third send)
-                      (append "Started " kind " " title " (conversation/" (to-text n) ")")))))
+                      (append "Started " kind " " (or (first original) title)
+                              " (conversation/" (to-text n) ")")))))
           (third (record/get (third (rest send)) 'message_ref))
           0))
     0))
@@ -205,8 +223,9 @@ Desktop to keep every post visible. The request key stays on the host.
     (if (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog") (launch/catalog)
         (= op "create") (launch/public (launch/create name key text n (second rest)))
-        (= op "archive") (launch/public (launch/archive n "archived"))
-        (= op "restore") (launch/public (launch/archive n "open"))
+        (= op "rename") (launch/public (launch/update-branch n text nil))
+        (= op "archive") (launch/public (launch/update-branch n nil "archived"))
+        (= op "restore") (launch/public (launch/update-branch n nil "open"))
         (= op "history")
         (let session (launch/session name launch/sessions)
           (bel/cons 'array (map (launch/visible name target)

@@ -171,6 +171,9 @@ export async function connectRoom(
       sourceId: 0,
       announcementId: undefined as number | undefined,
       archived: false,
+      rename(title: string, request: string = crypto.randomUUID()) {
+        return edit(request, title, n, "rename");
+      },
       restore(request: string = crypto.randomUUID()) {
         return edit(request, "restore", n, "restore");
       },
