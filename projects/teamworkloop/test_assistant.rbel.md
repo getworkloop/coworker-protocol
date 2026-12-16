@@ -18,7 +18,7 @@ the host has stopped, then verify that exactly one reply survives restart.
 (io "write" laptop "@assistant review the launch")
 (expect-lines laptop initial)
 (set started (io "read" server))
-(unless (begins started "Started ") (err 'no-turn))
+(unless (starts-with? started "Started ") (err 'no-turn))
 (stop laptop)
 (set dan (join-person "dan"))
 (expect-lines dan initial)

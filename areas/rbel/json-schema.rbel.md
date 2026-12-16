@@ -28,7 +28,7 @@ unknown or repeated keys, and accepts an omitted optional field.
               (and (proper entry) (= 2 (length entry))
                    (get (first entry) fields)))
             input)
-       (no (dups (map input first)))
+       (no (duplicates (map input first)))
        (all (fn ((name . rules))
               (let entry (get name input)
                 (if entry

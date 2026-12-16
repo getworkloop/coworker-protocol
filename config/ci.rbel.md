@@ -55,7 +55,7 @@ stay the same across runs so that GitHub can match it to the merge rule.
 
 ```rbel code=validate
 (def ci/contains-expression? (text)
-  (and text (or (begins text "${{") (ci/contains-expression? (rest text)))))
+  (and text (or (starts-with? text "${{") (ci/contains-expression? (rest text)))))
 
 (def ci/check--name (name field)
   (unless (string name) (err (append "Invalid " field ": expected one string")))

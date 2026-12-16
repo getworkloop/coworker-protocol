@@ -72,6 +72,16 @@ checks = {
         (let original aif
           (set-unsafe iflet (macro args (list 'quote 'changed)))
           (id (original nil nil) 'changed)))""",
+    'duplicates-and-prefixes': """(and
+        (= (duplicates '(a b b a a c)) '(a b))
+        (= (duplicates '(nil nil (a) (a))) '(nil (a)))
+        (= (map '((x x) nil (y)) duplicates) '((x) nil nil))
+        (id (starts-with? '((a) b) '((a))) t)
+        (id (starts-with? "hello" "he") t)
+        (no (starts-with? '(a) '(a b)))
+        (id (apply starts-with? '(nil nil)) t)
+        (id (let duplicates (fn (x) x) (duplicates 'starts-with?)) 'starts-with?)
+        (id (let starts-with? (fn (x) x) (starts-with? 'duplicates)) 'duplicates))""",
     'list-predicates': """(let xs '(a b c)
         (and (id (contains? xs 'b) t) (no (contains? xs 'missing))
              (id (contains? '(nil) nil) t)

@@ -19,7 +19,7 @@ output. The adapter removes fixtures and stops children on exit.
   (set server (apply start-chat (append (list "host" folder "--port" "0")
                                       (when assistant '("--assistant")))))
   (let line (io "read" server)
-    (unless (begins line "Listening on 127.0.0.1 ") (err 'failed-to-start))
+    (unless (starts-with? line "Listening on 127.0.0.1 ") (err 'failed-to-start))
     (set port (io "replace" line "Listening on 127.0.0.1 " ""))))
 (def client (person)
   (start-chat "join" "127.0.0.1" (invite person) "--port" port))
