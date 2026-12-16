@@ -16,7 +16,7 @@ fn quoted(expr: &Value) -> Option<Value> {
 }
 
 impl Evaluator {
-    // (and (pair x) (id 'tag (cadr x)) ...). Only extend the prefix
+    // (and (pair x) (id 'tag (bel/cadr x)) ...). Only extend the prefix
     // through a closed projection certified by the VM. If any
     // guard declines, leave that comparison and all later tests in Bel.
     pub(super) fn tagged_prefix(
@@ -28,13 +28,13 @@ impl Evaluator {
         let [id, expected, access] = fields(tag_test)?;
         let [cadr, arg] = fields(&access)?;
         if !identical(&pair, &symbol("pair")) || !identical(&id, &symbol("id"))
-            || !identical(&cadr, &symbol("cadr")) || !identical(&arg, &field)
+            || !identical(&cadr, &symbol("bel/cadr")) || !identical(&arg, &field)
             || !self.public_leaf_quote || !self.direct_scope { return None; }
         let forms = self.library.all.expected.get("forms")?.clone();
         let local = |name: &str| captures.contains_key(name)
             || names.iter().any(|x| matches!(x, Value::Symbol(v) if v.as_ref() == name));
         if local("quote") { return None; }
-        for name in ["pair", "id", "cadr"] {
+        for name in ["pair", "id", "bel/cadr"] {
             if local(name) || !self.library.all.expected.contains_key(name)
                 || !matches!(base::aot::live_association(&symbol(name), forms.clone())?, Value::Nil)
             { return None; }
@@ -119,7 +119,7 @@ mod tests {
         let some = eval(&mut e, "some");
         let globe = e.globals["globe"].clone();
         let rows = eval(&mut e, "'((atom ()) ((a z) ()) ((b ok) ((status done))) ((c ok) ((status open))))");
-        let predicate = "(fn ((ref data)) (and (pair ref) (id 'ok (cadr ref))
+        let predicate = "(fn ((ref data)) (and (pair ref) (id 'ok (bel/cadr ref))
                           (id wanted (record/get data 'status)) (check ref)))";
         let callback = eval(&mut e, &format!("(let wanted 'open {predicate})"));
         eval(&mut e, "(record/get '((status done)) 'status)");
@@ -134,7 +134,7 @@ mod tests {
         let Value::Pair(binding) = base::aot::live_association(&symbol("wanted"), env).unwrap() else { unreachable!() };
         binding.borrow_mut().1 = symbol("gone");
         crate::assert_value(&scan(&mut e, callback).unwrap(), "(nil)");
-        for name in ["id", "pair", "cadr"] {
+        for name in ["id", "pair", "bel/cadr"] {
             let shadowed = eval(&mut e, &format!("(let {name} (fn args t) (let wanted 'open {predicate}))"));
             assert!(scan(&mut e, shadowed).is_none(), "{name}");
         }

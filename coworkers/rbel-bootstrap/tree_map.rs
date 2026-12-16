@@ -60,7 +60,7 @@ impl Compiler<'_> {
             ("if", _) => Op::Branch(args.iter().map(|a| self.lower(a, depth)).collect::<Option<_>>()?),
             ("quote", [v]) => Op::Literal(v.clone()),
             ("list", _) => Op::List(args.iter().map(|a| self.lower(a, depth)).collect::<Option<_>>()?),
-            ("cons", [a, b]) => Op::Pair(Box::new(self.lower(a, depth)?), Box::new(self.lower(b, depth)?)),
+            ("bel/cons", [a, b]) => Op::Pair(Box::new(self.lower(a, depth)?), Box::new(self.lower(b, depth)?)),
             ("map", [x, f @ Value::Symbol(n)])
                 if identical(x, &self.param)
                     && !identical(f, &self.param)
@@ -222,7 +222,7 @@ impl Evaluator {
                 || closure_regions::dynamic_flag(key) != 0
                 || matches!(key.as_ref(),
                     "nil" | "t" | "o" | "apply" | "lit" | "quote" | "if" | "map" |
-                    "list" | "cons" | "id" | "type" | "no" | "symbol" | "string" |
+                    "list" | "bel/cons" | "id" | "type" | "no" | "symbol" | "string" |
                     "proper" | "int" | "nom" | "rbel/integer/to-text")
             {
                 return None;
@@ -307,7 +307,7 @@ mod tests {
                   (id (type x) 'char) (list 'array "char" (list x))
                   (string x) x
                   (int x) (list 'array "integer" (rbel/integer/to-text x))
-                  (proper x) (cons 'array (cons "list" (map x pack)))
+                  (proper x) (bel/cons 'array (bel/cons "list" (map x pack)))
                   (err 'unsupported-log-value))))
             pack)"#);
         let [_, _, env, _, _] = fields(&op).unwrap();

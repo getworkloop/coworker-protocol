@@ -627,12 +627,12 @@ mod tests {
         let input = std::env::temp_dir().join(format!("rbel-unicode-rebound-in-{}", std::process::id()));
         std::fs::write(&input, b"").unwrap();
         let mut control = Evaluator::for_stdin_document().unwrap();
-        let source = format!("(let s (open \"{}\" 'in) (set bbuf (list (cons s \"10000110\"))) (rdc s))", input.display());
+        let source = format!("(let s (open \"{}\" 'in) (set bbuf (list (bel/cons s \"10000110\"))) (rdc s))", input.display());
         let result = control.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
         assert!(matches!(result, Value::Character('a')), "the buffered bits must decode with canonical gets");
         drop(control);
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let source = format!("(let s (open \"{}\" 'in) (set bbuf (list (cons s \"10000110\"))) (set gets (fn args nil)) (bitc s))", input.display());
+        let source = format!("(let s (open \"{}\" 'in) (set bbuf (list (bel/cons s \"10000110\"))) (set gets (fn args nil)) (bitc s))", input.display());
         let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
         assert!(super::super::eval::identical(&result, &symbol("eof")), "rebound gets must not decode an implicit Unicode mapping");
         drop(evaluator);

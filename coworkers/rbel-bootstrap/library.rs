@@ -492,7 +492,7 @@ impl Library {
         let mut reference = bindings.clone();
         if let Some(original) = reference.get("rbel/reference-prsymbol").cloned() {
             reference.insert(Rc::from("prsymbol"), original);
-            let operators = ["no", "symbol", "id", "type", "string", "int", "proper", "cons", "list",
+            let operators = ["no", "symbol", "id", "type", "string", "int", "proper", "bel/cons", "list",
                              "nom", "bel/map", "rbel/integer/to-text", "prs"];
             if operators.iter().all(|name| reference.contains_key(*name)) {
                 library.tree_dependencies.expected = reachable_bindings(&reference, operators.into_iter());
@@ -501,8 +501,8 @@ impl Library {
         library.cursor.expected = reachable_bindings(&bindings,
             ["while", "loop", "rfn", "yc", "when", "letu", "vmark", "uvar",
              "bquote", "spa", "spd", "do", "fn", "let", "set", "list", "and", "or"].into_iter());
-        library.binding_template.expected = reachable_bindings(&bindings, ["letu", "case", "zap", "uvar", "vmark", "cons", "append", "spa", "spd"].into_iter());
-        let syntax_helpers = ["letu", "bquote", "uvar", "vmark", "cons", "append", "spa", "spd"];
+        library.binding_template.expected = reachable_bindings(&bindings, ["letu", "case", "zap", "uvar", "vmark", "bel/cons", "append", "spa", "spd"].into_iter());
+        let syntax_helpers = ["letu", "bquote", "uvar", "vmark", "bel/cons", "append", "spa", "spd"];
         library.source_templates.expected = reachable_bindings(&bindings,
             base::aot::SOURCE_MACRO_TEMPLATES.iter().map(|(name, _)| *name).chain(syntax_helpers));
         library.drain_text.expected = reachable_bindings(&bindings,
@@ -853,10 +853,10 @@ impl Evaluator {
         }
         for name in ["car", "cdr"] {
             let [Value::Symbol(tag), Value::Symbol(kind), Value::Symbol(op)] =
-                base::fields(library.all.expected.get(name)?)? else { return None };
+                base::fields(library.all.expected.get(public_name(name))?)? else { return None };
             if tag.as_ref() != "lit" || kind.as_ref() != "prim" || op.as_ref() != name { return None; }
         }
-        Some((library.all.expected.get("forms")?.clone(), library.all.expected.get("cons")?.clone()))
+        Some((library.all.expected.get("forms")?.clone(), library.all.expected.get("bel/cons")?.clone()))
     }
 
     // A unary predicate over the item and literal arguments cannot
@@ -967,8 +967,8 @@ impl Evaluator {
         for &(name, primitive) in primitives {
             let expected = list([symbol("lit"), symbol("prim"), symbol(name)]);
             let live = value_for(&symbol(name), self.globals.get("bootstrap-primitives")?.clone())?;
-            if captures.contains_key(name) || !identical(&live, &Value::Primitive(primitive))
-                || !base::aot::same_syntax(self.library.all.expected.get(name)?, &expected)
+            if captures.contains_key(public_name(name)) || !identical(&live, &Value::Primitive(primitive))
+                || !base::aot::same_syntax(self.library.all.expected.get(public_name(name))?, &expected)
             { return None; }
         }
         Some(captures)
@@ -1315,10 +1315,10 @@ impl Evaluator {
             _ => return None,
         };
         let [car, arg] = fields(&projection)?;
-        if !identical(&car, &symbol("car"))
+        if !identical(&car, &symbol("bel/car"))
             || !identical(&arg, &Value::Symbol(item.clone())) || key == item
             || [&key, &item].iter().any(|name| *name == &op
-                || matches!(name.as_ref(), "t" | "nil" | "o" | "lit" | "apply" | "car")
+                || matches!(name.as_ref(), "t" | "nil" | "o" | "lit" | "apply" | "bel/car")
                 || closure_regions::dynamic_flag(name) != 0)
         { return None; }
         let captures = self.search_captures(env, stack, globe,
@@ -1696,7 +1696,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let read = |text: &str| crate::Reader::new(text).read_one().unwrap();
         for (definition, arguments) in [
-            ("(def raw-trial (xs) (set xs (cdr xs)) (list xs))", "((a b c))"),
+            ("(def raw-trial (xs) (set xs (bel/cdr xs)) (list xs))", "((a b c))"),
             ("(def raw-trial (x (o second)) (list x second))", "(a b)"),
             ("(def raw-trial (x second) (list x second))", "(a b)"),
         ] {
@@ -2017,7 +2017,7 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let op = evaluate(&mut e, "find");
         let globe = e.globals["globe"].clone();
-        let callback = evaluate(&mut e, "(let key (list 'token) (fn (row) (id key (car row))))");
+        let callback = evaluate(&mut e, "(let key (list 'token) (fn (row) (id key (bel/car row))))");
         let [_, _, env, _, _] = base::fields(&callback).unwrap();
         let Value::Pair(binding) = base::aot::live_association(&symbol("key"), env).unwrap() else { unreachable!() };
         let key = binding.borrow().1.clone();
@@ -2040,8 +2040,8 @@ mod tests {
         binding.borrow_mut().1 = list([symbol("token")]);
         let [miss] = base::fields(&invoke(&mut e, &op, &callback)).unwrap();
         assert!(matches!(miss, Value::Nil));
-        for name in ["car", "id"] {
-            let shadow = evaluate(&mut e, &format!("(let {name} (fn args t) (let key 'a (fn (row) (id key (car row)))))"));
+        for name in ["bel/car", "id"] {
+            let shadow = evaluate(&mut e, &format!("(let {name} (fn args t) (let key 'a (fn (row) (id key (bel/car row)))))"));
             assert!(matches!(invoke(&mut e, &op, &shadow), Value::Nil));
         }
     }
@@ -2059,7 +2059,7 @@ mod tests {
         let invoke = |e: &mut Evaluator, callback: Value| {
             e.fast_library(&[op.clone(), list([callback, rows.clone()]), Value::Nil, globe.clone()]).unwrap()
         };
-        let callback = evaluate(&mut e, "(let key 'b (fn (x) (= (car x) key)))");
+        let callback = evaluate(&mut e, "(let key 'b (fn (x) (= (bel/car x) key)))");
         // A match at the first row must not skip validation of the suffix.
         let Value::Pair(root) = &op else { unreachable!() };
         let target = e.library.targets[&Rc::as_ptr(root)].1.clone();
@@ -2086,8 +2086,8 @@ mod tests {
         binding.borrow_mut().1 = symbol("c");
         let [miss] = base::fields(&invoke(&mut e, callback)).unwrap();
         assert!(matches!(miss, Value::Nil));
-        for name in ["car", "="] {
-            let shadow = evaluate(&mut e, &format!("(let {name} (fn args t) (let key 'b (fn (x) (= (car x) key))))"));
+        for name in ["bel/car", "="] {
+            let shadow = evaluate(&mut e, &format!("(let {name} (fn args t) (let key 'b (fn (x) (= (bel/car x) key))))"));
             assert!(matches!(invoke(&mut e, shadow), Value::Nil));
         }
     }
@@ -2196,7 +2196,7 @@ mod tests {
     fn predicate_scan_keeps_effects_errors_continuations_and_observation_in_bel() {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let source = "(let log nil (list (onerr 'caught
-            (split (fn (x) (do (set log (join x log)) (car x))) '((nil) bad untouched))) log))";
+            (split (fn (x) (do (set log (join x log)) (bel/car x))) '((nil) bad untouched))) log))";
         crate::assert_value(&evaluate(&mut e, source), "(caught (bad (nil)))");
         let source = r#"(let log nil (list (catch (split (fn (x)
             (do (set log (join x log)) (if (id x \b) (throw 'stop)))) "abc")) log))"#;
@@ -2348,9 +2348,9 @@ mod tests {
         e.runtime_call("xdr", vec![cycle, Value::Nil]).unwrap();
         let source = r#"(let rows (list (list 'a (rbel/decimal/from-text "0.5")))
                           (let events (list nil)
-                            (list (id (car rows) (get 'b rows (fn (k v) (xdr events (list k v)))))
-                                  (cdr events)
-                                  (onerr 'caught (get 'a (cons 'bad rows)))
+                            (list (id (bel/car rows) (get 'b rows (fn (k v) (xdr events (list k v)))))
+                                  (bel/cdr events)
+                                  (onerr 'caught (get 'a (bel/cons 'bad rows)))
                                   (dyn = (fn args nil) (get 'a rows)))))"#;
         crate::assert_value(&evaluate(&mut e, source), "(t (a b) caught nil)");
     }
@@ -2531,8 +2531,8 @@ mod tests {
                 ("(or nil 'first (err 'eager))", "first"),
                 ("(let or (list 'lit 'mac (fn args ''lexical)) (or nil 'ignored))", "lexical"),
                 ("(dyn macro-value 'dynamic (let macro-value 'lexical (and t (or nil macro-value))))", "dynamic"),
-                ("(let seen nil (list (do (set seen (cons 'first seen)) (set seen (cons 'second seen)) 'last) seen))", "(last (second first))"),
-                ("(let seen nil (list (dyn uvar (fn () (let recorded (set seen (cons 'expanded seen)) (list vmark))) (or nil 'last)) seen))", "(last (expanded expanded))"),
+                ("(let seen nil (list (do (set seen (bel/cons 'first seen)) (set seen (bel/cons 'second seen)) 'last) seen))", "(last (second first))"),
+                ("(let seen nil (list (dyn uvar (fn () (let recorded (set seen (bel/cons 'expanded seen)) (list vmark))) (or nil 'last)) seen))", "(last (expanded expanded))"),
             ] {
                 let actual = evaluate(&mut evaluator, source);
                 crate::assert_value(&actual, expected);
@@ -2657,7 +2657,7 @@ mod tests {
         // A lexical fn macro can return its body operand spine unchanged.
         // Mutating that result must not mutate the invocation's body cells.
         let observer = evaluate(&mut evaluator,
-            "(list 'lit 'mac (fn args (list 'quote (list 'lit 'clo nil 'unused (list 'quote (cdr args))))))");
+            "(list 'lit 'mac (fn args (list 'quote (list 'lit 'clo nil 'unused (list 'quote (bel/cdr args))))))");
         for source in ["(let x 'value 'first 'last)", "(with (x 'value) 'first 'last)"] {
             let invocation = crate::Reader::new(source).read_one().unwrap();
             let mut original = invocation.clone();
@@ -2711,7 +2711,7 @@ mod len_bridge_trial_tests {
 
     fn enabled() -> bool { std::env::var_os("RBEL_AOT_DISABLE").is_none() }
     fn source(e: &Evaluator) -> Value {
-        symbol_bindings(e.globals["globe"].clone()).unwrap()["len"].clone()
+        symbol_bindings(e.globals["globe"].clone()).unwrap()["bel/len"].clone()
     }
     fn evaluate(e: &mut Evaluator, text: &str) -> Value {
         e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap()
@@ -2728,7 +2728,7 @@ mod len_bridge_trial_tests {
         let Value::Closure(host) = target else { panic!("replayed closure") };
         let parts = proper_list(public).unwrap();
         assert!(base::aot::same_syntax(&parts[3], &host.parameters));
-        assert!(base::aot::same_syntax(&parts[4], &host.body));
+        assert!(base::aot::same_syntax(&parts[4], &crate::document::qualify_bel_calls(&host.body)));
         // No generated native plan: execute the replayed PG body in the VM.
         assert!(host.aot.get().is_none());
     }
@@ -2747,7 +2747,7 @@ mod len_bridge_trial_tests {
             let result = proper_list(e.fast_library(&[public, list([items.clone()]), Value::Nil, globe]).unwrap()).unwrap();
             assert_eq!(result.len(), 1);
             e.library.targets.remove(&key);
-            let reference = e.evaluate_bel(list([symbol("len"), list([symbol("quote"), items.clone()])])).unwrap();
+            let reference = e.evaluate_bel(list([symbol("bel/len"), list([symbol("quote"), items.clone()])])).unwrap();
             assert!(e.values_equal(result[0].clone(), reference).unwrap());
             if let Some(tail) = original_tail {
                 let Value::Pair(p) = &items else { unreachable!() };
@@ -2759,7 +2759,7 @@ mod len_bridge_trial_tests {
     #[test]
     fn len_bridge_declines_rebound_transitive_helpers() {
         if !enabled() { return }
-        for helper in ["len", "no", "cdr", "compose", "reduce", "inc", "+", "apply", "or", "list", "idfn"] {
+        for helper in ["bel/len", "no", "bel/cdr", "compose", "reduce", "inc", "+", "apply", "or", "list", "idfn"] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             let public = source(&e);
             let globe = e.globals["globe"].clone();
@@ -2777,7 +2777,7 @@ mod len_bridge_trial_tests {
         let public = source(&e);
         let globe = e.globals["globe"].clone();
         assert!(matches!(e.fast_library(&[public.clone(), list([symbol("tail")]), Value::Nil, globe.clone()]).unwrap(), Value::Nil));
-        evaluate(&mut e, "(xdr len nil)");
+        evaluate(&mut e, "(xdr bel/len nil)");
         assert!(matches!(e.fast_library(&[public, list([Value::Nil]), Value::Nil, globe]).unwrap(), Value::Nil));
     }
 
@@ -2789,14 +2789,14 @@ mod len_bridge_trial_tests {
         let fields = proper_list(public.clone()).unwrap();
         let body = proper_list(fields[4].clone()).unwrap();
         let zero = body[2].clone();
-        evaluate(&mut e, "(set len-trial-alias len)");
-        let actual = evaluate(&mut e, "(len nil)");
+        evaluate(&mut e, "(set len-trial-alias bel/len)");
+        let actual = evaluate(&mut e, "(bel/len nil)");
         let alias = evaluate(&mut e, "(len-trial-alias nil)");
         assert!(identical(&actual, &zero), "replayed zero must be the public body's literal");
         assert!(identical(&alias, &zero), "alias must return the same public zero");
         let Value::Pair(pair) = &public else { unreachable!() };
         e.library.targets.remove(&Rc::as_ptr(pair));
-        let reference = evaluate(&mut e, "(len nil)");
+        let reference = evaluate(&mut e, "(bel/len nil)");
         assert!(identical(&actual, &reference));
         assert!(identical(&reference, &zero));
     }
@@ -2806,13 +2806,13 @@ mod len_bridge_trial_tests {
         if !enabled() { return }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let public = source(&e);
-        let first = evaluate(&mut e, "(len '(a b c))");
-        let second = evaluate(&mut e, "(len '(a b c))");
+        let first = evaluate(&mut e, "(bel/len '(a b c))");
+        let second = evaluate(&mut e, "(bel/len '(a b c))");
         let candidate_shared = identical(&first, &second);
         let Value::Pair(pair) = &public else { unreachable!() };
         e.library.targets.remove(&Rc::as_ptr(pair));
-        let reference_first = evaluate(&mut e, "(len '(a b c))");
-        let reference_second = evaluate(&mut e, "(len '(a b c))");
+        let reference_first = evaluate(&mut e, "(bel/len '(a b c))");
+        let reference_second = evaluate(&mut e, "(bel/len '(a b c))");
         assert_eq!(candidate_shared, identical(&reference_first, &reference_second));
         assert!(e.values_equal(first, reference_first).unwrap());
     }
@@ -2825,7 +2825,7 @@ mod len_bridge_trial_tests {
             " (let worker (fu (s r m) ",
             "   (let changed (xar args '(after after)) (mev s r m))) ",
             "  (let other (list (list (list worker) nil)) ",
-            "   (= (applylit (cdr (get 'len globe id)) args nil nil nil (list other globe)) ",
+            "   (= (applylit (cdr (get 'bel/len globe id)) args nil nil nil (list other globe)) ",
             "      (len '(after after))))))",
         )).read_one().unwrap();
         let result = e.runtime_form(form).unwrap();
@@ -2839,7 +2839,7 @@ mod len_bridge_trial_tests {
         for argument in ["'(a . tail)", "'tail"] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             let public = source(&e);
-            let text = format!("(ccc (fn (escape) (dyn lock t (dyn err (fn (message) (escape (list 'caught message))) (len {argument})))))");
+            let text = format!("(ccc (fn (escape) (dyn lock t (dyn err (fn (message) (escape (list 'caught message))) (bel/len {argument})))))");
             let candidate = evaluate(&mut e, &text);
             let Value::Pair(pair) = &public else { unreachable!() };
             e.library.targets.remove(&Rc::as_ptr(pair));
@@ -2860,7 +2860,7 @@ mod len_bridge_trial_tests {
             "   (let worker (fu (s r m) ",
             "     (let changed (xdr xs nil) (mev s r m))) ",
             "    (let other (list (list (list worker) nil)) ",
-            "     (= (applylit (cdr (get 'len globe id)) args nil nil nil (list other globe)) ",
+            "     (= (applylit (cdr (get 'bel/len globe id)) args nil nil nil (list other globe)) ",
             "        (len '(item))))))))",
         )).read_one().unwrap();
         let result = e.runtime_form(form).unwrap();
@@ -2917,8 +2917,8 @@ mod withs_expansion_tests {
         for (bindings, effects) in [
             ("tail", "nil"),
             ("(x . tail)", "nil"),
-            ("(x (do (set seen (cons 'first seen)) 'value) . tail)", "(first)"),
-            ("(x (do (set seen (cons 'first seen)) 'value) y . tail)", "(first)"),
+            ("(x (do (set seen (bel/cons 'first seen)) 'value) . tail)", "(first)"),
+            ("(x (do (set seen (bel/cons 'first seen)) 'value) y . tail)", "(first)"),
         ] {
             let text = format!(
                 "(ccc (fn (escape) (let seen nil (dyn err (fn (message) (escape (list 'caught seen message))) (withs {bindings} 'unreachable)))))",
@@ -3205,14 +3205,14 @@ mod traversal_control_tests {
 
     #[test]
     fn cursor_prefix_replays_after_peer_replaces_a_private_control() {
-        check_writing_traversal("(let xs '(a b c) (while xs (set xs (cdr xs))) (list xs))", "(nil)", 3);
+        check_writing_traversal("(let xs '(a b c) (while xs (set xs (bel/cdr xs))) (list xs))", "(nil)", 3);
     }
 
     #[test]
     fn cursor_loop_replays_after_peer_replaces_a_private_control() {
         check_writing_traversal("(withs (xs '((a) (b)) out nil)
-            (while xs (let (item tail) (list (car xs) (cdr xs))
-                (set out (join (car item) out)) (set xs tail))) out)", "(b a)", 4);
+            (while xs (let (item tail) (list (bel/car xs) (bel/cdr xs))
+                (set out (join (bel/car item) out)) (set xs tail))) out)", "(b a)", 4);
     }
 }
 

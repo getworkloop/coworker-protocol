@@ -87,29 +87,57 @@ pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static s
 // changed calls in the bundled definitions, including macro templates.
 // Quoted data, parameter lists and user programs keep their spelling.
 pub(super) fn qualify_bel_calls(expr: &Value) -> Value {
-    fn rewrite(value: &Value, operator: bool, apply_target: bool) -> Value {
+    #[derive(Clone, Copy)]
+    enum Part { Operator, Argument, ApplyTarget, CaseValue, CaseKey }
+    use Part::*;
+
+    // Literal data inside a backquote may still splice executable code.
+    fn splice(value: &Value) -> Value {
+        let Value::Pair(pair) = value else { return value.clone() };
+        let (head, tail) = pair.borrow().clone();
+        if is_status(&head, "comma") || is_status(&head, "comma-at") {
+            return rewrite(value, Operator);
+        }
+        let left = splice(&head);
+        let right = splice(&tail);
+        if super::eval::identical(&head, &left) && super::eval::identical(&tail, &right) {
+            value.clone()
+        } else {
+            Value::pair_at(left, right, pair.source.get().cloned())
+        }
+    }
+    fn rewrite(value: &Value, part: Part) -> Value {
+        let operator = matches!(part, Operator);
         let Value::Pair(pair) = value else { return value.clone() };
         let (head, tail) = pair.borrow().clone();
         // Bel's fn and case templates quote the result of an unquote.
         // The expression inside that comma still runs during expansion.
         let unquote = matches!(&tail, Value::Pair(args)
             if matches!(&args.borrow().0, Value::Pair(form) if is_status(&form.borrow().0, "comma")));
-        if operator && (is_status(&head, "lit") || (is_status(&head, "quote") && !unquote)) {
-            return value.clone();
-        }
-        let new_head = if operator || apply_target || matches!(&head, Value::Symbol(key) if list_override(key).is_some()) {
+        if operator && is_status(&head, "quote") && !unquote { return value.clone(); }
+        if operator && is_status(&head, "lit") { return splice(value); }
+        // A case key is data. A final unpaired operand is the fallback expression.
+        let new_head = if matches!(part, CaseKey) && matches!(tail, Value::Pair(_)) {
+            head.clone()
+        } else if matches!(part, Operator | ApplyTarget) || matches!(&head, Value::Symbol(key) if list_override(key).is_some()) {
             bel_override(&head).unwrap_or_else(|| qualify_bel_calls(&head))
         } else {
             qualify_bel_calls(&head)
         };
-        let new_tail = rewrite(&tail, false, operator && is_status(&head, "apply"));
+        let new_tail = rewrite(&tail, match part {
+            Operator if is_status(&head, "apply") => ApplyTarget,
+            Operator if is_status(&head, "case") => CaseValue,
+            CaseValue => CaseKey,
+            CaseKey => CaseValue,
+            _ => Argument,
+        });
         if super::eval::identical(&head, &new_head) && super::eval::identical(&tail, &new_tail) {
             value.clone()
         } else {
             Value::pair_at(new_head, new_tail, pair.source.get().cloned())
         }
     }
-    rewrite(expr, true, false)
+    rewrite(expr, Operator)
 }
 
 fn qualify_bel_closure(value: &Value, seen: &mut std::collections::HashSet<*const crate::Pair>) -> Result<(), String> {

@@ -50,6 +50,17 @@ fn head(form: &Value, operators: &[&str]) -> bool {
 // compiled regions alone. Look only at syntax, never at the unread argument.
 enum Entry { Procedure, ThroughWrite }
 
+// A named definition records its own local name in source metadata.
+// Only the expression can read from the captured environment.
+fn closed_body(env: &Value, body: &Value) -> Option<()> {
+    if head(body, &["rbel/source-body"]) {
+        let [_, _, expression] = fields(body)?;
+        unused_captures(env, &expression)
+    } else {
+        unused_captures(env, body)
+    }
+}
+
 fn candidate(body: &Value) -> Option<Entry> {
     let body = if head(body, &["rbel/source-body"]) {
         let [_, _, expression] = fields(body)?;
@@ -164,7 +175,7 @@ impl Evaluator {
         &mut self, source: &Value, args: &Value, stack: &Value, globe: &Value,
     ) -> Option<Value> {
         let [_, _, captured, params, body] = fields(source)?;
-        if !matches!(captured, Value::Nil) {
+        if closed_body(&captured, &body).is_none() {
             return self.project_callback(source, args, stack, globe);
         }
         if !matches!(params, Value::Pair(ref p) if matches!(p.borrow().0, Value::Symbol(_))) {
@@ -338,8 +349,9 @@ impl Activation<'_> {
             procedure.clone()
         } else {
             if self.procedures.len() == 16 { return None; }
-            let [Value::Symbol(tag), Value::Symbol(kind), Value::Nil, pattern, body] =
+            let [Value::Symbol(tag), Value::Symbol(kind), env, pattern, body] =
                 fields(source)? else { return None };
+            closed_body(&env, &body)?;
             if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return None; }
             let mut params = parts(pattern.clone())?;
             let mut required = params.len();
@@ -483,8 +495,8 @@ impl Activation<'_> {
             }
             let primitive = match (name.as_ref(), args.len()) {
                 ("id", 2) => Some(Primitive::Id),
-                ("car", 1) => Some(Primitive::Car),
-                ("cdr", 1) => Some(Primitive::Cdr),
+                ("bel/car", 1) => Some(Primitive::Car),
+                ("bel/cdr", 1) => Some(Primitive::Cdr),
                 ("join", 2) => Some(Primitive::Join),
                 _ => None,
             };
@@ -498,7 +510,7 @@ impl Activation<'_> {
         let Value::Pair(target) = &source else { return None };
         if let Some((resolved, host)) = self.e.library.targets.get(&Rc::as_ptr(target)) {
             if self.projecting { return None; }
-            if self.before_writer && protected && resolved == name
+            if self.before_writer && protected && super::super::super::public_name(resolved) == name.as_ref()
                 && matches!((resolved.as_ref(), args.len()), ("len", 1) | ("drop", 2))
             {
                 let drop = name.as_ref() == "drop";
@@ -517,7 +529,8 @@ impl Activation<'_> {
                 return Some(Code::Bridge(name.as_ref() == "rev", host, self.expressions(&args, names, depth)));
             }
         }
-        let [_, _, Value::Nil, params, _] = fields(&source)? else { return None };
+        let [_, _, env, params, body] = fields(&source)?;
+        closed_body(&env, &body)?;
         let args = self.expressions(&args, names, depth);
         if matches!(params, Value::Pair(ref p) if head(&p.borrow().0, &["t"])) {
             return Some(Code::Traversal(source, args));
@@ -560,7 +573,8 @@ impl Activation<'_> {
         if !identical(parameter, &input) { return None; }
         let Value::Pair(cell) = self.e.compiler_public_cell(&operator, self.globe, usize::MAX)?
             else { return None };
-        let [_, _, Value::Nil, _, body] = fields(&cell.borrow().1)? else { return None };
+        let [_, _, env, _, body] = fields(&cell.borrow().1)?;
+        closed_body(&env, &body)?;
         possible(&forms(&body)?).then_some(())
     }
 
@@ -570,8 +584,9 @@ impl Activation<'_> {
     // the argument identity inside this one non-escaping activation.
     fn text_argument(&mut self, source: &Value, args: &[Value]) -> Option<()> {
         let [input @ Value::Pair(_)] = args else { return None };
-        let [Value::Symbol(tag), Value::Symbol(kind), Value::Nil, params, body] = fields(source)?
+        let [Value::Symbol(tag), Value::Symbol(kind), env, params, body] = fields(source)?
             else { return None };
+        closed_body(&env, &body)?;
         let [param] = fields(&params)?;
         if tag.as_ref() != "lit" || kind.as_ref() != "clo" || local(&param).is_none()
             || self.e.character_guard.as_ref()?.rejects_region_parameters(source) { return None; }
@@ -874,7 +889,7 @@ mod fresh_checks {
         cell.replace(old);
         let mut e = Evaluator::for_stdin_document().unwrap();
         let globe = e.globals["globe"].clone();
-        let source = read("(lit clo nil (x) (do (set x (cdr x)) (list x)))");
+        let source = read("(lit clo nil (x) (do (set x (bel/cdr x)) (list x)))");
         let rev = e.expansion_revision;
         assert!(e.fold_activation(&source, &read(r#"("ab")"#), &Value::Nil, &globe).is_none());
         assert_eq!(rev, e.expansion_revision);
@@ -889,7 +904,7 @@ mod fresh_checks {
             let source = read(&format!("(lit clo nil (xs items)
                 (do (set xs xs)
                     (let result nil
-                      (while xs (let (item more) (list (car xs) (cdr xs))
+                      (while xs (let (item more) (list (bel/car xs) (bel/cdr xs))
                         (set result (join (mem item {table} id) result))
                         (set xs more)))
                       (list result xs))))"));
@@ -973,9 +988,9 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let parse = |s: &str| crate::Reader::new(s).read_one().unwrap();
         for (definition, result, writes, through) in [
-            ("(def trial (xs) (set xs (cdr xs)) (list xs))", "((b c d))", 1, false),
-            ("(def trial (xs) (set xs (cdr xs)) (set xs (cdr xs)) (list xs))", "((c d))", 2, false),
-            ("(def trial (xs) (let next (cdr xs) (if next (move-on next) (move-on xs))))",
+            ("(def trial (xs) (set xs (bel/cdr xs)) (list xs))", "((b c d))", 1, false),
+            ("(def trial (xs) (set xs (bel/cdr xs)) (set xs (bel/cdr xs)) (list xs))", "((c d))", 2, false),
+            ("(def trial (xs) (let next (bel/cdr xs) (if next (move-on next) (move-on xs))))",
                 "((c d))", 1, true),
         ] {
             for (owner, path, op) in [
@@ -987,7 +1002,7 @@ mod tests {
                     let mut e = Evaluator::for_stdin_document().unwrap();
                     for form in [
                         "(set trial-data '(a b c d))",
-                        "(def move-on (xs) (set xs (cdr xs)) (list xs))",
+                        "(def move-on (xs) (set xs (bel/cdr xs)) (list xs))",
                         definition, "(trial trial-data)",
                     ] { e.runtime_call("bootstrap-evaluator", vec![parse(form)]).unwrap(); }
                     let call = parse("(trial trial-data)");
@@ -1068,7 +1083,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let read = |s: &str| crate::Reader::new(s).read_one().unwrap();
-        let source = read("(lit clo nil (x) (do (set x x) (list (rev x) (cdr x))))");
+        let source = read("(lit clo nil (x) (do (set x x) (list (rev x) (bel/cdr x))))");
         let before = e.expansion_revision;
         let args = list([read("(a b)")]);
         let answer = attempt(&mut e, source, args.clone()).unwrap();
@@ -1084,7 +1099,7 @@ mod tests {
                 Some(e.expansion_revision), "{owner}/{path}");
         }
         // A plain mem call must not introduce a private cursor proof.
-        let source = read("(lit clo nil (x) (do (set x x) (mem (car x) x id)))");
+        let source = read("(lit clo nil (x) (do (set x x) (mem (bel/car x) x id)))");
         assert!(attempt(&mut e, source, args).is_none());
         assert_eq!(e.expansion_revision, before + 1);
         let site = private_site(&e, "rbel/assignment-write", "dddadddadddadddadda");
@@ -1147,10 +1162,10 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         eval(&mut e, "(def pass-through (x) x)");
-        eval(&mut e, "(def finish-prefix (x) (set x (cdr x)) (list x))");
+        eval(&mut e, "(def finish-prefix (x) (set x (bel/cdr x)) (list x))");
         eval(&mut e, "(def choose-prefix (x)
             (let item (pass-through x)
-              (if (and item (car item)) (finish-prefix item) item)))");
+              (if (and item (bel/car item)) (finish-prefix item) item)))");
         let source = eval(&mut e, "choose-prefix");
         let xs = read(&mut e, "(a b c)");
         let args = list([xs.clone()]);
@@ -1173,12 +1188,12 @@ mod tests {
         assert!(identical(&tail, &rest));
         eval(&mut e, "(set finish-prefix (fn (x) x))");
         call(&mut e, "(a b c)", 0, 0);
-        eval(&mut e, "(set finish-prefix (fn (x) (set x x) (car x)))");
+        eval(&mut e, "(set finish-prefix (fn (x) (set x x) (bel/car x)))");
         call(&mut e, "a", 1, 0);
         eval(&mut e, "(set finish-prefix (fn (x) (set x x) (list (rev x) x)))");
         call(&mut e, "((c b a) (a b c))", 1, 0);
         eval(&mut e, "(set prefix-log (list nil))");
-        eval(&mut e, "(set finish-prefix (fn (x) (set x x) (xdr prefix-log (join x (cdr prefix-log))) x))");
+        eval(&mut e, "(set finish-prefix (fn (x) (set x x) (xdr prefix-log (join x (bel/cdr prefix-log))) x))");
         call(&mut e, "(a b c)", 2, 0);
         crate::assert_value(&eval(&mut e, "prefix-log"), "(nil (a b c))");
     }
@@ -1235,9 +1250,9 @@ mod tests {
         ] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             for definition in [
-                "(def pick (x) (car x))",
-                "(def helper (x) (if (id (car x) t) (cdr x) x))",
-                "(def finish (x) (set x (cdr x)) (list x))",
+                "(def pick (x) (bel/car x))",
+                "(def helper (x) (if (id (bel/car x) t) (bel/cdr x) x))",
+                "(def finish (x) (set x (bel/cdr x)) (list x))",
                 "(def direct (x) (set x (pick x)) (list x))",
                 "(def taker (x) (let a (helper x) (if a (finish a) a)))",
                 "(def ifpick (x) (set x (helper x)) (list x))",
@@ -1263,17 +1278,17 @@ mod tests {
     fn activation_cursor_keeps_folded_calls_distinct_from_public_preparation() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         for (subject, first, second, answers) in [
-            ("(list (pick (car xs)) (cdr xs))", "(join item seen)", "more", ["nil", "(a)", "(b a)"]),
-            ("(list (car xs) (cdr xs))", "(join (pick item) seen)", "more", ["nil", "(a)", "(b a)"]),
-            ("(list (car xs) (cdr xs))", "(join item seen)", "(if (pick item) more nil)",
+            ("(list (pick (bel/car xs)) (bel/cdr xs))", "(join item seen)", "more", ["nil", "(a)", "(b a)"]),
+            ("(list (bel/car xs) (bel/cdr xs))", "(join (pick item) seen)", "more", ["nil", "(a)", "(b a)"]),
+            ("(list (bel/car xs) (bel/cdr xs))", "(join item seen)", "(if (pick item) more nil)",
                 ["nil", "((a))", "((b) (a))"]),
         ] {
             for later in ["pick", "pick-alias", "unrelated"] {
                 for (turns, xs) in ["nil", "'((a))", "'((a) (b))"].iter().enumerate() {
                     let mut e = Evaluator::for_stdin_document().unwrap();
-                    eval(&mut e, "(def pick (x) (car x))");
+                    eval(&mut e, "(def pick (x) (bel/car x))");
                     eval(&mut e, "(set pick-alias pick)");
-                    eval(&mut e, "(def unrelated (x) (car x))");
+                    eval(&mut e, "(def unrelated (x) (bel/car x))");
                     eval(&mut e, &format!("(def walk (xs) (set xs xs) (let seen nil
                         (while xs (let (item more) {subject} (set seen {first}) (set xs {second})))
                         (list seen xs)))"));
@@ -1299,8 +1314,8 @@ mod tests {
         for (helper, body, expected) in [
             ("(def give (x) x)", "(give x)", "(a b)"),
             ("(def give (x) x)", "(list (give x))", "((a b))"),
-            ("(def pair-of (x) (list (car x) (cdr x)))", "(pair-of x)", "(a (b))"),
-            ("(def pair-of (x) (list (car x) (cdr x)))",
+            ("(def pair-of (x) (list (bel/car x) (bel/cdr x)))", "(pair-of x)", "(a (b))"),
+            ("(def pair-of (x) (list (bel/car x) (bel/cdr x)))",
              "(let (a b) (pair-of x) (list (list a b) x))", "((a (b)) (a b))"),
         ] {
             let mut e = Evaluator::for_stdin_document().unwrap();
@@ -1350,7 +1365,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let read = |text: &str| crate::Reader::new(text).read_one().unwrap();
         for (expr, expected) in [
-            ("(car x)", "a"), ("(cdr x)", "(b)"), ("(join x nil)", "((a b))"), ("(id x x)", "t"),
+            ("(bel/car x)", "a"), ("(bel/cdr x)", "(b)"), ("(join x nil)", "((a b))"), ("(id x x)", "t"),
         ] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             let mut peer = Evaluator::for_stdin_document().unwrap();
@@ -1363,7 +1378,7 @@ mod tests {
             // A compiled top-level projection can bypass applyprim entirely.
             // Probe the edited dispatch through the installed evaluator.
             let probe = |vm: &mut Evaluator| {
-                vm.runtime_call("bootstrap-evaluator", vec![read("(car '(a b))")]).unwrap()
+                vm.runtime_call("bootstrap-evaluator", vec![read("(bel/car '(a b))")]).unwrap()
             };
             crate::assert_value(&probe(&mut e), "a");
             e.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
@@ -1396,12 +1411,12 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         eval(&mut e, "(def walk-pair (xs (o limit))
-            (if (id xs limit) (err 'overrun) (list (car xs) (cdr xs))))");
+            (if (id xs limit) (err 'overrun) (list (bel/car xs) (bel/cdr xs))))");
         eval(&mut e, "(def walk-prefix (xs stop)
             (let prefix nil
               (while (and xs (no (id xs stop)))
                 (let (item rest) (walk-pair xs stop)
-                  (set prefix (join (join item (car prefix)) prefix))
+                  (set prefix (join (join item (bel/car prefix)) prefix))
                   (set xs rest)))
               (list prefix xs)))");
         let source = eval(&mut e, "walk-prefix");
@@ -1448,7 +1463,7 @@ mod tests {
             crate::assert_value(&eval(&mut e, &format!("({name} 'outer)")), "t");
         }
         // Leaving the RHS releases the implicit binding.
-        eval(&mut e, "(def after-write (x) (set x (car x)) (typed-lock 1 x))");
+        eval(&mut e, "(def after-write (x) (set x (bel/car x)) (typed-lock 1 x))");
         let source = eval(&mut e, "after-write");
         let answer = attempt(&mut e, source, list([list([symbol("outer")])])).unwrap();
         crate::assert_value(&answer, "outer");
@@ -1459,9 +1474,9 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         eval(&mut e, "(set walk-effects (list nil))");
         eval(&mut e, "(def walk-next (xs)
-            (if (and (cdr xs) (no (cdr (cdr xs))))
-                (xdr walk-effects (join xs (cdr walk-effects))))
-            (cdr xs))");
+            (if (and (bel/cdr xs) (no (bel/cdr (bel/cdr xs))))
+                (xdr walk-effects (join xs (bel/cdr walk-effects))))
+            (bel/cdr xs))");
         eval(&mut e, "(def walk (xs) (while xs (set xs (walk-next xs))) xs)");
         let source = eval(&mut e, "walk");
         let args = read(&mut e, "((a halt c))");
@@ -1472,7 +1487,7 @@ mod tests {
         crate::assert_value(&eval(&mut e, "(walk '(a halt c))"), "nil");
         crate::assert_value(&eval(&mut e, "walk-effects"), "(nil (halt c))");
         crate::assert_value(&eval(&mut e,
-            "(catch (dyn walk-next (fn (x) (throw (car x))) (walk '(saved))))"), "saved");
+            "(catch (dyn walk-next (fn (x) (throw (bel/car x))) (walk '(saved))))"), "saved");
         for expression in [
             "(fn (x) (set x nil) (where x))",
             "(fn (x) (set x nil) scope)",
@@ -1494,7 +1509,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let mut peer = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(def peek-step (x) (car x))");
+        eval(&mut e, "(def peek-step (x) (bel/car x))");
         let helper = eval(&mut e, "peek-step");
         let [_, _, _, _, body] = fields(&helper).unwrap();
         let body = if head(&body, &["rbel/source-body"]) {
@@ -1511,13 +1526,13 @@ mod tests {
         crate::assert_value(&attempt(&mut e, source.clone(), args.clone()).unwrap(), "(a)");
         let before = e.expansion_revision;
         let syntax = e.public_syntax_revision;
-        peer.runtime_call("xar", vec![body.clone(), symbol("cdr")]).unwrap();
+        peer.runtime_call("xar", vec![body.clone(), symbol("bel/cdr")]).unwrap();
         assert!(!e.region_sources_current());
         assert!(attempt(&mut e, source, args).is_none());
         assert_eq!((e.expansion_revision, e.public_syntax_revision), (before, syntax));
         for expected in ["((b))", "((b))", "(a)"] {
             if expected == "(a)" {
-                peer.runtime_call("xar", vec![body.clone(), symbol("car")]).unwrap();
+                peer.runtime_call("xar", vec![body.clone(), symbol("bel/car")]).unwrap();
             }
             let result = e.runtime_call("bootstrap-evaluator", vec![form.clone()]).unwrap();
             crate::assert_value(&result, expected);
@@ -1537,7 +1552,7 @@ mod tests {
         ] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             let mut peer = Evaluator::for_stdin_document().unwrap();
-            eval(&mut e, "(def peek-step (x) (car x))");
+            eval(&mut e, "(def peek-step (x) (bel/car x))");
             eval(&mut e, &format!("(def peek-outer {params} (set x (peek-step x)) (list x))"));
             let helper = eval(&mut e, "peek-step");
             let [_, _, _, _, body] = fields(&helper).unwrap();
@@ -1548,7 +1563,7 @@ mod tests {
             let form = read(&mut e, &format!("(peek-outer '(a b) {extra})"));
             crate::assert_value(&e.runtime_call("bootstrap-evaluator", vec![form]).unwrap(), "(a)");
             assert!(matches!(&body, Value::Pair(pair) if pair.public_syntax.get()));
-            peer.runtime_call("xar", vec![body, symbol("cdr")]).unwrap();
+            peer.runtime_call("xar", vec![body, symbol("bel/cdr")]).unwrap();
             assert!(!e.region_sources_current());
         }
     }
@@ -1563,17 +1578,17 @@ mod tests {
         crate::assert_value(&eval(&mut e, r#"(std/json/reader/string "\"abcd\",")"#), r#"("abcd" ",")"#);
         assert_eq!(counts(), (5, 4, 4, 4));
         eval(&mut e, "(def slot-step (xs (o stop))
-            (let item (car xs)
+            (let item (bel/car xs)
               (if (id item stop)
-                (do (xdr slot-log (join item (cdr slot-log))) (list item (cdr xs)))
-                (list item (cdr xs)))))");
+                (do (xdr slot-log (join item (bel/cdr slot-log))) (list item (bel/cdr xs)))
+                (list item (bel/cdr xs)))))");
         eval(&mut e, "(def slot-loop (xs stop)
             (set xs xs)
             (let out nil
               (while xs
                 (let (item rest) (slot-step xs stop)
                   (set out (list item out))
-                  (set xs (if (id (car out) item) rest nil))))
+                  (set xs (if (id (bel/car out) item) rest nil))))
               (list out xs)))");
         eval(&mut e, "(set slot-log (list nil))");
         let source = eval(&mut e, "slot-loop");
@@ -1600,7 +1615,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let mut peer = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(def walk-step (xs) (list (car xs) (cdr xs)))");
+        eval(&mut e, "(def walk-step (xs) (list (bel/car xs) (bel/cdr xs)))");
         eval(&mut e, "(def walk-all (xs)
             (let seen nil
               (while xs (let (x rest) (walk-step xs) (set seen x) (set xs rest)))
@@ -1632,10 +1647,10 @@ mod projection_tests {
     fn fixture() -> (Evaluator, Value) {
         let mut e = Evaluator::for_stdin_document().unwrap();
         eval(&mut e, "(set projection-events (list (list 'one 'two)))");
-        eval(&mut e, "(def projection-get (rows k (o d)) (let row (get k rows) (if row (cadr row) d)))");
+        eval(&mut e, "(def projection-get (rows k (o d)) (let row (get k rows) (if row (bel/cadr row) d)))");
         eval(&mut e, r#"(def projection-child (input (o rows))
             (if (id input 'bad) (err 'bad))
-            (if (id input 'mutate) (xar projection-events (cdr (car projection-events)))
+            (if (id input 'mutate) (xar projection-events (bel/cdr (bel/car projection-events)))
                 (withs ((tag data) input expected (projection-get rows "tag"))
               (if (and expected (= tag expected)) (err 'unexpected))
               (if (= tag "leaf") data (err 'unknown)))))"#);
@@ -2000,7 +2015,7 @@ mod projection_tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let mut peer = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(def live-inner (rows key (o d)) (let r (get key rows) (if r (cadr r) d)))");
+        eval(&mut e, "(def live-inner (rows key (o d)) (let r (get key rows) (if r (bel/cadr r) d)))");
         eval(&mut e, "(def live-value (x (o option)) (if (id x 'unused) (xar x t) x))");
         eval(&mut e, "(def live-second (one two (o three)) (if (id one 'unused) (xar one t) two))");
         eval(&mut e, r#"(def live-warm (v (o tag) (o rev))

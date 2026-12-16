@@ -498,7 +498,7 @@ fn walk_dependencies<const CHECK_ONLY: bool>(
                     continue;
                 }
                 if let Some(fields) = bounded_list(value.clone(), 6) {
-                    if let [tag, kind, Value::Nil, parameters, body] = fields.as_slice() {
+                    if let [tag, kind, env, parameters, body] = fields.as_slice() {
                         if identical(tag, &symbol("lit"))
                             && identical(kind, &symbol("clo"))
                             && functions.insert(address(value))
@@ -508,7 +508,12 @@ fn walk_dependencies<const CHECK_ONLY: bool>(
                                 watch(&pair)?;
                                 spine = pair.borrow().1.clone();
                             }
-                            pending.extend([(parameters.clone(), false), (body.clone(), true)]);
+                            // A named helper may carry lexical bindings. Watch
+                            // its descriptor here and let its own preparation
+                            // account for the live captured names.
+                            if matches!(env, Value::Nil) {
+                                pending.extend([(parameters.clone(), false), (body.clone(), true)]);
+                            }
                         }
                     }
                 }
@@ -725,7 +730,7 @@ impl Evaluator {
             ("join", Primitive::Join),
             ("type", Primitive::Type),
         ] {
-            let Some(public) = self.library.all.expected.get(name).cloned() else {
+            let Some(public) = self.library.all.expected.get(super::public_name(name)).cloned() else {
                 continue;
             };
             if !base::aot::same_syntax(
@@ -788,8 +793,8 @@ impl Evaluator {
             if identical(operator, &count) || identical(operator, &items) { return None; }
             match (name.as_ref(), operands) {
                 ("rbel/source-body", [_, body]) => pending.push(body.clone()),
-                ("if", [_, _, _]) | ("and" | "or" | "join" | "cons", [_, _])
-                | ("no" | "car" | "cdr", [_]) => pending.extend_from_slice(operands),
+                ("if", [_, _, _]) | ("and" | "or" | "join" | "bel/cons", [_, _])
+                | ("no" | "bel/car" | "bel/cdr", [_]) => pending.extend_from_slice(operands),
                 ("=" | "-", [a, b]) if number(a) && number(b) => {}
                 (_, [next, data]) => {
                     let Value::Pair(cell) = self.public_cell(operator, globe)? else { return None };
@@ -826,12 +831,16 @@ impl Evaluator {
     // resolutions that survive the next use of the same helper.
     #[cfg(rbel_startup_images)]
     pub(super) fn prepared_activation_helper(&self, source: &Value, globe: &Value) -> Option<()> {
-        let [_, _, Value::Nil, params, body] = base::fields(source)? else { return None };
+        let [_, _, lexical, params, body] = base::fields(source)?;
+        // Match the same environment key that the public region prepared.
+        bounded_list(lexical.clone(), 256)?;
+        let mut names: Vec<_> = symbol_bindings(lexical)?.into_keys().collect();
+        names.sort();
         let mut pattern = Vec::new();
         pattern_key(&params, &mut pattern, &mut 256)?;
         let mut atom = Vec::new();
         if !matches!(body, Value::Pair(_)) { pattern_key(&body, &mut atom, &mut 8)?; }
-        let key = (pattern, address(&body), Vec::new(), atom);
+        let key = (pattern, address(&body), names, atom);
         let entry = self.library.regions.templates.get(&key)?;
         let [pattern, expression] = base::fields(&entry._syntax)?;
         if !identical(&pattern, &params) || !identical(&expression, &body)
@@ -1142,7 +1151,7 @@ mod tests {
     fn typed_traversal_admits_live_table_and_preserves_element_identity() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = evaluator();
-        evaluate(&mut e, "(def region-take (k|whole rows) (if (no rows) nil (if (= k 0) nil (join (car rows) (region-take (- k 1) (cdr rows))))))");
+        evaluate(&mut e, "(def region-take (k|whole rows) (if (no rows) nil (if (= k 0) nil (join (bel/car rows) (region-take (- k 1) (bel/cdr rows))))))");
         let count = evaluate(&mut e, "32");
         let chars = evaluate(&mut e, "chars");
         let args = list([count, chars.clone()]);
@@ -1185,7 +1194,7 @@ mod tests {
         let args = list([evaluate(&mut e, "1"), list([symbol("a"), symbol("b")])]);
         let globe = e.globals["globe"].clone();
         let call = [source.clone(), args, Value::Nil, globe.clone()];
-        for name in ["whole", "snap", "-", "=", "or", "no", "cons", "car", "cdr", "bel/first"] {
+        for name in ["whole", "snap", "-", "=", "or", "no", "bel/cons", "bel/car", "bel/cdr", "bel/first"] {
             crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
             let cell = association(&symbol(name), globe.clone()).unwrap();
             let prior = value_for(&symbol(name), globe.clone()).unwrap();
@@ -1307,12 +1316,12 @@ mod tests {
     fn non_tail_recursion_keeps_results_and_live_bindings() {
         let mut e = evaluator();
         let run = |e: &mut Evaluator, text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
-        run(&mut e, "(def region-copy (xs) (if (no xs) nil (cons (car xs) (region-copy (cdr xs)))))");
+        run(&mut e, "(def region-copy (xs) (if (no xs) nil (bel/cons (bel/car xs) (region-copy (bel/cdr xs)))))");
         let source = run(&mut e, "region-copy");
         let globe = e.globals["globe"].clone();
         assert!(e.pure_public_closure(&source, &globe).is_some());
         crate::assert_value(&run(&mut e, "(region-copy '(a b c))"), "(a b c)");
-        crate::assert_value(&run(&mut e, "(dyn cons (fn (a b) 'changed) (region-copy '(a b)))"), "changed");
+        crate::assert_value(&run(&mut e, "(dyn bel/cons (fn (a b) 'changed) (region-copy '(a b)))"), "changed");
         run(&mut e, "(set region-copy-original region-copy)");
         run(&mut e, "(set region-copy (fn (xs) 'replacement))");
         crate::assert_value(&run(&mut e, "(region-copy-original '(a b))"), "(a . replacement)");
@@ -1322,7 +1331,7 @@ mod tests {
     fn tail_recursion_under_let_keeps_live_binding_and_scope() {
         let mut e = evaluator();
         let run = |e: &mut Evaluator, text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
-        run(&mut e, "(def region-let-walk (xs result) (if (no xs) result (let next (cdr xs) (region-let-walk next (car xs)))))");
+        run(&mut e, "(def region-let-walk (xs result) (if (no xs) result (let next (bel/cdr xs) (region-let-walk next (bel/car xs)))))");
         let source = run(&mut e, "region-let-walk");
         let globe = e.globals["globe"].clone();
         let target = e.pure_public_closure(&source, &globe).expect("tail recursion under let");
@@ -1335,7 +1344,7 @@ mod tests {
 
         for (source, expected) in [
             ("(let x 'outer (let x 'inner x))", "inner"),
-            ("(let seen nil (list (let x (do (set seen (cons 'once seen)) 'value) x) seen))", "(value (once))"),
+            ("(let seen nil (list (let x (do (set seen (bel/cons 'once seen)) 'value) x) seen))", "(value (once))"),
         ] {
             let actual = run(&mut e, source);
             crate::assert_value(&actual, expected);
@@ -1347,7 +1356,7 @@ mod tests {
     fn region_let_does_not_admit_multi_form_mutation() {
         let mut e = evaluator();
         let run = |e: &mut Evaluator, text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
-        run(&mut e, "(def region-let-multi (xs) (let x (car xs) (set x 'changed) x))");
+        run(&mut e, "(def region-let-multi (xs) (let x (bel/car xs) (set x 'changed) x))");
         let source = run(&mut e, "region-let-multi");
         let globe = e.globals["globe"].clone();
         assert!(e.pure_public_closure(&source, &globe).is_none());
@@ -1437,12 +1446,12 @@ mod tests {
         eval(&mut e, "(def slot-equal (xs ys)
             (if (no xs) (no ys)
                 (no ys) nil
-                (id (car xs) (car ys)) (slot-equal (cdr xs) (cdr ys))
+                (id (bel/car xs) (bel/car ys)) (slot-equal (bel/cdr xs) (bel/cdr ys))
                 nil))");
         eval(&mut e, "(def slot-walk (items first second count)
             (if (slot-equal items first) count
                 (no items) (err 'missing)
-                (slot-walk (cdr items) second first (+ count 1))))");
+                (slot-walk (bel/cdr items) second first (+ count 1))))");
         let source = eval(&mut e, "slot-walk");
         let globe = e.globals["globe"].clone();
         let target = e.pure_public_closure(&source, &globe).expect("compiled walk");
@@ -1463,7 +1472,7 @@ mod tests {
             let form = crate::document_repl::read_one(e, text).unwrap();
             e.evaluate_bel(form).unwrap()
         };
-        evaluate(&mut e, "(def sum-walk (items n) (if items (sum-walk (cdr items) (+ 2 n)) n))");
+        evaluate(&mut e, "(def sum-walk (items n) (if items (sum-walk (bel/cdr items) (+ 2 n)) n))");
         let source = evaluate(&mut e, "sum-walk");
         let globe = e.globals["globe"].clone();
         let target = e.pure_public_closure(&source, &globe).expect("compiled walk");
@@ -1478,7 +1487,7 @@ mod tests {
         let result = e.call(target, vec![items, crate::eval::integer_value(-3)], &Scope::default(), 0).unwrap();
         assert_eq!(crate::eval::integer(&result), Some(1));
 
-        evaluate(&mut e, "(def leaking-walk (items n) (if items (leaking-walk (cdr items) (+ n 1)) (join n nil)))");
+        evaluate(&mut e, "(def leaking-walk (items n) (if items (leaking-walk (bel/cdr items) (+ n 1)) (join n nil)))");
         let source = evaluate(&mut e, "leaking-walk");
         let target = e.pure_public_closure(&source, &globe).expect("ordinary compiled walk");
         let Value::Closure(closure) = &target else { panic!("expected closure") };
@@ -1491,7 +1500,7 @@ mod tests {
         let run = |e: &mut Evaluator, text| {
             e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap()
         };
-        run(&mut e, "(def region-walk (items result) (if (no items) result (region-walk (cdr items) (car items))))");
+        run(&mut e, "(def region-walk (items result) (if (no items) result (region-walk (bel/cdr items) (bel/car items))))");
         let source = run(&mut e, "region-walk");
         let globe = e.globals["globe"].clone();
         let target = e.pure_public_closure(&source, &globe).expect("recursive region");
@@ -1697,7 +1706,7 @@ mod tests {
         let globe = e.globals["globe"].clone();
         let source = public(
             Value::Nil,
-            list([symbol("car"), symbol("region-cycle")]),
+            list([symbol("bel/car"), symbol("region-cycle")]),
             Value::Nil,
         );
         let target = e
@@ -1749,7 +1758,7 @@ mod tests {
             .unwrap();
         let source = public(
             symbol("args"),
-            list([symbol("car"), symbol("args")]),
+            list([symbol("bel/car"), symbol("args")]),
             Value::Nil,
         );
         assert!(matches!(
@@ -1829,7 +1838,7 @@ mod tests {
                 .expect("literal parameter must signal");
             assert!(error.ends_with("literal-parm"), "{}: {}", text, error);
         }
-        let text="(let args (list 'head 'middle 'last) (let tail (apply (fn (head . rest) rest) args) (let changed (xdr tail nil) (list (id tail (cdr args)) args))))";
+        let text="(let args (list 'head 'middle 'last) (let tail (apply (fn (head . rest) rest) args) (let changed (xdr tail nil) (list (id tail (bel/cdr args)) args))))";
         let result = e
             .evaluate_bel(crate::Reader::new(text).read_one().unwrap())
             .unwrap();
@@ -1860,9 +1869,9 @@ mod tests {
         let globe = e.globals["globe"].clone();
         let mut evaluate = |text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
         let predicate = evaluate("(let f caris (let x 'drop (fn (_) (no (f _ x)))))");
-        let callback = evaluate("(fn (x) (xdr region-optional-callback-events (join x (cdr region-optional-callback-events))))");
+        let callback = evaluate("(fn (x) (xdr region-optional-callback-events (join x (bel/cdr region-optional-callback-events))))");
         evaluate("(set region-optional-callback-events (join nil nil))");
-        let keep = value_for(&symbol("keep"), globe.clone()).unwrap();
+        let keep = value_for(&symbol("bel/keep"), globe.clone()).unwrap();
         let retained = list([symbol("retain")]);
         let data = list([list([symbol("drop")]), retained.clone()]);
         let result = e.fast_library(&[keep, list([predicate, data]), Value::Nil, globe.clone()]).unwrap();
@@ -1951,7 +1960,7 @@ mod tests {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
         e.evaluate_bel(crate::Reader::new("(set region-dispatch-events (join nil nil))").read_one().unwrap()).unwrap();
-        let callback = e.evaluate_bel(crate::Reader::new("(fn (x) (xdr region-dispatch-events (join x (cdr region-dispatch-events))))").read_one().unwrap()).unwrap();
+        let callback = e.evaluate_bel(crate::Reader::new("(fn (x) (xdr region-dispatch-events (join x (bel/cdr region-dispatch-events))))").read_one().unwrap()).unwrap();
         let params = list([symbol("f"), symbol("callback"), symbol("items")]);
         let source = public(params, crate::Reader::new("(f callback items)").read_one().unwrap(), Value::Nil);
         let target = e.pure_public_closure(&source, &globe).unwrap();
@@ -2031,7 +2040,7 @@ mod tests {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
         e.evaluate_bel(crate::Reader::new("(set region-dispatch-effects (join nil nil))").read_one().unwrap()).unwrap();
-        let effect = e.evaluate_bel(crate::Reader::new("(fn (x) (xdr region-dispatch-effects (join x (cdr region-dispatch-effects))))").read_one().unwrap()).unwrap();
+        let effect = e.evaluate_bel(crate::Reader::new("(fn (x) (xdr region-dispatch-effects (join x (bel/cdr region-dispatch-effects))))").read_one().unwrap()).unwrap();
         let source = public(list([symbol("x")]), crate::Reader::new("(f x)").read_one().unwrap(), list([super::entry(symbol("f"), effect)]));
         let target = e.pure_public_closure(&source, &globe).unwrap();
         assert!(e.call(target, vec![symbol("once")], &Scope::default(), 0).is_err());
@@ -2188,7 +2197,7 @@ mod tests {
     fn selected_captured_dynamic_reads_decline_and_pure_calls_survive_shadows() {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
-        let source = e.evaluate_bel(crate::Reader::new("(let f = (let g (fn (x y) (f (car x) y)) (let x 'd (fn (_) (no (g _ x))))))").read_one().unwrap()).unwrap();
+        let source = e.evaluate_bel(crate::Reader::new("(let f = (let g (fn (x y) (f (bel/car x) y)) (let x 'd (fn (_) (no (g _ x))))))").read_one().unwrap()).unwrap();
         let shadows = dynamic_flag("err") | dynamic_flag("lock");
         let target = e.pure_public_closure_with_shadows(&source, &globe, shadows).unwrap();
         crate::assert_value(&e.call(target, vec![list([symbol("a")])], &Scope::default(), 0).unwrap(), "t");
@@ -2228,10 +2237,10 @@ mod tests {
         for reference in [false, true] {
             let mut e = evaluator();
             if reference { e.bundled_compiler = None; }
-            let text = "(do (set error-region-events (join nil nil)) (let f (fn () (err (do (xdr error-region-events (join 'operand (cdr error-region-events))) 'failure))) (dyn lock t (dyn err (fn (message) (do (xdr error-region-events (join 'handler (cdr error-region-events))) 'caught)) (f)))))";
+            let text = "(do (set error-region-events (join nil nil)) (let f (fn () (err (do (xdr error-region-events (join 'operand (bel/cdr error-region-events))) 'failure))) (dyn lock t (dyn err (fn (message) (do (xdr error-region-events (join 'handler (bel/cdr error-region-events))) 'caught)) (f)))))";
             crate::assert_value(&error_test_eval(&mut e, text), "caught");
             crate::assert_value(&error_test_eval(&mut e, "error-region-events"), "(nil handler operand)");
-            let text = "(let f (fn () (err 'failure)) (dyn lock t (dyn err (fn (message) (do (xdr error-region-events (join 'pure-handler (cdr error-region-events))) 'caught)) (f))))";
+            let text = "(let f (fn () (err 'failure)) (dyn lock t (dyn err (fn (message) (do (xdr error-region-events (join 'pure-handler (bel/cdr error-region-events))) 'caught)) (f))))";
             crate::assert_value(&error_test_eval(&mut e, text), "caught");
             crate::assert_value(&error_test_eval(&mut e, "error-region-events"), "(nil pure-handler handler operand)");
         }
@@ -2436,7 +2445,7 @@ mod typed_countdown_tests {
         let mut e = evaluator();
         evaluate(&mut e, "(def copied-rows (amount|whole input)
             (if (or (= amount 0) (no input)) nil
-                (join (car input) (copied-rows (- amount 2) (cdr input)))))");
+                (join (bel/car input) (copied-rows (- amount 2) (bel/cdr input)))))");
         let shared = list([symbol("row")]);
         let rows = Value::list(std::iter::repeat_n(shared.clone(), 4), symbol("unread"));
         for (name, count) in [("bel/first", "4"), ("copied-rows", "8")] {
@@ -2578,7 +2587,7 @@ mod typed_countdown_tests {
     fn lowers_non_tail_and_tail_calls_but_keeps_escaping_numbers() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = evaluator();
-        evaluate(&mut e, "(def region-hop (k|whole rows) (if (= k 1) rows (region-hop (- k 2) (cdr rows))))");
+        evaluate(&mut e, "(def region-hop (k|whole rows) (if (= k 1) rows (region-hop (- k 2) (bel/cdr rows))))");
         evaluate(&mut e, "(def region-show (k|whole rows) (if (= k 0) nil (join k (region-show (- k 1) rows))))");
         let three = evaluate(&mut e, "3");
         let tail = list([symbol("b")]);
@@ -2602,7 +2611,7 @@ mod typed_countdown_tests {
     fn reads_edited_literals_and_rejects_noncanonical_steps() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = evaluator();
-        evaluate(&mut e, "(def region-skip (k|whole xs) (if (= k 0) xs (region-skip (- k 2) (cdr xs))))");
+        evaluate(&mut e, "(def region-skip (k|whole xs) (if (= k 0) xs (region-skip (- k 2) (bel/cdr xs))))");
         let args = list([evaluate(&mut e, "4"), evaluate(&mut e, "'(a b c d e)")]);
         let call = [evaluate(&mut e, "region-skip"), args, Value::Nil, e.globals["globe"].clone()];
         assert!(countdown_lowered(&mut e, &call));
@@ -2694,7 +2703,7 @@ fn activation_group_rejects_partial_watches_and_successful_empty_dependencies() 
     if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
     let mut e = Evaluator::for_stdin_document().unwrap();
     let globe = e.globals["globe"].clone();
-    e.public_cell(&symbol("car"), &globe).unwrap();
+    e.public_cell(&symbol("bel/car"), &globe).unwrap();
     let form = |body| list([symbol("lit"), symbol("clo"), Value::Nil, list([symbol("unused-argument-for-proof")]), body]);
     let empty = form(list([Value::Character('a')]));
     let deep = form(list(std::iter::once(symbol("if")).chain((0..150).map(|_| Value::Nil))));

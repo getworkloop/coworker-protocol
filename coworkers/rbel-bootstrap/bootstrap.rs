@@ -829,7 +829,7 @@ mod tests {
         assert_eq!(evaluator.format_value(Value::pair(Value::Character('a'), eval::symbol("tail"))).unwrap(), "(\\a . tail)");
         for (source, expected) in [
             ("(record (pr 'before) (prs '(a b)) (pr 'after))", r#""beforeafter""#),
-            ("(let n nil (list (prs (do (set n (cons 'once n)) '(a b))) n))", r#"("(a b)" (once))"#),
+            ("(let n nil (list (prs (do (set n (bel/cons 'once n)) '(a b))) n))", r#"("(a b)" (once))"#),
             ("(do (set prsymbol (fn (x s) (prc \\X s))) (prs '(old)))", r#""(X)""#),
         ] {
             let form = document_repl::read_one(&mut evaluator, source).unwrap();
@@ -846,7 +846,7 @@ mod tests {
         let fresh = |evaluator: &mut eval::Evaluator, value: Value|
             evaluator.runtime_call("rbel/readable-tree-text", vec![value, eval::symbol("t")]).unwrap();
         let reference = |evaluator: &mut eval::Evaluator, value: Value| {
-            let printer = Reader::new("(fn (value queue) (do (print value queue) (car queue)))")
+            let printer = Reader::new("(fn (value queue) (do (print value queue) (bel/car queue)))")
                 .read_one().unwrap();
             let quoted = eval::list([eval::symbol("quote"), value]);
             let queue = eval::list([eval::symbol("newq")]);
@@ -891,10 +891,10 @@ mod tests {
         for source in [
             r#"(let v '("a\"b\\c" "café") (= (prs v) (record (pr v))))"#,
             r#"(let s "shared" (let v (list s s) (= (prs v) (record (pr v)))))"#,
-            r#"(let s "tail" (let v (list (cons \x s) (cons \y s)) (= (prs v) (record (pr v)))))"#,
-            r#"(let v (list (cons 'head "tail") (cons \x 'tail)) (= (prs v) (record (pr v))))"#,
+            r#"(let s "tail" (let v (list (bel/cons \x s) (bel/cons \y s)) (= (prs v) (record (pr v)))))"#,
+            r#"(let v (list (bel/cons 'head "tail") (bel/cons \x 'tail)) (= (prs v) (record (pr v))))"#,
             r#"(let v (bel/map sym '("a_b" "a__" "a_1" "a_b-c" "a_b/c")) (= (prs v) (record (pr v))))"#,
-            r#"(let s "abc" (let text (prs (list s)) (do (xar (cdr text) \Z) (= s "abc"))))"#,
+            r#"(let s "abc" (let text (prs (list s)) (do (xar (bel/cdr text) \Z) (= s "abc"))))"#,
             r#"(record (pr 'before) (prs (list "abc")) (pr 'after))"#,
         ] {
             let form = document_repl::read_one(&mut evaluator, source).unwrap();
@@ -1052,7 +1052,7 @@ mod tests {
             ("(peek)", r"\a"),
             ("(peek rbel/stdin)", r"\a"),
             ("(rdc)", r"\a"),
-            ("(cdr (get nil cbuf id))", "nil"),
+            ("(bel/cdr (get nil cbuf id))", "nil"),
         ] {
             let form = Reader::new(source).read_one().unwrap();
             assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);

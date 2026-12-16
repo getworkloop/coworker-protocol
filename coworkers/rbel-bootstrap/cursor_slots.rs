@@ -245,11 +245,11 @@ impl Compiler<'_> {
             Output::Fields(_, _) => self.slot(Value::Nil),
         };
         let primitive = match (name.as_ref(), args.len()) {
-            ("car", 1) => Some(Primitive::Car),
-            ("cdr", 1) => Some(Primitive::Cdr),
+            ("bel/car", 1) => Some(Primitive::Car),
+            ("bel/cdr", 1) => Some(Primitive::Cdr),
             ("id", 2) => Some(Primitive::Id),
             ("join", 2) => Some(Primitive::Join),
-            ("car" | "cdr" | "id" | "join", _) => return None,
+            ("bel/car" | "bel/cdr" | "id" | "join", _) => return None,
             _ => None,
         };
         if let Some(primitive) = primitive {
@@ -281,8 +281,9 @@ impl Compiler<'_> {
         // A helper cannot see the caller's fresh bindings. Read its live
         // closure and require all fixed or implicit-nil formals supplied.
         let Value::Pair(cell) = self.evaluator.public_cell(&operator, self.globe)? else { return None };
-        let [Value::Symbol(tag), Value::Symbol(kind), Value::Nil, params, body] =
+        let [Value::Symbol(tag), Value::Symbol(kind), env, params, body] =
             fields(&cell.borrow().1)? else { return None };
+        closed_body(&env, &body)?;
         if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return None; }
         let mut formals = closure_regions::bounded_list(params.clone(), 8)?;
         if formals.iter().any(|p| !matches!(p, Value::Symbol(_))) {

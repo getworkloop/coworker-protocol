@@ -3447,7 +3447,7 @@ mod tests {
             assert_eq!(actual.len(), items.len());
             assert!(actual.iter().zip(items.iter()).all(|(a,b)| identical(a,b)));
         }
-        let result = run(&mut evaluator, "(let s (list (rbel/char-from-codepoint (rbel/integer/from-text \"55296\")) (rbel/char-from-codepoint (rbel/integer/from-text \"57343\"))) (rbel/integer/to-text (rbel/char-codepoint (cadr s))))");
+        let result = run(&mut evaluator, "(let s (list (rbel/char-from-codepoint (rbel/integer/from-text \"55296\")) (rbel/char-from-codepoint (rbel/integer/from-text \"57343\"))) (rbel/integer/to-text (rbel/char-codepoint (bel/cadr s))))");
         assert_eq!(super::super::super::document_repl::bel_text(result).unwrap(), "57343");
     }
 
@@ -5257,7 +5257,7 @@ mod cursor_peer_order {
             let eval = |expr: &str| observe(&format!(
                 "(withs (xs '{items} out nil)
                    (while xs
-                     (let (x rest) (list (car xs) (cdr xs))
+                     (let (x rest) (list (bel/car xs) (bel/cdr xs))
                        (set out {expr})
                        (set xs rest)))
                    out)"

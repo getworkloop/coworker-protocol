@@ -634,7 +634,7 @@ mod tests {
         run(&mut e, "(set saved-segment nil)");
         run(&mut e, "(def segment-read (xs)
             (if (no xs) (err 'empty))
-            (if (cdr xs) (set xs (cdr xs)) (set xs xs))
+            (if (bel/cdr xs) (set xs (bel/cdr xs)) (set xs xs))
             (let tag (ccc (fn (resume) (set saved-segment resume) 'first)) (list tag xs)))");
         run(&mut e, "(def segment-wrap (xs) (let answer (segment-read xs) (let result answer result)))");
         run(&mut e, &format!(r#"(set segment-input "ab{}")"#, "x".repeat(520)));
@@ -645,7 +645,7 @@ mod tests {
     fn activation_segment_preserves_the_captured_suffix_and_real_return() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = segment_sample();
-        let suffix = run(&mut e, "(cdr segment-input)");
+        let suffix = run(&mut e, "(bel/cdr segment-input)");
         for _ in 0..2 {
             PARTIAL.set(0);
             let before = e.expansion_revision;
@@ -665,7 +665,7 @@ mod tests {
         let [_, answer] = fields(&run(&mut e, r#"(segment-wrap "ab")"#)).unwrap();
         crate::assert_value(&answer, r#""b""#);
         assert_eq!(PARTIAL.get(), 0);
-        run(&mut e, "(def segment-read (xs) (if xs nil) (set xs (if lock xs (cdr xs))) xs)");
+        run(&mut e, "(def segment-read (xs) (if xs nil) (set xs (if lock xs (bel/cdr xs))) xs)");
         let input = run(&mut e, "segment-input");
         assert!(identical(&input, &run(&mut e, "(segment-wrap segment-input)")));
         assert_eq!(PARTIAL.get(), 0);
@@ -678,13 +678,13 @@ mod tests {
         run(&mut e, "(set saved-reader nil)");
         run(&mut e, "(def segment-read (xs)
             (if (no xs) (err 'empty))
-            (set xs (cdr xs))
+            (set xs (bel/cdr xs))
             (set saved-reader (fn () xs))
             (let tag (ccc (fn (resume) (set saved-segment resume) 'first))
-              (if (id tag 'again) (set xs (cdr xs)))
+              (if (id tag 'again) (set xs (bel/cdr xs)))
               (list tag xs)))");
-        let suffix = run(&mut e, "(cdr segment-input)");
-        let later = run(&mut e, "(cdr (cdr segment-input))");
+        let suffix = run(&mut e, "(bel/cdr segment-input)");
+        let later = run(&mut e, "(bel/cdr (bel/cdr segment-input))");
         PARTIAL.set(0);
         let start = e.expansion_revision;
         let [_, first] = fields(&run(&mut e, "(segment-wrap segment-input)")).unwrap();
@@ -706,9 +706,9 @@ mod tests {
     fn activation_segment_reloads_edited_nested_code_and_replays_no_caller_effect() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = segment_sample();
-        run(&mut e, "(def segment-step (xs) (cdr xs))");
+        run(&mut e, "(def segment-step (xs) (bel/cdr xs))");
         run(&mut e, "(def segment-read (xs) (if xs nil) (set xs (segment-step xs)) xs)");
-        let suffix = run(&mut e, "(cdr segment-input)");
+        let suffix = run(&mut e, "(bel/cdr segment-input)");
         let helper = run(&mut e, "segment-step");
         let [_, _, _, _, mut body] = fields(&helper).unwrap();
         if head(&body, &["rbel/source-body"]) { body = fields::<3>(&body).unwrap()[2].clone(); }
@@ -716,13 +716,13 @@ mod tests {
         assert!(identical(&run(&mut e, "(segment-wrap segment-input)"), &suffix));
         assert_eq!(PARTIAL.get(), 1);
         let mut peer = Evaluator::for_stdin_document().unwrap();
-        peer.runtime_call("xar", vec![body.clone(), symbol("car")]).unwrap();
+        peer.runtime_call("xar", vec![body.clone(), symbol("bel/car")]).unwrap();
         assert!(matches!(run(&mut e, "(segment-wrap segment-input)"), Value::Character('a')));
-        peer.runtime_call("xar", vec![body, symbol("cdr")]).unwrap();
+        peer.runtime_call("xar", vec![body, symbol("bel/cdr")]).unwrap();
         assert!(identical(&run(&mut e, "(segment-wrap segment-input)"), &suffix));
         run(&mut e, "(set segment-events (list nil))");
         run(&mut e, "(def segment-step (xs)
-            (xdr segment-events (join 'once (cdr segment-events))) (cdr xs))");
+            (xdr segment-events (join 'once (bel/cdr segment-events))) (bel/cdr xs))");
         PARTIAL.set(0);
         let start = e.expansion_revision;
         assert!(identical(&run(&mut e, "(segment-wrap segment-input)"), &suffix));
@@ -757,13 +757,13 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         for form in [
             "(set wrapper-saved (list nil) wrapper-data '(a b c d))",
-            "(def wrapper-producer (xs) (set xs (cdr xs)) (list xs xs))",
+            "(def wrapper-producer (xs) (set xs (bel/cdr xs)) (list xs xs))",
             "(def wrapper-consumer (xs)
                (let (before rest) (wrapper-producer xs)
-                 (set rest (cdr rest))
+                 (set rest (bel/cdr rest))
                  (let tag (ccc (fn (resume) (xar wrapper-saved resume) 'first))
                    (list tag before rest))))",
-            "(def wrapper-select (xs) (let tail (cdr xs) (if tail (wrapper-consumer tail) nil)))",
+            "(def wrapper-select (xs) (let tail (bel/cdr xs) (if tail (wrapper-consumer tail) nil)))",
             "(def wrapper-run (xs) (let result (wrapper-select xs) (let saved result saved)))",
         ] { run(&mut e, form); }
         e
@@ -774,8 +774,8 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = wrapper_sample();
         run(&mut e, "(wrapper-run wrapper-data)");
-        let expected = run(&mut e, "(cdr (cdr wrapper-data))");
-        let tail = run(&mut e, "(cdr (cdr (cdr wrapper-data)))");
+        let expected = run(&mut e, "(bel/cdr (bel/cdr wrapper-data))");
+        let tail = run(&mut e, "(bel/cdr (bel/cdr (bel/cdr wrapper-data)))");
         // The dependency check guards every *value* reached in the
         // selected helper graph, even the destination of a later set.
         // Keep the holder itself stable during the positive case.
@@ -795,7 +795,7 @@ mod tests {
         assert_eq!(e.expansion_revision, start + 3);
         assert_eq!(INITIALIZERS.get(), 1);
         for name in ["again", "last"] {
-            let [tag, before, after] = fields(&run(&mut e, &format!("((car wrapper-saved) '{name})"))).unwrap();
+            let [tag, before, after] = fields(&run(&mut e, &format!("((bel/car wrapper-saved) '{name})"))).unwrap();
             assert!(identical(&tag, &symbol(name)));
             assert!(identical(&before, &expected) && identical(&after, &tail));
             assert_eq!(e.expansion_revision, start + 3);
@@ -822,8 +822,8 @@ mod tests {
         crate::assert_value(&run(&mut e, "(dyn wrapper-producer (fn (xs) (list 'shadow xs))
             (wrapper-run wrapper-data))"), "(first shadow (c d))");
         run(&mut e, "(set wrapper-events (list nil))");
-        run(&mut e, "(def wrapper-producer (xs) (set xs (cdr xs))
-            (xdr wrapper-events (join xs (cdr wrapper-events))) (list 'edited xs))");
+        run(&mut e, "(def wrapper-producer (xs) (set xs (bel/cdr xs))
+            (xdr wrapper-events (join xs (bel/cdr wrapper-events))) (list 'edited xs))");
         crate::assert_value(&run(&mut e, "(wrapper-run wrapper-data)"), "(first edited (d))");
         crate::assert_value(&run(&mut e, "wrapper-events"), "(nil (c d))");
         assert_eq!(INITIALIZERS.get(), 0);
@@ -832,13 +832,13 @@ mod tests {
     fn sample() -> Evaluator {
         let mut e = Evaluator::for_stdin_document().unwrap();
         for def in [
-            "(def split-group (xs) (list (car xs) (cdr xs)))",
+            "(def split-group (xs) (list (bel/car xs) (bel/cdr xs)))",
             "(def finish-group (x) (set x x) (list x))",
             "(def group-a (xs) (withs ((v rest) (split-group xs))
                 (if rest (group-b rest) (finish-group v))))",
             "(def group-b (xs) (let (v rest) (split-group xs)
                 (if rest (let answer (group-a rest) (join v answer)) (finish-group v))))",
-            "(def group-wrap (xs) (let tail (group-a xs) (list (cdr xs) tail)))",
+            "(def group-wrap (xs) (let tail (group-a xs) (list (bel/cdr xs) tail)))",
         ] { run(&mut e, def); }
         e
     }
@@ -847,14 +847,14 @@ mod tests {
     fn activation_group_follows_completed_writers_with_the_real_result_tail() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = sample();
-        run(&mut e, "(def group-step (xs) (set xs (cdr xs)) (list xs))");
+        run(&mut e, "(def group-step (xs) (set xs (bel/cdr xs)) (list xs))");
         run(&mut e, "(def group-sequence (xs)
             (let a (group-step xs)
-              (let b (group-step (car a))
-                (let c (group-step (car b)) (list (car a) (car b) (car c))))))");
+              (let b (group-step (bel/car a))
+                (let c (group-step (bel/car b)) (list (bel/car a) (bel/car b) (bel/car c))))))");
         run(&mut e, "(set chain-input '(a b c d))");
         run(&mut e, "(group-sequence chain-input)");
-        let expected = run(&mut e, "(cdr chain-input)");
+        let expected = run(&mut e, "(bel/cdr chain-input)");
         COMMITTED.set(0); CHAINED.set(0); LONGEST.set(0);
         let before = e.expansion_revision;
         let result = run(&mut e, "(list 'before (group-sequence chain-input) 'after)");
@@ -875,7 +875,7 @@ mod tests {
         let mut e = sample();
         run(&mut e, "(def group-resumable (x)
             (let a (finish-group x)
-              (let b (finish-group (car a))
+              (let b (finish-group (bel/car a))
                 (let tag (ccc (fn (k) (set saved-later k) 'first)) (list tag b)))))");
         run(&mut e, "(group-resumable 'warm)");
         COMMITTED.set(0); CHAINED.set(0);
@@ -887,8 +887,8 @@ mod tests {
         }
         assert_eq!(before, e.expansion_revision);
         run(&mut e, "(set group-events (list nil))");
-        run(&mut e, "(def group-effect (x) (set x x) (xdr group-events (join x (cdr group-events))) (list x))");
-        run(&mut e, "(def group-two (x) (let a (finish-group x) (let b (group-effect (car a)) b)))");
+        run(&mut e, "(def group-effect (x) (set x x) (xdr group-events (join x (bel/cdr group-events))) (list x))");
+        run(&mut e, "(def group-two (x) (let a (finish-group x) (let b (group-effect (bel/car a)) b)))");
         run(&mut e, "(group-two 'warm)");
         COMMITTED.set(0); CHAINED.set(0);
         let before = e.expansion_revision;
@@ -903,7 +903,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = sample();
         run(&mut e, "(set group-data '(a b c d e))");
-        let rest = run(&mut e, "(cdr group-data)");
+        let rest = run(&mut e, "(bel/cdr group-data)");
         run(&mut e, "(group-wrap group-data)");
         let revision = e.expansion_revision;
         ENTERED.set(0); RETURNED.set(0); RECURSIVE.set(0); COMMITTED.set(0);
@@ -916,7 +916,7 @@ mod tests {
         assert!(ENTERED.get() >= 9 && RETURNED.get() >= 5 && RECURSIVE.get() >= 3);
         for (expr, expected) in [
             ("(let group-a (fn (xs) (list 'local)) (let a (group-a group-data) a))", "(local)"),
-            ("(catch (dyn split-group (fn (xs) (throw (car xs))) (group-wrap group-data)))", "a"),
+            ("(catch (dyn split-group (fn (xs) (throw (bel/car xs))) (group-wrap group-data)))", "a"),
             ("(onerr 'failed (group-wrap 'bad))", "failed"),
         ] { crate::assert_value(&run(&mut e, expr), expected); }
     }
@@ -942,7 +942,7 @@ mod tests {
         run(&mut e, "(xar group-data 'changed)");
         crate::assert_value(&run(&mut e, "(group-read)"), "((y z) (changed y z))");
         run(&mut e, "(set group-log (list nil))");
-        run(&mut e, "(set finish-group (fn (x) (set x x) (xdr group-log (join x (cdr group-log))) (list x)))");
+        run(&mut e, "(set finish-group (fn (x) (set x x) (xdr group-log (join x (bel/cdr group-log))) (list x)))");
         crate::assert_value(&run(&mut e, "(group-wrap '(a b c))"), "((b c) (b c))");
         crate::assert_value(&run(&mut e, "group-log"), "(nil c)");
     }
@@ -952,7 +952,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = sample();
         let mut peer = Evaluator::for_stdin_document().unwrap();
-        run(&mut e, "(def group-pick (xs) (car xs))");
+        run(&mut e, "(def group-pick (xs) (bel/car xs))");
         run(&mut e, "(def group-call (xs) (let a (group-pick xs) (finish-group a)))");
         let source = run(&mut e, "group-pick");
         let [_, _, _, _, body] = fields(&source).unwrap();
@@ -969,18 +969,18 @@ mod tests {
         let probe = |e: &mut Evaluator| base::aot::group_scope::probe(e, group_form.clone(), lexical.clone());
         crate::assert_value(&probe(&mut e).unwrap(), "(a)");
         run(&mut e, "(set group-old group-pick)");
-        run(&mut e, "(set group-pick (fn (xs) (car (cdr xs))))");
+        run(&mut e, "(set group-pick (fn (xs) (bel/car (bel/cdr xs))))");
         crate::assert_value(&run(&mut e, "(group-call '(a b))"), "(b)");
         run(&mut e, "(set group-pick group-old)");
         crate::assert_value(&run(&mut e, "(group-call '(a b))"), "(a)");
-        peer.runtime_call("xar", vec![form.clone(), symbol("cdr")]).unwrap();
+        peer.runtime_call("xar", vec![form.clone(), symbol("bel/cdr")]).unwrap();
         assert!(!e.region_sources_current());
         let before = (e.expansion_revision, e.public_syntax_revision);
         assert!(probe(&mut e).is_none());
         assert_eq!(before, (e.expansion_revision, e.public_syntax_revision));
         // Let the actual helper synchronize the peer's syntax clock. Even
         // if its source is restored, the old group proof must not reappear.
-        for (op, expected) in [("", "(b)"), ("", "(b)"), ("car", "a")] {
+        for (op, expected) in [("", "(b)"), ("", "(b)"), ("bel/car", "a")] {
             if !op.is_empty() { peer.runtime_call("xar", vec![form.clone(), symbol(op)]).unwrap(); }
             crate::assert_value(&run(&mut e, "(group-pick '(a b))"), expected);
             assert!(probe(&mut e).is_none());
@@ -990,14 +990,14 @@ mod tests {
     fn activation_group_keeps_operand_recursion_separate_from_the_suspended_lexical() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = sample();
-        run(&mut e, "(def end-of (xs) (if (cdr xs) (end-of (cdr xs)) (car xs)))");
+        run(&mut e, "(def end-of (xs) (if (bel/cdr xs) (end-of (bel/cdr xs)) (bel/car xs)))");
         run(&mut e, "(def sink (x) (set x x) (list x))");
         run(&mut e, "(def tail-call (xs) (let item (end-of xs)
             (if item (sink (list item (end-of xs))) (err 'missing))))");
-        run(&mut e, "(def middle (xs) (withs (x (tail-call xs) y (sink (car x)))
-            (if (car y) (list y xs) (err 'unselected))))");
+        run(&mut e, "(def middle (xs) (withs (x (tail-call xs) y (sink (bel/car x)))
+            (if (bel/car y) (list y xs) (err 'unselected))))");
         run(&mut e, "(set slot-rows '((a) (b) (c)))");
-        let last = run(&mut e, "(car (cdr (cdr slot-rows)))");
+        let last = run(&mut e, "(bel/car (bel/cdr (bel/cdr slot-rows)))");
         run(&mut e, "(middle slot-rows)");
         COMMITTED.set(0);
         let before = e.expansion_revision;
@@ -1019,9 +1019,9 @@ mod tests {
         let mut e = sample();
         for definition in [
             "(def touch-slot (v) (set v v) (list v))",
-            "(def visit-slot (v) (withs (first (touch-slot v) second (touch-slot (car first)))
+            "(def visit-slot (v) (withs (first (touch-slot v) second (touch-slot (bel/car first)))
                 (let now (ccc (fn (k) (set slot-resume k) 'initial))
-                  (fn () (list now (car first) (car second) (car v))))))",
+                  (fn () (list now (bel/car first) (bel/car second) (bel/car v))))))",
             "(set slot-live '(original))",
         ] { run(&mut e, definition); }
         run(&mut e, "(visit-slot slot-live)");
@@ -1044,7 +1044,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = sample();
         run(&mut e, "(def forward (xs)
-            (withs (first (finish-group xs) next (finish-group (car first))) next))");
+            (withs (first (finish-group xs) next (finish-group (bel/car first))) next))");
         for (data, expected, links) in [
             (r#""abc""#, r#"("abc")"#, 0),
             (r#""abcdefghijklmnop""#, r#"("abcdefghijklmnop")"#, 0),
@@ -1067,12 +1067,12 @@ mod tests {
             r#"(set window-data "prefix-abcdefghijklmnopqrstuvw")"#,
             r#"(set window-token "prefix-")"#,
             "(def window-split (xs key)
-                (if (= (bel/first (len key) xs) key)
-                    (list (drop (len key) xs) key)
+                (if (= (bel/first (bel/len key) xs) key)
+                    (list (drop (bel/len key) xs) key)
                     (err 'wrong-prefix)))",
             "(def window-relay (xs token)
                 (let a (finish-group xs)
-                  (let (after key) (window-split (car a) token)
+                  (let (after key) (window-split (bel/car a) token)
                     (let b (finish-group after) (list b key)))))",
         ] { run(&mut e, form); }
         e
@@ -1130,7 +1130,7 @@ mod tests {
         let mut e = prefix_sample();
         let call = "(window-relay window-data window-token)";
         run(&mut e, call);
-        let suffix = run(&mut e, "(drop (len window-token) window-data)");
+        let suffix = run(&mut e, "(drop (bel/len window-token) window-data)");
         let token = run(&mut e, "window-token");
         CHAINED.set(0);
         let revision = e.expansion_revision;
@@ -1145,14 +1145,14 @@ mod tests {
             r#"(onerr 'failed (window-relay window-data "other"))"#,
             r#"(onerr 'failed (window-relay window-data "abcdefghijklmnopq"))"#,
             "(catch (dyn drop (fn (n xs) (throw 'failed)) (window-relay window-data window-token)))",
-            "(catch (dyn len (fn (xs) (throw 'failed)) (window-relay window-data window-token)))",
+            "(catch (dyn bel/len (fn (xs) (throw 'failed)) (window-relay window-data window-token)))",
         ] {
             CHAINED.set(0);
             crate::assert_value(&run(&mut e, program), "failed");
             assert_eq!(CHAINED.get(), 0);
         }
         run(&mut e, "(def window-shadow (xs drop)
-            (let a (finish-group xs) (let b (drop (car a)) (finish-group b))))");
+            (let a (finish-group xs) (let b (drop (bel/car a)) (finish-group b))))");
         for _ in 0..2 {
             crate::assert_value(&run(&mut e, "(window-shadow window-data (fn (_) 'private))"), "(private)");
         }
@@ -1164,7 +1164,7 @@ mod tests {
         let mut e = prefix_sample();
         let call = "(window-relay window-data window-token)";
         run(&mut e, call);
-        let tail = run(&mut e, "(drop (len window-token) window-data)");
+        let tail = run(&mut e, "(drop (bel/len window-token) window-data)");
         // Only the consumed prefix must be text. The suffix is opaque and
         // may not be examined, traversed or copied to prove the call.
         let Value::Pair(cell) = &tail else { unreachable!() };
