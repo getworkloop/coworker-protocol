@@ -11,7 +11,7 @@ run the check against a temporary log.
 
 ```sh
 cargo build --locked --manifest-path projects/rbel-log/Cargo.toml --config 'profile.dev.package.rbel-host.opt-level=3'
-python3 projects/teamworkloop/test_recovery.py
+deno run -A projects/teamworkloop/io.ts test_recovery
 ```
 
 The expected outputs are `model 2`, `model 4` and `4`. Each number counts

@@ -1,0 +1,43 @@
+# Disposable terminal sessions
+
+Each test owns a private temporary directory. Start separate RBel processes
+for the server and clients and observe only their public terminal or TLS
+output. The adapter removes fixtures and stops children on exit.
+
+```rbel code
+(namespace nil)
+(load "~@/projects/teamworkloop/common.rbel.md")
+(set root (io "temp") folder (append root "/room")
+     driver (append project "/io.ts")
+     env (list 'object (list "TEAMWORKLOOP_CODEX_SOURCE" "")
+               (list "CHAT_TEST" root) (list "PATH" (cat root ":" (io "env" "PATH")))))
+(def assert-equal (actual expected)
+  (unless (= actual expected) (err (list 'unexpected actual 'wanted expected))))
+(def start-chat args
+  (io "start" (append (arr "deno" "run" "-A" driver "chat") args) project env))
+(def start-room (assistant)
+  (set server (apply start-chat (append (list "host" folder "--port" "0")
+                                      (when assistant '("--assistant")))))
+  (let line (io "read" server)
+    (unless (begins line "Listening on 127.0.0.1 ") (err 'failed-to-start))
+    (set port (io "replace" line "Listening on 127.0.0.1 " ""))))
+(def client (person)
+  (start-chat "join" "127.0.0.1" (invite person) "--port" port))
+(def join-person (person)
+  (let p (client person)
+    (assert-equal (io "read" p) (append "Joined as " person))
+    p))
+(def stop (p) (io "stop" p))
+(def expect-lines (p lines)
+  (map lines (fn (line) (assert-equal (io "read" p) line))))
+(def desktop (person)
+  (let (p token) (dial "127.0.0.1" port (invite person) 'false)
+    (io "write" p (append "desktop-v1 " token))
+    (let (_ protocol who roster enabled count) (receive p)
+      (assert-equal protocol "desktop-v1")
+      (assert-equal who person)
+      (let rows nil
+        (while (> count 0)
+          (set rows (bel/cons (receive p) rows) count (- count 1)))
+        (list p (rev rows) roster)))))
+```

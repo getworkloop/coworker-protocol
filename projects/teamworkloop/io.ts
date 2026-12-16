@@ -1,0 +1,363 @@
+// OS services for the RBel documents. Only the local interpreter writes
+// commands. Network lines are data returned by "event" or "read".
+import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { connect, createServer, type TLSSocket } from "node:tls";
+import { backup, DatabaseSync } from "node:sqlite";
+import { resolve } from "node:path";
+import process from "node:process";
+const here = import.meta.dirname!;
+Deno.umask(0o077);
+const args = Deno.args;
+const prog = args.shift();
+if (!prog || !/^[a-z_]+$/.test(prog)) {
+  throw Error("Expected an RBel document name");
+}
+const bin = resolve(here, "../rbel-log/target/debug/rbel-log");
+const app = spawn(bin, [":memory:", here + "/" + prog + ".rbel.md"], {
+  cwd: resolve(here, "../.."),
+  stdio: ["pipe", "pipe", "inherit"],
+});
+const temps = new Set<string>();
+const locks: Deno.FsFile[] = [];
+const sockets = new Map<number, TLSSocket>();
+const readers = new Map<number, AsyncIterator<string>>();
+const children = new Map<number, ChildProcessWithoutNullStreams>();
+const running = new Set<Deno.ChildProcess>();
+app.stdin.on("error", () => {});
+let serial = 0;
+function temp() {
+  const dir = Deno.makeTempDirSync();
+  temps.add(dir);
+  return dir;
+}
+function cleanup() {
+  for (const child of children.values()) child.kill();
+  for (const child of running) {
+    try {
+      child.kill("SIGKILL");
+    } catch (err) {
+      if (!(err instanceof Deno.errors.NotFound)) throw err;
+    }
+  }
+  app.kill();
+  for (const dir of temps) Deno.removeSync(dir, { recursive: true });
+}
+for (const sig of ["SIGTERM", "SIGINT"] as const) {
+  Deno.addSignalListener(sig, () => {
+    cleanup();
+    Deno.exit();
+  });
+}
+const queue: unknown[][] = [];
+let wake: (() => void) | undefined;
+function emit(...row: unknown[]) {
+  queue.push(row);
+  wake?.();
+  wake = undefined;
+}
+function lines(socket: TLSSocket, live: boolean) {
+  const id = ++serial;
+  sockets.set(id, socket);
+  socket.on("error", () => socket.destroy());
+  socket.on("close", () => sockets.delete(id));
+  if (!live) {
+    readers.set(id, createInterface({ input: socket })[Symbol.asyncIterator]());
+    return id;
+  }
+  socket.setTimeout(10000, () => socket.destroy());
+  let buffer = "", pending = 0;
+  socket.setEncoding("utf8");
+  socket.on("data", (part: string) => {
+    buffer += part;
+    let end;
+    while ((end = buffer.indexOf("\n")) >= 0) {
+      if (end > 8192) {
+        socket.destroy();
+        return;
+      }
+      if (++pending >= 128) socket.pause();
+      socket.setTimeout(0);
+      emit("line", id, buffer.slice(0, end).replace(/\r$/, ""));
+      buffer = buffer.slice(end + 1);
+    }
+    if (buffer.length > 8192) socket.destroy();
+  });
+  socket.on("close", () => emit("closed", id));
+  socket.on("consumed", () => {
+    if (--pending === 64) socket.resume();
+  });
+  return id;
+}
+async function read(id: number, ms = 30000) {
+  let timer;
+  try {
+    return await Promise.race([
+      readers.get(id)!.next().then((x) => x.done ? null : x.value),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(Error("read timed out " + id)), ms);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function start(cmd: string[], cwd: string, env: Record<string, string>) {
+  const id = ++serial;
+  const child = spawn(cmd[0], cmd.slice(1), {
+    cwd,
+    env: { ...Deno.env.toObject(), ...env },
+  });
+  children.set(id, child);
+  child.stdin.on("error", () => {});
+  child.stderr.resume();
+  child.on("error", () => child.stdout.destroy());
+  child.on("close", () => {
+    if (id === watched) emit("exit", id);
+  });
+  readers.set(
+    id,
+    createInterface({ input: child.stdout })[Symbol.asyncIterator](),
+  );
+  return id;
+}
+let watched = -1;
+async function stop(id: number) {
+  const p = children.get(id);
+  if (p) {
+    if (p.exitCode === null && p.signalCode === null && p.pid) {
+      const done = new Promise<void>((ok) => p.once("close", () => ok()));
+      p.kill();
+      const timer = setTimeout(() => p.kill("SIGKILL"), 5000);
+      await done;
+      clearTimeout(timer);
+    }
+    children.delete(id);
+  }
+  sockets.get(id)?.destroy();
+  readers.delete(id);
+}
+// Arguments are JSON values supplied by the local RBel program.
+// deno-lint-ignore no-explicit-any
+async function call(op: string, ...[a, b, c, d, e]: any[]) {
+  switch (op) {
+    case "args":
+      return args;
+    case "root":
+      return here;
+
+    case "env":
+      return Deno.env.get(a) ?? "";
+    case "print":
+      console.log(a);
+      return;
+    case "warn":
+      console.error(a);
+      return;
+    case "resolve":
+      return resolve(a);
+    case "temp":
+      return temp();
+    case "remove":
+      if (!temps.delete(a)) throw Error("Unknown scratch directory");
+      Deno.removeSync(a, { recursive: true });
+      return;
+    case "exists":
+      try {
+        Deno.statSync(a);
+        return true;
+      } catch (err) {
+        if (err instanceof Deno.errors.NotFound) return false;
+        throw err;
+      }
+    case "mkdir":
+      Deno.mkdirSync(a, { recursive: true, mode: 0o700 });
+      return;
+    case "file":
+      return Deno.readTextFileSync(a);
+    case "create":
+      Deno.writeTextFileSync(a, b, { createNew: true, mode: c || 0o600 });
+      return;
+    case "rename":
+      Deno.renameSync(a, b);
+      return;
+    case "lock": {
+      const f = Deno.openSync(a, { create: true, append: true });
+      if (!f.tryLockSync(true)) throw Error("Room already hosted");
+      locks.push(f);
+      return;
+    }
+    case "random":
+      return crypto.getRandomValues(new Uint8Array(a)).toHex();
+    case "printable":
+      return typeof a === "string" && a.length > 0 &&
+        !/[\p{C}\p{Zl}\p{Zp}\p{Zs}]/u.test(a.replaceAll(" ", ""));
+    case "join":
+      return a.join("");
+    case "limit":
+      return [...a].length <= b;
+    case "prefix":
+      return [...a].slice(0, b).join("");
+    case "spaces":
+      return a.trim().replace(/\s+/gu, " ");
+    case "trim":
+      return a.trim();
+    case "replace":
+      return a.replaceAll(b, c);
+    case "listen": {
+      const server = createServer({
+        cert: Deno.readTextFileSync(c),
+        key: Deno.readTextFileSync(d),
+        handshakeTimeout: 10000,
+      }, (s) => {
+        lines(s, true);
+      });
+      await new Promise<void>((ok, fail) => {
+        server.once("error", fail);
+        server.listen(Number(b), a, ok);
+      });
+      const addr = server.address();
+      if (!addr || typeof addr === "string") throw Error("No port");
+      return String(addr.port);
+    }
+    case "connect": {
+      const s = connect({ host: a, port: Number(b), ca: c, servername: d });
+      await new Promise<void>((ok, fail) => {
+        s.once("error", fail);
+        s.once("secureConnect", ok);
+      });
+      return lines(s, e === true);
+    }
+    case "stdin":
+      createInterface({ input: process.stdin }).on(
+        "line",
+        (x) => emit("input", 0, x),
+      ).on("close", () => emit("eof", 0));
+      return;
+    case "event": {
+      if (!queue.length) await new Promise<void>((ok) => wake = ok);
+      const row = queue.shift()!;
+      if (row[0] === "line") sockets.get(Number(row[1]))?.emit("consumed");
+      return row;
+    }
+    case "start":
+      return start(a, b || Deno.cwd(), c || {});
+    case "wait": {
+      const p = children.get(a)!;
+      if (p.exitCode !== null) return p.exitCode;
+      if (p.signalCode !== null) return 1;
+      const timer = setTimeout(() => p.kill("SIGKILL"), 10000);
+      try {
+        return await new Promise<number>((ok) =>
+          p.once("exit", (code) => ok(code ?? 1))
+        );
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    case "watch":
+      watched = a;
+      if (children.get(a)?.exitCode !== null) emit("exit", a);
+      return;
+    case "read":
+      return await read(a, b);
+    case "readAsync":
+      void read(a, b * 1000).then(
+        (x) => emit("result", a, x),
+        () => emit("result", a, null),
+      );
+      return;
+    case "write": {
+      const p = children.get(a);
+      if (p) p.stdin.write(b + "\n");
+      else {
+        const s = sockets.get(a);
+        if (s && s.writableLength > 65536) s.destroy();
+        else s?.write(b + "\n");
+      }
+      return;
+    }
+    case "stop":
+      return await stop(a);
+    case "run": {
+      const result = await new Deno.Command(a[0], {
+        args: a.slice(1),
+        cwd: b || Deno.cwd(),
+        stdout: "piped",
+        stderr: "piped",
+        stdin: "null",
+        signal: AbortSignal.timeout(180000),
+      }).output();
+      return [
+        result.code,
+        new TextDecoder().decode(result.stdout),
+        new TextDecoder().decode(result.stderr),
+      ];
+    }
+    case "pipe": {
+      void (async () => {
+        let child: Deno.ChildProcess | undefined;
+        try {
+          child = new Deno.Command(a[0], {
+            args: a.slice(1),
+            cwd: b,
+            stdin: "piped",
+            stdout: "piped",
+            stderr: "null",
+            signal: AbortSignal.timeout(d * 1000),
+          }).spawn();
+          running.add(child);
+          const writer = child.stdin.getWriter();
+          await writer.write(new TextEncoder().encode(c));
+          await writer.close();
+          const out = await child.output();
+          emit(
+            "result",
+            0,
+            out.success
+              ? new TextDecoder("utf8", { fatal: true }).decode(out.stdout)
+              : null,
+          );
+        } catch {
+          emit("result", 0, null);
+        } finally {
+          if (child) running.delete(child);
+        }
+      })();
+      return;
+    }
+    case "backup": {
+      const db = new DatabaseSync(a);
+      try {
+        await backup(db, b);
+        return;
+      } finally {
+        db.close();
+      }
+    }
+    case "sql": {
+      const db = new DatabaseSync(a);
+      try {
+        return db.prepare(b).all(...(c ?? []));
+      } finally {
+        db.close();
+      }
+    }
+    default:
+      throw Error("Unknown operation " + op);
+  }
+}
+try {
+  for await (const line of createInterface({ input: app.stdout })) {
+    const [op, ...params] = JSON.parse(line);
+    const value = await call(op, ...params);
+    app.stdin.write(JSON.stringify(value ?? null) + "\n");
+  }
+  Deno.exitCode = app.exitCode ??
+    await new Promise<number>((ok) =>
+      app.once("exit", (code) => ok(code ?? 1))
+    );
+} finally {
+  cleanup();
+}
+Deno.exit(Deno.exitCode);

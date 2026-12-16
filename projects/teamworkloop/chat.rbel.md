@@ -1,0 +1,133 @@
+# Serve or join a launch conversation
+
+Run through io.ts as described in README.md. The host creates a private
+room, holds its lock and drives the CWR log subprocess. Only this event
+loop changes the client list. Reading history and registering a listener
+therefore happen before the next send. The adapter handles TLS and queues
+lines while RBel handles a single event.
+
+```rbel code
+(namespace nil)
+(load "~@/projects/teamworkloop/common.rbel.md")
+(load "~@/projects/teamworkloop/assistant.rbel.md")
+(set nl (list \lf) clients nil)
+(def initialize ()
+  (io "mkdir" folder)
+  (io "create" (path "openssl.cnf")
+    (append "[req]" nl "distinguished_name=dn" nl "[dn]" nl "[server]" nl
+            "subjectAltName=DNS:launch.local" nl))
+  (unless (= 0 (second (io "run"
+    (arr "openssl" "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "30"
+         "-subj" "/CN=launch.local" "-config" (path "openssl.cnf") "-extensions" "server"
+         "-keyout" (path "host.key") "-out" (path "host.pem")))))
+    (err 'certificate-failed))
+  (map '("randall" "dan") issue))
+```
+
+## Deliver committed messages
+
+Terminal readers see the quoted text. Desktop receives the original
+reference and a receipt only on the connection that posted the message.
+
+```rbel code
+(def frame (row desktop receipt)
+  (let (_ author text quote ref source) row
+    (if desktop (arr "message" ref author text (if (rest source) source 'null) receipt)
+        (rest source) (arr author text quote)
+        (arr author text))))
+(def broadcast (deliveries sender receipt)
+  (map clients
+    (fn ((peer person desktop))
+      (let delivery (find (fn (item) (= person (second item))) (rest deliveries))
+        (when delivery
+          (send-line peer (frame (third delivery) desktop (if (= peer sender) receipt 'null))))))))
+(def accept-peer (peer line)
+  (withs (desktop (begins line "desktop-v1 ")
+          token (io "trim" (if desktop (cut line 12) line))
+          name (second (get token members)))
+    (if name
+      (let history (rest (query store (arr "history" name)))
+        (send-line peer (if desktop
+          (arr "desktop-v1" name (bel/cons 'array people) (if enabled t 'false) (length history))
+          (arr "joined" name)))
+        (map history (fn (row) (send-line peer (frame row desktop 'null))))
+        (set clients (bel/cons (list peer name desktop) clients)))
+      (io "stop" peer))))
+(def post ((peer name desktop) line)
+  (withs (request (if desktop (safe (decode line)) (arr (io "random" 16) line))
+          receipt (when (and (pair request) (id 'array (first request)) (= 3 (length request)))
+                    (second request))
+          text (when receipt (third request)))
+    (if (and (string receipt) receipt (id t (io "limit" receipt 64))
+             (id t (io "printable" receipt)) (valid-text text 1000))
+      (withs (trimmed (io "trim" text)
+              ask (and enabled (or (= trimmed "@assistant") (begins trimmed "@assistant ")))
+              key (if desktop (cat "desktop:" receipt) receipt)
+              result (query store (arr (if ask "ask" "send") name key text)))
+        (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))
+            (= (second result) "conflict") (send-line peer (arr "conflict" receipt))
+            (do (broadcast result peer receipt) (when ask (check-work)))))
+      (io "stop" peer))))
+```
+
+## Host
+
+Open the latest revision and recover any unanswered request before
+processing the first client event.
+
+```rbel code
+(def serve (bind port)
+  (unless (exists folder) (initialize))
+  (io "lock" (path "host.lock"))
+  (let room (or (find (fn (r) (exists (path (third r)))) (rev rooms)) (first rooms))
+    (when (and (no enabled) (no (= room (first rooms)))) (err 'assistant-required))
+    (set people (fourth room)
+         members (map people (fn (name)
+           (list (field (decode (io "file" (invite name))) "token") name)))
+         store (open-log (path (third room)) (when enabled (first room)))))
+  (io "watch" store)
+  (say "Listening on " bind " " (io "listen" bind port (path "host.pem") (path "host.key")))
+  (check-work)
+  (while t
+    (let (_ kind peer line . extra) (append (io "event") (list nil nil))
+      (if (= kind "closed") (set clients (filter clients (fn (c) (no (= peer (first c))))))
+          (= kind "result") (finish line)
+          (= kind "exit") (err 'log-stopped)
+          (let client (get peer clients)
+            (if client (post client line) (accept-peer peer line)))))))
+```
+
+## Terminal client
+
+Wait for admission before accepting keyboard input.
+
+```rbel code
+(def join-room (host port file)
+  (let (peer token) (dial host port file t)
+    (io "write" peer token)
+    (let welcome (io "event")
+      (unless (= (second welcome) "line") (err 'invitation-declined))
+      (say "Joined as " (third (decode (fourth welcome)))))
+    (io "stdin")
+    (let running t
+      (while running
+        (let (_ kind socket line . extra) (append (io "event") (list nil nil))
+          (if (= kind "input")
+              (when (io "trim" line)
+                (if (valid-text line 1000) (io "write" peer line)
+                    (io "warn" "Use up to 1000 printable characters.")))
+              (= kind "line")
+              (let (_ author text quote . extra) (append (decode line) (list nil))
+                (when quote (say "  ↳ " quote))
+                (say author "> " text))
+              (do (when (= kind "closed") (io "warn" "Host disconnected. Rejoin to read saved messages."))
+                  (set running nil))))))))
+(def option (flag default) (or (second (mem flag arguments)) default))
+(let port (option "--port" "8142")
+  (if (and (= (first arguments) "host") (second arguments))
+      (do (set folder (io "resolve" (second arguments)) enabled (mem "--assistant" arguments))
+          (serve (option "--bind" "127.0.0.1") port))
+      (and (= (first arguments) "join") (third arguments))
+      (join-room (second arguments) port (third arguments))
+      (err 'expected-host-or-join)))
+```
