@@ -7,6 +7,11 @@ pub struct RbelHost {
 }
 
 impl RbelHost {
+    /// Run the same checked benchmark document used by the standalone CLI.
+    pub fn benchmark(path: &str) -> Result<(), String> {
+        benchmark::run(path)
+    }
+
     /// Create a fresh RBel evaluator with no host capabilities bound.
     pub fn new() -> Result<Self, String> {
         Ok(Self {

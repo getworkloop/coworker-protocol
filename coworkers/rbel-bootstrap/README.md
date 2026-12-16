@@ -104,6 +104,10 @@ The launcher caches each mode separately. Passing Rust flags such as `--test`,
 `--crate-type` or `--target` to the build script skips PGO. A prebuilt
 executable needs no PGO tools to run.
 
+The same mode applies to [`rbel run PROJECT`](../../projects/rbel-log/README.md#run-a-conversation-project).
+The launcher builds the project host separately and trains it on the same
+documents as this CLI.
+
 PGO trades a slower cold build for faster execution after the cache is populated.
 In one local proposal-workflow comparison, cold worker readiness took 67 seconds
 with PGO versus 38 seconds without PGO. Cached readiness took about 1.26 seconds
