@@ -439,6 +439,23 @@ and positive integers are valid. Both accept compact integers.
 => (t t nil t t)
 ```
 
+### Test functions and parity
+
+`function?` returns `t` for primitives and closures. Use `bel/function`
+when you need the specific kind, `prim` or `clo`. The parity predicates
+accept negative integers and return `nil` for nonintegral fractions.
+
+```rbel code
+(def function? (value) (if (bel/function value) t nil))
+(set even? bel/even)
+(set odd? bel/odd)
+```
+
+```rbel example=function-parity
+(list (function? bel/car) (function? 'name) (even? 0) (odd? -3) (odd? 1/2))
+=> (t nil t t nil)
+```
+
 ### Work with lists
 
 `first`, `second`, and `third` each return one item, or `nil` if the list

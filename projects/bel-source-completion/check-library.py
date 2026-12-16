@@ -170,6 +170,16 @@ checks = {
     'iteration': "(let xs nil (repeat 2 (push 'a xs)) (= xs '(a a)))",
     'address-atoms': """(= (bel/map nom '(cwp://example.org/path ~@/grants/foo ~runtime/example))
                          '("cwp://example.org/path" "~@/grants/foo" "~runtime/example"))""",
+    'function-parity': r"""(and (id even? bel/even) (id odd? bel/odd)
+     (= (map '(-3 -2 0 1 2 1/2) even?) '(nil t t nil t nil))
+     (= (map '(-3 -2 0 1 2 1/2) odd?) '(t nil nil t nil nil))
+     (= (map (list bel/car (fn (x) x) nil 'x '(a b)) function?) '(t t nil nil nil))
+     (id (bel/function bel/car) 'prim)
+     (id (bel/function (fn (x) x)) 'clo)
+     (id (apply function? (list bel/car)) t)
+     (id (let function? (fn (x) x) (function? 'local)) 'local)
+     (id (let even? (fn (x) x) (even? 'local)) 'local)
+     (id (let odd? (fn (x) x) (odd? 'local)) 'local))""",
     'negation': r"""(and (id not bel/no)
      (= (map '(nil t a 0 (b) (c . d)) not) '(t nil nil nil nil nil))
      (id (apply not '(nil)) t)

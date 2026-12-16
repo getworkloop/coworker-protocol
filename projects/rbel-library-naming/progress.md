@@ -45,22 +45,17 @@ and nine YAML tests passed. Verified 932 globals, 355 unqualified, 322 shared.
 Both reviews, required checks, 899 tests, 113 benchmarks, both pack checks
 and nine YAML tests passed. Verified 936 globals, 359 unqualified, 322 shared.
 
+[PR #379](https://github.com/getworkloop/coworker-protocol/pull/379) merged as `ab13e1ed`.
+Review caught the private CLI binding and seven TypeScript calls. The assignment warning fixture now exercises `bel/car`. Both
+reviews, required checks, 901 tests, 113 benchmarks, both pack checks
+and nine YAML tests passed. Verified 937 globals, 360 unqualified, 322 shared.
+
 ## Current batch
 
-`rbel-vocab-11-not` starts at `aa7b9039`. Use `not` for negation. Preserve
-the early REPL bootstrap and Bel test cases. Verify callbacks, nil, zero,
-shadowing and recursive map guards before merge.
-
-[PR #379](https://github.com/getworkloop/coworker-protocol/pull/379) is open.
-Review found seven embedded TypeScript calls and a private CLI router
-that needs the bootstrap binding. Updated the calls and restored the router.
-
-Both reviewers cleared `a810694b`. All 901 tests, 113 benchmarks, 17 Node
-and 22 Deno tests and required CI passed. An extra warning fixture still
-expected an existing binding for bare `car` on both base and branch. Use
-`bel/car` for both warning cases and retain all three attribution assertions.
-Recheck the updated fixture and reviews before merging.
+`rbel-vocab-12-function-parity` starts at `ab13e1ed`. Test `function?`,
+`even?` and `odd?`. Keep CWP's local declaration and preserve the kind
+result of `bel/function`. Check the runtime inventory, reviews and CI.
 
 ## Next
 
-Check `function?`, `even?` and `odd?` and preserve local declarations.
+Check `text-to-symbol` and `symbol-to-text` against `bel/sym` and `bel/nom`.
