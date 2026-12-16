@@ -12,6 +12,54 @@ efficient ways to run the program available.
 See [Profile-guided execution in RBel](../../../../../memos/rbel-profile-guided-execution.md)
 for how to measure the native planner alongside LLVM PGO.
 
+## Moving planning decisions into RBel
+
+The goal is to add useful optimizations by changing RBel alone. RBel
+chooses a strategy. Rust supplies reusable operations, checks that the
+plan is still valid and falls back to ordinary evaluation when needed.
+
+For every phase, check [observable behavior](#when-a-plan-is-valid)
+against ordinary evaluation. Confirm that the rule runs, then time the
+unchanged application with diagnostics off and the same compiler profile.
+Count planning time in the result. Look for a gain that exceeds run-to-run
+variation across repeated comparisons. Include a case where the rule
+should decline and check what that decision costs.
+
+### 1. Discover what RBel needs
+
+Start here. In the [four-way benchmark](FOUR-WAY.md), only the synthetic
+control built an index. Count repeated scans in Echo record searches and
+Text Adventuring assembly, including searches the current rule never sees.
+Rank them by cells visited and check which inputs stay stable.
+
+Prototype a promising rule in Rust. If it speeds up the application,
+move the decision into RBel and measure again. Repeat until the native
+operations are useful beyond the first rule.
+
+**Exit when** an RBel rule retains a measurable application gain over
+planning disabled, and a second, distinct opportunity can be expressed
+using the same native operations. Compare the Rust and RBel versions
+on the same inputs to show the cost of moving the decision.
+
+### 2. Write new rules in RBel first
+
+Implement the next rule directly in RBel. Extend Rust only when a
+missing operation prevents the planner from using a useful strategy.
+
+**Exit when** a new rule improves an unchanged application with no Rust
+changes. Disable just that rule and verify that the gain disappears.
+
+### 3. Let the planner optimize itself
+
+Profile the RBel planner as an ordinary program. Start it with planning
+disabled, then use an existing rule to reduce work in the planner itself.
+
+**Exit when** the planner starts from ordinary evaluation, finishes
+without recursively invoking itself indefinitely, and makes the same
+decisions on the same inputs. Show lower planning time and a net
+application gain compared with running the same planner unoptimized,
+including startup.
+
 ## Native comparison
 
 Run the [four-way benchmark](FOUR-WAY.md) to check activation and cost on unchanged programs.
