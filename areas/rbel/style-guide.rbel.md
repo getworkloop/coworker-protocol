@@ -141,6 +141,10 @@ Use `(drop meetings 3)` to skip the first three meetings and
 Even `(take meetings 1)` returns a list. Other collections use names
 such as `record/get`.
 
+Ask `(contains? guests guest)` for membership or `(any? meetings upcoming?)`
+for a predicate check. For the suffix starting at a match, keep
+`(bel/mem guest guests)` or `(bel/some upcoming? meetings)`.
+
 Use `first`, `rest`, `length`, `filter`, `unique`, and `prepend` for lists.
 The Bel names `car`, `cdr`, `cadr`, `caddr`, `len`, `keep`, `dedup`, and
 `cons` require the `bel/` prefix. When converting a call, put the list first in

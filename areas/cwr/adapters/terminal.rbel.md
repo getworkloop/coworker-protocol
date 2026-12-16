@@ -34,7 +34,7 @@ the caller supplies flags in a different order.
     (map (filter fields
                (fn (field)
                  (or (get (first field) values)
-                     (and (mem '(required) (drop field 2)) (err (append "missing-required-flag: --" (nom (first field))))))))
+                     (and (contains? (drop field 2) '(required)) (err (append "missing-required-flag: --" (nom (first field))))))))
          (fn (field) (get (first field) values)))))
 ```
 
@@ -79,7 +79,7 @@ read access to retrieve the outcome. Help never submits a request.
          (or (no (rest path)) (= (nom action) (second path))))))
 
 (def required (field)
-  (if (mem '(required) (drop field 2)) t nil))
+  (contains? (drop field 2) '(required)))
 
 (def flag (field)
   (let flag (append "--" (nom (first field)) " <" (nom (first (second field))) ">")
@@ -90,7 +90,7 @@ read access to retrieve the outcome. Help never submits a request.
   (rbel/write-text (list \lf) rbel/stdout))
 
 (def quote-text (text)
-  (if (and text (all (fn (c) (mem c "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-")) text))
+  (if (and text (all (fn (c) (contains? "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-" c)) text))
       text
       (append "'" (apply append (map text (fn (c)
         (if (id c (first "'")) "'\\''" (list c))))) "'")))

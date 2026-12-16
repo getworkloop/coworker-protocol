@@ -115,7 +115,7 @@ Randall and leaves the calendar alone.
 (export office/book--meeting)
 (def reserve--opening (scheduler-session task meeting grant)
   (let slots (check--openings scheduler-session task scenarios/office/availability-query)
-    (if (mem (record/get meeting 'start) slots)
+    (if (contains? slots (record/get meeting 'start))
         (record/get (scenarios/office/book--meeting scheduler-session task meeting (list grant) (prs task)) 'result)
         (record/create 'reason 'unavailable 'openings slots))))
 

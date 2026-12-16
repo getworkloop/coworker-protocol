@@ -904,7 +904,7 @@ Replacing a reader or schema checker remains observable for empty values.
                                  (required object schema)))
   (std/json/decode "{}")
   (set record/get field std/json/check-required required)
-  (list (if (mem 'field calls) t nil) (if (mem 'required calls) t nil)))
+  (list (contains? calls 'field) (contains? calls 'required)))
 => (t t)
 ```
 

@@ -12,7 +12,7 @@ to distinguish a rejected choice from a booking followed by an error.
           requests (third (cwr/get--graph-state graph))
           chief-session (cwr/open--session graph 'chief 'chief-ai)
           parent (third (get '(schedule--meeting randall "sync") requests))
-          children (filter requests (fn (entry) (mem (first (first entry)) '(check--availability book--meeting)))))
+          children (filter requests (fn (entry) (contains? '(check--availability book--meeting) (first (first entry))))))
     (scenarios/office/check--result name
       (list result
         (map (reverse children)

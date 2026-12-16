@@ -60,7 +60,7 @@ stay the same across runs so that GitHub can match it to the merge rule.
 (def ci/check--name (name field)
   (unless (string name) (err (append "Invalid " field ": expected one string")))
   (unless (and (rbel/printable? name)
-               (some (fn (ch) (no (id ch (first " ")))) name)
+               (any? name (fn (ch) (no (id ch (first " ")))))
                (no (ci/contains-expression? name)))
     (err (append "Invalid " field ": '" name "'. Use printable, nonblank literal text."))))
 ```
@@ -309,7 +309,7 @@ without a name. Report both in the same run.
 (def ci/check--ids (entries expected problem)
   (if (no entries) nil
       (let key (first (first entries))
-        (append (unless (mem key expected) (append problem " job ID '" key "'" (list \lf)))
+        (append (unless (contains? expected key) (append problem " job ID '" key "'" (list \lf)))
                 (ci/check--ids (rest entries) expected problem)))))
 
 (def ci/validate ()

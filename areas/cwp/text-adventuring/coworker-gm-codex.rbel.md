@@ -59,7 +59,7 @@ replays the recorded conversation, including replies from other game masters.
                     (fn (thread fresh)
                       (set used-thread thread)
                       (let known (and (no fresh) (= thread (first seen))
-                                      (mem (second seen) refs))
+                                      (contains? refs (second seen)))
                         (append (if (no known) (gm-opening session graph grants))
                                 "Conversation:" (list \lf)
                                 (gm-events session (if known (rest known) refs)

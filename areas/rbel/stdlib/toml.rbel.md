@@ -14,13 +14,13 @@ DEL is invalid in TOML. Reject that character in keys and values.
 ```rbel code=toml-text
 (namespace std)
 (def quote-text (text)
-  (if (mem (rbel/char-from-codepoint 127) text)
+  (if (contains? text (rbel/char-from-codepoint 127))
       (err 'unsupported-toml-character))
   (rbel/json (list 'encode text)))
 
 (def format-key (key)
   (let bare "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
-    (if (and key (all (fn (ch) (mem ch bare)) key))
+    (if (and key (all (fn (ch) (contains? bare ch)) key))
         key
         (quote-text key))))
 ```
@@ -38,7 +38,7 @@ when looking for duplicate names.
     (each field (bel/cdr table)
       (unless (and (proper field) (= (bel/len field) 2) (string (bel/car field)))
         (err 'invalid-toml-field))
-      (if (mem (bel/car field) seen) (err 'duplicate-toml-key))
+      (if (contains? seen (bel/car field)) (err 'duplicate-toml-key))
       (set seen (bel/cons (bel/car field) seen))))
   (bel/cdr table))
 ```

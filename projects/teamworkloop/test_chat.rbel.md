@@ -22,7 +22,7 @@ compare the order of concurrent sends, disconnect and read the log again.
 (io "write" randall "yes")
 (set replies (list (io "read" dan) (io "read" dan)))
 (expect-lines randall replies)
-(unless (and (mem "dan> yes" replies) (mem "randall> yes" replies)) (err 'missing-reply))
+(unless (and (contains? replies "dan> yes") (contains? replies "randall> yes")) (err 'missing-reply))
 (stop dan)
 (io "write" randall "offline")
 (assert-equal (io "read" randall) "randall> offline")

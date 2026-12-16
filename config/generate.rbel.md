@@ -16,7 +16,7 @@ Reject malformed outputs and repeated paths before comparing or publishing.
       (unless (and (proper entry) (= (length entry) 2)
                    (first entry) (string (first entry)) (string (second entry)))
         (err "Expected a nonempty output path and text"))
-      (when (mem (first entry) seen)
+      (when (contains? seen (first entry))
         (err (append "Duplicate output path: " (first entry))))
       (config/validate (rest outputs) (join (first entry) seen)))))
 ```

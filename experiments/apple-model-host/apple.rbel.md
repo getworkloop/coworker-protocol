@@ -31,7 +31,7 @@ are JSON lines. The caller supplies instructions and prompt text.
 (def apple/next-id (digits)
   (if (no digits) "1"
       (id (first digits) \9) (prepend (apple/next-id (rest digits)) \0)
-      (prepend (rest digits) (second (mem (first digits) "0123456789")))))
+      (prepend (rest digits) (second (bel/mem (first digits) "0123456789")))))
 
 (def apple/run-turn (key prompt instructions)
   (if (no apple/server)

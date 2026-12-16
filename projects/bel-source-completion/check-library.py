@@ -72,6 +72,17 @@ checks = {
         (let original aif
           (set-unsafe iflet (macro args (list 'quote 'changed)))
           (id (original nil nil) 'changed)))""",
+    'list-predicates': """(let xs '(a b c)
+        (and (id (contains? xs 'b) t) (no (contains? xs 'missing))
+             (id (contains? '(nil) nil) t)
+             (id (any? xs (fn (x) (if (id x 'a) xs (err 'past-match)))) t)
+             (no (any? nil (fn (x) (err 'empty))))
+             (= (map (list xs nil) (fn (ys) (contains? ys 'a))) '(t nil))
+             (id (apply any? (list xs symbol)) t)
+             (id (let contains? (fn (x) x) (contains? 'any?)) 'any?)
+             (id (let any? (fn (x) x) (any? 'contains?)) 'contains?)
+             (id (bel/mem 'b xs) (rest xs))
+             (id (bel/some (fn (x) (id x 'b)) xs) (rest xs))))""",
     'data-first-lists': """(let xs '(a b c)
         (and (id (drop xs 0) xs) (id (drop xs 2) (bel/cddr xs))
              (no (drop xs 5)) (eif msg (drop xs -1) (id msg 'mistype) nil)
