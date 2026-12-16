@@ -370,7 +370,7 @@
   (if xs
       (rbel/expand-sequence-tail (cdr xs)
         (if conjunction (list 'if (car xs) tail)
-            (list (list 'fn (list rbel/canonical-vmark) tail) (car xs)))
+            (list (list 'bel/fn (list rbel/canonical-vmark) tail) (car xs)))
         conjunction)
       tail))
 
@@ -387,14 +387,14 @@
     (rbel/expand-sequence-tail (cdr backwards) (car backwards) conjunction)))
 
 (def rbel/expand-bindings (pairs names values body)
-  (if (no pairs) (join (join 'fn (join (rbel/expansion-reverse names nil) body)) (rbel/expansion-reverse values nil))
+  (if (no pairs) (join (join 'bel/fn (join (rbel/expansion-reverse names nil) body)) (rbel/expansion-reverse values nil))
       (rbel/expand-bindings (cddr pairs) (join (car pairs) names)
         (join (cadr pairs) values) body)))
 
 (def rbel/expand-canonical-macro (mac args)
   (if (id mac rbel/canonical-let)
         (if (and (pair args) (pair (cdr args)))
-            (list (list (join 'fn (join (list (car args)) (rbel/copy-expansion-spine (cddr args)))) (cadr args))))
+            (list (list (join 'bel/fn (join (list (car args)) (rbel/copy-expansion-spine (cddr args)))) (cadr args))))
       (id mac rbel/canonical-with)
         (if (and args (proper (car args)))
             (list (rbel/expand-bindings (car args) nil nil (rbel/copy-expansion-spine (cdr args)))))
@@ -405,7 +405,7 @@
                     (list (join 'do (rbel/copy-expansion-spine (cdr args))))
                   (and (pair parms) (or (no (cdr parms)) (pair (cdr parms))))
                     (list (list 'let (car parms) (cadr parms)
-                      (join 'withs (join (cddr parms)
+                      (join 'bel/withs (join (cddr parms)
                         (rbel/copy-expansion-spine (cdr args)))))))))
       (id mac rbel/canonical-or)
         (list (if args

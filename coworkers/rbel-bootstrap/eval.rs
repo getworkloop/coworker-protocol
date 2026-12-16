@@ -596,6 +596,9 @@ impl Evaluator {
             }
         });
         self.loaded_output.extend(output);
+        if result.is_ok() && source.matches_bundle("rbel.rbel.md", &contents) {
+            super::document::finish_vocabulary(self)?;
+        }
         if trusted_setup && result.is_ok() && self.syntax_revision == previous_syntax {
             self.activate_bundled_compiler(active_repl);
         }

@@ -369,7 +369,7 @@ expressions to the original forms so that only the selected branch runs.
 ```rbel code
 (mac bel/if args (bel/cons 'if args))
 (mac bel/quote args (bel/cons 'quote args))
-(mac bel/fn args (bel/cons 'fn args))
+(set bel/fn fn)
 (mac bel/where args (bel/cons 'where args))
 (mac bel/dyn args (bel/cons 'dyn args))
 (mac bel/after args (bel/cons 'after args))
@@ -389,7 +389,7 @@ expressions to the original forms so that only the selected branch runs.
 
 Use `define-function` to name a function and `function` to create an anonymous
 one. A macro receives unevaluated arguments and returns code to run at the
-call site. The short forms `def`, `fn` and `mac` remain available.
+call site. Use `bel/def`, `bel/fn` and `bel/mac` for the original spellings.
 
 ```rbel code
 (set define-function bel/def)

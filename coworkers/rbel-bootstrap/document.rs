@@ -213,6 +213,93 @@ fn bel_override(name: &Value) -> Option<Value> {
     }
 }
 
+// Only trim the initial library. A program can still define its own globals.
+pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String> {
+    const DEFAULT: &str = include_str!("../../areas/rbel/default-names.txt");
+    let keep: std::collections::HashSet<_> = DEFAULT.split_whitespace().collect();
+    let globe = evaluator.runtime_form(symbol("globe"))?;
+    let rows = proper_list(globe.clone())?;
+    let mut visible = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut available = std::collections::HashMap::new();
+    for row in &rows {
+        if let Value::Pair(cell) = row {
+            if let Value::Symbol(name) = &cell.borrow().0 { available.insert(name.clone(), row.clone()); }
+        }
+    }
+    for name in keep.iter() {
+        if !available.contains_key(*name) { return Err(format!("missing default name {name}")); }
+    }
+    for row in rows {
+        if let Value::Pair(cell) = &row {
+            let (key, value) = cell.borrow().clone();
+            if let Value::Symbol(name) = &key {
+                if !keep.contains(name.as_ref()) && available.contains_key(format!("bel/{name}").as_str()) {
+                    continue;
+                }
+                qualify_library_calls(&value, &available, &keep, &mut seen)?;
+            }
+        }
+        visible.push(row);
+    }
+    // Preserve the root used by the evaluator and the identity of live cells.
+    let Value::Pair(root) = globe else { return Err("missing library globe".into()) };
+    root.borrow_mut().0 = visible.remove(0);
+    root.borrow_mut().1 = super::eval::list(visible);
+    Ok(())
+}
+
+// Bind private library references in the stored code, keeping quoted data,
+// variables and the names chosen by application code intact.
+fn qualify_library_calls(value: &Value, available: &std::collections::HashMap<Rc<str>, Value>,
+    keep: &std::collections::HashSet<&str>, seen: &mut std::collections::HashSet<*const crate::Pair>) -> Result<(), String> {
+    let Value::Pair(literal) = value else { return Ok(()) };
+    if !is_status(&literal.borrow().0, "lit") || !seen.insert(Rc::as_ptr(literal)) { return Ok(()); }
+    let fields = proper_list(value.clone())?;
+    match fields.as_slice() {
+        [_, kind, transformer] if is_status(kind, "mac") =>
+            qualify_library_calls(transformer, available, keep, seen)?,
+        [_, kind, environment, parameters, body] if is_status(kind, "clo") => {
+            for binding in proper_list(environment.clone())? {
+                if let Value::Pair(cell) = binding {
+                    qualify_library_calls(&cell.borrow().1, available, keep, seen)?;
+                }
+            }
+            // Rewrite calls in library expressions and macro templates only.
+            // Preserve literal symbols and parameter lists.
+            fn rewrite(v: &Value, op: bool, names: &std::collections::HashMap<Rc<str>, Value>,
+                keep: &std::collections::HashSet<&str>) -> Value {
+                let Value::Pair(cell) = v else { return v.clone() };
+                let (head, tail) = cell.borrow().clone();
+                if op && (is_status(&head, "quote") || is_status(&head, "lit")) {
+                    return v.clone();
+                }
+                let left = match &head {
+                    Value::Symbol(key) if (op || matches!(key.as_ref(), "id" | "join" | "no" | "digit" | "atom" | "pair" | "sym" | "nom" | "prn" | "pr" | "ins" | "outs" | "i10"))
+                        && names.contains_key(key) && !keep.contains(key.as_ref())
+                        && names.contains_key(format!("bel/{key}").as_str()) => symbol(&format!("bel/{key}")),
+                    _ => rewrite(&head, true, names, keep),
+                };
+                let right = rewrite(&tail, false, names, keep);
+                if super::eval::identical(&left, &head) && super::eval::identical(&right, &tail) { v.clone() }
+                else { Value::pair_at(left, right, cell.source.get().cloned()) }
+            }
+            let mut cursor = value.clone();
+            for _ in 0..3 {
+                let Value::Pair(link) = cursor else { unreachable!() };
+                cursor = link.borrow().1.clone();
+            }
+            for (field, op) in [(parameters, false), (body, true)] {
+                let Value::Pair(link) = cursor else { unreachable!() };
+                link.borrow_mut().0 = rewrite(field, op, available, keep);
+                cursor = link.borrow().1.clone();
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 fn install_bel_namespace(evaluator: &mut Evaluator) -> Result<(), String> {
     let globe = evaluator.runtime_form(symbol("globe"))?;
     let mut seen = std::collections::HashSet::new();
