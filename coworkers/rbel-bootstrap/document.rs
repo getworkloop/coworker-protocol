@@ -601,12 +601,49 @@ fn evaluate_document_form(evaluator: &mut Evaluator, form: Value, report: &mut i
     Ok(Some(value))
 }
 
+// Only scan the original source. A value containing braces stays data.
+pub(super) fn interpolate_string(evaluator: &mut Evaluator, mut body: &str) -> Result<Value, String> {
+    if !body.contains("{{") { return Ok(text_value(body)); }
+    let mut output = String::new();
+    while let Some((prefix, tail)) = body.split_once("{{") {
+        if let Some(literal) = prefix.strip_suffix('\\') {
+            output.push_str(literal);
+            output.push_str("{{");
+            body = tail;
+            continue;
+        }
+        output.push_str(prefix);
+        let mut quoted = false;
+        let mut comment = false;
+        let mut chars = tail.char_indices();
+        let end = loop {
+            match chars.next().ok_or("unterminated string interpolation")? {
+                (_, '\n') => comment = false,
+                _ if comment => (),
+                (_, '\\') => { chars.next(); }
+                (_, '"') => quoted = !quoted,
+                (_, ';') if !quoted => comment = true,
+                (i, '}') if !quoted && tail[i..].starts_with("}}") => break i,
+                _ => (),
+            }
+        };
+        let expression = tail[..end].trim();
+        let form = super::document_repl::read_one(evaluator, expression)
+            .map_err(|error| format!("invalid string interpolation: {error}"))?;
+        let value = evaluator.evaluate_bel(form)?;
+        output.push_str(&bel_text(value).map_err(|_| "string interpolation expected a string")?);
+        body = &tail[end + 2..];
+    }
+    output.push_str(body);
+    Ok(text_value(&output))
+}
+
 fn execute_block(evaluator: &mut Evaluator, kind: BlockKind, line: usize, body: &str,
                  report: &mut impl FnMut(&mut Evaluator, Value) -> Result<(), String>) -> Result<Option<Value>, String> {
     let name = match &kind { BlockKind::Code(name, _) | BlockKind::Runtime(name) | BlockKind::String(name) => name.clone(), _ => None };
     match kind {
         BlockKind::Output | BlockKind::Example(_) => Ok(None),
-        BlockKind::String(_) => Ok(Some(text_value(body))),
+        BlockKind::String(_) => interpolate_string(evaluator, body).map(Some),
         BlockKind::Bound(inner, binding) => {
             binding_symbol(evaluator, &binding)?;
             let value = execute_block(evaluator, *inner, line, body, report)?.unwrap_or(Value::Nil);
