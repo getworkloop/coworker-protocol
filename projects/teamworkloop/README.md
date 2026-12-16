@@ -9,8 +9,9 @@ The [RBel program](chat.rbel.md) handles chat, membership and assistant
 work. [io.ts](io.ts) runs the named RBel document with the local log
 binary and supplies TLS, filesystem, SQLite and process operations.
 Run it only from a trusted checkout. It has full local permissions.
-The server and the Desktop client use the existing invitation and wire
-formats. Update any launch scripts to use the new host command.
+The host accepts the existing invitations and supports both Desktop protocols. Update any launch scripts to use the new host command.
+
+See [channels and threads](channels-and-threads.md) for the connected Desktop workflow.
 
 ## Start the host
 
@@ -99,9 +100,9 @@ and assistant rooms use launch-v2.
 Start a line with `@assistant` followed by a space and a question. For
 example, ask `@assistant What does the homepage say about retries?`
 Wait for the line with your name before disconnecting. Both people can
-ask questions and see the answers. Only the addressed line and the three
-repository excerpts in [assistant.rbel.md](assistant.rbel.md) are supplied as the
-question and project context. Each turn starts a fresh read-only Codex
+ask questions and see the answers. The assistant receives the addressed line, three
+repository excerpts and, after channel setup, shared context as described below.
+By default each turn starts a fresh read-only Codex
 process with shell tools, apps, plugins, multi-agent work and web search
 disabled. The assistant uses the host's Codex account. Only invite people
 you trust with the room history, excerpts and use of that account's quota.
@@ -128,11 +129,20 @@ Earlier databases remain snapshots and do not receive subsequent writes.
 
 ## Workloop Desktop
 
-Start the host with --assistant. The Deno client in remote.ts uses the
-same invitations as the terminal. Desktop opts into desktop-v1 during
-the TLS handshake. It receives a counted snapshot followed by live
-messages carrying CWR references. Only the sending connection receives
-its request identifier. Reopening reads authorized history again.
+Start the host with `--assistant`. The first Desktop v2 connection adds
+**#customer-success** and **#engineering** beside the original **#general**.
+Terminal and desktop-v1 clients stay in #general. All channels share the
+room roster. Thread names are visible to everyone who joins the room.
+
+Select **Start thread** on a report, enter a name and open the resulting
+announcement. You can also send `/thread Motherboard SEV` in a channel to
+use its latest visible message. Archive or restore from the thread menu.
+The sidebar shows active threads below their channel. An archived thread
+retains its history and rejects new posts.
+
+Desktop v2 reads a directory and per-conversation history over the same TLS
+connection, then receives live changes. The sender receives a private
+request receipt. Reopening reads authorized history again.
 Retry a lost receipt with the same request ID and text. The host returns
 the original message reference to that sender without broadcasting or
 invoking the assistant again. A different text for the same actor and ID
@@ -149,8 +159,20 @@ development mode uses the checkout's Hello Assistant app-server adapter
 and the host's Codex configuration. Use an isolated test room and review
 the host's configured integrations before sharing it.
 
-One thread receives the repository snapshot and explicitly addressed
-requests from all people in that room. Everyone can see replies. The
-thread resets when the worker restarts, including membership migrations.
-The durable room log retains messages and outstanding requests. No older
-history is imported into the new thread.
+Switching conversations resets the optional continuing worker. The host
+rebuilds context from the log on each mention. It uses the latest member's
+history because this room only adds members, in order, to all channels.
+That history is the intersection everyone can read. A different membership
+model would need an explicit intersection.
+
+On a turn where the model identifies clear agreement, the host records
+the decision in `decisions/<conversation>-<message>.json` under the room
+directory. The model receives up to 60 recent visible decisions, 25 local
+or linked messages and 12 keyword matches, prioritizing the same channel.
+It should cite the record and flag conflicting evidence. The model decides
+what counts as agreement. Check the files before relying on that judgment.
+The host only runs the model on an explicit mention. Keep the decision
+directory private alongside the log.
+
+Run `deno run -A projects/teamworkloop/test_threads.ts` for a disposable
+two-client test with scripted answers, a restart and a membership upgrade.

@@ -42,7 +42,7 @@ drive the assistant session. The worker may restart between turns.
                        (contains? launch/people 'justin) "launch-v3"
                        enabled "launch-v2" "launch-v1")
           shared (graph-log/shared graph draft "log" revision))
-    (set launch/instance graph
+    (set launch/draft draft launch/instance graph
          launch/edit (third shared)
          launch/thread (cwr/create--ref graph 'conversation 1)
          launch/sessions (map launch/people (fn (name) (cwr/open--session graph name)))
@@ -73,11 +73,62 @@ drive the assistant session. The worker may restart between turns.
   (bel/cons 'array (map launch/sessions
     (fn (reader) (list 'array (launch/name reader) (launch/read reader ref))))))
 
-(def launch/post (name key text ask)
+(require "~@/directory.rbel.md")
+
+; All launch channels share the same roster. Directory and child creation
+; commit together inside the graph log batch.
+(def launch/directory ()
+  (or (record/get (cwr/read--resource (first launch/sessions) launch/thread) 'directory)
+      '((1 "#general" 0 0 "open" "" ""))))
+(def launch/visible (name target)
+  (withs (session (launch/session name launch/sessions)
+          thread (cwr/read--resource session target)
+          refs (record/get thread 'message_refs)
+          since (if (= name "justin") (record/get thread 'justin-joined)
+                    (= name "jose") (record/get thread 'jose-joined)))
+    (if since (filter refs (fn (ref) (> (third ref) since))) refs)))
+(def launch/create (name key title parent source)
+  (withs (rows (launch/directory)
+          prior (find rows (fn (r) (= (rest (drop r 4)) (list name key))))
+          root (get parent rows))
+    (if prior (when (and (= title (second prior)) (= parent (third prior))
+                        (or (= source -1) (= source (third (rest prior))))) prior)
+        (and root (= 0 (third root)))
+        (let refs (launch/visible name (cwr/create--ref launch/instance 'conversation parent))
+          (when (or (= source 0) (= source -1)
+                    (contains? refs (cwr/create--ref launch/instance 'message source)))
+            (launch/insert name key title parent
+              (if (= source -1) (if refs (third (first (reverse refs))) 0) source)))))))
+(def launch/insert (name key title parent source)
+  (let rows (launch/directory)
+    (launch/edit (fn ()
+      (withs (ref (cwr/create--conversation (first launch/writers)
+                    (cwr/get--graph-resource-ref launch/draft 'threads))
+              row (list (third ref) title parent source "open" name key))
+        (launch-store/save--directory launch/draft launch/thread (append rows (list row)))
+        row)))))
+(def launch/archive (n status)
+  (withs (rows (launch/directory) old (get n rows))
+    (when (and old (> (third old) 0))
+      (let row (append (list n (second old) (third old) (third (rest old)) status) (rest (drop old 4)))
+        (unless (= row old)
+          (launch/edit (fn () (launch-store/save--directory launch/draft launch/thread
+            (map rows (fn (r) (if (= r old) row r)))))))
+        row))))
+(def launch/public (r)
+  (if r (list 'array (first r) (second r) (third r) (third (rest r)) (third (drop r 2))) '(array)))
+(def launch/catalog ()
+  (when (= 1 (length (launch/directory)))
+    (launch/insert "" "success" "#customer-success" 0 0))
+  (when (= 2 (length (launch/directory)))
+    (launch/insert "" "engineering" "#engineering" 0 0))
+  (bel/cons 'array (map (launch/directory) launch/public)))
+
+(def launch/post (name key text ask target)
   (let writer (launch/session name launch/writers)
     (launch/edit (fn ()
       (withs (grants (cwr/get--session-grants writer)
-              post (cwr/send--message writer launch/thread
+              post (cwr/send--message writer target
                      (record/create 'send_id key 'text text) grants)
               source (record/get post 'message_ref))
         (when ask
@@ -85,17 +136,17 @@ drive the assistant session. The worker may restart between turns.
             (record/create 'request_id key 'source_message_ref source) grants))
         source)))))
 
-(def launch/send (name key text ask)
+(def launch/send (name key text ask target)
   (withs (session (launch/session name launch/sessions)
           actor (first (cwr/resolve--session session))
           sends (third (cwr/get--graph-state launch/instance))
           previous (get (list actor key) sends))
     (if previous
         (let (id thread original receipt) previous
-          (if (and (= thread launch/thread) (= original text))
+          (if (and (= thread target) (= original text))
               (list 'array "replay" (launch/ref (record/get receipt 'message_ref)))
               '(array "conflict")))
-        (launch/deliver (launch/post name key text ask)))))
+        (launch/deliver (launch/post name key text ask target)))))
 
 (def launch/next ()
   (cwr/next--response launch/assistant (cwr/get--session-grants launch/assistant)))
@@ -105,14 +156,14 @@ drive the assistant session. The worker may restart between turns.
     (if work
         (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
           (let message (cwr/read--resource launch/assistant source)
-            (list 'array (to-text work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)))))
+            (list 'array (to-text work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)) (third (record/get message 'conversation_ref)) (third source))))
         '(array))))
 
 (def launch/reply (key text)
   (let work (launch/next)
     (unless (and work (= key (to-text work))) (err 'wrong-response))
     (launch/edit (fn ()
-      (cwr/request--invocation launch/responder launch/thread 'reply_to--message
+      (cwr/request--invocation launch/responder (record/get (cwr/read--resource launch/assistant work) 'conversation_ref) 'reply_to--message
         (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
         (cwr/get--session-grants launch/responder))))
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
@@ -120,21 +171,23 @@ drive the assistant session. The worker may restart between turns.
 
 (def launch/request (args enabled)
   (let (op name key text . rest) (append (rest args) '(nil nil nil nil))
-    (if (= op "history")
-        (withs (session (launch/session name launch/sessions)
-                thread (cwr/read--resource session launch/thread)
-                refs (record/get thread 'message_refs)
-                since (if (= name "justin") (record/get thread 'justin-joined)
-                          (= name "jose") (record/get thread 'jose-joined)))
-          (bel/cons 'array (map (if since
-                               (filter refs (fn (ref) (> (third ref) since)))
-                               refs)
+    (withs (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
+    (if (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
+        (= op "catalog") (launch/catalog)
+        (= op "create") (launch/public (launch/create name key text n (second rest)))
+        (= op "archive") (launch/public (launch/archive n "archived"))
+        (= op "restore") (launch/public (launch/archive n "open"))
+        (= op "history")
+        (let session (launch/session name launch/sessions)
+          (bel/cons 'array (map (launch/visible name target)
             (fn (ref) (launch/read session ref)))))
-        (= op "send") (launch/send name key text nil)
-        (and enabled (= op "ask")) (launch/send name key text t)
+        (or (= op "send") (and enabled (= op "ask")))
+        (let row (get n (launch/directory))
+          (if (and row (= "open" (third (drop row 2))))
+            (launch/send name key text (= op "ask") target) '(array "conflict")))
         (and enabled (= op "next")) (launch/pending)
         (and enabled (= op "reply")) (launch/reply name key)
-        (err 'invalid-command))))
+        (err 'invalid-command)))))
 
 (def launch/write (value)
   (rbel/write-text (rbel/json (list 'encode value)) rbel/stdout)

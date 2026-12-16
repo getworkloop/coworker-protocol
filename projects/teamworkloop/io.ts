@@ -1,3 +1,4 @@
+import { context, recordAnswer } from "./memory.ts";
 // OS services for the RBel documents. Only the local interpreter writes
 // commands. Network lines are data returned by "event" or "read".
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
@@ -141,6 +142,30 @@ async function stop(id: number) {
 // deno-lint-ignore no-explicit-any
 async function call(op: string, ...[a, b, c, d, e]: any[]) {
   switch (op) {
+    case "context":
+      return context(a, b, c, d, e);
+    case "record":
+      return recordAnswer(a, b, c, d);
+    case "request": {
+      let r;
+      try {
+        r = JSON.parse(a);
+      } catch {
+        return [];
+      }
+      if (
+        !Array.isArray(r) || typeof r[0] !== "string" ||
+        !/^[ -~]{1,64}$/.test(r[0]) || typeof r[1] !== "string" ||
+        !Number.isSafeInteger(r[2]) || r[2] < 1
+      ) return [];
+      if (r.length === 3) return r;
+      if (
+        r.length !== 5 || !["create", "archive", "restore"].includes(r[3]) ||
+        !Number.isSafeInteger(r[4]) || r[4] < -1 ||
+        !r[1].trim() || r[1].length > 100 || /[\p{C}\p{Zl}\p{Zp}]/u.test(r[1])
+      ) return [];
+      return r;
+    }
     case "args":
       return args;
     case "root":

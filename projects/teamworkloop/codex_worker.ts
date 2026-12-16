@@ -1,4 +1,4 @@
-// Use one Hello Assistant thread for one room and membership lifetime.
+// Use one Hello Assistant thread until the host switches conversations.
 // Only explicitly addressed requests enter this process. The outer host
 // owns admission, recovery and the durable reply.
 import { pathToFileURL } from "node:url";
