@@ -1042,8 +1042,10 @@ impl Evaluator {
     // replay from the start, since no test here can have side effects.
     #[cfg(rbel_startup_images)]
     fn symbol_conjunction(&mut self, tests: &[Value], names: &[Value], captures: &HashMap<Rc<str>, Value>,
-                          items: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+                          items: &Value, stack: &Value, globe: &Value,
+                          mut stats: Option<&mut planner_stats::Stats>) -> Option<Value> {
         use base::fields;
+        use std::time::Instant;
         enum Operand { Field(usize), Constant(Value) }
         impl Operand {
             fn read<'a>(&'a self, row: &'a [Value]) -> &'a Value {
@@ -1076,9 +1078,19 @@ impl Evaluator {
         // at any row, so use cumulative work as the trigger instead.
         let mut index = None;
         let mut visits = 0;
-        let candidate = if planner_enabled() {
+        let start = stats.as_ref().map(|_| Instant::now());
+        let enabled = planner_enabled();
+        let slot = if enabled || stats.is_some() {
             plan.iter().position(|(id, _, b)| !*id && matches!(b, Operand::Constant(_)))
         } else { None };
+        let candidate = slot.filter(|_| enabled);
+        if let (Some(s), Some(start)) = (stats.as_deref_mut(), start) {
+            if enabled { s.selection_ns += start.elapsed().as_nanos(); }
+            if slot.is_some() {
+                s.candidates += 1;
+                if !enabled { s.disabled += 1; }
+            } else { s.no_capture += 1; }
+        }
         let mut tail = items.clone();
         'rows: for _ in 0..64 {
             if guard.is_table(&tail) { return None; }
@@ -1096,9 +1108,26 @@ impl Evaluator {
                 } else {
                     let tracked = candidate == Some(slot);
                     if tracked && visits >= 128 && index.is_none() {
-                        index = Some(self.symbol_index(other)?);
+                        let start = stats.as_ref().map(|_| Instant::now());
+                        let built = self.symbol_index(other);
+                        if let (Some(s), Some(start)) = (stats.as_deref_mut(), start) {
+                            s.build_ns += start.elapsed().as_nanos();
+                            s.builds += usize::from(built.is_some());
+                        }
+                        index = Some(built?);
                     }
                     if let (true, Some(keys)) = (tracked, &index) {
+                        if let Some(s) = stats.as_deref_mut() {
+                            // Already validated as a bounded, read-only symbol list.
+                            s.indexed_probes += 1;
+                            let mut cursor = other.clone();
+                            while let Value::Pair(cell) = &cursor {
+                                let (item, rest) = cell.borrow().clone();
+                                s.skipped_cells += 1;
+                                if identical(&item, key) { break; }
+                                cursor = rest;
+                            }
+                        }
                         if keys.contains(name) { continue; }
                         tail = next;
                         continue 'rows;
@@ -1171,7 +1200,18 @@ impl Evaluator {
                 .map(|v| list([v]));
         }
         if matches!(fields(first), Some([Value::Symbol(op), _, _]) if op.as_ref() == "id") {
-            return self.symbol_conjunction(&tests[1..], &names, &captures, &items, stack, globe).map(|v| list([v]));
+            let mut stats = planner_stats::collect();
+            let before = stats.as_ref().map(|s| (s.candidates, s.builds));
+            let result = self.symbol_conjunction(&tests[1..], &names, &captures, &items, stack, globe,
+                                                 stats.as_deref_mut());
+            if let (Some(mut s), Some((candidates, builds))) = (stats, before) {
+                s.attempts += 1;
+                if result.is_none() { s.fallback += 1; }
+                else if planner_enabled() && s.candidates > candidates && s.builds == builds {
+                    s.short += 1;
+                }
+            }
+            return result.map(|v| list([v]));
         }
         let equal = if let Some([op, Value::Symbol(key), field]) = fields(first) {
             if !identical(&op, &symbol("=")) || !identical(names.first()?, &field)

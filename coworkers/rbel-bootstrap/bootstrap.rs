@@ -603,6 +603,8 @@ fn main() -> Result<(), String> {
 
 #[cfg(not(rbel_startup_builder))]
 fn main() -> ExitCode {
+    #[cfg(rbel_startup_images)]
+    let _planner_report = eval::planner_stats::Report;
     #[cfg(unix)]
     let _observer = match observe::start() {
         Ok(server) => server,

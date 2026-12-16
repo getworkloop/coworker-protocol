@@ -14,6 +14,8 @@ for how to measure the native planner alongside LLVM PGO.
 
 ## Native comparison
 
+Run the [four-way benchmark](FOUR-WAY.md) to check activation and cost on unchanged programs.
+
 The [native launcher](../../../../../coworkers/rbel-bootstrap/README.md#profile-guided-builds)
 selects `combined` by default. Compare it with `pgo` to isolate the planner
 in a profile-guided binary, or compare `planner` with `baseline` without

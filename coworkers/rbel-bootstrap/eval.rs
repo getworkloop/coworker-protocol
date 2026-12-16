@@ -13,6 +13,9 @@ mod character_guard;
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
 #[path = "library.rs"]
 mod library;
+#[cfg(rbel_startup_images)]
+#[path = "planner_stats.rs"]
+pub(crate) mod planner_stats;
 
 use super::{source::{Document, Source, SourceSite}, Value};
 use std::collections::HashMap;
