@@ -31,6 +31,20 @@ test("a missing nested document identifies the resolved path", async () => {
   vm.close();
 });
 
+test("a throwing source provider releases the evaluator", async () => {
+  const sources = new Map<string, string>();
+  sources.get = () => {
+    throw new Error("read failed");
+  };
+  const vm = await RBel.create(wasm, sources);
+  try {
+    assert.throws(() => vm.load(entry), /Source lookup failed/);
+    assert.equal(vm.eval("1"), 1);
+  } finally {
+    vm.close();
+  }
+});
+
 test("Hello Assistant keeps the same readable conversation across calls", async () => {
   const vm = await RBel.create(wasm, files);
   vm.load(entry);

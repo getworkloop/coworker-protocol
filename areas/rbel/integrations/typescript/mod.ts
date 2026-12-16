@@ -73,15 +73,20 @@ export class RBel {
       const read = (p: number, l: number) =>
         decoder.decode(new Uint8Array(memory.buffer, p, l));
       const name = read(np, n);
-      const source = name === "read-source"
-        ? sources.get(JSON.parse(read(rp, len)))
-        : undefined;
+      // Return lookup failures through Wasm so it can release the session.
+      let source: string | undefined;
+      let error = name === "read-source"
+        ? "Source unavailable"
+        : "Unsupported capability: " + name;
+      try {
+        if (name === "read-source") {
+          source = sources.get(JSON.parse(read(rp, len)));
+        }
+      } catch {
+        error = "Source lookup failed";
+      }
       const bytes = encoder.encode(
-        source === undefined
-          ? (name === "read-source"
-            ? "Source unavailable"
-            : "Unsupported capability: " + name)
-          : JSON.stringify(source),
+        source === undefined ? error : JSON.stringify(source),
       );
       if (bytes.length > cap) return overflow;
       new Uint8Array(memory.buffer, out, bytes.length).set(bytes);
