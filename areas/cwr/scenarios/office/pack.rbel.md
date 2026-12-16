@@ -109,9 +109,9 @@ For example, `(record/get value 'minutes)` reads the duration so
 ```rbel code=graph-walkthrough-meeting
 (def meeting? (value)
   (and (record? value)
-       (record/get value 'start) (symbol (record/get value 'start))
+       (record/get value 'start) (symbol? (record/get value 'start))
        (< 0 (record/get value 'minutes))
-       (record/get value 'week) (symbol (record/get value 'week))
+       (record/get value 'week) (symbol? (record/get value 'week))
        (record/get value 'guests) (cwp/names? (record/get value 'guests))))
 ```
 

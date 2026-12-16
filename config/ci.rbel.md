@@ -58,7 +58,7 @@ stay the same across runs so that GitHub can match it to the merge rule.
   (and text (or (starts-with? text "${{") (ci/contains-expression? (rest text)))))
 
 (def ci/check--name (name field)
-  (unless (string name) (err (append "Invalid " field ": expected one string")))
+  (unless (string? name) (err (append "Invalid " field ": expected one string")))
   (unless (and (rbel/printable? name)
                (any? name (fn (ch) (no (id ch (first " ")))))
                (no (ci/contains-expression? name)))
@@ -70,11 +70,11 @@ one entry and a repeated label would make two checks indistinguishable.
 
 ```rbel code=job-names
 (def ci/check--job (job seen)
-  (unless (and (pair job) (string (first job)))
+  (unless (and (pair job) (string? (first job)))
     (err (list "Invalid job ID" job)))
   (let key (first job)
     (when (record/get seen key) (err (append "Duplicate job ID: " key)))
-    (unless (and (proper job) (= (length job) 2) (string (second job)))
+    (unless (and (proper job) (= (length job) 2) (string? (second job)))
       (err (append "Invalid job name for " key ": expected one string")))
     (ci/check--name (second job) (append "job name for " key))
     (map seen (fn ((other previous))

@@ -36,7 +36,7 @@ when looking for duplicate names.
     (err 'expected-toml-table))
   (let seen nil
     (each field (bel/cdr table)
-      (unless (and (proper field) (= (bel/len field) 2) (string (bel/car field)))
+      (unless (and (proper field) (= (bel/len field) 2) (string? (bel/car field)))
         (err 'invalid-toml-field))
       (if (contains? seen (bel/car field)) (err 'duplicate-toml-key))
       (set seen (bel/cons (bel/car field) seen))))
@@ -60,7 +60,7 @@ an empty table. Reject unsupported values such as `null`.
   (append (format-key key) " = " (format-value value)))
 
 (def format-value (value)
-  (if (string value) (quote-text value)
+  (if (string? value) (quote-text value)
       (in value t 'false) (if (id value t) "true" "false")
       (int value)
       (do (unless (and (<= (rbel/integer/from-text "-9223372036854775808") value)

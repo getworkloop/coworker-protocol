@@ -62,7 +62,7 @@ The calendar is an offline example. Try `cwr calendar find-time --minutes 30`.
       '((minutes (integer) (required) (example "30")))
       (fn (input) (or (= input '((minutes 30))) (= input '((minutes 60)))))
       (fn (input result)
-        (and (string (record/get result 'start))
+        (and (string? (record/get result 'start))
              (= (record/get input 'minutes) (record/get result 'minutes))))
       project/calendar)))
 ```

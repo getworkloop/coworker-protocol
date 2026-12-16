@@ -87,8 +87,8 @@ checks, not a list of files to copy into production.
 (def site/property (entry)
   (let (name value) entry
     (let text (std/json/schema/types/string)
-      (if (string value) (std/json/schema/property name text)
-          (string (first value))
+      (if (string? value) (std/json/schema/property name text)
+          (string? (first value))
             (std/json/schema/property name (std/json/schema/types/array) (std/json/schema/items text))
           (std/json/schema/property name (std/json/schema/types/array)
             (std/json/schema/items (std/json/schema/types/array) (std/json/schema/items text)))))))

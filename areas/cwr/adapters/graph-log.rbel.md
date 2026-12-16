@@ -64,7 +64,7 @@ recovery so reading old results never calls an executor or appends records.
 
 (def attach (graph cap revision mode (o prepare))
   (with (cell (second graph) ref (record/get (first graph) 'ref))
-    (unless (and ref revision (string revision) (= 0 (first (first cell))) (no (rest cell)))
+    (unless (and ref revision (string? revision) (= 0 (first (first cell))) (no (rest cell)))
       (err 'expected-fresh-graph))
     (withs (header (list 'cwr-log-v1 ref revision)
             header-row (log/read cap 0)

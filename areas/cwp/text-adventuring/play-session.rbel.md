@@ -16,7 +16,7 @@ and Codex thread. Loading the functions performs no game turns.
     (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 
 (def move (play text)
-  (if (no (and text (string text))) (err 'expected-player-move))
+  (if (no (and text (string? text))) (err 'expected-player-move))
   (pr "I am working through what happens next." (list \lf))
   (let (session conversation counter) play
     (let number (xar counter (+ 1 (first counter)))

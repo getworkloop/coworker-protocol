@@ -49,6 +49,6 @@ are JSON lines. The caller supplies instructions and prompt text.
         (if (no (= request-id (apple/field response "id"))) (err 'apple-response-id-mismatch))
         (if (apple/field response "error") (err (apple/field response "error")))
         (let text (apple/field response "text")
-          (if (no (string text)) (err 'apple-missing-text))
+          (if (no (string? text)) (err 'apple-missing-text))
           text)))))
 ```

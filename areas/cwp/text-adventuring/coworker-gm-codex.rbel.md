@@ -87,7 +87,7 @@ prepared reply. Each path must return nonempty text before CWR submits it.
                   live
                   (gm-live-reply live session invocation conversation (list read-grant))
                   (record/get (text-adventuring/scenario session (list read-grant)) 'prepared_reply))
-      (if (and text (string text))
+      (if (and text (string? text))
           (text-adventuring/submit-reply session invocation conversation text nil (list reply-grant))
           (err 'missing-codex-reply)))))
 (export gm-codex-respond)

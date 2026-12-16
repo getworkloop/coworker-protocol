@@ -45,14 +45,14 @@ checking the reply and notes, it saves the notes and returns the reply to CWR.
           result (deprecated/json/decode
                    (codex/turn conversation-key
                      (fn (thread fresh)
-                       (append (if (string prompt) prompt (prompt thread fresh))
+                       (append (if (string? prompt) prompt (prompt thread fresh))
                          (list \lf) "Private GM notes from earlier turns:" (list \lf)
                          notes))
                      tools callback text-adventuring/gm-output-schema codex/progress
                      (append instructions (list \lf) text-adventuring/gm-notes-instructions)))
           reply (record/get (cdr result) "reply")
           updated (record/get (cdr result) "notes"))
-    (if (no (and (id 'object (car result)) (codex/text-p reply) (string updated)))
+    (if (no (and (id 'object (car result)) (codex/text-p reply) (string? updated)))
         (err 'invalid-game-master-output))
     (set text-adventuring/private-gm-notes
       (put key (list updated) text-adventuring/private-gm-notes))

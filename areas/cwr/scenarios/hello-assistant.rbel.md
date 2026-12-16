@@ -68,10 +68,10 @@ handler calls the host. Invalid zones return an empty string.
 ```rbel code=clock
 (def hello/time-input (input)
   (and (= 1 (length input)) (record/get input "timezone")
-       (string (record/get input "timezone"))))
+       (string? (record/get input "timezone"))))
 (def hello/time-output (input result)
   (and (= 1 (length result)) (record/get result "time")
-       (string (record/get result "time"))))
+       (string? (record/get result "time"))))
 (def hello/get-time (session invocation input)
   (let value (rbel/capability "clock" (record/get input "timezone"))
     (if (no value) (err 'invalid-timezone))

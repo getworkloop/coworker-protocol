@@ -11,7 +11,7 @@ check record structure, distinct names, and executable function values.
 (namespace cwp)
 
 (def names? (value)
-  (and (proper value) (all? value (fn (name) (and name (symbol name))))
+  (and (proper value) (all? value (fn (name) (and name (symbol? name))))
        (no (duplicates value))))
 
 (def function? (value)
@@ -30,7 +30,7 @@ pack combines actions from several coworkers.
 (def contract-valid? (contract)
   (and (record? contract)
        (let capability (record/get contract 'capability)
-         (and capability (symbol capability)))
+         (and capability (symbol? capability)))
        (function? (record/get contract 'input_valid))
        (function? (record/get contract 'output_valid))))
 
@@ -38,7 +38,7 @@ pack combines actions from several coworkers.
   (and (record? actions)
        (all? actions
              (fn ((name contract))
-               (and name (symbol name) (contract-valid? contract))))))
+               (and name (symbol? name) (contract-valid? contract))))))
 (export contract-valid?)
 (export actions-valid?)
 ```
@@ -54,7 +54,7 @@ integrations chooses one of them as its default.
        (all? integrations
              (fn (entry)
                (and (proper entry) (= 3 (length entry))
-                    (all? entry (fn (name) (and name (symbol name))))
+                    (all? entry (fn (name) (and name (symbol? name))))
                     (contains? '(session response action provider) (third entry)))))
        (no (duplicates (map integrations first)))
        (if integrations (get default integrations) (no default))))
@@ -98,7 +98,7 @@ Each field occurs at most once. An instruction override must be a string.
        (all? fields (fn (field) (and (pair field) (contains? '(adapter config instructions) (first field)))))
        (no (duplicates (map fields first)))
        (let override (get 'instructions fields)
-         (if override (and (= 2 (length override)) (string (second override))) t))))
+         (if override (and (= 2 (length override)) (string? (second override))) t))))
 ```
 
 Keep each provider's preferences and instructions under its integration name.

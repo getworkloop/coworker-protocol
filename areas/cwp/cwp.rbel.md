@@ -87,7 +87,7 @@ The constructor checks that the actions, integrations and bindings fit together.
 
 (def coworker-valid? (declaration)
   (and (record? declaration)
-       (let ref (record/get declaration 'ref) (and ref (symbol ref)))
+       (let ref (record/get declaration 'ref) (and ref (symbol? ref)))
        (with (actions (record/get declaration 'actions)
               integrations (record/get declaration 'integrations))
          (and (cwp/actions-valid? actions)
@@ -149,7 +149,7 @@ Here’s the contract that both the organizer and the calendar rely on.
 ```rbel example=availability-contract
 (do (def meeting/output-valid (input result)
       (and (record? result)
-           (string (record/get result 'start))
+           (string? (record/get result 'start))
            (= (record/get input 'minutes) (record/get result 'minutes))))
     (set meeting/contract
       (cwp/define--action-contract 'find--time meeting/input-valid meeting/output-valid))

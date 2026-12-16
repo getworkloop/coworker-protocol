@@ -374,6 +374,25 @@ expressions to the original forms so that only the selected branch runs.
 => a
 ```
 
+### Test strings and symbols
+
+`string?` recognizes lists of characters. `symbol?` recognizes symbols.
+Both accept `nil`, which represents the empty string and is also a symbol.
+Use `(and name (symbol? name))` when a name is required.
+
+```rbel code
+(set string? bel/string)
+(set symbol? bel/symbol)
+```
+
+```rbel example=text-predicates
+(list (string? "hi") (symbol? "hi") (string? 'hi) (symbol? 'hi))
+=> (t nil nil t)
+
+(list (string? nil) (symbol? nil))
+=> (t t)
+```
+
 ### Work with lists
 
 `first`, `second`, and `third` each return one item, or `nil` if the list

@@ -92,6 +92,14 @@ impl Compiler<'_> {
             ("err", _) => Op::Decline,
             (name, [x]) if identical(&self.param, x) => match name {
                 "no" => Op::Test(Test::Nil),
+                "symbol?" | "string?" => {
+                    let original = symbol(name.trim_end_matches('?'));
+                    if !identical(&value_for(operator, self.globe.clone())?,
+                                  &value_for(&original, self.globe.clone())?) {
+                        return None;
+                    }
+                    Op::Test(if name == "symbol?" { Test::Symbol } else { Test::Text })
+                }
                 "symbol" => Op::Test(Test::Symbol),
                 "string" => Op::Test(Test::Text),
                 "proper" => Op::Test(Test::Proper),
@@ -222,7 +230,7 @@ impl Evaluator {
                 || closure_regions::dynamic_flag(key) != 0
                 || matches!(key.as_ref(),
                     "nil" | "t" | "o" | "apply" | "lit" | "quote" | "if" | "map" |
-                    "list" | "bel/cons" | "id" | "type" | "no" | "symbol" | "string" |
+                    "list" | "bel/cons" | "id" | "type" | "no" | "symbol" | "string" | "symbol?" | "string?" |
                     "proper" | "int" | "nom" | "rbel/integer/to-text")
             {
                 return None;
@@ -327,7 +335,7 @@ mod tests {
             return;
         }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(def walk (node) (if (symbol node) (nom node) (string node) node (int node) (rbel/integer/to-text node) (proper node) (map node walk) (err 'bad)))");
+        eval(&mut e, "(def walk (node) (if (symbol? node) (nom node) (string? node) node (int node) (rbel/integer/to-text node) (proper node) (map node walk) (err 'bad)))");
         let op = eval(&mut e, "walk");
         let globe = e.globals["globe"].clone();
         let invoke = |e: &mut Evaluator, input: Value| {
@@ -356,6 +364,8 @@ mod tests {
             "rbel/integer/to-text",
             "bel/map",
             "string",
+            "string?",
+            "symbol?",
             "proper",
         ] {
             let Value::Pair(cell) = association(&symbol(name), globe.clone()).unwrap() else {

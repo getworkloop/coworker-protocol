@@ -58,7 +58,7 @@ reference and a receipt only on the connection that posted the message.
           receipt (when (and (pair request) (id 'array (first request)) (= 3 (length request)))
                     (second request))
           text (when receipt (third request)))
-    (if (and (string receipt) receipt (id t (io "limit" receipt 64))
+    (if (and (string? receipt) receipt (id t (io "limit" receipt 64))
              (id t (io "printable" receipt)) (valid-text text 1000))
       (withs (trimmed (io "trim" text)
               ask (and enabled (or (= trimmed "@assistant") (starts-with? trimmed "@assistant ")))
