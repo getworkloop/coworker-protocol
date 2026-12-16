@@ -73,3 +73,59 @@ reads. Neither case should deliver a response.
 (cwr/next--response history/other256 '(echo))
 => nil
 ```
+
+## Replay the version searches alone
+
+Prepare the expected latest rows in oldest-request order. Each lookup
+must recover the original completion row. This includes the loop and
+identity check but omits authorization and the outer history scan.
+
+```rbel code
+(def history/searches (session)
+  (withs (graph (cadr (cwr/resolve--session session))
+          snapshot (cwr/get--graph-state graph)
+          rows (cadr snapshot)
+          expected nil)
+    (while rows
+      (push (car rows) expected)
+      (set rows (cddr rows)))
+    (list graph (car snapshot) expected)))
+
+(def history/mismatch ((graph checkpoint expected))
+  (some (fn (row) (no (id row (cwr/find--record graph (car row) checkpoint)))) expected))
+
+(set history/keys64 (history/searches history/stale64)
+     history/keys256 (history/searches history/stale256))
+```
+
+```rbel id=echo-searches-64 example calls=3
+(history/mismatch history/keys64)
+=> nil
+```
+
+```rbel id=echo-searches-256 example calls=3
+(history/mismatch history/keys256)
+=> nil
+```
+
+## Replay the same searches through the session
+
+Keep the latest-state check and the worker grant. A failure to resolve
+any response or a pending result invalidates the run.
+
+```rbel code
+(def history/not-completed (session (graph checkpoint expected))
+  (some (fn (row)
+          (no (id 'completed (record/get (cwr/read--resource session (car row) '(echo)) 'state))))
+        expected))
+```
+
+```rbel id=echo-reads-64 example calls=3
+(history/not-completed history/stale64 history/keys64)
+=> nil
+```
+
+```rbel id=echo-reads-256 example calls=3
+(history/not-completed history/stale256 history/keys256)
+=> nil
+```
