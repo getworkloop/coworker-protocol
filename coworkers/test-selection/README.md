@@ -8,7 +8,8 @@ While the PR builds, the Jev workflow on main reads the proposed merge as
 Git objects. It extracts named examples without running candidate code.
 Only the trusted job has model credentials. The PR runner looks for that
 run’s completed decision, checks the merge SHA and sorted catalog digest,
-and verifies the native registry. Missing or inconsistent data runs the
+and compares each native example ID and test body with the compiled harness.
+Descriptions and ordering can change. Missing or inconsistent data runs the
 full suite. A selected test failure still fails CI.
 
 The PR job summary shows selection cost, decision latency and suite wall

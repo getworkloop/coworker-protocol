@@ -12,7 +12,9 @@ from shadow import historical
 
 
 class Selection(unittest.TestCase):
-    refs = ["~@/test-a.rbel.md#example", "~@/test-native.rbel.md#native-other"]
+    refs = ["~@/areas/rbel/test-a.rbel.md#example", "~@/areas/rbel/test-native.rbel.md#native-other"]
+    registry = '```rbel example=native-other\n(rust/test "other")\n=> t\n```\n'
+    cases = [dict(ref=refs[0]), dict(ref=refs[1], example='(rust/test "other")\n=> t\n')]
     env = dict(GITHUB_EVENT_NAME="pull_request", JEV_ACTIVE="true", GITHUB_RUN_ATTEMPT="1")
 
     def plan(self):
@@ -31,18 +33,26 @@ class Selection(unittest.TestCase):
             for overrides in [dict(JEV_ACTIVE="false"), dict(GITHUB_EVENT_NAME="push"),
                               dict(GITHUB_RUN_ATTEMPT="2")]:
                 with patch.dict(os.environ, self.env | overrides):
-                    self.assertEqual(active.pick(self.refs, "runner"), (self.refs, {}))
+                    self.assertEqual(active.pick(self.refs, "runner", self.cases), (self.refs, {}))
             lookup.assert_not_called()
             with patch.dict(os.environ, self.env):
-                self.assertEqual(active.pick(self.refs, "runner"), (self.refs, {}))
+                self.assertEqual(active.pick(self.refs, "runner", self.cases), (self.refs, {}))
 
     def test_runner(self):
         with patch.dict(os.environ, self.env), patch("active.lookup", return_value=self.plan()), \
-                patch("active.git", return_value="merge"), patch("active.subprocess.check_output", return_value=b"new"):
-            with patch.object(Path, "read_bytes", return_value=b"old"):
-                self.assertEqual(active.pick(self.refs, "runner"), (self.refs, {}))
-            with patch.object(Path, "read_bytes", return_value=b"new"):
-                self.assertEqual(active.pick(self.refs, "runner")[0], self.refs[1:])
+                patch("active.git", return_value="merge"), \
+                patch("active.subprocess.check_output", return_value=self.registry) as generate:
+            self.assertEqual(active.pick(self.refs, "runner", self.cases)[0], self.refs[1:])
+            for bad in ["", self.registry * 2, self.registry.replace('"other"', '"wrong"'),
+                        self.registry.replace("native-other", "native-wrong")]:
+                generate.return_value = bad
+                self.assertEqual(active.pick(self.refs, "runner", self.cases), (self.refs, {}))
+
+    def test_registry_ignores_prose_and_order(self):
+        extra = dict(ref="~@/areas/rbel/test-native.rbel.md#native-first",
+                     example='(rust/test "first")\n=> t')
+        generated = self.registry.replace("other", "first") + "Description.\n" + self.registry
+        active.verify_native(self.cases + [extra], generated)
 
     def test_run_lookup(self):
         run = dict(display_title="Jev requested 42", head_branch="main", event="workflow_run",
@@ -70,11 +80,10 @@ class Selection(unittest.TestCase):
             self.assertEqual((Path(directory) / "change.diff").read_bytes(), b"")
 
     def test_selected_execution(self):
-        cases = json.dumps([dict(ref=r) for r in reversed(self.refs)]).encode()
+        cases = json.dumps(self.cases[::-1]).encode()
         with patch.dict(os.environ, self.env | dict(GITHUB_STEP_SUMMARY="")), \
                 patch("active.lookup", return_value=self.plan()), patch("active.git", return_value="merge"), \
-                patch.object(Path, "read_bytes", return_value=b"registry"), \
-                patch("active.subprocess.check_output", side_effect=[cases, b"registry"] * 3), \
+                patch("active.subprocess.check_output", side_effect=[cases, self.registry] * 3), \
                 patch("active.subprocess.run") as execute, patch("builtins.print"):
             result = execute.return_value
             result.returncode = 0
