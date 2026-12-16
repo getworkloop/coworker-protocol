@@ -4181,7 +4181,7 @@ mod tests {
         let third = list([symbol("d"), symbol("e")]);
         let input = list([first.clone(), second.clone(), third.clone()]);
         let comparator = Reader::new("(of > bel/len)").read_one().unwrap();
-        let form = list([symbol("sort"), comparator, list([symbol("quote"), input.clone()])]);
+        let form = list([symbol("bel/sort"), comparator, list([symbol("quote"), input.clone()])]);
 
         let result = evaluator.evaluate_bel(form.clone()).unwrap();
         assert!(!identical(&result, &input));
@@ -4204,7 +4204,7 @@ mod tests {
         let set = Reader::new("(set comparisons nil)").read_one().unwrap();
         evaluator.evaluate_bel(set).unwrap();
         let form = Reader::new(concat!(
-            "(sort (fn (left right) ",
+            "(bel/sort (fn (left right) ",
             "        (do (set comparisons (bel/cons (join left right) comparisons)) nil)) ",
             "      '(a b))",
         )).read_one().unwrap();

@@ -164,11 +164,26 @@ checks = {
     'table-and-sorting': """(let tab (table '((a . b)))
         (set (tab 'a) 'changed)
         (= (list (tab 'a) (tab 'absent 'default) (bel/dedup '(a a b c b))
-                 (sort (fn (x y) (id x 'a)) '(b a)))
+                 (sort '(b a) (fn (x y) (id x 'a))))
            '(changed default (a b c) (a b))))""",
     'iteration': "(let xs nil (repeat 2 (push 'a xs)) (= xs '(a a)))",
     'address-atoms': """(= (bel/map nom '(cwp://example.org/path ~@/grants/foo ~runtime/example))
                          '("cwp://example.org/path" "~@/grants/foo" "~runtime/example"))""",
+    'sort-items': """(let a (list 'a 'b)
+  (let b (list 'c 'd)
+    (let xs (list a '(e) b)
+      (let ordered (sort xs (of > bel/len))
+        (let seen nil
+          (and (id (first ordered) a) (id (second ordered) b)
+               (no (id xs ordered)) (= xs '((a b) (e) (c d)))
+               (id (sort nil <) nil)
+               (= (apply sort (list '(3 1 2) >)) '(3 2 1))
+               (= (apply bel/sort (list < '(3 1 2))) '(1 2 3))
+               (= (sort '(3 1 2) (fn (x y) (push (list x y) seen) (< x y))) '(1 2 3))
+               (= (reverse seen) '((1 3) (2 1) (2 3)))
+               (id (let sort (fn (x) x) (sort 'local)) 'local)
+               (id 'sort (first '(sort bel/sort)))
+               (= (best > '(1 3 2)) 3)))))))""",
     'find-item': """(let hit (list 'b)
         (let xs (list 'a hit 'skipped)
           (and (id (find xs (fn (x) (if (id x 'skipped) (err 'late) (pair x)))) hit)

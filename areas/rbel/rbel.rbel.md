@@ -386,6 +386,7 @@ is too short. `take` returns a list, even when you ask for one item.
 (def third (items) (first (rest (rest items))))
 (def length (items) (bel/len items))
 (def take (items count) (bel/first count items))
+(def sort (items before) (bel/sort before items))
 (def find (items predicate) (bel/find predicate items))
 (def nth (items index) (bel/nth index items))
 (def drop (items count) (bel/drop count items))
@@ -398,6 +399,14 @@ is too short. `take` returns a list, even when you ask for one item.
 (def any? (items predicate) (if (bel/some predicate items) t nil))
 (def filter (items predicate) (bel/keep predicate items))
 (def map (items transform) (bel/map transform items))
+```
+
+Use `(sort items before)` with a strict comparison. Tied items keep their
+input order. Use `bel/sort` for callbacks that expect the comparison first.
+
+```rbel example=sort-items
+(sort '(3 1 2) <)
+=> (1 2 3)
 ```
 
 Use `(find items predicate)` to return the first matching item or `nil`.

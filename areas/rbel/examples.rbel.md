@@ -47,11 +47,11 @@ route
 => (start (right) middle (up down))
 ```
 
-Compose `sort` and `dedup` to put the characters in order before
+Compose `sort` and `unique` to put the characters in order before
 removing repeats.
 
 ```rbel example=sort-and-deduplicate-characters pending
-(dedup:sort < "mississippi")
+(unique (sort "mississippi" <))
 => "imps"
 ```
 
