@@ -8478,3 +8478,35 @@ On an M2 Max Studio, enabling planning reduced total warm request time by 4.83% 
 The MacBook build combined #339 at 2dee2a41 and #354 at 37d22e28 with 91d5e4fd and b8d86814. On the same standard PGO executable compare RBEL_BUILD_MODE=pgo and combined. Run benchmarks/echo-probe/conversation.py with --turns 60, --host and a fresh --out per session. Alternate AB and BA. All 40 sessions verified replies and restart. Exclude startup and restart. For each metric use the median of 100 × (1 − B/A) across pairs. Five PGO vs PGO pairs set the floor at the greater of 2% and twice the median absolute paired difference. Require four of five wins to advance and eight of ten to confirm, both above the floor. History workloads use five screening pairs each. These exploratory results compare planner modes, including all enabled rules.
 
 [Session samples](results/early354/sessions.csv) · [Timing summary](results/early354/summary.txt) · [History samples in seconds](results/early354/history.csv)
+
+## December 16 — A second block for the live tail
+
+The first index extension occurred at Echo turn 54. Over turns 96–110, indexed fallbacks dropped from 225 to 56 and indexed cells visited from 472,830 to 41,517. This includes 512 cells per exhausted search and excludes index construction and ordinary evaluation. At turn 110, four of 226 indexed searches still fell back, down from 29.
+
+Compare the preceding one-block integration with the same tree plus the second-block change (original experiment 67da16b1). Build separate standard PGO hosts, disable diagnostics and set RBEL_BUILD_MODE=combined. Use the same durable Echo probe with 110 turns. Pair 0 ran one block then two, pair 1 reversed the order. All replies and restart checks passed. Timing excludes restart.
+
+| Warm request time | Pair 0 change | Pair 1 change |
+| --- | ---: | ---: |
+| First 20 | +11.33% | +7.14% |
+| First 60 | +2.96% | +2.70% |
+| Turns 96–110 | −43.28% | −46.25% |
+| All 110 | −17.91% | −23.35% |
+
+Turn 110 still took 641–643 ms against the 35 ms goal. The MacBook ran on battery with no noise calibration. Compare strategies in a single executable on a powered host before attributing the early slowdown to runtime bookkeeping.
+
+[Request timings](results/second354/turns.csv) · [Instrumented search counts](results/second354/comparison.csv)
+
+## December 16 — Isolate extension cost on the merged planner
+
+The early slowdown did not reproduce with a runtime switch on Randall’s M2 Max Studio. Across ten alternating pairs the two-block arm took **0.047% longer** by median paired difference and won five times. Five identical one-block pairs put the floor at 2%. All 30 sessions checked every reply and the full history after restart. This isolates runtime behavior with shared code layout. It cannot rule out overhead common to both arms.
+
+The larger change is in the baseline. Five fresh 20-turn sessions on ffa7fb75 with standard PGO and planning enabled took a median 5,811 ms total. Turns 1, 10 and 20 took 192, 280 and 415 ms by median. All five missed 35 ms on turn one. The stale 256-response poll took 242.42 ms, session reads 185.91 ms, searches 38.35 ms and the other-integration control 65.42 ms. Dungeon Crawler’s original checkpoint took 0.827 ms at 256. The earlier integration predates the vocabulary migration and used a different build. Attribution needs a separate experiment.
+
+Use the 20-turn conversation procedure above with fresh logs. The first restart failed with an unbound len, so exclude it. All subsequent sessions used the length verifier from #367. For the local comparison build, apply the two-block change to ffa7fb75. Use a process-constant switch to skip record_probe in arm one and enable it in arm two. Hold both scan budgets at 512, use combined mode, keep counters off, and compare the exact same executable. Start each even pair with arm one, reverse odd pairs. The noise phase always uses arm one. Report 100 × (two / one − 1). Both builds used rustc 1.100.0 and nine standard training profiles excluding Echo.
+
+- Main profile SHA-256 `1e98497bb417cee4d42548b59a4c93932a9e84ef32b8ee987ed5d4c35f066f33`
+- Switch profile SHA-256 `2984d144eaeea9a683a07f5cce8d5ff7b93fe62085347272b305eadb86097d5f`
+
+[Checked sessions](results/second354/short-refresh.csv) · [Independent history samples](results/second354/history-refresh.csv)
+
+Keep the extension experimental until the long-session result holds on the refreshed baseline. The switch is restricted to the measurement build.

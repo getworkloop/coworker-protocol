@@ -1234,13 +1234,18 @@ impl Evaluator {
             }
         }
         const SCAN_LIMIT: usize = 512;
+        let record = |index: &mut row_index::Index, cells| {
+            if observing {
+                index.policy.record_scan(cells);
+            } else if planner::enabled() {
+                index.record_probe(cells);
+            }
+        };
         let mut remaining = SCAN_LIMIT;
         while let Value::Pair(link) = &rows {
             if remaining == 0 {
                 // A bounded scan still incurred work even when evaluation must resume.
-                if observing {
-                    self.library.row_index.policy.record_scan(SCAN_LIMIT);
-                }
+                record(&mut self.library.row_index, SCAN_LIMIT);
                 return None;
             }
             remaining -= 1;
@@ -1255,7 +1260,7 @@ impl Evaluator {
                 let Value::Pair(second) = &first.1 else { return None };
                 let args = [second.borrow().0.clone(), limit.clone()];
                 if !matches!(self.whole_comparison(&args, globe)?, Value::Nil) {
-                    if observing { self.library.row_index.policy.record_scan(SCAN_LIMIT - remaining); }
+                    record(&mut self.library.row_index, SCAN_LIMIT - remaining);
                     return Some(entry.0.clone());
                 }
             }
@@ -1265,7 +1270,7 @@ impl Evaluator {
             rows = next;
         }
         if !matches!(rows, Value::Nil) { return None; }
-        if observing { self.library.row_index.policy.record_scan(SCAN_LIMIT - remaining); }
+        record(&mut self.library.row_index, SCAN_LIMIT - remaining);
         Some(Value::Nil)
     }
 
