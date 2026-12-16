@@ -26,7 +26,11 @@ and the authority they used, even after permissions change.
 
 [CWR](../runtime.rbel.md) decides how to preserve those facts and enforce
 access when someone reads them. The [RBel log](../../../projects/rbel-log/README.md)
-provides ordered reads and conditional appends. The host supplies storage.
+provides ordered reads and conditional appends. The host binds `"log"` through
+`rbel/capability` to one workspace's storage. The [RBel library](../../../projects/rbel-log/log.rbel.md)
+encodes entries and calls that handler. The native host and TypeScript host
+should share the same SQLite layout so either can reopen the other's log.
+A durable host confirms an append only after the transaction commits.
 A different runtime could preserve the same observable history using a
 different storage format. For example, a retry receipt can occupy a new
 log position without advancing the graph checkpoint.
