@@ -1,0 +1,69 @@
+# Finish admitted work while both laptops are offline
+
+A temporary executable stands in for Codex. Block the first answer until
+the host has stopped, then verify that exactly one reply survives restart.
+
+```rbel code
+(namespace nil)
+(load "~@/projects/teamworkloop/fixtures.rbel.md")
+(set nl (list \lf))
+(io "create" (append root "/codex")
+  (cat "#!/bin/sh" nl "cd \"$CHAT_TEST\" || exit 1" nl "cat > request" nl
+       "test -f continue || exec sleep 30" nl "echo done >> calls" nl
+       "echo 'Reviewed the launch.'" nl) 448)
+(start-room t)
+(set laptop (join-person "randall")
+     initial '("randall> ignore @assistant" "randall> @assistant review the launch"))
+(io "write" laptop "ignore @assistant")
+(io "write" laptop "@assistant review the launch")
+(expect-lines laptop initial)
+(set started (io "read" server))
+(unless (begins started "Started ") (err 'no-turn))
+(stop laptop)
+(set dan (join-person "dan"))
+(expect-lines dan initial)
+(io "write" dan "still live")
+(assert-equal (io "read" dan) "dan> still live")
+(stop dan)
+(stop server)
+(io "create" (append root "/continue") "")
+(start-room t)
+(assert-equal (io "read" server) started)
+(assert-equal (io "read" server) (io "replace" started "Started" "Completed"))
+(set request (io "file" (append root "/request")))
+(assert-equal (io "replace" request "ignore @assistant" "") request)
+(stop server)
+(start-room t)
+(set laptop (join-person "randall"))
+(io "write" laptop "back")
+(expect-lines laptop (append initial '("dan> still live" "  ↳ @assistant review the launch"
+                                      "assistant> Reviewed the launch." "randall> back")))
+(assert-equal (io "file" (append root "/calls")) (append "done" nl))
+(stop laptop)
+(stop server)
+```
+
+Migrate a populated log twice. The newcomer sees only messages committed
+after joining. Existing participants retain their own authorized histories.
+
+```rbel code
+(def expand-room (name)
+  (let (_ status output errors) (io "run" (arr "deno" "run" "-A" driver "add_member" folder name))
+    (unless (= 0 status) (err errors))))
+(expand-room "justin")
+(start-room t)
+(set justin (join-person "justin"))
+(io "write" justin "hello")
+(assert-equal (io "read" justin) "justin> hello")
+(stop justin)
+(stop server)
+(expand-room "jose")
+(start-room t)
+(set newcomer (desktop "jose"))
+(assert-equal (second newcomer) nil)
+(assert-equal (third newcomer) '(array "randall" "dan" "justin" "jose"))
+(assert-equal (length (second (desktop "justin"))) 1)
+(assert-equal (length (second (desktop "randall"))) 6)
+(stop server)
+(say "Passed offline completion, reply links, restart and both membership upgrades")
+```
