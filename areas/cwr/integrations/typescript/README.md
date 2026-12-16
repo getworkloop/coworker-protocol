@@ -92,3 +92,23 @@ deno run --allow-env=RBEL_WASM --allow-read=areas/cwr,"$RBEL_WASM" \
   --allow-run=codex,/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex \
   "$C/live.ts"
 ```
+
+## Reopen a local assistant
+
+Use a Wasm build from this revision. Include the sources for
+`projects/rbel-log/log.rbel.md`, `areas/cwr/adapters/graph-log.rbel.md` and
+`areas/cwr/adapters/local-prompts.rbel.md` alongside Hello Assistant.
+Supply `capabilities.log` from [sqliteLog](../../../rbel/integrations/typescript/log.ts)
+and a nonempty `logRevision`. Change the revision when the setup, grants or
+pack change. Use one writer per file. A stale writer must reopen the graph.
+
+With `paused: true`, load the pack, attach listeners to `runtime.conversations`,
+restore the original request IDs from `runtime.admissions`, then call
+`runtime.resume()`. Use `sendMessage(text, requestId, metadata)` to carry a
+stable request ID and optional string identifying the original input.
+The post and pending response share a single append. Repeating that request
+returns the original receipt. See [the restart test](recovery_test.ts).
+
+The host may run a pending provider again after interruption. A committed
+reply prevents another dispatch. Reconcile any external effects independently
+before using this recovery strategy for tools with side effects.

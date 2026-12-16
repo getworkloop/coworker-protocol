@@ -27,10 +27,16 @@ export interface Receipt {
 export interface Conversation {
   readonly ref: ConversationRef;
   readMessages(): Promise<readonly Message[]>;
-  sendMessage(text: string): Promise<Receipt>;
+  sendMessage(
+    text: string,
+    requestId?: string,
+    metadata?: string,
+  ): Promise<Receipt>;
   events(): ReadableStream<Message>;
 }
 export interface Options {
+  logRevision?: string;
+  paused?: boolean;
   sources: ReadonlyMap<string, string>;
   capabilities?: Readonly<Record<string, Capability>>;
 }
@@ -82,7 +88,16 @@ function messages(raw: unknown): readonly Message[] {
   });
 }
 
+type AdmissionRow = [
+  key: string,
+  metadata: string,
+  conversation: number,
+  message: number,
+  response: number,
+  state: string,
+];
 export class CWR {
+  #restore = new Map<number, (row: AdmissionRow) => Receipt>();
   readonly #vm: AsyncRBel;
   #namespace?: string;
   #conversations = new Map<string, Conversation>();
@@ -93,7 +108,36 @@ export class CWR {
   #tail = Promise.resolve();
   #closing?: Promise<void>;
 
-  private constructor(vm: AsyncRBel) {
+  #revision?: string;
+  #paused: boolean;
+  #jobs = new Map<
+    string,
+    { receipt: Receipt; metadata: string; state: string; run: () => void }
+  >();
+  get conversations() {
+    return [...this.#conversations.values()];
+  }
+  get admissions() {
+    return Array.from(
+      this.#jobs,
+      ([requestId, { receipt, metadata, state }]) => ({
+        requestId,
+        receipt,
+        metadata,
+        state,
+      }),
+    );
+  }
+  resume() {
+    this.#paused = false;
+    for (const job of this.#jobs.values()) {
+      if (job.state === "pending") job.run();
+    }
+  }
+
+  private constructor(vm: AsyncRBel, revision?: string, paused = false) {
+    this.#paused = paused;
+    this.#revision = revision;
     this.#vm = vm;
   }
 
@@ -101,11 +145,19 @@ export class CWR {
     module: WebAssembly.Module,
     options: Options,
   ): Promise<CWR> {
+    if (
+      options.logRevision !== undefined &&
+      (!options.logRevision || !options.capabilities?.log)
+    ) {
+      throw Error("A durable graph requires a revision and log capability");
+    }
     return new CWR(
       await RBel.create(module, {
         sources: options.sources,
         capabilities: options.capabilities ?? {},
       }),
+      options.logRevision,
+      options.paused,
     );
   }
 
@@ -131,6 +183,40 @@ export class CWR {
       await this.#vm.load(path);
       await this.#vm.eval(projection);
       this.#namespace = namespace;
+      if (this.#revision) {
+        for (
+          const path of [
+            "projects/rbel-log/log.rbel.md",
+            "areas/cwr/adapters/graph-log.rbel.md",
+            "areas/cwr/adapters/local-prompts.rbel.md",
+          ]
+        ) await this.#vm.load(path);
+        const n = namespace;
+        const count = await this.#vm.evalText(
+          `(fn (revision)
+          (do (set ${n}/graph (cwr/create--graph ${n}/pack (record/get ${n}/setup 'owner_ref) ${n}/setup ${n}/adapters))
+              (set ${n}/session (cwr/open--session ${n}/graph (record/get ${n}/setup 'owner_ref)))
+              (set ts-cwr/admit (cwr/local-open ${n}/graph ${n}/session revision))
+              (set ts-cwr/threads (cwr/local-threads ${n}/session))
+              (unless ts-cwr/threads (set ts-cwr/threads
+                (list (cwr/create--conversation ${n}/session (cwr/get--graph-resource-ref ${n}/graph 'conversations)))))
+              (set ${n}/conversation (first ts-cwr/threads))
+              (length ts-cwr/threads)))`,
+          this.#revision,
+        );
+        if (typeof count !== "number" || count < 1) {
+          throw Error("Missing conversations");
+        }
+        for (let i = 0; i < count; i++) {
+          await this.#open("(pop ts-cwr/threads)");
+        }
+        const rows = await this.#vm.eval(
+          `(cwr/local-receipts ${n}/session)`,
+        ) as AdmissionRow[];
+        for (const row of rows) this.#restore.get(row[2])!(row);
+        if (!this.#paused) this.resume();
+        return this.openConversation();
+      }
       return await this.#open(namespace + "/conversation");
     });
   }
@@ -186,6 +272,57 @@ export class CWR {
         if (target === id) listener.enqueue(message);
       }
     };
+    const restore = (
+      [key, metadata, , source, response, state]: AdmissionRow,
+    ) => {
+      const message = history.find((m) => m.ref[2] === source);
+      if (!message) throw Error("Missing committed prompt");
+      const result = Promise.withResolvers<Message>();
+      result.promise.catch(() => {});
+      const receipt = {
+        message,
+        messageRef: message.ref,
+        conversationRef: id,
+        completion: result.promise,
+      };
+      const reply = history.find((m) => m.replyToMessageRef?.[2] === source);
+      if (reply) result.resolve(reply);
+      else if (state !== "pending") result.reject(Error("Response failed"));
+      const job = {
+        receipt,
+        metadata,
+        state,
+        run: () => {
+          if (job.state !== "pending") return;
+          job.state = "running";
+          this.#run(async () => {
+            snapshot = Object.freeze(history.slice());
+            try {
+              await this.#vm.eval(
+                `(cwr/local-run ${session} (list (first ${thread}) 'response ${response}))`,
+              );
+              const added = await read(history.length);
+              history.push(...added);
+              for (const m of added) publish(m);
+              const reply = added.find((m) =>
+                m.replyToMessageRef?.[2] === source
+              );
+              if (!reply) throw Error("Missing CWR reply");
+              job.state = "completed";
+              return reply;
+            } finally {
+              snapshot = undefined;
+            }
+          }).then(result.resolve, (e) => {
+            job.state = "failed";
+            result.reject(e);
+          });
+        },
+      };
+      this.#jobs.set(key, job);
+      return receipt;
+    };
+    this.#restore.set(id[2], restore);
     const conversation: Conversation = {
       ref: id,
       readMessages: () =>
@@ -205,7 +342,34 @@ export class CWR {
           },
         });
       },
-      sendMessage: (text) => {
+      sendMessage: (text, requestId, metadata = "local") => {
+        if (this.#revision) {
+          return this.#run(async () => {
+            const key = requestId ?? crypto.randomUUID();
+            const previous = this.#jobs.get(key);
+            if (previous) {
+              if (
+                previous.receipt.conversationRef !== id ||
+                previous.receipt.message.text !== text ||
+                previous.metadata !== metadata
+              ) throw Error("Conflicting request ID");
+              return previous.receipt;
+            }
+            const row = await this.#vm.evalText(
+              `(fn (input)
+            (let (tag text key metadata) (rbel/json (list 'decode input))
+              (ts-cwr/admit ${thread} text key metadata)))`,
+              JSON.stringify([text, key, metadata]),
+            ) as AdmissionRow;
+            const added = await read(history.length);
+            history.push(...added);
+            const receipt = restore(row);
+            for (const m of added) publish(m);
+            if (!this.#paused) this.#jobs.get(key)!.run();
+            return receipt;
+          });
+        }
+
         const accepted = Promise.withResolvers<Receipt>();
         const completion: Promise<Message> = this.#run(async () => {
           // Only this queued operation can own the pending RBel continuation.
@@ -265,6 +429,8 @@ export class CWR {
       for (const listener of this.#listeners.keys()) listener.close();
       this.#listeners.clear();
       this.#conversations.clear();
+      this.#restore.clear();
+      this.#jobs.clear();
       this.#closing = this.#vm.close();
     }
     return this.#closing;

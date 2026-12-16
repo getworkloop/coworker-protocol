@@ -552,6 +552,18 @@ Inline handlers still run to completion during dispatch.
         (when row (first row))))))
 (export next--response)
 
+; Stage a local provider request without running the provider during an edit.
+(def queue--response (session target request)
+  (let (actor graph) (authorize--operation session 'respond_to--message (get--session-grants session))
+    (withs (fixture (first graph)
+            integration (record/get (record/get fixture 'bindings) target)
+            key (create--request-key 'respond_to--message actor (record/get request 'request_id)))
+      (unless (record/get (record/get fixture 'software_responses) (list target integration))
+        (err 'unsupported-response-integration))
+      (or (retry--request key (list target request) (third (get--graph-state graph)))
+          (admit--response graph actor target integration request key)))))
+(export queue--response)
+
 (def dispatch--response (instance caller target request key)
   (withs (fixture (first instance)
           integration (or (record/get request 'required_execution_integration_ref)

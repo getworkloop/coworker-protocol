@@ -1,0 +1,74 @@
+# Recover local assistant prompts
+
+The trusted host opens a fresh local assistant graph with one writer.
+Stage only the post and response request. Run the provider on the live
+graph after admission, so replaying the log never calls it.
+
+```rbel code=local-prompts
+(namespace cwr)
+(def local-open (graph session revision)
+  (withs (draft (cwr/initialize--graph (first graph))
+          (actor instance route) (cwr/get--session-binding session)
+          writer (cwr/open--session draft actor route)
+          edit (graph-log/atomic graph "log" revision))
+    (fn (thread text key metadata)
+      (edit draft (fn ()
+        (withs (grants (cwr/get--session-grants writer)
+                members (record/get (cwr/read--resource writer thread) 'participants)
+                others (filter members (fn (p) (no (id actor p))))
+                target (first others)
+                post (cwr/send--message writer thread (record/create 'send_id key 'text text) grants)
+                source (record/get post 'message_ref)
+                request (record/create 'request_id key 'source_message_ref source 'metadata metadata)
+                queued (if (and target (no (rest others)))
+                           (cwr/queue--response writer target request)
+                           (err 'ambiguous-recipient)))
+          (list 'array key metadata (third thread) (third source)
+                (third (record/get queued 'invocation_ref)) "pending")))))))
+
+(def local-run (session invocation)
+  (withs ((caller graph) (cwr/resolve--session session)
+          data (cwr/read--resource session invocation)
+          actor (record/get data 'executor_ref)
+          integration (record/get data 'execution_integration_ref)
+          handler (record/get (record/get (first graph) 'software_responses) (list actor integration)))
+    (unless (and handler (id caller (record/get data 'caller_ref))
+                 (id 'respond_to--message (record/get data 'action))
+                 (id 'pending (record/get data 'state))) (err 'invalid-local-response))
+    (safe (handler (cwr/open--session graph actor integration) invocation
+            (record/get data 'source_message_ref) (record/get data 'conversation_ref)))
+    (cwr/fail--unfinished-response graph actor invocation)
+    t))
+(export local-open)
+(export local-run)
+```
+
+```rbel code=local-index
+(def local-threads (session)
+  (let (actor graph) (cwr/resolve--session session)
+    (map (filter (rev (second (cwr/get--graph-state graph)))
+           (fn ((ref version readers data))
+             (and (pair ref) (id 'conversation (second ref))
+                  (= version (third ref)) (mem actor readers))))
+         first)))
+
+(def local-receipt (session row)
+  (let (key input receipt) row
+    (withs (request (second input)
+            invocation (record/get receipt 'invocation_ref)
+            data (cwr/read--resource session invocation))
+      (list 'array (third key) (record/get request 'metadata)
+            (third (record/get data 'conversation_ref))
+            (third (record/get data 'source_message_ref))
+            (third invocation) (nom (record/get data 'state))))))
+
+(def local-receipts (session)
+  (let (actor graph) (cwr/resolve--session session)
+    (bel/cons 'array
+      (map (filter (rev (third (cwr/get--graph-state graph)))
+             (fn ((key . rest))
+               (and (id 'respond_to--message (first key)) (id actor (second key)))))
+           (fn (row) (local-receipt session row))))))
+(export local-threads)
+(export local-receipts)
+```
