@@ -42,7 +42,8 @@ drive the assistant session. The worker may restart between turns.
                        (mem 'justin launch/people) "launch-v3"
                        enabled "launch-v2" "launch-v1")
           shared (graph-log/shared graph draft "log" revision))
-    (set launch/edit (caddr shared)
+    (set launch/instance graph
+         launch/edit (caddr shared)
          launch/thread (cwr/create--ref graph 'conversation 1)
          launch/sessions (map launch/people (fn (name) (cwr/open--session graph name)))
          launch/writers (map launch/people (fn (name) (cwr/open--session draft name))))
@@ -84,6 +85,18 @@ drive the assistant session. The worker may restart between turns.
             (record/create 'request_id key 'source_message_ref source) grants))
         source)))))
 
+(def launch/send (name key text ask)
+  (withs (session (launch/session name launch/sessions)
+          actor (car (cwr/resolve--session session))
+          sends (caddr (cwr/get--graph-state launch/instance))
+          previous (get (list actor key) sends))
+    (if previous
+        (let (id thread original receipt) previous
+          (if (and (= thread launch/thread) (= original text))
+              (list 'array "replay" (launch/ref (record/get receipt 'message_ref)))
+              '(array "conflict")))
+        (launch/deliver (launch/post name key text ask)))))
+
 (def launch/next ()
   (cwr/next--response launch/assistant (cwr/get--session-grants launch/assistant)))
 
@@ -117,8 +130,8 @@ drive the assistant session. The worker may restart between turns.
                                (keep (fn (ref) (> (caddr ref) since)) refs)
                                refs)
             (fn (ref) (launch/read session ref)))))
-        (= op "send") (launch/deliver (launch/post name key text nil))
-        (and enabled (= op "ask")) (launch/deliver (launch/post name key text t))
+        (= op "send") (launch/send name key text nil)
+        (and enabled (= op "ask")) (launch/send name key text t)
         (and enabled (= op "next")) (launch/pending)
         (and enabled (= op "reply")) (launch/reply name key)
         (err 'invalid-command))))

@@ -131,16 +131,25 @@ class Launch:
                     if not isinstance(frame, list) or len(frame) != 2:
                         return
                     receipt, text = frame
-                    if not isinstance(receipt, str) or len(receipt) > 64 or not isinstance(text, str):
+                    if not isinstance(receipt, str) or not receipt.isprintable() or len(receipt) > 64:
+                        return
+                    if not isinstance(text, str):
                         return
                 if not text.strip() or len(text) > 1000 or not text.isprintable():
                     return
                 ask = self.assistant and text.split(maxsplit=1)[0] == "@assistant"
                 async with self.lock:
-                    self.deliver(await self.request(
-                        "ask" if ask else "send", name, secrets.token_hex(16), text), writer, receipt)
-                    if ask:
-                        self.wake.set()
+                    # CWR scopes send IDs to the authenticated actor.
+                    key = "desktop:" + receipt if desktop else secrets.token_hex(16)
+                    result = await self.request("ask" if ask else "send", name, key, text)
+                    if result[0] == "replay":
+                        writer.write(line(["replay", receipt, result[1]]))
+                    elif result[0] == "conflict":
+                        writer.write(line(["conflict", receipt]))
+                    else:
+                        self.deliver(result, writer, receipt)
+                        if ask:
+                            self.wake.set()
                 await writer.drain()
         except (ConnectionError, TimeoutError, ValueError):
             return

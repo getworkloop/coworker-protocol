@@ -68,6 +68,21 @@ export async function connectRoom(
   }
   function append(frame: unknown[]) {
     const [kind, id, author, text, source, request] = frame;
+    // History and live events precede any receipt for a repeated send.
+    if ((kind === "replay" || kind === "conflict") && typeof id === "string") {
+      const pending = waiting.get(id);
+      if (!pending) throw disconnected;
+      if (kind === "conflict") {
+        pending.reject(Error("Conflicting request ID"));
+      } else {
+        const key = messageRef(frame[2])[2];
+        const original = history.find((m) => m.ref[2] === key);
+        if (!original) throw disconnected;
+        pending.resolve(original);
+      }
+      waiting.delete(id);
+      return;
+    }
     if (
       kind !== "message" ||
       typeof author !== "string" || typeof text !== "string"
@@ -122,7 +137,7 @@ export async function connectRoom(
           },
         });
       },
-      async sendMessage(text: string) {
+      async sendMessage(text: string, request: string = crypto.randomUUID()) {
         if (closed) throw disconnected;
         if (
           !text.trim() || [...text].length > 1000 ||
@@ -130,7 +145,9 @@ export async function connectRoom(
         ) {
           throw Error("Send one printable line of up to 1000 characters.");
         }
-        const request = crypto.randomUUID();
+        if (!/^[ -~]{1,64}$/.test(request) || waiting.has(request)) {
+          throw Error("Invalid or pending request ID");
+        }
         const pending = Promise.withResolvers<Message>();
         waiting.set(request, pending);
         void write(JSON.stringify([request, text])).catch(() =>
@@ -140,9 +157,17 @@ export async function connectRoom(
         let completion = Promise.resolve(message);
         if (/^\s*@assistant(?:\s|$)/u.test(text)) {
           if (closed) throw disconnected;
-          const reply = Promise.withResolvers<Message>();
-          replies.set(message.ref[2], reply);
-          completion = reply.promise;
+          const key = message.ref[2];
+          const answered = history.find((m) =>
+            m.replyToMessageRef?.[2] === key
+          );
+          if (answered) {
+            completion = Promise.resolve(answered);
+          } else {
+            const reply = replies.get(key) ?? Promise.withResolvers<Message>();
+            replies.set(key, reply);
+            completion = reply.promise;
+          }
         }
         return {
           conversationRef: ref,

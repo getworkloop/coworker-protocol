@@ -117,6 +117,10 @@ same invitations as the terminal. Desktop opts into desktop-v1 during
 the TLS handshake. It receives a counted snapshot followed by live
 messages carrying CWR references. Only the sending connection receives
 its request identifier. Reopening reads authorized history again.
+Retry a lost receipt with the same request ID and text. The host returns
+the original message reference to that sender without broadcasting or
+invoking the assistant again. A different text for the same actor and ID
+returns a conflict. Use a fresh ID for each intentional new post.
 Ordinary posts complete at admission. Explicit @assistant requests
 complete when a linked response arrives.
 
