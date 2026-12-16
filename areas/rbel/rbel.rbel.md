@@ -184,14 +184,14 @@ Commonly, coworkers need a way to describe information as prose that can be used
 This is a string block. We anticipate editors will display it as a "fancy" kind of code block that renders more like markdown than monospaced code. It creates a bit of "semi-tactical" prose, where the prose directly influences execution.
 ```
 
-A string block preserves its body literally, including indentation and the
-newline before its closing fence. It does not parse Bel forms or expand
-`{{...}}`. An empty body binds `nil`, Bel's empty string. `type=string` and
+A string block preserves indentation and the newline before the closing
+fence. An empty body binds `nil`, Bel's empty string. `type=string` and
 `string` select the same block kind.
 
-LLM prompts would be the most obvious example. We expect most string blocks will also use the `bind=var-name` directive to bind the string to a specific variable name in the document.
-
-The draft syntax for interpolation in string blocks is `{{expression}}`. The expression is evaluated in the document's scope and its string value is inserted into the surrounding text.
+Use `{{expression}}` to insert a string from the document's current scope.
+RBel evaluates expressions from left to right when the block runs. Each
+must return a string. Write `\{{` for literal opening braces. RBel never
+evaluates markers in the inserted text.
 
 ```rbel string bind=interpolated-string-block pending
 This is a sample of an interpolated {{"string"}} block.
@@ -279,7 +279,8 @@ private. Try these expressions in the REPL.
 
 An export shares the live binding. A write to `current` inside the file
 also changes `palette/current`. Export each name after defining it. Use a
-single symbol without a slash for the namespace.
+single symbol for the namespace. Slashes separate nonempty parts, so
+`(namespace team/workers)` exports `role` as `team/workers/role`.
 
 Use `(namespace nil)` as the first form to define names directly in the
 global environment. This file uses it for the [default vocabulary](#default-vocabulary).

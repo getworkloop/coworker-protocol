@@ -259,6 +259,19 @@ pub(super) fn host(evaluator: &mut Evaluator, args: &[Value]) -> Result<Value, S
                 Err(error) => list([symbol("error"), diagnostic(&error)]),
             })
         }
+        ("string-block", [name, body]) => {
+            let result = bel_text(body.clone())
+                .and_then(|text| super::document::interpolate_string(evaluator, &text))
+                .and_then(|value| {
+                    if matches!(name, Value::Nil) { return Ok(()); }
+                    super::document::bind_value(evaluator, &bel_text(name.clone())?, value,
+                        SourceSite { file: None, line: None })
+                });
+            Ok(match result {
+                Ok(()) => list([symbol("ok"), Value::Nil]),
+                Err(error) => list([symbol("error"), diagnostic(&error)]),
+            })
+        }
         ("bind-block", [name, value]) => {
             let result = bel_text(name.clone()).and_then(|name|
                 super::document::bind_value(evaluator, &name, value.clone(),

@@ -540,13 +540,43 @@ fn stream_bit_errors_reach_the_public_handler() {
 }
 
 #[test]
+fn string_block_interpolation_uses_document_scope_once() {
+    let files = Files::new();
+    let path = files.write("prompt.rbel.md", r#"```rbel code
+(namespace prompt)
+(set role "chief" raw "{{missing}}")
+```
+```rbel string bind=text
+{{role}}{{(append " " role)}} {{raw}} {{"}}"}}{{nil}}
+```
+```rbel code
+(export text)
+```
+"#);
+    let mut e = run(&path);
+    assert_eq!(super::document_repl::bel_text(value(&mut e, "prompt/text").unwrap()).unwrap(),
+               "chief chief {{missing}} }}\n");
+}
+
+#[test]
+fn bad_string_blocks_do_not_replace_a_binding() {
+    let files = Files::new();
+    let mut e = run(&files.shared_document("main.rbel.md", "(set saved 'original)"));
+    for body in ["{{unknown}}", "{{}}", "{{nil nil}}", "{{'word}}", "{{nil"] {
+        let source = format!("```rbel code\n(namespace nil)\n```\n```rbel string bind=saved\n{body}\n```\n");
+        assert!(super::document::run_source(&mut e, Path::new("bad.rbel.md"), &source, |_, _| Ok(())).is_err(), "{body}");
+        crate::assert_value(&value(&mut e, "saved").unwrap(), "original");
+    }
+}
+
+#[test]
 fn block_bindings_preserve_literal_text_and_last_code_result() {
     let files = Files::new();
     let source = concat!(
         "```rbel code\n(namespace nil)\n```\n",
         "```rbel string id=opening bind=adventure/text\r\n",
         "  A torch lights the crypt.\r\n\r\n",
-        "{{literal}} \\\" café\r\n",
+        "\\{{literal}} \\\" café\r\n",
         "```\r\n",
         "```rbel code\n(set calls nil)\n```\n",
         "```rbel type=code id=assemble bind=adventure/result\n",
@@ -615,7 +645,7 @@ fn repl_bound_blocks_wait_for_closing_fences_and_save_reloadable_source() {
     let mut transcript = Value::Nil;
     let chunks = [
         "```rbel string bind=adventure/text\n  First line.\n",
-        "Second line.\n", "```\n",
+        "{{\"Second\"}} line.\n", "```\n",
         "```rbel code bind=adventure/result\n(set calls '(once))\n",
         "(list adventure/text calls)\n", "```\n",
     ];
@@ -750,10 +780,19 @@ fn nested_loads_restore_namespace_after_success_and_failure() {
 }
 
 #[test]
+fn slash_separated_namespace_exports_the_full_name() {
+    let files = Files::new();
+    files.write("worker.bel", "(namespace team/workers/chief-of-staff) (set role 'chief) (export role)");
+    let mut e = run(&files.shared_document("main.rbel.md", r#"(require "worker.bel")"#));
+    super::assert_value(&value(&mut e, "team/workers/chief-of-staff/role").unwrap(), "chief");
+    assert!(value(&mut e, "chief-of-staff/role").is_err());
+}
+
+#[test]
 fn invalid_namespace_and_export_forms_fail() {
     let files = Files::new();
     let mut e = run(&files.document("main.rbel.md", "nil"));
-    for code in ["(namespace a/b)", "(namespace a) (namespace nil)", "(set a t) (namespace x)",
+    for code in ["(namespace /a)", "(namespace a/)", "(namespace a//b)", "(namespace a) (namespace nil)", "(set a t) (namespace x)",
                  "(namespace x) (export missing)", "(set a t) (export a)", "(namespace nil) (export a)"] {
         let result = super::document::run_source(&mut e, Path::new("bad.bel"), code, |_, _| Ok(()));
         assert!(result.is_err(), "{code}");

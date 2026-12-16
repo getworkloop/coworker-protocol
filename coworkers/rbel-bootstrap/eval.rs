@@ -700,7 +700,7 @@ impl Evaluator {
             }
             self.document_namespace = match proper_list(form)?.as_slice() {
                 [_, Value::Nil] => Namespace::Global,
-                [_, Value::Symbol(name)] if !name.is_empty() && !name.contains('/') =>
+                [_, Value::Symbol(name)] if name.split('/').all(|part| !part.is_empty()) =>
                     Namespace::Named(name.clone()),
                 _ => return Err("expected (namespace name) or (namespace nil)".into()),
             };

@@ -503,7 +503,7 @@ output and records the output produced by the new evaluation.
 
 ## Read all forms before evaluating any
 
-Plain text and string bodies need no Bel reader. Binding targets must be
+String expressions wait for execution so earlier bindings are available. Binding targets must be
 symbols. For code and examples, the reader returns
 parsed forms or a diagnostic. Validation stops at the first incomplete
 or invalid form, before any section can change the user's bindings.
@@ -744,9 +744,7 @@ still run after an earlier code section reports an evaluation error.
         (if (or (id kind 'text) (id kind 'stdout) (id kind 'stderr))
             (list (join source transcript) output show-code)
             (id kind 'string)
-            (let outcome (if binding
-                             (rbel/repl-host 'bind-block (cdr binding) parsed)
-                             (list 'ok nil))
+            (let outcome (rbel/repl-host 'string-block (cdr binding) parsed)
               (list
                 (join source transcript)
                 (if (id (car outcome) 'error)
