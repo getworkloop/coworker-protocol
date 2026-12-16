@@ -111,3 +111,10 @@ deno run --allow-env=RBEL_WASM --allow-read=areas/cwr,"$RBEL_WASM" \
 ```
 
 See [Hosting Hello Assistant](../../../cwr/scenarios/hello-assistant-host.md) for the process and stream behavior the adapter expects.
+
+## Open a local log
+
+Register `capabilities: { log: sqliteLog(path) }` using [sqliteLog](log.ts)
+and load [the codec](../../../../projects/rbel-log/log.rbel.md) in the VM.
+Give each trusted graph its own SQLite file. The native log host can open
+the same file. Close the VM to release the database and stop waiting readers.
