@@ -72,6 +72,17 @@ its arguments.
 A short explanation at the first unfamiliar expression lets the reader
 use what they already know to follow the rest of the program.
 
+## Name things for the person reading the program
+
+Choose names that help someone understand the program as they read it.
+Imagine that person will never write RBel themselves.
+
+Read the expression aloud. Would someone familiar with the subject
+understand what happens?
+
+Prefer familiar words. Spend a few extra characters when they save the
+reader a moment of translation.
+
 ## Lisp origins, Ruby ergonomics
 
 Keep Lisp’s simple call structure and take a cue from Ruby when naming
@@ -112,11 +123,11 @@ builds a record with one field.
 ## Put the data first
 
 For new RBel operations, put the value being transformed first. That lets
-`pipe` pass each result directly to the next call. Use a pipeline when it
+`pipeline` pass each result directly to the next call. Use a pipeline when it
 helps the reader follow the work in order.
 
 ```rbel example=meeting-duration
-(pipe (record/create 'minutes 30)
+(pipeline (record/create 'minutes 30)
   (record/with 'minutes 60)
   (record/get 'minutes))
 => 60
@@ -130,9 +141,9 @@ calling convention, such as mapping over several lists with `bel/map`.
 ```rbel example=upcoming-meetings
 (with (upcoming? (fn (meeting) (record/get meeting 'upcoming))
        duration (fn (meeting) (record/get meeting 'minutes)))
-  (pipe (list (record/create 'upcoming nil 'minutes 15)
-              (record/create 'upcoming t 'minutes 30)
-              (record/create 'upcoming t 'minutes 60))
+  (pipeline (list (record/create 'upcoming nil 'minutes 15)
+                  (record/create 'upcoming t 'minutes 30)
+                  (record/create 'upcoming t 'minutes 60))
     (filter upcoming?)
     (take 3)
     (map duration)))

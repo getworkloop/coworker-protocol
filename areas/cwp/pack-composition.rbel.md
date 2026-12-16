@@ -93,8 +93,9 @@ requirements. The compiler derives dispatch tables from those coworker edges.
               (list 'coworker_resources
                 (map coworkers (fn (coworker) (list (record/get coworker 'ref) coworker))))
               (list 'capabilities
-                (dedup (append (record/get pack 'capabilities)
-                  (map (get--coworker-field-values 'actions coworkers) (fn ((key contract)) (record/get contract 'capability))))))
+                (union (record/get pack 'capabilities)
+                       (map (get--coworker-field-values 'actions coworkers)
+                            (fn ((key contract)) (record/get contract 'capability)))))
               (list 'actions (get--coworker-field-values 'actions coworkers))
               (list 'integrations (get--coworker-field-values 'integrations coworkers))
               (list 'action_bindings (get--coworker-field-values 'action_bindings coworkers))
@@ -259,7 +260,7 @@ different namespaces is allowed; recursive inclusion is an error.
            (let values (get--pack-field-values field parts)
              (set combined
                (append combined (list (list field
-                 (if (id field 'capabilities) (dedup values) values))))))))
+                 (if (id field 'capabilities) (unique values) values))))))))
     combined))
 ```
 

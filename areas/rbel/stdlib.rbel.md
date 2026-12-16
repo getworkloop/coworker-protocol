@@ -93,6 +93,85 @@ original argument order. For example, `bel/first` takes the count first.
 => ((a . 1) (b . 2))
 ```
 
+## Compare lists as sets
+
+A coworker can qualify through several teams and still need only one
+invitation. These operations compare items with Bel's `=`, so two lists
+with equal contents count as the same item. Results keep the first
+occurrence of each item, reading the left list before the right.
+
+`unique` removes repeats. `union` includes everyone on either list.
+
+```rbel code
+(def unique (items) (bel/dedup items))
+(def union (left right) (unique (bel/append left right)))
+```
+
+```rbel example=unique
+(unique '(dan alice dan))
+=> (dan alice)
+
+(unique '((dan sales) (dan support) (dan sales)))
+=> ((dan sales) (dan support))
+
+(unique nil)
+=> nil
+```
+
+```rbel example=union
+(union '(dan alice dan) '(alice sam sam))
+=> (dan alice sam)
+
+(union nil '(sam sam))
+=> (sam)
+```
+
+`intersection` keeps everyone on both lists. `difference` keeps only
+those on the first list who are absent from the second.
+
+```rbel code
+(def intersection (left right)
+  (filter (unique left) (fn (item) (bel/mem item right))))
+
+(def difference (left right)
+  (filter (unique left) (fn (item) (no (bel/mem item right)))))
+```
+
+```rbel example=intersection
+(intersection '(dan alice dan sam) '(sam dan dan))
+=> (dan sam)
+
+(intersection '(dan) nil)
+=> nil
+```
+
+```rbel example=difference
+(difference '(dan alice dan sam) '(alice))
+=> (dan sam)
+
+(difference '(dan dan) nil)
+=> (dan)
+```
+
+Use `subset?` to ask whether everyone invited is eligible. An empty
+invitation list always satisfies that rule.
+
+```rbel code
+(def subset? (items candidates)
+  (bel/all (fn (item) (bel/mem item candidates)) items))
+```
+
+```rbel example=subset
+(subset? '(alice dan alice) '(dan alice sam))
+=> t
+
+(subset? '(dan sam) '(dan))
+=> nil
+
+(subset? nil nil)
+=> t
+```
+
 ## Create a record
 
 A record is a list of key-value pairs. Each key appears once.
@@ -282,13 +361,13 @@ that value is `nil`. A nested record replaces the entire previous value.
 
 ## Pass a result to the next call
 
-`pipe` passes the starting value as the first argument of the first call.
+`pipeline` passes the starting value as the first argument of the first call.
 Each following call receives the previous result in the same position.
 For example, the first step below selects a meeting and the second
 reads its duration.
 
-```rbel example=pipe
-(pipe '(((minutes 30)) ((minutes 60)))
+```rbel example=pipeline
+(pipeline '(((minutes 30)) ((minutes 60)))
   (first)
   (record/get 'minutes))
 => 30
@@ -298,34 +377,47 @@ RBel expands the pipeline into ordinary nested calls before evaluation.
 The example expands to `(record/get (first '(((minutes 30)) ((minutes 60)))) 'minutes)`.
 
 ```rbel code
-(mac pipe (initial . steps)
+(mac pipeline (initial . steps)
   (foldl (fn (step previous)
            (if (and (pair step) (proper step))
                (cons (car step) (cons previous (cdr step)))
-               (err 'invalid-pipe-step)))
+               (err 'invalid-pipeline-step)))
          initial steps))
 ```
 
 With no steps, the starting value passes through unchanged. Each step
 must be a nonempty call. A step can take several additional arguments.
 
-```rbel example=pipe-steps
-(pipe '(1 2 3 4 5) (filter odd) (take 2) (map (fn (x) (* x 10))))
+```rbel example=pipeline-steps
+(pipeline '(1 2 3 4 5) (filter odd) (take 2) (map (fn (x) (* x 10))))
 => (10 30)
 
-(pipe 42)
+(pipeline 42)
 => 42
 
-(pipe nil (record/with 'minutes 30 'room 'office) (record/get 'room))
+(pipeline nil (record/with 'minutes 30 'room 'office) (record/get 'room))
 => office
 
 (let count 0
-  (let result (pipe (do (set count (+ count 1)) 5) (- 2) (* 4))
+  (let result (pipeline (do (set count (+ count 1)) 5) (- 2) (* 4))
     (list result count)))
 => (12 1)
 
-(safe (pipe 1 ()))
+(safe (pipeline 1 ()))
 => nil
+```
+
+To find who still needs an invitation, start with qualified coworkers,
+keep those available, then remove those already invited.
+
+```rbel example=pipeline-invitations
+(with (qualified '(dan alice dan sam)
+       available '(sam dan)
+       invited '(sam))
+  (pipeline qualified
+    (intersection available)
+    (difference invited)))
+=> (dan)
 ```
 
 ## Child processes

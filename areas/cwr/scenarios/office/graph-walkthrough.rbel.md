@@ -43,13 +43,13 @@ Both coworkers can find the message reference in the invocation’s
 `input` field. Chief uses it to read the request now. Randall will
 use it later to review the work.
 
-`pipe` passes each result to the next call as its first argument.
+`pipeline` passes each result to the next call as its first argument.
 Starting with the invocation, the first `record/get` reads the input.
 The second reads the message reference from that input.
 
 ```rbel code=chief-reads-randalls-request
 (def get--source-message-ref (invocation)
-  (pipe invocation
+  (pipeline invocation
     (record/get 'input)
     (record/get 'source_message_ref)))
 
