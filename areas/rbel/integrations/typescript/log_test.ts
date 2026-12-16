@@ -41,9 +41,9 @@ test("Wasm reads a large SQLite entry without repeating the capability", async (
   try {
     assert.equal(
       await vm.eval(
-        '(length (third (rbel/capability "log" (list \'array "read" "0"))))',
+        '(third (rbel/capability "log" (list \'array "read" "0")))',
       ),
-      text.length,
+      text,
     );
     assert.equal(reads, 1);
   } finally {
