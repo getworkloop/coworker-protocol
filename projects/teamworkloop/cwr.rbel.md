@@ -6,24 +6,28 @@ drive the assistant session. The worker may restart between turns.
 
 ```rbel code=launch
 (namespace nil)
-(def launch/person (name)
-  (cwp/define--coworker
-    (record/create 'ref name
-      'integrations (list (list name 'rbel-session 'session))
-      'default_integration name)))
+(require "~@/pack.rbel.md")
+
+; The host polls CWR for pending work. Keep the session name recorded in
+; existing logs and pass the selected provider's instructions to the worker.
+(def launch/queued (coworker)
+  (withs (route (record/get coworker 'default_integration)
+          integration (get route (record/get coworker 'integrations)))
+    (unless (id (second integration) 'codex-response) (err 'unsupported-assistant-adapter))
+    (set launch/instructions (or (record/get (record/get coworker 'integration_instructions) route)
+                                 (err 'missing-assistant-instructions)))
+    ; The worker owns the prompt. Keep its text out of the session graph.
+    (let session (record/without coworker 'integration_instructions)
+      (record/with (record/with session 'integrations '((assistant rbel-session session)))
+                   'default_integration 'assistant))))
 
 (def launch/graph (enabled)
-  (withs (people (map launch/people launch/person)
-          workers (if enabled (append people (list (runner/participant 'assistant))) people)
-          pack (cwp/define--pack
-            (record/create 'ref 'launch-pack 'coworkers workers 'parameters nil
-              'resources (list (list 'threads
-                (record/create 'readers '(randall)
-                  'data (record/create 'action 'create--conversation
-                    'participants (map workers (fn (w) (list 'cwp/ref (record/get w 'ref))))))))
-              'capabilities (append '(create--conversation send-message read-resource)
-                (when enabled '(respond_to--message reply_to--message
-                                execute--invocation complete--invocation)))))
+  (withs (declared (teamworkloop/pack launch/people enabled)
+          pack (if enabled
+                 (record/with declared 'coworkers
+                   (map (record/get declared 'coworkers)
+                     (fn (w) (if (id 'assistant (record/get w 'ref)) (launch/queued w) w))))
+                 declared)
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
                   'grants (append (list (list 'host 'randall (bel/cons 'create--conversation access))
@@ -156,7 +160,7 @@ drive the assistant session. The worker may restart between turns.
     (if work
         (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
           (let message (cwr/read--resource launch/assistant source)
-            (list 'array (to-text work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)) (third (record/get message 'conversation_ref)) (third source))))
+            (list 'array (to-text work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)) (third (record/get message 'conversation_ref)) (third source) launch/instructions)))
         '(array))))
 
 (def launch/reply (key text)

@@ -1,0 +1,33 @@
+# TeamWorkloop pack
+
+Each room supplies its roster and chooses whether to include the
+[chief of staff](assistant.rbel.md). Everyone in that roster participates
+in the shared conversation. The [host](cwr.rbel.md) assigns grants and
+runs the durable reply queue.
+
+```rbel code
+(namespace teamworkloop)
+(require "assistant.rbel.md")
+
+(def person (name)
+  (cwp/define--coworker
+    (record/create 'ref name
+      'integrations (list (list name 'rbel-session 'session))
+      'default_integration name)))
+
+(def pack (roster enabled)
+  (let people (map roster person)
+    (let workers (if enabled
+                   (append people (list teamworkloop/coworkers/chief-of-staff/coworker))
+                   people)
+      (cwp/define--pack
+        (record/create 'ref 'launch-pack 'coworkers workers 'parameters nil
+          'resources (list (list 'threads
+            (record/create 'readers '(randall)
+              'data (record/create 'action 'create--conversation
+                'participants (map workers (fn (w) (list 'cwp/ref (record/get w 'ref))))))))
+          'capabilities (append '(create--conversation send-message read-resource)
+            (when enabled '(respond_to--message reply_to--message
+                            execute--invocation complete--invocation))))))))
+(export pack)
+```

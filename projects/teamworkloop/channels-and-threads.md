@@ -75,9 +75,28 @@ the relevant messages. If a credible later report calls the record into
 question, flag the discrepancy before relying on the disputed fact.
 A newer message alone does not change the record.
 
+## Choosing a coworker’s integration
+
+We agreed on the following behavior for threads. Implementation is pending.
+
+Each coworker declares its available integrations and preferred default.
+Coworker Runtime (CWR) runs the response process and uses that default
+until someone chooses another integration for the coworker in a thread.
+
+Anyone authorized to ask the coworker and use the new integration can
+switch it. Show the selection and who changed it in the thread so everyone
+knows how CWR will handle follow-ups. The choice applies to future
+requests to that coworker from everyone in the thread. Work in progress,
+other coworkers and other threads keep their existing settings.
+
+A shared choice grants no additional access. If the selected integration
+is unavailable or the requester lacks permission, CWR explains why and
+offers the choices available to that person. Keep the selection until
+someone explicitly changes it. Never silently route the request elsewhere.
+
 ## Local implementation
 
-The [pack](cwr.rbel.md) stores the channel and thread directory on the
+The [pack](pack.rbel.md) defines the team. [CWR](cwr.rbel.md) stores the channel and thread directory on the
 original conversation. The [host](chat.rbel.md) and [client](remote.ts)
 route messages by conversation. Desktop posts a linked announcement in
 the source channel. The [assistant](assistant.rbel.md) receives a bounded

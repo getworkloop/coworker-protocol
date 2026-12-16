@@ -9,7 +9,7 @@ lines while RBel handles a single event.
 ```rbel code
 (namespace nil)
 (require "~@/projects/teamworkloop/common.rbel.md")
-(require "~@/projects/teamworkloop/assistant.rbel.md")
+(require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil)
 (def initialize ()
   (io "mkdir" folder)
