@@ -8470,3 +8470,11 @@ All 60 replies and restart checks passed. Both modes passed 208 focused tests an
 ### Grant check with a warm index
 
 The short grant example above did not build an index. A separate check in 066b1889 used the long Dungeon Crawler history. Six repeated authorized reads of checkpoint zero preceded another authorized read, an ungranted latest read and an authorized latest read. Both modes returned the original items, permission-denied and the latest items in order. The planner process reported one build and six probes. This verifies per-call grant enforcement in a workload that activated the index. It does not test revocation during a call.
+
+## December 16 — One block over 60 durable Echo requests
+
+On an M2 Max Studio, enabling planning reduced total warm request time by 4.83% in five screening pairs and 4.91% in ten fresh confirmation pairs. Every pair favored planning. The first 20 requests took 0.33% longer in confirmation, inside the 2% floor. Turns 47–60 took 12.14% less time. No history slowdown exceeded its floor. The stale 256-response poll took 176 ms, above the 153 ms goal.
+
+The MacBook build combined #339 at 2dee2a41 and #354 at 37d22e28 with 91d5e4fd and b8d86814. On the same standard PGO executable compare RBEL_BUILD_MODE=pgo and combined. Run benchmarks/echo-probe/conversation.py with --turns 60, --host and a fresh --out per session. Alternate AB and BA. All 40 sessions verified replies and restart. Exclude startup and restart. For each metric use the median of 100 × (1 − B/A) across pairs. Five PGO vs PGO pairs set the floor at the greater of 2% and twice the median absolute paired difference. Require four of five wins to advance and eight of ten to confirm, both above the floor. History workloads use five screening pairs each. These exploratory results compare planner modes, including all enabled rules.
+
+[Session samples](results/early354/sessions.csv) · [Timing summary](results/early354/summary.txt) · [History samples in seconds](results/early354/history.csv)
