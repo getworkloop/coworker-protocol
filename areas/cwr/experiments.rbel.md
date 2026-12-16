@@ -15,18 +15,18 @@ symbols and lists to distinguish a room name from a person's words.
 (def pack (x)
   (if (not x) '(array)
       (string? x) x
-      (id (type x) 'symbol) (list 'array "s" (symbol-to-text x))
+      (identical? (type x) 'symbol) (list 'array "s" (symbol-to-text x))
       (integer? x) x
       (list? x) (prepend (prepend (map x pack) "l") 'array)
-      (err 'unsupported-experiment-data)))
+      (error 'unsupported-experiment-data)))
 (def unpack (x)
   (if (or (not x) (string? x) (integer? x)) x
       (= (first x) "s") (text-to-symbol (second x))
       (= (first x) "l") (map (rest x) unpack)
-      (err 'invalid-experiment-data)))
+      (error 'invalid-experiment-data)))
 (def encode (x) (rbel/json (list 'encode (pack x))))
 (def arrays (value)
-  (if (and (pair? value) (id (first value) 'array)) (map (rest value) arrays) value))
+  (if (and (pair? value) (identical? (first value) 'array)) (map (rest value) arrays) value))
 (def parse (text) (arrays (rbel/json (list 'decode text))))
 (def decode (text) (if text (unpack (parse text))))
 (def store (path command args)
@@ -36,9 +36,9 @@ symbols and lists to distinguish a room name from a person's words.
     (rbel/write-text (list \lf) (third server))
     (let line (subprocess/read-line (second server) nil)
       (subprocess/wait (first server))
-      (if (not line) (err 'experiment-store-failed))
+      (if (not line) (error 'experiment-store-failed))
       (let result (parse line)
-        (if (and (pair? result) (= (first result) "error")) (err (second result)) result)))))
+        (if (and (pair? result) (= (first result) "error")) (error (second result)) result)))))
 ```
 
 ## Run each condition with the same inputs
@@ -61,7 +61,7 @@ leaves the completed cases available for inspection.
   (withs (evidence (record/get item 'evidence)
           metadata (record/with item 'evidence nil)
           assessment (evaluate evidence))
-    (if (and assessment (not (cwp/score? (record/get assessment 'score)))) (err 'invalid-score))
+    (if (and assessment (not (cwp/score? (record/get assessment 'score)))) (error 'invalid-score))
     (store path "add" (list (encode evidence) (encode metadata)
       (encode (list grader rubric assessment))))))
 (export save--case)
@@ -77,7 +77,7 @@ leaves the completed cases available for inspection.
   path)
 (export run--experiment)
 
-(def grade (key entry (o experiment-rubric))
+(def grade (key entry (optional experiment-rubric))
   (let (grader rubric assessment) (decode entry)
     (if assessment
       (record/with (cwp/define--grade key 1 grader (record/get assessment 'score)
@@ -96,7 +96,7 @@ leaves the completed cases available for inspection.
     (map (record/get (read--experiment path) 'cases)
       (fn (item)
         (let assessment (assess (record/get item 'evidence))
-          (if (not (cwp/score? (record/get assessment 'score))) (err 'invalid-score))
+          (if (not (cwp/score? (record/get assessment 'score))) (error 'invalid-score))
           (store path "regrade" (list (record/get item 'id)
             (encode (list grader rubric assessment)))))))))
 (export regrade--experiment)
@@ -110,12 +110,12 @@ Human answers inherit the experiment rubric when the archive is read.
 Independent reviews retain the rubric recorded with each assessment.
 
 ```rbel code=blind-batch
-(def next--case (path (o start))
+(def next--case (path (optional start))
   (let packet (store path (if start "start" "next") nil)
     (if packet (record/create 'token (first packet) 'evidence (decode (second packet))))))
 (export next--case)
-(def answer--case (path packet reviewer score (o reason))
-  (if (and score (not (cwp/score? score))) (err 'invalid-score))
+(def answer--case (path packet reviewer score (optional reason))
+  (if (and score (not (cwp/score? score))) (error 'invalid-score))
   (store path "answer" (list (record/get packet 'token)
     (encode (list reviewer nil (if score (record/create 'score score 'reason reason)))))))
 (export answer--case)
@@ -143,7 +143,7 @@ counts as agreement. Keep original work and planted mistakes separate.
       'ungradable (or (= human 0) (= ai 0))
       'gap (if comparable (abs (- human ai))))))
 (def compare--group (items origin)
-  (withs (rows (map (filter items (fn (item) (id origin (record/get item 'origin)))) classify)
+  (withs (rows (map (filter items (fn (item) (identical? origin (record/get item 'origin)))) classify)
           ids (fn (key) (map (filter rows (fn (row) (record/get row key)))
                             (fn (row) (record/get row 'id)))))
     (record/create 'missed-regrets (length (ids 'missed)) 'regrets (length (ids 'regret))
@@ -170,7 +170,7 @@ compare paired decisions across conditions.
     (fn (condition)
       (let rows (filter (record/get archive 'cases)
                   (fn (item)
-                    (and (id (record/get item 'origin) 'ordinary)
+                    (and (identical? (record/get item 'origin) 'ordinary)
                          (= condition (record/get item 'condition)))))
         (record/create 'condition condition
           'trials (map rows (fn (item)

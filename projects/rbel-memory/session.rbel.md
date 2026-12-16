@@ -12,7 +12,7 @@ contains 32 freshly constructed pairs.
             (= memory/mode (append "cycle" (list \lf)))
             (= memory/mode (append "acyclic" (list \lf)))
             (= memory/mode (append "bounded" (list \lf)))))
-    (err 'unknown-memory-mode))
+    (error 'unknown-memory-mode))
 (def memory/batch ()
   (repeat 16
     (if (= memory/mode (append "retained" (list \lf)))
@@ -33,7 +33,7 @@ contains 32 freshly constructed pairs.
 (rbel/write-text (append "MEMORY_READY" (list \lf)) rbel/stdout)
 (while (set memory/input (rbel/read-line rbel/stdin))
   (if (= memory/input (append "verify" (list \lf)))
-      (if (not (= (length memory/history) memory/count)) (err 'memory-count-mismatch))
+      (if (not (= (length memory/history) memory/count)) (error 'memory-count-mismatch))
       (= memory/input (append "clear" (list \lf)))
       (set memory/history nil memory/count 0)
       (do (memory/batch)

@@ -191,7 +191,7 @@ initial scene.
 (set dungeon-crawler/next-turn 0)
 (def dungeon-crawler/person-turn (move narration)
   (if (not (and move (string? move) narration (string? narration)))
-      (err 'expected-player-move-and-gm-narration))
+      (error 'expected-player-move-and-gm-narration))
   (let number (set dungeon-crawler/next-turn (+ 1 dungeon-crawler/next-turn))
     (let post (cwr/send--message dungeon-crawler/you dungeon-crawler/conversation-ref
                 (list (list 'send_id (append "dungeon-move-" (to-text number))) (list 'text move))

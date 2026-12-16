@@ -67,7 +67,7 @@ Keep the visible reply within the chat transport limit.
   (when (string? raw) (io "spaces" raw)))
 
 (def limit-reply (answer)
-  (if (id t (io "limit" answer 1600)) answer
+  (if (identical? t (io "limit" answer 1600)) answer
       (cat (io "prefix" answer 1599) "…")))
 ```
 
@@ -82,13 +82,13 @@ I couldn't finish this request. Please mention me again to retry.
 ```rbel code=finish
 (def publish (raw)
   (let answer (read-answer raw)
-    (unless (and answer (id t (io "printable" answer)))
+    (unless (and answer (identical? t (io "printable" answer)))
       (set answer (io "trim" retry-message)))
     (broadcast (query store (arr "reply" active (limit-reply answer))) nil nil conversation)
     (say (io "trim" completed-label) " " active)))
 
 (def finish (raw)
-  (unless (id active 'silent) (publish raw))
+  (unless (identical? active 'silent) (publish raw))
   (set active nil)
   (check-work))
 (export finish)

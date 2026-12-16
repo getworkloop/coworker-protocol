@@ -410,6 +410,31 @@ call site. The short forms `def`, `fn` and `mac` remain available.
 Code that previously called `(function value)` to test a value should use
 `(function? value)` for a boolean or `(bel/function value)` for the Bel tag.
 
+### Optional arguments and identity
+
+Use `optional` in a parameter list. Its default runs only when the argument is omitted.
+`identical?` tests Bel identity. Use `=` to compare contents. Raise an error with `error`.
+
+```rbel code
+(set error bel/err)
+(set identical? bel/id)
+(set optional bel/o)
+```
+
+```rbel example=optional-identity
+((function (x (optional y (+ x 1))) y) 4)
+=> 5
+
+((function ((optional x (error 'unused))) x) nil)
+=> nil
+
+(let x (list 1) (list (identical? x x) (identical? x (list 1))))
+=> (t nil)
+
+(try e (error 'missing) e 'unexpected)
+=> missing
+```
+
 ### Handle an error
 
 `(try name expression on-error on-success)` evaluates the expression once.
@@ -426,7 +451,7 @@ inside that branch passes to the enclosing handler.
 (try result (+ 2 3) (list 'error result) (list 'ok result))
 => (ok 5)
 
-(try result (err 'missing) (list 'error result) (list 'ok result))
+(try result (error 'missing) (list 'error result) (list 'ok result))
 => (error missing)
 ```
 

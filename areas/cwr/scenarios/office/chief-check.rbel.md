@@ -6,7 +6,7 @@ to distinguish a rejected choice from a booking followed by an error.
 ```rbel code=chief-check
 (require "chief.rbel.md")
 
-(def check--choices (name choices expected targets (o week scenarios/office/setup))
+(def check--choices (name choices expected targets (optional week scenarios/office/setup))
   (withs (graph (scenarios/office/create--chief-graph (fn (key prompt instructions) (pop choices)) week)
           result (scenarios/office/run--scheduling-request graph)
           requests (third (cwr/get--graph-state graph))
@@ -39,7 +39,7 @@ the right time, Chief can only ask for availability.
 (let week
      (record/with scenarios/office/setup 'grants
        (filter (record/get scenarios/office/setup 'grants)
-             (fn (grant) (not (id (first grant) 'reserve)))))
+             (fn (grant) (not (identical? (first grant) 'reserve)))))
   (check--choices 'chief-cannot-book-without-permission '("check-dan" "check-alice" "book-tuesday-10")
     '((reason executor-failed)) '(dan alice) week))
 ```

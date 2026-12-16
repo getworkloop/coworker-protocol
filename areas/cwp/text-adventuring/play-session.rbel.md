@@ -16,7 +16,7 @@ and Codex thread. Loading the functions performs no game turns.
     (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 
 (def move (play text)
-  (if (not (and text (string? text))) (err 'expected-player-move))
+  (if (not (and text (string? text))) (error 'expected-player-move))
   (pr "I am working through what happens next." (list \lf))
   (let (session conversation counter) play
     (let number (xar counter (+ 1 (first counter)))
@@ -33,7 +33,7 @@ and Codex thread. Loading the functions performs no game turns.
             (record/get
               (cwr/read--resource session
                             (record/get (record/get outcome 'result) 'reply_message_ref) '(you-read-grant)) 'text)
-            (err 'game-master-turn-failed))))))
+            (error 'game-master-turn-failed))))))
 (export open-play)
 (export move)
 ```

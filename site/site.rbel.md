@@ -98,8 +98,8 @@ checks, not a list of files to copy into production.
 (def site/check-pages (pages seen)
   (when pages
     (let page (first pages)
-      (unless (in (length page) 4 5 6 7 8) (err "Expected a route, title, label, source and optional bundle and example"))
-      (when (contains? seen (first page)) (err (append "Duplicate route: " (first page))))
+      (unless (in (length page) 4 5 6 7 8) (error "Expected a route, title, label, source and optional bundle and example"))
+      (when (contains? seen (first page)) (error (append "Duplicate route: " (first page))))
       (site/check-pages (rest pages) (join (first page) seen)))))
 
 (def site/outputs ()

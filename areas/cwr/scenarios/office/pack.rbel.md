@@ -236,7 +236,7 @@ own work.
 
 ```rbel code=graph-walkthrough-expect
 (def office/check--result (name actual expected)
-  (if (= actual expected) name (err (list name actual))))
+  (if (= actual expected) name (error (list name actual))))
 (export office/check--result)
 ```
 

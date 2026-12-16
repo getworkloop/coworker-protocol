@@ -19,12 +19,12 @@ Try `codex` on PATH first. If the process cannot start, try the CLI bundled with
   (try result (subprocess/start nil nil 'inherit "codex" "app-server")
     (or (safe (subprocess/start nil nil 'inherit
                 "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex" "app-server"))
-        (err result))
+        (error result))
     result))
 
 (def start ()
   (if (and codex-app-server/server
-           (id (quote running) (subprocess/status (first codex-app-server/server))))
+           (identical? (quote running) (subprocess/status (first codex-app-server/server))))
       codex-app-server/server
       (do (codex-app-server/stop)
           (set codex-app-server/server (launch)))))
@@ -93,12 +93,12 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
 
 (def receive (deadline)
   (let line (subprocess/read-line (second codex-app-server/server) deadline)
-    (if (id line 'timeout) (err 'codex-app-server-timed-out)
-        (not line) (err 'codex-app-server-closed)
+    (if (identical? line 'timeout) (error 'codex-app-server-timed-out)
+        (not line) (error 'codex-app-server-closed)
         (std/json/decode line response-schema))))
 
 ; Use qualified calls so dynamic transport overrides reach every request.
-(def initialize ((o experimental))
+(def initialize ((optional experimental))
   (codex-app-server/send
     (list '("id" "initialize") '("method" "initialize")
       (list "params" (bel/cons '("clientInfo" (("name" "rbel") ("version" "0.1.0")))
@@ -106,7 +106,7 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
   (let response (codex-app-server/receive (rbel/deadline 30))
     (if (or (not (= (record/get response "id") "initialize"))
             (not (record/get response "result")))
-        (err 'codex-initialization-failed))
+        (error 'codex-initialization-failed))
     (codex-app-server/send '(("method" "initialized")))
     response))
 (export message-schema)
@@ -154,10 +154,10 @@ Codex mostly operates through conversation threads. These are typical LLM chats,
     (if (or (record/get response "method")
             (not (= (record/get response "id") method))
             (not (record/get response "result")))
-        (err 'codex-thread-request-failed))
+        (error 'codex-thread-request-failed))
     (record/get response "result")))
 
-(def start-thread ((o model))
+(def start-thread ((optional model))
   (thread-request "thread/start"
     (if model (list (list "model" model)))))
 (export start-thread)
@@ -212,12 +212,12 @@ Now that we started our thread, it's time to get some completions! This lets us 
                id (record/get message "id")
                params (record/get message "params"))
           (if (and method id)
-                (err 'codex-server-request-unhandled)
+                (error 'codex-server-request-unhandled)
               (and id (= id request-id))
                 (let result (record/get message "result")
                   (set turn-id (record/get
                                  (record/get result "turn") "id"))
-                  (if (not turn-id) (err 'codex-turn-start-failed)))
+                  (if (not turn-id) (error 'codex-turn-start-failed)))
               (and (= method "turn/completed")
                    (= (record/get params "threadId") thread-id))
                 (set completions

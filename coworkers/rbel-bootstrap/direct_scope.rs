@@ -136,6 +136,7 @@ pub(super) fn enter_known(
         generated_operator(e, &name, "rbel/source-fn", env, forms, globe)?;
         let Value::Pair(spec) = cdr(&function).ok()? else { return None };
         let (pattern, bodies) = spec.borrow().clone();
+        if needs_parameter_lowering(&pattern) { return None; }
         let body = public_function_body(site, function_body(bodies)?);
         let value = if let Some((expression, result)) = ready {
             if !identical(&expression, &initializer) { return None; }

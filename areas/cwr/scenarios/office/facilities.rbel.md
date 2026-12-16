@@ -37,8 +37,8 @@ A missing starting point or an unreachable room leaves the option unranked.
                 (friday-3 ((randall south-lobby) (dan-person south-lobby)))))
     (virtual ((alice-person (t 5))))))
 (export office/floor-plan)
-(def walk (routes start room (o seen))
-  (if (not start) nil (contains? seen start) nil (id start room) 0
+(def walk (routes start room (optional seen))
+  (if (not start) nil (contains? seen start) nil (identical? start room) 0
       (let costs (map (record/get routes start)
                    (fn ((next minutes))
                      (let rest (walk routes next room (prepend seen start))

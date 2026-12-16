@@ -12,15 +12,15 @@ as Bel integers so the action validator can check it.
 ```rbel code=model-tools
 (namespace cwr)
 (def decode--model-tool-number (value)
-  (if (and (pair? value) (id 'number (first value)))
+  (if (and (pair? value) (identical? 'number (first value)))
       (let text (second value)
-        (let digits (if (id \- (first text)) (rest text) text)
+        (let digits (if (identical? \- (first text)) (rest text) text)
           (if (and digits (all? digits digit)) (read (list text)) value)))
       value))
 
 (def decode--model-tool-input (arguments)
-  (if (not (and (pair? arguments) (id 'object (first arguments))))
-      (err 'expected-tool-argument-object))
+  (if (not (and (pair? arguments) (identical? 'object (first arguments))))
+      (error 'expected-tool-argument-object))
   (map (rest arguments) (fn ((name value)) (list (text-to-symbol name) (decode--model-tool-number value)))))
 
 (export decode--model-tool-input)
@@ -39,20 +39,20 @@ An optional trace reports the admission and outcome with both invocation IDs.
 
 ```rbel code=run-model-tool
 (def run--model-tool (session parent name call-id arguments
-                         request-grants execution-grants read-grants (o trace))
+                         request-grants execution-grants read-grants (optional trace))
   (withs (tool (cwr/resolve--tool session)
           input (decode--model-tool-input arguments)
           invocation (cwr/request--tool session parent name call-id input request-grants)
           record (cwr/read--resource session invocation read-grants)
           actor (first (cwr/resolve--session session)))
     (if (not (and (= parent (record/get record 'parent_invocation_ref))
-                 (id actor (record/get record 'caller_ref))))
-        (err 'tool-invocation-context-mismatch))
+                 (identical? actor (record/get record 'caller_ref))))
+        (error 'tool-invocation-context-mismatch))
     (if trace
         (trace (list 'resolved name 'input input
                      'admission (record/get record 'state)
                      'response parent 'invocation invocation)))
-    (if (id 'pending (record/get record 'state))
+    (if (identical? 'pending (record/get record 'state))
         (let (actor graph integration) (cwr/get--session-binding session)
           (let executor (cwr/open--session graph
                           (record/get tool 'target) (record/get tool 'integration))

@@ -32,9 +32,9 @@ pending. Supply a model function or select Apple.
 ```
 
 ```rbel code=open-conversation
-(def open ((o model-turn nil) (o session-id abracadabra/session-id)
-                       (o selected-integration (record/get abracadabra/proposer 'default_integration))
-                       (o apple-turn apple/turn))
+(def open ((optional model-turn nil) (optional session-id abracadabra/session-id)
+                       (optional selected-integration (record/get abracadabra/proposer 'default_integration))
+                       (optional apple-turn apple/turn))
   (withs (all-preferences (record/get abracadabra/proposer 'integration_preferences)
           overrides (record/get abracadabra/proposer 'integration_instructions)
           factories
@@ -42,19 +42,19 @@ pending. Supply a model function or select Apple.
               (list 'codex-response
                 (fn (preferences)
                   (if (not (all? preferences (fn (entry) (contains? '(model reasoning-effort) (first entry)))))
-                      (err 'unsupported-provider-preference))
+                      (error 'unsupported-provider-preference))
                   (or model-turn
                     (fn (key prompt instructions)
-                      (err 'codex-turn-pending)))))
+                      (error 'codex-turn-pending)))))
               (list 'apple-response
                 (fn (preferences)
-                  (if preferences (err 'unsupported-provider-preference))
+                  (if preferences (error 'unsupported-provider-preference))
                   apple-turn)))
           adapters
             (prepend (map (record/get abracadabra/proposer 'integrations)
                 (fn ((ref adapter mode))
                 (let factory (second (get adapter factories))
-                  (if (not factory) (err 'unavailable-provider-adapter))
+                  (if (not factory) (error 'unavailable-provider-adapter))
                   (list adapter 'provider
                     (cwr/create--model-provider (factory (record/get all-preferences ref)) session-id
                       (or (record/get overrides ref) (record/get abracadabra/proposer 'instructions))
@@ -62,7 +62,7 @@ pending. Supply a model function or select Apple.
               '(rbel-session session nil))
           pack (put 'coworkers
                  (list (map (record/get abracadabra/pack 'coworkers) (fn (coworker)
-                   (if (id (record/get coworker 'ref) 'proposer)
+                   (if (identical? (record/get coworker 'ref) 'proposer)
                        (put 'default_integration (list selected-integration) coworker)
                        coworker))))
                  abracadabra/pack)
@@ -90,7 +90,7 @@ pending. Supply a model function or select Apple.
                            '(caller-invoke))
               dispatched (cwr/trace--event "invocation_returned")
               outcome (cwr/read--resource session (cwr/await--outcome session invocation) '(caller-invoke)))
-        (if (not (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
+        (if (not (= 200 (record/get outcome 'status_code))) (error 'proposal-turn-failed))
         (record/get
           (cwr/read--resource session
             (record/get (record/get outcome 'result) 'reply_message_ref) '(caller-invoke)) 'text)))))

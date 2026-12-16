@@ -7,17 +7,17 @@ and returns the first value stored for this message, even after a crash.
 (namespace nil)
 (set project/names '(guide docs tasks))
 (def guide/answer (result)
-  (unless (and (id (first result) 'array) (= (length result) 3)
+  (unless (and (identical? (first result) 'array) (= (length result) 3)
                (= (second result) "answer") (string? (third result)) (tokens (third result)))
-    (err 'invalid-model-answer))
+    (error 'invalid-model-answer))
   (third result))
 
 (def guide/saved (key)
   (let saved (rbel/capability "records" (list 'array "get" "routes" key))
-    (unless (id saved 'null) (rbel/json (list 'decode saved)))))
+    (unless (identical? saved 'null) (rbel/json (list 'decode saved)))))
 
 (def guide/task-request (choice)
-  (and (id (first choice) 'array) (= (length choice) 3)
+  (and (identical? (first choice) 'array) (= (length choice) 3)
        (= (second choice) "task") (string? (third choice)) (tokens (third choice))))
 
 (def guide/decide (question)
@@ -53,7 +53,7 @@ and returns the first value stored for this message, even after a crash.
             (guide/answer (rbel/capability "model" (list 'array question manual)))))
         (guide/answer result))))
 
-(def project/open ((o role nil))
+(def project/open ((optional role nil))
   (runner/open (runner/pack 'guide-pack project/names)
     (runner/setup 'guide-graph project/names '(guide)) "guide-v2"
     (record/create 'guide guide/respond

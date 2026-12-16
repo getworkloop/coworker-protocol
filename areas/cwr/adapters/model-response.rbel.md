@@ -33,7 +33,7 @@ returns the result of submitting `reply_to--message`.
 ```rbel code=model-response
 (namespace cwr)
 (def collect--history (refs source)
-  (if (not refs) (err 'source-message-not-in-conversation)
+  (if (not refs) (error 'source-message-not-in-conversation)
       (if (= (first refs) source) (list (first refs))
           (prepend (collect--history (rest refs) source) (first refs)))))
 
@@ -52,7 +52,7 @@ returns the result of submitting `reply_to--message`.
           prompt-ready (trace "prompt_ready")
           text (model-turn key prompt instructions))
     (trace "model_returned")
-    (if (not (and text (string? text))) (err 'missing-proposal-response))
+    (if (not (and text (string? text))) (error 'missing-proposal-response))
     (cwr/request--invocation session conversation 'reply_to--message
       (list (list 'request_id (to-text invocation))
             (list 'fulfills_invocation_ref invocation)
@@ -73,7 +73,7 @@ are not yet a model-readable schema.
 ```rbel code=model-provider
 (def create--model-provider (model-turn session-id instructions read-grants reply-grants trace)
   (fn (session invocation action input contract)
-    (if (id action 'respond_to--message)
+    (if (identical? action 'respond_to--message)
         (generate--model-response model-turn session-id session invocation
           (record/get input 'source_message_ref) (record/get input 'conversation_ref)
           instructions read-grants reply-grants trace)
@@ -97,7 +97,7 @@ text without calling the callback leaves the invocation unfinished.
     (withs (tool (cwr/resolve--tool session)
             contract (cwr/get--action-contract graph (record/get tool 'target) (record/get tool 'action)))
       (if (cwr/action-permitted? graph actor (record/get contract 'capability) (cwr/get--session-grants session))
-          (list tool contract) (err 'unavailable-tool-action)))))
+          (list tool contract) (error 'unavailable-tool-action)))))
 
 (def list--actions (session)
   (let selected (safe (addressed-tool session))
@@ -116,7 +116,7 @@ text without calling the callback leaves the invocation unfinished.
           binding (record/get tool 'integration)
           graph (second (cwr/resolve--session session)))
     (if (not (and (= (length args) 2) (= (record/get args "address") (append "@" name))
-                 (get "input" args))) (err 'invalid-action-request))
+                 (get "input" args))) (error 'invalid-action-request))
     (withs (child (cwr/request--tool session parent (append "cwp." name) call
                     (record/get args "input") (cwr/get--session-grants session))
             outcome (or (safe (cwr/await--outcome session child))
@@ -134,7 +134,7 @@ text without calling the callback leaves the invocation unfinished.
         (= name "cwr_reply")
         (do
           (if (not (and (= (length args) 1) (record/get args "text")
-                       (string? (record/get args "text")))) (err 'invalid-reply))
+                       (string? (record/get args "text")))) (error 'invalid-reply))
           (let action (cwr/request--invocation session conversation 'reply_to--message
                         (list (list 'request_id submission)
                               (list 'fulfills_invocation_ref invocation)
@@ -145,11 +145,11 @@ text without calling the callback leaves the invocation unfinished.
         (cwr/publish--progress session invocation
           (list (list 'submission_id submission) (list 'audience_ref conversation)
                 '(activity responding)) '(assistant-progress))
-        (err 'unsupported-response-operation))))
+        (error 'unsupported-response-operation))))
 
 (def local-response-provider (run instructions)
   (fn (session invocation action input contract)
-    (if (not (id action 'respond_to--message)) (err 'unsupported-response-action))
+    (if (not (identical? action 'respond_to--message)) (error 'unsupported-response-action))
     (withs (conversation (record/get input 'conversation_ref)
             source (record/get input 'source_message_ref)
             thread (cwr/read--resource session conversation '(assistant-read))

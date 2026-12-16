@@ -10,7 +10,7 @@ One planted case selects Cedar at a time outside the available options. It lives
 ```rbel code=office-batch
 (namespace scenarios)
 (require "live.rbel.md")
-(def office/save--comparison (path models repetitions (o turn scenarios/office/model--turn))
+(def office/save--comparison (path models repetitions (optional turn scenarios/office/model--turn))
   (withs (conditions (append (map models (fn (m) (list m 'baseline)))
                              (map models (fn (m) (list m 'tradeoffs))))
           reviewer (list 'reviewer scenarios/office/peer-model)

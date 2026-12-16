@@ -47,7 +47,7 @@ Friday stays unranked. Nobody has reserved anything.
   '(nil nil nil))
 (def inspect--requests (office)
   (let requests (third (cwr/get--graph-state office))
-    (list (length (filter requests (fn (item) (id (first (first item)) 'share--preference))))
+    (list (length (filter requests (fn (item) (identical? (first (first item)) 'share--preference))))
           (filter requests (fn (item) (contains? '(book--meeting reserve--room) (first (first item))))))))
 (scenarios/office/check--result 'ask-once-and-never-book (inspect--requests graph) '(3 nil))
 ```

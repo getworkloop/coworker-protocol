@@ -72,8 +72,8 @@ of Chief’s replies from the selected time and the actual calendar outcome.
 ```rbel code=chat-provider
 (def format--time (meeting)
   (let slot (record/get meeting 'start)
-    (if (id slot 'tuesday-10) "Tuesday at 10"
-        (id slot 'friday-3) "Friday at 3" (to-text slot))))
+    (if (identical? slot 'tuesday-10) "Tuesday at 10"
+        (identical? slot 'friday-3) "Friday at 3" (to-text slot))))
 
 (def create--provider (turn)
   (with (proposal nil booked nil)
@@ -105,7 +105,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
                           (do (set booked t)
                               (append (if delegated "Scheduler booked " "Booked ")
                                       (format--time result) " with Dan and Alice for 30 minutes."))
-                          (id 'unavailable (record/get result 'reason))
+                          (identical? 'unavailable (record/get result 'reason))
                           (let next (first (record/get result 'openings))
                             (set proposal (if next (record/with proposal 'start next)))
                             (if proposal
@@ -113,7 +113,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
                                         " now works for both. Should I book it?")
                                 "There are no shared openings left. Nothing was booked."))
                           delegated "I couldn’t authorize Scheduler to book this meeting. Nothing was booked."
-                          (id 'permission-denied (record/get result 'reason))
+                          (identical? 'permission-denied (record/get result 'reason))
                           "I can see the opening, but I don’t have permission to book on your calendar."
                           "The calendar didn’t confirm the booking."))))))
         (cwr/generate--model-response answer 'chief session parent
@@ -127,14 +127,14 @@ Randall and Chief share a conversation. Each fresh graph gets its own
 handler and grants. The calendars keep their original software integrations.
 
 ```rbel code=chat-open
-(def office/open--chat (turn (o reserve t) (o delegate nil) (o base scenarios/office/scheduler-pack))
+(def office/open--chat (turn (optional reserve t) (optional delegate nil) (optional base scenarios/office/scheduler-pack))
   (withs (assistant (cwp/define--coworker
             (record/create 'ref 'chief 'actions (record/create 'respond_to--message cwp/respond-to-message-action)
               'integrations '((chief-ai model provider)) 'default_integration 'chief-ai))
           pack (cwp/define--pack
             (record/with base
               'coworkers (map (record/get base 'coworkers)
-                           (fn (who) (if (id 'chief (record/get who 'ref)) assistant who)))
+                           (fn (who) (if (identical? 'chief (record/get who 'ref)) assistant who)))
               'capabilities (append (record/get base 'capabilities)
                               '(create--conversation send-message respond_to--message reply_to--message))
               'resources '((conversations
@@ -148,7 +148,7 @@ handler and grants. The calendars keep their original software integrations.
                   'grants (append '((talk randall (create--conversation send-message respond_to--message))
                                     (reply chief (reply_to--message)))
                             (filter (record/get week 'grants)
-                                  (fn (grant) (or reserve (not (id (first grant) 'reserve))))))
+                                  (fn (grant) (or reserve (not (identical? (first grant) 'reserve))))))
                   'execution_grants (prepend (record/get week 'execution_grants) '((chief chief-ai) (respond))))
           graph (cwr/create--graph pack 'randall setup
                   (list '(rbel-session session nil)
@@ -158,7 +158,7 @@ handler and grants. The calendars keep their original software integrations.
           thread (cwr/create--conversation randall-session (cwr/get--graph-resource-ref graph 'conversations)))
     (list randall-session thread)))
 (export office/open--chat)
-(def office/start--chat (model (o reserve t) (o delegate nil))
+(def office/start--chat (model (optional reserve t) (optional delegate nil))
   (scenarios/office/open--chat (fn (key prompt instructions)
                (codex-app-server/model-turn key prompt instructions model)) reserve delegate))
 (export office/start--chat)
@@ -178,7 +178,7 @@ the guest calendar exchanges.
 (def describe--call (chief-session scheduler-session entry)
   (withs (action (first (first entry))
           ref (third entry)
-          caller-session (if (id (second (first entry)) 'scheduler) scheduler-session chief-session)
+          caller-session (if (identical? (second (first entry)) 'scheduler) scheduler-session chief-session)
           work (cwr/read--resource caller-session ref)
           parent (cwr/read--resource chief-session (record/get work 'parent_invocation_ref))
           response (if (record/get parent 'source_message_ref) parent

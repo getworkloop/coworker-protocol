@@ -13,7 +13,7 @@ function remains available for callers that need only the prepared value.
 (def roller-fixture-roll (sides seed)
   (if (= (list sides seed) '(20 7))
       8
-      (err 'unsupported-fixture-roll)))
+      (error 'unsupported-fixture-roll)))
 (export roller-fixture-roll)
 ```
 

@@ -13,9 +13,9 @@ drive the assistant session. The worker may restart between turns.
 (def launch/queued (coworker)
   (withs (route (record/get coworker 'default_integration)
           integration (get route (record/get coworker 'integrations)))
-    (unless (id (second integration) 'codex-response) (err 'unsupported-assistant-adapter))
+    (unless (identical? (second integration) 'codex-response) (error 'unsupported-assistant-adapter))
     (set launch/instructions (or (record/get (record/get coworker 'integration_instructions) route)
-                                 (err 'missing-assistant-instructions)))
+                                 (error 'missing-assistant-instructions)))
     ; The worker owns the prompt. Keep its text out of the session graph.
     (let session (record/without coworker 'integration_instructions)
       (record/with (record/with session 'integrations '((assistant rbel-session session)))
@@ -26,7 +26,7 @@ drive the assistant session. The worker may restart between turns.
           pack (if enabled
                  (record/with declared 'coworkers
                    (map (record/get declared 'coworkers)
-                     (fn (w) (if (id 'assistant (record/get w 'ref)) (launch/queued w) w))))
+                     (fn (w) (if (identical? 'assistant (record/get w 'ref)) (launch/queued w) w))))
                  declared)
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
@@ -71,7 +71,7 @@ drive the assistant session. The worker may restart between turns.
 
 (def launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
 (def launch/session (name sessions)
-  (or (find sessions (fn (s) (= name (launch/name s)))) (err 'unknown-person)))
+  (or (find sessions (fn (s) (= name (launch/name s)))) (error 'unknown-person)))
 
 (def launch/deliver (ref)
   (bel/cons 'array (map launch/sessions
@@ -209,7 +209,7 @@ Desktop to keep every post visible. The request key stays on the host.
 
 (def launch/reply (key text)
   (let work (launch/next)
-    (unless (and work (= key (to-text work))) (err 'wrong-response))
+    (unless (and work (= key (to-text work))) (error 'wrong-response))
     (launch/edit (fn ()
       (cwr/request--invocation launch/responder (record/get (cwr/read--resource launch/assistant work) 'conversation_ref) 'reply_to--message
         (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
@@ -242,15 +242,15 @@ Desktop to keep every post visible. The request key stays on the host.
             (launch/send name key text (= op "ask") target) '(array "conflict")))
         (and enabled (= op "next")) (launch/pending)
         (and enabled (= op "reply")) (launch/reply name key)
-        (err 'invalid-command)))))
+        (error 'invalid-command)))))
 
 (def launch/write (value)
   (rbel/write-text (rbel/json (list 'encode value)) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
-(def project/open ((o role nil))
-  (set launch/people (if (id role 'launch) '(randall dan justin jose)
-                         (id role 'team) '(randall dan justin) '(randall dan)))
+(def project/open ((optional role nil))
+  (set launch/people (if (identical? role 'launch) '(randall dan justin jose)
+                         (identical? role 'team) '(randall dan justin) '(randall dan)))
   (let enabled (contains? '(assistant team launch) role)
     (launch/open enabled)
     (launch/write '(array "ready"))

@@ -8,7 +8,7 @@ between marker lines. Closing stdin ends the worker.
 (namespace nil)
 (require "host.rbel.md")
 (set abracadabra/session-id (rbel/read-line rbel/stdin))
-(if (not abracadabra/session-id) (err 'missing-conversation-identity))
+(if (not abracadabra/session-id) (error 'missing-conversation-identity))
 (set cwr/trace-enabled (= (rbel/read-line rbel/stdin) (append "trace" (list \lf))))
 (set abracadabra/session (abracadabra/open))
 (rbel/write-text "CWR_READY

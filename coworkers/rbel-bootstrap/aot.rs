@@ -11074,6 +11074,7 @@ fn try_immediate_public_function(
         let binding = live_stack_cell(&source_mark, stack.clone(), &marker)?;
         pair_field(&binding, false).ok()?
     };
+    if needs_parameter_lowering(&parameters) { return None; }
     let descriptor = list([
         symbol("lit"), symbol("clo"), lexical.clone(), parameters, public_function_body(site, body),
     ]);
@@ -11356,6 +11357,23 @@ mod resumable_branch_tests {
 }
 
 #[cfg(rbel_startup_images)]
+// The general constructor lowers optional markers. Decline fast paths on
+// those patterns, including nested destructuring and cyclic/large inputs.
+fn needs_parameter_lowering(parameters: &Value) -> bool {
+    let mut pending = vec![parameters.clone()];
+    for _ in 0..256 {
+        let Some(value) = pending.pop() else { return false };
+        if let Value::Pair(cell) = value {
+            let (head, tail) = cell.borrow().clone();
+            if named(&head, "optional") { return true; }
+            pending.push(tail);
+            pending.push(head);
+        }
+    }
+    true
+}
+
+#[cfg(rbel_startup_images)]
 fn function_body(body_forms: Value) -> Option<Value> {
     match &body_forms {
         Value::Nil => Some(Value::Nil),
@@ -11404,6 +11422,7 @@ fn try_source_function_constructor(e: &mut Evaluator, args: &[Value]) -> Result<
     let Some(binding) = live_stack_cell(&e.globals["rbel/source-mark"], stack.clone(), &e.globals["smark"])
     else { return Ok(None); };
     let Ok(site) = pair_field(&binding, false) else { return Ok(None); };
+    if needs_parameter_lowering(&parameters) { return Ok(None); }
     let descriptor = list([
         symbol("lit"), symbol("clo"), environment.clone(), parameters, public_function_body(site, body),
     ]);

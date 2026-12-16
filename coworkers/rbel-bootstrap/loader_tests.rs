@@ -312,7 +312,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
         "bel/if", "bel/quote", "bel/fn", "bel/where", "bel/dyn", "bel/after", "bel/ccc", "bel/thread",
         "first", "rest", "second", "third", "prepend", "length", "take", "drop", "nth", "find", "sort", "reverse", "contains?", "any?", "all?", "remove", "duplicates", "starts-with?", "filter", "map", "unique", "union",
         "intersection", "difference", "subset?", "string?", "symbol?", "character?", "pair?", "list?",
-        "define-function", "define-macro", "function", "try", "to-text", "text-to-symbol", "symbol-to-text", "function?", "even?", "odd?",
+        "define-function", "define-macro", "function", "error", "identical?", "optional", "try", "to-text", "text-to-symbol", "symbol-to-text", "function?", "even?", "odd?",
         "not", "number?", "real?", "integer?", "nonnegative-integer?", "record?", "pipeline",
     ].into_iter().map(String::from).collect());
 }

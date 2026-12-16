@@ -15,9 +15,9 @@ Reject malformed outputs and repeated paths before comparing or publishing.
     (let entry (first outputs)
       (unless (and (list? entry) (= (length entry) 2)
                    (first entry) (string? (first entry)) (string? (second entry)))
-        (err "Expected a nonempty output path and text"))
+        (error "Expected a nonempty output path and text"))
       (when (contains? seen (first entry))
-        (err (append "Duplicate output path: " (first entry))))
+        (error (append "Duplicate output path: " (first entry))))
       (config/validate (rest outputs) (join (first entry) seen)))))
 ```
 
@@ -28,7 +28,7 @@ and spaces.
 ```rbel code=compare
 (def config/escape (path)
   (if (not path) nil
-      (id (first path) (first "'")) (append "'\"'\"'" (config/escape (rest path)))
+      (identical? (first path) (first "'")) (append "'\"'\"'" (config/escape (rest path)))
       (join (first path) (config/escape (rest path)))))
 
 (def config/stale (outputs)
@@ -46,11 +46,11 @@ requires hard link support and a single writer. Readers can observe
 individual replacements. Both modes reject non-regular files and symlinks.
 
 ```rbel code=run
-(def config/run (document render (o recovery))
+(def config/run (document render (optional recovery))
   (unless (or (not rbel/args) (= rbel/args '("--check")))
-    (err (append "Usage: rbel " document " [--check]")))
+    (error (append "Usage: rbel " document " [--check]")))
   (let outputs (render)
-    (unless (and outputs (list? outputs)) (err "Expected a list of output files"))
+    (unless (and outputs (list? outputs)) (error "Expected a list of output files"))
     (config/validate outputs nil)
     (if (not rbel/args) (rbel/replace-files outputs)
         (let stale (config/stale outputs)
@@ -60,7 +60,7 @@ individual replacements. Both modes reject non-regular files and symlinks.
                                (or recovery
                                    (append "'" (config/escape rbel/executable) "' '"
                                            (config/escape document) "'"))))
-            (err "Configuration is stale"))))))
+            (error "Configuration is stale"))))))
 ```
 
 When [all.rbel.md](all.rbel.md) loads a document, defer its output until

@@ -44,12 +44,12 @@ its session is valid, but it is not this invocation's selected executor route.
   (cwr/open--session person-example/graph 'roller/coworker 'other-repl))
 (if (safe (list (cwr/receive--invocation pending-check/other-session
                   pending-check/invocation '(roller-work))))
-    (err 'wrong-integration-received-work))
+    (error 'wrong-integration-received-work))
 (if (safe (list (cwr/submit--result pending-check/other-session pending-check/invocation
   '((submission_id "other-integration-answer") (result ((value 8)))) '(roller-work))))
-    (err 'wrong-integration-completed-work))
+    (error 'wrong-integration-completed-work))
 (if (not (= pending-check/checkpoint (first (cwr/get--graph-state person-example/graph))))
-    (err 'wrong-integration-changed-work))
+    (error 'wrong-integration-changed-work))
 ```
 
 A valid receive is a separate state transition. Receiving again reads the
@@ -62,9 +62,9 @@ outcome; successful completion then closes the same invocation.
 (set pending-check/checkpoint (first (cwr/get--graph-state person-example/graph)))
 (if (not (= pending-check/context
   (cwr/receive--invocation person-example/executor pending-check/invocation '(roller-work))))
-    (err 'receive-context-changed))
+    (error 'receive-context-changed))
 (if (not (= pending-check/checkpoint (first (cwr/get--graph-state person-example/graph))))
-    (err 'receive-replayed))
+    (error 'receive-replayed))
 (set pending-check/rejection
   (cwr/submit--result person-example/executor pending-check/invocation
     '((submission_id "invalid-1") (result ((value 0)))) '(roller-work)))
@@ -72,17 +72,17 @@ outcome; successful completion then closes the same invocation.
 (if (not (= pending-check/rejection
   (cwr/submit--result person-example/executor pending-check/invocation
     '((submission_id "invalid-1") (result ((value 0)))) '(roller-work))))
-    (err 'rejection-receipt-changed))
+    (error 'rejection-receipt-changed))
 (if (not (= pending-check/checkpoint (first (cwr/get--graph-state person-example/graph))))
-    (err 'rejected-submission-replayed))
+    (error 'rejected-submission-replayed))
 (set pending-check/completed
   (cwr/submit--result person-example/executor pending-check/invocation
     '((submission_id "valid-2") (result ((value 8)))) '(roller-work)))
-(if (not (record/get pending-check/completed 'complete)) (err 'corrected-work-not-completed))
+(if (not (record/get pending-check/completed 'complete)) (error 'corrected-work-not-completed))
 (set pending-check/checkpoint (first (cwr/get--graph-state person-example/graph)))
 (if (safe (list (cwr/receive--invocation person-example/executor pending-check/invocation
-                  '(roller-work)))) (err 'completed-work-received-again))
+                  '(roller-work)))) (error 'completed-work-received-again))
 (if (not (= pending-check/checkpoint (first (cwr/get--graph-state person-example/graph))))
-    (err 'completed-work-reopened))
+    (error 'completed-work-reopened))
 'pending-boundary-checks-passed
 ```
