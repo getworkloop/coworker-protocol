@@ -41,13 +41,17 @@ and nine YAML tests passed. Verified 929 globals, 352 unqualified, 322 shared.
 Both reviews, required checks, 899 tests, 113 benchmarks, both pack checks
 and nine YAML tests passed. Verified 932 globals, 355 unqualified, 322 shared.
 
+[PR #377](https://github.com/getworkloop/coworker-protocol/pull/377) merged as `aa7b9039`.
+Both reviews, required checks, 899 tests, 113 benchmarks, both pack checks
+and nine YAML tests passed. Verified 936 globals, 359 unqualified, 322 shared.
+
 ## Current batch
 
-`rbel-vocab-10-numeric-predicates` starts at `cae6c2a1`. Add `number?`,
-`real?`, `integer?` and `nonnegative-integer?`. Keep JSON's local `whole`
-binding and test fractions, zero, negative and compact integers.
-Verify the rebuilt interpreter, both reviews and CI before merging.
+`rbel-vocab-11-not` starts at `aa7b9039`. Use `not` for negation. Preserve
+the early REPL bootstrap and Bel test cases. Verify callbacks, nil, zero,
+shadowing and recursive map guards before merge.
 
 ## Next
 
-Check `not` against `bel/no` and audit uses as a callback.
+Check `function?`, `even?` and `odd?`. Preserve local declarations and
+use `bel/function` when the caller needs the function kind.

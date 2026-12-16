@@ -23,7 +23,7 @@ the next call starts and initializes another one.
 (def await-text (thread-id request-id)
   (with (turn-id nil completions nil messages nil completed nil
          deadline (rbel/deadline 300))
-    (while (no completed)
+    (while (not completed)
       (let message (codex-app-server/receive deadline)
         (with (method (record/get message "method")
                id (record/get message "id")
@@ -31,7 +31,7 @@ the next call starts and initializes another one.
           (if (and method id) (err 'codex-server-request-unhandled)
               (and id (= id request-id))
                 (do (set turn-id (record/get (record/get (record/get message "result") "turn") "id"))
-                    (if (no turn-id) (err 'codex-turn-start-failed)))
+                    (if (not turn-id) (err 'codex-turn-start-failed)))
               (and (= (record/get params "threadId") thread-id)
                    (= method "item/completed"))
                 (set messages (prepend messages (list (record/get params "turnId")
@@ -41,14 +41,14 @@ the next call starts and initializes another one.
                 (set completions (prepend completions (record/get params "turn"))))))
       (if turn-id
           (set completed (first (bel/some (fn (turn) (= (record/get turn "id") turn-id)) completions)))))
-    (if (no (= (record/get completed "status") "completed")) (err 'codex-turn-failed))
+    (if (not (= (record/get completed "status") "completed")) (err 'codex-turn-failed))
     (let entry (first (bel/some (fn (entry)
                        (let item (second entry)
                          (and (= (first entry) turn-id)
                               (= (record/get item "type") "agentMessage")
-                              (no (= (record/get item "phase") "commentary"))
+                              (not (= (record/get item "phase") "commentary"))
                               (record/get item "text")))) messages))
-      (if (no entry) (err 'codex-missing-assistant-message))
+      (if (not entry) (err 'codex-missing-assistant-message))
       (record/get (second entry) "text"))))
 
 (def model-turn (key prompt instructions (o model))
@@ -57,13 +57,13 @@ the next call starts and initializes another one.
         (codex-app-server/initialize)
         (withs (thread (codex-app-server/start-thread model)
                 thread-id (record/get (record/get thread "thread") "id"))
-          (if (no thread-id) (err 'codex-missing-thread-id))
+          (if (not thread-id) (err 'codex-missing-thread-id))
           (await-text thread-id
             (codex-app-server/start-turn thread-id (append instructions (list \lf) prompt)))))
     (do (safe (codex-app-server/stop)) (err result))
     (do (codex-app-server/stop) result)))
 
-(if (no (get 'codex-app-server/initialized-model-server globe id))
+(if (not (get 'codex-app-server/initialized-model-server globe id))
     (set codex-app-server/initialized-model-server nil))
 
 (def stop-model ()
@@ -73,12 +73,12 @@ the next call starts and initializes another one.
 (def reusing-model-turn (key prompt instructions (o model))
   (eif result
     (let server (codex-app-server/start)
-      (if (no (id server codex-app-server/initialized-model-server))
+      (if (not (id server codex-app-server/initialized-model-server))
           (do (codex-app-server/initialize)
               (set codex-app-server/initialized-model-server server)))
       (withs (thread (codex-app-server/start-thread model)
               thread-id (record/get (record/get thread "thread") "id"))
-        (if (no thread-id) (err 'codex-missing-thread-id))
+        (if (not thread-id) (err 'codex-missing-thread-id))
         (await-text thread-id
           (codex-app-server/start-turn thread-id (append instructions (list \lf) prompt)))))
     (do (safe (stop-model)) (err result))
@@ -138,9 +138,9 @@ can reach the CWR callback.
 
 (def operation-result (method)
   (withs (deadline (rbel/deadline 300) message (codex-app-server/receive deadline))
-    (while (and (record/get message "method") (no (record/get message "id")))
+    (while (and (record/get message "method") (not (record/get message "id")))
       (set message (codex-app-server/receive deadline)))
-    (if (or (record/get message "method") (no (= (record/get message "id") method))
+    (if (or (record/get message "method") (not (= (record/get message "id") method))
             (record/get message "error")) (err 'codex-operation-request-failed))
     (record/get message "result")))
 
@@ -195,7 +195,7 @@ can reach the CWR callback.
 
 (def await-operation (thread perform)
   (with (deadline (rbel/deadline 300) turn nil completed nil accepted nil)
-    (while (no (and turn completed))
+    (while (not (and turn completed))
       (withs (message (codex-app-server/receive deadline)
               method (record/get message "method")
               rpc (record/get message "id")
@@ -204,10 +204,10 @@ can reach the CWR callback.
         (if (and method rpc)
               (if (and (= method "item/tool/call") same turn
                        (= turn (record/get params "turnId"))
-                       (no (record/get params "namespace"))
+                       (not (record/get params "namespace"))
                        (record/get params "callId"))
                   (withs (name (record/get params "tool")
-                          outcome (and (no accepted)
+                          outcome (and (not accepted)
                             (safe (perform (record/get params "callId") name
                                            (record/get params "arguments")))))
                     (if (and (= name "cwr_reply") (= 200 (record/get outcome 'status_code))
@@ -220,12 +220,12 @@ can reach the CWR callback.
                             (err 'codex-turn-start-failed)))
             (and same (= method "turn/completed"))
               (let result (record/get params "turn")
-                (if (or (no turn) (= turn (record/get result "id")))
+                (if (or (not turn) (= turn (record/get result "id")))
                     (set completed result))))
-        (if (and turn completed (no (= turn (record/get completed "id"))))
+        (if (and turn completed (not (= turn (record/get completed "id"))))
             (set completed nil))))
-    (if (no (= (record/get completed "status") "completed")) (err 'codex-turn-failed))
-    (if (no accepted) (err 'missing-cwr-reply))
+    (if (not (= (record/get completed "status") "completed")) (err 'codex-turn-failed))
+    (if (not accepted) (err 'missing-cwr-reply))
     accepted))
 
 (def operation-runner ()
@@ -233,7 +233,7 @@ can reach the CWR callback.
     (fn (conversation context instructions perform)
       (eif result
         (let server (codex-app-server/start)
-          (if (no (id owner server))
+          (if (not (id owner server))
               (do (codex-app-server/initialize t)
                   (set threads nil)
                   (set owner server)))

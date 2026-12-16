@@ -12,20 +12,20 @@ These checks use disposable in-memory state and no provider.
         (cwr/run--invocation roller-example/executor-session invocation '(roller-execute)))
     (record/get (roller-example/read (cwr/await--outcome roller-example/session invocation)) 'status_code)))
 
-(if (no (= 400 (roller-check/status
+(if (not (= 400 (roller-check/status
   '((request_id "bad-input") (input ((sides 0) (seed 7)))) '(you-roll))))
     (err 'invalid-input-dispatched))
-(if (no (= 422 (roller-check/status
+(if (not (= 422 (roller-check/status
   '((request_id "bad-route") (required_execution_integration_ref missing)
     (input ((sides 20) (seed 7)))) '(you-roll))))
     (err 'required-route-ignored))
-(if (no (= 1 roller-example/executions)) (err 'rejected-request-dispatched))
+(if (not (= 1 roller-example/executions)) (err 'rejected-request-dispatched))
 
 (set roller-check/checkpoint (first (cwr/get--graph-state roller-example/graph)))
 (if (safe (list (cwr/request--invocation roller-example/session 'roller/coworker 'roll--die
   '((request_id "roll-1") (input ((sides 6) (seed 7)))) '(you-roll))))
     (err 'changed-request-id-accepted))
-(if (no (= roller-check/checkpoint (first (cwr/get--graph-state roller-example/graph))))
+(if (not (= roller-check/checkpoint (first (cwr/get--graph-state roller-example/graph))))
     (err 'conflict-changed-graph))
 ```
 
@@ -39,7 +39,7 @@ outcomes. They must never be recorded as successful dice actions.
     (list (list (list '(roller/coworker roller/coworker/integration/software roll--die)
       (fn (session invocation input) '((value 0))))))
     (first roller-example/graph))))
-(if (no (= 500 (roller-check/status
+(if (not (= 500 (roller-check/status
   '((request_id "invalid-output") (input ((sides 20) (seed 7)))) '(you-roll))))
     (err 'invalid-output-accepted))
 (set roller-check/fixture
@@ -48,12 +48,12 @@ outcomes. They must never be recorded as successful dice actions.
     (list (list (list '(roller/coworker roller/coworker/integration/software roll--die)
       (fn (session invocation input) (err 'executor-crashed)))))
     (first roller-example/graph))))
-(if (no (= 500 (roller-check/status
+(if (not (= 500 (roller-check/status
   '((request_id "failed-executor") (input ((sides 20) (seed 7)))) '(you-roll))))
     (err 'executor-failure-unrecorded))
 
 (set roller-check/other (cwr/create--graph roller-example/pack (record/get roller-example/setup 'owner_ref) roller-example/setup roller-example/adapters))
-(if (no (= 0 (first (cwr/get--graph-state roller-check/other)))) (err 'graph-state-shared))
+(if (not (= 0 (first (cwr/get--graph-state roller-check/other)))) (err 'graph-state-shared))
 (if (any? (second (cwr/get--graph-state roller-check/other))
           (fn ((ref version readers data)) (record/get data 'state)))
     (err 'graph-records-shared))

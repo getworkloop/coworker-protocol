@@ -16,11 +16,11 @@ handling without starting Codex or decoding JSON.
     (("id" "turn/start") ("result" (("turn" (("id" "u1"))))))))
 (dyn codex-app-server/receive
   (fn (deadline)
-    (if (no manual/events) (err 'manual-events-exhausted))
+    (if (not manual/events) (err 'manual-events-exhausted))
     (let event (first manual/events)
       (set manual/events (rest manual/events))
       event))
   (let result (codex-app-server/await-text "t1" "turn/start")
-    (if (no (= result "Ready")) (err 'manual-unexpected-reply))
+    (if (not (= result "Ready")) (err 'manual-unexpected-reply))
     (rbel/write-text (append "manual-ordering-passed: " result (list \lf)) rbel/stdout)))
 ```

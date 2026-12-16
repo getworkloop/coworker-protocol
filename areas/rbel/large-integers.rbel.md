@@ -41,7 +41,7 @@ The constructor copies its input, and each extraction returns a fresh string. Mu
 
 ```rbel example=exact-integer-5
 (let value (rbel/integer/from-text "9007199254740993")
-  (no (id (rbel/integer/to-text value) (rbel/integer/to-text value))))
+  (not (id (rbel/integer/to-text value) (rbel/integer/to-text value))))
 => t
 ```
 
@@ -115,7 +115,7 @@ Equality compares compact integers by value, including against ordinary integers
 
 ```rbel example=exact-integer-17
 (let value (list 'lit 'num 'foreign 'integer (list 'foreign-integer "42"))
-  (no (no (mem (list value) (list (list 42))))))
+  (not (not (mem (list value) (list (list 42))))))
 => t
 ```
 

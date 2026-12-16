@@ -92,7 +92,7 @@ identity check but omits authorization and the outer history scan.
     (list graph (first snapshot) expected)))
 
 (def history/mismatch ((graph checkpoint expected))
-  (bel/some (fn (row) (no (id row (cwr/find--record graph (first row) checkpoint)))) expected))
+  (bel/some (fn (row) (not (id row (cwr/find--record graph (first row) checkpoint)))) expected))
 
 (set history/keys64 (history/searches history/stale64)
      history/keys256 (history/searches history/stale256))
@@ -116,7 +116,7 @@ any response or a pending result invalidates the run.
 ```rbel code
 (def history/not-completed (session (graph checkpoint expected))
   (bel/some (fn (row)
-          (no (id 'completed (record/get (cwr/read--resource session (first row) '(echo)) 'state))))
+          (not (id 'completed (record/get (cwr/read--resource session (first row) '(echo)) 'state))))
         expected))
 ```
 

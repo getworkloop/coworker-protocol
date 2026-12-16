@@ -19,7 +19,7 @@ as Bel integers so the action validator can check it.
       value))
 
 (def decode--model-tool-input (arguments)
-  (if (no (and (pair? arguments) (id 'object (first arguments))))
+  (if (not (and (pair? arguments) (id 'object (first arguments))))
       (err 'expected-tool-argument-object))
   (map (rest arguments) (fn ((name value)) (list (sym name) (decode--model-tool-number value)))))
 
@@ -45,7 +45,7 @@ An optional trace reports the admission and outcome with both invocation IDs.
           invocation (cwr/request--tool session parent name call-id input request-grants)
           record (cwr/read--resource session invocation read-grants)
           actor (first (cwr/resolve--session session)))
-    (if (no (and (= parent (record/get record 'parent_invocation_ref))
+    (if (not (and (= parent (record/get record 'parent_invocation_ref))
                  (id actor (record/get record 'caller_ref))))
         (err 'tool-invocation-context-mismatch))
     (if trace

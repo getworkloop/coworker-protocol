@@ -13,21 +13,21 @@ The [rubrics](rubrics.md) describe how to interpret their choices.
       (record/get (rest object) key)))
 
 (def voice/find-message (items)
-  (if (no items) (err 'missing-model-message)
+  (if (not items) (err 'missing-model-message)
       (let item (first items)
         (if (= (voice/field item "type") "message")
             item
             (voice/find-message (rest items))))))
 
 (def voice/find-text (parts)
-  (if (no parts) (err 'missing-model-text)
+  (if (not parts) (err 'missing-model-text)
       (let part (first parts)
         (if (= (voice/field part "type") "output_text")
             (voice/field part "text")
             (voice/find-text (rest parts))))))
 
 (def voice/questions (clauses index)
-  (if (no clauses) nil
+  (if (not clauses) nil
       (prepend (voice/questions (rest clauses) (+ index 1))
         (list (append "clause_" (deprecated/json/encode index))
           (list 'object
@@ -39,7 +39,7 @@ The [rubrics](rubrics.md) describe how to interpret their choices.
               (list "unclear" "Ambiguous, not a clause, or grammatical voice does not apply."))))))))
 
 (def clarity/questions (clauses index)
-  (if (no clauses) nil
+  (if (not clauses) nil
       (prepend (clarity/questions (rest clauses) (+ index 1))
         (list (append "actor_" (deprecated/json/encode index))
           (list 'object
@@ -71,7 +71,7 @@ The [rubrics](rubrics.md) describe how to interpret their choices.
         (let content (voice/find-text (rest (voice/field message "content")))
           (let parsed (deprecated/json/decode content)
             (let clauses (voice/field parsed "clauses")
-              (if (no (and (pair? clauses) (id (first clauses) 'array) (rest clauses)))
+              (if (not (and (pair? clauses) (id (first clauses) 'array) (rest clauses)))
                   (err 'invalid-clauses))
               (let result (voice/decide document (voice/questions (rest clauses) 0))
                 (list 'object

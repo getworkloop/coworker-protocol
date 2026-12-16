@@ -27,11 +27,11 @@ The checks below validate that compiled view before a runtime uses it.
                       (and (list? entry) (= 4 (length entry))
                            (all? entry (fn (name) (and name (symbol? name))))
                            (contains? '(session response action provider) (second (drop entry 2))))))
-              (no (duplicates (map integrations first)))
+              (not (duplicates (map integrations first)))
               (record? bindings)
               (all? bindings
                     (fn ((actor integration))
-                      (and actor (symbol? actor) (or (no integration) (symbol? integration)))))
+                      (and actor (symbol? actor) (or (not integration) (symbol? integration)))))
               (record? (record/get declaration 'parameters))
               (record? (record/get declaration 'resources))
               (all? (record/get declaration 'resources)
@@ -69,7 +69,7 @@ requirements. The compiler derives dispatch tables from those coworker edges.
 
 ```rbel code=compile-coworker-edges
 (def get--coworker-field-values (field coworkers)
-  (if (no coworkers) nil
+  (if (not coworkers) nil
       (let coworker (first coworkers)
         (append
           (map (record/get coworker field)
@@ -83,12 +83,12 @@ requirements. The compiler derives dispatch tables from those coworker edges.
 
 (def compile--coworkers (pack)
   (let coworkers (record/get pack 'coworkers)
-    (if (no (any? coworkers pair?)) pack
+    (if (not (any? coworkers pair?)) pack
         (do
-          (if (no (all? coworkers cwp/coworker-valid?)) (err 'invalid-coworker-declaration))
+          (if (not (all? coworkers cwp/coworker-valid?)) (err 'invalid-coworker-declaration))
           (append
             (filter pack (fn ((field value))
-                    (no (contains? '(coworkers actions integrations bindings action_bindings coworker_resources capabilities) field))))
+                    (not (contains? '(coworkers actions integrations bindings action_bindings coworker_resources capabilities) field))))
             (list
               (list 'coworkers (map coworkers (fn (coworker) (record/get coworker 'ref))))
               (list 'coworker_resources
@@ -203,7 +203,7 @@ lexical bindings.
       (list 'resources
         (map (record/get pack 'resources)
              (fn ((name template))
-               (if (no (and (record? template) (get 'data template)))
+               (if (not (and (record? template) (get 'data template)))
                    (err 'invalid-pack-declaration))
                (list (get--pack-name namespace name)
                  (put 'readers
@@ -235,12 +235,12 @@ different namespaces is allowed; recursive inclusion is an error.
 
 ```rbel code=pack-inclusion
 (def get--pack-field-values (field declarations)
-  (if (no declarations) nil
+  (if (not declarations) nil
       (append (record/get (first declarations) field)
               (get--pack-field-values field (rest declarations)))))
 
 (def compose--pack-tree (declaration ancestors)
-  (if (no (and (record? declaration)
+  (if (not (and (record? declaration)
                (record/get declaration 'ref) (symbol? (record/get declaration 'ref))
                (record? (record/get declaration 'includes))
                (all? (record/get declaration 'includes) (fn ((namespace pack)) (and namespace (symbol? namespace))))))
@@ -255,7 +255,7 @@ different namespaces is allowed; recursive inclusion is an error.
              local)
           fields '(coworkers coworker_resources integrations bindings parameters resources actions
                    action_bindings capabilities required_grants)
-          combined (filter local (fn ((key value)) (no (contains? (join 'includes fields) key)))))
+          combined (filter local (fn ((key value)) (not (contains? (join 'includes fields) key)))))
     (map fields (fn (field)
            (let values (get--pack-field-values field parts)
              (set combined
@@ -272,7 +272,7 @@ Resolve resource references after all included packs have their final names.
     (put 'resources
       (list (map (record/get combined 'resources)
                  (fn ((name template))
-                   (if (no (and (record? template) (get 'data template)))
+                   (if (not (and (record? template) (get 'data template)))
                        (err 'invalid-pack-declaration))
                    (list name (put 'data (list (resolve--pack-data (record/get template 'data))) template)))))
       combined)))
@@ -285,7 +285,7 @@ combined action and integration tables.
 ```rbel code=pack-authoring
 (def pack-authoring-valid? (declaration)
   (and (record? declaration)
-       (no (any? '(actions integrations bindings action_bindings coworker_resources)
+       (not (any? '(actions integrations bindings action_bindings coworker_resources)
                  (fn (field) (get field declaration))))
        (list? (record/get declaration 'coworkers))
        (all? (record/get declaration 'coworkers) cwp/coworker-valid?)
@@ -298,7 +298,7 @@ coworker, integration and action can select only one handler.
 
 ```rbel code=unique-grants-and-bindings
 (def unique-grants-and-bindings? (pack)
-  (and (no (duplicates (map (record/get pack 'required_grants) first)))
-       (no (duplicates (map (record/get pack 'action_bindings) (fn (entry) (list (first entry) (second entry) (third entry))))))))
+  (and (not (duplicates (map (record/get pack 'required_grants) first)))
+       (not (duplicates (map (record/get pack 'action_bindings) (fn (entry) (list (first entry) (second entry) (third entry))))))))
 (export unique-grants-and-bindings?)
 ```

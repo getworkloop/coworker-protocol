@@ -39,7 +39,7 @@ the right time, Chief can only ask for availability.
 (let week
      (record/with scenarios/office/setup 'grants
        (filter (record/get scenarios/office/setup 'grants)
-             (fn (grant) (no (id (first grant) 'reserve)))))
+             (fn (grant) (not (id (first grant) 'reserve)))))
   (check--choices 'chief-cannot-book-without-permission '("check-dan" "check-alice" "book-tuesday-10")
     '((reason executor-failed)) '(dan alice) week))
 ```

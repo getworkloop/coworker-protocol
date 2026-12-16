@@ -181,8 +181,8 @@ those reads to confirm that reviewing the work leaves the graph unchanged.
                    (let reply (record/get record 'final_outcome_ref)
                      (and (= scheduling-request (record/get record 'parent_invocation_ref))
                           (cwr/read--resource chief-session reply)
-                          (no (safe (list (cwr/read--resource randall-session work))))
-                          (no (safe (list (cwr/read--resource randall-session reply)))))))))
+                          (not (safe (list (cwr/read--resource randall-session work))))
+                          (not (safe (list (cwr/read--resource randall-session reply)))))))))
          (= before (first (cwr/get--graph-state graph)))))
   't)
 ```

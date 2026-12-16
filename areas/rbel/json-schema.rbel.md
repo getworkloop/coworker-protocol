@@ -28,14 +28,14 @@ unknown or repeated keys, and accepts an omitted optional field.
              (fn (entry)
                (and (list? entry) (= 2 (length entry))
                     (get (first entry) fields))))
-       (no (duplicates (map input first)))
+       (not (duplicates (map input first)))
        (all? fields
              (fn ((name . rules))
                (let entry (get name input)
                  (if entry
                      (let value (second entry)
                        (and (get 'integer rules) (integer? value) (<= (record/get rules 'minimum) value)))
-                     (no (get 'required rules))))))))
+                     (not (get 'required rules))))))))
 (export integer-record-valid)
 ```
 
@@ -91,7 +91,7 @@ validator.
     (list "properties"
       (prepend (map fields
              (fn ((name . rules))
-               (if (no (get 'integer rules)) (err 'unsupported-schema-field))
+               (if (not (get 'integer rules)) (err 'unsupported-schema-field))
                (list (nom name)
                  (list 'object '("type" "integer")
                    (list "minimum" (record/get rules 'minimum))))))

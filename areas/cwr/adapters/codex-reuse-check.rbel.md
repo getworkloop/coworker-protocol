@@ -22,14 +22,14 @@ next turn initializes a fresh server. The mock does not start Codex.
               (codex-app-server/reusing-model-turn nil "failure" "test"))
             problem 'unexpected-success)
           (codex-app-server/reusing-model-turn nil "after failure" "test"))
-    (if (no (= replies '("Fictional finding: benchmark improvement example."
+    (if (not (= replies '("Fictional finding: benchmark improvement example."
                          "Fictional finding: benchmark improvement example."
                          simulated
                          "Fictional finding: benchmark improvement example.")))
         (err 'codex-reuse-results-failed)))
   (codex-app-server/stop-model))
-(if (no (= check/reuse-stops 2)) (err 'codex-reuse-stop-failed))
-(if (no (= (length (filter mocks/codex-requests
+(if (not (= check/reuse-stops 2)) (err 'codex-reuse-stop-failed))
+(if (not (= (length (filter mocks/codex-requests
                        (fn (request) (= (record/get request "method") "initialize")))) 2))
     (err 'codex-reuse-initialization-failed))
 (rbel/write-text (append "codex-reuse-passed" (list \lf)) rbel/stdout)

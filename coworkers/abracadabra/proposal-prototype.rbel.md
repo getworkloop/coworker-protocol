@@ -301,7 +301,7 @@ include earlier messages and replies. A host can validate and display the JSON r
                            '(caller-invoke))
               dispatched (abracadabra/trace-stage "invocation_returned")
               outcome (cwr/read--resource session (cwr/await--outcome session invocation) '(caller-invoke)))
-        (if (no (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
+        (if (not (= 200 (record/get outcome 'status_code))) (err 'proposal-turn-failed))
         (record/get
           (cwr/read--resource session
             (record/get (record/get outcome 'result) 'reply_message_ref) '(caller-invoke)) 'text)))))

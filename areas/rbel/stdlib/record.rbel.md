@@ -8,8 +8,8 @@ A record is a list of key-value pairs. Each key appears once.
 ```rbel code
 (namespace record)
 (def create fields
-  (if (no fields) nil
-      (no (rest fields)) (err 'missing-record-value)
+  (if (not fields) nil
+      (not (rest fields)) (err 'missing-record-value)
       (let remaining (apply record/create (drop fields 2))
         (if (bel/get (first fields) remaining) (err 'duplicate-record-key)
             (prepend remaining (list (first fields) (second fields)))))))
@@ -76,7 +76,7 @@ the end. Unchanged entries can be shared between the two records.
 
 ```rbel code
 (def with-entry (entry record)
-  (if (no record) (list entry)
+  (if (not record) (list entry)
       (= (first (first record)) (first entry)) (prepend (rest record) entry)
       (prepend (record/with-entry entry (rest record)) (first record))))
 
@@ -121,7 +121,7 @@ remaining fields. Missing keys have no effect.
 
 ```rbel code
 (def without (record . keys)
-  (filter record (fn (entry) (no (contains? keys (first entry))))))
+  (filter record (fn (entry) (not (contains? keys (first entry))))))
 (export without)
 ```
 

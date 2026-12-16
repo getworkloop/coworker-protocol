@@ -48,11 +48,11 @@ The calendar is an offline example. Try `cwr calendar find-time --minutes 30`.
     (project/action 'check
       "Check all generated files without writing. Use --target ci for workflows, CODEOWNERS and GitHub Terraform outputs."
       '((target (string) (example "ci")))
-      (fn (input) (or (no input) (= input '((target "ci")))))
+      (fn (input) (or (not input) (= input '((target "ci")))))
       project/config-answer project/check)
     (project/action 'generate
       "Update the generated files from their RBel sources."
-      nil (fn (input) (no input))
+      nil (fn (input) (not input))
       project/config-answer project/generate)))
 
 (set project/schedule

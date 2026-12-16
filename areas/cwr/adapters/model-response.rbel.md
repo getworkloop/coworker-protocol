@@ -33,7 +33,7 @@ returns the result of submitting `reply_to--message`.
 ```rbel code=model-response
 (namespace cwr)
 (def collect--history (refs source)
-  (if (no refs) (err 'source-message-not-in-conversation)
+  (if (not refs) (err 'source-message-not-in-conversation)
       (if (= (first refs) source) (list (first refs))
           (prepend (collect--history (rest refs) source) (first refs)))))
 
@@ -52,7 +52,7 @@ returns the result of submitting `reply_to--message`.
           prompt-ready (trace "prompt_ready")
           text (model-turn key prompt instructions))
     (trace "model_returned")
-    (if (no (and text (string? text))) (err 'missing-proposal-response))
+    (if (not (and text (string? text))) (err 'missing-proposal-response))
     (cwr/request--invocation session conversation 'reply_to--message
       (list (list 'request_id (prs invocation))
             (list 'fulfills_invocation_ref invocation)
@@ -115,7 +115,7 @@ text without calling the callback leaves the invocation unfinished.
           target (record/get tool 'target)
           binding (record/get tool 'integration)
           graph (second (cwr/resolve--session session)))
-    (if (no (and (= (length args) 2) (= (record/get args "address") (append "@" name))
+    (if (not (and (= (length args) 2) (= (record/get args "address") (append "@" name))
                  (get "input" args))) (err 'invalid-action-request))
     (withs (child (cwr/request--tool session parent (append "cwp." name) call
                     (record/get args "input") (cwr/get--session-grants session))
@@ -128,12 +128,12 @@ text without calling the callback leaves the invocation unfinished.
 
 (def response-operation (session invocation conversation call name args)
   (let submission (prs (list invocation call))
-    (if (and (= name "cwr_list_actions") (no args))
+    (if (and (= name "cwr_list_actions") (not args))
         (list '(status_code 200) (list 'result (list--actions session)))
         (= name "cwr_invoke_action") (invoke--address session invocation call args)
         (= name "cwr_reply")
         (do
-          (if (no (and (= (length args) 1) (record/get args "text")
+          (if (not (and (= (length args) 1) (record/get args "text")
                        (string? (record/get args "text")))) (err 'invalid-reply))
           (let action (cwr/request--invocation session conversation 'reply_to--message
                         (list (list 'request_id submission)
@@ -141,7 +141,7 @@ text without calling the callback leaves the invocation unfinished.
                               (list 'reply (list (list 'text (record/get args "text")))))
                         '(assistant-reply))
             (cwr/read--resource session (cwr/await--outcome session action) '(assistant-read))))
-        (and (= name "cwr_progress") (no args))
+        (and (= name "cwr_progress") (not args))
         (cwr/publish--progress session invocation
           (list (list 'submission_id submission) (list 'audience_ref conversation)
                 '(activity responding)) '(assistant-progress))
@@ -149,7 +149,7 @@ text without calling the callback leaves the invocation unfinished.
 
 (def local-response-provider (run instructions)
   (fn (session invocation action input contract)
-    (if (no (id action 'respond_to--message)) (err 'unsupported-response-action))
+    (if (not (id action 'respond_to--message)) (err 'unsupported-response-action))
     (withs (conversation (record/get input 'conversation_ref)
             source (record/get input 'source_message_ref)
             thread (cwr/read--resource session conversation '(assistant-read))

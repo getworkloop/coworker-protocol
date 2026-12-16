@@ -30,7 +30,7 @@ checks permission again when Chief makes the request.
                (fn (slot) (list (append "book-" (prs slot)) slot))))
       (map (filter '(dan alice)
                  (fn (guest)
-                   (and (no (get guest answers))
+                   (and (not (get guest answers))
                         (allowed? graph guest 'check--availability '(check)))))
            (fn (guest) (list (append "check-" (prs guest)) guest)))))
 ```
@@ -51,7 +51,7 @@ request. Each calendar runs under its own grant.
                                   'input input 'parent_invocation_ref parent) grants)
             outcome (cwr/run--invocation (cwr/open--session graph target) work execution-grants)
             data (cwr/read--resource session outcome))
-      (if (no (= 200 (record/get data 'status_code))) (err 'calendar-failed))
+      (if (not (= 200 (record/get data 'status_code))) (err 'calendar-failed))
       (record/get data 'result))))
 (export office/invoke--calendar-action)
 ```
@@ -66,17 +66,17 @@ for both. We check the choice before sending it to Randall’s calendar.
 (def choose--action (turn session parent message answers)
   (let (actor graph) (cwr/resolve--session session)
     (let options (list--options graph answers)
-      (if (no options) (err 'no-calendar-action))
+      (if (not options) (err 'no-calendar-action))
       (withs (prompt (append "Randall: " message
                              " Calendar replies: " (prs answers)
                              " Available actions: " (prs (map options first)))
               label (turn (prs parent) prompt
                       "You are Chief in a simulation. Use no external tools. Choose one available action. Book only a slot listed by both guests. Reply with exactly its label, without quotes or punctuation.")
               choice (record/get options label))
-        (if (no choice) (err 'unknown-calendar-action))
+        (if (not choice) (err 'unknown-calendar-action))
         (rbel/write-text (append "Chief chose " label (list \lf)) rbel/stdout)
         (if (and (get 'dan answers) (get 'alice answers))
-            (do (if (no (contains? (common (record/get answers 'dan) (record/get answers 'alice)) choice))
+            (do (if (not (contains? (common (record/get answers 'dan) (record/get answers 'alice)) choice))
                     (err 'not-a-shared-opening))
                 (scenarios/office/invoke--calendar-action session parent 'randall-calendar 'book--meeting
                   (record/with scenarios/office/availability-query 'start choice 'guests '(dan alice)) '(reserve)))

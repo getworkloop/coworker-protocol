@@ -34,7 +34,7 @@ waits for output. Only the durable queue determines which turn comes next.
 (def ask-worker (question author)
   (unless worker (set scratch (io "temp")))
   (if model-source
-    (let first-turn (no worker)
+    (let first-turn (not worker)
       (when first-turn
         (set worker (io "start"
           (arr "deno" "run" "--allow-read" "--allow-env" "--allow-sys=homedir"
@@ -48,7 +48,7 @@ waits for output. Only the durable queue determines which turn comes next.
       (io "readAsync" worker 300))
     (io "pipe" command scratch (prompt question) 180)))
 (def check-work ()
-  (when (and enabled (no active))
+  (when (and enabled (not active))
     (let pending (rest (query store '(array "next")))
       (when pending
         (set active (first pending))
@@ -61,7 +61,7 @@ waits for output. Only the durable queue determines which turn comes next.
       (when worker (io "stop" worker) (set worker nil))
       (set answer "I couldn't finish this request. Please mention me again to retry."))
     (unless worker (io "remove" scratch))
-    (when (no (id t (io "limit" answer 1600))) (set answer (cat (io "prefix" answer 1599) "…")))
+    (when (not (id t (io "limit" answer 1600))) (set answer (cat (io "prefix" answer 1599) "…")))
     (broadcast (query store (arr "reply" active answer)) nil nil)
     (say "Completed " active)
     (set active nil)

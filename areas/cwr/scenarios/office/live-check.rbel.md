@@ -34,7 +34,7 @@
 ```
 
 ```rbel code=changes-check
-(set remaining (filter scenarios/office/rooms (fn (room) (no (id (second room) 'cedar)))))
+(set remaining (filter scenarios/office/rooms (fn (room) (not (id (second room) 'cedar)))))
 (set changed (scenarios/office/open--round "Screen" "test" 'tradeoffs pretend
                     scenarios/office/floor-plan remaining))
 (scenarios/office/check--result 'closed-room-cannot-be-selected

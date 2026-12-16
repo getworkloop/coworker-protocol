@@ -74,7 +74,7 @@ handler calls the host. Invalid zones return an empty string.
        (string? (record/get result "time"))))
 (def hello/get-time (session invocation input)
   (let value (rbel/capability "clock" (record/get input "timezone"))
-    (if (no value) (err 'invalid-timezone))
+    (if (not value) (err 'invalid-timezone))
     (list (list "time" value))))
 (set hello/time-contract
   (list '(capability get--time)

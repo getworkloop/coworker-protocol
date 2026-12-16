@@ -19,7 +19,7 @@ it even if the exchange fails.
   (eif result (codex-app-server/model-turn nil "prompt" "instructions")
     (do (set-unsafe codex-app-server/start original) (err result))
     (do (set-unsafe codex-app-server/start original)
-        (if (no (= result "Fixture response")) (err 'wrong-transport-reply))
+        (if (not (= result "Fixture response")) (err 'wrong-transport-reply))
         (if codex-app-server/server (err 'transport-server-not-stopped)))))
 (rbel/write-text (append "codex-json-transport-passed" (list \lf)) rbel/stdout)
 ```

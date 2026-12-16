@@ -13,7 +13,7 @@ looks like a program stays data when read back.
 ```rbel code=records
 (namespace log)
 (def pack (x)
-  (if (no x) 'null
+  (if (not x) 'null
       (symbol? x) (list 'array "symbol" (nom x))
       (id (type x) 'char) (list 'array "char" (list x))
       (string? x) x
@@ -24,7 +24,7 @@ looks like a program stays data when read back.
 (def unpack (x)
   (if (id x 'null) nil
       (string? x) x
-      (no (id (first x) 'array)) (err 'invalid-log-record)
+      (not (id (first x) 'array)) (err 'invalid-log-record)
       (= (second x) "symbol") (sym (third x))
       (= (second x) "char") (first (third x))
       (= (second x) "integer") (rbel/integer/from-text (third x))

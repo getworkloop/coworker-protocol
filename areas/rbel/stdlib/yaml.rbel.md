@@ -48,14 +48,14 @@ nonempty lines. Leave the final line feed to the enclosing node.
 (def block? (text)
   (and (contains? text \lf)
        (let controls (bel/first 32 chars)
-         (no (any? text
+         (not (any? text
                    (fn (ch)
-                     (and (no (id ch \lf))
+                     (and (not (id ch \lf))
                           (std/json/reader/control-character? ch controls))))))))
 
 (def literal-lines (text indent start result)
-  (if (no text) (reverse result)
-      (and (no (bel/cdr text)) (id (bel/car text) \lf)) (reverse result)
+  (if (not text) (reverse result)
+      (and (not (bel/cdr text)) (id (bel/car text) \lf)) (reverse result)
       (id (bel/car text) \lf)
       (literal-lines (bel/cdr text) indent t (bel/cons \lf result))
       (literal-lines (bel/cdr text) indent nil
@@ -96,7 +96,7 @@ a long prefix through the recursive fallback for `append`.
       (map (bel/cdr value)
         (fn (item)
           (if object
-              (do (if (no (and (list? item) (= (bel/len item) 2) (string? (bel/car item))))
+              (do (if (not (and (list? item) (= (bel/len item) 2) (string? (bel/car item))))
                       (err 'invalid-yaml-field))
                   (check-text (bel/car item) excluded)
                   (if (> (bel/len (quote-text (bel/car item))) 1024)
@@ -113,7 +113,7 @@ a long prefix through the recursive fallback for `append`.
           collection (or object (caris value 'array))
           child (if prefix (append indent "  ") indent)
           line (list \lf))
-    (if (and collection (no (list? value))) (err 'invalid-yaml-collection))
+    (if (and collection (not (list? value))) (err 'invalid-yaml-collection))
     (if (and collection (bel/cdr value))
         (append indent prefix (if prefix line)
                 (children value child excluded))

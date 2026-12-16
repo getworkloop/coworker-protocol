@@ -36,7 +36,7 @@ text = '\"); (err "never evaluate this")\n café 🚀\0\\'
 assert host.eval_text(receiver, text) == text
 assert host.eval_text(receiver, text.encode("utf-8")) == text
 assert host.eval_text('(fn (text) (rbel/capability "echo" text))', text) == text
-assert host.eval_text("(fn (text) (no text))", "") is True
+assert host.eval_text("(fn (text) (not text))", "") is True
 try:
     host.eval_text(receiver, b"\xff")
 except ValueError as error:

@@ -58,7 +58,7 @@ calendar call and fail the check.
 ```rbel code=chat-delegation
 (def check--delegation (delegate)
   (withs (labels '("tuesday-10" "scheduler")
-          office (scenarios/office/open--chat (fn (key prompt instructions) (pop labels)) (no delegate) delegate)
+          office (scenarios/office/open--chat (fn (key prompt instructions) (pop labels)) (not delegate) delegate)
           question "Find a time with Dan and Alice."
           instruction "Have Scheduler book it."
           suggestion (scenarios/office/send--message office question)

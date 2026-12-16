@@ -48,7 +48,7 @@ file and substitutes a one-line script with a final newline.
 ```rbel code=encode
 (set bench/source (std/io/read-text "projects/rbel-performance/benchmarks/link-stack.py.txt"))
 (set bench/script
-  (if (no rbel/args) bench/source
+  (if (not rbel/args) bench/source
       (= rbel/args '("--short")) (append "pass" (list \lf))
       (err "Expected no arguments or --short")))
 (set bench/step (list 'object (list "run" bench/script)))

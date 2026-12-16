@@ -745,7 +745,7 @@ send a message.
 (def send-next-message (text)
   (if (and text (string? text))
       (do
-        (if (no (get 'text-adventuring/codex-live-text globe id))
+        (if (not (get 'text-adventuring/codex-live-text globe id))
             (load "private-gm-notes.rbel.md"))
         (let number
              (set pocket-monster/next-turn-number

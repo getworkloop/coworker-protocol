@@ -305,12 +305,12 @@ remain distinguishable. Passing a review confers no authority to act.
   (contains? '(-3 -2 -1 0 1 2 3) score))
 
 (def define--grade (subject version grader score (o reason) (o rubric))
-  (if (no (score? score)) (err 'invalid-score))
+  (if (not (score? score)) (err 'invalid-score))
   (record/create 'subject_ref subject 'version_ref version 'grader_ref grader
                  'score score 'reason reason 'rubric_ref rubric))
 
 (def define--review (reviewer minimum (o rubric))
-  (if (no (contains? '(1 2 3) minimum)) (err 'invalid-review-threshold))
+  (if (not (contains? '(1 2 3) minimum)) (err 'invalid-review-threshold))
   (record/create 'reviewer_ref reviewer 'minimum minimum 'rubric_ref rubric))
 (export score?)
 (export define--grade)
@@ -346,7 +346,7 @@ The constructor checks the combined declarations and returns the original pack.
 
 (def define--pack (declaration)
   (let combined (cwp/compose--pack declaration)
-    (if (no (and (cwp/pack-authoring-valid? declaration)
+    (if (not (and (cwp/pack-authoring-valid? declaration)
                  (cwp/compiled-pack-valid? combined)
                  (cwp/unique-grants-and-bindings? combined)))
         (err 'invalid-pack-declaration))
@@ -435,13 +435,13 @@ that same case again. Changing the inputs creates a new case.
 
 ```rbel code=experiment
 (def define--experiment (scenario conditions repetitions reviewer rubric)
-  (if (no (and scenario conditions (integer? repetitions) (> repetitions 0) reviewer rubric))
+  (if (not (and scenario conditions (integer? repetitions) (> repetitions 0) reviewer rubric))
       (err 'invalid-experiment))
   (record/create 'scenario scenario 'conditions conditions 'repetitions repetitions
                  'reviewer reviewer 'rubric rubric))
 
 (def define--case (condition repetition origin evidence)
-  (if (no (and condition (integer? repetition) (> repetition 0)
+  (if (not (and condition (integer? repetition) (> repetition 0)
                (contains? '(ordinary flawed) origin) evidence)) (err 'invalid-case))
   (record/create 'condition condition 'repetition repetition 'origin origin 'evidence evidence))
 (export define--experiment)
