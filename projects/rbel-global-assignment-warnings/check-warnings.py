@@ -95,28 +95,28 @@ with TemporaryDirectory() as temporary:
     result = run(
         directory, "--eval",
         "(if (id (set prnice 'rebound) 'rebound) \"assigned prnice\")",
-        "(if (id (set car 'rebound) 'rebound) \"assigned car\")",
+        "(if (id (set bel/car 'rebound) 'rebound) \"assigned bel/car\")",
         "(if (id (set record/get 'rebound) 'rebound) \"assigned record/get\")",
         "(if (not (rbel/warn \"message on stderr\")) \"printed string\")",
         "(if (not (rbel/warn \\a)) \"printed char\")",
         "(if (not (rbel/warn '(\\a . \\b))) \"printed pair\")",
     )
     assert result.stdout.splitlines() == [
-        '"assigned prnice"', '"assigned car"', '"assigned record/get"',
+        '"assigned prnice"', '"assigned bel/car"', '"assigned record/get"',
         '"printed string"', '"printed char"', '"printed pair"',
     ], result
     lines = result.stderr.splitlines()
     assert lines[-3:] == ["message on stderr", "a", "(\\a . \\b)"], result
     check_warnings(lines[:-3], [
         ("prnice", "bel.rbel.md:", "an unknown source"),
-        ("car", "bel.rbel.md", "an unknown source"),
+        ("bel/car", "bel.rbel.md", "an unknown source"),
         ("record/get", "record.rbel.md:", "an unknown source"),
     ])
 
     result = run(
         directory, "--eval", '(if (not (cls rbel/stderr)) "closed stderr")',
-        '(if (id (set car (quote rebound)) (quote rebound)) "assigned")',
-        '(if (id car (quote rebound)) "binding retained")',
+        '(if (id (set bel/car (quote rebound)) (quote rebound)) "assigned")',
+        '(if (id bel/car (quote rebound)) "binding retained")',
     )
     assert result.stdout == '"closed stderr"\n"assigned"\n"binding retained"\n', result
     assert not result.stderr, result

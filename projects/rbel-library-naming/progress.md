@@ -55,7 +55,12 @@ shadowing and recursive map guards before merge.
 Review found seven embedded TypeScript calls and a private CLI router
 that needs the bootstrap binding. Updated the calls and restored the router.
 
+Both reviewers cleared `a810694b`. All 901 tests, 113 benchmarks, 17 Node
+and 22 Deno tests and required CI passed. An extra warning fixture still
+expected an existing binding for bare `car` on both base and branch. Use
+`bel/car` for both warning cases and retain all three attribution assertions.
+Recheck the updated fixture and reviews before merging.
+
 ## Next
 
-Check `function?`, `even?` and `odd?`. Preserve local declarations and
-use `bel/function` when the caller needs the function kind.
+Check `function?`, `even?` and `odd?` and preserve local declarations.
