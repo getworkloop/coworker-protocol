@@ -84,6 +84,41 @@ test("events match two CWR turns and distinct conversations stay separate", asyn
   }
 });
 
+test("history and individual messages can exceed the Wasm result limit", async () => {
+  const { runtime, conversation } = await fixture();
+  try {
+    const text = "\u0001".repeat(175000) + "🚀";
+    for (const post of [text, "still here"]) {
+      const receipt = await conversation.sendMessage(post);
+      assert.equal(receipt.message.text, post);
+      await receipt.completion;
+    }
+    const history = await conversation.readMessages();
+    assert.deepEqual(history.map((m) => m.text), [
+      text,
+      "pong",
+      "still here",
+      "pong",
+    ]);
+  } finally {
+    await runtime.close();
+  }
+});
+
+test("history spans pages in commit order", async () => {
+  const { runtime, conversation } = await fixture();
+  try {
+    const expected = [];
+    for (let i = 0; i < 17; i++) {
+      const receipt = await conversation.sendMessage(String(i));
+      expected.push(receipt.message, await receipt.completion);
+    }
+    assert.deepEqual(await conversation.readMessages(), expected);
+  } finally {
+    await runtime.close();
+  }
+});
+
 test("CWR denies conversation creation and sending for the assistant session", async () => {
   const { runtime, conversation: c } = await fixture(
     "(set hello/session (cwr/open--session hello/graph 'assistant 'assistant/codex))",
