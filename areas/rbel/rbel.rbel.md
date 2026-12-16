@@ -386,6 +386,7 @@ is too short. `take` returns a list, even when you ask for one item.
 (def third (items) (first (rest (rest items))))
 (def length (items) (bel/len items))
 (def take (items count) (bel/first count items))
+(def nth (items index) (bel/nth index items))
 (def drop (items count) (bel/drop count items))
 (def reverse (items) (bel/rev items))
 (def duplicates (items) (bel/dups items))
@@ -396,6 +397,17 @@ is too short. `take` returns a list, even when you ask for one item.
 (def any? (items predicate) (if (bel/some predicate items) t nil))
 (def filter (items predicate) (bel/keep predicate items))
 (def map (items transform) (bel/map transform items))
+```
+
+`nth` counts from one. A position outside the list raises `mistype`.
+Use `(bel/nth index items)` when a callback expects the index first.
+
+```rbel example=list-index
+(list (nth '(a b c) 2) (bel/nth 2 '(a b c)) (2 '(a b c)))
+=> (b b b)
+
+(let xs (list 'a 'b) (do (set (nth xs 2) 'z) xs))
+=> (a z)
 ```
 
 `duplicates` returns each repeated value once, in order of first appearance.

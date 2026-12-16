@@ -114,10 +114,18 @@ checks = {
              (= (let reverse (fn (x) x) (reverse 'drop)) 'drop)
              (= (cut xs 2) '(b c))))""",
     'one-based-indexing': """(with (xs (list (list 'a) (list 'b)) replacement (list 'new))
-        (and (id (nth 2 xs) (bel/cadr xs)) (id (bel/drop 1 xs) (bel/cdr xs)) (id (bel/drop 0 xs) xs)
-             (eif msg (nth 3 xs) (id msg 'mistype) nil)
+        (and (id (nth xs 1) (first xs))
+             (id (apply nth (list xs 2)) (bel/nth 2 xs))
+             (id (2 xs) (bel/cadr xs))
+             (id (let nth (fn (x) x) (nth 'nth)) 'nth)
+             (id (let nth (fn (x) x) (2 xs)) (bel/cadr xs))
+             (eif msg (nth xs 0) (id msg 'mistype) nil)
+             (id (set (bel/nth 1 xs) replacement) replacement)
+             (id (first xs) replacement)
+             (id (nth xs 2) (bel/cadr xs)) (id (bel/drop 1 xs) (bel/cdr xs)) (id (bel/drop 0 xs) xs)
+             (eif msg (nth xs 3) (id msg 'mistype) nil)
              (eif msg (bel/drop -1 xs) (id msg 'mistype) nil)
-             (id (set (nth 2 xs) replacement) replacement) (id (bel/cadr xs) replacement)))""",
+             (id (set (nth xs 2) replacement) replacement) (id (bel/cadr xs) replacement)))""",
     'comparison-registration': """(and (id (< 0 1 2) t) (id (> 2 1 0) t)
         (<= 0 1 1 2) (>= 2 2 0) (no (< 2 1)) (int 3) (no (pint 0))
         (do (com real (fn args nil)) (no (< 1 2))))""",

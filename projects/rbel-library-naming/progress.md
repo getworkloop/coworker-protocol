@@ -13,16 +13,19 @@ All 899 tests, 113 benchmarks and required checks passed. The inventory matched 
 Both reviews, 899 tests, 113 benchmarks and three TeamWorkloop integration tests passed.
 The inventory matched 925 globals, 348 unqualified.
 
+[PR #371](https://github.com/getworkloop/coworker-protocol/pull/371) merged as `bf22977a`.
+Both reviews, 899 tests, 113 benchmarks, both pack checks and required CI passed.
+The inventory matched 927 globals, 350 unqualified.
+
 ## Current batch
 
-`rbel-vocab-04-all-remove` starts at `ae9a7ec0`. Use data-first `all?` and
-`remove`. Keep the pack assembly comparator with `bel/rem`. Both old names
-remain available. The new examples, 19 compiler tests and 90 performance-tool
-tests passed with the definitions loaded into the preceding interpreter for
-the predicate and removal checks. Verify the rebuilt runtime matches 927
-globals, 350 unqualified. Check the full run in `/tmp/voc04` (tmux
-`rbel-vocab-04`), independent reviews and CI before merging.
+`rbel-vocab-05-nth` starts at `bf22977a`. Use one-based `(nth items index)`.
+Preserve index-first `bel/nth`, numeric calls, assignment and range errors.
+The 19 compiler and 90 performance-tool tests passed. Verify independent
+reviews, CI and the full run in `/tmp/voc05` (tmux `rbel-vocab-05`).
+Expect unchanged names and 324 shared bindings.
 
 ## Next
 
-Review indexing and search operations, including argument order and missing values.
+Migrate `find` separately. The base returns nil on a miss. The pending nested
+`pop` example raises `unfindable` with either `find` or `bel/find`.

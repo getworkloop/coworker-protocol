@@ -2,7 +2,7 @@
 
 Keep 45 shared names, give 30 operations an RBel spelling or calling convention,
 and require `bel/` for the other 251. This is a proposal. The original proposal covered 326 shared names. The
-[global inventory](global-inventory.md) now has 325.
+[global inventory](global-inventory.md) now has 324.
 
 The proposal would leave **91 unqualified globals**. That includes 45
 shared names, the 16 original RBel definitions, `fn`,
@@ -78,8 +78,9 @@ and `(reverse items)`. For predicates, use `(contains? items item)` and
 Use `(all? items predicate)` to test every element and `(remove items item)`
 to omit all equal values. Use `bel/rem` with a custom comparison.
 Use `(duplicates items)` and `(starts-with? items prefix)` for default equality.
-Keep `bel/dups` and `bel/begins` for custom comparisons. Migrate callers explicitly before changing the
-argument order of `nth`, `find`, or `sort`.
+Keep `bel/dups` and `bel/begins` for custom comparisons. Use `(nth items index)` for
+one-based indexing and `(bel/nth index items)` for index-first calls.
+Migrate callers explicitly before changing the argument order of `find` or `sort`.
 
 | Current name | Proposed RBel | Files | Matches |
 | --- | --- | ---: | ---: |

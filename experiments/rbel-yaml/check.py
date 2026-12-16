@@ -182,7 +182,7 @@ class TestYaml(unittest.TestCase):
             ("""'(object ("x" 1 2))""", "invalid-yaml-field"),
             ("'(array unknown)", "unsupported-yaml-value"),
             ('(rbel/decimal/from-text "0.5")', "unsupported-yaml-value"),
-            ("(list (first (nth 134 chars)))", "unsupported-yaml-character"),
+            ("(list (first (nth chars 134)))", "unsupported-yaml-character"),
         ]:
             result = subprocess.run(
                 [CLI, "--eval", f"(std/yaml/encode {value})"],
