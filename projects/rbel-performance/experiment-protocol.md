@@ -19,6 +19,11 @@ independent program outside the discovery set. Record elapsed time, compute
 used and human decisions alongside the result. A useful negative result
 should help the next coworker rule out a specific approach.
 
+For [execution planner experiments](../../memos/rbel-profile-guided-execution.md#what-changes-for-performance-work),
+check which strategy the caller actually used in a separate diagnostic run.
+Time the same caller with diagnostics off and PGO held fixed. Report a
+control win separately from any change in application latency.
+
 ### Schedule the machines
 
 1. The coordinator pins one clean merged revision. Give each agent an isolated checkout and branch, a distinct hypothesis, a checked primary workload and a place for raw results. Record the owner, machine and scope in the [log](experiment-log.md) before editing. Agents return patches and evidence to the coordinator.
