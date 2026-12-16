@@ -22,3 +22,32 @@ test("independent hosts follow committed records and reject stale appends", asyn
     rmSync(dir, { recursive: true });
   }
 });
+
+test("Wasm reads a large SQLite entry without repeating the capability", async () => {
+  const { wasm } = await import("./fixture.ts");
+  const { RBel } = await import("./mod.ts");
+  const log = sqliteLog(":memory:");
+  const text = "x".repeat(1048576);
+  await log(["append", "0", text]);
+  let reads = 0;
+  const vm = await RBel.create(wasm, {
+    capabilities: {
+      log: (input: unknown) => {
+        reads++;
+        return log(input);
+      },
+    },
+  });
+  try {
+    assert.equal(
+      await vm.eval(
+        '(length (third (rbel/capability "log" (list \'array "read" "0"))))',
+      ),
+      text.length,
+    );
+    assert.equal(reads, 1);
+  } finally {
+    await vm.close();
+    await log.close!();
+  }
+});
