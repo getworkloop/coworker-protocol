@@ -95,6 +95,85 @@ An intent defines a specific type of message designed for strategic precision. I
 
 A decision is a message that makes an intent binding for some portion of the graph.
 
+A proposal links to the intent and the part of the graph it would bind.
+In a conversation or one of its branches, the conversation rules and each
+coworker’s grants determine who can propose, accept, reject, comment on or
+confirm a decision. Check each grant’s scope and lifetime when the coworker
+acts. Within those rules, a proposal can specify who may respond in each
+way and which responses it takes to confirm the decision.
+
+Suppose a proposal requires Randall and Dan to accept. Randall replies
+“Yeah, let’s do it.” Link his message to the proposal as his acceptance.
+The proposal stays pending. When Dan also accepts, the decision takes
+effect without another confirmation. A reader can trace the decision to
+the proposal, both responses, their authors and the rules and grants that
+made those responses count.
+
+### Starting work in a branch
+
+When a coworker starts work by creating a budget or issuing grants in a
+branched conversation, link the branch and each new budget or grant to
+the confirmed decision authorizing it in that conversation or an ancestor.
+The coworker must also have authority to create the budget or issue the
+grant. A link alone confers no authority.
+
+One decision can cover several branches. For example, if Randall and Dan
+authorize ten hours for a project, one branch can receive six hours and
+another four. Giving the second branch five would exceed the decision.
+Expanding the scope or total requires a new decision.
+
+Check both directions. From a grant in the second branch, a reviewer with
+access can find the decision and the messages that confirmed it. From the
+decision, the reviewer can find both branches and their allocations. Check
+that Randall’s acceptance alone cannot authorize either allocation.
+
+## CWP Budget
+
+A budget is an addressable resource that sets a spending limit in one
+unit for a specified lifetime (TTL). A decision authorizing ten hours of
+coworker time and $100 creates two limits, each with its own budget.
+Work that consumes both must fit within both.
+
+Branches can draw from a shared budget without agreeing on a split in
+advance. They can also reserve a portion for a particular branch, as in
+the six-hour and four-hour split above. A reserved portion counts against
+the shared limit and stays unavailable to other branches.
+
+To charge work to a budget, a coworker needs authority to perform the
+action and a grant naming the budget they may use. Link the work and its
+usage to the budget and the grant so a reviewer can trace each charge
+back to the decision.
+
+### Reserving and reconciling usage
+
+Reserve capacity in every applicable budget before starting work. Keep
+actual usage plus outstanding reservations within each limit. If two
+branches each request the last available hour, only one can reserve it.
+The other waits. Work needs another reservation before it can consume
+more than it reserved.
+
+When work finishes, charge actual usage and automatically release the
+unused portion. If a coworker reserves the last hour and finishes in
+40 minutes, 20 minutes become available again. The waiting branch still
+cannot reserve a full hour.
+
+### Running out or reaching expiry
+
+When a budget runs out, pause work that needs more, preserve progress
+and request additional capacity against the original decision. Increasing
+the approved total requires a new decision.
+
+A budget and each grant to use it have independent lifetimes. If one
+coworker’s grant reaches its kill TTL at noon, pause work using that
+grant, reconcile usage and release unused reservations. Other coworkers
+with valid grants can keep using the shared budget. If the budget itself
+expires on Friday, pause and reconcile all work drawing from it, even
+if some grants last longer.
+
+After expiry, request fresh authority for whatever expired. Unused
+capacity in an expired budget cannot fund further work. Resume only
+when the grant and budget are valid and the work has reserved capacity.
+
 ## CWP Policy
 
 A policy defines the rules that determine whether a participant may exercise a capability. The runtime evaluates those rules against the facts of an invocation and any applicable policy grants.
@@ -151,7 +230,14 @@ those references to read existing records without executing the work again.
 
 ## The CWP Edge
 
-A CWP Edge connects two resources together in the graph. It's a directed, metadata rich version of a CWP Ref.
+A CWP edge is a directed reference with metadata. It can connect resources
+in the same graph or in different graphs.
+
+Every CWP entity is an individually addressable node. This includes
+definitions and individual occurrences. Named, directed edges identify
+their relationships. For example, an invocation links to the action it
+invokes, and a decision links to the intent it makes binding and the scope
+where it applies.
 
 ## The CWP Node
 
@@ -161,6 +247,12 @@ Its storage format is a host implementation choice.
 ## CWP Graph
 
 A CWP graph is a particular set of addressable resources, their relationships, and their current state. A pack supplies reusable definitions and resources from which a runtime can create a graph. Two adventures can use the same pack while keeping separate graphs.
+
+Graphs can interconnect through edges while each keeps its own state
+and access rules. For example, a work branch in a project graph can link
+to a decision in the TeamWorkloop graph. Someone who can read the branch
+can see the reference. Reading the decision still requires permission
+in the TeamWorkloop graph. The link itself grants no authority to act.
 
 A graph can have checkpoints identifying consistent versions of its resources and state. A participant-bound session lets a coworker act within the graph.
 
@@ -193,7 +285,8 @@ message and the response invocation it fulfills.
 
 ## CWP Conversation
 
-A conversation is a list of messages.
+A conversation is a list of messages. A branched conversation links to its
+parent conversation. Following those links gives its lineage.
 
 ## CWP Invocation
 
