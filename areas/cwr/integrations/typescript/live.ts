@@ -24,8 +24,8 @@ try {
   try {
     for (
       const text of [
-        "Remember the word kestrel. Reply only with OK. Do not use tools.",
-        "Which word did I ask you to remember? Reply with that word only. Do not use tools.",
+        "Remember the word kestrel. Reply only with OK.",
+        "Which word did I ask you to remember? Reply with that word only.",
       ]
     ) {
       const receipt = await conversation.sendMessage(text);

@@ -18,8 +18,17 @@ const subprocess = Object.assign(async (request: unknown) => {
   if (Array.isArray(request) && request[0] === "write" && request[2] !== "\n") {
     const { method, params } = JSON.parse(request[2]);
     if (method === "turn/start") threads.add(params.threadId);
-    mark(method);
-    methods.push(method);
+    if (method === "turn/start") assert.deepEqual(params.input, []);
+    if (method === "thread/inject_items") {
+      const [call, output] = params.items;
+      assert.equal(call.type, "function_call");
+      assert.equal(call.name, "cwr_deliver");
+      assert.equal(output.type, "function_call_output");
+      assert.equal(call.call_id, output.call_id);
+      assert.match(output.output, /source_message_ref/);
+    }
+    mark(method ?? "tool acknowledgement");
+    if (method) methods.push(method);
   }
   const response = await host(request);
   if (Array.isArray(request) && request[0] === "wait" && response === "done") {
@@ -36,23 +45,24 @@ try {
   mark("loaded");
   const first = await vm.evalText(
     "hello/say",
-    "Remember the word kestrel. Reply only with OK. Do not use tools.",
+    "Remember the word kestrel. Reply only with OK.",
   );
   assert.equal(typeof first, "string");
   mark("first reply received");
   const second = await vm.evalText(
     "hello/say",
-    "Which word did I ask you to remember? Reply with that word only. Do not use tools.",
+    "Which word did I ask you to remember? Reply with that word only.",
   );
   assert.match(String(second), /kestrel/i);
   assert.equal(methods.filter((m) => m === "initialize").length, 1);
-  assert.equal(methods.filter((m) => m === "thread/start").length, 2);
-  assert.equal(threads.size, 2);
+  assert.equal(methods.filter((m) => m === "thread/start").length, 1);
+  assert.equal(methods.filter((m) => m === "thread/inject_items").length, 2);
+  assert.equal(threads.size, 1);
   await vm.eval("(do (hello/stop) t)");
   assert(waited);
   assert.equal(await vm.eval("(no codex-app-server/server)"), true);
   mark(
-    "Two live turns, one initialization, two threads, history recalled, stopped.",
+    "Two live turns, one initialization, one thread, history recalled, stopped.",
   );
 } finally {
   await vm.close();

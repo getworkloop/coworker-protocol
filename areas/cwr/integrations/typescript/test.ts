@@ -15,7 +15,7 @@ async function fixture(setup = "", capabilities?: Options["capabilities"]) {
       "```rbel code",
       "(namespace nil)",
       `(load "~@/${entry}")`,
-      '(set hello/model-turn (fn (key prompt instructions) "pong"))',
+      '(set hello/model-turn (fn (k p i perform) (perform "test" "cwr_reply" (list (list "text" "pong")))))',
       setup,
       "```",
     ].join("\n"),
@@ -99,7 +99,7 @@ test("CWR denies conversation creation and sending for the assistant session", a
 
 test("failed dispatch reports the error and publishes the committed post", async () => {
   const { runtime, conversation: c } = await fixture(
-    "(set hello/model-turn (fn (k p i) (err 'failed)))",
+    "(set hello/model-turn (fn (k p i perform) (err 'failed)))",
   );
   try {
     const stream = c.events().getReader();
@@ -130,7 +130,7 @@ test("close ends subscriptions and releases an in-flight host call once", async 
     },
   });
   const { runtime, conversation } = await fixture(
-    '(set hello/model-turn (fn (k p i) (rbel/capability "wait" p)))',
+    '(set hello/model-turn (fn (k p i perform) (rbel/capability "wait" (prs p))))',
     { wait },
   );
   try {
@@ -147,6 +147,23 @@ test("close ends subscriptions and releases an in-flight host call once", async 
     await Promise.all([runtime.close(), runtime.close(), stopped, queued]);
     assert.equal((await reader.read()).done, true);
     assert.equal(closes, 1);
+  } finally {
+    await runtime.close();
+  }
+});
+
+test("losing the acknowledgement after a committed reply preserves one reply", async () => {
+  const { runtime, conversation: c } = await fixture(
+    `(set hello/model-turn (fn (k p i perform)
+       (do (perform "test" "cwr_reply" (list (list "text" "committed")))
+           (err 'lost-ack))))`,
+  );
+  try {
+    const receipt = await c.sendMessage("hello");
+    const reply = await receipt.completion;
+    assert.equal(reply.text, "committed");
+    assert.deepEqual(reply.replyToMessageRef, receipt.message.ref);
+    assert.deepEqual(await c.readMessages(), [receipt.message, reply]);
   } finally {
     await runtime.close();
   }

@@ -1,5 +1,9 @@
 # Codex conversation response
 
+Hello Assistant uses `codex-app-server/operation-runner` below for synthetic delivery and explicit tool calls.
+
+## Text adapter for earlier callers
+
 An optional fourth argument selects the model for this thread. Omit it
 to use the app server default. Each call starts and initializes an app server, then starts a fresh Codex thread.
 The caller supplies the conversation history in the prompt. The adapter collects
@@ -83,4 +87,154 @@ the next call starts and initializes another one.
 (export model-turn)
 (export stop-model)
 (export reusing-model-turn)
+```
+
+## CWR operation turns
+
+Hello Assistant uses this path. The earlier text functions remain available
+to other scenarios. One registration owns its private conversation threads.
+The app server accepts an injected function exchange followed by empty input.
+Codex may supply its own environment context. Only real, correlated calls
+can reach the CWR callback.
+
+```rbel code=operation-wire
+(def wire-object fields (list '("type" "object") (list "properties" fields)))
+(def wire-array (items) (list '("type" "array") (list "items" items)))
+(set wire-text '(("type" "string")))
+(set wire-bool '(("type" "boolean")))
+(set wire-empty '(("type" "array")))
+(set wire-tool
+  (wire-object (list "name" wire-text) (list "description" wire-text)
+    (list "inputSchema"
+      (wire-object (list "type" wire-text)
+        (list "properties" (wire-object (list "text" (wire-object (list "type" wire-text)))))
+        (list "required" (wire-array wire-text)) (list "additionalProperties" wire-bool)))))
+(set operation-schema
+  (wire-object (list "id" wire-text) (list "method" wire-text)
+    (list "params"
+      (wire-object (list "threadId" wire-text) (list "baseInstructions" wire-text)
+        (list "sandbox" wire-text) (list "approvalPolicy" wire-text)
+        (list "environments" wire-empty) (list "runtimeWorkspaceRoots" wire-empty)
+        (list "config" (wire-object
+          (list "features.shell_tool" wire-bool) (list "features.unified_exec" wire-bool)
+          (list "features.multi_agent" wire-bool) (list "features.apps" wire-bool)
+          (list "web_search" wire-text)))
+        (list "dynamicTools" (wire-array wire-tool))
+        (list "items" (wire-array
+          (wire-object (list "type" wire-text) (list "name" wire-text)
+                       (list "arguments" wire-text) (list "call_id" wire-text)
+                       (list "output" wire-text))))
+        (list "input" wire-empty)))))
+
+(def operation-send (message schema)
+  (rbel/write-text (std/json/encode message schema) (caddr codex-app-server/server))
+  (rbel/write-text (list \lf) (caddr codex-app-server/server)))
+
+(def operation-request (method params)
+  (operation-send (list (list "id" method) (list "method" method)
+                        (list "params" params)) operation-schema))
+
+(def operation-result (method)
+  (withs (deadline (rbel/deadline 300) message (codex-app-server/receive deadline))
+    (while (and (record/get message "method") (no (record/get message "id")))
+      (set message (codex-app-server/receive deadline)))
+    (if (or (record/get message "method") (no (= (record/get message "id") method))
+            (record/get message "error")) (err 'codex-operation-request-failed))
+    (record/get message "result")))
+
+(def open-working-thread (instructions)
+  (operation-request "thread/start"
+    (cons (list "baseInstructions" instructions)
+      '(("approvalPolicy" "never") ("sandbox" "read-only")
+        ("environments" nil) ("runtimeWorkspaceRoots" nil)
+        ("config" (("features.shell_tool" nil) ("features.unified_exec" nil)
+                   ("features.apps" nil) ("features.multi_agent" nil) ("web_search" "disabled")))
+        ("dynamicTools"
+          ((("name" "cwr_reply") ("description" "Publish one final reply and complete the current request.")
+            ("inputSchema" (("type" "object") ("properties" (("text" (("type" "string")))))
+                            ("required" ("text")) ("additionalProperties" nil))))
+           (("name" "cwr_progress") ("description" "Publish responding activity while working.")
+            ("inputSchema" (("type" "object") ("properties" nil) ("additionalProperties" nil)))))))))
+  (or (record/get (record/get (operation-result "thread/start") "thread") "id")
+      (err 'codex-missing-thread-id)))
+
+(def deliver (thread context)
+  (let call (append "delivery-" (prs (record/get context 'invocation_ref)))
+    (operation-request "thread/inject_items"
+      (list (list "threadId" thread)
+            (list "items"
+              (list (list '("type" "function_call") '("name" "cwr_deliver")
+                          '("arguments" "{}") (list "call_id" call))
+                    (list '("type" "function_call_output") (list "call_id" call)
+                          (list "output" (prs context)))))))
+    (operation-result "thread/inject_items")
+    (operation-request "turn/start" (list (list "threadId" thread) '("input" nil)))))
+```
+
+```rbel code=operation-loop
+(def acknowledge (rpc outcome)
+  (let ok (= 200 (record/get outcome 'status_code))
+    (operation-send
+      (list (list "id" rpc)
+        (list "result" (list (list "success" ok)
+          (list "contentItems" (list (list '("type" "inputText")
+            (list "text" (if outcome (prs outcome) "Operation rejected by CWR."))))))))
+      (wire-object (list "id" (if (int rpc) '(("type" "integer")) wire-text))
+        (list "result" (wire-object (list "success" wire-bool)
+          (list "contentItems" (wire-array
+            (wire-object (list "type" wire-text) (list "text" wire-text))))))))))
+
+(def await-operation (thread perform)
+  (with (deadline (rbel/deadline 300) turn nil completed nil accepted nil)
+    (while (no (and turn completed))
+      (withs (message (codex-app-server/receive deadline)
+              method (record/get message "method")
+              rpc (record/get message "id")
+              params (record/get message "params")
+              same (= thread (record/get params "threadId")))
+        (if (and method rpc)
+              (if (and (= method "item/tool/call") same turn
+                       (= turn (record/get params "turnId"))
+                       (no (record/get params "namespace"))
+                       (record/get params "callId"))
+                  (withs (name (record/get params "tool")
+                          outcome (and (no accepted)
+                            (safe (perform (record/get params "callId") name
+                                           (record/get params "arguments")))))
+                    (if (and (= name "cwr_reply") (= 200 (record/get outcome 'status_code))
+                             (record/get outcome 'complete))
+                        (set accepted t))
+                    (acknowledge rpc outcome))
+                  (err 'unexpected-codex-request))
+            (= rpc "turn/start")
+              (set turn (or (record/get (record/get (record/get message "result") "turn") "id")
+                            (err 'codex-turn-start-failed)))
+            (and same (= method "turn/completed"))
+              (let result (record/get params "turn")
+                (if (or (no turn) (= turn (record/get result "id")))
+                    (set completed result))))
+        (if (and turn completed (no (= turn (record/get completed "id"))))
+            (set completed nil))))
+    (if (no (= (record/get completed "status") "completed")) (err 'codex-turn-failed))
+    (if (no accepted) (err 'missing-cwr-reply))
+    accepted))
+
+(def operation-runner ()
+  (with (owner nil threads nil)
+    (fn (conversation context instructions perform)
+      (eif result
+        (let server (codex-app-server/start)
+          (if (no (id owner server))
+              (do (codex-app-server/initialize t)
+                  (set threads nil)
+                  (set owner server)))
+          (let thread (or (record/get threads conversation)
+                           (let fresh (open-working-thread instructions)
+                             (set threads (cons (list conversation fresh) threads))
+                             fresh))
+            (deliver thread context)
+            (await-operation thread perform)))
+        (do (safe (stop-model)) (err result))
+        result))))
+(export operation-runner)
 ```

@@ -99,7 +99,7 @@ deno test --allow-env=RBEL_WASM --allow-read=areas/cwr,"$RBEL_WASM" \
 ```
 
 The optional [live check](live.ts) uses a signed-in Codex installation
-and makes two real model calls. It checks recall, distinct thread IDs,
+and makes two real model calls. It checks recall, one continuing thread, paired synthetic deliveries, empty turn inputs,
 server reuse and shutdown. Allow several minutes for completion.
 
 ```sh
