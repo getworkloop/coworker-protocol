@@ -85,6 +85,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("run", type=int)
     parser.add_argument("directory", type=Path)
+    parser.add_argument("--checks", action="store_true")
     parser.add_argument("--pick", action="store_true")
     parser.add_argument("--current", action="store_true", help="Use current references for historical Rust logs")
     args = parser.parse_args()
@@ -94,7 +95,17 @@ def main():
             or run["head_repository"]["full_name"] != REPO):
         raise ValueError("Expected a same-repository RBel PR run")
     args.directory.mkdir(parents=True, exist_ok=True)
-    if args.pick:
+    if args.checks:
+        if run["conclusion"] not in ("success", "failure"):
+            raise ValueError("Expected completed CI")
+        jobs = json.loads(api(path + "/jobs?per_page=100"))["jobs"]
+        job = next(j for j in jobs if any(s["name"] in (
+            "Verify PGO training checksums", "Check compiler fingerprint",
+            "Run native tests", "Run RBel tests") for s in j["steps"]))
+        log = api(f"jobs/{job['id']}/logs")
+        base, merge = revisions(log.decode(errors="replace"), run["head_sha"])
+        (args.directory / "jobs.json").write_text(json.dumps(jobs))
+    elif args.pick:
         base, merge = candidate(run, args.directory)
     else:
         jobs = json.loads(api(path + "/jobs"))["jobs"]

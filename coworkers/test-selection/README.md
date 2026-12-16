@@ -129,3 +129,18 @@ Jev receives only the diff and the catalog. A skipped witness is a missed
 failing test. Other selected tests might still catch the change. Count
 full selections and incomplete predictions separately. These examples probe
 one kind of regression and cannot establish the miss rate on real PRs.
+
+### Check predictions
+
+After a same-repository RBel PR run completes, the separate check-shadow job
+compares the tested diff with the check catalog generated from config/ci.rbel.md.
+It never changes execution. To replay a historical run from main, use
+
+    gh workflow run jev-shadow.yml --ref main -f run_id=checks:49715826350
+
+Read JEV_CHECKS in the job log. A null fallback with nonzero requests means a
+live prediction. Count failures by check group. Unmapped failures (such as setup)
+and unobserved groups provide no evidence of accuracy. The aggregate gate is
+excluded to avoid counting a failure twice. Omitted step seconds sum observed
+durations across parallel jobs and exclude setup. They measure potential runner
+savings only. The native suite reflects the tests actually run on the PR.
