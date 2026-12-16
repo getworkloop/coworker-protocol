@@ -1,0 +1,199 @@
+import { connectRoom } from "./remote.ts";
+import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
+const root = Deno.makeTempDirSync(), folder = root + "/room";
+const check = (ok: unknown, msg: string) => {
+  if (!ok) throw Error(msg);
+};
+Deno.writeTextFileSync(
+  root + "/codex",
+  `#!/bin/sh
+cat > "$CHAT_TEST/last"
+if grep -q 'Question from chat: @assistant record' "$CHAT_TEST/last"; then
+printf 'Understood.\\nDECISION: Motherboard uses fallback.\\n'
+elif grep -q 'decisions/.*json' "$CHAT_TEST/last"; then echo "Using fallback"
+else echo "No decision"; fi
+`,
+  { mode: 0o700 },
+);
+async function start() {
+  const host = new Deno.Command(Deno.execPath(), {
+    args: [
+      "run",
+      "-A",
+      import.meta.dirname + "/io.ts",
+      "chat",
+      "host",
+      folder,
+      "--port",
+      "0",
+      "--assistant",
+    ],
+    env: {
+      TEAMWORKLOOP_CODEX_SOURCE: "",
+      CHAT_TEST: root,
+      PATH: root + ":" + Deno.env.get("PATH"),
+    },
+    stdout: "piped",
+  }).spawn();
+  const lines = host.stdout.pipeThrough(new TextDecoderStream()).pipeThrough(
+    new TextLineStream(),
+  ).getReader();
+  const port = Number((await lines.read()).value?.split(" ").at(-1));
+  const open = (name: string) =>
+    connectRoom(folder + "/" + name + ".invite", "127.0.0.1", port);
+  const stop = async () => {
+    host.kill();
+    await host.status;
+    await lines.cancel();
+  };
+  try {
+    const a = await open("randall"), b = await open("dan");
+    return {
+      a,
+      b,
+      open,
+      async close() {
+        await a.close();
+        await b.close();
+        await stop();
+      },
+    };
+  } catch (e) {
+    await stop();
+    throw e;
+  }
+}
+try {
+  let pair = await start();
+  try {
+    const { a, b } = pair;
+    const channel = a.conversations[1];
+    const report = await channel.sendMessage("Motherboard outage");
+    const create = () =>
+      a.createConversation(
+        "Motherboard SEV",
+        channel.ref[2],
+        report.messageRef[2],
+        "retry",
+      );
+    const thread = await create();
+    check(await create() === thread, "replay");
+    const peer = b.conversations.find((c) => c.ref[2] === thread.ref[2])!;
+    check(peer.sourceId === report.messageRef[2], "source");
+    await b.conversations[2].sendMessage("Unrelated instruction ZYX987");
+    await peer.sendMessage("I agree to fallback");
+    const answer = await (await thread.sendMessage(
+      "@assistant record our agreement to fallback",
+    )).completion;
+    console.log(answer.text);
+    check(answer.text.includes("Recorded in"), "record");
+    const prompt = () => Deno.readTextFileSync(root + "/last");
+    check(
+      prompt().includes("Motherboard outage") && prompt().includes("I agree") &&
+        !prompt().includes("ZYX987"),
+      "thread context",
+    );
+    const reply = await (await b.conversations[2].sendMessage(
+      "@assistant Motherboard mitigation?",
+    )).completion;
+    check(
+      reply.text === "Using fallback" &&
+        prompt().includes("Motherboard uses fallback"),
+      "shared decision",
+    );
+    const files = () => Array.from(Deno.readDirSync(folder + "/decisions"));
+    await peer.sendMessage("Motherboard fallback failed");
+    await (await b.conversations[2].sendMessage(
+      "@assistant Motherboard status?",
+    )).completion;
+    check(
+      prompt().includes("Motherboard fallback failed") &&
+        prompt().includes("Flag credible conflicts") && files().length === 1,
+      "disputed evidence",
+    );
+    check(
+      await a.createConversation("Other", channel.ref[2], 0, "retry").then(
+        () => false,
+        () => true,
+      ),
+      "conflicting id",
+    );
+    check(
+      await a.createConversation("Nested", thread.ref[2]).then(
+        () => false,
+        () => true,
+      ),
+      "one level",
+    );
+    await peer.archive();
+    check(
+      await peer.sendMessage("late").then(() => false, () => true),
+      "closed",
+    );
+  } finally {
+    await pair.close();
+  }
+  pair = await start();
+  try {
+    const chats = pair.b.conversations.filter((c) =>
+      c.title === "Motherboard SEV"
+    );
+    check(chats.length === 1 && chats[0].archived, "recovery");
+    const messages = await chats[0].readMessages();
+    check(
+      messages.length === 4 &&
+        messages[2].replyToMessageRef?.[2] === messages[1].ref[2],
+      "reply",
+    );
+  } finally {
+    await pair.close();
+  }
+  const migration = await new Deno.Command(Deno.execPath(), {
+    args: [
+      "run",
+      "-A",
+      import.meta.dirname + "/io.ts",
+      "add_member",
+      folder,
+      "justin",
+    ],
+    stdout: "null",
+    stderr: "inherit",
+  }).output();
+  check(migration.success, "membership migration");
+  pair = await start();
+  try {
+    const newcomer = await pair.open("justin");
+    try {
+      for (const chat of newcomer.conversations) {
+        check(!(await chat.readMessages()).length, "newcomer history");
+      }
+      const original = (await pair.a.conversations[1].readMessages())[0];
+      check(
+        await newcomer.createConversation(
+          "Hidden",
+          pair.a.conversations[1].ref[2],
+          original.ref[2],
+        ).then(() => false, () => true),
+        "inaccessible source",
+      );
+    } finally {
+      await newcomer.close();
+    }
+    const result = await (await pair.a.conversations[2].sendMessage(
+      "@assistant Motherboard mitigation?",
+    )).completion;
+    check(
+      result.text === "No decision" &&
+        !Deno.readTextFileSync(root + "/last").includes("fallback"),
+      "pre-join history excluded",
+    );
+  } finally {
+    await pair.close();
+  }
+  console.log(
+    "Passed two-client incident, decision lookup, archive and restart",
+  );
+} finally {
+  Deno.removeSync(root, { recursive: true });
+}

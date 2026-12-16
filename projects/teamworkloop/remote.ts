@@ -1,4 +1,4 @@
-// One authenticated subscription to a durable CWR conversation.
+// One authenticated stream for the shared channels and their threads.
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 
 type Ref<K extends string> = readonly [string, K, number];
@@ -44,16 +44,47 @@ export async function connectRoom(
     ReturnType<typeof Promise.withResolvers<Message>>
   >();
   const ref = ["launch", "conversation", 1] as const;
+  type Chat = ReturnType<typeof makeChat>;
+  const chats = new Map<number, Chat>();
+  const edits = new Map<
+    string,
+    ReturnType<typeof Promise.withResolvers<Chat>>
+  >();
+  let changed: ((chat: Chat) => void) | undefined;
+  function edit(
+    request: string,
+    title: string,
+    target: number,
+    op: string,
+    source = 0,
+  ): Promise<Chat> {
+    if (
+      closed || edits.has(request) || waiting.has(request) ||
+      !/^[ -~]{1,64}$/.test(request) ||
+      !title.trim() || title.length > 100 ||
+      /[\p{C}\p{Zl}\p{Zp}]/u.test(title) ||
+      !Number.isSafeInteger(source) || source < -1 || !chats.has(target)
+    ) return Promise.reject(Error("Invalid conversation request"));
+    const pending = Promise.withResolvers<Chat>();
+    edits.set(request, pending);
+    void write(JSON.stringify([request, title, target, op, source])).catch(() =>
+      close(disconnected)
+    );
+    return pending.promise;
+  }
   let closed = false;
   function close(error?: Error) {
     if (closed) return;
     closed = true;
     for (const c of listeners) error ? c.error(error) : c.close();
-    for (const p of [...waiting.values(), ...replies.values()]) {
+    for (
+      const p of [...edits.values(), ...waiting.values(), ...replies.values()]
+    ) {
       p.reject(error ?? disconnected);
     }
     listeners.clear();
     waiting.clear();
+    edits.clear();
     replies.clear();
     try {
       tls.close();
@@ -68,6 +99,28 @@ export async function connectRoom(
   }
   function append(frame: unknown[]) {
     const [kind, id, author, text, source, request] = frame;
+    if (kind === "conversation" && Array.isArray(id)) {
+      const [n, title, parent, sourceId, status] = id;
+      const chat = chats.get(n) ?? makeChat(n);
+      Object.assign(chat, {
+        title,
+        parent,
+        sourceId,
+        archived: status === "archived",
+      });
+      chats.set(n, chat);
+      changed?.(chat);
+      if (typeof author === "string") {
+        edits.get(author)?.resolve(chat);
+        edits.delete(author);
+      }
+      return;
+    }
+    if (kind === "conflict" && typeof id === "string" && edits.has(id)) {
+      edits.get(id)!.reject(Error("Invalid thread or conflicting request ID"));
+      edits.delete(id);
+      return;
+    }
     // History and live events precede any receipt for a repeated send.
     if ((kind === "replay" || kind === "conflict") && typeof id === "string") {
       const pending = waiting.get(id);
@@ -87,9 +140,11 @@ export async function connectRoom(
       kind !== "message" ||
       typeof author !== "string" || typeof text !== "string"
     ) throw disconnected;
+    const room = chats.get(Number(frame[6]));
+    if (!room) throw disconnected;
     const message: Message = {
       ref: messageRef(id),
-      conversationRef: ref,
+      conversationRef: room.ref,
       authorRef: author,
       text,
       replyToMessageRef: source === null ? null : messageRef(source),
@@ -106,23 +161,25 @@ export async function connectRoom(
       replies.delete(key);
     }
   }
-  const timeout = setTimeout(() => close(disconnected), 30000);
-  try {
-    await write("desktop-v1 " + token);
-    const [version, self, people, enabled, count] = await receive();
-    if (version !== "desktop-v1" || !enabled || !people.includes(self)) {
-      throw disconnected;
-    }
-    for (let i = 0; i < count; i++) append(await receive());
-    const watch = async () => {
-      while (!closed) append(await receive());
-    };
-    void watch().catch(() => close(disconnected));
-    const chat = {
+  function makeChat(n: number) {
+    const ref = ["launch", "conversation", n] as const;
+    return {
       ref,
+      title: "",
+      parent: 0,
+      sourceId: 0,
+      archived: false,
+      restore(request: string = crypto.randomUUID()) {
+        return edit(request, "restore", n, "restore");
+      },
+      archive(request: string = crypto.randomUUID()) {
+        return edit(request, "archive", n, "archive");
+      },
       readMessages() {
         if (closed) return Promise.reject(disconnected);
-        return Promise.resolve(history.slice());
+        return Promise.resolve(
+          history.filter((m) => m.conversationRef[2] === n),
+        );
       },
       events() {
         let listener: ReadableStreamDefaultController<Message>;
@@ -135,7 +192,13 @@ export async function connectRoom(
           cancel() {
             listeners.delete(listener);
           },
-        });
+        }).pipeThrough(
+          new TransformStream<Message, Message>({
+            transform(m, c) {
+              if (m.conversationRef[2] === n) c.enqueue(m);
+            },
+          }),
+        );
       },
       async sendMessage(text: string, request: string = crypto.randomUUID()) {
         if (closed) throw disconnected;
@@ -145,12 +208,15 @@ export async function connectRoom(
         ) {
           throw Error("Send one printable line of up to 1000 characters.");
         }
-        if (!/^[ -~]{1,64}$/.test(request) || waiting.has(request)) {
+        if (
+          !/^[ -~]{1,64}$/.test(request) || edits.has(request) ||
+          waiting.has(request)
+        ) {
           throw Error("Invalid or pending request ID");
         }
         const pending = Promise.withResolvers<Message>();
         waiting.set(request, pending);
-        void write(JSON.stringify([request, text])).catch(() =>
+        void write(JSON.stringify([request, text, n])).catch(() =>
           close(disconnected)
         );
         const message = await pending.promise;
@@ -177,15 +243,45 @@ export async function connectRoom(
         };
       },
     };
+  }
+  const timeout = setTimeout(() => close(disconnected), 30000);
+  try {
+    await write("desktop-v2 " + token);
+    const [version, self, people, enabled] = await receive();
+    if (version !== "desktop-v2" || !enabled || !people.includes(self)) {
+      throw disconnected;
+    }
+    while (true) {
+      const frame = await receive();
+      if (frame[0] === "ready") break;
+      append(frame);
+    }
+    const watch = async () => {
+      while (!closed) append(await receive());
+    };
+    void watch().catch(() => close(disconnected));
     return {
+      graphId: new Uint8Array(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cert)),
+      ).toHex(),
       room: { self: String(self), people: people as string[] },
-      loadPack() {
-        return Promise.resolve(chat);
+      get conversations() {
+        return [...chats.values()];
       },
-      createConversation(): Promise<never> {
-        return Promise.reject(
-          Error("Open the existing TeamWorkloop conversation."),
-        );
+      onConversation(fn: (chat: Chat) => void) {
+        changed = fn;
+        for (const chat of chats.values()) fn(chat);
+      },
+      loadPack() {
+        return Promise.resolve(chats.get(1)!);
+      },
+      createConversation(
+        title = "New thread",
+        parent = 1,
+        source = 0,
+        request: string = crypto.randomUUID(),
+      ) {
+        return edit(request, title, parent, "create", source);
       },
       close() {
         close();

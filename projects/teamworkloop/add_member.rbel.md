@@ -1,7 +1,7 @@
 # Expand a stopped assistant room
 
-Lock the old log, make a consistent SQLite copy and append one new
-conversation version. Keep prior readers and messages untouched. Only
+Lock the old log, make a consistent SQLite copy and append new versions
+of all shared conversations. Keep prior readers and messages untouched. Only
 publish the new file after CWR verifies every reader's history.
 
 ```rbel code
@@ -10,20 +10,24 @@ publish the new file after CWR verifies every reader's history.
 (def histories (db role people)
   (let p (open-log db role)
     (unless (= '(array) (query p '(array "next"))) (err 'pending-response))
-    (let rows (map people (fn (person) (query p (arr "history" person))))
+    (let rows (map people (fn (person)
+                (apply arr (apply append
+                  (map (rest (query p '(array "directory"))) (fn (room)
+                    (rest (query p (arr "history" person "" "" (second room))))))))))
       (io "stop" p)
       rows)))
 (def tag (name) (arr "symbol" name))
 (def number-tag (n) (arr "integer" (rbel/integer/to-text n)))
 (def packed values (append '(array "list") values))
-(set thread (packed (tag "launch") (tag "conversation") (number-tag 1))
-     current nil version nil)
+(set current nil version nil)
 (def scan (change)
   (let (_ kind op stamp rows sends) change
     (unless (= op (tag "commit")) (err 'unexpected-log-entry))
     (set version stamp)
     (unless (id rows 'null)
-      (map (drop rows 2) (fn (row) (when (= (third row) thread) (set current row)))))))
+      (map (drop rows 2) (fn (row) (let ref (third row)
+        (when (= (fourth ref) (tag "conversation"))
+          (set current (put ref (list row) current)))))))))
 (def inspect-log (db revision)
   (let header (decode (field (second (io "sql" db "SELECT entry FROM log WHERE position=1")) "entry"))
     (unless (= header (packed (tag "cwr-log-v1") (tag "launch") revision))
@@ -32,8 +36,8 @@ publish the new file after CWR verifies every reader's history.
     (fn (item)
       (let entry (decode (field item "entry"))
         (if (= (third entry) (tag "batch")) (map (rest (drop entry 2)) scan) (scan entry))))))
-(def upgrade (people name)
-  (let (_ kind ref old readers data) current
+(def upgrade-row (people name row)
+  (let (_ kind ref old readers data) row
     (unless (= readers (apply packed (map (append people '("assistant")) tag)))
       (err 'unexpected-membership))
     (withs (stamp (number-tag (+ 1 (rbel/integer/from-text (third version))))
@@ -42,7 +46,10 @@ publish the new file after CWR verifies every reader's history.
                      (if (= (third item) (tag "participants"))
                          (packed (tag "participants") roster) item)))
             body (apply packed (append fields (list (packed (tag (append name "-joined")) stamp)))))
-      (packed (tag "commit") stamp (packed (packed ref stamp roster body)) 'null))))
+      (packed ref stamp roster body))))
+(def upgrade (people name)
+  (let rows (map current (fn (entry) (upgrade-row people name (second entry))))
+    (packed (tag "commit") (fourth (first rows)) (apply packed rows) 'null)))
 (def migrate (previous target name)
   (withs (old (path (third previous))
           dest (path (third target))
