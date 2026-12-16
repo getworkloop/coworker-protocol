@@ -955,6 +955,11 @@ need a handler for the requested action.
 `cwr/send--prompt` sends text and returns the reply text. It selects the caller's
 grants from the graph and, when there is one other participant, addresses that
 participant. Supply a recipient as the optional fourth argument when needed.
+For asynchronous callers, `cwr/admit--prompt` commits the same post and returns
+a pair of values in a list. The first is the send receipt. Call the second
+once with no arguments to dispatch the response and obtain its text. A failed
+response leaves the admitted post intact.
+
 The recipient must belong to the conversation. The helper allocates fresh IDs;
 call the individual operations directly when retries need stable IDs or when
 the invocation itself is needed.
@@ -968,7 +973,7 @@ the invocation itself is needed.
           (create--message-id instance actor (+ number 1))
           candidate))))
 
-(def send--prompt (session conversation text (o recipient))
+(def admit--prompt (session conversation text (o recipient))
   (if (no (and text (string text))) (err 'expected-message))
   (let (actor instance) (resolve--session session)
     (withs (grants (get--session-grants session)
@@ -983,15 +988,20 @@ the invocation itself is needed.
             checked-response (authorize--operation session 'respond_to--message grants)
             request-id (create--message-id instance actor (car (get--graph-state instance)))
             post (send--message session conversation
-                    (list (list 'send_id request-id) (list 'text text)) grants)
-            invocation (request--invocation session target 'respond_to--message
-                         (list (list 'request_id request-id)
-                               (list 'source_message_ref (record/get post 'message_ref))) grants)
-            outcome (read--resource session
-                                 (await--outcome session invocation) grants))
-      (if (no (= 200 (record/get outcome 'status_code))) (err 'response-failed))
-      (record/get (read--resource session
-                   (record/get (record/get outcome 'result) 'reply_message_ref) grants) 'text))))
+                    (list (list 'send_id request-id) (list 'text text)) grants))
+      (list post
+        (fn ()
+          (withs (invocation (request--invocation session target 'respond_to--message
+                               (list (list 'request_id request-id)
+                                     (list 'source_message_ref (record/get post 'message_ref))) grants)
+                  outcome (read--resource session (await--outcome session invocation) grants))
+            (if (no (= 200 (record/get outcome 'status_code))) (err 'response-failed))
+            (record/get (read--resource session
+                         (record/get (record/get outcome 'result) 'reply_message_ref) grants) 'text)))))))
+
+(def send--prompt (session conversation text (o recipient))
+  ((cadr (admit--prompt session conversation text recipient))))
+(export admit--prompt)
 (export create--message-id)
 (export send--prompt)
 ```
