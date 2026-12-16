@@ -132,7 +132,7 @@ escape readers are in use. Custom readers still receive their usual inputs.
 
 ```rbel code=json-string-reader
 (def json/reader/control-character? (character (o controls))
-  (if (bel/mem character (or controls (bel/first 32 chars)) caris) t nil))
+  (if (mem character (or controls (bel/first 32 chars)) caris) t nil))
 (export json/reader/control-character?)
 
 (set json/reader/default-control-character? std/json/reader/control-character?)
