@@ -1,16 +1,43 @@
 // The room serializes requests. Only one RPC or turn is outstanding.
 type Message = [string, string, string, [string, string, number]];
-export type Mention = [number, number, string, string, string, Message[]];
+export type Delivery = [
+  string,
+  number,
+  number,
+  string,
+  string,
+  string,
+  Message[],
+];
+type Thread = { id: string; through: number; reply?: string };
+
+// Keep the cursor with the room. Codex owns the transcript.
+function path(folder: string, room: number) {
+  return folder + "/codex-" + room + ".json";
+}
+export function checkpoint(folder: string, room: number): Thread | undefined {
+  try {
+    return JSON.parse(Deno.readTextFileSync(path(folder, room)));
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
+  }
+}
+function commit(folder: string, room: number, state: Thread) {
+  const file = path(folder, room);
+  Deno.writeTextFileSync(file + ".tmp", JSON.stringify(state));
+  Deno.renameSync(file + ".tmp", file);
+}
 
 export class Codex {
-  private threads = new Map<number, { id: string; through: number }>();
+  private loaded = new Set<string>();
   private serial = 0;
   constructor(
+    private cwd: string,
     private send: (line: string) => void,
     private read: (ms: number) => Promise<string | null>,
   ) {}
-  async answer(
-    [room, source, author, question, instructions, history]: Mention,
+  async deliver(
+    [folder, room, source, author, question, instructions, messages]: Delivery,
   ) {
     const deadline = Date.now() + 300000;
     const write = (value: unknown) => this.send(JSON.stringify(value));
@@ -41,28 +68,47 @@ export class Codex {
       });
       write({ method: "initialized" });
     }
-    let thread = this.threads.get(room);
-    if (!thread) {
-      const result = await rpc("thread/start", {
+    let thread = checkpoint(folder, room);
+    if (source && thread?.through === source && thread.reply) {
+      return thread.reply;
+    }
+    if (!thread || !this.loaded.has(thread.id)) {
+      const options = {
         developerInstructions: instructions,
-        ephemeral: true,
         sandbox: "read-only",
         approvalPolicy: "never",
         model: Deno.env.get("TEAMWORKLOOP_CODEX_MODEL"),
-      });
-      thread = { id: result.thread.id, through: 0 };
-      this.threads.set(room, thread);
+        cwd: this.cwd,
+      };
+      const result = thread
+        ? await rpc("thread/resume", { ...options, threadId: thread.id })
+        : await rpc("thread/start", { ...options, ephemeral: false });
+      if (thread && result.thread.id !== thread.id) {
+        throw Error("Wrong Codex thread");
+      }
+      thread ??= { id: result.thread.id, through: 0 };
+      this.loaded.add(thread.id);
     }
-    const { id: threadId, through } = thread;
-    // Replay only shared messages up to this mention. Codex already saw its own replies.
-    const messages = history.filter(([who, , , ref]) =>
-      ref[2] > through && ref[2] < source && (!through || who !== "assistant")
-    )
-      .map(([author, text]) => ({ author, text }));
-    const text = JSON.stringify({
-      history: messages,
-      current: { author, text: question },
-    });
+    const threadId = thread.id;
+    if (messages.length) {
+      const items = messages.filter(([who]) => who !== "assistant").map((
+        [author, text],
+      ) => ({
+        type: "message",
+        role: "user",
+        content: [{
+          type: "input_text",
+          text: JSON.stringify({ author, text }),
+        }],
+      }));
+      if (items.length) await rpc("thread/inject_items", { threadId, items });
+      commit(folder, room, {
+        id: threadId,
+        through: messages[messages.length - 1][3][2],
+      });
+    }
+    if (!source) return "";
+    const text = JSON.stringify({ author, text: question });
     const { turn } = await rpc("turn/start", {
       threadId,
       input: [{ type: "text", text }],
@@ -80,7 +126,7 @@ export class Codex {
         if (params.turn.status !== "completed" || !answer.trim()) {
           throw Error("No Codex reply");
         }
-        thread.through = source;
+        commit(folder, room, { id: threadId, through: source, reply: answer });
         return answer;
       }
     }

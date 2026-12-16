@@ -163,12 +163,18 @@ returns a conflict. Use a fresh ID for each intentional new post.
 Ordinary posts complete at admission. Explicit @assistant requests
 complete when a linked response arrives.
 
-Each conversation keeps a separate Codex thread for the lifetime of
-the server. The host sends the pack instructions at thread creation and
-delivers new messages through each mention. After a restart, it rebuilds
-context from the conversation log. Tool state is temporary. The newest
-member's history is the shared history because membership only grows
-and applies across the room. Existing decision files stay untouched.
+Each conversation has a persistent Codex thread. Ordinary posts enter
+the thread silently. Only an explicit mention starts a turn. After a
+restart the host resumes the thread and delivers any missed posts on
+the next delivery. Keep the room’s `codex-<conversation>.json` files
+with its database and use the same Codex home across restarts. Each
+file stores a thread ID, a delivery cursor and, until the next delivery,
+the latest answer for recovery. A crash before checkpointing can repeat
+a delivery. Only one reply is committed to the room per request.
+
+All members are trusted with what the assistant remembers, including
+messages from before they joined. Desktop still shows new members only
+messages posted since joining. Existing decision files stay untouched.
 
 Run `deno run -A projects/teamworkloop/test_threads.ts` for a disposable
 two-client test with scripted answers, a restart and a membership upgrade.

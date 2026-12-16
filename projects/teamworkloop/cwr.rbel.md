@@ -204,7 +204,7 @@ Desktop to keep every post visible. The request key stays on the host.
     (if work
         (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
           (let message (cwr/read--resource launch/assistant source)
-            (list 'array (to-text work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)) (third (record/get message 'conversation_ref)) (third source) launch/instructions)))
+            (list 'array (to-text work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)) (third (record/get message 'conversation_ref)) (third source))))
         '(array))))
 
 (def launch/reply (key text)
@@ -226,6 +226,12 @@ Desktop to keep every post visible. The request key stays on the host.
         (= op "rename") (launch/public (launch/update-branch n text nil))
         (= op "archive") (launch/public (launch/update-branch n nil "archived"))
         (= op "restore") (launch/public (launch/update-branch n nil "open"))
+        (and enabled (= op "undelivered"))
+        (let refs (record/get (cwr/read--resource launch/assistant target) 'message_refs)
+          (let fresh (filter refs (fn (ref)
+                         (and (> (third ref) name) (or (= key 0) (< (third ref) key)))))
+            (list 'array launch/instructions
+              (bel/cons 'array (map fresh (fn (ref) (launch/read launch/assistant ref)))))))
         (= op "history")
         (let session (launch/session name launch/sessions)
           (bel/cons 'array (map (launch/visible name target)

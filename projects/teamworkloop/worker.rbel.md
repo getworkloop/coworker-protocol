@@ -1,28 +1,28 @@
 # TeamWorkloop reply worker
 
 The [chat host](chat.rbel.md) calls `worker/check-work` at startup and
-after a mention. It calls `worker/finish` when Codex answers. The room
+after a post. It calls `worker/finish` when Codex answers. The room
 keeps accepting messages while Codex works on one request at a time.
 
-## Deliver a mention
+## Deliver new messages
 
-The [Codex client](codex_worker.ts) keeps one thread per conversation.
-Membership only grows, so the newest member sees the history shared by
-everyone. The client excludes messages committed after the mention.
+All members share the assistant’s conversation memory. Fetch only messages
+after the last delivery and before the next mention. Zero means a silent
+delivery through the latest post.
 
 ```rbel code=delivery
 (namespace worker)
-(def ask (question author instructions thread message)
-  (let reader (first (reverse people))
-    (io "codex" (arr thread message author question instructions
-                     (prepend (history-for reader thread) 'array)))))
+(def deliver (thread message author question)
+  (let through (io "through" folder thread)
+    (let (_ instructions messages)
+         (query store (arr "undelivered" through message "" thread))
+      (io "codex" (arr folder thread message author question instructions messages)))))
 ```
 
 ## Take the next request
 
-The queue returns an empty array when nobody is waiting. Otherwise
-`let` names the six fields in the order that `launch/pending` sends them.
-Keep the request key and its context until the result arrives.
+Drain queued mentions first so later posts never affect an earlier answer.
+Coalesce ordinary posts by conversation while Codex is busy.
 
 The host prints each status on one line with the request key.
 
@@ -35,19 +35,27 @@ Completed
 ```
 
 ```rbel code=queue
-(set active nil
-     conversation nil)
+(set active nil conversation nil waiting nil)
 
 (def check-work ()
   (when (and enabled (not active))
     (let pending (rest (query store '(array "next")))
-      (when pending
-        (let (key question author thread message instructions) pending
-          (set active key
-               conversation thread)
+      (if pending
+        (let (key question author thread message) pending
+          (set active key conversation thread)
           (say (io "trim" started-label) " " active)
-          (ask question author instructions thread message))))))
+          (deliver thread message author question))
+        waiting
+        (let thread (first waiting)
+          (set waiting (rest waiting) active 'silent)
+          (deliver thread 0 "" ""))))))
+
+(def posted (thread ask)
+  (unless (or ask (contains? waiting thread))
+    (set waiting (append waiting (list thread))))
+  (check-work))
 (export check-work)
+(export posted)
 ```
 
 ## Commit the reply
@@ -72,14 +80,17 @@ I couldn't finish this request. Please mention me again to retry.
 ```
 
 ```rbel code=finish
-(def finish (raw)
+(def publish (raw)
   (let answer (read-answer raw)
     (unless (and answer (id t (io "printable" answer)))
       (set answer (io "trim" retry-message)))
     (broadcast (query store (arr "reply" active (limit-reply answer))) nil nil conversation)
-    (say (io "trim" completed-label) " " active)
-    (set active nil)
-    (check-work)))
+    (say (io "trim" completed-label) " " active)))
+
+(def finish (raw)
+  (unless (id active 'silent) (publish raw))
+  (set active nil)
+  (check-work))
 (export finish)
 ```
 

@@ -59,11 +59,29 @@ async function start() {
   }
 }
 try {
+  let sharedThread = "";
   let pair = await start();
   try {
     const { a, b } = pair;
     const channel = a.conversations[1];
     const report = await channel.sendMessage("Motherboard outage");
+    // Wait for the silent delivery before sending any mention.
+    const deadline = Date.now() + 10000;
+    while (
+      !Array.from(Deno.readDirSync(root)).some((f) =>
+        f.name.startsWith("thread-") &&
+        Deno.readTextFileSync(root + "/" + f.name).includes(
+          "Motherboard outage",
+        )
+      )
+    ) {
+      check(Date.now() < deadline, "missing silent delivery");
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    check(
+      !Array.from(Deno.readDirSync(root)).some((f) => f.name === "last"),
+      "ordinary post started inference",
+    );
     const create = () =>
       a.createConversation(
         "Motherboard SEV",
@@ -120,11 +138,14 @@ try {
         !prompt().includes("fallback"),
       "isolated threads",
     );
+    sharedThread = JSON.parse(prompt()).threadId;
     await peer.sendMessage("Motherboard fallback failed");
     await (await thread.sendMessage("@assistant status?")).completion;
     check(
       JSON.parse(prompt()).threadId === first &&
-        prompt().includes("fallback failed") && !prompt().includes("I agree"),
+        prompt().includes("fallback failed") &&
+        prompt().split("I agree").length === 2 &&
+        !("history" in JSON.parse(prompt()).input),
       "resume with new messages",
     );
     check(
@@ -215,17 +236,19 @@ try {
         ).then(() => false, () => true),
         "inaccessible source",
       );
+      const result = await (await newcomer.conversations[2].sendMessage(
+        "@assistant Motherboard mitigation?",
+      )).completion;
+      const last = JSON.parse(Deno.readTextFileSync(root + "/last"));
+      check(
+        result.text === "Reviewed the launch." &&
+          last.threadId === sharedThread && last.input.author === "justin" &&
+          last.seen.split("ZYX987").length === 2,
+        "trusted member shares existing Codex memory",
+      );
     } finally {
       await newcomer.close();
     }
-    const result = await (await pair.a.conversations[2].sendMessage(
-      "@assistant Motherboard mitigation?",
-    )).completion;
-    check(
-      result.text === "Reviewed the launch." &&
-        !Deno.readTextFileSync(root + "/last").includes("ZYX987"),
-      "pre-join history excluded",
-    );
   } finally {
     await pair.close();
   }

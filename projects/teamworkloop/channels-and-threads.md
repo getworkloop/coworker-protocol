@@ -57,8 +57,8 @@ access.
 
 ## What the assistant remembers
 
-Each thread has its own Codex conversation. On a mention the assistant
-receives the messages shared by all members in that conversation. Bring
+Each conversation keeps its Codex thread across restarts and membership
+changes. New members can ask about earlier messages in that conversation. Bring
 relevant details from another conversation into the thread explicitly.
 
 ## Choosing a coworker’s integration
@@ -85,7 +85,7 @@ someone explicitly changes it. Never silently route the request elsewhere.
 The [pack](pack.rbel.md) defines the team. [CWR](cwr.rbel.md) stores the channel and thread directory on the
 original conversation. The [host](chat.rbel.md) and [client](remote.ts)
 route messages by conversation. Desktop posts a linked announcement in
-the source channel. The [assistant](assistant.rbel.md) receives [shared conversation history](worker.rbel.md) on each mention.
+the source channel. The [assistant](assistant.rbel.md) receives [new posts](worker.rbel.md) silently and answers mentions.
 See [setup and limits](README.md#workloop-desktop).
 
 ## How to verify it

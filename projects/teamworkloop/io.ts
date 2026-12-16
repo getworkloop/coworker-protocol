@@ -1,4 +1,4 @@
-import { Codex, type Mention } from "./codex_worker.ts";
+import { checkpoint, Codex, type Delivery } from "./codex_worker.ts";
 // OS services for the RBel documents. Only the local interpreter writes
 // commands. Network lines are data returned by "event" or "read".
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
@@ -146,7 +146,7 @@ async function stop(id: number) {
   readers.delete(id);
 }
 let server: { id: number; client: Codex } | undefined;
-async function respond(mention: Mention) {
+async function respond(delivery: Delivery) {
   try {
     if (!server) {
       const home = codexHome;
@@ -182,12 +182,13 @@ async function respond(mention: Mention) {
       server = {
         id,
         client: new Codex(
+          scratch,
           (line) => children.get(id)!.stdin.write(line + "\n"),
           (ms) => read(id, ms),
         ),
       };
     }
-    const answer = await server.client.answer(mention);
+    const answer = await server.client.deliver(delivery);
     emit("result", 0, answer);
   } catch (error) {
     console.error(
@@ -203,6 +204,8 @@ async function respond(mention: Mention) {
 // deno-lint-ignore no-explicit-any
 async function call(op: string, ...[a, b, c, d, e]: any[]) {
   switch (op) {
+    case "through":
+      return checkpoint(a, b)?.through ?? 0;
     case "codex":
       void respond(a);
       return;
