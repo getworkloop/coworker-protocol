@@ -21,7 +21,7 @@ as Bel integers so the action validator can check it.
 (def decode--model-tool-input (arguments)
   (if (not (and (pair? arguments) (id 'object (first arguments))))
       (err 'expected-tool-argument-object))
-  (map (rest arguments) (fn ((name value)) (list (sym name) (decode--model-tool-number value)))))
+  (map (rest arguments) (fn ((name value)) (list (text-to-symbol name) (decode--model-tool-number value)))))
 
 (export decode--model-tool-input)
 ```

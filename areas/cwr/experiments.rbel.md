@@ -15,13 +15,13 @@ symbols and lists to distinguish a room name from a person's words.
 (def pack (x)
   (if (not x) '(array)
       (string? x) x
-      (id (type x) 'symbol) (list 'array "s" (nom x))
+      (id (type x) 'symbol) (list 'array "s" (symbol-to-text x))
       (integer? x) x
       (list? x) (prepend (prepend (map x pack) "l") 'array)
       (err 'unsupported-experiment-data)))
 (def unpack (x)
   (if (or (not x) (string? x) (integer? x)) x
-      (= (first x) "s") (sym (second x))
+      (= (first x) "s") (text-to-symbol (second x))
       (= (first x) "l") (map (rest x) unpack)
       (err 'invalid-experiment-data)))
 (def encode (x) (rbel/json (list 'encode (pack x))))

@@ -121,7 +121,7 @@ unchanged.
 
 ```rbel code=pack-local-names
 (def get--pack-name (namespace name)
-  (if namespace (sym (append (nom namespace) "/" (nom name))) name))
+  (if namespace (text-to-symbol (append (symbol-to-text namespace) "/" (symbol-to-text name))) name))
 
 (def create--pack-reference (namespace names name)
   (if (contains? names name) (get--pack-name namespace name) name))

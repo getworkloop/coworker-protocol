@@ -56,16 +56,16 @@ drive the assistant session. The worker may restart between turns.
           (cwr/get--graph-resource-ref draft 'threads)))))))
 
 (def launch/ref (ref)
-  (list 'array (nom (first ref)) (nom (second ref)) (third ref)))
+  (list 'array (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
 
 (def launch/read (session ref)
   (withs (message (cwr/read--resource session ref)
           source (record/get message 'reply_to_message_ref)
-          row (list 'array (nom (record/get message 'author_ref)) (record/get message 'text)))
+          row (list 'array (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (cwr/read--resource session source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) '(array))))))
 
-(def launch/name (session) (nom (first (cwr/resolve--session session))))
+(def launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
 (def launch/session (name sessions)
   (or (find sessions (fn (s) (= name (launch/name s)))) (err 'unknown-person)))
 
@@ -105,7 +105,7 @@ drive the assistant session. The worker may restart between turns.
     (if work
         (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
           (let message (cwr/read--resource launch/assistant source)
-            (list 'array (prs work) (record/get message 'text) (nom (record/get message 'author_ref)))))
+            (list 'array (prs work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)))))
         '(array))))
 
 (def launch/reply (key text)

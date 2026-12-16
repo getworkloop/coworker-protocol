@@ -112,6 +112,13 @@ impl Compiler<'_> {
                 "proper" => Op::Test(Test::Proper),
                 "int" => Op::Test(Test::Integer),
                 "rbel/integer/to-text" => Op::IntegerText,
+                "symbol-to-text" => {
+                    if !identical(&value_for(operator, self.globe.clone())?,
+                                  &value_for(&symbol("nom"), self.globe.clone())?) {
+                        return None;
+                    }
+                    Op::Name
+                }
                 "nom" => Op::Name,
                 _ => return None,
             },
@@ -238,7 +245,7 @@ impl Evaluator {
                 || matches!(key.as_ref(),
                     "nil" | "t" | "o" | "apply" | "lit" | "quote" | "if" | "map" |
                     "list" | "bel/cons" | "id" | "type" | "no" | "symbol" | "string" | "symbol?" | "string?" |
-                    "not" | "integer?" | "list?" | "proper" | "int" | "nom" | "rbel/integer/to-text")
+                    "not" | "integer?" | "list?" | "proper" | "int" | "nom" | "symbol-to-text" | "rbel/integer/to-text")
             {
                 return None;
             }
@@ -342,7 +349,7 @@ mod tests {
             return;
         }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(def walk (node) (if (not node) 'null (symbol? node) (nom node) (string? node) node (integer? node) (rbel/integer/to-text node) (list? node) (map node walk) (err 'bad)))");
+        eval(&mut e, "(def walk (node) (if (not node) 'null (symbol? node) (symbol-to-text node) (string? node) node (integer? node) (rbel/integer/to-text node) (list? node) (map node walk) (err 'bad)))");
         let op = eval(&mut e, "walk");
         let globe = e.globals["globe"].clone();
         let invoke = |e: &mut Evaluator, input: Value| {
@@ -368,6 +375,7 @@ mod tests {
             "walk",
             "int",
             "nom",
+            "symbol-to-text",
             "rbel/integer/to-text",
             "bel/map",
             "string",

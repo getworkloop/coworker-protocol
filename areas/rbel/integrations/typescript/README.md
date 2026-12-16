@@ -40,7 +40,7 @@ try {
 
 Supply the compiled bridge bytes and source map as in the tests. Each load starts from the map root and adds definitions to the same evaluator. Evaluation and loading are synchronous. Pass trusted code to `eval` and the receiver of `evalText`. Its second argument travels separately as data. Closing releases the instance reference and rejects further calls.
 
-Results must have an RBel JSON representation. For references containing symbols, use `nom` to project their names into a tagged JSON array as shown in the test. Host errors and `evalText` results must fit in 1 MiB. For larger `eval` results, the host takes ownership of the completed output and releases it after decoding. Rebuild the Wasm module to use this feature. The library never reruns an operation to retrieve its result.
+Results must have an RBel JSON representation. For references containing symbols, use `symbol-to-text` to project their names into a tagged JSON array as shown in the test. Host errors and `evalText` results must fit in 1 MiB. For larger `eval` results, the host takes ownership of the completed output and releases it after decoding. Rebuild the Wasm module to use this feature. The library never reruns an operation to retrieve its result.
 
 ## Run an asynchronous host
 

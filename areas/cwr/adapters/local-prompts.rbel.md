@@ -70,7 +70,7 @@ graph after admission, so replaying the log never calls it.
       (list 'array (third key) (record/get request 'metadata)
             (third (record/get data 'conversation_ref))
             (third (record/get data 'source_message_ref))
-            (third invocation) (nom (record/get data 'state))
+            (third invocation) (symbol-to-text (record/get data 'state))
             (or (record/get data 'recorded_ms) "0")))))
 
 (def local-receipts (session)

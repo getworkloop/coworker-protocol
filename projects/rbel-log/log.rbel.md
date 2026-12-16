@@ -14,7 +14,7 @@ looks like a program stays data when read back.
 (namespace log)
 (def pack (x)
   (if (not x) 'null
-      (symbol? x) (list 'array "symbol" (nom x))
+      (symbol? x) (list 'array "symbol" (symbol-to-text x))
       (id (type x) 'char) (list 'array "char" (list x))
       (string? x) x
       (integer? x) (list 'array "integer" (rbel/integer/to-text x))
@@ -25,7 +25,7 @@ looks like a program stays data when read back.
   (if (id x 'null) nil
       (string? x) x
       (not (id (first x) 'array)) (err 'invalid-log-record)
-      (= (second x) "symbol") (sym (third x))
+      (= (second x) "symbol") (text-to-symbol (third x))
       (= (second x) "char") (first (third x))
       (= (second x) "integer") (rbel/integer/from-text (third x))
       (= (second x) "list") (map (drop x 2) unpack)

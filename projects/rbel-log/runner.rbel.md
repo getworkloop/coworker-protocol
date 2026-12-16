@@ -145,7 +145,7 @@ workers locally, including outstanding requests from an earlier session.
         (list name (cwr/open--session runner/graph name) handler
                    (cwr/open--session runner/draft name)))))
   (if (contains? runner/names role)
-      (do (rbel/write-text (append (nom role) " ready" (list \lf)) rbel/stdout)
+      (do (rbel/write-text (append (symbol-to-text role) " ready" (list \lf)) rbel/stdout)
           (while t (resume-work) (runner/wait)))
       (resume-work)))
 

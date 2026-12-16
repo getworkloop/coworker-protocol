@@ -146,6 +146,8 @@ the original result through `bel/` when the caller consumes more information.
 | `(pair '(a . b))` | `t` | Use `pair?` for a pair even if its tail is an atom. |
 | `(string nil)` | `t` | Use `string?`. Both `string?` and `symbol?` accept `nil`, so keep explicit checks for missing values. |
 
+Use `text-to-symbol` and `symbol-to-text` to convert names. Empty text and the text `"nil"` name different symbols.
+
 Keep `bel/prs` for code that depends on exact printer output until
 `print-to-text` reproduces it. A `try` form must preserve `eif`'s binding
 and evaluate only the selected branch. A `define-macro` form must preserve

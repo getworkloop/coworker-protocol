@@ -46,7 +46,7 @@ export interface Options {
 // RBel nil and the empty string share a representation, so absent links use [].
 const pageSize = 32;
 const projection = `(do
-  (def ts-cwr/ref (r) (list 'array (nom (first r)) (nom (second r)) (third r)))
+  (def ts-cwr/ref (r) (list 'array (symbol-to-text (first r)) (symbol-to-text (second r)) (third r)))
   (def ts-cwr/refs (session thread)
     (record/get (cwr/read--resource session thread) 'message_refs))
   (def ts-cwr/messages (session thread offset)
@@ -56,7 +56,7 @@ const projection = `(do
           (withs (m (cwr/read--resource session r)
                   source (record/get m 'reply_to_message_ref))
             (list 'array (ts-cwr/ref r) (ts-cwr/ref (record/get m 'conversation_ref))
-              (nom (record/get m 'author_ref)) (record/get m 'text)
+              (symbol-to-text (record/get m 'author_ref)) (record/get m 'text)
               (if source (ts-cwr/ref source) (list 'array)) (or (record/get m 'recorded_ms) 0)))))))
   t)`;
 
