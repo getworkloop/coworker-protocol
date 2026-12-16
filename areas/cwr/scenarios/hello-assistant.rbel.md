@@ -23,8 +23,8 @@ and adapters supply the operations used to run the graph.
 
 ```rbel code=imports
 (namespace nil)
-(unless (get 'cwp/define--pack globe id) (load "~cwp"))
-(unless (get 'cwr/create--graph globe id) (load "~cwr"))
+(require "~cwp")
+(require "~cwr")
 (load "~@/areas/cwr/adapters/codex-app-server.rbel.md")
 (load "~@/areas/cwr/adapters/codex-model.rbel.md")
 (load "~@/areas/cwr/assistant-defaults.rbel.md")

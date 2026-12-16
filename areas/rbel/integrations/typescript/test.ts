@@ -105,3 +105,37 @@ test("a large eval result is transferred without repeating the operation", async
     vm.close();
   }
 });
+
+test("require shares resolved host paths and load refreshes them", async () => {
+  const sources = new Map([["pkg/value.bel", "(namespace nil) (set answer 1)"]]);
+  const vm = await RBel.create(wasm, sources);
+  try {
+    vm.eval('(require "pkg/value.bel")');
+    sources.set("pkg/value.bel", "(namespace nil) (set answer 2)");
+    assert.equal(vm.eval('(rbel/loader/loaded? "~@/pkg/value.bel")'), true);
+    vm.eval('(require "pkg/./value.bel")');
+    assert.equal(vm.eval("answer"), 1);
+    vm.eval('(load "pkg/value.bel")');
+    assert.equal(vm.eval("answer"), 2);
+  } finally {
+    vm.close();
+  }
+});
+
+test("vm.load leaves a relative origin without keeping the entry active", async () => {
+  const sources = new Map([["pkg/value.bel", "(namespace nil) (set answer 1)"]]);
+  const vm = await RBel.create(wasm, sources);
+  try {
+    vm.load("pkg/value.bel");
+    sources.set("pkg/value.bel", "(namespace nil) (set answer 2)");
+    assert.equal(vm.eval('(rbel/loader/loaded? "~@/pkg/value.bel")'), true);
+    vm.eval('(require "./value.bel")');
+    assert.equal(vm.eval("answer"), 1);
+    vm.eval('(load "./value.bel")');
+    assert.equal(vm.eval("answer"), 2);
+    sources.set("pkg/value.bel", '(require "./value.bel")');
+    assert.throws(() => vm.load("pkg/value.bel"), /cyclic load/);
+  } finally {
+    vm.close();
+  }
+});

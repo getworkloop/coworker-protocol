@@ -903,3 +903,46 @@ fn directories_require_an_explicit_document() {
     assert!(value(&mut e, r#"(load "pkg")"#).is_err());
     assert!(value(&mut e, r#"(load "pkg/MAIN.rbel.md")"#).is_ok());
 }
+
+#[test]
+fn require_tracks_success_by_resolved_document_per_interpreter() {
+    let files = Files::new();
+    let entry = files.shared_document("main.rbel.md", "(set visits nil)");
+    files.shared_document("pkg/part.rbel.md", "(set visits (join 'hit visits))");
+    files.shared_document("pkg/init.rbel.md", r#"(require "./part.rbel.md")"#);
+    let mut e = run(&entry);
+    for (expression, expected) in [
+        (r#"(rbel/loader/loaded? "~rbel")"#, "t"),
+        (r#"(rbel/loader/loaded? "pkg/part.rbel.md")"#, "nil"),
+        (r#"(require "pkg/init.rbel.md")"#, "nil"),
+        (r#"(rbel/loader/loaded? "~@/pkg/part.rbel.md")"#, "t"),
+        (r#"(require "pkg/part.rbel.md")"#, "nil"),
+        ("visits", "(hit)"),
+        (r#"(load "pkg/part.rbel.md")"#, "nil"),
+        ("visits", "(hit hit)"),
+    ] {
+        crate::assert_value(&value(&mut e, expression).unwrap(), expected);
+    }
+    let mut other = run(&entry);
+    crate::assert_value(&value(&mut other, r#"(rbel/loader/loaded? "pkg/part.rbel.md")"#).unwrap(), "nil");
+    value(&mut other, r#"(load "pkg/part.rbel.md")"#).unwrap();
+    value(&mut other, r#"(require "./pkg/part.rbel.md")"#).unwrap();
+    crate::assert_value(&value(&mut other, "visits").unwrap(), "(hit)");
+}
+
+#[test]
+fn require_retries_failures_and_reports_cycles() {
+    let files = Files::new();
+    let mut e = run(&files.shared_document("main.rbel.md", ""));
+    files.shared_document("part.rbel.md", "(set partial t)\n)");
+    let request = r#"(require "part.rbel.md")"#;
+    let query = r#"(rbel/loader/loaded? "part.rbel.md")"#;
+    assert!(value(&mut e, request).is_err());
+    crate::assert_value(&value(&mut e, query).unwrap(), "nil");
+    files.shared_document("part.rbel.md", request);
+    assert!(value(&mut e, request).err().unwrap().contains("cyclic load"));
+    files.shared_document("part.rbel.md", "(set complete t)");
+    value(&mut e, request).unwrap();
+    crate::assert_value(&value(&mut e, "(list partial complete)").unwrap(), "(t t)");
+    crate::assert_value(&value(&mut e, query).unwrap(), "t");
+}

@@ -281,7 +281,7 @@ pub(super) enum Primitive {
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
     RegionBindPrefix, Subprocess, Json, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs, ExactIs, ExactArithmetic, ExactFormat, ExactPart, ExactCompare, ExactMaterialize, ExactDecimalText,
-    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable,
+    CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable, Require, Loaded,
 }
 
 struct BundledCompiler {
@@ -552,7 +552,23 @@ impl Evaluator {
         }).map_err(|error| format!("bel.rbel.md:{error}"))
     }
 
+    pub(super) fn load_host_entry(&mut self, name: &str) -> Result<()> {
+        // Resolve from the host root. A completed entry supplies the origin
+        // for later evaluations but is no longer on the active load stack.
+        let entry = self.document.resolve(name, None)?;
+        self.evaluate_source(entry.clone())?;
+        self.origin = Some(Rc::new(entry));
+        Ok(())
+    }
+
     pub(super) fn evaluate_source(&mut self, source: Source) -> Result<Option<Value>> {
+        let id = source.identity();
+        let result = self.run_document_source(source)?;
+        self.document.loaded.insert(id);
+        Ok(result)
+    }
+
+    fn run_document_source(&mut self, source: Source) -> Result<Option<Value>> {
         if source == Source::Bundled("bel.rbel.md") {
             // The bundled Bel runtime is installed before any document runs.
             return Ok(None);

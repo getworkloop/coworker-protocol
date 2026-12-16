@@ -5162,6 +5162,20 @@ Configuration writers load independently and keep helpers private.
 => t
 ```
 
+Require tracks success by resolved document per interpreter.
+
+```rbel example=native-require-tracks-success-by-resolved-document-per-interpreter
+(rust/test "loader_tests::require_tracks_success_by_resolved_document_per_interpreter")
+=> t
+```
+
+Require retries failures and reports cycles.
+
+```rbel example=native-require-retries-failures-and-reports-cycles
+(rust/test "loader_tests::require_retries_failures_and_reports_cycles")
+=> t
+```
+
 Cyclic or failed loads restore the source stack.
 
 ```rbel example=native-cyclic-or-failed-loads-restore-the-source-stack

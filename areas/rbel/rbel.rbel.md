@@ -63,6 +63,16 @@ order with a fresh local scope and access to shared definitions. A plain `.bel` 
 directly; an `.rbel.md` file supplies its active code blocks. Ordinary loads
 skip examples and pending blocks. A successful `load` returns `nil`.
 
+Use `(require "~cwp")` to load the protocol once per interpreter.
+`(rbel/loader/loaded? "~cwp")` returns `t` after a successful load and
+`nil` before it. Both use the same document identity and path rules as
+`load`. Invalid references and cycles still raise errors. A failed first
+load can be retried even if it left some definitions behind.
+
+`require` returns `nil` whether it loads or skips the document. Use
+`load` to run it again explicitly. A failed reload does not erase the
+record of an earlier successful load.
+
 `(load "~@/shared.bel")` reads `shared.bel` from the root declared by the
 host, even in a nested document. The browser host supplies a set of files.
 The CLI uses the working directory, or the entry file's directory if the
