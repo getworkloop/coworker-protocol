@@ -1238,9 +1238,17 @@ impl Evaluator {
                 observing = false;
             }
         }
-        let mut remaining = 512usize;
+        const SCAN_LIMIT: usize = 512;
+        let mut remaining = SCAN_LIMIT;
         while let Value::Pair(link) = &rows {
-            remaining = remaining.checked_sub(1)?;
+            if remaining == 0 {
+                // A bounded scan still incurred work even when evaluation must resume.
+                if observing {
+                    self.library.row_index.policy.record_scan(SCAN_LIMIT);
+                }
+                return None;
+            }
+            remaining -= 1;
             let entry = link.borrow();
             let guard = self.character_guard.as_ref()?;
             if guard.is_table(&rows) || guard.is_table(&entry.0) { return None; }
@@ -1252,7 +1260,7 @@ impl Evaluator {
                 let Value::Pair(second) = &first.1 else { return None };
                 let args = [second.borrow().0.clone(), limit.clone()];
                 if !matches!(self.whole_comparison(&args, globe)?, Value::Nil) {
-                    if observing { self.library.row_index.policy.record_scan(512 - remaining); }
+                    if observing { self.library.row_index.policy.record_scan(SCAN_LIMIT - remaining); }
                     return Some(entry.0.clone());
                 }
             }
@@ -1262,7 +1270,7 @@ impl Evaluator {
             rows = next;
         }
         if !matches!(rows, Value::Nil) { return None; }
-        if observing { self.library.row_index.policy.record_scan(512 - remaining); }
+        if observing { self.library.row_index.policy.record_scan(SCAN_LIMIT - remaining); }
         Some(Value::Nil)
     }
 
