@@ -16,14 +16,14 @@ existing benchmark; if Codex cannot locate it, it should say so.
 (with (real-send codex-app-server/send real-receive codex-app-server/receive)
   (dyn codex-app-server/send
        (fn (message)
-         (codex-live/trace (append "send " (prs (record/get message "method"))))
+         (codex-live/trace (append "send " (to-text (record/get message "method"))))
          (real-send message)
          (codex-live/trace "sent"))
     (dyn codex-app-server/receive
          (fn (deadline)
            (codex-live/trace "receive-start")
            (let message (real-receive deadline)
-             (codex-live/trace (append "received " (prs (record/get message "method"))))
+             (codex-live/trace (append "received " (to-text (record/get message "method"))))
              message))
       (let conversation (abracadabra/open codex-app-server/model-turn)
         (let reply (abracadabra/propose conversation

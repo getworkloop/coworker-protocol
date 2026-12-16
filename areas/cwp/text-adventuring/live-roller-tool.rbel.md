@@ -53,7 +53,7 @@ recorded die value as text for Codex.
 
 ```rbel code=request-roll pending
 (def roller-demo/trace (event)
-  (pr "CWR tool call " (prs event) (list \lf))
+  (pr "CWR tool call " (to-text event) (list \lf))
   (if (id 'resolved (car event)) (set roller-demo/invocation (last event))))
 
 (def roller-demo/request (session parent name call-id arguments)
@@ -66,7 +66,7 @@ recorded die value as text for Codex.
                              roller-demo/trace))
           (if (and outcome (= 200 (record/get outcome 'status_code)))
               (do (set roller-demo/value (record/get (record/get outcome 'result) 'value))
-                  (list t (prs roller-demo/value)))
+                  (list t (to-text roller-demo/value)))
               (list nil "CWR rejected the roll."))))))
 
 ```
@@ -91,7 +91,7 @@ The game master passes the declaration and the roll callback with the prompt.
                     '("description" "Coworker Protocol tools")
                     (list "tools" (list 'array declaration)))))
     (text-adventuring/codex-live-text
-      (prs (list pocket-monster/runtime conversation))
+      (to-text (list pocket-monster/runtime conversation))
       (append (record/get message 'text)
               " Use Roller. Reply with exactly the returned die value as digits.")
       tools
@@ -115,7 +115,7 @@ seed 7 on a d20 and returns 8.
     (let session (cwr/open--session pocket-monster/graph 'gm 'gm-codex-integration)
       (let record
            (cwr/read--resource session roller-demo/invocation '(gm-read-grant))
-        (if (and (= reply (prs roller-demo/value))
+        (if (and (= reply (to-text roller-demo/value))
                  (roller/roll-input-valid (record/get record 'input))
                  (all? expected-input (fn ((key value)) (= value (record/get (record/get record 'input) key))))
                  (= (len expected-input) (len (record/get record 'input))))

@@ -482,6 +482,21 @@ A symbol's name can include spaces. The name of `nil` is the text
 => ("hello" "a b" nil)
 ```
 
+### Convert values to text
+
+`to-text` returns the text that `bel/prs` produces. It joins the values
+without adding spaces or writing to a stream. With no arguments or a
+single `nil`, it returns the empty string, represented by `nil`.
+
+```rbel code
+(set to-text bel/prs)
+```
+
+```rbel example=to-text
+(to-text "items " '(a b) " count " 2)
+=> "items (a b) count 2"
+```
+
 ### Work with lists
 
 `first`, `second`, and `third` each return one item, or `nil` if the list

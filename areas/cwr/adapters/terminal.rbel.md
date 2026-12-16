@@ -152,7 +152,7 @@ so an unavailable action cannot reveal its fields through errors.
       (unless (= 200 (record/get outcome 'status_code))
         (err (append (symbol-to-text (record/get result 'reason)) ": try cwr "
                      (symbol-to-text target) " " (symbol-to-text action) " --help")))
-      (line (if json (json-result result) (prs result)))
+      (line (if json (json-result result) (to-text result)))
       (if (= 0 (record/get result 'exit_code 0)) "ok" "failed"))))
 
 (def main (session argv)

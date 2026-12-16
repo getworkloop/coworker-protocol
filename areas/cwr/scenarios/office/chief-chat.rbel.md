@@ -73,7 +73,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
 (def format--time (meeting)
   (let slot (record/get meeting 'start)
     (if (id slot 'tuesday-10) "Tuesday at 10"
-        (id slot 'friday-3) "Friday at 3" (prs slot))))
+        (id slot 'friday-3) "Friday at 3" (to-text slot))))
 
 (def create--provider (turn)
   (with (proposal nil booked nil)
@@ -83,9 +83,9 @@ of Chief’s replies from the selected time and the actual calendar outcome.
           (if booked (append "Already booked for " (format--time proposal) " with Dan and Alice.")
               (not proposal)
               (withs (slots (scenarios/office/find--time session parent)
-                      label (turn key (append prompt " Scheduler found these shared openings: " (prs slots))
+                      label (turn key (append prompt " Scheduler found these shared openings: " (to-text slots))
                               "Use no tools. For a request to find a time with Dan and Alice, return just the shared slot label. Otherwise return wait.")
-                      slot (first (bel/some (fn (time) (= label (prs time))) slots)))
+                      slot (first (bel/some (fn (time) (= label (to-text time))) slots)))
                 (if slot
                     (do (set proposal (record/with scenarios/office/availability-query 'start slot 'guests '(dan alice)))
                         (append (format--time proposal) " works for both. Shall I book 30 minutes?"))
@@ -99,7 +99,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
                                      (let slots (scenarios/office/find--time session parent)
                                        (if (contains? slots (record/get proposal 'start))
                                            (record/get (scenarios/office/book--meeting session parent proposal
-                                                         '(reserve) (prs parent)) 'result)
+                                                         '(reserve) (to-text parent)) 'result)
                                            (record/create 'reason 'unavailable 'openings slots)))))
                       (if (= proposal result)
                           (do (set booked t)

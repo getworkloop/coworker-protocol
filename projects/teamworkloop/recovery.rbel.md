@@ -79,5 +79,5 @@ The second process adds a follow-up. The third only verifies the history.
   (set refs (append refs (turn "two" "second"))))
 (unless (= refs (record/get (cwr/read--resource session thread) 'message_refs))
   (err 'unexpected-history))
-(rbel/write-text (prs (length refs)) rbel/stdout)
+(rbel/write-text (to-text (length refs)) rbel/stdout)
 ```

@@ -12,7 +12,7 @@ HOST = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 else (
 
 PRELUDE = r"""
 (def show (value)
-  (rbel/write-text (append (if value (prs value) "nil") (list \lf)) rbel/stdout))
+  (rbel/write-text (append (if value (to-text value) "nil") (list \lf)) rbel/stdout))
 (def gate () (do (show 'ready) (rbel/read-line rbel/stdin)))
 """
 

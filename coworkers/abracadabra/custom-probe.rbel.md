@@ -12,6 +12,6 @@
           executor (cwr/open--session graph 'proposer probe/choice)
           outcome (cwr/run--invocation executor invocation '(proposal-execute))
           result (cwr/read--resource session outcome '(caller-invoke)))
-    (rbel/write-text (prs result) rbel/stdout)))
+    (rbel/write-text (to-text result) rbel/stdout)))
 (apple/shutdown)
 ```

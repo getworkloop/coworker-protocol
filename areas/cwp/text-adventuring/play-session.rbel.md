@@ -21,10 +21,10 @@ and Codex thread. Loading the functions performs no game turns.
   (let (session conversation counter) play
     (let number (xar counter (+ 1 (first counter)))
       (withs (post (cwr/send--message session conversation
-                     (list (list 'send_id (append "play-move-" (prs (first counter)))) (list 'text text))
+                     (list (list 'send_id (append "play-move-" (to-text (first counter)))) (list 'text text))
                      '(you-invocation-grant))
               invocation (cwr/request--invocation session 'gm 'respond_to--message
-                           (list (list 'request_id (append "play-response-" (prs (first counter))))
+                           (list (list 'request_id (append "play-response-" (to-text (first counter))))
                                  (list 'source_message_ref (record/get post 'message_ref))
                                  '(required_execution_integration_ref gm-codex-integration))
                            '(you-request-response-grant))

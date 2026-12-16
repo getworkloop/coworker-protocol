@@ -194,12 +194,12 @@ initial scene.
       (err 'expected-player-move-and-gm-narration))
   (let number (set dungeon-crawler/next-turn (+ 1 dungeon-crawler/next-turn))
     (let post (cwr/send--message dungeon-crawler/you dungeon-crawler/conversation-ref
-                (list (list 'send_id (append "dungeon-move-" (prs number))) (list 'text move))
+                (list (list 'send_id (append "dungeon-move-" (to-text number))) (list 'text move))
                 '(you-invocation-grant))
       (let response
            (record/get
              (cwr/start--response dungeon-crawler/gm 'gm
-               (list (list 'request_id (append "dungeon-person-" (prs number)))
+               (list (list 'request_id (append "dungeon-person-" (to-text number)))
                      (list 'source_message_ref (record/get post 'message_ref)))
                '(gm-respond-grant)) 'invocation_ref)
         (text-adventuring/submit-reply dungeon-crawler/gm response

@@ -170,7 +170,7 @@ test("close ends subscriptions and releases an in-flight host call once", async 
     },
   });
   const { runtime, conversation } = await fixture(
-    '(set hello/model-turn (fn (k p i perform) (rbel/capability "wait" (prs p))))',
+    '(set hello/model-turn (fn (k p i perform) (rbel/capability "wait" (to-text p))))',
     { wait },
   );
   try {

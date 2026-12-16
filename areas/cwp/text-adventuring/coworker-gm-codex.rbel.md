@@ -36,7 +36,7 @@ replays the recorded conversation, including replies from other game masters.
 (def gm-opening (session graph grants)
   (let state (cwr/read--resource session (cwr/get--graph-resource-ref graph 'game-state) grants)
     (append "Scenario: " (record/get (text-adventuring/scenario session grants) 'text)
-            (list \lf) "Opening game state: " (prs state) (list \lf))))
+            (list \lf) "Opening game state: " (to-text state) (list \lf))))
 
 (def gm-events (session refs previous-response grants)
   (apply append
@@ -45,12 +45,12 @@ replays the recorded conversation, including replies from other game masters.
            (let message (cwr/read--resource session ref grants)
              (if (or (not previous-response)
                      (not (= previous-response (record/get message 'fulfilled_invocation_ref))))
-                 (append "@" (prs (record/get message 'author_ref)) ": "
+                 (append "@" (to-text (record/get message 'author_ref)) ": "
                          (record/get message 'text) (list \lf))))))))
 
 (def gm-live-reply (live session invocation conversation grants)
   (let (actor graph) (cwr/resolve--session session)
-    (withs (key (prs (list (record/get (first graph) 'runtime_ref) conversation))
+    (withs (key (to-text (list (record/get (first graph) 'runtime_ref) conversation))
             record (cwr/read--resource session conversation grants)
             refs (record/get record 'message_refs)
             seen (record/get text-adventuring/gm-seen key)

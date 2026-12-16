@@ -756,7 +756,7 @@ send a message.
             (let receipt
                  (cwr/send--message session conversation
                    (list
-                     (list 'send_id (append "next-message-" (prs number)))
+                     (list 'send_id (append "next-message-" (to-text number)))
                      (list 'text text))
                    (list pocket-monster/@you/invocation-grant-ref))
               (let message-ref (record/get receipt 'message_ref)
@@ -764,7 +764,7 @@ send a message.
                      (cwr/request--invocation session pocket-monster/@gm/ref
                        'respond_to--message
                        (list
-                         (list 'request_id (append "next-response-" (prs number)))
+                         (list 'request_id (append "next-response-" (to-text number)))
                          (list 'source_message_ref message-ref)
                          (list 'required_execution_integration_ref
                            pocket-monster/@gm/codex-integration-ref))

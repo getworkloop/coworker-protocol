@@ -980,7 +980,7 @@ the invocation itself is needed.
 
 ```rbel code=say
 (def create--message-id (instance actor number)
-  (let candidate (append "cwr-say-" (prs number))
+  (let candidate (append "cwr-say-" (to-text number))
     (let requests (third (get--graph-state instance))
       (if (or (get (list actor candidate) requests)
               (get (list 'respond_to--message actor candidate) requests))
@@ -1059,7 +1059,7 @@ The parent invocation and call ID identify repeated delivery of the same call.
     (if (not (= name (append "cwp." (record/get tool 'name))))
         (err 'unavailable-tool-action))
     (request--invocation session (record/get tool 'target) (record/get tool 'action)
-      (list (list 'request_id (prs (list parent call-id)))
+      (list (list 'request_id (to-text (list parent call-id)))
             (list 'parent_invocation_ref parent)
             (list 'input arguments)
             (list 'required_execution_integration_ref (record/get tool 'integration)))
@@ -1212,13 +1212,13 @@ pack-supplied handlers through this lifecycle.
               (let returned (safe (list (handler session invocation (record/get context 'input))))
                 (let receipt
                      (submit--result session invocation
-                       (list (list 'submission_id (append "software-result-" (prs (third invocation))))
+                       (list (list 'submission_id (append "software-result-" (to-text (third invocation))))
                              (list 'status_code (if returned 200 500))
                              (list 'result (if returned (first returned) '((reason executor-failed)))))
                        grants)
                   (if (not (record/get receipt 'complete))
                       (submit--result session invocation
-                        (list (list 'submission_id (append "software-failure-" (prs (third invocation))))
+                        (list (list 'submission_id (append "software-failure-" (to-text (third invocation))))
                               '(status_code 500) '(result ((reason invalid-action-result)))) grants))
                   (await--outcome session invocation)))))))))
 (export run--invocation)
@@ -1241,7 +1241,7 @@ by the response's audience so the player can follow the reply's evidence.
           (err 'roll-unavailable)
           (let invocation
                (request--invocation session target 'roll--die
-                 (list (list 'request_id (prs (list parent target sides seed)))
+                 (list (list 'request_id (to-text (list parent target sides seed)))
                        (list 'parent_invocation_ref parent)
                        (list 'input (list (list 'sides sides) (list 'seed seed))))
                  grants)

@@ -413,7 +413,7 @@ The founder gets the receipt without having to approve the payment.
 
 ```rbel code=report
 (def report (task result)
-  (withs (answer (record/create 'submission_id (prs task) 'result result)
+  (withs (answer (record/create 'submission_id (to-text task) 'result result)
           submission (cwr/submit--result support-session task answer '(serve)))
     (record/get submission 'outcome_ref)))
 

@@ -8,7 +8,7 @@ explanation without rolling again.
 (namespace text-adventuring)
 (def submit-reply (session invocation conversation text evidence grants)
   (cwr/request--invocation session conversation 'reply_to--message
-    (list (list 'request_id (prs invocation))
+    (list (list 'request_id (to-text invocation))
           (list 'fulfills_invocation_ref invocation)
           (list 'reply (list (list 'text text)))
           (list 'evidence_refs evidence))

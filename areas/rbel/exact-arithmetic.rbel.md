@@ -31,7 +31,7 @@ fraction remains exact when used in another operation.
 The printer uses Bel's fractional notation for exact results.
 
 ```rbel example=exact-arithmetic-print
-(prs (/ (rbel/decimal/from-text "1") 3))
+(to-text (/ (rbel/decimal/from-text "1") 3))
 => "1/3"
 ```
 

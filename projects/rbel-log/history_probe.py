@@ -43,8 +43,8 @@ def seed(db, turns):
       (let refs nil
         (repeat {turns}
           (withs (posted (+ checkpoint 1) work (+ posted 1) done (+ work 1)
-                  prompt-key (append "cwr-say-" (prs checkpoint))
-                  reply-key (append "reply-" (prs work)))
+                  prompt-key (append "cwr-say-" (to-text checkpoint))
+                  reply-key (append "reply-" (to-text work)))
             {' '.join(steps)}
             (set checkpoint done)))
         (xar (second runner/graph) (list checkpoint rows receipts))

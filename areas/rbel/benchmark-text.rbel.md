@@ -1,6 +1,6 @@
 # Public text serialization benchmarks
 
-These prepared, provider-free cases cover `prs` on strings, a recording's
+These prepared, provider-free cases cover `to-text` on strings, a recording's
 thread key, and conversation records containing transcript and JSON text.
 They reproduce the shapes missing from the short printer benchmarks after
 the [Abracadabra latency investigation](../../projects/rbel-performance/results/proposal-printing/README.md).
@@ -27,7 +27,7 @@ second transcript batch the next history has three.
 
 ## String growth controls
 
-`prs` displays a top-level string without quotes and quotes a string inside a
+`to-text` displays a top-level string without quotes and quotes a string inside a
 list. Compare 64 and 256 nested characters to expose growth in the general
 printing path. Input and expected output are prepared outside the timer.
 
@@ -36,17 +36,17 @@ printing path. Input and expected output are prepared outside the timer.
 ```
 
 ```rbel id=prs-string-64 example
-(prs bench/text-64)
+(to-text bench/text-64)
 => "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 ```
 
 ```rbel id=prs-nested-string-64 example
-(prs bench/text-nested-64)
+(to-text bench/text-nested-64)
 => "(\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\")"
 ```
 
 ```rbel id=prs-nested-string-256 example
-(prs bench/text-nested-256)
+(to-text bench/text-nested-256)
 => "(\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\")"
 ```
 
@@ -55,7 +55,7 @@ printing path. Input and expected output are prepared outside the timer.
 The CLI/REPL formatter has a separate fast path for a standalone string.
 This control isolates `format_value` through the existing `timing=format` mode;
 its expected result includes the string's surrounding quotes. It should not be
-used as a substitute for the public `prs` cases.
+used as a substitute for the public `to-text` cases.
 
 ```rbel id=format-string-256 example timing=format
 bench/text-256
@@ -64,24 +64,24 @@ bench/text-256
 
 ## Proposal thread key and history
 
-Time the same public `prs` entry point called before the adapter in the
+Time the same public `to-text` entry point called before the adapter in the
 proposal graph. The key includes a string-valued session identity and a
 numeric CWR conversation reference. Each history includes the actual record
 fields, not just its text payload.
 
 ```rbel id=prs-proposal-thread-key example
-(prs bench/text-thread-key)
+(to-text bench/text-thread-key)
 => "(abracadabra \"/tmp/abracadabra-latency-fixture\" (abracadabra-instance conversation 1))"
 ```
 
 ```rbel id=prs-proposal-history-one example
-(prs bench/text-history-one)
+(to-text bench/text-history-one)
 => "(((author_ref caller) (conversation_ref (abracadabra-instance conversation 1)) (text \"**[00:00:03] me:** Please change the demo heading to Abracadabra Live. 
 \")))"
 ```
 
 ```rbel id=prs-proposal-history-three example
-(prs bench/text-history-three)
+(to-text bench/text-history-three)
 => "(((author_ref caller) (conversation_ref (abracadabra-instance conversation 1)) (text \"**[00:00:03] me:** Please change the demo heading to Abracadabra Live. 
 \")) ((author_ref proposer) (conversation_ref (abracadabra-instance conversation 1)) (reply_to_message_ref (abracadabra-instance message 2)) (fulfilled_invocation_ref (abracadabra-instance response 3)) (text \"[{\\\"title\\\":\\\"Change the demo heading to Abracadabra Live\\\",\\\"timestamp\\\":\\\"00:00:03\\\",\\\"speaker\\\":\\\"me\\\",\\\"quote\\\":\\\"Please change the demo heading to Abracadabra Live.\\\",\\\"detail\\\":\\\"[ui_morph] Set the demo heading text to \\\\\\\"Abracadabra Live\\\\\\\".\\\",\\\"category\\\":\\\"ui_morph\\\",\\\"confidence\\\":1.0}]\")) ((author_ref caller) (conversation_ref (abracadabra-instance conversation 1)) (text \"**[00:00:08] me:** Also make that heading blue. 
 \")))"

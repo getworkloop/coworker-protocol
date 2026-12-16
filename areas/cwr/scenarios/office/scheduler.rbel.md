@@ -71,12 +71,12 @@ answer. The individual guests’ calendar replies stay with Scheduler.
 (export office/open--scheduler-session)
 (def office/assign--scheduler-task (chief-session parent action input)
   (cwr/request--invocation chief-session 'scheduler action
-    (record/create 'request_id (prs parent) 'parent_invocation_ref parent 'input input)
+    (record/create 'request_id (to-text parent) 'parent_invocation_ref parent 'input input)
     '(ask-scheduler)))
 (export office/assign--scheduler-task)
 (def finish--task (chief-session scheduler-session task answer)
   (let receipt (cwr/submit--result scheduler-session task
-                 (record/create 'submission_id (prs task) 'result answer) '(assist))
+                 (record/create 'submission_id (to-text task) 'result answer) '(assist))
     (record/get (cwr/read--resource chief-session (record/get receipt 'outcome_ref)) 'result)))
 
 (def check--openings (scheduler-session task query)
@@ -116,7 +116,7 @@ Randall and leaves the calendar alone.
 (def reserve--opening (scheduler-session task meeting grant)
   (let slots (check--openings scheduler-session task scenarios/office/availability-query)
     (if (contains? slots (record/get meeting 'start))
-        (record/get (scenarios/office/book--meeting scheduler-session task meeting (list grant) (prs task)) 'result)
+        (record/get (scenarios/office/book--meeting scheduler-session task meeting (list grant) (to-text task)) 'result)
         (record/create 'reason 'unavailable 'openings slots))))
 
 (def office/delegate--booking (chief-session parent meeting)
