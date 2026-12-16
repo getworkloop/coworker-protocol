@@ -234,7 +234,7 @@ Every entry in the control range is rejected, while the next entry and a
 character absent from the table are not classified as controls.
 
 ```rbel example=json-string-control-boundaries
-(list (all std/json/reader/control-character? (map (bel/first 32 chars) first))
+(list (all? (map (bel/first 32 chars) first) std/json/reader/control-character?)
       (std/json/reader/control-character? (bel/car (nth 33 chars)))
       (std/json/reader/control-character? \😀))
 => (t nil nil)
@@ -388,7 +388,7 @@ values can require substantial work with the current number representation.
           digits (bel/keep std/json/reader/digit? mantissa)
           shift (- exponent (if fraction (bel/len (bel/cdr fraction)) 0))
           reversed (reverse digits))
-    (if (all (fn (character) (id character \0)) digits)
+    (if (all? digits (fn (character) (id character \0)))
         (list 0)
         (do (while (and (< shift 0) (id (bel/car reversed) \0))
               (set reversed (bel/cdr reversed) shift (+ shift 1)))
@@ -405,7 +405,7 @@ values can require substantial work with the current number representation.
           spelling (take text (- (bel/len text) (bel/len remaining)))
           (mantissa exponent-text) (split (fn (character) (in character \e \E)) spelling)
           digits (bel/keep std/json/reader/digit? mantissa))
-    (if (all (fn (character) (id character \0)) digits)
+    (if (all? digits (fn (character) (id character \0)))
         (list 0 remaining)
         (withs (power (std/json/reader/exponent exponent-text)
                 integer (std/json/reader/integer-spelling mantissa power))
@@ -770,7 +770,7 @@ constraints rather than silently ignoring them, including in nested schemas.
 (export json/reader/check-properties)
 
 (def json/reader/check-required-names (names)
-  (if (no (and (proper names) (all string names) (no (duplicates names))))
+  (if (no (and (proper names) (all? names string) (no (duplicates names))))
       (err 'invalid-json-schema-required)))
 (export json/reader/check-required-names)
 

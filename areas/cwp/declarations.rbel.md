@@ -11,7 +11,7 @@ check record structure, distinct names, and executable function values.
 (namespace cwp)
 
 (def names? (value)
-  (and (proper value) (all (fn (name) (and name (symbol name))) value)
+  (and (proper value) (all? value (fn (name) (and name (symbol name))))
        (no (duplicates value))))
 
 (def function? (value)
@@ -36,9 +36,9 @@ pack combines actions from several coworkers.
 
 (def actions-valid? (actions)
   (and (record? actions)
-       (all (fn ((name contract))
-              (and name (symbol name) (contract-valid? contract)))
-            actions)))
+       (all? actions
+             (fn ((name contract))
+               (and name (symbol name) (contract-valid? contract))))))
 (export contract-valid?)
 (export actions-valid?)
 ```
@@ -51,11 +51,11 @@ integrations chooses one of them as its default.
 ```rbel code=integration-list
 (def integrations-valid? (integrations default)
   (and (proper integrations)
-       (all (fn (entry)
-              (and (proper entry) (= 3 (length entry))
-                   (all (fn (name) (and name (symbol name))) entry)
-                   (contains? '(session response action provider) (third entry))))
-            integrations)
+       (all? integrations
+             (fn (entry)
+               (and (proper entry) (= 3 (length entry))
+                    (all? entry (fn (name) (and name (symbol name))))
+                    (contains? '(session response action provider) (third entry)))))
        (no (duplicates (map integrations first)))
        (if integrations (get default integrations) (no default))))
 (export integrations-valid?)
@@ -76,13 +76,13 @@ Two handlers for the same pair would leave the choice ambiguous.
 ```rbel code=action-bindings
 (def bindings-valid? (bindings integrations actions)
   (and (proper bindings)
-       (all (fn (entry)
-              (and (proper entry) (contains? '(2 3) (length entry))
-                   (let integration (get (first entry) integrations)
-                     (and integration (contains? '(action response) (third integration))))
-                   (get (second entry) actions)
-                   (if (= 3 (length entry)) (function? (third entry)) t)))
-            bindings)
+       (all? bindings
+             (fn (entry)
+               (and (proper entry) (contains? '(2 3) (length entry))
+                    (let integration (get (first entry) integrations)
+                      (and integration (contains? '(action response) (third integration))))
+                    (get (second entry) actions)
+                    (if (= 3 (length entry)) (function? (third entry)) t))))
        (no (duplicates (map bindings (fn (entry) (list (first entry) (second entry))))))))
 (export bindings-valid?)
 ```
@@ -95,8 +95,7 @@ Each field occurs at most once. An instruction override must be a string.
 ```rbel code=provider-fields
 (def provider-fields-valid? (fields)
   (and (get 'adapter fields)
-       (all (fn (field) (and (pair field) (contains? '(adapter config instructions) (first field))))
-            fields)
+       (all? fields (fn (field) (and (pair field) (contains? '(adapter config instructions) (first field)))))
        (no (duplicates (map fields first)))
        (let override (get 'instructions fields)
          (if override (and (= 2 (length override)) (string (second override))) t))))
@@ -110,7 +109,7 @@ This gives every integration the same three fields for routing.
   (withs (original (record/get declaration 'integrations)
           named (filter original (fn (entry) (and (pair (rest entry)) (pair (second entry))))))
     (if (no named) declaration
-        (no (all (fn (entry) (provider-fields-valid? (rest entry))) named))
+        (no (all? named (fn (entry) (provider-fields-valid? (rest entry)))))
           (err 'invalid-integration-declaration)
         (with (routes (map original (fn (entry)
                              (if (contains? named entry)

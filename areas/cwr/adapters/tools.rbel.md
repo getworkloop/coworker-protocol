@@ -15,7 +15,7 @@ as Bel integers so the action validator can check it.
   (if (and (pair value) (id 'number (first value)))
       (let text (second value)
         (let digits (if (id \- (first text)) (rest text) text)
-          (if (and digits (all digit digits)) (read (list text)) value)))
+          (if (and digits (all? digits digit)) (read (list text)) value)))
       value))
 
 (def decode--model-tool-input (arguments)

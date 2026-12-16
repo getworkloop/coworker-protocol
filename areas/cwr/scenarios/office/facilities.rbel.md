@@ -54,7 +54,7 @@ A missing starting point or an unreachable room leaves the option unranked.
                   (list person (walk (record/get plan 'routes) (record/get starts person) room))))
           times (map walks second)
           option (record/create 'office office 'room room 'slot slot 'equipment equipment))
-    (if (all (fn (time) time) times)
+    (if (all? times (fn (time) time))
         (record/with option 'longest (first (sort > times)) 'total (apply + times)
           'virtual (map (filter walks (fn ((person minutes))
                                 (scenarios/office/offer--virtual minutes
@@ -65,7 +65,7 @@ A missing starting point or an unreachable room leaves the option unranked.
   (apply append
     (map rooms (fn ((office room seats slots equipment))
       (if (>= seats (length calendars))
-          (map (filter slots (fn (slot) (all (fn ((person free)) (contains? free slot)) calendars)))
+          (map (filter slots (fn (slot) (all? calendars (fn ((person free)) (contains? free slot)))))
             (fn (slot) (assess--room plan (map calendars first) slot office room equipment))))))))
 (export office/assess--rooms)
 ```

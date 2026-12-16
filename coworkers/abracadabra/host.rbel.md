@@ -41,7 +41,7 @@ pending. Supply a model function or select Apple.
             (list
               (list 'codex-response
                 (fn (preferences)
-                  (if (no (all (fn (entry) (contains? '(model reasoning-effort) (first entry))) preferences))
+                  (if (no (all? preferences (fn (entry) (contains? '(model reasoning-effort) (first entry)))))
                       (err 'unsupported-provider-preference))
                   (or model-turn
                     (fn (key prompt instructions)

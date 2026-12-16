@@ -108,7 +108,7 @@ adapter. Unknown explicit resource references are rejected during expansion.
     nil))
 
 (assembly-check/reject assembly-check/pack pocket-monster/setup
-  (rem 'gm-codex assembly-check/adapters (fn (entry name) (id (first entry) name))))
+  (bel/rem 'gm-codex assembly-check/adapters (fn (entry name) (id (first entry) name))))
 (assembly-check/reject assembly-check/pack
   (put 'parameters '(((scenario "Missing state"))) pocket-monster/setup) assembly-check/adapters)
 (assembly-check/reject assembly-check/pack

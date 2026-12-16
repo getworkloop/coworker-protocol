@@ -41,7 +41,7 @@ element in order. The returned pair must still be the original pair.
           (id (find (fn (x) (= x v)) xs) w)
           (= (bel/keep (fn (x) (= x v)) xs) (list v))
           (some (fn (x) (= x v)) xs)
-          (all (fn (x) (in x 'other v)) xs))
+          (all? xs (fn (x) (in x 'other v))))
         'ok
         'bad))))
 => ok

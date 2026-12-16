@@ -117,7 +117,7 @@ seed 7 on a d20 and returns 8.
            (cwr/read--resource session roller-demo/invocation '(gm-read-grant))
         (if (and (= reply (prs roller-demo/value))
                  (roller/roll-input-valid (record/get record 'input))
-                 (all (fn ((key value)) (= value (record/get (record/get record 'input) key))) expected-input)
+                 (all? expected-input (fn ((key value)) (= value (record/get (record/get record 'input) key))))
                  (= (len expected-input) (len (record/get record 'input))))
             "Verified live Codex reply matches CWR's recorded Roller result"
             (err 'roller-reply-mismatch))))))

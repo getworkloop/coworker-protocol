@@ -391,6 +391,8 @@ is too short. `take` returns a list, even when you ask for one item.
 (def duplicates (items) (bel/dups items))
 (def starts-with? (items prefix) (bel/begins items prefix))
 (def contains? (items item) (if (bel/mem item items) t nil))
+(def all? (items predicate) (bel/all predicate items))
+(def remove (items item) (bel/rem item items))
 (def any? (items predicate) (if (bel/some predicate items) t nil))
 (def filter (items predicate) (bel/keep predicate items))
 (def map (items transform) (bel/map transform items))
@@ -406,6 +408,18 @@ For a custom comparison, use `bel/dups` or `bel/begins`.
 
 (list (starts-with? "hello" "he") (starts-with? '(a) '(a b)) (starts-with? nil nil))
 => (t nil t)
+```
+
+`all?` stops at the first failed test and returns `t` for an empty list.
+`remove` drops every equal item and preserves the order of the rest.
+Use `(bel/rem item items compare)` for a custom comparison.
+
+```rbel example=all-and-remove
+(list (all? '(1 3) odd) (all? '(1 2) odd) (all? nil odd))
+=> (t nil t)
+
+(remove '(a b a c) 'a)
+=> (b c)
 ```
 
 Use `contains?` to test for an equal item and `any?` to test a predicate.
@@ -587,7 +601,7 @@ keys. The [record library](stdlib/record.rbel.md) creates and updates records.
 ```rbel code
 (def record? (value)
   (and (proper value)
-       (all (fn (entry) (and (proper entry) (= 2 (length entry)))) value)
+       (all? value (fn (entry) (and (proper entry) (= 2 (length entry)))))
        (no (duplicates (map value first)))))
 ```
 
