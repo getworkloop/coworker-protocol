@@ -1308,7 +1308,7 @@ for an example of a pack and host registration assembled together.
 
 (def assembly-value? (schema value)
   (if (id schema 'text) (and value (string? value))
-      (id schema 'integer) (int value)
+      (id schema 'integer) (integer? value)
       (id schema 'record) (assembly-record? value)
       (id schema 'symbol) (and value (symbol? value))
       (and (assembly-record? schema) (assembly-record? value)

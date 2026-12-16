@@ -126,7 +126,7 @@ a long prefix through the recursive fallback for `append`.
                           (literal value (append indent "  "))
                           quoted))
                     (in value t 'false 'null) (quote-text value)
-                    (int value) (quote-text (std/json/writer/integer value))
+                    (integer? value) (quote-text (std/json/writer/integer value))
                     (err 'unsupported-yaml-value))
                 line))))
 (export yaml/node)

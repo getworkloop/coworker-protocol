@@ -435,13 +435,13 @@ that same case again. Changing the inputs creates a new case.
 
 ```rbel code=experiment
 (def define--experiment (scenario conditions repetitions reviewer rubric)
-  (if (no (and scenario conditions (int repetitions) (> repetitions 0) reviewer rubric))
+  (if (no (and scenario conditions (integer? repetitions) (> repetitions 0) reviewer rubric))
       (err 'invalid-experiment))
   (record/create 'scenario scenario 'conditions conditions 'repetitions repetitions
                  'reviewer reviewer 'rubric rubric))
 
 (def define--case (condition repetition origin evidence)
-  (if (no (and condition (int repetition) (> repetition 0)
+  (if (no (and condition (integer? repetition) (> repetition 0)
                (contains? '(ordinary flawed) origin) evidence)) (err 'invalid-case))
   (record/create 'condition condition 'repetition repetition 'origin origin 'evidence evidence))
 (export define--experiment)

@@ -647,7 +647,7 @@ their last value.
           expected (record/get schema "type"))
     (if (and expected (no (= expected kind))
              (no (and (= expected "integer") (= kind "number")
-                      (or (rbel/integer/compact? raw) (int raw)))))
+                      (or (rbel/integer/compact? raw) (integer? raw)))))
         (err 'json-schema-mismatch))
     (let value
          (if (= kind "array")
@@ -1248,7 +1248,7 @@ The schema selects how to turn an RBel value into a JSON value.
         (= type "boolean")
         (if (id value t) t (no value) 'false (err 'json-schema-mismatch))
         (= type "integer")
-        (if (int value) (std/json/writer/integer value)
+        (if (integer? value) (std/json/writer/integer value)
             (err 'json-schema-mismatch))
         (= type "number")
         (std/json/writer/number value)
@@ -1277,21 +1277,21 @@ point in its JSON spelling.
 (export json/writer/integer)
 
 (def json/writer/number (value)
-  (if (int value)
+  (if (integer? value)
       (std/json/writer/integer value)
       (std/json/writer/ordinary-number value)))
 (export json/writer/number)
 
 (def json/writer/ordinary-number (value)
-  (if (no (real value)) (err 'json-schema-mismatch))
-  (if (int value) value
+  (if (no (real? value)) (err 'json-schema-mismatch))
+  (if (integer? value) value
       (withs (denominator (litnum (list '+ (srden (numr value)) i1))
               scaled value
               places 0)
-        (while (int (/ denominator 2)) (set denominator (/ denominator 2)))
-        (while (int (/ denominator 5)) (set denominator (/ denominator 5)))
+        (while (integer? (/ denominator 2)) (set denominator (/ denominator 2)))
+        (while (integer? (/ denominator 5)) (set denominator (/ denominator 5)))
         (if (no (= denominator 1)) (err 'nonterminating-json-number))
-        (while (no (int scaled))
+        (while (no (integer? scaled))
           (set scaled (* scaled 10) places (+ places 1)))
         (let digits (rbel/json (list 'encode (abs scaled)))
           (while (<= (bel/len digits) places) (set digits (join \0 digits)))

@@ -17,7 +17,7 @@ looks like a program stays data when read back.
       (symbol? x) (list 'array "symbol" (nom x))
       (id (type x) 'char) (list 'array "char" (list x))
       (string? x) x
-      (int x) (list 'array "integer" (rbel/integer/to-text x))
+      (integer? x) (list 'array "integer" (rbel/integer/to-text x))
       (list? x) (prepend (prepend (map x pack) "list") 'array)
       (err 'unsupported-log-value)))
 

@@ -16,11 +16,11 @@ symbols and lists to distinguish a room name from a person's words.
   (if (no x) '(array)
       (string? x) x
       (id (type x) 'symbol) (list 'array "s" (nom x))
-      (int x) x
+      (integer? x) x
       (list? x) (prepend (prepend (map x pack) "l") 'array)
       (err 'unsupported-experiment-data)))
 (def unpack (x)
-  (if (or (no x) (string? x) (int x)) x
+  (if (or (no x) (string? x) (integer? x)) x
       (= (first x) "s") (sym (second x))
       (= (first x) "l") (map (rest x) unpack)
       (err 'invalid-experiment-data)))

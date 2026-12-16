@@ -7,7 +7,7 @@
       (symbol? x) (list 'array "symbol" (nom x))
       (id (type x) 'char) (list 'array "char" (list x))
       (string? x) x
-      (int x) (list 'array "integer" (rbel/integer/to-text x))
+      (integer? x) (list 'array "integer" (rbel/integer/to-text x))
       (list? x) (cons 'array (cons "list" (map x bench/pack)))
       (err 'unsupported-log-value)))
 ```

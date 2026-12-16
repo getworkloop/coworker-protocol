@@ -6,11 +6,11 @@ numerator. Use `rbel/integer/from-text` to create a number and
 
 ## Convert decimal text
 
-The constructor accepts decimal digits with an optional minus sign. The text function returns canonical decimal text, and `number` recognizes the result.
+The constructor accepts decimal digits with an optional minus sign. The text function returns canonical decimal text, and `number?` recognizes the result.
 
 ```rbel example=exact-integer-1
 (let value (rbel/integer/from-text "9007199254740993")
-  (list (number value) (rbel/integer/to-text value)))
+  (list (number? value) (rbel/integer/to-text value)))
 => (t "9007199254740993")
 ```
 

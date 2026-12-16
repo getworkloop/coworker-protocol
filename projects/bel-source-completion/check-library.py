@@ -170,6 +170,17 @@ checks = {
     'iteration': "(let xs nil (repeat 2 (push 'a xs)) (= xs '(a a)))",
     'address-atoms': """(= (bel/map nom '(cwp://example.org/path ~@/grants/foo ~runtime/example))
                          '("cwp://example.org/path" "~@/grants/foo" "~runtime/example"))""",
+    'numeric-predicates': r"""(and (id number? bel/number) (id real? bel/real)
+     (id integer? bel/int) (id nonnegative-integer? bel/whole)
+     (= (map '(nil a -1 0 2 1/2)
+             (fn (x) (list (number? x) (real? x) (integer? x) (nonnegative-integer? x))))
+        '((nil nil nil nil) (nil nil nil nil) (t t t nil)
+          (t t t t) (t t t t) (t t nil nil)))
+     (let n (rbel/integer/from-text "9007199254740993")
+       (and (number? n) (real? n) (integer? n) (nonnegative-integer? n)))
+     (id (apply integer? '(1/2)) nil)
+     (id (let integer? (fn (x) x) (integer? 'local)) 'local)
+     (id (first '(number real int whole)) 'number))""",
     'list-shapes': r"""(and (id character? bel/char) (id pair? bel/pair) (id list? bel/proper)
              (= (map '(nil (a b) (a . b) \a "hi" a)
                      (fn (x) (list (character? x) (pair? x) (list? x))))

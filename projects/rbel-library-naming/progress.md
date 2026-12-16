@@ -37,14 +37,17 @@ Both reviewers cleared the JSON and apply callback fixes. All required
 checks, 899 tests, 113 benchmarks, 16 configuration tests, both pack checks
 and nine YAML tests passed. Verified 929 globals, 352 unqualified, 322 shared.
 
+[PR #376](https://github.com/getworkloop/coworker-protocol/pull/376) merged as `cae6c2a1`.
+Both reviews, required checks, 899 tests, 113 benchmarks, both pack checks
+and nine YAML tests passed. Verified 932 globals, 355 unqualified, 322 shared.
+
 ## Current batch
 
-`rbel-vocab-09-list-predicates` starts at `05408a1e`. Add `character?`,
-`pair?` and `list?`. Preserve dotted pairs, nil and quoted data.
-The new checks passed on the previous interpreter with aliases loaded.
-Verify independent reviews, CI and local results in `/tmp/voc09`.
-Expect 932 globals, 355 unqualified and 322 shared.
+`rbel-vocab-10-numeric-predicates` starts at `cae6c2a1`. Add `number?`,
+`real?`, `integer?` and `nonnegative-integer?`. Keep JSON's local `whole`
+binding and test fractions, zero, negative and compact integers.
+Verify the rebuilt interpreter, both reviews and CI before merging.
 
 ## Next
 
-Check number?, real?, integer? and nonnegative-integer? against Bel.
+Check `not` against `bel/no` and audit uses as a callback.

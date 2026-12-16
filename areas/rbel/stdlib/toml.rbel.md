@@ -62,7 +62,7 @@ an empty table. Reject unsupported values such as `null`.
 (def format-value (value)
   (if (string? value) (quote-text value)
       (in value t 'false) (if (id value t) "true" "false")
-      (int value)
+      (integer? value)
       (do (unless (and (<= (rbel/integer/from-text "-9223372036854775808") value)
                        (<= value (rbel/integer/from-text "9223372036854775807")))
             (err 'toml-integer-out-of-range))
