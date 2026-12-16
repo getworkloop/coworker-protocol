@@ -9,7 +9,7 @@ lines while RBel handles a single event.
 ```rbel code
 (namespace nil)
 (require "~@/projects/teamworkloop/common.rbel.md")
-(require "~@/projects/teamworkloop/assistant.rbel.md")
+(require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil)
 (def initialize ()
   (io "mkdir" folder)
@@ -88,7 +88,7 @@ reference and a receipt only on the connection that posted the message.
               result (query store (arr (if ask "ask" "send") name key text n)))
         (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))
             (= (second result) "conflict") (send-line peer (arr "conflict" receipt))
-            (do (broadcast result peer receipt n) (when ask (check-work)))))
+            (do (broadcast result peer receipt n) (when ask (worker/check-work)))))
       (io "stop" peer))))
 ```
 
@@ -109,11 +109,11 @@ processing the first client event.
          store (open-log (path (third room)) (when enabled (first room)))))
   (io "watch" store)
   (say "Listening on " bind " " (io "listen" bind port (path "host.pem") (path "host.key")))
-  (check-work)
+  (worker/check-work)
   (while t
     (let (_ kind peer line . extra) (append (io "event") (list nil nil))
       (if (= kind "closed") (set clients (filter clients (fn (c) (not (= peer (first c))))))
-          (= kind "result") (finish line)
+          (= kind "result") (worker/finish line)
           (= kind "exit") (err 'log-stopped)
           (let client (get peer clients)
             (if client (post client line) (accept-peer peer line)))))))
