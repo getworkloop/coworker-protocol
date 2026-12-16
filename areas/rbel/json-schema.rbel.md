@@ -92,12 +92,12 @@ validator.
       (prepend (map fields
              (fn ((name . rules))
                (if (not (get 'integer rules)) (err 'unsupported-schema-field))
-               (list (nom name)
+               (list (symbol-to-text name)
                  (list 'object '("type" "integer")
                    (list "minimum" (record/get rules 'minimum))))))
         'object))
     (list "required"
-      (prepend (map (filter fields (fn (field) (get 'required (rest field)))) (fn (field) (nom (first field))))
+      (prepend (map (filter fields (fn (field) (get 'required (rest field)))) (fn (field) (symbol-to-text (first field))))
         'array))))
 (export integer-record-schema)
 ```

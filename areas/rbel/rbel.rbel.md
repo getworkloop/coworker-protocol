@@ -456,6 +456,21 @@ accept negative integers and return `nil` for nonintegral fractions.
 => (t nil t t nil)
 ```
 
+### Convert between symbols and text
+
+A symbol's name can include spaces. The name of `nil` is the text
+`"nil"`. Empty text produces a symbol with an empty name.
+
+```rbel code
+(set text-to-symbol bel/sym)
+(set symbol-to-text bel/nom)
+```
+
+```rbel example=symbol-text
+(list (symbol-to-text 'hello) (symbol-to-text (text-to-symbol "a b")) (text-to-symbol "nil"))
+=> ("hello" "a b" nil)
+```
+
 ### Work with lists
 
 `first`, `second`, and `third` each return one item, or `nil` if the list

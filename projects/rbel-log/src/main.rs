@@ -106,7 +106,7 @@ fn main() -> Result<()> {
                 if role.is_empty() || !role.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-') {
                     return Err("expected a role name".into());
                 }
-                startup = format!("(project/open (sym \"{role}\"))");
+                startup = format!("(project/open (text-to-symbol \"{role}\"))");
             }
             let root = Path::new(directory);
             if !root.join("cwr.rbel.md").is_file() {

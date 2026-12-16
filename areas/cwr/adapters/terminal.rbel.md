@@ -23,7 +23,7 @@ the caller supplies flags in a different order.
   (if (not args) seen
       (not (rest args)) (err (append "missing-flag-value: " (first args)))
       (let (flag value . rest) args
-        (let field (find fields (fn (f) (= flag (append "--" (nom (first f))))))
+        (let field (find fields (fn (f) (= flag (append "--" (symbol-to-text (first f))))))
           (unless field (err (append "unknown-flag: " flag)))
           (when (get (first field) seen) (err (append "duplicate-flag: " flag)))
           (options fields rest
@@ -34,7 +34,7 @@ the caller supplies flags in a different order.
     (map (filter fields
                (fn (field)
                  (or (get (first field) values)
-                     (and (contains? (drop field 2) '(required)) (err (append "missing-required-flag: --" (nom (first field))))))))
+                     (and (contains? (drop field 2) '(required)) (err (append "missing-required-flag: --" (symbol-to-text (first field))))))))
          (fn (field) (get (first field) values)))))
 ```
 
@@ -75,14 +75,14 @@ read access to retrieve the outcome. Help never submits a request.
 
 (def matches (path entry)
   (let ((target action) contract) entry
-    (and (or (not path) (= (nom target) (first path)))
-         (or (not (rest path)) (= (nom action) (second path))))))
+    (and (or (not path) (= (symbol-to-text target) (first path)))
+         (or (not (rest path)) (= (symbol-to-text action) (second path))))))
 
 (def required (field)
   (contains? (drop field 2) '(required)))
 
 (def flag (field)
-  (let flag (append "--" (nom (first field)) " <" (nom (first (second field))) ">")
+  (let flag (append "--" (symbol-to-text (first field)) " <" (symbol-to-text (first (second field))) ">")
     (if (required field) flag (append "[" flag "]"))))
 
 (def line (text)
@@ -96,7 +96,7 @@ read access to retrieve the outcome. Help never submits a request.
         (if (id c (first "'")) "'\\''" (list c))))) "'")))
 
 (def show (((target action) contract) detail)
-  (withs (name (append "cwr " (nom target) " " (nom action))
+  (withs (name (append "cwr " (symbol-to-text target) " " (symbol-to-text action))
           fields (record/get contract 'input))
     (line
       (append name (apply append (map fields (fn (f) (append " " (flag f)))))))
@@ -106,16 +106,16 @@ read access to retrieve the outcome. Help never submits a request.
       (line
         (append "Example: " name
           (apply append (map fields (fn (f)
-            (append " --" (nom (first f)) " " (quote-text (record/get (drop f 2) 'example)))))))))))
+            (append " --" (symbol-to-text (first f)) " " (quote-text (record/get (drop f 2) 'example)))))))))))
 
 (def json-field (field)
-  (list 'object (list "name" (nom (first field)))
-                (list "type" (nom (first (second field))))
+  (list 'object (list "name" (symbol-to-text (first field)))
+                (list "type" (symbol-to-text (first (second field))))
                 (list "required" (or (required field) 'false))
                 (list "example" (or (record/get (drop field 2) 'example) 'null))))
 
 (def json-action (((target action) contract))
-  (list 'object (list "coworker" (nom target)) (list "action" (nom action))
+  (list 'object (list "coworker" (symbol-to-text target)) (list "action" (symbol-to-text action))
         (list "description" (or (record/get contract 'description) 'null))
         (list "input" (prepend (map (record/get contract 'input) json-field) 'array))))
 
@@ -140,7 +140,7 @@ so an unavailable action cannot reveal its fields through errors.
 (def json-result (result)
   (rbel/json (list 'encode
     (prepend (map result (fn ((key value))
-      (list (nom key) (if (integer? value) (std/json/writer/integer value) value)))) 'object))))
+      (list (symbol-to-text key) (if (integer? value) (std/json/writer/integer value) value)))) 'object))))
 
 (def run (session entries args json)
   (unless (rest args) (err "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))
@@ -150,8 +150,8 @@ so an unavailable action cannot reveal its fields through errors.
             outcome (invoke session target action input)
             result (record/get outcome 'result))
       (unless (= 200 (record/get outcome 'status_code))
-        (err (append (nom (record/get result 'reason)) ": try cwr "
-                     (nom target) " " (nom action) " --help")))
+        (err (append (symbol-to-text (record/get result 'reason)) ": try cwr "
+                     (symbol-to-text target) " " (symbol-to-text action) " --help")))
       (line (if json (json-result result) (prs result)))
       (if (= 0 (record/get result 'exit_code 0)) "ok" "failed"))))
 

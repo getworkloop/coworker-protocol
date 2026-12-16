@@ -50,12 +50,16 @@ Review caught the private CLI binding and seven TypeScript calls. The assignment
 reviews, required checks, 901 tests, 113 benchmarks, both pack checks
 and nine YAML tests passed. Verified 937 globals, 360 unqualified, 322 shared.
 
+[PR #381](https://github.com/getworkloop/coworker-protocol/pull/381) merged as `688035ce`.
+Both reviews, required checks, 903 tests, 113 benchmarks, both pack checks
+and nine YAML tests passed. Verified 940 globals, 363 unqualified, 322 shared.
+
 ## Current batch
 
-`rbel-vocab-12-function-parity` starts at `ab13e1ed`. Test `function?`,
-`even?` and `odd?`. Keep CWP's local declaration and preserve the kind
-result of `bel/function`. Check the runtime inventory, reviews and CI.
+`rbel-vocab-13-symbol-text` starts at `688035ce`. Use `text-to-symbol` and
+`symbol-to-text` for names. Preserve private REPL calls. Verify empty and
+Unicode names, shadowing, recursive map guards, TypeScript and pack callers.
 
 ## Next
 
-Check `text-to-symbol` and `symbol-to-text` against `bel/sym` and `bel/nom`.
+Compare `print-to-text` against the exact output of `bel/prs`.

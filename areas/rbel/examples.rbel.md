@@ -127,7 +127,7 @@ and uses the generated name as the destination of `set`.
 marked
 => 9
 
-(let derived-name (macro (stem) (sym (append (nom stem) "ment")))
+(let derived-name (macro (stem) (text-to-symbol (append (symbol-to-text stem) "ment")))
   (set (derived-name move) 12))
 => 12
 
