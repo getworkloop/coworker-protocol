@@ -39,3 +39,34 @@ keep strings and map null to nil. For expected output, keep every tag and
 convert JSON arrays to Bel arrays. The [packer](pack-setup.rbel.md)
 uses the app's packing definition with a local function name. The fixture
 contains no dependency on the host or the app at measurement time.
+
+## Continuous durable conversation
+
+From the repository root in the development shell, run one fresh session.
+Choose a new output directory for each trial.
+
+```sh
+python3 -B projects/rbel-performance/benchmarks/echo-probe/conversation.py \
+  --out tmp/echo-1 --turns 1000
+```
+
+The [conversation probe](conversation.py) runs `coworkers/bin/rbel run projects/echo`
+with an isolated SQLite log. To test a prebuilt host, add
+`--host /path/to/rbel-log`. Keep the route consistent across a comparison.
+`run.json` identifies the checkout and the file invoked. For launcher runs
+its digest covers the launcher script. Record the host build revision,
+flags and training inputs separately.
+
+After checking `(coworkers)`, the probe times each request from writing
+`(ask 'echo "hello")` through reading its printed reply over pipes. It checks
+for `"HELLO"` and flushes one row per successful turn to `turns.csv`. The
+SQLite size and host resident memory samples fall outside the timer.
+Memory is sampled after turns 1, 10, 20, every hundredth turn and the last
+turn. These samples can miss transient peaks.
+
+The probe restarts against the same database and checks the graph checkpoint,
+receipt count and complete ordered history. Only a successful restart produces
+`summary.json`. An incomplete run leaves the checked prefix, database and
+`stderr.log` for diagnosis. Report the last completed turn and exclude that
+session from acceptance. One session describes growth across turns. Follow
+the [experiment protocol](../../experiment-protocol.md) for repeated trials.
