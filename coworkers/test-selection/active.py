@@ -56,7 +56,7 @@ def record(run, job_name, marker):
     return json.loads(row)
 
 
-def lookup():
+def lookup(job_name="replay", marker="JEV_PLAN"):
     # Only main's workflow_run job can supply a selection. A rerun, timeout,
     # missing log or a different merge revision always means the full suite.
     runs = json.loads(api("workflows/jev-shadow.yml/runs?event=workflow_run&branch=main&per_page=100"))
@@ -64,7 +64,7 @@ def lookup():
     run, = [r for r in runs["workflow_runs"] if r["display_title"] == title
             and r["event"] == "workflow_run" and r["head_branch"] == "main"
             and r["conclusion"] == "success"]
-    return record(run["id"], "replay", "JEV_PLAN")
+    return record(run["id"], job_name, marker)
 
 
 def pick(refs, runner):

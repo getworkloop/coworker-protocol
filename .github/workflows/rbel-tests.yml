@@ -7,6 +7,7 @@
       - "main"
 "permissions":
   "contents": "read"
+  "actions": "read"
 "jobs":
   "terraform":
     "name": "GitHub Terraform configuration"
@@ -16,7 +17,17 @@
         "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
         "with":
           "persist-credentials": false
-          "fetch-depth": 1
+          "fetch-depth": 2
+      -
+        "name": "Select PR checks"
+        "id": "plan"
+        "if": "github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && vars.JEV_ACTIVE == 'true' && vars.JEV_CHECKS != 'false'"
+        "continue-on-error": true
+        "timeout-minutes": 1
+        "env":
+          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Smoke-test the default launcher when build inputs change\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR and the RBel CLI without PGO\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
+          "GH_TOKEN": "${{ github.token }}"
+        "run": "python3 -B coworkers/test-selection/checks.py --apply"
       -
         "uses": "hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd"
         "with":
@@ -24,26 +35,37 @@
           "terraform_wrapper": false
       -
         "run": "terraform -chdir=infra/github fmt -check"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.github != 'skip'"
       -
         "run": "terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.github != 'skip'"
       -
         "run": "terraform -chdir=infra/github validate"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.github != 'skip'"
       -
         "run": "npm --prefix site ci --ignore-scripts"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.website != 'skip'"
       -
         "run": "rustup target add wasm32-wasip1"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.website != 'skip'"
       -
         "run": "npm --prefix site run build"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.website != 'skip'"
       -
         "run": "node site/test-loader.mjs"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.loader != 'skip'"
       -
         "run": "terraform -chdir=infra/cloudflare fmt -check"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.cloudflare != 'skip'"
       -
         "run": "terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.cloudflare != 'skip'"
       -
         "run": "terraform -chdir=infra/cloudflare validate"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.cloudflare != 'skip'"
       -
         "run": "terraform -chdir=infra/cloudflare test"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.cloudflare != 'skip'"
   "native-suite":
     "name": "Run native suite and compiler checks"
     "runs-on": "ubuntu-latest"
@@ -57,7 +79,7 @@
         "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
         "with":
           "persist-credentials": false
-          "fetch-depth": 1
+          "fetch-depth": 2
       -
         "name": "Verify PGO training checksums"
         "run": "cd coworkers/rbel-bootstrap/pgo && sha256sum -c SHA256SUMS"
@@ -81,11 +103,22 @@
           python3 projects/bel-source-completion/check-source.py
           python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'
       -
+        "name": "Select PR checks"
+        "id": "plan"
+        "if": "github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && vars.JEV_ACTIVE == 'true' && vars.JEV_CHECKS != 'false'"
+        "continue-on-error": true
+        "timeout-minutes": 1
+        "env":
+          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Smoke-test the default launcher when build inputs change\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR and the RBel CLI without PGO\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
+          "GH_TOKEN": "${{ github.token }}"
+        "run": "python3 -B coworkers/test-selection/checks.py --apply"
+      -
         "name": "Build test runner and native checks"
         "run": |2-
           export RBEL_IMAGE_CACHE=$RUNNER_TEMP/images
           sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel-tests" --test
           sh coworkers/rbel-bootstrap/build.sh "$RUNNER_TEMP/rbel" --no-pgo
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.native-build != 'skip'"
       -
         "name": "Run RBel tests"
         "env":
@@ -94,6 +127,7 @@
         "run": |2-
           export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
           python3 -B coworkers/test-selection/active.py "$RUNNER_TEMP/rbel"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.suite != 'skip'"
   "default-build":
     "name": "Check default RBel build"
     "runs-on": "ubuntu-latest"
@@ -166,10 +200,20 @@
         "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
         "with":
           "persist-credentials": false
-          "fetch-depth": 1
+          "fetch-depth": 2
       -
         "name": "Ensure zsh is available"
         "run": "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi"
+      -
+        "name": "Select PR checks"
+        "id": "plan"
+        "if": "github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && vars.JEV_ACTIVE == 'true' && vars.JEV_CHECKS != 'false'"
+        "continue-on-error": true
+        "timeout-minutes": 1
+        "env":
+          "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Smoke-test the default launcher when build inputs change\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR and the RBel CLI without PGO\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
+          "GH_TOKEN": "${{ github.token }}"
+        "run": "python3 -B coworkers/test-selection/checks.py --apply"
       -
         "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
         "id": "tools"
@@ -189,12 +233,15 @@
       -
         "name": "Test document arguments and read-only checks"
         "run": "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.documents != 'skip'"
       -
         "name": "Test local CWR actions"
         "run": "python3 -B coworkers/cwr/test.py -v"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.actions != 'skip'"
       -
         "name": "Check reference library and streams"
         "run": |2+
           python3 projects/bel-source-completion/check-public-bindings.py "$PWD/tmp/cwr-rbel"
           python3 projects/bel-source-completion/check-library.py "$PWD/tmp/cwr-rbel"
           python3 projects/bel-source-completion/check-streams.py "$PWD/tmp/cwr-rbel"
+        "if": "steps.plan.outcome != 'success' || steps.plan.outputs.reference != 'skip'"

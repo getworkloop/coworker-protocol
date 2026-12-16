@@ -132,9 +132,17 @@ one kind of regression and cannot establish the miss rate on real PRs.
 
 ### Check predictions
 
-After a same-repository RBel PR run completes, the separate check-shadow job
-compares the tested diff with the check catalog generated from config/ci.rbel.md.
-It never changes execution. To replay a historical run from main, use
+When CI starts, main's check-shadow job publishes JEV_CHECK_PLAN for a
+same-repository PR. Each consuming job checks the run, merge SHA, complete
+catalog and dependencies before emitting skip outputs. A missing plan, rerun,
+fork, main push, or change to CI configuration or the selector runs all check
+groups. The existing per-test picker still applies inside a selected suite.
+A skipped suite also skips its smoke tests. Runtime input changes force the
+native build and suite. Configuration, integrity and default build checks
+remain required. Set repository variable JEV_CHECKS to false to disable group
+selection independently of JEV_ACTIVE. Manual replay remains available.
+
+To replay a historical run from main, use
 
     gh workflow run jev-shadow.yml --ref main -f run_id=checks:49715826350
 

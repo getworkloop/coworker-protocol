@@ -1,6 +1,11 @@
 import json
 from pathlib import Path
 import unittest
+import os
+from unittest.mock import patch
+
+import active
+import checks
 
 from checks import evaluate
 
@@ -53,3 +58,46 @@ class Checks(unittest.TestCase):
             self.assertIsNone(result["missed"])
             self.assertEqual(result["skipped"], [])
             self.assertTrue(result["fallback"])
+
+
+class Execution(unittest.TestCase):
+    def setUp(self):
+        self.rows = catalog()
+        self.plan = dict(evaluate(self.rows, "diff", [], skip), sha="merge",
+                         catalog=active.digest(self.rows))
+
+    def test_refuse_incomplete_stale_or_fallback(self):
+        for change in [dict(sha="other"), dict(catalog="old"), dict(requests=0),
+                       dict(fallback="offline"), dict(skipped=[]), dict(selected=[])]:
+            with self.assertRaises(ValueError):
+                checks.validate(self.rows, self.plan | change, "merge")
+
+    def test_refuse_missing_dependencies_and_mandatory_checks(self):
+        for key in ("suite", "cloudflare", "loader", "config", "integrity", "default"):
+            plan = self.plan.copy()
+            plan["selected"] = sorted(set(plan["selected"]) ^ {key})
+            plan["skipped"] = sorted(set(plan["skipped"]) ^ {key})
+            with self.assertRaises(ValueError):
+                checks.validate(self.rows, plan, "merge")
+
+    def test_apply_scope(self):
+        env = dict(GITHUB_EVENT_NAME="pull_request", GITHUB_RUN_ATTEMPT="1", GITHUB_SHA="merge")
+        with patch.dict(os.environ, env), patch("active.lookup", return_value=self.plan), \
+                patch("active.git") as git:
+            for path, expected in [("README.md", set(self.plan["skipped"])),
+                                   ("areas/rbel/test-native.rbel.md", set(self.plan["skipped"]) - {"native-build", "suite"}),
+                                   ("config/ci.rbel.md", set()), (".github/workflows/x.yml", set()),
+                                   ("coworkers/test-selection/active.py", set())]:
+                git.side_effect = ["merge base head", path]
+                self.assertEqual(checks.resolve(self.rows), expected)
+            with patch.dict(os.environ, GITHUB_EVENT_NAME="push"):
+                self.assertEqual(checks.resolve(self.rows), set())
+            with patch.dict(os.environ, GITHUB_RUN_ATTEMPT="2"):
+                self.assertEqual(checks.resolve(self.rows), set())
+
+    def test_workflow_coverage(self):
+        text = (Path(__file__).resolve().parents[2] / ".github/workflows/rbel-tests.yml").read_text()
+        self.assertEqual(text.count('"id": "plan"'), 3)
+        for key, _, policy, *steps in self.rows:
+            count = 0 if policy == "always" else len(steps) - int("Run native tests" in steps)
+            self.assertEqual(text.count("steps.plan.outputs." + key + " != 'skip'"), count)
