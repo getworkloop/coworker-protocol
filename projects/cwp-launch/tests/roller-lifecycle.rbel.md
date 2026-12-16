@@ -54,8 +54,8 @@ outcomes. They must never be recorded as successful dice actions.
 
 (set roller-check/other (cwr/create--graph roller-example/pack (record/get roller-example/setup 'owner_ref) roller-example/setup roller-example/adapters))
 (if (no (= 0 (first (cwr/get--graph-state roller-check/other)))) (err 'graph-state-shared))
-(if (some (fn ((ref version readers data)) (record/get data 'state))
-          (second (cwr/get--graph-state roller-check/other)))
+(if (any? (second (cwr/get--graph-state roller-check/other))
+          (fn ((ref version readers data)) (record/get data 'state)))
     (err 'graph-records-shared))
 'roller-failure-checks-passed
 ```

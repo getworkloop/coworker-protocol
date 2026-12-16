@@ -132,7 +132,7 @@ escape readers are in use. Custom readers still receive their usual inputs.
 
 ```rbel code=json-string-reader
 (def json/reader/control-character? (character (o controls))
-  (if (mem character (or controls (bel/first 32 chars)) caris) t nil))
+  (if (bel/mem character (or controls (bel/first 32 chars)) caris) t nil))
 (export json/reader/control-character?)
 
 (set json/reader/default-control-character? std/json/reader/control-character?)
@@ -904,7 +904,7 @@ Replacing a reader or schema checker remains observable for empty values.
                                  (required object schema)))
   (std/json/decode "{}")
   (set record/get field std/json/check-required required)
-  (list (if (mem 'field calls) t nil) (if (mem 'required calls) t nil)))
+  (list (contains? calls 'field) (contains? calls 'required)))
 => (t t)
 ```
 

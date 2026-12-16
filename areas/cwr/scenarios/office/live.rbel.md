@@ -93,7 +93,7 @@ model label, treatment or earlier grade. Scores follow the
 ```rbel code=blind-review
 (def verdict (reply key)
   (let value (record/get reply key)
-    (if (mem value '("yes" "no" "unknown")) value (err 'invalid-verdict))))
+    (if (contains? '("yes" "no" "unknown") value) value (err 'invalid-verdict))))
 
 (def office/evaluate (turn evidence)
   (withs (reply (turn 'reviewer evidence

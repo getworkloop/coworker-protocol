@@ -302,7 +302,7 @@ remain distinguishable. Passing a review confers no authority to act.
 
 ```rbel code=grades
 (def score? (score)
-  (if (mem score '(-3 -2 -1 0 1 2 3)) t nil))
+  (contains? '(-3 -2 -1 0 1 2 3) score))
 
 (def define--grade (subject version grader score (o reason) (o rubric))
   (if (no (score? score)) (err 'invalid-score))
@@ -310,7 +310,7 @@ remain distinguishable. Passing a review confers no authority to act.
                  'score score 'reason reason 'rubric_ref rubric))
 
 (def define--review (reviewer minimum (o rubric))
-  (if (no (mem minimum '(1 2 3))) (err 'invalid-review-threshold))
+  (if (no (contains? '(1 2 3) minimum)) (err 'invalid-review-threshold))
   (record/create 'reviewer_ref reviewer 'minimum minimum 'rubric_ref rubric))
 (export score?)
 (export define--grade)
@@ -442,7 +442,7 @@ that same case again. Changing the inputs creates a new case.
 
 (def define--case (condition repetition origin evidence)
   (if (no (and condition (int repetition) (> repetition 0)
-               (mem origin '(ordinary flawed)) evidence)) (err 'invalid-case))
+               (contains? '(ordinary flawed) origin) evidence)) (err 'invalid-case))
   (record/create 'condition condition 'repetition repetition 'origin origin 'evidence evidence))
 (export define--experiment)
 (export define--case)

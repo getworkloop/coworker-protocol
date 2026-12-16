@@ -109,7 +109,7 @@ stays separate even when somebody requests it.
 (def office/decide--room (shortlist feedback)
   (withs (ranked (record/get shortlist 'ranked)
           best (first ranked)
-          board (and (mem 'whiteboard (map feedback second))
+          board (and (contains? (map feedback second) 'whiteboard)
                   (find (fn (item) (id (record/get item 'equipment) 'whiteboard)) ranked))
           choice (or board best))
     (record/create 'choice choice 'walking_favorite best 'runner_up (find (fn (option) (no (= option choice))) ranked)

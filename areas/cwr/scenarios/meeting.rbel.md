@@ -47,10 +47,10 @@ as it would for a person.
                      (append "Find a meeting time for " (prs minutes)
                              " minutes. Monday at 6 pm has 60 free minutes. Tuesday at 10 am has 30. Prefer daytime.")
                      "Choose a slot long enough for the meeting. Use only these facts and no tools. Return exactly one word, Monday or Tuesday.")
-            start (if (mem choice '("Monday" "Monday." "Monday 6 pm" "Monday at 6 pm" "Monday at 6 pm."))
+            start (if (contains? '("Monday" "Monday." "Monday 6 pm" "Monday at 6 pm" "Monday at 6 pm.") choice)
                         "Monday 6 pm"
                       (and (= minutes 30)
-                           (mem choice '("Tuesday" "Tuesday." "Tuesday 10 am" "Tuesday at 10 am" "Tuesday at 10 am.")))
+                           (contains? '("Tuesday" "Tuesday." "Tuesday 10 am" "Tuesday at 10 am" "Tuesday at 10 am.") choice))
                         "Tuesday 10 am"
                       (err 'invalid-calendar-choice)))
       (list (list 'start start) (list 'minutes minutes)))))

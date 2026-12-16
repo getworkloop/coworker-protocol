@@ -39,19 +39,19 @@ nonempty lines. Leave the final line feed to the enclosing node.
 (export yaml/excluded-characters)
 
 (def check-text (text excluded)
-  (if (some (fn (ch) (mem ch excluded id)) text)
+  (if (any? text (fn (ch) (bel/mem ch excluded id)))
       (err 'unsupported-yaml-character)))
 
 (def quote-text (value)
   (rbel/json (list 'encode value)))
 
 (def block? (text)
-  (and (mem \lf text)
+  (and (contains? text \lf)
        (let controls (bel/first 32 chars)
-         (no (some (fn (ch)
+         (no (any? text
+                   (fn (ch)
                      (and (no (id ch \lf))
-                          (std/json/reader/control-character? ch controls)))
-                   text)))))
+                          (std/json/reader/control-character? ch controls))))))))
 
 (def literal-lines (text indent start result)
   (if (no text) (reverse result)
@@ -101,7 +101,7 @@ a long prefix through the recursive fallback for `append`.
                   (check-text (bel/car item) excluded)
                   (if (> (bel/len (quote-text (bel/car item))) 1024)
                       (err 'yaml-key-too-long))
-                  (if (mem (bel/car item) seen) (err 'duplicate-yaml-key))
+                  (if (contains? seen (bel/car item)) (err 'duplicate-yaml-key))
                   (set seen (bel/cons (bel/car item) seen))
                   (yaml/node (second item) indent
                     (append (quote-text (bel/car item)) ":") excluded))

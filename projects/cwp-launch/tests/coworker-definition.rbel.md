@@ -30,7 +30,7 @@ handler binding. Invalid contracts or connections are rejected before execution.
                 (first (record/get roller/coworker 'action_bindings)))) roller/coworker))
 (set coworker-check/minimal-pack
   (cwp/define--pack (list '(ref minimal-roller) (list 'coworkers (list roller/coworker)))))
-(if (no (mem 'roll--die (record/get (cwp/compose--pack coworker-check/minimal-pack) 'capabilities)))
+(if (no (contains? (record/get (cwp/compose--pack coworker-check/minimal-pack) 'capabilities) 'roll--die))
     (err 'coworker-capability-not-derived))
 'coworker-definition-checks-passed
 ```

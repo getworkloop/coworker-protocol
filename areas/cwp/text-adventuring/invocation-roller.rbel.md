@@ -100,8 +100,8 @@ roller-example/invocation
 => (roller-lifecycle invocation 1)
 
 (filter (roller-example/read roller-example/invocation)
-      (fn (entry) (mem (first entry)
-        '(state caller_ref target_ref action input executor_ref execution_integration_ref))))
+      (fn (entry) (contains? '(state caller_ref target_ref action input executor_ref execution_integration_ref)
+        (first entry))))
 => ((state completed) (execution_integration_ref roller/coworker/integration/software) (executor_ref roller/coworker)
     (caller_ref you) (target_ref roller/coworker) (action roll--die)
     (input ((sides 20) (seed 7))))

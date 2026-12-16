@@ -85,19 +85,19 @@ of Chief’s replies from the selected time and the actual calendar outcome.
               (withs (slots (scenarios/office/find--time session parent)
                       label (turn key (append prompt " Scheduler found these shared openings: " (prs slots))
                               "Use no tools. For a request to find a time with Dan and Alice, return just the shared slot label. Otherwise return wait.")
-                      slot (first (some (fn (time) (= label (prs time))) slots)))
+                      slot (first (bel/some (fn (time) (= label (prs time))) slots)))
                 (if slot
                     (do (set proposal (record/with scenarios/office/availability-query 'start slot 'guests '(dan alice)))
                         (append (format--time proposal) " works for both. Shall I book 30 minutes?"))
                     "I haven’t proposed a time. Ask me to find a time with Dan and Alice."))
               (let choice (turn key prompt
                    "Use no tools. Classify Randall's latest message about the proposed meeting. Return exactly scheduler for an explicit request to have Scheduler book it, book for direct confirmation such as Book it, or wait for changes, questions or uncertainty.")
-                (if (no (mem choice '("book" "scheduler"))) "I’ll leave the time open."
+                (if (no (contains? '("book" "scheduler") choice)) "I’ll leave the time open."
                     (withs (delegated (= choice "scheduler")
                             result (if delegated
                                      (scenarios/office/delegate--booking session parent proposal)
                                      (let slots (scenarios/office/find--time session parent)
-                                       (if (mem (record/get proposal 'start) slots)
+                                       (if (contains? slots (record/get proposal 'start))
                                            (record/get (scenarios/office/book--meeting session parent proposal
                                                          '(reserve) (prs parent)) 'result)
                                            (record/create 'reason 'unavailable 'openings slots)))))
@@ -202,7 +202,7 @@ the guest calendar exchanges.
           requests (third (cwr/get--graph-state graph))
           calls (filter requests
                       (fn (entry)
-                        (mem (first (first entry)) '(check--availability arrange--booking book--meeting)))))
+                        (contains? '(check--availability arrange--booking book--meeting) (first (first entry))))))
     (map (reverse calls) (fn (entry) (describe--call chief-session scheduler-session entry)))))
 (export office/review--chat)
 ```

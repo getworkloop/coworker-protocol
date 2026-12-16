@@ -300,7 +300,7 @@ with three or more. This also protects lines with leading whitespace.
       (repl-reverse reversed)))
 
 (def rbel/repl-saved-result (text)
-  (if (mem \lf text id) (rbel/repl-escape-result-lines text nil nil) text))
+  (if (bel/mem \lf text id) (rbel/repl-escape-result-lines text nil nil) text))
 ```
 
 ```rbel example=single-line-result

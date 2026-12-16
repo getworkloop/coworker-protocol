@@ -28,8 +28,8 @@ drive the assistant session. The worker may restart between turns.
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
                   'grants (append (list (list 'host 'randall (bel/cons 'create--conversation access))
                                         (list 'guest 'dan access))
-                            (when (mem 'justin launch/people) (list (list 'design 'justin access)))
-                            (when (mem 'jose launch/people) (list (list 'jose 'jose access)))
+                            (when (contains? launch/people 'justin) (list (list 'design 'justin access)))
+                            (when (contains? launch/people 'jose) (list (list 'jose 'jose access)))
                             (when enabled '((worker assistant (read-resource reply_to--message
                                                 execute--invocation complete--invocation)))))
                   'execution_grants (when enabled '(((assistant assistant) (worker))))))
@@ -38,8 +38,8 @@ drive the assistant session. The worker may restart between turns.
 (def launch/open (enabled)
   (withs (graph (launch/graph enabled)
           draft (list (first graph) (list (cwr/get--graph-state graph)))
-          revision (if (mem 'jose launch/people) "launch-v4"
-                       (mem 'justin launch/people) "launch-v3"
+          revision (if (contains? launch/people 'jose) "launch-v4"
+                       (contains? launch/people 'justin) "launch-v3"
                        enabled "launch-v2" "launch-v1")
           shared (graph-log/shared graph draft "log" revision))
     (set launch/instance graph
@@ -143,7 +143,7 @@ drive the assistant session. The worker may restart between turns.
 (def project/open ((o role nil))
   (set launch/people (if (id role 'launch) '(randall dan justin jose)
                          (id role 'team) '(randall dan justin) '(randall dan)))
-  (let enabled (mem role '(assistant team launch))
+  (let enabled (contains? '(assistant team launch) role)
     (launch/open enabled)
     (launch/write '(array "ready"))
     (whilet line (rbel/read-line rbel/stdin)

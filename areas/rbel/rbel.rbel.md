@@ -388,8 +388,27 @@ is too short. `take` returns a list, even when you ask for one item.
 (def take (items count) (bel/first count items))
 (def drop (items count) (bel/drop count items))
 (def reverse (items) (bel/rev items))
+(def contains? (items item) (if (bel/mem item items) t nil))
+(def any? (items predicate) (if (bel/some predicate items) t nil))
 (def filter (items predicate) (bel/keep predicate items))
 (def map (items transform) (bel/map transform items))
+```
+
+Use `contains?` to test for an equal item and `any?` to test a predicate.
+Both return `t` or `nil` and stop at the first match. Use `bel/mem` or
+`bel/some` when you need the matching suffix itself.
+
+```rbel example=list-predicates
+(list (contains? '(a b c) 'b) (contains? '((a) (b)) (list 'b)) (contains? nil 'a))
+=> (t t nil)
+
+(list (any? '(2 3 4) odd) (any? '(2 4) odd) (any? nil odd))
+=> (t nil nil)
+
+(let xs '(a b c)
+  (list (id (bel/mem 'b xs) (rest xs))
+        (id (bel/some (fn (item) (id item 'b)) xs) (rest xs))))
+=> (t t)
 ```
 
 Drop a whole number of items to get the original suffix. Reversing a list

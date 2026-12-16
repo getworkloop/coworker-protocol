@@ -34,7 +34,7 @@ calendars from the first column to the second while Chief waits.
 
 (def update--calendar (who changed?)
   (let guest (record/get who 'ref)
-    (if (no (mem guest '(dan alice))) who
+    (if (no (contains? '(dan alice) guest)) who
         (let (route action original) (first (record/get who 'action_bindings))
           (record/with who 'action_bindings
             (list (list route action

@@ -40,9 +40,9 @@ the next call starts and initializes another one.
                    (= method "turn/completed"))
                 (set completions (prepend completions (record/get params "turn"))))))
       (if turn-id
-          (set completed (first (some (fn (turn) (= (record/get turn "id") turn-id)) completions)))))
+          (set completed (first (bel/some (fn (turn) (= (record/get turn "id") turn-id)) completions)))))
     (if (no (= (record/get completed "status") "completed")) (err 'codex-turn-failed))
-    (let entry (first (some (fn (entry)
+    (let entry (first (bel/some (fn (entry)
                        (let item (second entry)
                          (and (= (first entry) turn-id)
                               (= (record/get item "type") "agentMessage")

@@ -121,7 +121,7 @@ remaining fields. Missing keys have no effect.
 
 ```rbel code
 (def without (record . keys)
-  (filter record (fn (entry) (no (mem (first entry) keys)))))
+  (filter record (fn (entry) (no (contains? keys (first entry))))))
 (export without)
 ```
 

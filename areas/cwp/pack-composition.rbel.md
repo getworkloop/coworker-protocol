@@ -26,7 +26,7 @@ The checks below validate that compiled view before a runtime uses it.
               (all (fn (entry)
                      (and (proper entry) (= 4 (length entry))
                           (all (fn (name) (and name (symbol name))) entry)
-                          (mem (second (drop entry 2)) '(session response action provider)))) integrations)
+                          (contains? '(session response action provider) (second (drop entry 2))))) integrations)
               (no (dups (map integrations first)))
               (record? bindings)
               (all (fn ((actor integration))
@@ -53,7 +53,7 @@ The checks below validate that compiled view before a runtime uses it.
                    (record/get declaration 'required_grants))
               (proper (record/get declaration 'action_bindings))
               (all (fn (entry)
-                     (and (proper entry) (mem (length entry) '(3 4))
+                     (and (proper entry) (contains? '(3 4) (length entry))
                           (all (fn (name) (and name (symbol name)))
                                (list (first entry) (second entry) (third entry)))
                           (if (= 4 (length entry))
@@ -82,12 +82,12 @@ requirements. The compiler derives dispatch tables from those coworker edges.
 
 (def compile--coworkers (pack)
   (let coworkers (record/get pack 'coworkers)
-    (if (no (some pair coworkers)) pack
+    (if (no (any? coworkers pair)) pack
         (do
           (if (no (all cwp/coworker-valid? coworkers)) (err 'invalid-coworker-declaration))
           (append
             (filter pack (fn ((field value))
-                    (no (mem field '(coworkers actions integrations bindings action_bindings coworker_resources capabilities)))))
+                    (no (contains? '(coworkers actions integrations bindings action_bindings coworker_resources capabilities) field))))
             (list
               (list 'coworkers (map coworkers (fn (coworker) (record/get coworker 'ref))))
               (list 'coworker_resources
@@ -123,7 +123,7 @@ unchanged.
   (if namespace (sym (append (nom namespace) "/" (nom name))) name))
 
 (def create--pack-reference (namespace names name)
-  (if (mem name names) (get--pack-name namespace name) name))
+  (if (contains? names name) (get--pack-name namespace name) name))
 
 (def scope--pack-data (value namespace names parameters resources)
   (if (or (atom value) (cwp/function? value)) value
@@ -245,7 +245,7 @@ different namespaces is allowed; recursive inclusion is an error.
                (all (fn ((namespace pack)) (and namespace (symbol namespace)))
                     (record/get declaration 'includes))))
       (err 'invalid-pack-declaration))
-  (if (mem declaration ancestors id) (err 'recursive-pack-inclusion))
+  (if (bel/mem declaration ancestors id) (err 'recursive-pack-inclusion))
   (withs (local (compile--coworkers declaration)
           parts
            (prepend (map (record/get declaration 'includes)
@@ -255,7 +255,7 @@ different namespaces is allowed; recursive inclusion is an error.
              local)
           fields '(coworkers coworker_resources integrations bindings parameters resources actions
                    action_bindings capabilities required_grants)
-          combined (filter local (fn ((key value)) (no (mem key (join 'includes fields))))))
+          combined (filter local (fn ((key value)) (no (contains? (join 'includes fields) key)))))
     (map fields (fn (field)
            (let values (get--pack-field-values field parts)
              (set combined
@@ -285,8 +285,8 @@ combined action and integration tables.
 ```rbel code=pack-authoring
 (def pack-authoring-valid? (declaration)
   (and (record? declaration)
-       (no (some (fn (field) (get field declaration))
-                 '(actions integrations bindings action_bindings coworker_resources)))
+       (no (any? '(actions integrations bindings action_bindings coworker_resources)
+                 (fn (field) (get field declaration))))
        (proper (record/get declaration 'coworkers))
        (all cwp/coworker-valid? (record/get declaration 'coworkers))
        (all (fn ((namespace pack)) (pack-authoring-valid? pack))

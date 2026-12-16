@@ -224,7 +224,7 @@ Now that we started our thread, it's time to get some completions! This lets us 
                      (prepend completions (record/get params "turn"))))))
       (if turn-id
           (set completed
-               (first (some (fn (turn)
+               (first (bel/some (fn (turn)
                             (= (record/get turn "id") turn-id))
                           completions)))))
     completed))

@@ -200,7 +200,7 @@ the company still owes them a decision.
 ```rbel code=answer
 (def answer? (request result)
   (and (= request (record/get result 'refund))
-       (mem (record/get result 'status) '(recommended paid))))
+       (bel/mem (record/get result 'status) '(recommended paid))))
 ```
 
 ### Contracts

@@ -76,7 +76,7 @@ for both. We check the choice before sending it to Randall’s calendar.
         (if (no choice) (err 'unknown-calendar-action))
         (rbel/write-text (append "Chief chose " label (list \lf)) rbel/stdout)
         (if (and (get 'dan answers) (get 'alice answers))
-            (do (if (no (mem choice (common (record/get answers 'dan) (record/get answers 'alice))))
+            (do (if (no (contains? (common (record/get answers 'dan) (record/get answers 'alice)) choice))
                     (err 'not-a-shared-opening))
                 (scenarios/office/invoke--calendar-action session parent 'randall-calendar 'book--meeting
                   (record/with scenarios/office/availability-query 'start choice 'guests '(dan alice)) '(reserve)))
