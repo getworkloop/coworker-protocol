@@ -91,3 +91,7 @@ This intent guides ongoing performance work under RBel. The
 [performance project](../../../projects/rbel-performance/INTENT.md) sets
 current targets and experiment rules. Revisit the measures when meeting
 those targets leaves real programs slow or makes regressions hard to see.
+
+The [execution planner project](projects/execution-planner/INTENT.md)
+starts with Echo’s inbox search to determine when RBel should scan, build
+an index or maintain an answer as inputs change.
