@@ -99,6 +99,7 @@ export class RBel {
       },
     }, { get: (target, key: string) => target[key] ?? (() => 8) });
 
+    let retained: Uint8Array | undefined;
     function call(
       np: number,
       n: number,
@@ -107,6 +108,14 @@ export class RBel {
       out: number,
       cap: number,
     ) {
+      if (np === 0 && n === 0 && rp === 0 && len === 0) {
+        const bytes = retained;
+        retained = undefined;
+        if (!bytes || bytes.length !== cap) return overflow;
+        new Uint8Array(memory.buffer, out, cap).set(bytes);
+        return cap;
+      }
+      retained = undefined;
       const read = (p: number, l: number) =>
         decoder.decode(new Uint8Array(memory.buffer, p, l));
       const name = read(np, n);
@@ -117,7 +126,11 @@ export class RBel {
             ? String(value) || "Host error"
             : JSON.stringify(value ?? null),
         );
-        if (bytes.length > cap) return overflow;
+        if (bytes.length > cap) {
+          if (failed || bytes.length > 0x7fffffff) return overflow;
+          retained = bytes;
+          return bytes.length;
+        }
         new Uint8Array(memory.buffer, out, bytes.length).set(bytes);
         return failed ? -bytes.length : bytes.length;
       }

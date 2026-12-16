@@ -21,8 +21,15 @@ pub(super) fn call(name: &str, request: Value) -> Result<Value, String> {
     let encoded = json::request(&eval::list([eval::symbol("encode"), request]))?;
     let encoded = document_repl::bel_text(encoded)?;
     let mut response = vec![0_u8; 1_048_576];
-    let n = unsafe { imported_call(name.as_ptr(), name.len(), encoded.as_ptr(), encoded.len(),
+    let mut n = unsafe { imported_call(name.as_ptr(), name.len(), encoded.as_ptr(), encoded.len(),
                           response.as_mut_ptr(), response.len()) };
+    // A positive length beyond capacity reserves the completed response.
+    // A null request copies it without executing the capability twice.
+    if n > response.len() as i32 {
+        response.resize(n as usize, 0);
+        n = unsafe { imported_call(std::ptr::null(), 0, std::ptr::null(), 0,
+                                   response.as_mut_ptr(), response.len()) };
+    }
     if n == i32::MIN { return Err("host response too large".into()); }
     let length = n.unsigned_abs() as usize;
     if length > response.len() { return Err("host response too large".into()); }
