@@ -16,6 +16,9 @@ class Work:
     scanned: int = 0
     built: int = 0
     keys: int = 0
+    indexed_from: int | None = None
+    estimated_scan: float | None = None
+    estimated_index: float | None = None
 
 
 def field(value, key):
@@ -87,8 +90,11 @@ class Plan:
         work = Work()
         table = None
 
-        def evaluate(expr, rows=()):
-            nonlocal table
+        # Estimated visits per short-circuiting probe, local to this call.
+        depth = None
+
+        def evaluate(expr, rows=(), remaining=1):
+            nonlocal table, depth
             if isinstance(expr, Lookup):
                 source = evaluate(expr.source, rows)
                 probe = token(evaluate(expr.probe, rows), expr.comparison)
@@ -96,6 +102,19 @@ class Plan:
                 if self.strategy == "scan":
                     return scan(expr, source, probe, work)
                 if table is None:
+                    if self.strategy == "adaptive":
+                        # Compare only future work, including the current probe.
+                        # Full traversals have a known cost even before probe one.
+                        visits = len(source) if expr.visits == "full" else depth
+                        work.estimated_index = 1.5 * len(source) + remaining
+                        work.estimated_scan = None if visits is None else visits * remaining
+                        if visits is None or work.estimated_scan <= work.estimated_index:
+                            before = work.scanned
+                            result = scan(expr, source, probe, work)
+                            observed = work.scanned - before
+                            depth = observed if depth is None else (depth + observed) / 2
+                            return result
+                    work.indexed_from = work.probes
                     table = build(expr, source, work)
                 return table.get(probe, 0 if expr.demand == "count" else ())
 
@@ -107,17 +126,21 @@ class Plan:
                 case ("literal", symbol):
                     return symbol
                 case ("car" | "cadr" | "cdr" as name, x):
-                    return field(evaluate(x, rows), name)
+                    return field(evaluate(x, rows, remaining), name)
                 case ("list", a, b):
-                    return (evaluate(a, rows), evaluate(b, rows))
+                    return (evaluate(a, rows, remaining), evaluate(b, rows, remaining))
                 case ("map", xs, body):
-                    return tuple(evaluate(body, (*rows, x)) for x in evaluate(xs, rows))
+                    items = evaluate(xs, rows, remaining)
+                    return tuple(evaluate(body, (*rows, x), len(items) - i)
+                                 for i, x in enumerate(items))
                 case ("filter", xs, test):
-                    return tuple(x for x in evaluate(xs, rows) if evaluate(test, (*rows, x)))
+                    items = evaluate(xs, rows, remaining)
+                    return tuple(x for i, x in enumerate(items)
+                                 if evaluate(test, (*rows, x), len(items) - i))
                 case ("flatten", xs):
-                    return tuple(x for group in evaluate(xs, rows) for x in group)
+                    return tuple(x for group in evaluate(xs, rows, remaining) for x in group)
                 case ("bel/dedup", xs):
-                    return tuple(dict.fromkeys(evaluate(xs, rows)))
+                    return tuple(dict.fromkeys(evaluate(xs, rows, remaining)))
             raise ValueError(f"unsupported expression {expr}")
 
         return evaluate(self.tree), work
@@ -133,21 +156,21 @@ def candidates(tree, *, pure_total=False):
         raise ValueError("unsupported lookup")
     plans = [Plan(tree, "scan")]
     if pure_total and node.source[0] == "arg":
-        plans.append(Plan(tree, "index"))
+        plans.extend([Plan(tree, "index"), Plan(tree, "adaptive")])
     return plans
 
 
 def compare(tree, inputs):
     plans = candidates(tree, pure_total=True)
     results = [plan.run(*inputs) for plan in plans]
-    if results[0][0] != results[1][0]:
+    if any(value != results[0][0] for value, _ in results[1:]):
         raise AssertionError("plans disagree")
     for plan, (_, work) in zip(plans, results):
         # Time full calls, including a fresh index, with no cross-call cache.
         calls = 5
         samples = repeat(lambda: plan.run(*inputs), repeat=7, number=calls)
         micros = median(samples) * 1_000_000 / calls
-        print(f"{plan.strategy:5}  {micros:9.1f} us  {work}")
+        print(f"{plan.strategy:8}  {micros:9.1f} us  {work}")
 
 
 if __name__ == "__main__":
@@ -158,6 +181,8 @@ if __name__ == "__main__":
         ("One early match", data[:1]),
         ("Eight early matches", data[:8]),
         ("Eight late matches", data[-8:]),
+        ("Early then late", data[:8] + data[-8:]),
+        ("One late then seven early", data[-1:] + data[:7]),
         ("64 early matches", data[:64]),
         ("64 late matches", data[-64:]),
         ("64 misses", tuple(f"x{i}" for i in range(64))),

@@ -30,6 +30,7 @@ class PhysicalPlans(unittest.TestCase):
     def test_agreement_with_rbel(self):
         examples = [
             (("intersection", "shared"), "((b a b nil x) (nil a a b))"),
+            (("intersection", "shared"), "((x y z a b) (a b c d e f))"),
             (("shared",), "(((a) (b) (a)) ((a)))"),
             (("contains-value",), "(nil (a nil))"),
             (("contains-value",), "(x (a b))"),
@@ -48,9 +49,10 @@ class PhysicalPlans(unittest.TestCase):
         for names, text in examples:
             args = values(read(text))
             for name in names:
-                scan, index = candidates(self.trees[name], pure_total=True)
+                scan, index, adaptive = candidates(self.trees[name], pure_total=True)
                 expected, _ = scan.run(*args)
                 self.assertEqual(index.run(*args)[0], expected, (name, text))
+                self.assertEqual(adaptive.run(*args)[0], expected, (name, text))
                 inputs = " ".join("'" + render(arg) for arg in args)
                 checks.append(f"({name} {inputs})\n=> {render(expected)}")
         checks.append("```")
@@ -80,13 +82,44 @@ class PhysicalPlans(unittest.TestCase):
             self.assertEqual(scan.run(rows)[1].scanned, visits)
 
     def test_build_once_per_call_including_no_demand(self):
-        scan, index = candidates(self.trees["shared"], pure_total=True)
+        scan, index, adaptive = candidates(self.trees["shared"], pure_total=True)
         left = ("z", "x", "y")
         right = ("a", "b", "c", "d")
         self.assertEqual(scan.run(left, right)[1].scanned, 12)
         self.assertEqual(index.run(left, right)[1].built, 4)
         self.assertEqual(index.run((), right)[1].built, 0)
+        self.assertEqual(adaptive.run((), right)[1].built, 0)
         self.assertEqual(index.run(left, ("z",))[0], ("z",))
+
+    def test_same_size_different_depth_and_reset(self):
+        scan, _, adaptive = candidates(self.trees["intersection"], pure_total=True)
+        data = tuple(f"k{i}" for i in range(1024))
+        for probes, start, scanned in (
+            (data[-8:], 2, 1017),
+            (data[:8], None, 36),
+            (data[:8] + data[-8:], 10, 36 + 1017),
+            (data[-1:], None, 1024),
+            ((), None, 0),
+        ):
+            with self.subTest(probes=probes):
+                result, work = adaptive.run(probes, data)
+                self.assertEqual(result, scan.run(probes, data)[0])
+                self.assertEqual(work.indexed_from, start)
+                self.assertEqual(work.scanned, scanned)
+                self.assertEqual(work.built, len(data) if start else 0)
+                if start:
+                    self.assertGreater(work.estimated_scan, work.estimated_index)
+
+    def test_full_visits_and_actual_remaining_demand(self):
+        scan, _, adaptive = candidates(self.trees["counts"], pure_total=True)
+        rows = tuple(("employee", k) for k in ("a", "b", "c", "d", "a"))
+        result, work = adaptive.run(rows)
+        self.assertEqual(result, scan.run(rows)[0])
+        self.assertEqual(work.probes, 4)
+        self.assertEqual(work.indexed_from, 1)
+        self.assertEqual(work.estimated_scan, 20)
+        # One distinct key means just one lookup regardless of row count.
+        self.assertIsNone(adaptive.run(rows[:1] * 100)[1].indexed_from)
 
     def test_status_changes_between_calls(self):
         for plan in candidates(self.trees["next-name"], pure_total=True):

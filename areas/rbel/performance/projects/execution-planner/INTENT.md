@@ -158,7 +158,7 @@ or modify the RBel interpreter. A list can change through an alias between calls
 
 [The Python experiment](physical.py) takes a computation with one recognized
 lookup over a fixed argument. It runs the surrounding maps, filters,
-projections and deduplication with either of two strategies.
+projections and deduplication with three strategies.
 
 - A scan visits rows in source order for each probe. It honors the
   original stopping rule even when the caller only needs one match.
@@ -166,8 +166,11 @@ projections and deduplication with either of two strategies.
   probes during this call. It records membership, the first original row,
   an ordered bucket of every matching row, or a count. No probes means
   no build. Each new call starts fresh.
+- The adaptive plan estimates the remaining work before each probe. It
+  can switch from scanning to a single index for the rest of the call.
+  It never repeats a completed probe.
 
-The second candidate requires an explicit assumption that the lookup
+Both indexing strategies require an explicit assumption that the lookup
 is pure and total on this input. The examples use fixed definitions,
 immutable proper lists and symbols. A general planner would have to
 establish those conditions before skipping or adding visits. The Python
@@ -190,7 +193,34 @@ With 1,024 distinct keys, eight probes for the first eight keys visited
 36 rows in total. Eight probes for the last eight keys visited 8,164.
 Both index builds read 1,024 rows. Scanning won the first comparison and
 indexing won the second. The input sizes alone cannot distinguish these
-workloads. A useful next signal is how far recent searches had to scan.
+workloads. The adaptive plan uses the depth of recent searches to distinguish them.
+
+### How the adaptive plan decides
+
+For these computations each item left in the enclosing map or filter
+means one more probe, including the current one. Count the actual items
+after earlier operations such as deduplication. A standalone lookup has
+one probe. Full scans have known depth. For searches that can stop early,
+scan once, then give each new observation half the weight and the previous
+estimate the other half.
+
+Compare two estimates in units of work equivalent to visiting a row.
+
+- Scanning costs estimated depth times remaining probes.
+- Indexing costs 1.5 times the source length plus one per remaining probe.
+
+These weights are experimental. They approximate the extra work of inserting
+keys and probing the table. They do not model memory pressure or key size.
+Keep scanning on ties. The report shows the last comparison and the
+one-based probe where indexing began. No observations survive a call.
+
+With eight early matches followed by eight late ones, the first late
+match changes the estimate. Probe ten builds the index. The opposite
+change can fool the estimate. A single late match followed by seven early
+ones triggers a build on probe two that a scan would have avoided.
+Gradually increasing depth can also fool it. For the first 64 consecutive
+keys it keeps scanning, even though building an index at the beginning
+would have been faster in the Python experiment.
 
 ### Independent checks
 
