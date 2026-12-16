@@ -65,6 +65,9 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
       (std/json/schema/property "method" (std/json/schema/types/string))
       (std/json/schema/property "params" (std/json/schema/types/object)
         (std/json/schema/properties
+          (std/json/schema/property "capabilities" (std/json/schema/types/object)
+            (std/json/schema/properties
+              (std/json/schema/property "experimentalApi" (std/json/schema/types/boolean))))
           (std/json/schema/property "clientInfo" (std/json/schema/types/object)
             (std/json/schema/properties
               (std/json/schema/property "name" (std/json/schema/types/string))
@@ -95,10 +98,11 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
         (std/json/decode line response-schema))))
 
 ; Use qualified calls so dynamic transport overrides reach every request.
-(def initialize ()
+(def initialize ((o experimental))
   (codex-app-server/send
-    '(("id" "initialize") ("method" "initialize")
-      ("params" (("clientInfo" (("name" "rbel") ("version" "0.1.0")))))))
+    (list '("id" "initialize") '("method" "initialize")
+      (list "params" (cons '("clientInfo" (("name" "rbel") ("version" "0.1.0")))
+                           (if experimental '(("capabilities" (("experimentalApi" t)))))))))
   (let response (codex-app-server/receive (rbel/deadline 30))
     (if (or (no (= (record/get response "id") "initialize"))
             (no (record/get response "result")))

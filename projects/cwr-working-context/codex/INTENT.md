@@ -4,9 +4,54 @@
 
 Let a Codex coworker take part in a CWR conversation, keep its own working context, and continue its work as the shared conversation moves forward.
 
+## Adapter contract
+
+The coworker writes stable instructions, usually an RBel string block. Pass
+them unchanged as base instructions. Keep names, messages, resource contents
+and invocation data out of that string. CWR authorizes the information and
+operations for each invocation. The adapter composes provider turns.
+
+1. Deliver the current request as a synthetic `cwr_deliver` function call
+   and matching output. Include the invocation, action, source, attribution,
+   reply links and selected context. This pair records delivery only. It
+   executes no action. Start inference with empty input. Never send a CWR
+   request or history as a user message, including on retry or compaction.
+   Inspect provider-added environment messages separately.
+2. Bind real calls to the active session, thread, turn and invocation.
+   The model supplies operation arguments. CWR supplies authority, validates
+   the call and records its effects. Acknowledge the actual outcome to the
+   matching call. Keep working notes and uncopied tool results private.
+3. For a conversation, `reply_to--message` publishes the reply and fulfills
+   `respond_to--message` in one checkpoint. Progress via `publish--progress`
+   leaves it pending. For a standalone action use `submit--result` under
+   its output contract. Offer only applicable operations. Read status and
+   completion independently. An invalid submission can be corrected while
+   the parent is pending. A completed invocation cannot publish twice.
+4. Assistant prose and provider turn completion have no publication effect.
+   Fail unfinished work if the turn ends without an accepted operation.
+   A lost acknowledgement after commit cannot undo or repeat the reply.
+
+Verify the wire and the graph together. Include a fake successful turn with
+only prose, a mismatched call, a denied operation, progress followed by a
+reply, duplicate delivery and disconnect after commit. Confirm one attributed
+reply with its source link, and zero CWR-authored user messages. Verify that
+a second request can use prior work without receiving the full transcript.
+
 ## Current State
 
-RBel CWR currently builds a prompt string and its Codex adapter uses turn input; wlp-mono offers working-history and synthetic-delivery precedents. PR #130 reports a synthetic action-delivery prototype. Verify current repository and PR state before choosing changes.
+[Hello Assistant](../../../areas/cwr/scenarios/hello-assistant.rbel.md) uses the
+[operation runner](../../../areas/cwr/adapters/codex-model.rbel.md) and
+[response provider](../../../areas/cwr/adapters/model-response.rbel.md).
+One conversation keeps one Codex thread while its server lives. Each delivery
+includes the source and up to four preceding messages. The model can call
+`cwr_progress` and `cwr_reply`. Other providers still use the text adapter.
+Standalone result submission, delegation and browsing are future tool work.
+
+The [live check](../../../areas/rbel/integrations/typescript/live.ts) verifies
+paired deliveries and empty turn inputs. Codex CLI 0.177.4 also inserted
+its own environment context under the user role in the observed rollout.
+CWR sends zero user messages. A provider transcript with zero user roles
+remains unverified.
 
 The runtime keeps its records in memory. The first result covers a conversation during one runtime session. Durable storage and continuity after restart follow as separate work.
 

@@ -143,6 +143,7 @@ Deno.test("Hello Assistant discards a failed server and starts a fresh one", asy
     program === "/bin/cat" && !args.length
   );
   let launches = 0, stops = 0;
+  const acknowledgements: boolean[] = [];
   // Use cat as the server. Feed it scripted replies through the real stdin pipe.
   const subprocess = Object.assign(async (request: unknown) => {
     assert(Array.isArray(request));
@@ -159,29 +160,72 @@ Deno.test("Hello Assistant discards a failed server and starts a fresh one", asy
     }
     if (op !== "write") return await host(request);
     if (payload === "\n") return;
-    const { method, id: requestId } = JSON.parse(payload);
+    const { method, id: requestId, params, result } = JSON.parse(payload);
     if (method === "initialized") return;
-    const result = method === "initialize"
-      ? { ready: true }
-      : method === "thread/start"
-      ? { thread: { id: "thread" } }
-      : { turn: { id: "turn" } };
-    const replies: unknown[] = [{ id: requestId, result }];
-    if (method === "turn/start") {
+    const replies: unknown[] = [];
+    const done = {
+      method: "turn/completed",
+      params: { threadId: "thread", turn: { id: "turn", status: "completed" } },
+    };
+    const tool = (rpc: number, name: string, args: unknown) => ({
+      method: "item/tool/call",
+      id: rpc,
+      params: {
+        threadId: "thread",
+        turnId: "turn",
+        callId: "call-" + rpc,
+        tool: name,
+        arguments: args,
+      },
+    });
+    if (!method) {
+      acknowledgements.push(result.success);
+      const output = result.contentItems[0].text;
+      if (requestId === 0) {
+        assert.match(output, /complete nil/);
+        replies.push(tool(1, "cwr_reply", { text: "recovered" }));
+      } else if (requestId === 1) {
+        assert.match(output, /complete t/);
+        replies.push(tool(2, "cwr_reply", { text: "duplicate" }));
+      } else replies.push(done);
+    } else {
+      if (method === "initialize") {
+        assert.equal(params.capabilities.experimentalApi, true);
+      }
+      if (method === "thread/start") {
+        assert.match(params.baseInstructions, /cwr_reply/);
+        assert.deepEqual(
+          params.dynamicTools.map((x: { name: string }) => x.name),
+          ["cwr_reply", "cwr_progress"],
+        );
+      }
+      if (method === "thread/inject_items") {
+        assert.equal(params.items[0].call_id, params.items[1].call_id);
+        assert.match(params.items[1].output, /author_ref you/);
+      }
       replies.push({
-        method: "item/completed",
-        params: {
-          threadId: "thread",
-          turnId: "turn",
-          item: { type: "agentMessage", text: "recovered" },
-        },
-      }, {
-        method: "turn/completed",
-        params: {
-          threadId: "thread",
-          turn: { id: "turn", status: launches === 1 ? "failed" : "completed" },
-        },
+        id: requestId,
+        result: method === "thread/start"
+          ? { thread: { id: "thread" } }
+          : { turn: { id: "turn" } },
       });
+      if (method === "turn/start") {
+        assert.deepEqual(params.input, []);
+        replies.push({
+          method: "item/completed",
+          params: {
+            threadId: "thread",
+            turnId: "turn",
+            item: { type: "agentMessage", text: "never publish" },
+          },
+        });
+        if (launches === 1) replies.push(done);
+        else if (launches === 2) {
+          const stray = tool(0, "cwr_reply", { text: "wrong turn" });
+          stray.params.turnId = "stale";
+          replies.push(stray);
+        } else replies.push(tool(0, "cwr_progress", {}));
+      }
     }
     return await host([
       "write",
@@ -197,10 +241,18 @@ Deno.test("Hello Assistant discards a failed server and starts a fresh one", asy
     await vm.load(entry);
     await assert.rejects(vm.evalText("hello/say", "one"), /response-failed/);
     assert.equal(stops, 1);
-    assert.equal(await vm.evalText("hello/say", "two"), "recovered");
+    await assert.rejects(vm.evalText("hello/say", "two"), /response-failed/);
+    assert.equal(await vm.evalText("hello/say", "three"), "recovered");
+    assert.deepEqual(acknowledgements, [true, true, false]);
+    assert.equal(
+      await vm.eval(
+        "(len (record/get (cwr/read--resource hello/session hello/conversation '(coworker-access)) 'message_refs))",
+      ),
+      4,
+    );
     await vm.eval("(do (hello/stop) t)");
-    assert.equal(launches, 2);
-    assert.equal(stops, 2);
+    assert.equal(launches, 3);
+    assert.equal(stops, 3);
   } finally {
     await vm.close();
   }

@@ -11,8 +11,9 @@ Start the REPL from the repository root with a signed-in Codex CLI on PATH or bu
 Load this file with `(load "areas/cwr/scenarios/hello-assistant.rbel.md")`,
 then call `(hello/say "Hello!")`. Loading creates an in-memory graph and
 conversation; it does not start Codex. The first message starts a Codex app
-server, which stays running for later messages. Each message starts a fresh
-Codex thread and supplies the conversation so far. Call `(hello/stop)` when
+server, which stays running for later messages. Each conversation keeps a private
+Codex thread until the server stops. CWR supplies the current message and up
+to four preceding messages in a synthetic tool result. Call `(hello/stop)` when
 finished. Graph state lasts for the life of the REPL.
 
 ## Imports
@@ -83,12 +84,19 @@ fails, it stops the server; the next call starts a fresh one.
 
 ```rbel code=adapters
 (def hello/stop () (codex-app-server/stop-model))
-(set hello/model-turn codex-app-server/reusing-model-turn)
-(set hello/instructions "You are the assistant. Respond helpfully to the conversation.")
+(set hello/model-turn (codex-app-server/operation-runner))
+(set hello/instructions
+  (append "You are the assistant. Respond helpfully to the current cwr_deliver tool output. "
+          "Use the source_message_ref to identify the request. Earlier messages are context only. "
+          "You may call cwr_progress to signal work. Always publish your answer via cwr_reply "
+          "exactly once, then stop. Plain text is private."))
 (set hello/adapters
-  (cwr/create--local-assistant-adapters 'codex-response
-    (fn (key prompt instructions) (hello/model-turn key prompt instructions))
-    'hello hello/instructions))
+  (list '(rbel-session session nil)
+    (list 'codex-response 'provider
+      (cwr/local-response-provider
+        (fn (conversation context instructions perform)
+          (hello/model-turn conversation context instructions perform))
+        hello/instructions))))
 ```
 
 ```rbel example=adapter-names
@@ -109,7 +117,7 @@ permission or start an assistant.
           '(parameters nil)
           (list 'resources hello/resources)
           '(capabilities (create--conversation send-message read-resource
-                          respond_to--message reply_to--message
+                          respond_to--message reply_to--message publish-progress
                           execute--invocation complete--invocation)))))
 ```
 
@@ -127,12 +135,14 @@ installation is needed when a message is sent, not when the graph is created.
 
 The graph owner selects the local assistant defaults. They give the person
 access to create and use a conversation and the assistant access to read,
-reply, and execute its work. The resulting grant records can be inspected or
-replaced before graph creation.
+reply, and execute its work. Hello Assistant also grants the assistant
+permission to publish progress. Inspect or replace grants before graph creation.
 
 ```rbel code=setup
 (set hello/setup
-  (cwr/create--local-assistant-setup 'hello-graph 'hello-runtime 'you 'assistant 'assistant/codex))
+  (let setup (cwr/create--local-assistant-setup 'hello-graph 'hello-runtime 'you 'assistant 'assistant/codex)
+    (put 'grants (list (cons '(assistant-progress assistant (publish-progress))
+                             (record/get setup 'grants))) setup)))
 ```
 
 ```rbel example=graph-owner
