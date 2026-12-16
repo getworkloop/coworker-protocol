@@ -190,6 +190,7 @@ pub(super) fn list_override(name: &str) -> Option<&'static str> {
         "dedup" => Some("bel/dedup"),
         "len" => Some("bel/len"),
         "drop" => Some("bel/drop"),
+        "nth" => Some("bel/nth"),
         _ => None,
     }
 }
@@ -857,7 +858,7 @@ mod tests {
     fn active_reference_examples_run_in_source_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         // Run the frozen examples with the names they were written for.
-        for name in ["map", "first", "drop", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr"] {
+        for name in ["map", "first", "drop", "nth", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr"] {
             let original = evaluator.evaluate_bel(symbol(&format!("bel/{name}"))).unwrap();
             let globe = evaluator.runtime_form(symbol("globe")).unwrap();
             evaluator.runtime_call("bootstrap-bind-global", vec![globe, symbol(name), original]).unwrap();

@@ -1,13 +1,13 @@
 # What a fresh RBel REPL knows
 
 A fresh RBel session exposes 927 names, 350 unqualified and 577 qualified.
-Of the unqualified names, 325 initially refer to the same values as their
+Of the unqualified names, 324 initially refer to the same values as their
 `bel/` counterparts, including `list`, `def`, and `let`.
 
-The [default vocabulary proposal](default-vocabulary.md) reviews all 325 shared names.
+The [default vocabulary proposal](default-vocabulary.md) reviews all 324 shared names.
 
-This snapshot uses the namespace changes in the `rbel-vocab-04-all-remove`
-worktree based on `ae9a7ec0`. It counts the keys of `globe`. Syntax and
+This snapshot uses the namespace changes in the `rbel-vocab-05-nth`
+worktree based on `bf22977a`. It counts the keys of `globe`. Syntax and
 contextual names such as `if`, `quote`, `nil`, `scope`, and `globe` itself
 can be used without a row in that list. The arithmetic operators `/`,
 `i/`, `r/`, and `sr/` are unqualified.
@@ -35,18 +35,19 @@ For a yes-or-no question, use `(contains? items item)` or
 ## Unqualified names
 
 The [language entry point](../../areas/rbel/rbel.rbel.md#default-vocabulary)
-defines these 24 names.
+defines these 25 names.
 
 ```text
-all? any? contains? difference drop duplicates filter first intersection length map pipeline prepend record? remove rest reverse second
+all? any? contains? difference drop duplicates filter first intersection length map nth pipeline prepend record? remove rest reverse second
 starts-with? subset? take third union unique
 ```
 
-Four short names and their qualified counterparts have different values.
+Five short names and their qualified counterparts have different values.
 `first` returns an item and `bel/first` takes a count and a list. `map`
 takes a list and a transform and `bel/map` takes a function followed by
 one or more lists. `fn` is Bel's function form and `bel/fn` forwards to it.
 `drop` takes the list first and `bel/drop` takes the count first.
+`nth` takes the list first and `bel/nth` takes the one-based index first.
 
 ### Application usage before the list migration
 
@@ -155,7 +156,7 @@ dock drain eatwhite enq even evmark factor flip floor foldl foldr for form formf
 forms from function fuse gets hard-rdex hug i* i+ i- i/ i0 i1 i10 i16 i2 i< i^
 idfn iflet inc ins insert inst intchar intrac inv ipart irep is isa lastcdr letu
 list< litnum loc locfns loop mac macro make match max mev min namecs namedups
-nchar newq nof nth number numi numr odd of onerr only open ops outs pairwise
+nchar newq nof number numi numr odd of onerr only open ops outs pairwise
 parsecom parsed parsei parseint parseno parseslist parsesr parset parseword part
 pcase peek pint poll pos prc prelts presc prims print prn prnice prnum prpair
 prsimple prstring prsymbol pull pushnew quasiquote r* r+ r- r/ randlen rdb rdc

@@ -140,8 +140,8 @@ escape readers are in use. Custom readers still receive their usual inputs.
 
 (def json/reader/string-escape (character)
   (if (in character (bel/car "\"") (bel/car "\\") \/) character
-      (id character \b) (bel/car (nth 9 chars))
-      (id character \f) (bel/car (nth 13 chars))
+      (id character \b) (bel/car (nth chars 9))
+      (id character \f) (bel/car (nth chars 13))
       (id character \n) \lf
       (id character \r) \cr
       (id character \t) \tab
@@ -219,7 +219,7 @@ The newline escape becomes a newline character.
 The first character in the current character table is a control character.
 
 ```rbel example=json-string-reader-4
-(std/json/reader/control-character? (bel/car (nth 1 chars)))
+(std/json/reader/control-character? (bel/car (nth chars 1)))
 => t
 ```
 
@@ -235,7 +235,7 @@ character absent from the table are not classified as controls.
 
 ```rbel example=json-string-control-boundaries
 (list (all? (map (bel/first 32 chars) first) std/json/reader/control-character?)
-      (std/json/reader/control-character? (bel/car (nth 33 chars)))
+      (std/json/reader/control-character? (bel/car (nth chars 33)))
       (std/json/reader/control-character? \😀))
 => (t nil nil)
 ```
@@ -244,7 +244,7 @@ An unescaped control character inside a JSON string is invalid.
 
 ```rbel example=json-string-reject-raw-control
 (onerr 'invalid
-  (std/json/reader/string (list (bel/car "\"") (bel/car (nth 1 chars)) (bel/car "\""))))
+  (std/json/reader/string (list (bel/car "\"") (bel/car (nth chars 1)) (bel/car "\""))))
 => invalid
 ```
 
@@ -284,8 +284,8 @@ character uses the replacement with its ordinary argument list.
          (set std/json/reader/control-character? (fn (character) nil))
          \y)
     (= (bel/car (std/json/reader/string
-              (list (bel/car "\"") (bel/car "\\") \n (bel/car (nth 1 chars)) (bel/car "\""))))
-       (list \y (bel/car (nth 1 chars))))))
+              (list (bel/car "\"") (bel/car "\\") \n (bel/car (nth chars 1)) (bel/car "\""))))
+       (list \y (bel/car (nth chars 1))))))
 => t
 ```
 
