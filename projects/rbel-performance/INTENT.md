@@ -8,6 +8,8 @@ This project puts the [RBel performance area intent](../../areas/rbel/performanc
 
 ## Active Targets
 
+The current research goal is [Echo at 35 ms per turn through 1,000 turns](echo-performance.md#continuous-conversations). Keep Echo, CWR and the standard training corpus fixed. The JSON direction below applies when working on that family. Existing workload budgets and acceptance checks remain in force.
+
 See the [performance roadmap](roadmap.md) for the milestones, benchmark IDs and acceptance checks for each family.
 
 Follow the current workload assignments and timing boundaries in the [benchmark tier documentation](../../areas/rbel/benchmark.rbel.md):

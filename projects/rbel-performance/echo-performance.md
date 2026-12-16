@@ -6,6 +6,38 @@ roughly linear growth as the list doubles. Then measure value packing and
 verify the savings in complete turns. Keep CWR's history algorithm fixed
 throughout this comparison.
 
+## Continuous conversations
+
+Sustain **35 ms or less per turn through turn 1,000** in unchanged Echo.
+Keep CWR and the training corpus fixed. Give coworkers the observed scaling
+problem and let them discover reusable RBel improvements. Preserve order,
+identity, mutation, errors, redefinition, permissions and recovery.
+
+1. Verify the project host actually used the standard
+   [PGO training](../../coworkers/rbel-bootstrap/pgo/train.sh) and record
+   its revision, toolchain, profile digest and build mode. Qualify the
+   launcher separately against no PGO. For evaluator trials use standard
+   PGO on both sides. Keep Echo out of training.
+2. Start a fresh disposable SQLite log and one initialized project process
+   per session. Submit `(ask 'echo "hello")` sequentially. Time each write
+   through receipt of the complete `"HELLO"` reply. Separate build, startup
+   and restart costs. Reopen the log and check all messages in order.
+3. Record every latency. Report turns 1, 10, 20, 100 and 1,000, total
+   time, worst turn, memory growth and the first missed target. Across
+   five fresh sessions take the median at **each** turn. Every median
+   must meet the target. Keep partial runs with the last completed turn
+   and cause. Shorter or synthetic runs can guide trials but cannot
+   establish the 1,000-turn result.
+4. Use separate diagnostic runs to count rows visited and repeated work
+   on empty inbox checks. Measure writes and memory too. Test pending
+   requests that complete, multiple eligible requests and changes in
+   access. Verify a second program benefits from the general strategy.
+
+For each change declare the primary measurement before screening. Use the
+[shared acceptance procedure](experiment-protocol.md#run-one-experiment)
+for incremental wins. Report the full conversation goal separately.
+The component probes below help locate the next cost.
+
 ## Baseline
 
 See the [five-sample results](results/echo-f61c2c61.md) and
@@ -93,8 +125,8 @@ hashes. Keep application results unconfirmed until this comparison runs.
   [5,500-cell reversal](benchmarks/echo-probe/benchmark-echo-depth.rbel.md)
   and the complete 499-history request independently.
 - Report milliseconds saved per turn and remaining growth. If search
-  becomes linear but pending work still scales quadratically, quantify the
-  repeated scans for a separate CWR change. Claim an Echo speedup only
+  becomes linear but pending work still scales quadratically, measure the
+  repeated work and investigate how RBel could avoid it with CWR unchanged. Claim an Echo speedup only
   where paired whole-turn measurements support it.
 
 ## Running and accepting experiments
