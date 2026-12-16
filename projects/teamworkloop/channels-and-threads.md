@@ -57,23 +57,9 @@ access.
 
 ## What the assistant remembers
 
-Each thread has its own working conversation. Start with the linked
-report and the thread’s history. Instructions in another thread apply
-there. A decision can carry across threads through the shared record.
-
-Use a shared file for the work as the canonical record for now. When
-people clearly agree on a decision in a conversation the assistant is
-part of, the assistant updates the file within its existing permissions
-and links back to the source. Leave proposals in chat. If the assistant
-cannot write the file, say what remains unrecorded.
-
-For a settled decision, check the file first and cite it. When context
-is missing, look in the current channel first, then across the workspace
-without waiting for someone to supply a link. Only use sources the
-assistant and everyone in the requesting conversation can read. Cite
-the relevant messages. If a credible later report calls the record into
-question, flag the discrepancy before relying on the disputed fact.
-A newer message alone does not change the record.
+Each thread has its own Codex conversation. On a mention the assistant
+receives the messages shared by all members in that conversation. Bring
+relevant details from another conversation into the thread explicitly.
 
 ## Choosing a coworker’s integration
 
@@ -99,8 +85,7 @@ someone explicitly changes it. Never silently route the request elsewhere.
 The [pack](pack.rbel.md) defines the team. [CWR](cwr.rbel.md) stores the channel and thread directory on the
 original conversation. The [host](chat.rbel.md) and [client](remote.ts)
 route messages by conversation. Desktop posts a linked announcement in
-the source channel. The [assistant](assistant.rbel.md) receives a bounded
-selection of [records and history](memory.ts) on each mention.
+the source channel. The [assistant](assistant.rbel.md) receives [shared conversation history](worker.rbel.md) on each mention.
 See [setup and limits](README.md#workloop-desktop).
 
 ## How to verify it

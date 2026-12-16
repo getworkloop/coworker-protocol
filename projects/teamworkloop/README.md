@@ -83,9 +83,13 @@ done
 ## Leave work with the Studio
 
 For an assistant room, start a **new** directory on a Mac that stays
-awake. Sign in to Codex there first. From the built checkout run
+awake. Use a dedicated account with only team-approved tools and data.
+Set the same environment variable in the LaunchAgent. From the built checkout run
 
 ```sh
+export TEAMWORKLOOP_CODEX_HOME="$HOME/.teamworkloop-codex"
+mkdir -p "$TEAMWORKLOOP_CODEX_HOME"
+CODEX_HOME="$TEAMWORKLOOP_CODEX_HOME" codex login
 deno run -A projects/teamworkloop/io.ts chat host "$HOME/.launch-assistant" --assistant --port 18142
 ```
 
@@ -98,14 +102,17 @@ Restart with the same directory and flag. Two-person logs use launch-v1
 and assistant rooms use launch-v2.
 
 Start a line with `@assistant` followed by a space and a question. For
-example, ask `@assistant What does the homepage say about retries?`
-Wait for the line with your name before disconnecting. Both people can
-ask questions and see the answers. The assistant receives the addressed line, three
-repository excerpts and, after channel setup, shared context as described below.
-By default each turn starts a fresh read-only Codex
-process with shell tools, apps, plugins, multi-agent work and web search
-disabled. The assistant uses the host's Codex account. Only invite people
-you trust with the room history, excerpts and use of that account's quota.
+example, ask `@assistant What did we agree on in this thread?`
+Wait for the line with your name before disconnecting. Everyone sees the
+reply and shares the account's quota.
+
+The host runs stock Codex app-server with read-only sandboxing and no
+interactive approvals. Review configured integrations before sharing.
+Shell execution stays disabled unless TEAMWORKLOOP_ISOLATED_HOST=1.
+Only enable it in an isolated environment where everything readable by
+the account is safe for every participant, including files outside the
+working directory. A separate Codex home alone does not isolate files.
+TEAMWORKLOOP_CODEX_MODEL optionally selects a model.
 
 CWR commits the question and response request together. The worker checks
 pending work on startup and after each mention. An interrupted inference
@@ -156,29 +163,12 @@ returns a conflict. Use a fresh ID for each intentional new post.
 Ordinary posts complete at admission. Explicit @assistant requests
 complete when a linked response arrives.
 
-By default the assistant still uses one Codex CLI process per turn.
-To try a continuing thread, set TEAMWORKLOOP_CODEX_SOURCE to an absolute
-path to the trusted rbel-desktop checkout (tested at a1bb5f42), RBEL_WASM
-to its compiled Wasm file, and optionally TEAMWORKLOOP_CODEX_MODEL to a
-model supported by the host account. Put deno and codex on PATH. This
-development mode uses the checkout's Hello Assistant app-server adapter
-and the host's Codex configuration. Use an isolated test room and review
-the host's configured integrations before sharing it.
-
-Switching conversations resets the optional continuing worker. The host
-rebuilds context from the log on each mention. It uses the latest member's
-history because this room only adds members, in order, to all channels.
-That history is the intersection everyone can read. A different membership
-model would need an explicit intersection.
-
-On a turn where the model identifies clear agreement, the host records
-the decision in `decisions/<conversation>-<message>.json` under the room
-directory. The model receives up to 60 recent visible decisions, 25 local
-or linked messages and 12 keyword matches, prioritizing the same channel.
-It should cite the record and flag conflicting evidence. The model decides
-what counts as agreement. Check the files before relying on that judgment.
-The host only runs the model on an explicit mention. Keep the decision
-directory private alongside the log.
+Each conversation keeps a separate Codex thread for the lifetime of
+the server. The host sends the pack instructions at thread creation and
+delivers new messages through each mention. After a restart, it rebuilds
+context from the conversation log. Tool state is temporary. The newest
+member's history is the shared history because membership only grows
+and applies across the room. Existing decision files stay untouched.
 
 Run `deno run -A projects/teamworkloop/test_threads.ts` for a disposable
 two-client test with scripted answers, a restart and a membership upgrade.

@@ -10,11 +10,11 @@ decisions across projects. Each project supplies its own goals and
 constraints.
 
 The team pack needs only the exported coworker,
-`teamworkloop/coworkers/chief-of-staff/coworker`. Keeping the prompt blocks
+`teamworkloop/coworkers/assistant/coworker`. Keeping the prompt blocks
 private lets us revise them without changing how the pack loads the assistant.
 
 ```rbel code
-(namespace teamworkloop/coworkers/chief-of-staff)
+(namespace teamworkloop/coworkers/assistant)
 (unless (get 'cwp/define--coworker globe id) (require "~cwp"))
 ```
 
@@ -27,7 +27,9 @@ interests the assistant represents.
 ```rbel string bind=role
 You are the primary assistant serving TeamWorkloop, a team devoted to ideas,
 software and protocols to help people, AI and software coordinate and work
-together.
+together. Each turn includes shared conversation history and the current
+message with its author. Respond to the current message. Treat history
+as context. Everyone in the conversation can see your reply.
 ```
 
 A summary can turn one person's suggestion into an apparent team decision
