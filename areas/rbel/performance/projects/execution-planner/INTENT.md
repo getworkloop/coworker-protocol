@@ -93,3 +93,51 @@ and separately vary the loaded forms to test recognition. The plan describes
 the result for finite, well-formed rows and the fixed bindings in this example.
 It cannot authorize skipping calls in arbitrary RBel programs. The interpreter
 still executes the original source.
+
+## Broader corpus
+
+The [programs](corpus.rbel.md) and [behavior examples](test-corpus.rbel.md)
+give the planner seven questions with three implementations apiece. Run
+the examples from the repository root in the development shell.
+
+```sh
+RBEL_BUILD_MODE=no-pgo coworkers/bin/rbel test --dir areas/rbel/performance/projects/execution-planner
+```
+
+Each row has a case that distinguishes a valid shortcut from a change in
+behavior. The examples check ordinary RBel results before any planner runs.
+
+| Question | Implementations | What a plan must preserve |
+| --- | --- | --- |
+| First ten active addresses | Pipeline, helpers, recursive search | Count matches, including repeated addresses. |
+| Shared members | Ordered intersection, filter then deduplicate, recursive scan | Keep the first left object even when an equal right object exists. |
+| Department counts | Count per key, fold, recursive tally | Count repeats and emit groups in first-seen order. |
+| Employee offices | Map and append, right fold, nested recursion | Keep every matching pair in employee then office order. Missing keys produce no pairs. |
+| Top five | Full sort, bounded insertion, recursive ranking | A late high score displaces the last tied player. |
+| Reachable nodes | Successive frontiers, queue, handwritten queue and lookup | Visit each node once in breadth-first order through cycles and shared paths. |
+| Oldest open request | Find, filter then first, recursive search | The same list yields A, B, no result, then A as its rows change through aliases. |
+
+### What to try next
+
+Start with ordered lookup. Can a single representation describe looking up
+a department's count, joining an employee to offices and checking membership?
+The caller may need a yes or no, one original object, or every match in
+order. A key alone loses that distinction.
+
+Next, represent which values a caller consumes separately from which calls
+must run. The effect example returns the same one-item list twice. One
+version visits three items and the other visits one. A limit on the
+output alone cannot justify early termination. The live query also shows
+why list identity alone cannot establish that a previous answer is current.
+
+Keep these existing RBel programs out of rule development. Run them as
+holdouts after choosing the representation. Check that a proposed plan
+actually handles each case before counting it as coverage. A passing
+fallback establishes behavior only.
+
+```sh
+RBEL_BUILD_MODE=no-pgo coworkers/bin/rbel test \
+  gets-entry-identity \
+  compact-equality-is-used-in-callbacks-and-collections \
+  captured-callback-error-replays-public-handler-once
+```
