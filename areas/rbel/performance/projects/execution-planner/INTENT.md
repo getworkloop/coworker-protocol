@@ -152,7 +152,45 @@ The [recognition tests](test_lookup.py) check the derived structure.
 The analyzer assumes fixed library operations and well-formed inputs.
 It handles the neighbor lookup inside graph traversal and the query inside
 a changing history. It does not plan the whole traversal, track mutations,
-or execute an index. A list can change through an alias between calls.
+or modify the RBel interpreter. A list can change through an alias between calls.
+
+### Competing physical plans
+
+[The Python experiment](physical.py) takes a computation with one recognized
+lookup over a fixed argument. It runs the surrounding maps, filters,
+projections and deduplication with either of two strategies.
+
+- A scan visits rows in source order for each probe. It honors the
+  original stopping rule even when the caller only needs one match.
+- An index reads the source on the first probe and serves subsequent
+  probes during this call. It records membership, the first original row,
+  an ordered bucket of every matching row, or a count. No probes means
+  no build. Each new call starts fresh.
+
+The second candidate requires an explicit assumption that the lookup
+is pure and total on this input. The examples use fixed definitions,
+immutable proper lists and symbols. A general planner would have to
+establish those conditions before skipping or adding visits. The Python
+model keeps the original row objects but does not model shared list tails
+or arbitrary Bel values.
+
+From this directory run the comparison and [checks](test_physical.py).
+
+```sh
+RBEL_BUILD_MODE=no-pgo python3 -B physical.py
+RBEL_BUILD_MODE=no-pgo python3 -B -m unittest -v test_physical
+```
+
+Times are medians of seven batches of five Python executions. Each call
+includes index construction and the surrounding work. Recognition and
+interpreter startup are outside the timing boundary. The counters show
+probe count, source rows scanned or indexed, and distinct keys retained.
+
+With 1,024 distinct keys, eight probes for the first eight keys visited
+36 rows in total. Eight probes for the last eight keys visited 8,164.
+Both index builds read 1,024 rows. Scanning won the first comparison and
+indexing won the second. The input sizes alone cannot distinguish these
+workloads. A useful next signal is how far recent searches had to scan.
 
 ### Independent checks
 
