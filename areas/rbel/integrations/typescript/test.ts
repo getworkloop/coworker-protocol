@@ -29,7 +29,7 @@ test("Hello Assistant keeps the same readable conversation across calls", async 
   vm.load(entry);
   assert.equal(
     vm.eval(
-      "(and hello/graph hello/session hello/conversation (no codex-app-server/server))",
+      "(and hello/graph hello/session hello/conversation (not codex-app-server/server))",
     ),
     true,
   );
@@ -39,7 +39,7 @@ test("Hello Assistant keeps the same readable conversation across calls", async 
   assert.deepEqual(first, ["hello-graph", "conversation", 1]);
   assert.equal(
     vm.eval(
-      "(no (record/get (cwr/read--resource hello/session hello/conversation (cwr/get--session-grants hello/session)) 'message_refs))",
+      "(not (record/get (cwr/read--resource hello/session hello/conversation (cwr/get--session-grants hello/session)) 'message_refs))",
     ),
     true,
   );

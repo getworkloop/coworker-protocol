@@ -51,6 +51,10 @@ and nine YAML tests passed. Verified 936 globals, 359 unqualified, 322 shared.
 the early REPL bootstrap and Bel test cases. Verify callbacks, nil, zero,
 shadowing and recursive map guards before merge.
 
+[PR #379](https://github.com/getworkloop/coworker-protocol/pull/379) is open.
+Review found seven embedded TypeScript calls and a private CLI router
+that needs the bootstrap binding. Updated the calls and restored the router.
+
 ## Next
 
 Check `function?`, `even?` and `odd?`. Preserve local declarations and

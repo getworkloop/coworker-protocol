@@ -74,7 +74,7 @@ environment. Actions that evaluate user code initialize the public evaluator.
 
 (def rbel/cli-operands-action (command rest)
   (if (= command "--read")
-      (if (not rest) 'read 'usage)
+      (if (no rest) 'read 'usage)
       (= command "--benchmark") (if (id (cdr rest) nil) 'benchmark 'usage)
       (= command "--eval") 'eval
       (= command "--eval-with")

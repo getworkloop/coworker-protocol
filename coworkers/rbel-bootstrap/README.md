@@ -204,7 +204,7 @@ This prints the parsed form as `(join \a nil)`. The command uses the same reader
 
 The launcher loads the checked-in `bel` function once and passes each parsed expression to it. The checked-in evaluator handles literals, quotation, and calls to the initially loaded `no` and `atom` definitions. The checked-in call path handles global lookup and argument binding. The bootstrap supplies a small set of host bridges for primitives, error reporting, quotation, and short-circuit conjunction. Use `--read` to inspect forms without evaluating them.
 
-`./coworkers/bin/rbel --eval '(no nil)' "(atom '(a))"` prints `t` and `nil` on separate lines.
+`./coworkers/bin/rbel --eval '(not nil)' "(atom '(a))"` prints `t` and `nil` on separate lines.
 
 ## Run a document
 

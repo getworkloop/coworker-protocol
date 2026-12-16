@@ -60,7 +60,7 @@ try {
   assert.equal(threads.size, 1);
   await vm.eval("(do (hello/stop) t)");
   assert(waited);
-  assert.equal(await vm.eval("(no codex-app-server/server)"), true);
+  assert.equal(await vm.eval("(not codex-app-server/server)"), true);
   mark(
     "Two live turns, one initialization, one thread, history recalled, stopped.",
   );
