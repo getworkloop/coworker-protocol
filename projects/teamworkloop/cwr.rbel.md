@@ -54,11 +54,15 @@ drive the assistant session. The worker may restart between turns.
         (cwr/create--conversation (car launch/writers)
           (cwr/get--graph-resource-ref draft 'threads)))))))
 
+(def launch/ref (ref)
+  (list 'array (nom (car ref)) (nom (cadr ref)) (caddr ref)))
+
 (def launch/read (session ref)
   (withs (message (cwr/read--resource session ref)
           source (record/get message 'reply_to_message_ref)
           row (list 'array (nom (record/get message 'author_ref)) (record/get message 'text)))
-    (if source (append row (list (record/get (cwr/read--resource session source) 'text))) row)))
+    (append row (list (if source (record/get (cwr/read--resource session source) 'text) "")
+                      (launch/ref ref) (if source (launch/ref source) '(array))))))
 
 (def launch/name (session) (nom (car (cwr/resolve--session session))))
 (def launch/session (name sessions)
@@ -87,7 +91,8 @@ drive the assistant session. The worker may restart between turns.
   (let work (launch/next)
     (if work
         (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
-          (list 'array (prs work) (record/get (cwr/read--resource launch/assistant source) 'text)))
+          (let message (cwr/read--resource launch/assistant source)
+            (list 'array (prs work) (record/get message 'text) (nom (record/get message 'author_ref)))))
         '(array))))
 
 (def launch/reply (key text)

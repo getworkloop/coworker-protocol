@@ -109,3 +109,28 @@ Each upgrade checks that existing members keep their histories and that
 the new member starts with an empty history. Give each person only their
 own invitation privately. The host selects the newest room database.
 Earlier databases remain snapshots and do not receive subsequent writes.
+
+## Workloop Desktop
+
+Start the host with --assistant. The Deno client in remote.ts uses the
+same invitations as the terminal. Desktop opts into desktop-v1 during
+the TLS handshake. It receives a counted snapshot followed by live
+messages carrying CWR references. Only the sending connection receives
+its request identifier. Reopening reads authorized history again.
+Ordinary posts complete at admission. Explicit @assistant requests
+complete when a linked response arrives.
+
+By default the assistant still uses one Codex CLI process per turn.
+To try a continuing thread, set TEAMWORKLOOP_CODEX_SOURCE to an absolute
+path to the trusted rbel-desktop checkout (tested at a1bb5f42), RBEL_WASM
+to its compiled Wasm file, and optionally TEAMWORKLOOP_CODEX_MODEL to a
+model supported by the host account. Put deno and codex on PATH. This
+development mode uses the checkout's Hello Assistant app-server adapter
+and the host's Codex configuration. Use an isolated test room and review
+the host's configured integrations before sharing it.
+
+One thread receives the repository snapshot and explicitly addressed
+requests from all people in that room. Everyone can see replies. The
+thread resets when the worker restarts, including membership migrations.
+The durable room log retains messages and outstanding requests. No older
+history is imported into the new thread.
