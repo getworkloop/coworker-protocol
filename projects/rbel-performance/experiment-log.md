@@ -8510,3 +8510,27 @@ Use the 20-turn conversation procedure above with fresh logs. The first restart 
 [Checked sessions](results/second354/short-refresh.csv) · [Independent history samples](results/second354/history-refresh.csv)
 
 Keep the extension experimental until the long-session result holds on the refreshed baseline. The switch is restricted to the measurement build.
+
+## 2026-12-16 — Scoped data visits in the character lookup guard
+
+Assistant on M4 Max, baseline 921b3e55. During a separate late Echo profile, the lookup guard spent 409 of 2,968 samples in its graph walk. A same-binary trial replacing the address set with temporary pair marks won five of five checked 60-turn pairs (10.07% median saving, medians 32.27 s and 29.21 s). Each arm passed 260 targeted checks on M2 Max. The 20-turn trial saved 3.25% but the first empty poll comparison slowed by 3.70% at 256 rows. Excluded one interrupted pair and repeated it in full. These are exploratory results.
+
+Test the change without a runtime switch. Keep all lookup checks and budgets, including for data shared with syntax. The primary metric is total reply time for 60 checked durable Echo turns, with restart verification. Calibrate five A/A pairs first. Require the larger of 2% or twice the median absolute paired variation, four of five wins and then eight of ten fresh wins with locations reversed. Check early replies, empty polls, history reads and Dungeon separately.
+
+Ten additional pairs with the discovery switch showed a 0.98% stale-256 improvement (1.52% excluding the pair with another process seen between cases). The initial small regression did not repeat. At 921b3e55 the clean candidate passed 260 focused checks in both modes, both Dungeon grant comparisons and restart. A separate local program overlapped the third A/A pair. Kept the two complete pairs and the partial sample separately. Superseded this calibration when #364 changed list operations and the search fixture. Repeat the same 60-turn plan from 6752e925 on M4 Max. Keep these results separate from the prior series.
+
+On 6752e925 both modes passed 260 checks and both executables passed original, denied and current checkpoint reads and five-turn recovery. The first baseline pair completed. AC power was interrupted during the next pair. Exclude that sample and start fresh on 00c035ae after #369 changed the workload. Keep the same predeclared primary, thresholds and controls.
+
+At 00c035ae versus e3827598 on M4 Max, five identical pairs set a 2% floor. Scoped marks won 5/5 screening pairs (10.91%) and 10/10 fresh pairs (9.75%). Confirmation medians were 31.19 and 27.79 seconds. Turn 60 fell from 938 to 823 ms. The first reply was 6.27% slower in screening but only 0.41% slower in confirmation after swapping executable locations. Excluded and replaced four interrupted pairs across calibration and confirmation. All 40 retained sessions passed recovery. Native tests at 6834b011 on the following vocabulary revision passed 808/808 in PGO and combined on the Studio. Repeat the same gates after the vocabulary changes on main. Keep all prior samples exploratory.
+
+## December 16 — Composite default lookups and scoped marks
+
+A separate diagnostic at ae9a7ec0 counted 633 live calls to the projected comparison in ten replies, excluding 3,790 setup and restart calls. On M2 Max, 709f1c60 used the existing guarded binary lookup for keys of two to four symbols or short texts and up to 128 rows. With PGO and planning held fixed, switching on this rule alone saved 7.61% over 20 turns in five of five alternating pairs, with a 16.28% gain at turn 20. The first 60-turn pair saved 12.06% but the gain disappeared at turn 44.
+
+Test a 512-row bound at 882898b6 alongside scoped marks. Predict at least 10% improvement over 60 durable replies. Preserve first row identity, a live read of every compared field, mutation, custom comparators and ordinary fallback. Use the same five calibration, five screening and ten fresh confirmation pairs. Recheck gm-original-256 first because the previous separate marks comparison lost 4.41% on that control. Keep short searches and grants, restart, mutation and both native modes as independent checks.
+
+### Combined lookup comparison on e4ccdd10
+
+With standard PGO and planning enabled on both sides, the MacBook compared e4ccdd10 with 88f74939. Five identical-build pairs set a 2.38% floor. The candidate won five of five screening pairs (24.43% median reduction over 60 durable replies) and the first eight independent confirmation pairs (24.69%). The first 20 replies improved by 8.59% in those eight pairs. Each retained session verified 60 replies and recovery after restart. Exclude interrupted pairs and repeat them in the same order.
+
+Three preliminary history pairs put the candidate stale poll at 226.75 ms and the original Dungeon Crawler checkpoint at 0.77 ms for 256 rows. The stale poll remains above 153 ms. These measurements precede the subsequent vocabulary changes and second index block. They do not measure the merged combination.

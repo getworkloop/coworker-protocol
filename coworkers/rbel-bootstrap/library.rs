@@ -814,8 +814,64 @@ impl Evaluator {
         if guard.is_table(&first) || guard.is_table(&second) || !guard.matches(globe, stack) {
             return None;
         }
+        if name.as_ref() == "get" && planner::enabled() {
+            if let Some(result) = self.tuple_entry(&first, &second) {
+                return Some(result);
+            }
+        }
         self.runtime_call("rbel/opaque-binary-call",
             vec![Value::Symbol(name.clone()), first, second]).ok()
+    }
+
+    // Composite default keys can be compared without touching row values.
+    // Bound both the outer spine and every component. Reject literal tags,
+    // unary numbers and virtual tables, even in a shared suffix.
+    #[cfg(rbel_startup_images)]
+    fn tuple_entry(&self, key: &Value, rows: &Value) -> Option<Value> {
+        let guard = self.character_guard.as_ref()?;
+        let valid = |mut xs: Value| -> Option<()> {
+            let mut count = 0;
+            while let Value::Pair(ref link) = xs {
+                if count == 4 || guard.is_table(&xs) { return None; }
+                let (item, next) = link.borrow().clone();
+                match item {
+                    Value::Symbol(s) if !matches!(s.as_ref(), "lit" | "t") => {}
+                    Value::Pair(_) => {
+                        let mut text = item;
+                        let mut left = 64usize;
+                        while let Value::Pair(ref cell) = text {
+                            left = left.checked_sub(1)?;
+                            if guard.is_table(&text) || !matches!(cell.borrow().0, Value::Character(_)) { return None; }
+                            let rest = cell.borrow().1.clone();
+                            text = rest;
+                        }
+                        if !matches!(text, Value::Nil) { return None; }
+                    }
+                    _ => return None,
+                }
+                count += 1;
+                xs = next;
+            }
+            (count >= 2 && matches!(xs, Value::Nil)).then_some(())
+        };
+        valid(key.clone())?;
+        let mut entries = rows.clone();
+        let mut hit = None;
+        let mut lengths = self.library.unary_lengths.borrow_mut();
+        for _ in 0..512 {
+            if guard.is_table(&entries) { return None; }
+            let Value::Pair(link) = &entries else { break };
+            let (row, next) = link.borrow().clone();
+            if hit.is_none() {
+                if guard.is_table(&row) { return None; }
+                let Value::Pair(cell) = &row else { return None };
+                let candidate = cell.borrow().0.clone();
+                valid(candidate.clone())?;
+                if base::scan_equal(key, &candidate, &mut lengths)? { hit = Some(row); }
+            }
+            entries = next;
+        }
+        matches!(entries, Value::Nil).then(|| list([hit.unwrap_or(Value::Nil)]))
     }
 
     #[cfg(all(test, rbel_startup_images))]
@@ -2263,6 +2319,56 @@ mod tests {
         peer.runtime_call("xdr", vec![snoc, replacement]).unwrap();
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
         crate::assert_value(&e.evaluate_bel(expr).unwrap(), r#"("aa" "bc")"#);
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn tuple_entry_rechecks_aliases_and_preserves_first_row() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let key = list([symbol("owner"), text_value("one")]);
+        let text = text_value("one");
+        let first = list([list([symbol("owner"), text.clone()]), symbol("first")]);
+        let second = list([key.clone(), symbol("second")]);
+        let rows = list([first.clone(), second.clone()]);
+        let [hit] = base::fields(&e.tuple_entry(&key, &rows).unwrap()).unwrap();
+        assert!(identical(&hit, &first));
+        e.runtime_call("xar", vec![text, Value::Character('O')]).unwrap();
+        let [hit] = base::fields(&e.tuple_entry(&key, &rows).unwrap()).unwrap();
+        assert!(identical(&hit, &second));
+        crate::assert_value(&e.tuple_entry(&key, &list([first.clone()])).unwrap(), "(nil)");
+        assert!(e.tuple_entry(&key, &Value::pair(second.clone(), symbol("bad"))).is_none());
+        let cycle = list([second.clone()]);
+        e.runtime_call("xdr", vec![cycle.clone(), cycle.clone()]).unwrap();
+        assert!(e.tuple_entry(&key, &cycle).is_none());
+        e.runtime_call("xdr", vec![cycle, Value::Nil]).unwrap();
+        let at_limit = list(vec![second.clone(); 512]);
+        let [found] = base::fields(&e.tuple_entry(&key, &at_limit).unwrap()).unwrap();
+        assert!(identical(&found, &second));
+        assert!(e.tuple_entry(&key, &Value::pair(second, at_limit)).is_none());
+        assert!(e.tuple_entry(&list([symbol("lit"),symbol("num")]), &rows).is_none());
+        assert!(e.tuple_entry(&list([symbol("a"),text_value(&"x".repeat(65))]), &rows).is_none());
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn tuple_lookup_rechecks_live_keys_and_declines_supplied_predicates() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let get = evaluate(&mut e, "get");
+        let key = list([symbol("owner"), text_value("one")]);
+        let stored = list([symbol("owner"), text_value("one")]);
+        let row = list([stored.clone(), text_value(&"x".repeat(600))]);
+        let rows = list([row.clone()]);
+        let mut call = [get, list([key.clone(), rows.clone()]), Value::Nil, e.globals["globe"].clone()];
+        assert!(base::contains_compact_candidate(&call[1]));
+        if planner::enabled() {
+            let [found] = base::fields(&e.fast_library(&call).unwrap()).expect("tuple declined");
+            assert!(identical(&found, &row));
+            e.runtime_call("xar", vec![stored, symbol("edited")]).unwrap();
+            crate::assert_value(&e.fast_library(&call).unwrap(), "(nil)");
+        }
+        call[1] = list([key, rows, evaluate(&mut e, "id")]);
+        assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
     }
 
     #[test]

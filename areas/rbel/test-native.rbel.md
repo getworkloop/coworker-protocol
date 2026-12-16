@@ -4818,6 +4818,20 @@ Symbol index limit preserves bounded hits.
 => t
 ```
 
+Tuple entry rechecks aliases and preserves first row.
+
+```rbel example=native-tuple-entry-rechecks-aliases-and-preserves-first-row
+(rust/test "eval::library::tests::tuple_entry_rechecks_aliases_and_preserves_first_row")
+=> t
+```
+
+Tuple lookup rechecks live keys and declines supplied predicates.
+
+```rbel example=native-tuple-lookup-rechecks-live-keys-and-declines-supplied-predicates
+(rust/test "eval::library::tests::tuple_lookup_rechecks_live_keys_and_declines_supplied_predicates")
+=> t
+```
+
 Whole comparison checks every operand and live dependencies.
 
 ```rbel example=native-whole-comparison-checks-every-operand-and-live-dependencies
