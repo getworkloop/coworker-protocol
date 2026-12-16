@@ -8396,3 +8396,24 @@ The next MacBook and Studio comparison retains both primary workloads
 and thresholds against the clean #332 binary. Check the projected input
 spine without collecting the rows and borrow each projected head. Require
 the scaling regressions to clear, including with swapped executable paths.
+
+## Echo scaling and project PGO on 1c48e2dc
+
+The coordinator owns the M4 Max comparison and integration. Keep Echo,
+CWR and training inputs fixed. On the second Studio, measure a continuous
+1,000-turn session with the experimental standard-trained host from
+286b4149. The application and evaluator sources match 1c48e2dc.
+This run establishes feasibility and identifies growth. It cannot qualify
+the launcher or establish a reference-machine result.
+
+The launcher investigator will test whether the existing standard training
+reduces the sum of 20 warm durable request latencies by at least 10% over
+the same project host without PGO. Check for stale profiles, changed
+replies, lost history and build overhead. An earlier six-round exploratory
+comparison found a 21.9% reduction. Adding Echo yielded a further 1.16%
+median paired improvement, below the 2% minimum. Leave Echo out of training.
+
+On the other Studio, investigate whether a search fallback around 512 rows
+contributes to late turns. Check row identity, effects and miss behavior
+before considering any change. Treat component results separately from
+whole-turn gains.

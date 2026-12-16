@@ -1,17 +1,23 @@
 # RBel performance experiment protocol
 
-Use this protocol for an unattended pass on RBel startup, warm evaluation, or checked REPL submissions. The [project intent](INTENT.md) sets the performance budgets. This protocol bounds the search and defines the evidence needed to keep a change.
+Use this protocol for an unattended pass on RBel programs, including [continuous Echo conversations](echo-performance.md#continuous-conversations). The [project intent](INTENT.md) sets the performance budgets. This protocol bounds the search and defines the evidence needed to keep a change.
 
 ## Parallel exploration and acceptance
 
 Keep one [roadmap goal](roadmap.md) active. Use up to three independent experiments to attack its largest measured costs. Prefer changes with a plausible path to a tenfold improvement. For JSON decoding, estimate how much time each proposed change could remove from the complete schema-checked response as well as the smallest failing input.
 
-| Owner | Initial assignment | Evidence to bring back |
-| --- | --- | --- |
-| Coordinator | Own the experiment log, reference machine, integration and merges | Pinned baseline, accepted or rejected trials, verified merged results |
-| VM agent | Compile more recursive calls and avoid interpreter re-entry | Calls per input, time in dispatch and fallback behavior |
-| Binding agent | Reduce repeated parameter validation and binding | Cost per call, omitted and supplied arguments, live edits and errors |
-| Data agent | Reduce allocation and repeated traversal | Cells visited or allocated, scaling, identity and mutation checks |
+The coordinator owns the reference machine, evidence, integration and
+merges. Give each investigator a measured problem, the observable behavior
+to preserve and a workload to check. Let investigators choose how to solve
+it. Compare the cost of doing each operation faster with the opportunity
+to avoid repeated work as inputs grow. Follow the
+[performance area intent](../../areas/rbel/performance/INTENT.md).
+
+Use the same evidence for each workload. Keep the real caller in the
+comparison, test invalidation when earlier results can change and check an
+independent program outside the discovery set. Record elapsed time, compute
+used and human decisions alongside the result. A useful negative result
+should help the next coworker rule out a specific approach.
 
 ### Schedule the machines
 
@@ -150,6 +156,6 @@ After every five merges, ask an independent subagent, using the model and reason
 
 ## Stop and report
 
-For a bounded pass, stop when the planned experiments and confirmation are complete or the overall cap is reached. For the ongoing JSON decode work, continue until a substantive blocker arises. Stop and raise a decision when the remaining work requires a change to Bel semantics or the host boundary. If benchmark contention prevents a clean comparison, use the baseline budget to retry once or gather diagnostic evidence, then record the measurement blocker. Finish with the best confirmed result, any unconfirmed candidates, and the next experiment justified by the evidence.
+For a bounded pass, stop when the planned experiments and confirmation are complete or the overall cap is reached. For ongoing work, use the active roadmap goal and continue until it is met or a substantive blocker arises. Hand off the last complete measurement and the next unanswered question between passes. Stop and raise a decision when the remaining work requires a change to Bel semantics or the host boundary. If benchmark contention prevents a clean comparison, use the baseline budget to retry once or gather diagnostic evidence, then record the measurement blocker. Finish with the best confirmed result, any unconfirmed candidates, and the next experiment justified by the evidence.
 
 Start each trial in the [experiment log](experiment-log.md) before editing and update it before switching candidates. Use the trial template and retain raw benchmark output where a later pass can access it. Save enough information to repeat the comparison in a later pass. An unattended pass delivers a reviewable change and evidence in the worktree.

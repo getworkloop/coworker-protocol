@@ -10,6 +10,8 @@ A reader can understand a program’s purpose from its prose, run its active cod
 
 Coworkers can change how the implementation executes a program without changing what the program means. Explanations and runnable examples make those meanings available to people, AI, and software working from the same source.
 
+The [RBel performance area](performance/INTENT.md) guides how RBel can discover more efficient ways to run unchanged programs and how AI coworkers can improve those choices over time.
+
 ## Context
 
 The CLI and interactive REPL run RBel documents and expressions, and a test harness checks executable examples. The workspace contains the Bel source, RBel reader and execution rules, and host code.
