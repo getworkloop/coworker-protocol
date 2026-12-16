@@ -13,7 +13,7 @@ measure decoding in an already initialized RBel process, excluding fixture
 construction and initialization. Success is a median under 100 ms over five
 runs, plus a successful real two-message Hello Assistant exchange. Record the
 baseline and candidate measurements and their build identities. Preserve JSON
-and Bel behavior, and follow [RBel's performance constraints](../../areas/rbel/INTENT.md)
+and Bel behavior, and follow [RBel's performance constraints](../../areas/rbel/INTENT.protected.rbel.md)
 and the [performance project intent](INTENT.md). Prefer VM improvements; do not
 replace the requested standard decoder with the deprecated bridge. Further
 optimization can follow after the representative case and live exchange pass.

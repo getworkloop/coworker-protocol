@@ -1,6 +1,6 @@
 # Coworker Protocol walkthrough plan
 
-The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.rbel.md), an introduction to people, software, and AI working through the same protocol. [Workspace intent](../../INTENT.md)
+The first milestone is [Text Adventuring](../../areas/cwp/text-adventuring/pack.rbel.md), an introduction to people, software, and AI working through the same protocol. [Workspace intent](../../INTENT.protected.rbel.md)
 
 ## Current state
 

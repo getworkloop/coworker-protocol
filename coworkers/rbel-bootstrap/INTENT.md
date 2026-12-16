@@ -38,7 +38,7 @@ Use this intent for changes to the launcher or CLI. Revisit it when the supporte
 
 ## Appendix
 
-- [Workspace intent](../../INTENT.md)
+- [Workspace intent](../../INTENT.protected.rbel.md)
 - [RBel Hello World intent](../../archive/rbel-hello-world/INTENT.md)
 - [Bel execution intent](../../archive/bel-execution/INTENT.md)
 - [RBel language draft](../../areas/rbel/rbel.rbel.md)

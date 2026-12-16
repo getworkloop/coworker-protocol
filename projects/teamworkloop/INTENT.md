@@ -20,9 +20,9 @@ their attention.
 
 ## Context
 
-The [workspace intent](../../INTENT.md) calls for a working example of
+The [workspace intent](../../INTENT.protected.rbel.md) calls for a working example of
 Coworker Protocol that people can run and verify. The launch tests whether
-[CWR](../../areas/cwr/INTENT.md) can keep a shared conversation going across
+[CWR](../../areas/cwr/INTENT.protected.rbel.md) can keep a shared conversation going across
 six machines. Each person uses a laptop and each assistant runs on a separate
 Mac desktop.
 

@@ -25,7 +25,7 @@ Readers can inspect who sent each message, which request started the work, and w
 
 ## Constraints
 
-- Apply the [Coworker Protocol intent](../INTENT.md) and keep Text Adventuring small enough to introduce CWP to a new reader.
+- Apply the [Coworker Protocol intent](../INTENT.protected.rbel.md) and keep Text Adventuring small enough to introduce CWP to a new reader.
 - Keep the @gm’s identity and action contract stable when selecting a person, software, or AI execution integration for an invocation.
 - Put reusable game definitions in the pack. Let the runtime execute requests, the graph hold one adventure’s resources and state, and the invocation example show the turns.
 - Keep the first runtime in memory: stopping it loses the adventure’s state. Saving and reopening Pocket Monsters remains later work.
@@ -55,7 +55,7 @@ This intent is inactive. Its subproject intents are inactive. Revalidate with Ra
 
 ## Appendix
 
-- [Parent Coworker Protocol intent](../INTENT.md)
+- [Parent Coworker Protocol intent](../INTENT.protected.rbel.md)
 - [Runtime intent](./runtime-intent.md)
 - [Graph intent](./instance-intent.md)
 - [Pack intent](./pack-intent.md)

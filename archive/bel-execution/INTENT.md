@@ -40,7 +40,7 @@ Use this intent for the Bel execution milestone. Revisit it if the checked-in so
 
 ## Appendix
 
-- [Workspace intent](../../INTENT.md)
+- [Workspace intent](../../INTENT.protected.rbel.md)
 - [Bel guide and source](../../areas/rbel/bel.rbel.md)
 - [Authority example](../../projects/cwp-launch/examples/document-edit/trace.rbel.md)
 - [RBel document checking intent](../rbel-document-checking/INTENT.md)

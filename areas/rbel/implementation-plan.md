@@ -85,4 +85,4 @@ The language guide specifies attribution for source-less REPL forms and macro-ge
 
 Load application dependencies before their first use. RBel and `std/` come from startup, so instance and pack setup load only their application dependencies. Omit redundant RBel setup loads, which re-evaluate definitions and can replace bindings a program has customized. Explicit imports, exports, and static dependency analysis remain possible later work.
 
-[Language intent](INTENT.md) · [CLI behavior](cli.rbel.md) · [Text Adventuring plan](../../projects/cwp-launch/notes.md)
+[Language intent](INTENT.protected.rbel.md) · [CLI behavior](cli.rbel.md) · [Text Adventuring plan](../../projects/cwp-launch/notes.md)

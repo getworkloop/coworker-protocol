@@ -12,7 +12,7 @@ distinguish the original assessment from a correction.
 
 ## Context
 
-The [CWP intent](../../areas/cwp/INTENT.md) asks coworkers to make actions
+The [CWP intent](../../areas/cwp/INTENT.protected.rbel.md) asks coworkers to make actions
 and authority understandable. The [writing guide](../../memos/policies/writing-style.md)
 explains when readers need to know who acts.
 

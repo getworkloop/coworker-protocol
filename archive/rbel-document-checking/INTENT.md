@@ -40,7 +40,7 @@ Use this intent for `rbel check`. Revisit it if the block conventions or expecte
 
 ## Appendix
 
-- [Workspace intent](../../INTENT.md)
+- [Workspace intent](../../INTENT.protected.rbel.md)
 - [Bel execution intent](../bel-execution/INTENT.md)
 - [CWP document edit walkthrough intent](../../projects/cwp-launch/document-edit-walkthrough/INTENT.md)
 - [RBel language draft](../../areas/rbel/rbel.rbel.md)

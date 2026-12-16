@@ -47,8 +47,8 @@ This intent is inactive. Revalidate it with Randall when the cleanup is needed f
 
 ## Appendix
 
-- [Parent Coworker Runtime intent](../../areas/cwr/INTENT.md)
+- [Parent Coworker Runtime intent](../../areas/cwr/INTENT.protected.rbel.md)
 - [RBel subprocess operations](../../areas/rbel/subprocess.rbel.md)
-- [RBel intent](../../areas/rbel/INTENT.md)
+- [RBel intent](../../areas/rbel/INTENT.protected.rbel.md)
 - [Live Roller walkthrough](https://github.com/getworkloop/coworker-protocol/blob/385d7f9b198bf98bf99c8a034e32f8b14167fcaa/areas/cwp/text-adventuring/live-roller-tool.rbel.md)
 - [PR #101](https://github.com/getworkloop/coworker-protocol/pull/101)

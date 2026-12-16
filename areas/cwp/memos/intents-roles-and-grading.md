@@ -217,5 +217,5 @@ can hide a shared mistake.
 Use the [authoring policy](../../../memos/policies/intent.md) and
 [template](../../../resources/templates/INTENT.md) to write an intent.
 The [writing graders](../../../projects/writing-graders/README.md) apply these
-ideas to repository prose. See the [CWP intent](../INTENT.md) for the
+ideas to repository prose. See the [CWP intent](../INTENT.protected.rbel.md) for the
 project’s goals and authority boundaries.

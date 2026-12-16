@@ -26,7 +26,7 @@ Required host primitives work through the supported entry points. Existing evalu
 
 - In `areas/rbel/bel.rbel.md`, preserve Graham’s published prose, examples, expected results, and code. Restore earlier alterations to his source. Sections may be reordered when execution requires it; RBel-specific behavior belongs in separate support files. Fence directives may enable existing blocks.
 - Prefer implementation changes in the VM, supporting Bel/bootstrap files, host primitives, loader, or test harness, following the same general approach as the optimization work. For this functionality project, edits to `areas/rbel/rbel.rbel.md` are allowed when needed for RBel setup, integration, or executable behavior. Keep them focused and preserve document semantics; they do not require a special exception merely because of the file. The stricter performance-project restriction remains in effect for optimization work. A verified bootstrap equivalent does not authorize editing the reference body or weakening its examples. If an apparent reference bug or incompatibility requires a source-body change, show the exact case to Randall and obtain an explicit exception before changing it.
-- Follow the [RBel intent](../../areas/rbel/INTENT.md). Keep Bel’s source authoritative for language behavior, including evaluation, binding, mutation, control flow, library operations, formatting, numeric representation, and shared-structure notation.
+- Follow the [RBel intent](../../areas/rbel/INTENT.protected.rbel.md). Keep Bel’s source authoritative for language behavior, including evaluation, binding, mutation, control flow, library operations, formatting, numeric representation, and shared-structure notation.
 - Keep parsing and formatting in Bel. The host supplies primitive operations, stream handles and lifecycle, and the predefined character information needed to connect Bel characters to stream bits. Remove the existing bespoke Rust value printer as Bel’s printer becomes available; do not retain or introduce another host path for formatting Bel objects. Host-originated plain-text failures may still be reported without a functioning evaluator, but must not require an alternate Bel value printer.
 - Preserve the distinction between `print` for readable objects, `pr` for human-facing messages, and `prn` for data followed by a newline. Verify their actual Bel return values as well as output.
 - Reconcile reference definitions with bootstrap replacements explicitly. Keep enough bootstrap machinery to start the evaluator and reader; identify which definitions serve programs and which serve the evaluator itself.
@@ -82,7 +82,7 @@ Use this intent when bringing any remaining Bel reference definitions or support
 
 ## Appendix
 
-- [Parent RBel intent](../../areas/rbel/INTENT.md)
+- [Parent RBel intent](../../areas/rbel/INTENT.protected.rbel.md)
 - [Bel guide and source](../../areas/rbel/bel.rbel.md)
 - [Implementation plan](../../areas/rbel/implementation-plan.md)
 - [CLI behavior](../../areas/rbel/cli.rbel.md)

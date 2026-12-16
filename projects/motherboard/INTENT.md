@@ -50,7 +50,7 @@ This intent is active. Use this intent for the first Motherboard milestone. Reva
 
 ## Appendix
 
-- [Parent workspace intent](../../INTENT.md)
-- [CWR intent](../../areas/cwr/INTENT.md)
-- [CWP intent](../../areas/cwp/INTENT.md)
-- [RBel intent](../../areas/rbel/INTENT.md)
+- [Parent workspace intent](../../INTENT.protected.rbel.md)
+- [CWR intent](../../areas/cwr/INTENT.protected.rbel.md)
+- [CWP intent](../../areas/cwp/INTENT.protected.rbel.md)
+- [RBel intent](../../areas/rbel/INTENT.protected.rbel.md)

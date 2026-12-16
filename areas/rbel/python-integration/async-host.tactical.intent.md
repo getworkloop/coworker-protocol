@@ -7,7 +7,7 @@ Allow a host to complete RBel capability requests asynchronously so TypeScript a
 ## Parent intents
 
 - [RBel integration strategic Intent](python-integration.strategic.intent.md)
-- [RBel Intent](../INTENT.md)
+- [RBel Intent](../INTENT.protected.rbel.md)
 
 ## Current state
 

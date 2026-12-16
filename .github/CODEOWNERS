@@ -1,0 +1,11 @@
+# Generated from config/ci.rbel.md.
+/.github/CODEOWNERS @getworkloop/production-controls
+/.github/workflows/ @getworkloop/production-controls
+/config/ci.rbel.md @getworkloop/production-controls
+/config/all.rbel.md @getworkloop/production-controls
+/config/generate.rbel.md @getworkloop/production-controls
+/config/check-default-build.sh @getworkloop/production-controls
+/config/test_ci.py @getworkloop/production-controls
+/coworkers/test-selection/ @getworkloop/production-controls
+/infra/github/ @getworkloop/production-controls
+INTENT.protected.rbel.md @getworkloop/production-controls
