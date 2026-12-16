@@ -955,3 +955,16 @@ keep those available, then remove those already invited.
 
 Some tools use `MAIN.rbel.md` as a conventional filename. A load names
 the document explicitly, as in `(require "office/MAIN.rbel.md")`.
+
+### Explicit Bel operations
+
+Use the `bel/` prefix for specialized operations, including `bel/whilet`.
+These names remain accessible through the Bel namespace.
+
+```rbel example=qualified-loop
+(let items '(a b) (let result nil (do (bel/whilet item (bel/pop items) (set result (prepend result item))) result)))
+=> (b a)
+
+(get 'whilet globe identical?)
+=> nil
+```
