@@ -20,7 +20,7 @@ thread_local! { static INDEX_BUILDS: std::cell::Cell<usize> = const { std::cell:
 fn planner_enabled() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ENABLED.get_or_init(|| matches!(std::env::var("RBEL_BUILD_MODE").as_deref(),
-        Err(std::env::VarError::NotPresent) | Ok("" | "combined" | "planner")))
+        Ok("combined" | "planner")))
 }
 
 // The evaluator retains its own function-first map.
@@ -1043,7 +1043,7 @@ impl Evaluator {
     #[cfg(rbel_startup_images)]
     fn symbol_conjunction(&mut self, tests: &[Value], names: &[Value], captures: &HashMap<Rc<str>, Value>,
                           items: &Value, stack: &Value, globe: &Value,
-                          mut stats: Option<&mut planner_stats::Stats>) -> Option<Value> {
+                          enabled: bool, mut stats: Option<&mut planner_stats::Stats>) -> Option<Value> {
         use base::fields;
         use std::time::Instant;
         enum Operand { Field(usize), Constant(Value) }
@@ -1079,11 +1079,10 @@ impl Evaluator {
         let mut index = None;
         let mut visits = 0;
         let start = stats.as_ref().map(|_| Instant::now());
-        let enabled = planner_enabled();
         let slot = if enabled || stats.is_some() {
             plan.iter().position(|(id, _, b)| !*id && matches!(b, Operand::Constant(_)))
         } else { None };
-        let candidate = slot.filter(|_| enabled);
+        let mut candidate = slot.filter(|_| enabled);
         if let (Some(s), Some(start)) = (stats.as_deref_mut(), start) {
             if enabled { s.selection_ns += start.elapsed().as_nanos(); }
             if slot.is_some() {
@@ -1113,8 +1112,12 @@ impl Evaluator {
                         if let (Some(s), Some(start)) = (stats.as_deref_mut(), start) {
                             s.build_ns += start.elapsed().as_nanos();
                             s.builds += usize::from(built.is_some());
+                            s.declines += usize::from(built.is_none());
                         }
-                        index = Some(built?);
+                        // A probe can succeed before an unindexable tail.
+                        // Try once per traversal and let the scan enforce its own bounds.
+                        index = built;
+                        if index.is_none() { candidate = None; }
                     }
                     if let (true, Some(keys)) = (tracked, &index) {
                         if let Some(s) = stats.as_deref_mut() {
@@ -1201,13 +1204,13 @@ impl Evaluator {
         }
         if matches!(fields(first), Some([Value::Symbol(op), _, _]) if op.as_ref() == "id") {
             let mut stats = planner_stats::collect();
-            let before = stats.as_ref().map(|s| (s.candidates, s.builds));
+            let before = stats.as_ref().map(|s| (s.candidates, s.builds + s.declines));
             let result = self.symbol_conjunction(&tests[1..], &names, &captures, &items, stack, globe,
-                                                 stats.as_deref_mut());
-            if let (Some(mut s), Some((candidates, builds))) = (stats, before) {
+                                                 planner_enabled(), stats.as_deref_mut());
+            if let (Some(mut s), Some((candidates, attempts))) = (stats, before) {
                 s.attempts += 1;
                 if result.is_none() { s.fallback += 1; }
-                else if planner_enabled() && s.candidates > candidates && s.builds == builds {
+                else if planner_enabled() && s.candidates > candidates && s.builds + s.declines == attempts {
                     s.short += 1;
                 }
             }
@@ -1943,6 +1946,38 @@ mod tests {
 
     #[test]
     #[cfg(rbel_startup_images)]
+    fn symbol_index_limit_preserves_bounded_hits() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let names = [symbol("key"), symbol("owner"), symbol("ops")];
+        let tests = [
+            list([symbol("id"), symbol("owner"), symbol("who")]),
+            list([symbol("mem"), symbol("key"), symbol("wanted")]),
+            list([symbol("mem"), symbol("pick"), symbol("ops")]),
+        ];
+        let tail = list([list([symbol("blue"), symbol("a"), list([symbol("read")])])]);
+        let mut rows = tail.clone();
+        for _ in 0..40 {
+            rows = Value::pair(list([symbol("red"), symbol("a"), list([symbol("write")])]), rows);
+        }
+        for size in [64, 65] {
+            let keys = list((0..size).map(|i| symbol(if i == 31 { "red" } else { "blue" })));
+            let captures = HashMap::from([
+                ("wanted".into(), keys), ("who".into(), symbol("a")), ("pick".into(), symbol("read")),
+            ]);
+            let mut stats = planner_stats::Stats::default();
+            let hit = e.symbol_conjunction(&tests, &names, &captures, &rows, &Value::Nil,
+                                           &globe, true, Some(&mut stats)).expect("native search");
+            assert!(identical(&hit, &tail));
+            assert_eq!(stats.builds, usize::from(size == 64));
+            assert_eq!(stats.declines, usize::from(size == 65));
+            assert_eq!(stats.indexed_probes, if size == 64 { 37 } else { 0 });
+        }
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
     fn symbol_conjunction_tracks_live_rows_and_declines_shadowed_calls() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
@@ -1972,7 +2007,7 @@ mod tests {
         INDEX_BUILDS.with(|n| n.set(0));
         let [hit] = base::fields(&call(&mut e, &large, &many).unwrap()).unwrap();
         assert!(identical(&hit, &tail));
-        let expected = !matches!(std::env::var("RBEL_BUILD_MODE").as_deref(), Ok("baseline" | "no-pgo" | "pgo"));
+        let expected = planner_enabled();
         assert_eq!(INDEX_BUILDS.with(|n| n.get()), usize::from(expected));
         e.runtime_call("xar", vec![wanted, symbol("red")]).unwrap();
         let [hit] = base::fields(&call(&mut e, &large, &many).unwrap()).unwrap();

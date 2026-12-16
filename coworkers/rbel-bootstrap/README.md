@@ -92,14 +92,14 @@ experiments finish and no builds are running.
 
 Set `RBEL_BUILD_MODE` on the native RBel launcher to choose LLVM
 profile-guided optimization (PGO) and the execution planner together.
-An unset or empty value selects **combined**.
+An unset or empty value selects **pgo**. Planning is opt-in.
 
 | Mode | LLVM PGO | Planner | Example |
 | --- | --- | --- | --- |
 | `baseline` | Off | Off | `RBEL_BUILD_MODE=baseline coworkers/bin/rbel --eval t` |
 | `pgo` | On | Off | `RBEL_BUILD_MODE=pgo coworkers/bin/rbel --eval t` |
 | `planner` | Off | On | `RBEL_BUILD_MODE=planner coworkers/bin/rbel --eval t` |
-| `combined` | On | On | `coworkers/bin/rbel --eval t` |
+| `combined` | On | On | `RBEL_BUILD_MODE=combined coworkers/bin/rbel --eval t` |
 
 The launcher accepts `no-pgo` as an alias for `baseline`. It caches two
 executables. Each reads the planner setting at runtime. PGO training
@@ -110,8 +110,9 @@ LLVM profile tool.
 The first native planner decision covers repeated membership checks in a
 guarded, read-only `some` traversal over symbol rows. After 128 symbol
 visits it can index the first captured membership list on the next probe.
-The index lives only for that traversal. Unsupported data takes the
-existing fallback. The [execution planner project](../../areas/rbel/performance/projects/execution-planner/INTENT.md)
+The index lives only for that traversal. If construction declines, the
+current probe continues scanning and later probes skip index construction.
+If the scan itself exceeds its bounds, ordinary evaluation takes over. The [execution planner project](../../areas/rbel/performance/projects/execution-planner/INTENT.md)
 includes RBel examples and a four-mode benchmark.
 
 The matrix applies to native executables built by the launcher. A supplied

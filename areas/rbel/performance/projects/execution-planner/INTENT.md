@@ -65,7 +65,7 @@ including startup.
 Run the [four-way benchmark](FOUR-WAY.md) to check activation and cost on unchanged programs.
 
 The [native launcher](../../../../../coworkers/rbel-bootstrap/README.md#profile-guided-builds)
-selects `combined` by default. Compare it with `pgo` to isolate the planner
+selects `pgo` by default. Compare it with `combined` to isolate the planner
 in a profile-guided binary, or compare `planner` with `baseline` without
 LLVM PGO. The native rule handles one captured symbol list per guarded
 conjunction. Since the traversal stops at the first successful row, the

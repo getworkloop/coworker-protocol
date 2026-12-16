@@ -1,7 +1,6 @@
 # Does the native planner help?
 
-Compare `combined` with `pgo` for the effect of planning in the default
-build. Compare `planner` with `baseline` for the same decision without LLVM
+Compare `combined` with the default `pgo` to isolate planning with LLVM PGO. Compare `planner` with `baseline` for the same decision without LLVM
 PGO. Each pair shares one executable. Comparing across pairs also changes
 the compiler profile.
 
@@ -56,7 +55,9 @@ how many other lookups a program performs.
   membership operand after validation. `no_capture` counts those without one.
 - `disabled` records candidates in modes with planning off. `short` counts
   successful enabled traversals that finished before another probe triggered
-  a build. `fallback` counts rejected guards or unsupported data, including
+  a build. `declines` counts unsuccessful index builds. Each traversal
+  tries at most once and can still finish with a bounded native scan.
+  `fallback` counts rejected guards or unsupported data, including
   failures after a candidate was found. These counters can overlap.
 - `builds` counts completed indexes. `indexed_probes` counts uses.
   `skipped_cells` replays each indexed probe against the validated list

@@ -10,6 +10,7 @@ pub(super) struct Stats {
     pub disabled: usize,
     pub short: usize,
     pub fallback: usize,
+    pub declines: usize,
     pub builds: usize,
     pub indexed_probes: usize,
     pub skipped_cells: usize,
@@ -29,9 +30,9 @@ pub(crate) struct Report;
 impl Drop for Report {
     fn drop(&mut self) {
         if let Some(s) = collect() {
-            eprintln!("rbel-planner attempts={} candidates={} no_capture={} disabled={} short={} fallback={} builds={} indexed_probes={} skipped_cells={} selection_ns={} build_ns={}",
+            eprintln!("rbel-planner attempts={} candidates={} no_capture={} disabled={} short={} fallback={} builds={} declines={} indexed_probes={} skipped_cells={} selection_ns={} build_ns={}",
                 s.attempts, s.candidates, s.no_capture, s.disabled, s.short, s.fallback,
-                s.builds, s.indexed_probes, s.skipped_cells, s.selection_ns, s.build_ns);
+                s.builds, s.declines, s.indexed_probes, s.skipped_cells, s.selection_ns, s.build_ns);
         }
     }
 }

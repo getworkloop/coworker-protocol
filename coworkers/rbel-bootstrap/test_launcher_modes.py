@@ -78,7 +78,7 @@ esac
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, "t\n")
                 self.assertEqual(len(builds.read_text().splitlines()), expected_builds)
-                expected = "baseline" if mode == "no-pgo" else mode or "combined"
+                expected = "baseline" if mode == "no-pgo" else mode or "pgo"
                 self.assertEqual((root / "mode").read_text().strip(), expected)
 
             supplied = root / "suite binary"
@@ -113,7 +113,7 @@ esac
             check("no-pgo", 5)
             result = run("invalid")
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("RBEL_BUILD_MODE must be baseline, pgo, planner or combined (default)", result.stderr)
+            self.assertIn("RBEL_BUILD_MODE must be baseline, pgo (default), planner or combined", result.stderr)
             self.assertEqual(len(builds.read_text().splitlines()), 5)
 
             (root / "areas/rbel/test-native.rbel.md").write_text("registry")

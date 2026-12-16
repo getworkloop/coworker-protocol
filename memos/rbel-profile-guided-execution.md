@@ -2,8 +2,9 @@
 
 December 15, 2026
 
-Use **combined** by default for the native launcher. It enables LLVM
-profile-guided optimization (PGO) and the first native planner decision.
+The native launcher defaults to LLVM profile-guided optimization (PGO).
+Use **combined** to opt into planning. Keep planning opt-in until it
+delivers a repeatable gain on an unchanged application.
 LLVM can make each pass through a list cheaper. RBel can decide when to
 stop walking that list and build an index. Measure the combination on an
 unchanged application before training the planner itself.
@@ -75,7 +76,7 @@ shares each compiled binary across the two planner settings.
 | Native build | Planner off | Planner adaptive |
 | --- | --- | --- |
 | Without LLVM PGO | `baseline` | `planner` |
-| With LLVM PGO | `pgo` | `combined` (default) |
+| With LLVM PGO | `pgo` (default) | `combined` |
 
 The release question is whether `combined` improves on `pgo`. Compare
 across each row to see how LLVM PGO changes the planner's contribution. Check results and effects against ordinary

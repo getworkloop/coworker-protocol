@@ -5,12 +5,12 @@ if ! command -v rustc >/dev/null; then
 fi
 
 # The planner is selected at runtime, so each pair shares one executable.
-export RBEL_BUILD_MODE=${RBEL_BUILD_MODE:-combined}
+export RBEL_BUILD_MODE=${RBEL_BUILD_MODE:-pgo}
 case "$RBEL_BUILD_MODE" in
   combined|pgo) rbel_build_mode=pgo ;;
   planner|baseline) rbel_build_mode=no-pgo ;;
   no-pgo) export RBEL_BUILD_MODE=baseline; rbel_build_mode=no-pgo ;;
-  *) print -u2 "rbel: RBEL_BUILD_MODE must be baseline, pgo, planner or combined (default)."; exit 1 ;;
+  *) print -u2 "rbel: RBEL_BUILD_MODE must be baseline, pgo (default), planner or combined."; exit 1 ;;
 esac
 
 repo=${0:A:h:h:h}
