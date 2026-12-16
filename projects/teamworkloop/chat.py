@@ -1,0 +1,188 @@
+"""Two terminals sharing a single CWR launch conversation."""
+import argparse
+import asyncio
+import fcntl
+import json
+import os
+from pathlib import Path
+import secrets
+import ssl
+import subprocess
+import sys
+
+PROJECT = Path(__file__).resolve().parent
+HOST = PROJECT.parent / "rbel-log/target/debug/rbel-log"
+PEOPLE = ("randall", "dan")
+SERVER = "launch.local"
+
+
+def initialize(folder):
+    folder.mkdir(mode=0o700, parents=True)
+    config = folder / "openssl.cnf"
+    config.write_text(f"[req]\ndistinguished_name=dn\n[dn]\n[server]\nsubjectAltName=DNS:{SERVER}\n")
+    subprocess.run([
+        "openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "30",
+        "-subj", f"/CN={SERVER}", "-config", config, "-extensions", "server",
+        "-keyout", folder / "host.key", "-out", folder / "host.pem",
+    ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    for name in PEOPLE:
+        invite = dict(cert=(folder / "host.pem").read_text(), token=secrets.token_hex(32))
+        (folder / f"{name}.invite").write_text(json.dumps(invite))
+
+
+def line(value):
+    return (json.dumps(value, ensure_ascii=False) + "\n").encode()
+
+
+class Launch:
+    def __init__(self, process, folder):
+        self.process = process
+        self.members = {}
+        for name in PEOPLE:
+            invite = json.loads((folder / f"{name}.invite").read_text())
+            self.members[invite["token"]] = name
+        self.clients = {}
+        self.lock = asyncio.Lock()
+
+    async def request(self, *args):
+        self.process.stdin.write(line(args))
+        await self.process.stdin.drain()
+        return json.loads(await self.process.stdout.readline())
+
+    async def connect(self, reader, writer):
+        try:
+            token = await asyncio.wait_for(reader.readline(), 10)
+            name = self.members.get(token.decode().strip())
+            if not name:
+                return
+            # No commit can slip between reading history and going live.
+            async with self.lock:
+                history = await self.request(name)
+                writer.write(line(["joined", name]))
+                for message in history:
+                    writer.write(line(message))
+                self.clients[writer] = name
+            await writer.drain()
+            while raw := await reader.readline():
+                text = raw.decode().rstrip("\r\n")
+                if not text.strip() or len(text) > 1000 or not text.isprintable():
+                    return
+                async with self.lock:
+                    messages = await self.request(name, secrets.token_hex(16), text)
+                    deliveries = dict(messages)
+                    for client, person in self.clients.items():
+                        if client.transport.get_write_buffer_size() > 65536:
+                            client.close()
+                        elif not client.is_closing():
+                            client.write(line(deliveries[person]))
+                await writer.drain()
+        except (ConnectionError, TimeoutError, ValueError):
+            return
+        finally:
+            self.clients.pop(writer, None)
+            writer.close()
+
+
+async def serve(args):
+    folder = args.folder.resolve()
+    if not folder.exists():
+        initialize(folder)
+    # Keep the lock for the lifetime of this host, even on a different port.
+    lock = (folder / "host.lock").open("a")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("This conversation already has a host.")
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.load_cert_chain(folder / "host.pem", folder / "host.key")
+    process = await asyncio.create_subprocess_exec(
+        HOST, "--project", PROJECT, folder / "launch.sqlite",
+        stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+        limit=16 * 1024 * 1024,
+    )
+    try:
+        if await process.stdout.readline() != line(["ready"]):
+            raise RuntimeError("Could not open launch conversation")
+        launch = Launch(process, folder)
+        server = await asyncio.start_server(launch.connect, args.bind, args.port,
+                                            ssl=tls, limit=4096)
+        async with server:
+            print("Listening on", *server.sockets[0].getsockname()[:2], flush=True)
+            await process.wait()
+            raise RuntimeError("CWR host stopped")
+    finally:
+        if process.returncode is None:
+            process.terminate()
+            await process.wait()
+
+
+async def join(args):
+    invite = json.loads(args.invite.read_text())
+    tls = ssl.create_default_context(cadata=invite["cert"])
+    reader, writer = await asyncio.open_connection(args.host, args.port, ssl=tls,
+                                                   server_hostname=SERVER)
+    writer.write((invite["token"] + "\n").encode())
+    await writer.drain()
+    welcome = await reader.readline()
+    if not welcome:
+        raise SystemExit("Invitation declined")
+    _, name = json.loads(welcome)
+    print(f"Joined as {name}", flush=True)
+
+    async def receive():
+        while raw := await reader.readline():
+            author, text = json.loads(raw)
+            print(f"{author}> {text}", flush=True)
+        print("Host disconnected. Rejoin to read saved messages.", file=sys.stderr)
+
+    async def send():
+        stdin = asyncio.StreamReader()
+        await asyncio.get_running_loop().connect_read_pipe(
+            lambda: asyncio.StreamReaderProtocol(stdin), sys.stdin)
+        while raw := await stdin.readline():
+            text = raw.decode().rstrip("\r\n")
+            if not text.strip():
+                continue
+            if len(text) > 1000 or not text.isprintable():
+                print("Use up to 1000 printable characters.", file=sys.stderr)
+                continue
+            writer.write((text + "\n").encode())
+            await writer.drain()
+
+    try:
+        done, pending = await asyncio.wait(
+            [asyncio.create_task(send()), asyncio.create_task(receive())],
+            return_when=asyncio.FIRST_COMPLETED)
+        for task in pending:
+            task.cancel()
+        for task in done:
+            task.result()
+    finally:
+        writer.close()
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(required=True)
+    host = commands.add_parser("host")
+    host.add_argument("folder", type=Path)
+    host.add_argument("--bind", default="127.0.0.1")
+    host.set_defaults(run=serve)
+    client = commands.add_parser("join")
+    client.add_argument("host")
+    client.add_argument("invite", type=Path)
+    client.set_defaults(run=join)
+    for command in (host, client):
+        command.add_argument("--port", type=int, default=8142)
+    args = parser.parse_args()
+    try:
+        asyncio.run(args.run(args))
+    except subprocess.CalledProcessError as error:
+        raise SystemExit(error.stderr.decode()) from error
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()

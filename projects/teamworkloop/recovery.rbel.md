@@ -24,11 +24,12 @@ The test also checks that opening the file with a different revision fails.
 (load "~@/areas/cwr/adapters/graph-log.rbel.md")
 (def fresh ()
   (cwr/create--graph hello/pack 'you hello/setup
-    (cwr/create--local-assistant-adapters 'codex-response
-      (fn (key prompt instructions)
-        (rbel/write-text "model " rbel/stdout)
-        "hello back")
-      'demo "Reply to the question.")))
+    (cons (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
+      (cwr/create--local-assistant-adapters 'codex-response
+        (fn (key prompt instructions)
+          (rbel/write-text "model " rbel/stdout)
+          "hello back")
+        'demo "Reply to the question."))))
 (set graph (graph-log/open (fresh) "log" "demo-v1"))
 (set session (cwr/open--session graph 'you))
 (def checkpoint () (car (cwr/get--graph-state graph)))
