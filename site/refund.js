@@ -11,7 +11,7 @@ const feedback = byId('feedback')
 const reason = byId('reason')
 const dollars = n => '$' + n.toLocaleString('en-US')
 
-const proposed = byId('proposed')
+let proposedLimit
 const historyList = byId('history')
 
 const chat = document.querySelector('.chat')
@@ -22,19 +22,15 @@ const latest = byId('latest')
 let chatTimer, editTimer, currentCase, reasonEdited
 
 function showLedger() {
-  const {price, ceiling, payment, outcome, before} = currentCase
+  const {price, ceiling, payment, outcome} = currentCase
   byId('receipt').dataset.paid = Boolean(payment)
   byId('total').textContent = payment ? '✓ ' + outcome : '○ Awaiting founder approval'
   byId('explanation').textContent = payment
-    ? dollars(price) + ' is within the ' + dollars(ceiling) + ' limit. Support issued the refund.'
-    : dollars(price) + ' exceeds the ' + dollars(ceiling) + ' limit. No money has been sent.'
-  if (before === undefined) compare(ceiling)
-  else {
-    compare(before, ceiling, true)
-    if (currentCase.historyPending) {
-      latest.textContent += ' · ' + outcome
-      currentCase.historyPending = false
-    }
+    ? dollars(price) + ' is within the ' + dollars(ceiling) + ' limit.'
+    : dollars(price) + ' exceeds the ' + dollars(ceiling) + ' limit.'
+  if (currentCase.historyPending) {
+    latest.textContent += ' · ' + outcome
+    currentCase.historyPending = false
   }
   scoring.disabled = false
 }
@@ -114,38 +110,12 @@ function render(before) {
   const {reply, payment, outcome} = decide(price, ceiling)
   byId('price').textContent = dollars(price)
   byId('reply').textContent = reply
-  currentCase = {price, ceiling, payment, outcome, before, historyPending: before !== undefined}
+  currentCase = {price, ceiling, payment, outcome, historyPending: before !== undefined}
   scoring.disabled = true
   byId('receipt').dataset.paid = 'pending'
   byId('total').textContent = 'Pending…'
   byId('explanation').textContent = ''
-  proposed.value = ceiling
-  const replay = before !== undefined
-  byId('first-label').textContent = replay ? 'Before' : 'Current'
-  byId('first-result').textContent = replay ? resultFor(before) : dollars(ceiling) + ' limit · Pending…'
-  byId('second-label').textContent = replay ? 'After replay' : 'Preview'
-  byId('second-result').textContent = replay ? dollars(ceiling) + ' limit · Replaying…' : 'Waiting for support…'
-}
-
-function resultFor(cap) {
-  const {price} = currentCase
-  return dollars(cap) + ' limit · ' + (decide(price, cap).payment
-    ? dollars(price) + ' refunded' : 'Awaiting approval')
-}
-
-function compare(current, next, applied = false) {
-  byId('first-label').textContent = applied ? 'Before' : 'Current'
-  byId('first-result').textContent = resultFor(current)
-  byId('second-label').textContent = applied ? 'After replay' : 'Preview'
-  byId('second-result').textContent = next === undefined
-    ? 'Choose a score to compare'
-    : !Number.isInteger(next) || next < 0 || next > 9999
-      ? 'Use whole dollars from $0 to $9,999'
-      : resultFor(next)
-}
-
-function preview() {
-  compare(limit.valueAsNumber, proposed.valueAsNumber)
+  proposedLimit = ceiling
 }
 
 function suggest() {
@@ -166,10 +136,9 @@ function suggest() {
     ? ['This refund seems fair.', 'Sam missed the workshop, so a full refund makes sense.', 'Exactly right. Sam got a full refund and the payment matches the reply.']
     : ['I’m comfortable reviewing this one.', 'This amount warrants a second look.', 'Exactly right. Support asked me first and made no payment.']
   const [target, rationale] = score < 0 ? suggestions[-score - 1] : [current, keep[score - 1]]
-  proposed.value = target
+  proposedLimit = target
   if (!reasonEdited) reason.value = rationale
   byId('proposal').disabled = false
-  preview()
 }
 
 // Treat edits across both fields as one change to Sam’s case.
@@ -199,7 +168,6 @@ byId('reset').onclick = () => {
   amount.focus()
 }
 form.querySelector('.scores').onchange = suggest
-proposed.oninput = preview
 reason.oninput = () => {
   reasonEdited = true
   reason.setCustomValidity(reason.value.trim() ? '' : 'Tell us what mattered.')
@@ -209,7 +177,7 @@ form.onsubmit = event => {
   event.preventDefault()
   const price = amount.valueAsNumber
   const before = limit.valueAsNumber
-  const after = proposed.valueAsNumber
+  const after = proposedLimit
   const score = Number(form.elements.grade.value)
   const rule = before === after ? 'Limit kept at ' + dollars(after) : 'Limit ' + dollars(before) + ' → ' + dollars(after)
   if (latest.textContent) {
@@ -223,7 +191,7 @@ form.onsubmit = event => {
   feedback.querySelector('details').open = false
   render(before)
   playChat()
-  form.querySelector('.results').focus({preventScroll: true})
+  latest.focus({preventScroll: true})
 }
 
 limit.disabled = false

@@ -103,6 +103,10 @@ for (const {route,title,file,bundle,example,before,after} of documents) {
     return renderer.renderToken(tokens,i,options)
   }
   let body=md.render(source(file))
+  if (route === 'explore-rbel') body = body.replaceAll('data-rbel-literate-only hidden open', 'open')
+  const localMarkdown = route === 'explore-rbel' || route === 'framework'
+  const sourceLink = localMarkdown ? '/'+path.basename(file) : repo+'/blob/'+revision+'/'+file
+  if (localMarkdown && !file.endsWith('.rbel.md')) write(reserve(path.basename(file)),source(file))
   const download = file.endsWith('.rbel.md') ? `<a href="/${path.basename(file)}" download>Download document</a>`:''
   if(download) {
     const entry=file
@@ -118,7 +122,7 @@ for (const {route,title,file,bundle,example,before,after} of documents) {
     }
     body=pageTools(body,sourceUrl,'/_rbel/'+route+'.json',escape)+'<script type="module" src="/_rbel/main.js"></script>'
   }
-  page(route,title,`<article>${body}<aside><a href="${repo}/blob/${revision}/${file}">View source</a> ${download}${route===site.walkthrough?'<a href="/booking/#run">Run this example locally</a>':''}</aside></article>`)
+  page(route,title,`<article>${body}<aside><a href="${sourceLink}">View source</a> ${download}${route===site.walkthrough?'<a href="/booking/#run">Run this example locally</a>':''}</aside></article>`)
 }
 const intro=source(pages.find(page => page.route === site.introduction).file)
 const office=pages.find(page => page.route === site.walkthrough).file
