@@ -55,13 +55,18 @@ fn tokens(value: &Value, lengths: &mut base::UnaryLengths) -> Option<Vec<Token>>
 
 type Entries = HashMap<Vec<Token>, Vec<Weak<crate::Pair>>>;
 
+struct Prefix {
+    entries: Entries,
+    rest: Option<Weak<crate::Pair>>,
+}
+
 #[derive(Default)]
 pub(super) struct Index {
     root: Weak<crate::Pair>,
     width: usize,
     revision: u64,
     pub(super) policy: planner::RepeatedSearch,
-    entries: Option<Entries>,
+    entries: Option<Prefix>,
 }
 
 impl Index {
@@ -97,20 +102,22 @@ impl Index {
                 }
             }
         }
-        let entries = self.entries.as_ref()?;
+        let prefix = self.entries.as_ref()?;
         let k = tokens(key, lengths)?;
         if let Some(mut stats) = planner_stats::collect() {
             stats.row_probes += 1;
         }
-        let Some(bucket) = entries.get(&k) else {
-            return Some(Value::Nil);
+        // A prefix miss (or a rejected version) must still search live rows.
+        let mut selected = match &prefix.rest {
+            Some(rest) => Value::Pair(rest.upgrade()?),
+            None => Value::Nil,
         };
-        // Keep source order. The caller evaluates live version bounds.
-        let matches = bucket
-            .iter()
-            .map(|r| r.upgrade().map(Value::Pair))
-            .collect::<Option<Vec<_>>>()?;
-        Some(list(matches))
+        if let Some(bucket) = prefix.entries.get(&k) {
+            for row in bucket.iter().rev() {
+                selected = Value::pair(Value::Pair(row.upgrade()?), selected);
+            }
+        }
+        Some(selected)
     }
 }
 
@@ -119,7 +126,7 @@ fn build(
     width: usize,
     guard: &character_guard::CharacterGuard,
     lengths: &mut base::UnaryLengths,
-) -> Option<Entries> {
+) -> Option<Prefix> {
     let mut entries = Entries::new();
     let mut cursor = rows.clone();
     for _ in 0..512 {
@@ -148,12 +155,57 @@ fn build(
         entries.entry(k).or_default().push(Rc::downgrade(head));
         cursor = next;
     }
-    matches!(cursor, Value::Nil).then_some(entries)
+    let rest = match &cursor {
+        Value::Nil => None,
+        Value::Pair(next) => {
+            // Decline cycles within the prefix without retaining a visited set.
+            let mut check = rows.clone();
+            for _ in 0..512 {
+                let Value::Pair(link) = check else { return None };
+                if Rc::ptr_eq(&link, next) {
+                    return None;
+                }
+                check = link.borrow().1.clone();
+            }
+            Some(Rc::downgrade(next))
+        }
+        _ => return None,
+    };
+    Some(Prefix { entries, rest })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prefix_preserves_live_tail() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let guard = e.character_guard.as_ref().unwrap();
+        let mut lengths = base::UnaryLengths::default();
+        let mut index = Index::default();
+        let first = list([symbol("key"), symbol("new")]);
+        let last = list([symbol("key"), symbol("old")]);
+        let tail = list([last.clone()]);
+        let filler = list([symbol("other"), symbol("value")]);
+        let rows = Value::list(std::iter::once(first.clone()).chain(
+            std::iter::repeat(filler).take(511)), tail.clone());
+        index.select(&rows, 2, &symbol("key"), guard, &mut lengths);
+        index.policy.record_scan(64);
+        index.policy.record_scan(64);
+        let selected = index.select(&rows, 2, &symbol("key"), guard, &mut lengths).unwrap();
+        let [a,b] = base::fields(&selected).unwrap();
+        assert!(identical(&a, &first) && identical(&b, &last));
+        let miss = index.select(&rows, 2, &symbol("missing"), guard, &mut lengths).unwrap();
+        assert!(identical(&miss, &tail));
+        let Value::Pair(cell) = &tail else { unreachable!() };
+        cell.borrow_mut().0 = list([symbol("missing"), symbol("changed")]);
+        let hit = index.select(&rows, 2, &symbol("missing"), guard, &mut lengths).unwrap();
+        assert!(identical(&hit, &tail));
+        let Value::Pair(link) = &rows else { unreachable!() };
+        link.borrow_mut().1 = Value::Nil;
+        assert!(index.select(&rows, 2, &symbol("key"), guard, &mut lengths).is_none());
+    }
 
     #[test]
     fn ordered_rows_follow_nested_edits() {
