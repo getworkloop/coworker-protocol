@@ -30,6 +30,8 @@ struct LineBuffer {
 struct Stream { port: Port, byte: u8, bits: u8, read_mode: ReadMode }
 
 pub(super) struct Streams {
+    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+    pub(super) hosted: HashMap<u32, (String, bool)>,
     open: HashMap<u32, Stream>, next: u32,
     processes: Vec<std::rc::Weak<super::subprocess::Process>>,
     pub(super) temporary_directories: Vec<super::subprocess::TemporaryDirectory>,
@@ -45,7 +47,10 @@ impl Default for Streams {
     fn default() -> Self {
         let open = [(STDIN, Port::Stdin), (STDOUT, Port::Stdout), (STDERR, Port::Stderr)]
             .map(|(id, port)| (id, Stream { port, byte: 0, bits: 0, read_mode: ReadMode::Unused })).into();
-        Self { open, next: 3, processes: Vec::new(), temporary_directories: Vec::new(), repl_active: false, repl_live: false, repl_progress: false, pending: Vec::new(), utf8: Vec::new(), utf8_stream: STDOUT }
+        Self {
+            #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+            hosted: HashMap::new(),
+            open, next: 3, processes: Vec::new(), temporary_directories: Vec::new(), repl_active: false, repl_live: false, repl_progress: false, pending: Vec::new(), utf8: Vec::new(), utf8_stream: STDOUT }
     }
 }
 
@@ -129,8 +134,21 @@ impl Streams {
         Ok(Value::Stream(id))
     }
 
+    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+    pub(super) fn host_pipe(&mut self, key: String, input: bool) -> Result<Value, String> {
+        if key.is_empty() { return Ok(Value::Nil); }
+        let id = self.next;
+        self.next = id.checked_add(1).ok_or("too many streams")?;
+        self.hosted.insert(id, (key, input));
+        Ok(Value::Stream(id))
+    }
+
     pub(super) fn status(&self, stream: &Value) -> Result<Value, String> {
         let Value::Stream(id) = stream else { return Err("stat expects a stream".into()) };
+        #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+        if let Some((_, input)) = self.hosted.get(id) {
+            return Ok(symbol(if *input { "in" } else { "out" }));
+        }
         Ok(symbol(match self.open.get(id).map(|s| &s.port) {
             Some(Port::Input(..) | Port::Stdin) => "in",
             Some(_) => "out",
@@ -140,6 +158,12 @@ impl Streams {
 
     pub(super) fn close(&mut self, stream: &Value) -> Result<Value, String> {
         let Value::Stream(id) = stream else { return Err("cls expects a stream".into()) };
+        #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+        if let Some((key, _)) = self.hosted.get(id) {
+            super::subprocess::hosted::call("close", &[key])?;
+            self.hosted.remove(id);
+            return Ok(Value::Nil);
+        }
         let stream = self.open.get_mut(id).ok_or("stream is closed")?;
         if matches!(stream.port, Port::Output(_) | Port::Stdout | Port::Stderr) {
             if stream.bits != 0 { return Err("incomplete byte on output stream".into()) }
@@ -184,6 +208,12 @@ impl Streams {
 
     pub(super) fn write_text(&mut self, text: &str, output: &Value) -> Result<(), String> {
         let id = match output { Value::Stream(id) => *id, _ => STDOUT };
+        #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+        if let Some((key, input)) = self.hosted.get(&id) {
+            if *input { return Err("expected an output stream".into()); }
+            super::subprocess::hosted::call("write", &[key, text])?;
+            return Ok(());
+        }
         let capture = self.repl_active && matches!(id, STDOUT | STDERR);
         let stream = self.stream(output, STDOUT)?;
         let mut trailing = stream.byte;

@@ -6,8 +6,13 @@ writes requests, reads responses, and waits for the child to finish. Arguments
 are passed directly, without a shell.
 
 These operations follow Racket's subprocess API, adapted to Bel lists and
-streams. They are available at startup on native Unix hosts. On WASI and other
-unsupported hosts, they report an error without launching a process.
+streams. Native Unix hosts provide them at startup. The [TypeScript Wasm host](integrations/typescript/README.md)
+can opt into a subset through the `subprocess` capability.
+
+The Wasm host supports piped and inherited channels, `subprocess/read-line`,
+`rbel/write-text`, `cls`, status, kill and wait. Launch requires explicit
+host approval. The native host also supports existing stream redirects,
+bit I/O and process IDs.
 
 ## Native operations
 
@@ -69,9 +74,16 @@ output can deadlock when a pipe fills. A line read does not multiplex streams.
 separate from closing the child's stdin and from closing the parent-side
 streams. Repeated waits preserve the child's exit status.
 
+A cooperative host can return the internal symbol `pending` while a wait or
+read is unfinished. Retrying lets the Bel scheduler run other threads. The
+host retains the outstanding operation across retries. Reads reuse the same
+deadline and return a complete line including its newline, or the final
+unterminated text at EOF.
+
 ```rbel code
 (def subprocess/wait (process)
-  (rbel/subprocess (list 'wait process)))
+  (while (id (rbel/subprocess (list 'wait process)) 'pending) nil)
+  nil)
 ```
 
 `subprocess/status` returns `running` or an integer exit code. The native
@@ -180,7 +192,10 @@ when the deadline expires. A blocking read can then finish it.
   (rbel/subprocess (list 'deadline seconds)))
 
 (def subprocess/read-line (input (o deadline))
-  (rbel/subprocess (list 'read-line input deadline)))
+  (let result 'pending
+    (while (id result 'pending)
+      (set result (rbel/subprocess (list 'read-line input deadline))))
+    result))
 
 (def rbel/getenv (name)
   (rbel/subprocess (list 'getenv name)))

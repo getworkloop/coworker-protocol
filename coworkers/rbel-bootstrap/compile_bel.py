@@ -1522,7 +1522,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/stdlib/json/schema.rbel.md': 'ac3ab482d197c998e834ffa12ecf7c9562e971eab2ace2dfcfbc09fbbc0b4fea',
     'areas/rbel/stdlib/toml.rbel.md': 'b150db11415e6db52e9f42c98ad20480ad31265af476169672e10551cb6962f3',
     'areas/rbel/stdlib/yaml.rbel.md': 'ab8dc4de507f4a0b4f8741311add37e06270753f72cf9b741f68685539edbc99',
-    'areas/rbel/subprocess.rbel.md': '09b39a7217a1309328a7b88741b628b4c7395bc1818a2c254d54bbedbdf9952c',
+    'areas/rbel/subprocess.rbel.md': 'ea7b5106012d303ce5725bd2d05809e84d0162e0e53221bca679a97bbf67de6e',
     'areas/cwp/cwp.rbel.md': 'abb3d4be755743870ab0c71af36fab34b65adee0f8c4c4eca391118ef5783c07',
     'areas/cwp/declarations.rbel.md': 'c37bb331788d70f3a2a4efe639f3a989a624d0c42cc46c9fbc990911c0ea9137',
     'areas/cwp/pack-composition.rbel.md': '6fb02417bdfda17d5d39cfefbbd3b419ebaeacef7e31c20cea46120511cc0525',
@@ -1534,11 +1534,18 @@ PRS_IMAGE_SOURCES = {
 
 
 def canonical_prs_image_sources():
-    try:
-        return all(hashlib.sha256((root / path).read_bytes()).hexdigest() == expected
-                   for path, expected in PRS_IMAGE_SOURCES.items())
-    except OSError:
-        return False
+    valid = True
+    for path, expected in PRS_IMAGE_SOURCES.items():
+        try:
+            digest = hashlib.sha256((root / path).read_bytes()).hexdigest()
+        except OSError as error:
+            digest = str(error)
+        if digest != expected:
+            print(f"RBel: startup image optimizations disabled. Review {path} "
+                  f"against PRS_IMAGE_SOURCES (expected {expected}, got {digest}).",
+                  file=sys.stderr)
+            valid = False
+    return valid
 
 
 def canonical_inspection(definitions):

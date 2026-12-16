@@ -41,3 +41,71 @@ try {
 Supply the compiled bridge bytes and source map as in the tests. Each load starts from the map root and adds definitions to the same evaluator. Evaluation and loading are synchronous. Pass trusted code to `eval` and the receiver of `evalText`. Its second argument travels separately as data. Closing releases the instance reference and rejects further calls.
 
 Results must have an RBel JSON representation. For references containing symbols, use `nom` to project their names into a tagged JSON array as shown in the test. The bridge allows 1 MiB per encoded source response and evaluation result. An oversized result can follow a successful mutation, so the library never retries automatically.
+
+## Run an asynchronous host
+
+Pass a capabilities object to opt into asynchronous calls. The engine needs
+WebAssembly JavaScript Promise Integration (JSPI). The tests use Deno 2.9.8
+and Node 26.12.0. The process implementation uses Deno.
+
+```ts
+import { RBel } from "./mod.ts";
+import { denoSubprocessHost } from "./deno_subprocess.ts";
+
+const subprocess = denoSubprocessHost((program, args) =>
+  program === "codex" && args.length === 1 && args[0] === "app-server"
+);
+const vm = await RBel.create(module, { sources, capabilities: { subprocess } });
+try {
+  await vm.load("areas/cwr/scenarios/hello-assistant.rbel.md");
+  console.log(await vm.evalText("hello/say", "Hello!"));
+  await vm.eval("(do (hello/stop) t)");
+} finally {
+  await vm.close();
+}
+```
+
+Create a separate host per session. Only grant it to trusted programs.
+The launch predicate checks the executable and argument list. The child
+inherits the working directory and environment, and receives the authority
+of the selected program. The evaluator also exposes registered capabilities
+to direct `rbel/capability` calls.
+
+With capabilities enabled, await each operation before starting another.
+Overlapping evaluations fail with a busy error. Closing the session kills
+remaining children, releases pipes and waits for exit. A pending read may
+finish with EOF or an error during shutdown.
+
+The [Wasm implementation](../../../../coworkers/rbel-bootstrap/hosted_subprocess.rs)
+uses the existing RBel process and stream values. It supports launch with
+piped or inherited channels, status, kill, wait, timed line reads, text
+writes and close. A completed line includes its newline. Deadlines stay in
+the evaluator. The [Deno host](deno_subprocess.ts) keeps a single pending
+read or exit promise and returns control to Bel at most 25 ms into each
+wait, subject to host scheduling. Other runnable Bel threads can then run.
+Keep waits outside atomic sections such as the right hand side of `set`.
+This is cooperative scheduling. CPU work and writes under backpressure
+can still delay other threads. The bridge's 1 MiB limit applies to each
+encoded host response, including a JSON-wrapped line.
+
+## Verify the process host
+
+After building as above, run the [scripted tests](subprocess_test.ts) on
+a Unix host. These use only /bin/cat and require no model access.
+
+```sh
+deno test --allow-env=RBEL_WASM --allow-read=areas/cwr,"$RBEL_WASM" \
+  --allow-run=/bin/cat areas/rbel/integrations/typescript/subprocess_test.ts
+```
+
+The optional [live check](live.ts) uses a signed-in Codex installation
+and makes two real model calls. It checks recall, distinct thread IDs,
+server reuse and shutdown. Allow several minutes for completion.
+
+```sh
+deno run --allow-env=RBEL_WASM --allow-read=areas/cwr,"$RBEL_WASM" \
+  --allow-run=codex,/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex \
+  areas/rbel/integrations/typescript/live.ts
+```
+
+See [Hosting Hello Assistant](../../../cwr/scenarios/hello-assistant-host.md) for the process and stream behavior the adapter expects.

@@ -1,4 +1,5 @@
 import unittest
+from io import StringIO
 import tempfile
 import shutil
 import re
@@ -179,6 +180,12 @@ class PrinterImageSourceTests(unittest.TestCase):
                 if path.is_file():
                     self.assertIn(str(path.relative_to(compile_bel.root)), compile_bel.PRS_IMAGE_SOURCES)
 
+    def test_bundled_sources_enable_startup_image_optimizations(self):
+        with patch("sys.stderr", new_callable=StringIO) as diagnostics:
+            compiled = compile_bel.render()
+        self.assertTrue("const CANONICAL_PRS_IMAGE_SOURCES: bool = true;" in compiled,
+                        diagnostics.getvalue())
+
     def test_changed_startup_source_disables_serializer_certification(self):
         self.assertTrue(compile_bel.canonical_prs_image_sources())
         with tempfile.TemporaryDirectory() as directory:
@@ -191,9 +198,11 @@ class PrinterImageSourceTests(unittest.TestCase):
                 self.assertTrue(compile_bel.canonical_prs_image_sources())
                 with (root / "areas/rbel/bootstrap-io.bel").open("a") as stream:
                     stream.write("\n(set presc nil)\n")
-                self.assertFalse(compile_bel.canonical_prs_image_sources())
-                (root / "areas/rbel/bootstrap-io.bel").unlink()
-                self.assertFalse(compile_bel.canonical_prs_image_sources())
+                with patch("sys.stderr", new_callable=StringIO) as diagnostics:
+                    self.assertFalse(compile_bel.canonical_prs_image_sources())
+                    self.assertIn("areas/rbel/bootstrap-io.bel", diagnostics.getvalue())
+                    (root / "areas/rbel/bootstrap-io.bel").unlink()
+                    self.assertFalse(compile_bel.canonical_prs_image_sources())
 
 
 class SymbolTreeScanTests(unittest.TestCase):
