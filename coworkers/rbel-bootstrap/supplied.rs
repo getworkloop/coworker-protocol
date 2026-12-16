@@ -50,7 +50,7 @@ impl Evaluator {
 // Dynamic names allowed by region_stack must never be read, including
 // where a dynamic binding would take precedence over a local variable.
 // Also exclude literals and implicit dependencies of let / or expansion.
-fn ordinary(name: &str) -> bool {
+pub(super) fn ordinary(name: &str) -> bool {
     !matches!(name, "t" | "nil" | "lit" | "o" | "apply" | "err" | "lock" | "ins" | "outs"
         | "scope" | "fn" | "list" | "let" | "or" | "if" | "quote" | "rbel/source-body")
 }

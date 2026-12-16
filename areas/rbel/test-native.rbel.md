@@ -4881,6 +4881,13 @@ Predicate scan replays after peer replaces the private traversal.
 => t
 ```
 
+Recursive maps check the live pair constructor and preserve argument order.
+
+```rbel example=native-recursive-pair-helpers
+(rust/test "eval::library::tree_map::tests::recursive_pair_helpers_follow_live_argument_order")
+=> t
+```
+
 Private recursive map rechecks the single self cell.
 
 ```rbel example=native-private-recursive-map-rechecks-the-single-self-cell
