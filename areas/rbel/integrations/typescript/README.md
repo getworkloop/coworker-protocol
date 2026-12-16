@@ -69,7 +69,9 @@ Create a separate host per session. Only grant it to trusted programs.
 The launch predicate checks the executable and argument list. The child
 inherits the working directory and environment, and receives the authority
 of the selected program. The evaluator also exposes registered capabilities
-to direct `rbel/capability` calls.
+to direct `rbel/capability` calls. A pack can check for a registered handler
+with `(rbel/capability "has-capability" "clock")`, which returns `"available"`
+or `"missing"` without calling the handler.
 
 With capabilities enabled, await each operation before starting another.
 Overlapping evaluations fail with a busy error. Closing the session kills

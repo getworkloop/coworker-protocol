@@ -33,7 +33,7 @@ and adapters supply the operations used to run the graph.
 
 ## Coworker declarations
 
-The conversation has two participants. A software coworker supplies the time on request. You interact through the REPL, and the assistant uses the system's default Codex installation to respond.
+The conversation has two participants. Hosts that supply a clock let the assistant look up local times. The native REPL omits the time grant. You interact through the REPL, and the assistant uses the system's default Codex installation to respond.
 
 The assistant uses the shared response action: it receives a source message
 reference and returns a reply message reference.
@@ -185,8 +185,9 @@ permission to publish progress. Inspect or replace grants before graph creation.
       (list (cons '((clock clock/software) (clock-execute)) (record/get setup 'execution_grants)))
       (put 'grants
         (list (append '((assistant-progress assistant (publish-progress))
-                        (assistant-time assistant (get--time))
                         (clock-execute clock (execute--invocation complete--invocation)))
+                      (if (= "available" (safe (rbel/capability "has-capability" "clock")))
+                          '((assistant-time assistant (get--time))))
                       (record/get setup 'grants))) setup))))
 ```
 

@@ -274,34 +274,41 @@ test("direct calls validate address and input before reaching the clock", async 
   }
 });
 
-test("without the time grant the clock is hidden and cannot be called", async () => {
-  let calls = 0;
-  const sources = new Map(files);
-  sources.set(
-    entry,
-    sources.get(entry)!.replace("(assistant-time assistant (get--time))", ""),
-  );
-  const { runtime, conversation } = await fixture(
-    `
+for (const missing of ["time grant", "clock host"]) {
+  test(`without the ${missing} the clock is hidden and cannot be called`, async () => {
+    let calls = 0;
+    const sources = new Map(files);
+    if (missing === "time grant") {
+      sources.set(
+        entry,
+        sources.get(entry)!.replace(
+          "(assistant-time assistant (get--time))",
+          "",
+        ),
+      );
+    }
+    const { runtime, conversation } = await fixture(
+      `
     (set hello/model-turn (fn (k p i perform)
       (if (or (record/get (perform "list" "cwr_list_actions" nil) 'result)
               (safe (perform "direct" "cwr_invoke_action"
                 '(("address" "@clock--get--time") ("input" (("timezone" "Asia/Tokyo")))))))
           (err 'unexpected-access))
       (perform "reply" "cwr_reply" '(("text" "unavailable")))))`,
-    {
-      clock: () => {
-        calls++;
-        return "unexpected";
+      missing === "clock host" ? {} : {
+        clock: () => {
+          calls++;
+          return "unexpected";
+        },
       },
-    },
-    sources,
-  );
-  try {
-    const receipt = await conversation.sendMessage("Tokyo?");
-    assert.equal((await receipt.completion).text, "unavailable");
-    assert.equal(calls, 0);
-  } finally {
-    await runtime.close();
-  }
-});
+      sources,
+    );
+    try {
+      const receipt = await conversation.sendMessage("Tokyo?");
+      assert.equal((await receipt.completion).text, "unavailable");
+      assert.equal(calls, 0);
+    } finally {
+      await runtime.close();
+    }
+  });
+}
