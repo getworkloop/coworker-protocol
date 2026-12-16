@@ -1,13 +1,13 @@
 # What a fresh RBel REPL knows
 
-A fresh RBel session exposes 942 names, 365 unqualified and 577 qualified.
+A fresh RBel session exposes 945 names, 366 unqualified and 579 qualified.
 Of the unqualified names, 322 initially refer to the same values as their
 `bel/` counterparts, including `list`, `def`, and `let`.
 
 The [default vocabulary proposal](default-vocabulary.md) reviews all 322 shared names.
 
-This snapshot uses the namespace changes in the `rbel-vocab-13-symbol-text`
-worktree based on `688035ce`. It counts the keys of `globe`. Syntax and
+This snapshot uses the namespace changes in the `rbel-vocab-14-to-text`
+worktree based on `adbadc27`. It counts the keys of `globe`. Syntax and
 contextual names such as `if`, `quote`, `nil`, `scope`, and `globe` itself
 can be used without a row in that list. The arithmetic operators `/`,
 `i/`, `r/`, and `sr/` are unqualified.
@@ -35,11 +35,11 @@ For a yes-or-no question, use `(contains? items item)` or
 ## Unqualified names
 
 The [language entry point](../../areas/rbel/rbel.rbel.md#default-vocabulary)
-defines these 42 names.
+defines these 43 names.
 
 ```text
 all? any? character? contains? difference drop duplicates even? filter find first function? integer? intersection length list? map nonnegative-integer? not nth number? odd? pair? pipeline prepend real? record? remove rest reverse second
-sort starts-with? string? subset? symbol-to-text symbol? take text-to-symbol third union unique
+sort starts-with? string? subset? symbol-to-text symbol? take text-to-symbol third to-text union unique
 ```
 
 `string?` and `symbol?` alias `bel/string` and `bel/symbol`. Both accept `nil`.
@@ -57,7 +57,7 @@ one or more lists. `fn` is Bel's function form and `bel/fn` forwards to it.
 
 Before the migration, a scan of 135 RBel Markdown files found 91 of the 334 shared names
 immediately after an opening parenthesis in code fences. The table shows
-the 80 that still share bindings. The scan excludes
+the 79 that still share bindings. The scan excludes
 the RBel implementation, bootstrap, performance project, planner paths,
 results directories, pending blocks and examples. It can count quoted data
 and parameters, and misses higher-order and generated uses. Treat these
@@ -67,7 +67,6 @@ for removal.
 | Name | Files | Occurrences |
 | --- | ---: | ---: |
 | `list` | 90 | 1230 |
-| `load` | 81 | 139 |
 | `def` | 80 | 460 |
 | `set` | 77 | 543 |
 | `=` | 67 | 343 |
@@ -162,7 +161,7 @@ nchar newq nof number numi numr odd of onerr only open ops outs pairwise
 parsecom parsed parsei parseint parseno parseslist parsesr parset parseword part
 pcase peek pint poll pos prc prelts presc prims print prn prnice prnum prpair
 prsimple prstring prsymbol pull pushnew quasiquote r* r+ r- r/ randlen rdb rdc
-rddelim rddot rdex rdlist rdtarget rdword rdwrap readall readas real recip reduce
+rddelim rddot rdex rdlist rdtarget rdword rdwrap readall readas real recip reduce require
 rfn round rpart rrep runs saferead sigerr signc simple simplify smark snap snoc
 spa spd splice sr* sr+ sr- sr/ sr< srden srinv srnum srone srrecip srzero stat
 stream swap syn syntax sys table tabloc tabref tabrem tail tem templates til to
@@ -176,7 +175,7 @@ Every shared name above also appears under `bel/`. The seven forwarding
 macros with no short global are `bel/if`, `bel/quote`, `bel/where`,
 `bel/dyn`, `bel/after`, `bel/ccc`, and `bel/thread`.
 
-### `bel/` (344)
+### `bel/` (345)
 
 ```text
 bel/* bel/+ bel/++ bel/- bel/-- bel// bel/< bel/<= bel/= bel/> bel/>= bel/^w
@@ -209,7 +208,7 @@ bel/proper bel/prpair bel/prs bel/prsimple bel/prstring bel/prsymbol bel/pull
 bel/push bel/pushnew bel/put bel/quasiquote bel/quote bel/r* bel/r+ bel/r- bel/r/
 bel/rand bel/randlen bel/rdb bel/rdc bel/rddelim bel/rddot bel/rdex bel/rdlist
 bel/rdtarget bel/rdword bel/rdwrap bel/read bel/readall bel/readas bel/real
-bel/recip bel/record bel/reduce bel/rem bel/repeat bel/rev bel/rfn bel/round
+bel/recip bel/record bel/reduce bel/rem bel/repeat bel/require bel/rev bel/rfn bel/round
 bel/rpart bel/rrep bel/runs bel/safe bel/saferead bel/set bel/set-unsafe
 bel/sigerr bel/signc bel/simple bel/simplify bel/smark bel/snap bel/snoc bel/some
 bel/sort bel/source bel/spa bel/spd bel/splice bel/split bel/sr* bel/sr+ bel/sr-
@@ -282,7 +281,7 @@ std/json/writer/value std/profile/start std/profile/stop std/toml/encode
 std/trace/start std/trace/stop std/yaml/encode
 ```
 
-### `rbel/` (81)
+### `rbel/` (82)
 
 ```text
 rbel/args rbel/capability rbel/char-codepoint rbel/char-from-codepoint
@@ -309,7 +308,7 @@ rbel/integer/reference-real rbel/integer/reference-real-compare
 rbel/integer/reference-recip rbel/integer/reference-rpart
 rbel/integer/reference-subtract rbel/integer/reference-whole
 rbel/integer/strip-zeroes rbel/integer/text-valid rbel/integer/to-text rbel/json
-rbel/printable? rbel/read-line rbel/replace-files rbel/stderr rbel/stdin
+rbel/loader/loaded? rbel/printable? rbel/read-line rbel/replace-files rbel/stderr rbel/stdin
 rbel/stdout rbel/subprocess rbel/temp-directory rbel/trace rbel/unicode-char-order
 rbel/unicode-stream-entry rbel/warn rbel/write-text
 ```

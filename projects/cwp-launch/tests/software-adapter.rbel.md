@@ -50,7 +50,7 @@ bound to its coworker, integration, and action.
   (cwr/open--session software-check/graph 'one 'one/software))
 (def software-check/roll (actor integration grant seed expected)
   (withs (invocation (cwr/request--invocation software-check/caller actor 'roll--die
-                       (list (list 'request_id (prs actor))
+                       (list (list 'request_id (to-text actor))
                              (list 'required_execution_integration_ref integration)
                              (list 'input (list '(sides 20) (list 'seed seed)))) '(roll))
           executor (cwr/open--session software-check/graph actor integration)

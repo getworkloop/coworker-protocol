@@ -161,6 +161,6 @@ The existing equality function remains a primitive. Ordinary printing displays c
 
 ```rbel example=exact-integer-23
 (let value (rbel/integer/from-text "9007199254740993")
-  (prs value))
+  (to-text value))
 => "9007199254740993"
 ```

@@ -44,9 +44,9 @@ returns the result of submitting `reply_to--message`.
             (fn (ref)
             (cwr/read--resource session ref read-grants)))
           traced (trace "history_ready")
-          history-text (prs history)
+          history-text (to-text history)
           history-serialized (trace "history_serialized")
-          key (prs (list 'model-session session-id conversation))
+          key (to-text (list 'model-session session-id conversation))
           key-ready (trace "key_ready")
           prompt (append "Conversation through the message to respond to: " history-text)
           prompt-ready (trace "prompt_ready")
@@ -54,7 +54,7 @@ returns the result of submitting `reply_to--message`.
     (trace "model_returned")
     (if (not (and text (string? text))) (err 'missing-proposal-response))
     (cwr/request--invocation session conversation 'reply_to--message
-      (list (list 'request_id (prs invocation))
+      (list (list 'request_id (to-text invocation))
             (list 'fulfills_invocation_ref invocation)
             (list 'reply (list (list 'text text))))
       reply-grants)))
@@ -78,8 +78,8 @@ are not yet a model-readable schema.
           (record/get input 'source_message_ref) (record/get input 'conversation_ref)
           instructions read-grants reply-grants trace)
         (list (list 'text
-          (model-turn (prs (list 'model-action session-id invocation))
-            (append "Action: " (prs action) " Input: " (prs input)) instructions))))))
+          (model-turn (to-text (list 'model-action session-id invocation))
+            (append "Action: " (to-text action) " Input: " (to-text input)) instructions))))))
 (export create--model-provider)
 ```
 
@@ -127,7 +127,7 @@ text without calling the callback leaves the invocation unfinished.
 (export invoke--address)
 
 (def response-operation (session invocation conversation call name args)
-  (let submission (prs (list invocation call))
+  (let submission (to-text (list invocation call))
     (if (and (= name "cwr_list_actions") (not args))
         (list '(status_code 200) (list 'result (list--actions session)))
         (= name "cwr_invoke_action") (invoke--address session invocation call args)

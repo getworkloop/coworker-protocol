@@ -170,6 +170,15 @@ checks = {
     'iteration': "(let xs nil (repeat 2 (push 'a xs)) (= xs '(a a)))",
     'address-atoms': """(= (bel/map nom '(cwp://example.org/path ~@/grants/foo ~runtime/example))
                          '("cwp://example.org/path" "~@/grants/foo" "~runtime/example"))""",
+    'to-text': r"""(and (id to-text bel/prs)
+     (id (to-text) nil)
+     (id (to-text nil) nil)
+     (= (to-text "a b" 42 '(a . b)) "a b42(a . b)")
+     (= (apply to-text '(a " " b)) "a b")
+     (= (map '(nil a "hello" -1 1/2 (a (b c)) (a . b)) to-text)
+        (map '(nil a "hello" -1 1/2 (a (b c)) (a . b)) bel/prs))
+     (id (let to-text (fn (x) x) (to-text 'local)) 'local)
+     (id (first '(prs to-text)) 'prs))""",
     'symbol-text': r"""(and (id text-to-symbol bel/sym) (id symbol-to-text bel/nom)
      (= (symbol-to-text nil) "nil")
      (id (text-to-symbol "nil") nil)

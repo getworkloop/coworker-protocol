@@ -60,7 +60,7 @@ a separate reviewer after the round closes.
 
 (def answer (session work result)
   (record/get (cwr/submit--result session work
-    (record/create 'submission_id (prs work) 'result result)
+    (record/create 'submission_id (to-text work) 'result result)
     (cwr/get--session-grants session)) 'outcome_ref))
 
 (def result (session ref)
@@ -99,7 +99,7 @@ stays separate even when somebody requests it.
 
 ```rbel code=consult-attendees
 (def consult (graph chief parent shortlist person replies respond)
-  (withs (work (ask chief person 'share--preference shortlist (prs person) parent)
+  (withs (work (ask chief person 'share--preference shortlist (to-text person) parent)
           session (cwr/open--session graph person)
           question (receive session work)
           preference (if respond (respond person question) (record/get replies person)))

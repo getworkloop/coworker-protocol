@@ -86,7 +86,7 @@ the parent and child. Two submissions of identical text have distinct refs.
       (err 'invalid-delegation))
     (let child (runner/edit (fn ()
                  (cwr/request--invocation writer target 'respond_to--message
-                   (record/create 'request_id (append "delegate-" (prs (third work)))
+                   (record/create 'request_id (append "delegate-" (to-text (third work)))
                                   'source_message_ref source)
                    (cwr/get--session-grants writer))))
       (unless runner/role (runner/serve (get target runner/workers)))
@@ -106,7 +106,7 @@ the parent and child. Two submissions of identical text have distinct refs.
           (runner/edit (fn ()
             (when (id 'pending (record/get (cwr/read--resource writer work grants) 'state))
               (cwr/request--invocation writer runner/thread 'reply_to--message
-                (record/create 'request_id (append "reply-" (prs (third work)))
+                (record/create 'request_id (append "reply-" (to-text (third work)))
                                'fulfills_invocation_ref work 'reply (record/create 'text text))
                 grants)))))))))
 

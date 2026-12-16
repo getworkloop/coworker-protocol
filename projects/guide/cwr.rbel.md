@@ -39,13 +39,13 @@ and returns the first value stored for this message, even after a crash.
 (def tasks/save (title key)
   (rbel/capability "records" (list 'array "put" "tasks" key title)))
 (def tasks/respond (question source)
-  (withs (key (prs source) choice (guide/saved key))
+  (withs (key (to-text source) choice (guide/saved key))
     (if (guide/task-request choice)
         (append "Created task: " (tasks/save (third choice) key))
         "Ask Guide to create a task.")))
 
 (def guide/respond (question source)
-  (let result (guide/choose question (prs source))
+  (let result (guide/choose question (to-text source))
     (if (guide/task-request result) (list 'delegate 'tasks (fn (receipt) receipt))
         (= result '(array "docs"))
         (list 'delegate 'docs

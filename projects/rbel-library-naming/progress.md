@@ -54,12 +54,16 @@ and nine YAML tests passed. Verified 937 globals, 360 unqualified, 322 shared.
 Both reviews, required checks, 903 tests, 113 benchmarks, both pack checks
 and nine YAML tests passed. Verified 940 globals, 363 unqualified, 322 shared.
 
+[PR #382](https://github.com/getworkloop/coworker-protocol/pull/382) merged as `65ea9e7d`.
+Both reviews, required checks, 903 tests, 113 benchmarks, both pack checks
+and nine YAML tests passed. Verified 942 globals, 365 unqualified, 322 shared.
+
 ## Current batch
 
-`rbel-vocab-13-symbol-text` starts at `688035ce`. Use `text-to-symbol` and
-`symbol-to-text` for names. Preserve private REPL calls. Verify empty and
-Unicode names, shadowing, recursive map guards, TypeScript and pack callers.
+`rbel-vocab-14-to-text` starts at `adbadc27`. Check `to-text` against
+`bel/prs` for exact output, including nil, multiple arguments and dotted pairs.
+Verify printer benchmarks, callers, inventory, reviews and CI.
 
 ## Next
 
-Compare `print-to-text` against the exact output of `bel/prs`.
+Check the binding and evaluation rules for `try` and `define-macro`.

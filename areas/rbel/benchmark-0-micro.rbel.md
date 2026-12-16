@@ -498,13 +498,13 @@ into the crypt. A bronze bell hangs beside the first step. What do you do?
 \""
 ```
 
-Serialize the prepared door turn's Roller request ID using public `prs`.
+Serialize the prepared door turn's Roller request ID using public `to-text`.
 The argument includes the parent response at checkpoint 6, Roller, the
 number of sides, and the seed. Prepare that list in a code block so the
 ordinary Bel reader constructs the numeric literals before timing.
 
 ```rbel id=dungeon-prs-roller-request-id example
-(prs bench/dungeon-roller-input)
+(to-text bench/dungeon-roller-input)
 => "((dungeon-crawler response 6) roller 20 7)"
 ```
 

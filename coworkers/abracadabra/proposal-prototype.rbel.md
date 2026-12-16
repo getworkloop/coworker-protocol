@@ -143,8 +143,8 @@ at the action boundary.
 (def run-custom (model-turn session-id session invocation input)
   (let context (cwr/read--resource session invocation '(proposal-read))
     (list (list 'text
-      (model-turn (prs (list 'abracadabra session-id invocation))
-        (append "Action: " (prs (record/get context 'action)) " Input: " (prs input))
+      (model-turn (to-text (list 'abracadabra session-id invocation))
+        (append "Action: " (to-text (record/get context 'action)) " Input: " (to-text input))
         prompt)))))
 (export response-action)
 (export propose-action)
@@ -292,11 +292,11 @@ include earlier messages and replies. A host can validate and display the JSON r
   (let (session ref counter) conversation
     (let number (xar counter (+ 1 (car counter)))
       (withs (post (cwr/send--message session ref
-                     (list (list 'send_id (append "transcript-" (prs (car counter))))
+                     (list (list 'send_id (append "transcript-" (to-text (car counter))))
                            (list 'text text)) '(caller-invoke))
               sent (abracadabra/trace-stage "transcript_saved")
               invocation (cwr/request--invocation session 'proposer 'respond_to--message
-                           (list (list 'request_id (append "proposal-" (prs (car counter))))
+                           (list (list 'request_id (append "proposal-" (to-text (car counter))))
                                  (list 'source_message_ref (record/get post 'message_ref)))
                            '(caller-invoke))
               dispatched (abracadabra/trace-stage "invocation_returned")

@@ -81,11 +81,11 @@ pending. Supply a model function or select Apple.
   (let (session ref counter) conversation
     (let number (xar counter (+ 1 (first counter)))
       (withs (post (cwr/send--message session ref
-                     (list (list 'send_id (append "transcript-" (prs (first counter))))
+                     (list (list 'send_id (append "transcript-" (to-text (first counter))))
                            (list 'text text)) '(caller-invoke))
               sent (cwr/trace--event "transcript_saved")
               invocation (cwr/request--invocation session 'proposer 'respond_to--message
-                           (list (list 'request_id (append "proposal-" (prs (first counter))))
+                           (list (list 'request_id (append "proposal-" (to-text (first counter))))
                                  (list 'source_message_ref (record/get post 'message_ref)))
                            '(caller-invoke))
               dispatched (cwr/trace--event "invocation_returned")

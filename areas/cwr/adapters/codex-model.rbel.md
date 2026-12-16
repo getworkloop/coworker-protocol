@@ -168,14 +168,14 @@ can reach the CWR callback.
       (err 'codex-missing-thread-id)))
 
 (def deliver (thread context)
-  (let call (append "delivery-" (prs (record/get context 'invocation_ref)))
+  (let call (append "delivery-" (to-text (record/get context 'invocation_ref)))
     (operation-request "thread/inject_items"
       (list (list "threadId" thread)
             (list "items"
               (list (list '("type" "function_call") '("name" "cwr_deliver")
                           '("arguments" "{}") (list "call_id" call))
                     (list '("type" "function_call_output") (list "call_id" call)
-                          (list "output" (prs context)))))))
+                          (list "output" (to-text context)))))))
     (operation-result "thread/inject_items")
     (operation-request "turn/start" (list (list "threadId" thread) '("input" nil)))))
 ```
@@ -187,7 +187,7 @@ can reach the CWR callback.
       (list (list "id" rpc)
         (list "result" (list (list "success" ok)
           (list "contentItems" (list (list '("type" "inputText")
-            (list "text" (if outcome (prs outcome) "Operation rejected by CWR."))))))))
+            (list "text" (if outcome (to-text outcome) "Operation rejected by CWR."))))))))
       (wire-object (list "id" (if (integer? rpc) '(("type" "integer")) wire-text))
         (list "result" (wire-object (list "success" wire-bool)
           (list "contentItems" (wire-array

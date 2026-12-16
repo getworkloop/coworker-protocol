@@ -27,12 +27,12 @@ checks permission again when Chief makes the request.
   (if (and (get 'dan answers) (get 'alice answers))
       (if (allowed? graph 'randall-calendar 'book--meeting '(reserve))
           (map (unique (append (record/get answers 'dan) (record/get answers 'alice)))
-               (fn (slot) (list (append "book-" (prs slot)) slot))))
+               (fn (slot) (list (append "book-" (to-text slot)) slot))))
       (map (filter '(dan alice)
                  (fn (guest)
                    (and (not (get guest answers))
                         (allowed? graph guest 'check--availability '(check)))))
-           (fn (guest) (list (append "check-" (prs guest)) guest)))))
+           (fn (guest) (list (append "check-" (to-text guest)) guest)))))
 ```
 
 ## Ask a calendar
@@ -47,7 +47,7 @@ request. Each calendar runs under its own grant.
     (withs (integration (record/get (record/get (first graph) 'bindings) target)
             execution-grants (record/get (record/get (first graph) 'execution_grants) (list target integration))
             work (cwr/request--invocation session target action
-                   (record/create 'request_id (prs (list parent target))
+                   (record/create 'request_id (to-text (list parent target))
                                   'input input 'parent_invocation_ref parent) grants)
             outcome (cwr/run--invocation (cwr/open--session graph target) work execution-grants)
             data (cwr/read--resource session outcome))
@@ -68,9 +68,9 @@ for both. We check the choice before sending it to Randall’s calendar.
     (let options (list--options graph answers)
       (if (not options) (err 'no-calendar-action))
       (withs (prompt (append "Randall: " message
-                             " Calendar replies: " (prs answers)
-                             " Available actions: " (prs (map options first)))
-              label (turn (prs parent) prompt
+                             " Calendar replies: " (to-text answers)
+                             " Available actions: " (to-text (map options first)))
+              label (turn (to-text parent) prompt
                       "You are Chief in a simulation. Use no external tools. Choose one available action. Book only a slot listed by both guests. Reply with exactly its label, without quotes or punctuation.")
               choice (record/get options label))
         (if (not choice) (err 'unknown-calendar-action))
@@ -81,7 +81,7 @@ for both. We check the choice before sending it to Randall’s calendar.
                 (scenarios/office/invoke--calendar-action session parent 'randall-calendar 'book--meeting
                   (record/with scenarios/office/availability-query 'start choice 'guests '(dan alice)) '(reserve)))
             (let slots (scenarios/office/invoke--calendar-action session parent choice 'check--availability scenarios/office/availability-query '(check))
-              (rbel/write-text (append (prs choice) " offered " (prs slots) (list \lf)) rbel/stdout)
+              (rbel/write-text (append (to-text choice) " offered " (to-text slots) (list \lf)) rbel/stdout)
               (choose--action turn session parent message (record/with answers choice slots))))))))
 ```
 

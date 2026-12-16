@@ -37,7 +37,7 @@ account for 82% of matches. Keep the original argument order and results.
 **Definitions and bindings**
 
 ```text
-def let load set set-unsafe with withs
+def let require set set-unsafe with withs
 ```
 
 **Control and iteration**
@@ -109,7 +109,7 @@ RBel takes the list first in `find` and `sort`. Bel takes the function first.
 | `function` | `function?` | 0 | 0 |
 | `sym` | `text-to-symbol` | 4 | 4 |
 | `nom` | `symbol-to-text` | 5 | 22 |
-| `prs` | `print-to-text` | 24 | 56 |
+| `prs` | `to-text` | 24 | 56 |
 | `eif` | `try` | 9 | 10 |
 | `mac` | `define-macro` | 0 | 0 |
 | `even` | `even?` | 0 | 0 |
@@ -148,8 +148,7 @@ the original result through `bel/` when the caller consumes more information.
 
 Use `text-to-symbol` and `symbol-to-text` to convert names. Empty text and the text `"nil"` name different symbols.
 
-Keep `bel/prs` for code that depends on exact printer output until
-`print-to-text` reproduces it. A `try` form must preserve `eif`'s binding
+`to-text` aliases `bel/prs` to preserve the exact printer output. A `try` form must preserve `eif`'s binding
 and evaluate only the selected branch. A `define-macro` form must preserve
 unevaluated arguments and generated code. Review both separately from lists.
 

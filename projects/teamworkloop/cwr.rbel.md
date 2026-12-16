@@ -105,12 +105,12 @@ drive the assistant session. The worker may restart between turns.
     (if work
         (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
           (let message (cwr/read--resource launch/assistant source)
-            (list 'array (prs work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)))))
+            (list 'array (to-text work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)))))
         '(array))))
 
 (def launch/reply (key text)
   (let work (launch/next)
-    (unless (and work (= key (prs work))) (err 'wrong-response))
+    (unless (and work (= key (to-text work))) (err 'wrong-response))
     (launch/edit (fn ()
       (cwr/request--invocation launch/responder launch/thread 'reply_to--message
         (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
