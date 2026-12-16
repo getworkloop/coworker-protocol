@@ -7,9 +7,9 @@ whole message and Echo uppercases the result.
 
 ```rbel code=project
 (namespace nil)
-(load "cwp.rbel.md")
-(load "echo.rbel.md")
-(load "mirror.rbel.md")
+(require "cwp.rbel.md")
+(require "echo.rbel.md")
+(require "mirror.rbel.md")
 (def project/open ((o role nil))
   (runner/open project/pack (runner/setup 'echo-graph project/names '(echo)) "echo-v2"
     (record/create 'echo (fn (text)

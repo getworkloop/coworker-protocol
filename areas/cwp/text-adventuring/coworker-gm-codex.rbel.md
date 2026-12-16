@@ -101,8 +101,8 @@ then gets the prepared reply from the scenario.
 
 ```rbel example=prepared-gm-reply
 (do
-  (load "instance-pocket-monster.rbel.md")
-  (load "play-session.rbel.md")
+  (require "instance-pocket-monster.rbel.md")
+  (require "play-session.rbel.md")
   (= (text-adventuring/move (text-adventuring/open-play pocket-monster/graph)
                             "Let’s play.")
      text-adventuring/pocket-monsters/prepared))

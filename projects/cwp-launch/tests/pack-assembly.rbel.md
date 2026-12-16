@@ -5,7 +5,7 @@ starting data. Installed handlers are instrumented to fail if assembly calls
 them: graph readiness must not dispatch software or contact a provider.
 
 ```rbel code=assemble-two-adventures
-(load "~@/areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
+(require "~@/areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
 (set assembly-check/pack (cwp/compose--pack text-adventuring/pack))
 
 (set assembly-check/calls 0)

@@ -11,7 +11,7 @@ Use a model available to your account. The calendars live in memory and
 send no invitations.
 
 ```lisp
-(load "areas/cwr/scenarios/office/chief-chat.rbel.md")
+(bel/load "areas/cwr/scenarios/office/chief-chat.rbel.md")
 (set office (scenarios/office/start--chat "gpt-6.1-terra"))
 (scenarios/office/send--message office "Find a time with Dan and Alice.")
 (scenarios/office/review--chat office)
@@ -56,8 +56,8 @@ book. Check that the trace ends at the denial.
 
 ```rbel code=chat-book
 (namespace scenarios)
-(load "scheduler.rbel.md")
-(load "~@/areas/cwr/adapters/model-response.rbel.md")
+(require "scheduler.rbel.md")
+(require "~@/areas/cwr/adapters/model-response.rbel.md")
 ```
 
 ## Remember the proposal

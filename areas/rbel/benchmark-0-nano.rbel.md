@@ -11,7 +11,7 @@ the public evaluator and predicate call; it excludes construction. These are
 fixed-size checks whose intended target is nanoseconds.
 
 ```rbel code
-(load "benchmark-fixtures/0-nano.rbel.md")
+(require "benchmark-fixtures/0-nano.rbel.md")
 ```
 
 ```rbel id=exact-compact-integer-predicate example calls=1000

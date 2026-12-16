@@ -15,7 +15,7 @@ Run this case directly while its current cost makes routine runs expensive.
 ```
 
 ```rbel code
-(load "benchmark-fixtures/print-json-reply.rbel.md")
+(require "benchmark-fixtures/print-json-reply.rbel.md")
 ```
 
 ```rbel id=format-nested-json-reply example timing=format

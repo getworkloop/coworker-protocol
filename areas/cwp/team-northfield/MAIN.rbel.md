@@ -2,7 +2,7 @@
 Northfield is a company that has 10 people and 30+ AI coworkers, as well as a large number of software systems which they work with to do their job. Pat is a human manager, with Alice, Bob and Morgan all reporting to Pat. Other non human coworkers will be introduced as we encounter a need for them.
 
 ```rbel code pending
-(load "!cwp/2027-02/cwp.rbel.md")
+(require "!cwp/2027-02/cwp.rbel.md")
 (cwp/bind-ref '~@ "./MAIN.rbel.md")
 ```
 

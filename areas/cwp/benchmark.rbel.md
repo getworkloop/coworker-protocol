@@ -7,7 +7,7 @@ expected result before reporting seconds per call.
 
 ```rbel code
 (namespace nil)
-(load "~@/areas/cwr/runtime.rbel.md")
+(require "~@/areas/cwr/runtime.rbel.md")
 (set cwp/benchmark-pack '((participants player gm roller)))
 ```
 

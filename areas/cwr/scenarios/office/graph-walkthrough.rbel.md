@@ -5,7 +5,7 @@ Randall asks Chief to book 30 minutes next week with Dan and Alice.
 Only Tuesday at 10 works for both.
 
 ```rbel code=instantiate-office
-(load "pack.rbel.md")
+(require "pack.rbel.md")
 (set adapters scenarios/office/adapters)
 (set graph
   (cwr/create--graph scenarios/office/pack 'randall scenarios/office/setup adapters))

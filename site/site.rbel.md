@@ -14,7 +14,7 @@ is always included.
 
 ```rbel code=pages
 (namespace nil)
-(set site/generator (load "~@/config/generate.rbel.md"))
+(set site/generator (require "~@/config/generate.rbel.md"))
 (set site/pages
   '(("/" "The protocol for running an autonomous organization" "Overview" "site/home.html")
     ("introduction" "Introduction" "Introduction" "README.md")

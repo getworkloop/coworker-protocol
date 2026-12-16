@@ -134,7 +134,7 @@ def pending_thread_check():
         starts = Path(directory) / 'starts'
         env = dict(os.environ, RBEL_CODEX=str(fake), RBEL_TEST_CODEX_STARTS=str(starts))
         result = subprocess.run([str(ROOT / 'coworkers/bin/rbel'), '--eval',
-            '(load "areas/cwp/text-adventuring/private-gm-notes.rbel.md")',
+            '(bel/load "areas/cwp/text-adventuring/private-gm-notes.rbel.md")',
             '(if codex/server (err (quote eager-codex-process)))',
             """(if (or (safe (list (codex/invoke-callback (fn () (err 'failed-callback)) nil)))
                        codex/in-callback)
@@ -175,7 +175,7 @@ def pending_thread_check():
         assert len(starts.read_text().splitlines()) == 1, starts.read_text()
         starts.unlink()
         adventure = subprocess.run([str(ROOT / 'coworkers/bin/rbel'), '--eval',
-            '(load "areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")',
+            '(bel/load "areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")',
             '(pocket-monster/move "first marker")',
             '(pocket-monster/move "second marker")',
             '(codex/shutdown)',

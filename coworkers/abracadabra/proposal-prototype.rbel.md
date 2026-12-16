@@ -64,8 +64,8 @@ defines those operations without contacting a model.
 
 ```rbel code=load-runtime
 (namespace abracadabra)
-(load "~@/areas/cwr/runtime.rbel.md")
-(load "~@/experiments/apple-model-host/apple.rbel.md")
+(require "~@/areas/cwr/runtime.rbel.md")
+(require "~@/experiments/apple-model-host/apple.rbel.md")
 ```
 
 ## What the coworker proposes
@@ -121,7 +121,7 @@ the turn.
 ```
 
 ```rbel code=respond-to-transcript
-(load "~@/areas/cwr/adapters/model-response.rbel.md")
+(require "~@/areas/cwr/adapters/model-response.rbel.md")
 (def respond (model-turn session-id session invocation source conversation)
   (cwr/generate--model-response model-turn session-id session invocation source conversation
     prompt '(proposal-read) '(proposal-reply) trace-stage))

@@ -6,7 +6,7 @@ public session API with the same grant for both ends of each history.
 
 ```rbel code
 (namespace nil)
-(load "~@/areas/rbel/benchmark-graph-setup.rbel.md")
+(require "~@/areas/rbel/benchmark-graph-setup.rbel.md")
 (def history/gm (count)
   (let rows (second (cwr/get--graph-state dungeon-crawler/graph))
     (let version 0

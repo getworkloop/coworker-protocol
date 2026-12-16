@@ -4,7 +4,7 @@
 
 Loaded files share one program global environment. Loading a file evaluates its active code again; it is not a cached import. Later global assignments replace earlier values. Lexical bindings and the evaluator’s internal environment remain separate from program globals.
 
-Bel’s `get` and its dependency `find` are available to programs. The [record library](stdlib/record.rbel.md) supplies `record/get` for records represented as lists of `(key value)` entries. It preserves an explicit `nil` value and uses the optional default only when the key is absent. Every execution starts with Bel, RBel, and the standard library available before user code runs; documents and libraries need no setup load. Explicit `load` remains available for application code and optional libraries.
+Bel’s `get` and its dependency `find` are available to programs. The [record library](stdlib/record.rbel.md) supplies `record/get` for records represented as lists of `(key value)` entries. It preserves an explicit `nil` value and uses the optional default only when the key is absent. Every execution starts with Bel, RBel, and the standard library available before user code runs; documents and libraries need no setup load. Explicit `require` remains available for application code and optional libraries.
 
 The VM also has a fix for tail calls that change source files: adjacent source-restoration frames are combined without losing the outer source restoration. A regression test exercises calls across two sources.
 

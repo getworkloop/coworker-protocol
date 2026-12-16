@@ -6,5 +6,5 @@ The adventure now assembles the executable [pack](./pack.rbel.md),
 that graph setup; it no longer supplies or copies a preassembled fixture.
 
 ```rbel code=load-pocket-monster-graph
-(load "instance-pocket-monster.rbel.md")
+(require "instance-pocket-monster.rbel.md")
 ```

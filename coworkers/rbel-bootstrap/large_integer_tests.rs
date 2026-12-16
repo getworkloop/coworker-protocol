@@ -93,7 +93,7 @@ fn json_encodes_exact_and_compact_integers_in_both_numeric_schemas() {
     let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
     let schema = include_str!("../../areas/rbel/stdlib/json/schema.rbel.md");
     let json = include_str!("../../areas/rbel/stdlib/json/json.rbel.md")
-        .replace("(load \"schema.rbel.md\")", "");
+        .replace("(require \"schema.rbel.md\")", "");
     super::super::super::document::run_source(&mut evaluator, Path::new("schema.rbel.md"), schema, |_, _| Ok(())).unwrap();
     super::super::super::document::run_source(&mut evaluator, Path::new("json.rbel.md"), &json, |_, _| Ok(())).unwrap();
     crate::document::check_named_example(

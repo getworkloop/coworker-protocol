@@ -13,7 +13,7 @@ results check exact values rather than rounded approximations. Their intended
 scale is microseconds, even if current measurements are higher.
 
 ```rbel code
-(load "benchmark-fixtures/0-micro.rbel.md")
+(require "benchmark-fixtures/0-micro.rbel.md")
 ```
 
 ```rbel id=exact-decimal-add example calls=100

@@ -17,7 +17,7 @@ its own `lookup` grant. Only Tuesday at 10 works for both guests. We
 start a fresh graph each time so the first booking cannot affect the next.
 
 ```rbel code=delegation-office
-(load "scheduler.rbel.md")
+(require "scheduler.rbel.md")
 
 (def confirm--meeting (randall-session chief-session parent result)
   (let receipt (cwr/submit--result chief-session parent

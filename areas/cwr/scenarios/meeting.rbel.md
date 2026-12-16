@@ -1,6 +1,6 @@
 # One calendar, four integrations
 
-Run `(load "areas/cwr/scenarios/meeting.rbel.md")` in an RBel example
+Run `(require "areas/cwr/scenarios/meeting.rbel.md")` in an RBel example
 fence from the repository root. This runs the [CWP scheduling example](../../cwp/cwp.rbel.md)
 and reuses its calendar, organizer, contract and grants. The checks use
 scripted model replies. The optional live calls at the end use the same
@@ -11,7 +11,7 @@ fictional week.
 ```
 
 ```rbel example=calendar-setup
-(load "~@/areas/cwp/cwp.rbel.md")
+(require "~@/areas/cwp/cwp.rbel.md")
 => nil
 ```
 
@@ -176,8 +176,8 @@ to open a graph with the real model functions. Each call sends only the
 sample availability, duration and instructions to its provider.
 
 ```lisp
-(load "areas/cwr/adapters/codex-model.rbel.md")
-(load "experiments/apple-model-host/apple.rbel.md")
+(require "areas/cwr/adapters/codex-model.rbel.md")
+(require "experiments/apple-model-host/apple.rbel.md")
 (def schedule/codex (key prompt instructions)
   (codex-app-server/model-turn key prompt instructions "gpt-6.1-terra"))
 (set schedule/live (schedule/open schedule/codex apple/turn))

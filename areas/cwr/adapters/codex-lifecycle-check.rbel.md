@@ -5,10 +5,10 @@ and preserve the error, so a later exchange can start cleanly.
 
 ```rbel code=check
 (namespace nil)
-(load "codex-app-server.rbel.md")
-(load "codex-model.rbel.md")
-(load "mocks/codex-app-server.rbel.md")
-(load "~@/areas/rbel/mocks.rbel.md")
+(require "codex-app-server.rbel.md")
+(require "codex-model.rbel.md")
+(require "mocks/codex-app-server.rbel.md")
+(require "~@/areas/rbel/mocks.rbel.md")
 (set check/codex-stops 0)
 (let results
   (mocks/with ((codex-app-server/start mocks/codex-start)

@@ -31,7 +31,7 @@ class ReplObservability(unittest.TestCase):
             fixture = Path(tmp) / "nested.rbel.md"
             fixture.write_text("```rbel code\n(set observe-test/loaded 'yes)\n```\n")
             result = self.run_forms("(def observe-test/after-load () 'done)",
-                                    f'(def observe-test/main () (observe-test/after-load) (load "{fixture.relative_to(ROOT)}") (observe-test/after-load))',
+                                    f'(def observe-test/main () (observe-test/after-load) (bel/load "{fixture.relative_to(ROOT)}") (observe-test/after-load))',
                                     "(std/profile/start)", "(observe-test/main)",
                                     "(std/profile/stop)")
             self.assertEqual(result.returncode, 0, result.stderr)

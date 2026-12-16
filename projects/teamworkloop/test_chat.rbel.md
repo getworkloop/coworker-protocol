@@ -5,7 +5,7 @@ compare the order of concurrent sends, disconnect and read the log again.
 
 ```rbel code
 (namespace nil)
-(load "~@/projects/teamworkloop/fixtures.rbel.md")
+(require "~@/projects/teamworkloop/fixtures.rbel.md")
 (start-room nil)
 (io "create" (invite "invalid")
   (encode (list 'object (list "cert" (io "file" (path "host.pem"))) '("token" "not-a-member"))))

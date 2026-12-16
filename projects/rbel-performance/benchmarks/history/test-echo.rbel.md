@@ -4,7 +4,7 @@ Two pending tasks share the same session. Append each completion to the
 same graph. A poll must return the oldest live task and finally nothing.
 
 ```rbel example=echo-oldest-live-response
-(do (load "~@/projects/rbel-performance/benchmarks/history/echo.rbel.md")
+(do (require "~@/projects/rbel-performance/benchmarks/history/echo.rbel.md")
   (withs (first-ref '(echo-graph response first)
           last-ref '(echo-graph response last)
           rows (list (history/row last-ref 2 'pending 'echo)

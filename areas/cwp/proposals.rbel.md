@@ -54,7 +54,7 @@ For example, `~runtime/invocations/edit` asks the resource bound to
 `runtime` to resolve `invocations/edit`.
 
 The resource determines which operations it supports. A directory can
-resolve a child such as `~adapters/software.rbel.md`. RBel's `load` needs
+resolve a child such as `~adapters/software.rbel.md`. RBel's `require` needs
 an executable document, so it never picks an entry point for a directory.
 Relative loads inside a document start from that document's location.
 
@@ -133,7 +133,7 @@ These proposed definitions are retained outside the core. The executable
 coworker and pack declarations are defined in CWP.
 
 ```rbel code=load-coworker-definition
-(load "cwp.rbel.md")
+(require "cwp.rbel.md")
 ```
 
 ## The CWP Resource

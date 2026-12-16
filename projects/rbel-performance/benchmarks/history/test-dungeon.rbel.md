@@ -1,7 +1,7 @@
 # A prior read must not bypass the current grant check
 
 ```rbel example=gm-read-grant-rechecked
-(do (load "~@/projects/rbel-performance/benchmarks/history/dungeon.rbel.md")
+(do (require "~@/projects/rbel-performance/benchmarks/history/dungeon.rbel.md")
     (history/read history/small 'latest history/n4)
     (eif msg (cwr/read--resource-version history/small dungeon-crawler/inbox-ref 'latest nil)
          msg nil))
@@ -13,7 +13,7 @@ without a grant must fail, and a fresh authorized read must still see the
 latest version.
 
 ```rbel example=gm-read-grant-after-repeated-version-lookups
-(do (load "~@/projects/rbel-performance/benchmarks/history/dungeon.rbel.md")
+(do (require "~@/projects/rbel-performance/benchmarks/history/dungeon.rbel.md")
  (repeat 6 (history/read history/long history/zero history/zero))
  (list (history/read history/long history/zero history/zero)
        (eif msg (cwr/read--resource-version history/long dungeon-crawler/inbox-ref 'latest nil) msg nil)

@@ -8,7 +8,7 @@ Start the REPL from the repository root with a signed-in Codex CLI on PATH or bu
 ./coworkers/bin/rbel
 ```
 
-Load this file with `(load "areas/cwr/scenarios/hello-assistant.rbel.md")`,
+Load this file with `(require "areas/cwr/scenarios/hello-assistant.rbel.md")`,
 then call `(hello/say "Hello!")`. Loading creates an in-memory graph and
 conversation; it does not start Codex. The first message starts a Codex app
 server, which stays running for later messages. Each conversation keeps a private
@@ -25,10 +25,10 @@ and adapters supply the operations used to run the graph.
 (namespace nil)
 (require "~cwp")
 (require "~cwr")
-(load "~@/areas/cwr/adapters/codex-app-server.rbel.md")
-(load "~@/areas/cwr/adapters/codex-model.rbel.md")
-(load "~@/areas/cwr/assistant-defaults.rbel.md")
-(load "~@/areas/cwr/adapters/software.rbel.md")
+(require "~@/areas/cwr/adapters/codex-app-server.rbel.md")
+(require "~@/areas/cwr/adapters/codex-model.rbel.md")
+(require "~@/areas/cwr/assistant-defaults.rbel.md")
+(require "~@/areas/cwr/adapters/software.rbel.md")
 ```
 
 ## Coworker declarations

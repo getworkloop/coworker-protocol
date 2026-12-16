@@ -32,7 +32,7 @@ list. Compare 64 and 256 nested characters to expose growth in the general
 printing path. Input and expected output are prepared outside the timer.
 
 ```rbel code
-(load "benchmark-fixtures/text.rbel.md")
+(require "benchmark-fixtures/text.rbel.md")
 ```
 
 ```rbel id=prs-string-64 example

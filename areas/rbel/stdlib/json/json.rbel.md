@@ -14,7 +14,7 @@ We use `std/json/schema` to describe how values enter and leave JSON. We'll load
 
 ```rbel code=json-schema-dependency
 (namespace std)
-(load "schema.rbel.md")
+(require "schema.rbel.md")
 ```
 
 ### Whitespace and the next character

@@ -37,7 +37,7 @@ the RBel session and a named provider to CWR's existing model response handler.
 The provider's read and reply grants match the setup above.
 
 ```rbel code=assistant-adapters
-(load "adapters/model-response.rbel.md")
+(require "adapters/model-response.rbel.md")
 (def trace--assistant-stage (stage) nil)
 (def create--local-assistant-adapters (provider model-turn session-id instructions)
   (list '(rbel-session session nil)

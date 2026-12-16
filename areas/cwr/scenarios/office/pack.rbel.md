@@ -57,13 +57,13 @@ The [Coworker Runtime](../../runtime.rbel.md) keeps track of requests.
 Its software adapter runs the functions that answer for the calendars.
 
 RBel uses Lisp’s convention for function calls. The opening parenthesis
-comes before the function name, so `load("file")` becomes `(load "file")`.
+comes before the function name, so `require("file")` becomes `(require "file")`.
 The first call loads the runtime and the second loads the adapter.
 
 ```rbel code=graph-walkthrough-setup
 (namespace scenarios)
-(load "~@/areas/cwr/runtime.rbel.md")
-(load "~@/areas/cwr/adapters/software.rbel.md")
+(require "~@/areas/cwr/runtime.rbel.md")
+(require "~@/areas/cwr/adapters/software.rbel.md")
 ```
 
 ### Randall and Chief

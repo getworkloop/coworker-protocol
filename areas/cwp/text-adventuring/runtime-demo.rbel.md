@@ -6,5 +6,5 @@ starting a turn. The adventure fixture supplies its resources, grants, and
 execution bindings.
 
 ```rbel code=load-shared-runtime
-(load "~@/areas/cwr/runtime.rbel.md")
+(require "~@/areas/cwr/runtime.rbel.md")
 ```

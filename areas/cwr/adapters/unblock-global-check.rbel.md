@@ -8,9 +8,9 @@ and response adapter with a fake decoded app-server boundary. The fake neither
 starts Codex nor exercises JSON decoding or transport.
 
 ```rbel pending=check
-(load "~@/coworkers/abracadabra/proposal-prototype.rbel.md")
-(load "codex-model.rbel.md")
-(load "mocks/codex-app-server.rbel.md")
+(require "~@/coworkers/abracadabra/proposal-prototype.rbel.md")
+(require "codex-model.rbel.md")
+(require "mocks/codex-app-server.rbel.md")
 (set codex-app-server/start mocks/codex-start)
 (set codex-app-server/stop mocks/codex-stop)
 (set codex-app-server/send mocks/codex-send)

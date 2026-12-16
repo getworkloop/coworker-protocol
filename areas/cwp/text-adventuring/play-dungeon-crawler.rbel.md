@@ -14,9 +14,9 @@ sends this graph's scenario and conversation to Codex. Both adventures can be
 loaded in the same REPL; each conversation retains its own thread. Call `(codex/shutdown)` to stop the app-server.
 
 ```rbel code=play-dungeon-crawler pending
-(load "instance-dungeon-crawler.rbel.md")
-(load "play-session.rbel.md")
-(load "private-gm-notes.rbel.md")
+(require "instance-dungeon-crawler.rbel.md")
+(require "play-session.rbel.md")
+(require "private-gm-notes.rbel.md")
 (set dungeon-crawler/play (text-adventuring/open-play dungeon-crawler/graph))
 (def dungeon-crawler/move (text)
   (text-adventuring/move dungeon-crawler/play text))

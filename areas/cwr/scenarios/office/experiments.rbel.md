@@ -13,7 +13,7 @@ A missing choice gets zero. No one has to answer another question.
 
 ```rbel code=regrade
 (namespace scenarios)
-(load "consultation.rbel.md")
+(require "consultation.rbel.md")
 (set replies '((randall pass) (dan-person whiteboard) (alice-person virtual)))
 (set baseline (scenarios/office/run--consultation replies))
 (set reviewer (record/get baseline 'organizer))

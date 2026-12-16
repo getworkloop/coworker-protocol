@@ -9,11 +9,11 @@ pending. Supply a model function or select Apple.
 
 ```rbel code=load
 (namespace abracadabra)
-(load "~@/areas/cwr/runtime.rbel.md")
-(load "~@/areas/cwr/trace.rbel.md")
-(load "~@/experiments/apple-model-host/apple.rbel.md")
-(load "~@/areas/cwr/adapters/model-response.rbel.md")
-(load "abracadabra-graph.rbel.md")
+(require "~@/areas/cwr/runtime.rbel.md")
+(require "~@/areas/cwr/trace.rbel.md")
+(require "~@/experiments/apple-model-host/apple.rbel.md")
+(require "~@/areas/cwr/adapters/model-response.rbel.md")
+(require "abracadabra-graph.rbel.md")
 ```
 
 ```rbel code=proposal-setup

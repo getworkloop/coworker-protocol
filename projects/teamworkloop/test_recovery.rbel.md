@@ -5,7 +5,7 @@ actual stored entries around replay and the rejected revision.
 
 ```rbel code
 (namespace nil)
-(load "~@/projects/teamworkloop/fixtures.rbel.md")
+(require "~@/projects/teamworkloop/fixtures.rbel.md")
 (set database (append root "/graph.sqlite") doc (append project "/recovery.rbel.md"))
 (def run-doc (file) (io "run" (arr binary database file) (append project "/../..")))
 (def verify-run (file expected)

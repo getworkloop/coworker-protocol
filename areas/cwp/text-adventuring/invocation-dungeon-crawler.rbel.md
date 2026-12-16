@@ -20,7 +20,7 @@ To check the examples, start the RBel REPL and enter the following in its
 order, including one person-backed continuation.
 
 ```lisp
-(load "areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")
+(bel/load "areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")
 => nil
 ```
 
@@ -32,7 +32,7 @@ conversation collection adds both coworkers and subscribes @gm's inbox.
 
 ```rbel code=open-dungeon
 (namespace nil)
-(load "instance-dungeon-crawler.rbel.md")
+(require "instance-dungeon-crawler.rbel.md")
 (set dungeon-crawler/you
   (cwr/open--session dungeon-crawler/graph 'you 'you-rbel-session))
 (set dungeon-crawler/gm

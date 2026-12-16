@@ -23,8 +23,8 @@ caller a completion capability alone must not let it impersonate Roller.
 
 ```rbel code=person-graph
 (namespace nil)
-(load "~@/areas/cwr/runtime.rbel.md")
-(load "coworker-roller-software.rbel.md")
+(require "~@/areas/cwr/runtime.rbel.md")
+(require "coworker-roller-software.rbel.md")
 
 (set person-example/pack
   (cwp/define--pack

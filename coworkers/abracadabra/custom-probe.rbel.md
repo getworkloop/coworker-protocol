@@ -2,7 +2,7 @@
 
 ```rbel code=probe
 (namespace nil)
-(load "action-fixture.rbel.md")
+(require "action-fixture.rbel.md")
 (set probe/choice (if (= (rbel/getenv "ABRACADABRA_PROVIDER") "apple") 'proposer-apple 'proposer-codex))
 (set probe/conversation (abracadabra/open nil "custom-probe" probe/choice))
 (let (session thread counter) probe/conversation

@@ -2,7 +2,7 @@
 
 ```rbel code=probe
 (namespace nil)
-(load "host.rbel.md")
+(require "host.rbel.md")
 (set abracadabra/session-id "apple-probe")
 (set probe/conversation (abracadabra/open nil "apple-probe" 'proposer-apple))
 (rbel/write-text "FIRST_BEGIN

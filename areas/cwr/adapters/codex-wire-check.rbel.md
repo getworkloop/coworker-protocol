@@ -4,7 +4,7 @@ Check the JSON shapes used for app-server requests and responses without
 starting Codex.
 
 ```rbel code=check
-(load "codex-app-server.rbel.md")
+(require "codex-app-server.rbel.md")
 (if (not (= (std/json/encode
                '(("id" "turn/start")
                  ("params" (("threadId" "abc")

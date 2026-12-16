@@ -5,7 +5,7 @@ and checks its identifier and result. It does not run the Codex app server.
 
 ```rbel code
 (namespace nil)
-(load "~@/areas/rbel/stdlib/json/json.rbel.md")
+(require "~@/areas/rbel/stdlib/json/json.rbel.md")
 
 (def trace-check/decode ()
   (let response

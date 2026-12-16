@@ -7,19 +7,19 @@ const {code} = transformSync(read('./tools/runtime.ts'), {loader:'ts', format:'e
 const {RbelRuntime} = await import('data:text/javascript,'+encodeURIComponent(code))
 const wasm = read('../infra/cloudflare/public/_rbel/rbel.wasm')
 const files = new Map([
-  ['nested/page.bel', '(load "~@/shared.bel")'],
+  ['nested/page.bel', '(require "~@/shared.bel")'],
   ['shared.bel', '(namespace shared) (set value 40) (export value)'],
-  ['nested/pkg/MAIN.rbel.md', '```rbel code\n(load "./part.bel")\n```'],
+  ['nested/pkg/MAIN.rbel.md', '```rbel code\n(require "./part.bel")\n```'],
   ['nested/pkg/part.bel', '(namespace part) (set value 2) (export value)'],
 ])
 const runtime = await RbelRuntime.create(wasm, files)
 runtime.documentReplInit('~@/nested/page.bel')
 const submit = expression => runtime.documentReplSubmit(expression).lines.join('\n')
-assert.match(submit('(load "./pkg")'), /Source unavailable/)
-assert.equal(submit('(load "./pkg/MAIN.rbel.md")'), '=> nil')
+assert.match(submit('(require "./pkg")'), /Source unavailable/)
+assert.equal(submit('(require "./pkg/MAIN.rbel.md")'), '=> nil')
 assert.equal(submit('(+ shared/value part/value)'), '=> 42')
 for (const path of ['../shared.bel', '~@/nested/../shared.bel']) {
-  assert.match(submit('(load "'+path+'")'), /invalid source path/)
+  assert.match(submit('(require "'+path+'")'), /invalid source path/)
 }
 
 const company = JSON.parse(read('../infra/cloudflare/public/_rbel/company.json'))

@@ -5,7 +5,7 @@ narration live in the scenario; @gm executes the software rule.
 
 ```rbel code=shared-dungeon-adapters
 (namespace dungeon-crawler)
-(load "runtime-bindings.rbel.md")
+(require "runtime-bindings.rbel.md")
 (set local-adapters text-adventuring/local-adapters)
 (export local-adapters)
 ```

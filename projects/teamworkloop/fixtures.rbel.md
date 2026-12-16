@@ -6,7 +6,7 @@ output. The adapter removes fixtures and stops children on exit.
 
 ```rbel code
 (namespace nil)
-(load "~@/projects/teamworkloop/common.rbel.md")
+(require "~@/projects/teamworkloop/common.rbel.md")
 (set root (io "temp") folder (append root "/room")
      driver (append project "/io.ts")
      env (list 'object (list "TEAMWORKLOOP_CODEX_SOURCE" "")

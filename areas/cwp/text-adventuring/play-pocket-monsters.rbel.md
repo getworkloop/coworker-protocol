@@ -14,9 +14,9 @@ sends this graph's scenario and conversation to Codex. Both adventures can be
 loaded in the same REPL; each conversation retains its own thread. Call `(codex/shutdown)` to stop the app-server.
 
 ```rbel code=play-pocket-monsters pending
-(load "instance-pocket-monster.rbel.md")
-(load "play-session.rbel.md")
-(load "private-gm-notes.rbel.md")
+(require "instance-pocket-monster.rbel.md")
+(require "play-session.rbel.md")
+(require "private-gm-notes.rbel.md")
 (set pocket-monster/play (text-adventuring/open-play pocket-monster/graph))
 (def pocket-monster/move (text)
   (text-adventuring/move pocket-monster/play text))

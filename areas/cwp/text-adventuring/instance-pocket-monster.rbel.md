@@ -8,12 +8,12 @@ one in-memory graph and runs no game turns or provider requests.
 
 ```rbel code=pocket-monster-graph-refs
 (namespace nil)
-(load "runtime-demo.rbel.md")
-(load "pack.rbel.md")
-(load "runtime-bindings.rbel.md")
-(load "graph-setup.rbel.md")
-(load "pocket-monsters-coworkers.rbel.md")
-(load "instances/pocket-monsters-scenario.rbel.md")
+(require "runtime-demo.rbel.md")
+(require "pack.rbel.md")
+(require "runtime-bindings.rbel.md")
+(require "graph-setup.rbel.md")
+(require "pocket-monsters-coworkers.rbel.md")
+(require "instances/pocket-monsters-scenario.rbel.md")
 
 (set pocket-monster/runtime 'pocket-monsters-runtime)
 (set pocket-monster/@you/ref 'you)

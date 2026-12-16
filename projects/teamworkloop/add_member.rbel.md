@@ -6,7 +6,7 @@ publish the new file after CWR verifies every reader's history.
 
 ```rbel code
 (namespace nil)
-(load "~@/projects/teamworkloop/common.rbel.md")
+(require "~@/projects/teamworkloop/common.rbel.md")
 (def histories (db role people)
   (let p (open-log db role)
     (unless (= '(array) (query p '(array "next"))) (err 'pending-response))

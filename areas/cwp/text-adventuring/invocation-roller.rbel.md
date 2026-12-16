@@ -20,9 +20,9 @@ also checks that it receives a running invocation under Roller's session.
 
 ```rbel code=roller-graph
 (namespace nil)
-(load "~@/areas/cwr/adapters/software.rbel.md")
-(load "~@/areas/cwr/runtime.rbel.md")
-(load "coworker-roller-software.rbel.md")
+(require "~@/areas/cwr/adapters/software.rbel.md")
+(require "~@/areas/cwr/runtime.rbel.md")
+(require "coworker-roller-software.rbel.md")
 
 (set roller-example/executions 0)
 (def roller-example/execute (session invocation input)

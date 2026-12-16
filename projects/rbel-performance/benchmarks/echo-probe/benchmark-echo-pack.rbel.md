@@ -2,7 +2,7 @@
 
 ```rbel code=setup
 (namespace nil)
-(load "pack-setup.rbel.md")
+(require "pack-setup.rbel.md")
 (set bench/ref '(graph message 42))
 ```
 

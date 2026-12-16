@@ -9,7 +9,7 @@ This graph is executable with the local CWR runtime. The local host provides mod
 
 ```rbel code=load-runtime
 (namespace abracadabra)
-(load "~@/areas/cwp/cwp.rbel.md")
+(require "~@/areas/cwp/cwp.rbel.md")
 ```
 
 ## Coworker behavior

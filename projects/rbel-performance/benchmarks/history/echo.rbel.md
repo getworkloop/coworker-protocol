@@ -8,8 +8,8 @@ reads. Neither case should deliver a response.
 
 ```rbel code
 (namespace nil)
-(load "~@/projects/rbel-log/runner.rbel.md")
-(load "~@/projects/echo/cwp.rbel.md")
+(require "~@/projects/rbel-log/runner.rbel.md")
+(require "~@/projects/echo/cwp.rbel.md")
 (set history/echo (cwr/create--graph project/pack 'console
   (runner/setup 'echo-graph project/names '(echo)) '((rbel-session session nil))))
 

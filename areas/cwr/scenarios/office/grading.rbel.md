@@ -6,7 +6,7 @@ Try the same proposal twice, once without permission to book and once
 with it. The calendar is simulated.
 
 ```rbel code=review-office
-(load "scheduler.rbel.md")
+(require "scheduler.rbel.md")
 (set rule (cwp/define--review 'randall 1))
 (set proposal scenarios/office/tuesday-meeting)
 (set review-pack

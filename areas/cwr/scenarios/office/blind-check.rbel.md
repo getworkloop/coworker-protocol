@@ -5,7 +5,7 @@ fixtures. They carry a test identity, never Randall's.
 
 ```rbel code=blind-check
 (namespace scenarios)
-(load "blind.rbel.md")
+(require "blind.rbel.md")
 (def pretend (role evidence instructions model)
   (if (id role 'scheduler) '(("reason" "Maple minimizes walking."))
       (id role 'dan-person) '(("preference" "Whiteboard"))

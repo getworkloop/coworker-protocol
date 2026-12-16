@@ -28,7 +28,7 @@ and load this document in an example fence. The walkthrough runs locally
 with scripted model answers. Its last section shows how to use live models.
 
 ```rbel example=meeting
-(load "scenarios/meeting.rbel.md")
+(require "scenarios/meeting.rbel.md")
 => nil
 ```
 

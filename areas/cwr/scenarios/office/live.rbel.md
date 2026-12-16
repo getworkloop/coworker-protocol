@@ -8,8 +8,8 @@ it to Codex. Loading this file alone makes no model calls.
 
 ```rbel code=office-roles
 (namespace scenarios)
-(load "consultation.rbel.md")
-(load "~@/areas/cwr/experiments.rbel.md")
+(require "consultation.rbel.md")
+(require "~@/areas/cwr/experiments.rbel.md")
 (set office/peer-model "gpt-6.1-terra")
 (export office/peer-model)
 (def office/model--turn (role evidence instructions model)
@@ -196,7 +196,7 @@ the preference. The second expression runs the consultation and shows
 the evidence with the reviewer's grade hidden.
 
 ```lisp
-(load "areas/cwr/scenarios/office/live.rbel.md")
+(bel/load "areas/cwr/scenarios/office/live.rbel.md")
 (do (set review (scenarios/office/review--round
   (scenarios/office/open--round "I prefer the shortest walk." "gpt-6.1-terra" 'tradeoffs)))
   (record/get review 'evidence))

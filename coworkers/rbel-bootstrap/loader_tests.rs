@@ -88,8 +88,8 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
 (mac install-generated-setter ()
   (list 'def 'generated-setter '(value) (list 'set 'feature/value 'value)))"#);
     files.write("parts/third.bel", "(namespace nil) (generated-setter 'generated-closure)\n(set feature/value 'third)");
-    let path = files.shared_document("caller.rbel.md", r#"(load "owner.bel")
-(load "./owner.bel")
+    let path = files.shared_document("caller.rbel.md", r#"(bel/load "owner.bel")
+(bel/load "./owner.bel")
 (owner-setter 'quiet)
 (let feature/value 'local (set feature/value 'quiet-lexical))
 (set feature/value 'external)
@@ -100,7 +100,7 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
 (dyn feature/value 'dynamic (set feature/value 'quiet-dynamic))
 (write-during-expansion 'quiet-expansion)
 (install-generated-setter)
-(load "parts/third.bel")
+(bel/load "parts/third.bel")
 (list feature/value feature/secondary (reporter) (show-value))"#);
     let mut evaluator = run_with_recorded_warnings(&path);
     let events = assignment_events(&mut evaluator);
@@ -142,7 +142,7 @@ fn named_writes_do_not_invent_a_source_for_anonymous_input() {
     };
     super::assert_value(&submit(&mut evaluator, "(set anonymous 'original)"), "original");
     super::assert_value(&submit(&mut evaluator, "(set anonymous 'also-anonymous)"), "also-anonymous");
-    value(&mut evaluator, "(load \"owner.rbel.md\")").unwrap();
+    value(&mut evaluator, "(bel/load \"owner.rbel.md\")").unwrap();
     submit(&mut evaluator, "(set named 'overwritten)");
     let source = fs::read_to_string(&path).unwrap();
     super::document::run_source(&mut evaluator, &path, &source, |_, _| Ok(())).unwrap();
@@ -176,7 +176,7 @@ fn startup_provides_std_without_loading_a_local_setup() {
     super::assert_value(&value(&mut evaluator,
         "(pipeline '(b c) (prepend 'a) (rest) (filter (fn (x) (id x 'c))))").unwrap(), "(c)");
     super::assert_value(&value(&mut evaluator, "startup-state").unwrap(), "ready");
-    assert!(value(&mut evaluator, r#"(load "rbel.rbel.md")"#).is_err());
+    assert!(value(&mut evaluator, r#"(bel/load "rbel.rbel.md")"#).is_err());
 }
 
 #[test]
@@ -279,7 +279,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     files.write("stdlib/json/schema.rbel.md", include_str!("../../areas/rbel/stdlib/json/schema.rbel.md"));
     files.write("stdlib/toml.rbel.md", include_str!("../../areas/rbel/stdlib/toml.rbel.md"));
     files.write("stdlib/yaml.rbel.md", include_str!("../../areas/rbel/stdlib/yaml.rbel.md"));
-    let path = files.shared_document("caller.rbel.md", "(load \"rbel.rbel.md\")");
+    let path = files.shared_document("caller.rbel.md", "(bel/load \"rbel.rbel.md\")");
     let mut evaluator = run_with_recorded_warnings(&path);
     super::assert_value(&value(&mut evaluator, "(record/get '((name useful)) 'name)").unwrap(), "useful");
     super::assert_value(&value(&mut evaluator, "(std/json/decode \"true\")").unwrap(), "t");
@@ -327,7 +327,7 @@ fn local_layers_replace_definitions_in_source_order() {
 ```
 ```rbel type=code name=base
 (namespace nil)
-(load "foundation/base.bel")
+(bel/load "foundation/base.bel")
 (set order (join (version) order))
 ```
 ```rbel code pending
@@ -341,13 +341,13 @@ fn local_layers_replace_definitions_in_source_order() {
 (def version () 'literate)
 ```
 "#);
-    files.shared_document("rbel.rbel.md", r#"(load "guide/bel.rbel.md")
+    files.shared_document("rbel.rbel.md", r#"(bel/load "guide/bel.rbel.md")
 (set order (join (version) order))
 (def version () 'rbel)"#);
     let path = files.shared_document("caller.rbel.md", r#"(set order nil)
 (def version () 'caller)
 (def current () (version))
-(load "rbel.rbel.md")
+(bel/load "rbel.rbel.md")
 (set order (join (current) order))"#);
     crate::assert_value(&value(&mut run(&path), "order").unwrap(), "(rbel literate plain caller)");
 
@@ -356,18 +356,18 @@ fn local_layers_replace_definitions_in_source_order() {
 #[test]
 fn explicit_library_preserves_user_closures_and_loads_from_the_issuing_file() {
     let files = Files::new();
-    files.write("parts/reader.bel", r#"(namespace nil) (def read-sibling (path) (do 'before-load (load path)))"#);
+    files.write("parts/reader.bel", r#"(namespace nil) (def read-sibling (path) (do 'before-load (bel/load path)))"#);
     files.write("parts/next.bel", r#"(namespace nil) (set sibling 'from-parts)"#);
     files.write("next.bel", r#"(namespace nil) (err 'wrong-source-directory)"#);
     let path = files.shared_document("main.rbel.md", r#"(def role () 'early)
 (set captured (let old 'outer (fn () (join old (role)))))
-(load "parts/reader.bel")
-(load "rbel.rbel.md")
+(bel/load "parts/reader.bel")
+(bel/load "rbel.rbel.md")
 (def role () 'late)"#);
     let mut evaluator = run(&path);
     crate::assert_value(&value(&mut evaluator, "(captured)").unwrap(), "(outer . late)");
     crate::assert_value(&value(&mut evaluator, r#"(list (read-sibling "next.bel") sibling)"#).unwrap(), "(nil from-parts)");
-    crate::assert_value(&value(&mut evaluator, r#"(list (load "rbel.rbel.md") (role))"#).unwrap(), "(nil late)");
+    crate::assert_value(&value(&mut evaluator, r#"(list (bel/load "rbel.rbel.md") (role))"#).unwrap(), "(nil late)");
 }
 
 #[test]
@@ -378,7 +378,7 @@ fn plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load() {
     let path = files.shared_document("main.rbel.md", r#"(def prior () 'original)
 (mac hold (form) (list 'quote form))
 (set saved (hold (err 'not-evaluated)))
-(set loaded (list (load "definitions.bel") (prior) (added)))"#);
+(set loaded (list (bel/load "definitions.bel") (prior) (added)))"#);
     let mut evaluator = run(&path);
     crate::assert_value(&value(&mut evaluator, "saved").unwrap(), "(err (quote not-evaluated))");
     crate::assert_value(&value(&mut evaluator, "loaded").unwrap(), "(nil updated updated)");
@@ -388,10 +388,10 @@ fn plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load() {
     );
     assert!(value(&mut evaluator, "(quote a b)").err().unwrap().contains("bad-form"));
     assert!(value(&mut evaluator, "library-loaded").is_err());
-    value(&mut evaluator, r#"(load "rbel.rbel.md")"#).unwrap();
+    value(&mut evaluator, r#"(bel/load "rbel.rbel.md")"#).unwrap();
     crate::assert_value(&value(&mut evaluator, "library-loaded").unwrap(), "yes");
     crate::assert_value(
-        &value(&mut evaluator, r#"(list (load "definitions.bel") (prior) (added))"#).unwrap(),
+        &value(&mut evaluator, r#"(list (bel/load "definitions.bel") (prior) (added))"#).unwrap(),
         "(nil updated updated)",
     );
     crate::assert_value(
@@ -403,13 +403,13 @@ fn plain_document_runs_in_bel_and_sees_definitions_from_a_nested_load() {
 #[test]
 fn cyclic_or_failed_loads_restore_the_source_stack() {
     let files = Files::new();
-    files.shared_document("parts/loop.rbel.md", r#"(load "~@/main.rbel.md")"#);
+    files.shared_document("parts/loop.rbel.md", r#"(bel/load "~@/main.rbel.md")"#);
     files.write("ok.bel", "(namespace nil) (set restored 'yes)");
     let path = files.shared_document("main.rbel.md", "");
     let mut evaluator = run(&path);
-    assert!(value(&mut evaluator, r#"(load "parts/loop.rbel.md")"#).err().unwrap().contains("cyclic load"));
-    assert!(value(&mut evaluator, r#"(load "parts/missing.bel")"#).err().unwrap().contains("missing.bel"));
-    value(&mut evaluator, r#"(load "ok.bel")"#).unwrap();
+    assert!(value(&mut evaluator, r#"(bel/load "parts/loop.rbel.md")"#).err().unwrap().contains("cyclic load"));
+    assert!(value(&mut evaluator, r#"(bel/load "parts/missing.bel")"#).err().unwrap().contains("missing.bel"));
+    value(&mut evaluator, r#"(bel/load "ok.bel")"#).unwrap();
     crate::assert_value(&value(&mut evaluator, "restored").unwrap(), "yes");
 }
 
@@ -424,7 +424,7 @@ fn file_load_keeps_earlier_definitions_when_later_syntax_is_invalid() {
         ("broken.bel", "before-plain-error"),
         ("broken.rbel.md", "before-markdown-error"),
     ] {
-        let error = value(&mut evaluator, &format!("(load \"{file}\")")).err().unwrap();
+        let error = value(&mut evaluator, &format!("(bel/load \"{file}\")")).err().unwrap();
         assert!(error.contains("unexpected closing parenthesis"), "{error}");
         crate::assert_value(&value(&mut evaluator, binding).unwrap(), "kept");
     }
@@ -436,7 +436,7 @@ fn repl_example_loads_run_examples_and_restore_the_calling_block() {
     let files = Files::new();
     files.write("nested.rbel.md", "```rbel example\n'unexpected\n```\n");
     files.write("examples.rbel.md", r#"```rbel code
-(load "nested.rbel.md")
+(bel/load "nested.rbel.md")
 (set ready 'yes)
 ```
 ```rbel example
@@ -447,10 +447,10 @@ ready => yes
     let mut evaluator = run(&files.shared_document("main.rbel.md", "'ready"));
     evaluator.load_repl().unwrap();
     let submission = r#"```rbel example
-(load "examples.rbel.md") => nil
+(bel/load "examples.rbel.md") => nil
 ```
 ```rbel code
-(load "nested.rbel.md")
+(bel/load "nested.rbel.md")
 ```
 "#;
     let result = evaluator.runtime_call("rbel/repl-submit", vec![super::Value::Nil, super::Value::Nil, text_value(submission)]).unwrap();
@@ -474,7 +474,7 @@ fn repl_examples_use_the_live_finisher_after_a_relative_runtime_load() {
     let mut evaluator = run(&files.shared_document("main.rbel.md", "'ready"));
     evaluator.load_repl().unwrap();
     let submission = r#"```rbel example
-(load "rebind-finisher.rbel.md") => nil
+(bel/load "rebind-finisher.rbel.md") => nil
 'ready => ready
 ```
 "#;
@@ -571,8 +571,8 @@ fn block_bindings_share_loads_and_keep_assignment_owners() {
     files.write("owner.rbel.md", "```rbel code\n(namespace nil)\n```\n```rbel string bind=adventure/text\noriginal\n```\n");
     files.write("writer.rbel.md", "```rbel code\n(namespace nil)\n```\n```rbel code bind=adventure/text\n'changed\n```\n");
     let path = files.shared_document("main.rbel.md", concat!(
-        "(load \"owner.rbel.md\")\n(load \"owner.rbel.md\")\n",
-        "(load \"writer.rbel.md\")\n",
+        "(bel/load \"owner.rbel.md\")\n(bel/load \"owner.rbel.md\")\n",
+        "(bel/load \"writer.rbel.md\")\n",
     ));
     let mut evaluator = run_with_recorded_warnings(&path);
     crate::assert_value(&value(&mut evaluator, "adventure/text").unwrap(), "changed");
@@ -715,14 +715,14 @@ fn exports_are_live_in_both_directions_even_after_reload() {
 (export current)
 (export read-color)
 (export patch)"#);
-    let path = files.shared_document("main.rbel.md", r#"(load "palette.bel")
+    let path = files.shared_document("main.rbel.md", r#"(bel/load "palette.bel")
 (set old-reader palette/read-color)
 (set-unsafe palette/current (fn () 'patched))"#);
     let mut e = run(&path);
     super::assert_value(&value(&mut e, "(old-reader)").unwrap(), "patched");
     value(&mut e, "(palette/patch 'red)").unwrap();
     super::assert_value(&value(&mut e, "(palette/current)").unwrap(), "red");
-    value(&mut e, r#"(load "palette.bel")"#).unwrap();
+    value(&mut e, r#"(bel/load "palette.bel")"#).unwrap();
     super::assert_value(&value(&mut e, "(old-reader)").unwrap(), "blue");
     value(&mut e, "(palette/patch 'green)").unwrap();
     super::assert_value(&value(&mut e, "(list (old-reader) (palette/read-color))").unwrap(), "(green green)");
@@ -738,8 +738,8 @@ fn nested_loads_restore_namespace_after_success_and_failure() {
     files.document("broken.rbel.md", "(namespace broken) (namespace duplicate) (set leak t) (export leak)");
     let path = files.document("parent.rbel.md", r#"(namespace parent)
 (set name 'parent)
-(load "child.rbel.md")
-(safe (load "broken.rbel.md"))
+(bel/load "child.rbel.md")
+(safe (bel/load "broken.rbel.md"))
 (def read () (list name child/name))
 (export read)"#);
     let mut evaluator = run(&path);
@@ -842,7 +842,7 @@ fn hosted_top_level_loads_start_fresh_and_preserve_the_last_good_origin() {
         host.load_document(Path::new("~@/nested/page.bel")).unwrap();
     }
     assert!(host.load_document(Path::new("missing.bel")).is_err());
-    value(&mut host.evaluator, r#"(load "./sibling.bel")"#).unwrap();
+    value(&mut host.evaluator, r#"(bel/load "./sibling.bel")"#).unwrap();
     host.load_document(Path::new("other.bel")).unwrap();
 }
 
@@ -889,7 +889,7 @@ serde_json = "1"
 #[test]
 fn named_documents_load_without_a_checkout() {
     let files = Files::new();
-    let mut e = run(&files.document("app.rbel.md", r#"(load "~cwr")"#));
+    let mut e = run(&files.document("app.rbel.md", r#"(bel/load "~cwr")"#));
     for name in ["cwp/define--pack", "cwr/create--graph", "cwr/adapters/software/run--action"] {
         assert!(value(&mut e, name).is_ok(), "{name}");
     }
@@ -900,8 +900,8 @@ fn directories_require_an_explicit_document() {
     let files = Files::new();
     files.document("pkg/MAIN.rbel.md", "nil");
     let mut e = run(&files.document("app.rbel.md", "nil"));
-    assert!(value(&mut e, r#"(load "pkg")"#).is_err());
-    assert!(value(&mut e, r#"(load "pkg/MAIN.rbel.md")"#).is_ok());
+    assert!(value(&mut e, r#"(bel/load "pkg")"#).is_err());
+    assert!(value(&mut e, r#"(bel/load "pkg/MAIN.rbel.md")"#).is_ok());
 }
 
 #[test]
@@ -918,14 +918,14 @@ fn require_tracks_success_by_resolved_document_per_interpreter() {
         (r#"(rbel/loader/loaded? "~@/pkg/part.rbel.md")"#, "t"),
         (r#"(require "pkg/part.rbel.md")"#, "nil"),
         ("visits", "(hit)"),
-        (r#"(load "pkg/part.rbel.md")"#, "nil"),
+        (r#"(bel/load "pkg/part.rbel.md")"#, "nil"),
         ("visits", "(hit hit)"),
     ] {
         crate::assert_value(&value(&mut e, expression).unwrap(), expected);
     }
     let mut other = run(&entry);
     crate::assert_value(&value(&mut other, r#"(rbel/loader/loaded? "pkg/part.rbel.md")"#).unwrap(), "nil");
-    value(&mut other, r#"(load "pkg/part.rbel.md")"#).unwrap();
+    value(&mut other, r#"(bel/load "pkg/part.rbel.md")"#).unwrap();
     value(&mut other, r#"(require "./pkg/part.rbel.md")"#).unwrap();
     crate::assert_value(&value(&mut other, "visits").unwrap(), "(hit)");
 }

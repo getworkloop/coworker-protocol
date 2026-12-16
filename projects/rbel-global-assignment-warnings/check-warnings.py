@@ -30,14 +30,14 @@ with TemporaryDirectory() as temporary:
     (directory / "cwd.bel").write_text("(namespace nil) (set loaded-from-cwd t)\n")
     (directory / "macro-library").mkdir()
     (directory / "macro-library" / "main.bel").write_text(
-        '(namespace nil) (mac generated-load () (list (quote load) "cwd.bel"))\n'
+        '(namespace nil) (mac generated-load () (list (quote bel/load) "cwd.bel"))\n'
     )
     result = run(
         directory, "--eval",
-        '(if (not (load "cwd.bel")) "direct load")',
-        '(do (load "cwd.bel") (if loaded-from-cwd "load in do"))',
-        '((fn () (do (load "cwd.bel") (if loaded-from-cwd "load in function"))))',
-        '(if (not (load "macro-library/main.bel")) "macro loaded")',
+        '(if (not (bel/load "cwd.bel")) "direct load")',
+        '(do (bel/load "cwd.bel") (if loaded-from-cwd "load in do"))',
+        '((fn () (do (bel/load "cwd.bel") (if loaded-from-cwd "load in function"))))',
+        '(if (not (bel/load "macro-library/main.bel")) "macro loaded")',
         '(do (generated-load) (if loaded-from-cwd "generated load"))',
     )
     assert result.stdout.splitlines() == [
@@ -53,8 +53,8 @@ with TemporaryDirectory() as temporary:
     (directory / "other.bel").write_text("(namespace nil) (set feature/value 'third)\n")
     (directory / "main.rbel.md").write_text(
         '```rbel code\n'
-        '(namespace nil) (load "owner.bel")\n'
-        '(load "./owner.bel")\n'
+        '(namespace nil) (bel/load "owner.bel")\n'
+        '(bel/load "./owner.bel")\n'
         "(owner-setter 'quiet)\n"
         "(let feature/value nil (set feature/value 'lexical))\n"
         "(dyn feature/value nil (set feature/value 'dynamic))\n"
@@ -64,7 +64,7 @@ with TemporaryDirectory() as temporary:
         "(generate 'generated)\n"
         "(set (if t feature/value feature/nested) 'selected)\n"
         "(set (bel/cdr (get 'feature/value globe id)) 'direct)\n"
-        '(load "other.bel")\n'
+        '(bel/load "other.bel")\n'
         '```\n'
     )
     result = run(
@@ -123,7 +123,7 @@ with TemporaryDirectory() as temporary:
 
     (directory / "資料.bel").write_text("(namespace nil) (set 世界/value 'original)\n", encoding="utf-8")
     (directory / "更新.bel").write_text(
-        '(namespace nil) (load "資料.bel")\n(set 世界/value \'overwritten)\n', encoding="utf-8",
+        '(namespace nil) (bel/load "資料.bel")\n(set 世界/value \'overwritten)\n', encoding="utf-8",
     )
     result = run(
         directory, "--eval-with", "更新.bel",

@@ -83,7 +83,7 @@ if __name__ == "__main__":
         pack = root / "cwp.rbel.md"
         pack.write_text(pack.read_text().replace("(echo mirror)", "(echo mirror greeter)"))
         setup = root / "cwr.rbel.md"
-        setup.write_text(setup.read_text().replace("(def project/open", '(load "third.rbel.md")\n(def project/open')
+        setup.write_text(setup.read_text().replace("(def project/open", '(require "third.rbel.md")\n(def project/open')
                          .replace("'mirror (fn (text) (mirror-transform text))",
                                   "'mirror (fn (text) (mirror-transform text)) 'greeter greet"))
         assert run(root, """(ask 'mirror "abc")

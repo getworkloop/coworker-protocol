@@ -12,7 +12,7 @@ same declaration.
 
 ```rbel code=roller-input
 (namespace roller)
-(load "~@/areas/rbel/json-schema.rbel.md")
+(require "~@/areas/rbel/json-schema.rbel.md")
 
 (set roll-input
   '((sides (integer) (required) (minimum 1))
