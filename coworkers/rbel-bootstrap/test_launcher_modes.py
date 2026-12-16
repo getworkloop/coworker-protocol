@@ -12,6 +12,27 @@ LAUNCHER = Path(__file__).resolve().parent.parent / "bin" / "rbel"
 
 
 class LauncherModes(unittest.TestCase):
+    def test_host_build_failure_reports_once(self):
+        builder = LAUNCHER.parents[2] / "projects/rbel-log/build.sh"
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            # Bound output even if the EXIT trap writes back into its input.
+            for name, command in {
+                "rustc": "echo test-host",
+                "cargo": "echo failed-build >&2; exit 1",
+                "cat": 'head -c 1024 "$1"',
+            }.items():
+                tool = root / name
+                tool.write_text("#!/bin/sh\n" + command + "\n")
+                tool.chmod(0o755)
+            result = subprocess.run(
+                [builder, root / "host", "--no-pgo"], text=True, timeout=10,
+                env=dict(os.environ, PATH=f"{root}:/usr/bin:/bin", TMPDIR=directory),
+                capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.stderr, "failed-build\n")
+            self.assertFalse(list(root.glob("rbel-log.*")))
+
     def test_modes_cache_invalidation_and_stdout(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "repo"

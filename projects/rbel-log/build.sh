@@ -6,9 +6,12 @@ bootstrap=$(CDPATH='' cd -- "$log_host/../../coworkers/rbel-bootstrap" && pwd)
 target=$(rustc --print host-tuple)
 output=${1:?expected output path}
 work=$(mktemp -d "${TMPDIR:-/tmp}/rbel-log.XXXXXXXX")
+# On macOS an EXIT trap can inherit the case block's log redirection.
+# Keep the caller's stderr so diagnostics never feed back into build.log.
+exec 3>&2
 cleanup() {
     if [ "$?" -ne 0 ] && [ -f "$work/build.log" ]; then
-        cat "$work/build.log" >&2
+        cat "$work/build.log" >&3
     fi
     rm -rf -- "$work"
 }
