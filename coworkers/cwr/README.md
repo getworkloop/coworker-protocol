@@ -17,12 +17,12 @@ For a fresh build, enter the development shell with `nix develop`.
 If another CLI shares the name, check `command -v cwr` before running it.
 
 The calendar returns `((start "Tuesday 10 am") (minutes 30))` offline.
-`cwr config check` compares all eight [generated files](../../config/README.md)
+`cwr config check` compares all [generated files](../../config/README.md)
 and returns `((target "all") (exit_code 0))` when they match. Add
 `--target ci` to check only the workflows, CODEOWNERS and GitHub Terraform outputs. A stale
 or missing file fails the check and leaves the checkout unchanged.
 
-Run `cwr config generate` to replace all eight files. Review the diff before
+Run `cwr config generate` to update the generated files. Review the diff before
 committing. The local caller has a separate `write-config` grant for this
 action. Removing that grant keeps checking available and hides generation
 from help.

@@ -1,10 +1,17 @@
 # Embed RBel in TypeScript
 
-Compile one Wasm module and create a separate evaluator for each workspace. The host supplies a map of root-relative document names to UTF-8 source strings. RBel resolves nested imports and bundled bindings such as `~cwr`. Missing files produce an error with the resolved path.
+Load RBel documents from TypeScript and keep their state between calls.
+For example, you can open a conversation when the program loads and read
+it again when the user returns.
+
+Supply a map of root-relative paths to UTF-8 source strings. RBel resolves
+nested imports and bundled bindings such as `~cwr`. If a document is missing,
+the error includes its resolved path. See [how sessions isolate workspace
+state](intent.rbel.md).
 
 ## Build and verify
 
-From the repository root with Python 3 and Rust's `wasm32-wasip1` target available, run these commands. The build writes the module outside the checkout.
+From the repository root with Python 3 and Rust's `wasm32-wasip1` target available, run these commands. The [build script](build-wasm.rbel.md) writes the module outside the checkout.
 
 ```sh
 export RBEL_WASM="$HOME/.cache/rbel/rbel-typescript.wasm"
@@ -34,5 +41,3 @@ try {
 Supply the compiled bridge bytes and source map as in the tests. Each load starts from the map root and adds definitions to the same evaluator. Evaluation and loading are synchronous. Pass trusted code to `eval` and the receiver of `evalText`. Its second argument travels separately as data. Closing releases the instance reference and rejects further calls.
 
 Results must have an RBel JSON representation. For references containing symbols, use `nom` to project their names into a tagged JSON array as shown in the test. The bridge allows 1 MiB per encoded source response and evaluation result. An oversized result can follow a successful mutation, so the library never retries automatically.
-
-This [first milestone](../../../../projects/rbel-desktop/rbel.tactical.intent.md) supports source reads only. Subprocess pipes and asynchronous capability waits are future work.
