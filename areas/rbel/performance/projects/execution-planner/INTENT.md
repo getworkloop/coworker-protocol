@@ -12,6 +12,17 @@ efficient ways to run the program available.
 See [Profile-guided execution in RBel](../../../../../memos/rbel-profile-guided-execution.md)
 for how to measure the native planner alongside LLVM PGO.
 
+## Native comparison
+
+The [native launcher](../../../../../coworkers/rbel-bootstrap/README.md#profile-guided-builds)
+selects `combined` by default. Compare it with `pgo` to isolate the planner
+in a profile-guided binary, or compare `planner` with `baseline` without
+LLVM PGO. The native rule handles one captured symbol list per guarded
+conjunction. Since the traversal stops at the first successful row, the
+number of remaining probes is unknown. The initial heuristic waits until
+scans have visited twice the 64-cell limit before building an index.
+The Python experiments below explore a wider range of computations.
+
 ## First experiment
 
 Find the first ten distinct email addresses of active employees who were
@@ -73,8 +84,8 @@ From this directory in the repository development shell, use Python 3.10
 or newer to print the plans and run the checks.
 
 ```sh
-RBEL_BUILD_MODE=no-pgo python3 experiment.py
-RBEL_BUILD_MODE=no-pgo python3 test_experiment.py -v
+RBEL_BUILD_MODE=baseline python3 experiment.py
+RBEL_BUILD_MODE=baseline python3 test_experiment.py -v
 ```
 
 The [analyzer](experiment.py) reads closed definitions from a fresh RBel
@@ -104,7 +115,7 @@ give the planner seven questions with three implementations apiece. Run
 the examples from the repository root in the development shell.
 
 ```sh
-RBEL_BUILD_MODE=no-pgo coworkers/bin/rbel test --dir areas/rbel/performance/projects/execution-planner
+RBEL_BUILD_MODE=baseline coworkers/bin/rbel test --dir areas/rbel/performance/projects/execution-planner
 ```
 
 Each row has a case that distinguishes a valid shortcut from a change in
@@ -127,8 +138,8 @@ callbacks through the corpus. It recognizes lookups in eleven definitions
 across five workloads. Run it from this directory in the development shell.
 
 ```sh
-RBEL_BUILD_MODE=no-pgo python3 lookup.py
-RBEL_BUILD_MODE=no-pgo python3 -B -m unittest -v test_lookup test_experiment
+RBEL_BUILD_MODE=baseline python3 lookup.py
+RBEL_BUILD_MODE=baseline python3 -B -m unittest -v test_lookup test_experiment
 ```
 
 A lookup describes which list to search, which part of each candidate to
@@ -183,8 +194,8 @@ or arbitrary Bel values.
 From this directory run the comparison and [checks](test_physical.py).
 
 ```sh
-RBEL_BUILD_MODE=no-pgo python3 -B physical.py
-RBEL_BUILD_MODE=no-pgo python3 -B -m unittest -v test_physical
+RBEL_BUILD_MODE=baseline python3 -B physical.py
+RBEL_BUILD_MODE=baseline python3 -B -m unittest -v test_physical
 ```
 
 Times are medians of seven batches of five Python executions. Each call
@@ -233,7 +244,7 @@ actually handles each case before counting it as coverage. A passing
 fallback establishes behavior only.
 
 ```sh
-RBEL_BUILD_MODE=no-pgo coworkers/bin/rbel test \
+RBEL_BUILD_MODE=baseline coworkers/bin/rbel test \
   gets-entry-identity \
   compact-equality-is-used-in-callbacks-and-collections \
   captured-callback-error-replays-public-handler-once

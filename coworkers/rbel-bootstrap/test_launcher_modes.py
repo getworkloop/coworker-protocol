@@ -37,7 +37,8 @@ class LauncherModes(unittest.TestCase):
             build.write_text('''#!/bin/sh
 printf '%s\\n' "$2" >> "$RBEL_TEST_BUILDS"
 if [ "${2:-}" = --pgo ]; then echo 'training diagnostics'; fi
-printf '#!/bin/sh\\nprintf "t\\\\n"\\n' > "$1"
+printf '#!/bin/sh\\necho "$RBEL_BUILD_MODE" > "$RBEL_TEST_MODE"\\n' > "$1"
+printf 'printf "t\\\\n"\\n' >> "$1"
 chmod +x "$1"
 ''')
             build.chmod(0o755)
@@ -61,7 +62,7 @@ esac
             builds = Path(directory) / "builds"
             env = dict(os.environ, PATH=f"{tools}:/usr/bin:/bin",
                        XDG_CACHE_HOME=str(Path(directory) / "cache"),
-                       RBEL_TEST_BUILDS=str(builds))
+                       RBEL_TEST_BUILDS=str(builds), RBEL_TEST_MODE=str(root / "mode"))
 
             def run(mode):
                 run_env = dict(env)
@@ -77,6 +78,8 @@ esac
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, "t\n")
                 self.assertEqual(len(builds.read_text().splitlines()), expected_builds)
+                expected = "baseline" if mode == "no-pgo" else mode or "combined"
+                self.assertEqual((root / "mode").read_text().strip(), expected)
 
             supplied = root / "suite binary"
             supplied.write_text("#!/bin/sh\necho supplied\n")
@@ -88,6 +91,8 @@ esac
             self.assertNotEqual(subprocess.run(args, cwd=root, env=env, capture_output=True).returncode, 0)
             self.assertFalse(builds.exists())
             check(None, 1)
+            check("combined", 1)
+            check("", 1)
             self.assertEqual(builds.read_text().splitlines(), ["--pgo"])
             example = root / "areas/rbel/test-live.rbel.md"
             example.write_text("first")
@@ -96,7 +101,8 @@ esac
             check("pgo", 1)
             check("no-pgo", 2)
             self.assertEqual(builds.read_text().splitlines()[-1], "--no-pgo")
-            check("no-pgo", 2)
+            check("baseline", 2)
+            check("planner", 2)
             check(None, 2)
             (pgo / "training.rbel.md").write_text("changed\n")
             check("pgo", 3)
@@ -107,7 +113,7 @@ esac
             check("no-pgo", 5)
             result = run("invalid")
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("RBEL_BUILD_MODE must be pgo (default) or no-pgo", result.stderr)
+            self.assertIn("RBEL_BUILD_MODE must be baseline, pgo, planner or combined (default)", result.stderr)
             self.assertEqual(len(builds.read_text().splitlines()), 5)
 
             (root / "areas/rbel/test-native.rbel.md").write_text("registry")

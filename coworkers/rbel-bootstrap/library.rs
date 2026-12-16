@@ -13,6 +13,16 @@ mod supplied;
 #[path = "tree_map.rs"]
 mod tree_map;
 
+#[cfg(all(test, rbel_startup_images))]
+thread_local! { static INDEX_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+#[cfg(rbel_startup_images)]
+fn planner_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| matches!(std::env::var("RBEL_BUILD_MODE").as_deref(),
+        Err(std::env::VarError::NotPresent) | Ok("" | "combined" | "planner")))
+}
+
 // The evaluator retains its own function-first map.
 fn public_name(name: &str) -> &str {
     if name == "map" { "bel/map" } else { name }
@@ -1006,6 +1016,27 @@ impl Evaluator {
         None
     }
 
+    // Index only a captured list inside one already guarded, read-only
+    // traversal. Keep the existing 64-cell bound and decline on unfamiliar
+    // cells. A partial index is never used.
+    #[cfg(rbel_startup_images)]
+    fn symbol_index(&self, items: &Value) -> Option<HashSet<Rc<str>>> {
+        let guard = self.character_guard.as_ref()?;
+        let mut cursor = items.clone();
+        let mut keys = HashSet::new();
+        for _ in 0..64 {
+            if guard.is_table(&cursor) { return None; }
+            let Value::Pair(cell) = &cursor else { break };
+            let (Value::Symbol(key), next) = cell.borrow().clone() else { return None };
+            keys.insert(key);
+            cursor = next;
+        }
+        if !matches!(cursor, Value::Nil) { return None; }
+        #[cfg(test)]
+        INDEX_BUILDS.with(|count| count.set(count.get() + 1));
+        Some(keys)
+    }
+
     // Evaluate pure conjunctions of symbol tests over flat rows. The first
     // success returns the original suffix. If a live operand is unfamiliar,
     // replay from the start, since no test here can have side effects.
@@ -1041,6 +1072,13 @@ impl Evaluator {
         self.search_captures(Value::Nil, stack, globe, &[("id", Primitive::Id), ("car", Primitive::Car), ("cdr", Primitive::Cdr)])?;
         let guard = self.character_guard.as_ref()?;
         if !guard.matches(globe, stack) { return None; }
+        // A map or filter can count remaining inputs. Here some can stop
+        // at any row, so use cumulative work as the trigger instead.
+        let mut index = None;
+        let mut visits = 0;
+        let candidate = if planner_enabled() {
+            plan.iter().position(|(id, _, b)| !*id && matches!(b, Operand::Constant(_)))
+        } else { None };
         let mut tail = items.clone();
         'rows: for _ in 0..64 {
             if guard.is_table(&tail) { return None; }
@@ -1049,13 +1087,22 @@ impl Evaluator {
             if guard.is_table(&row) { return None; }
             let row = closure_regions::bounded_list(row, names.len())?;
             if row.len() != names.len() { return None; }
-            for (id, a, b) in &plan {
-                let key @ Value::Symbol(_) = a.read(&row) else { return None };
+            for (slot, (id, a, b)) in plan.iter().enumerate() {
+                let key @ Value::Symbol(name) = a.read(&row) else { return None };
                 let other = b.read(&row);
                 let hit = if *id {
                     if !matches!(other, Value::Symbol(_)) { return None; }
                     identical(key, other)
                 } else {
+                    let tracked = candidate == Some(slot);
+                    if tracked && visits >= 128 && index.is_none() {
+                        index = Some(self.symbol_index(other)?);
+                    }
+                    if let (true, Some(keys)) = (tracked, &index) {
+                        if keys.contains(name) { continue; }
+                        tail = next;
+                        continue 'rows;
+                    }
                     let mut cursor = other.clone();
                     let mut budget = 64usize;
                     while let Value::Pair(cell) = &cursor {
@@ -1066,6 +1113,7 @@ impl Evaluator {
                         if identical(&item, key) { break; }
                         cursor = rest;
                     }
+                    if tracked { visits += 64 - budget; }
                     match cursor { Value::Nil => false, Value::Pair(_) => true, _ => return None }
                 };
                 if !hit { tail = next; continue 'rows; }
@@ -1864,6 +1912,12 @@ mod tests {
             "(let who 'a (let wanted '(blue) (let pick 'read {prefix})))"));
         let body = "(fn ((key owner ops)) (and (id owner who) (mem key wanted) (mem pick ops)))";
         let pred = make(&mut e, body);
+        // Exercise the same callback with enough misses to promote the
+        // captured list. A later call must see edits through the same alias.
+        let large = evaluate(&mut e, &format!(
+            "(let who 'a (let wanted '({}) (let pick 'read {body})))", "blue ".repeat(32)));
+        let [_, _, env, _, _] = base::fields(&large).unwrap();
+        let wanted = symbol_bindings(env).unwrap()["wanted"].clone();
         let ops = list([symbol("read")]);
         let blue = list([symbol("blue"),symbol("a"),ops.clone()]);
         let tail = list([blue.clone(), blue.clone()]);
@@ -1871,6 +1925,19 @@ mod tests {
         let call = |e: &mut Evaluator, f: &Value, xs: &Value| {
             e.skip_mismatches(&some, &list([f.clone(), xs.clone()]), &Value::Nil, &globe)
         };
+        let mut many = tail.clone();
+        for _ in 0..6 {
+            many = Value::pair(list([symbol("red"), symbol("a"), ops.clone()]), many);
+        }
+        INDEX_BUILDS.with(|n| n.set(0));
+        let [hit] = base::fields(&call(&mut e, &large, &many).unwrap()).unwrap();
+        assert!(identical(&hit, &tail));
+        let expected = !matches!(std::env::var("RBEL_BUILD_MODE").as_deref(), Ok("baseline" | "no-pgo" | "pgo"));
+        assert_eq!(INDEX_BUILDS.with(|n| n.get()), usize::from(expected));
+        e.runtime_call("xar", vec![wanted, symbol("red")]).unwrap();
+        let [hit] = base::fields(&call(&mut e, &large, &many).unwrap()).unwrap();
+        assert!(identical(&hit, &many));
+        assert_eq!(INDEX_BUILDS.with(|n| n.get()), usize::from(expected));
         let [found] = base::fields(&call(&mut e,&pred,&rows).unwrap()).unwrap();
         assert!(identical(&found,&tail));
         e.runtime_call("xar", vec![ops.clone(),symbol("write")]).unwrap();

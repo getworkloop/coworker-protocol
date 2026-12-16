@@ -56,7 +56,7 @@ class ImageCacheTest(unittest.TestCase):
         (self.bootstrap / "pgo").mkdir()
         (self.bootstrap / "pgo/train.sh").write_text(
             'check_training_tools() { :; }\n'
-            'train_native_runtime() { echo train >> "$CALLS"; '
+            'train_native_runtime() { test "$RBEL_BUILD_MODE" = pgo || exit 1; echo train >> "$CALLS"; '
             'build_runtime "$work/instrumented" -C profile-generate; }\n')
         (self.bootstrap / "compile_bel.py").write_text(
             'import os, sys\nfrom pathlib import Path\nPath(sys.argv[1]).write_text(os.getenv("CODE", "ok"))\n')
@@ -114,7 +114,7 @@ class ImageCacheTest(unittest.TestCase):
     def test_native_profile_training_stays_fresh_on_cache_hits(self):
         self.success("tests", "--test")
         for i, mode in enumerate((None, "--pgo")):
-            self.assertIn("hit", self.success(f"pgo{i}", mode=mode))
+            self.assertIn("hit", self.success(f"pgo{i}", mode=mode, RBEL_BUILD_MODE="combined"))
             self.assertEqual((self.base / f"pgo{i}").read_text(), "ok" * 4)
         calls = self.calls.read_text().splitlines()
         self.assertEqual(calls.count("builder"), 1)
