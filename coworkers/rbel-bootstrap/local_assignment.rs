@@ -244,7 +244,7 @@ impl Evaluator {
         // The only RHS admitted here reads a field from the current
         // cursor. No helper or user code can observe the assignment lock.
         let [Value::Symbol(field), Value::Symbol(input)] = fields(&update)? else { return None };
-        if x != input || !matches!(field.as_ref(), "car" | "cdr") { return None; }
+        if x != input || !matches!(field.as_ref(), "bel/car" | "bel/cdr") { return None; }
         let [Value::Nil, globe] = fields(machine)? else { return None };
         let (mut cursor, mut slots) = self.local_cursor(lexical, stack, &globe, &x, None)?;
         if slots.get("rbel/assign").is_some() || slots.get(field.as_ref()).is_some() { return None; }
@@ -401,19 +401,19 @@ mod tests {
                                                    (list "cd" 'last))
                                            index nil history nil)
             (let visits (each row rows
-                          (if (no (get (car row) index))
-                              (do (set index (cons row index))
-                                  (set history (cons index history)))))
-              (list (id (car rows) (cadr index)) (id (car visits) (cdr history))
-                    (cadr visits) (id (caddr visits) history)
-                    (id (car history) index) (id (cadr history) (cdr index)))))"#);
+                          (if (no (get (bel/car row) index))
+                              (do (set index (bel/cons row index))
+                                  (set history (bel/cons index history)))))
+              (list (id (bel/car rows) (bel/cadr index)) (id (bel/car visits) (bel/cdr history))
+                    (bel/cadr visits) (id (bel/caddr visits) history)
+                    (id (bel/car history) index) (id (bel/cadr history) (bel/cdr index)))))"#);
         crate::assert_value(&result, "(t t nil t t t)");
         assert_eq!(writes, 4, "two writes per new key, none on the duplicate");
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(MAPPED.get(), 3); }
 
         let (result, writes) = run_counted(&mut e, "(let prior nil
             (let visits (bel/map (fn (entry) (if entry (set prior (join entry prior)))) '(a nil b))
-              (list visits prior (id (car visits) (cdr prior)))))");
+              (list visits prior (id (bel/car visits) (bel/cdr prior)))))");
         crate::assert_value(&result, "(((a) nil (b a)) (b a) t)");
         assert_eq!(writes, 2);
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(MAPPED.get(), 3); }
@@ -425,8 +425,8 @@ mod tests {
         let result = run(&mut e, r#"(let (rows rest) (std/json/reader/node-object-items
                 "\"active\":false,\"owner\":\"Ada\",\"active\":true}!")
             (let kept (std/json/last-fields rows)
-              (list kept rest (id (car kept) (caddr rows)) (id (cadr kept) (cadr rows))
-                    (id (car (car kept)) (car (car rows))))))"#);
+              (list kept rest (id (bel/car kept) (bel/caddr rows)) (id (bel/cadr kept) (bel/cadr rows))
+                    (id (bel/car (bel/car kept)) (bel/car (bel/car rows))))))"#);
         crate::assert_value(&result,
             r#"((("active" ("boolean" t)) ("owner" ("string" "Ada"))) "!" t t nil)"#);
         // The two opposite traversals each see all three input rows.
@@ -461,7 +461,7 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let result = run(&mut e, "(let out nil
             (list (onerr 'caught (each item '((a) bad)
-                    (if item (set out (join (car item) out))))) out))");
+                    (if item (set out (join (bel/car item) out))))) out))");
         crate::assert_value(&result, "(caught (a))");
         assert_eq!(MAPPED.get(), 0);
         let result = run(&mut e, "(let out nil
@@ -474,8 +474,8 @@ mod tests {
     #[test]
     fn local_map_declines_observable_cells_and_shadowed_operations() {
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let result = run(&mut e, "(withs (out nil saved (car (where out)))
-            (each item '(a b) (if item (set out (join (cdr saved) out))))
+        let result = run(&mut e, "(withs (out nil saved (bel/car (where out)))
+            (each item '(a b) (if item (set out (join (bel/cdr saved) out))))
             out)");
         crate::assert_value(&result, "((nil) nil)");
         assert_eq!(MAPPED.get(), 0);
@@ -498,7 +498,7 @@ mod tests {
         let mut other = Evaluator::for_stdin_document().unwrap();
         let map = run(&mut e, "bel/map");
         let callback = run(&mut e, "(let out nil (fn (item)
-            (if (no (get (car item) out)) (set out (join item out)))))");
+            (if (no (get (bel/car item) out)) (set out (join item out)))))");
         let [_, _, _, _, source] = fields(&callback).unwrap();
         let [operator, _, _] = fields(&source).unwrap();
         let rows = run(&mut e, "'((a) (b))");
@@ -517,7 +517,8 @@ mod tests {
         other.runtime_call("xar", vec![rows, list([symbol("c")])]).unwrap();
         crate::assert_value(&e.fast_library(&call).unwrap(), "((((c) (b) (a)) nil))");
         assert_eq!(MAPPED.get(), 4);
-        let equal = run(&mut e, "(get '= globe id)");
+        let equal = e.public_cell(&symbol("="), &call[3]).unwrap();
+        MAPPED.set(0);
         other.runtime_call("xdr", vec![equal, Value::Nil]).unwrap();
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
         assert_eq!(MAPPED.get(), 0);
@@ -534,7 +535,7 @@ mod tests {
             assert_eq!(REUSES.get(), 0);
         }
         let result = run(&mut e, r#"(onerr 'caught (std/json/reader/string
-            (list (car "\"") \a \b \lf (car "\""))))"#);
+            (list (bel/car "\"") \a \b \lf (bel/car "\""))))"#);
         crate::assert_value(&result, "caught");
         assert_eq!(ITERATIONS.get(), 0);
     }
@@ -546,13 +547,13 @@ mod tests {
         run(&mut e, "(def cursor-collect (keys rows)
             (let out nil
               (while keys
-                (let (item rest) (list (list (mem (car keys) rows caris)) (cdr keys))
+                (let (item rest) (list (list (mem (bel/car keys) rows caris)) (bel/cdr keys))
                   (set out (join item out)) (set keys rest)))
               out))");
         let call = r#"(let out (cursor-collect "ababa" cursor-rows)
-            (list (id (car (car out)) (cdr cursor-rows))
-                  (id (car (caddr out)) (cdr cursor-rows))
-                  (id (car out) (caddr out)) (cadr out)))"#;
+            (list (id (bel/car (bel/car out)) (bel/cdr cursor-rows))
+                  (id (bel/car (bel/caddr out)) (bel/cdr cursor-rows))
+                  (id (bel/car out) (bel/caddr out)) (bel/cadr out)))"#;
         crate::assert_value(&run(&mut e, call), "(t t nil (nil))");
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             assert_eq!(ITERATIONS.get(), 5);
@@ -560,7 +561,7 @@ mod tests {
             assert_eq!(REUSES.get(), 3);
         }
 
-        run(&mut e, r"(xar (cadr cursor-rows) \b)");
+        run(&mut e, r"(xar (bel/cadr cursor-rows) \b)");
         crate::assert_value(&run(&mut e, call), r"(nil nil nil (((\b first) (\a second))))");
 
         // A key outside the proved domain still declines after a hit.
@@ -574,7 +575,7 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let result = run(&mut e, "(withs (tables '((a b) (c) (z a)) key 'a out nil)
             (while tables
-              (let (item rest) (list (mem key (car tables) id) (cdr tables))
+              (let (item rest) (list (mem key (bel/car tables) id) (bel/cdr tables))
                 (set out (join item out)) (set tables rest)))
             out)");
         crate::assert_value(&result, "((a) nil (a b))");
@@ -610,7 +611,7 @@ mod tests {
         }
         peer.runtime_call("xar", vec![arm, read("(mev s (cons (quote changed) r) m)")]).unwrap();
         let probe = |vm: &mut Evaluator| {
-            vm.runtime_call("bootstrap-evaluator", vec![read("(car '(a b))")]).unwrap()
+            vm.runtime_call("bootstrap-evaluator", vec![read("(bel/car '(a b))")]).unwrap()
         };
         crate::assert_value(&probe(&mut e), "a");
         e.runtime_call("xar", vec![read("(a)"), symbol("b")]).unwrap();
@@ -621,15 +622,15 @@ mod tests {
     fn cursor_prefix_keeps_lexical_cells_nested_caller_and_dynamic_lock() {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let result = run(&mut e, "(withs (walk while xs '(a b c) stop (cddr xs))
-            (list (dyn lock t (walk (and xs (no (id xs stop))) (set xs (cdr xs))))
+            (list (dyn lock t (walk (and xs (no (id xs stop))) (set xs (bel/cdr xs))))
                   (id stop xs) xs))");
         crate::assert_value(&result, "(nil t (c))");
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(PREFIX_WRITES.get(), 1); }
         for source in [
-            "(let xs '(a b c) (while xs (set xs (if lock (cdr xs) (err 'unlocked)))) xs)",
-            "(withs (xs '(a b c) saved (car (where xs)))
-               (while (cdr saved) (set xs (cdr xs))) xs)",
-            "(withs (xs '(a b c) cdr (fn (v) nil)) (while xs (set xs (cdr xs))) xs)",
+            "(let xs '(a b c) (while xs (set xs (if lock (bel/cdr xs) (err 'unlocked)))) xs)",
+            "(withs (xs '(a b c) saved (bel/car (where xs)))
+               (while (bel/cdr saved) (set xs (bel/cdr xs))) xs)",
+            "(withs (xs '(a b c) bel/cdr (fn (v) nil)) (while xs (set xs (bel/cdr xs))) xs)",
         ] {
             crate::assert_value(&run(&mut e, source), "nil");
             assert_eq!(PREFIX_WRITES.get(), 0, "{source}");
@@ -641,15 +642,15 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         run(&mut e, "(set cursor-log (list nil))");
         run(&mut e, "(def cursor-more (item)
-            (if (id item nil) (do (xdr cursor-log (join 'hit (cdr cursor-log))) nil) t))");
+            (if (id item nil) (do (xdr cursor-log (join 'hit (bel/cdr cursor-log))) nil) t))");
         let (value, writes) = run_counted(&mut e, "(let xs '(a b nil)
-            (while (and xs (cursor-more (car xs))) (set xs (cdr xs)))
+            (while (and xs (cursor-more (bel/car xs))) (set xs (bel/cdr xs)))
             (list xs cursor-log))");
         crate::assert_value(&value, "((nil) (nil hit))");
         assert_eq!(writes, 3);
         assert_eq!(PREFIX_WRITES.get(), 0);
         let (value, writes) = run_counted(&mut e, "(let xs '(a b . bad)
-            (list (onerr 'caught (while (car xs) (set xs (cdr xs)))) xs))");
+            (list (onerr 'caught (while (bel/car xs) (set xs (bel/cdr xs)))) xs))");
         crate::assert_value(&value, "(caught bad)");
         assert_eq!(writes, 2);
         assert_eq!(PREFIX_WRITES.get(), 0);
@@ -668,8 +669,8 @@ mod tests {
                 "(withs (xs '{items} out nil)
                    (list (onerr 'caught
                            (while xs
-                             (let (item tail) (list (car xs) (cdr xs))
-                               (set out (join (car item) out))
+                             (let (item tail) (list (bel/car xs) (bel/cdr xs))
+                               (set out (join (bel/car item) out))
                                (set xs tail))))
                          out xs))"));
             crate::assert_value(&result, expected);
@@ -683,17 +684,17 @@ mod tests {
     #[test]
     fn cursor_loop_alias_keeps_ordered_updates_and_live_tail_identity() {
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let result = run(&mut e, "(withs (walk while xs '((a) b c) first-item (car xs)
+        let result = run(&mut e, "(withs (walk while xs '((a) b c) first-item (bel/car xs)
                                          out nil suffix (cddr xs))
             (let result (walk (and xs (no (id xs suffix)))
-                          (let (item tail) (list (car xs) (cdr xs))
+                          (let (item tail) (list (bel/car xs) (bel/cdr xs))
                             (set out (join item out))
                             (set xs tail)))
-              (list out (id first-item (cadr out)) (id suffix xs) result)))");
+              (list out (id first-item (bel/cadr out)) (id suffix xs) result)))");
         crate::assert_value(&result, "((b (a)) t t nil)");
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(ITERATIONS.get(), 2); }
         let result = run(&mut e, "(withs (items '(a b) saved nil)
-            (while items (let (x rest) (list (car items) (cdr items))
+            (while items (let (x rest) (list (bel/car items) (bel/cdr items))
                            (set items rest) (set saved (join items saved))))
             saved)");
         crate::assert_value(&result, "(nil (b))");
@@ -704,7 +705,7 @@ mod tests {
     fn cursor_loop_declines_before_effects_and_rechecks_edited_helpers() {
         let mut e = Evaluator::for_stdin_document().unwrap();
         run(&mut e, "(set cursor-events (list nil))");
-        run(&mut e, "(def cursor-step (items) (list (car items) (cdr items)))");
+        run(&mut e, "(def cursor-step (items) (list (bel/car items) (bel/cdr items)))");
         run(&mut e, "(def cursor-walk (items)
               (let out nil
                 (while items (let (x rest) (cursor-step items)
@@ -715,10 +716,10 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(ITERATIONS.get(), 3); }
 
         run(&mut e, r#"(set cursor-step (fn (items)
-            (if (id (car items) \b)
-                (do (xdr cursor-events (join items (cdr cursor-events)))
-                    (list \x (cdr items)))
-                (list (car items) (cdr items)))))"#);
+            (if (id (bel/car items) \b)
+                (do (xdr cursor-events (join items (bel/cdr cursor-events)))
+                    (list \x (bel/cdr items)))
+                (list (bel/car items) (bel/cdr items)))))"#);
         crate::assert_value(&run(&mut e, call), r#""cxa""#);
         assert_eq!(ITERATIONS.get(), 0);
         crate::assert_value(&run(&mut e, "cursor-events"), r#"(nil "bc")"#);
@@ -730,14 +731,14 @@ mod tests {
     #[test]
     fn cursor_loop_keeps_observable_cells_and_shadowed_expansions_in_bel() {
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let result = run(&mut e, "(withs (xs '(a b c) out nil saved (car (where xs)))
-            (while xs (let (x rest) (list (car (cdr saved)) (cdr xs))
+        let result = run(&mut e, "(withs (xs '(a b c) out nil saved (bel/car (where xs)))
+            (while xs (let (x rest) (list (bel/car (bel/cdr saved)) (bel/cdr xs))
                         (set out (join x out)) (set xs rest)))
             out)");
         crate::assert_value(&result, "(c b a)");
         assert_eq!(ITERATIONS.get(), 0);
         let result = run(&mut e, "(withs (xs '(a b) out nil loop (macro args ''shadowed))
-            (while xs (let (x rest) (list (car xs) (cdr xs))
+            (while xs (let (x rest) (list (bel/car xs) (bel/cdr xs))
                         (set out (join x out)) (set xs rest))))");
         crate::assert_value(&result, "shadowed");
         assert_eq!(ITERATIONS.get(), 0);

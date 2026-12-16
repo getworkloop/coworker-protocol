@@ -41,31 +41,31 @@ A missing starting point or an unreachable room leaves the option unranked.
   (if (no start) nil (mem start seen) nil (id start room) 0
       (let costs (map (record/get routes start)
                    (fn ((next minutes))
-                     (let rest (walk routes next room (cons start seen))
+                     (let rest (walk routes next room (prepend seen start))
                        (if rest (+ minutes rest)))))
-        (first (sort < (keep (fn (cost) cost) costs))))))
+        (first (sort < (filter costs (fn (cost) cost)))))))
 
 (def office/offer--virtual (minutes preference)
-  (and minutes (first preference) (> minutes (cadr preference))))
+  (and minutes (first preference) (> minutes (second preference))))
 (export office/offer--virtual)
 (def assess--room (plan people slot office room equipment)
   (withs (starts (record/get (record/get plan 'locations) slot)
           walks (map people (fn (person)
                   (list person (walk (record/get plan 'routes) (record/get starts person) room))))
-          times (map walks cadr)
+          times (map walks second)
           option (record/create 'office office 'room room 'slot slot 'equipment equipment))
     (if (all (fn (time) time) times)
         (record/with option 'longest (first (sort > times)) 'total (apply + times)
-          'virtual (map (keep (fn ((person minutes))
+          'virtual (map (filter walks (fn ((person minutes))
                                 (scenarios/office/offer--virtual minutes
-                                  (record/get (record/get plan 'virtual) person))) walks) first))
+                                  (record/get (record/get plan 'virtual) person)))) first))
         (record/with option 'missing 'walking-information))))
 
 (def office/assess--rooms (plan calendars rooms)
   (apply append
     (map rooms (fn ((office room seats slots equipment))
-      (if (>= seats (len calendars))
-          (map (keep (fn (slot) (all (fn ((person free)) (mem slot free)) calendars)) slots)
+      (if (>= seats (length calendars))
+          (map (filter slots (fn (slot) (all (fn ((person free)) (mem slot free)) calendars)))
             (fn (slot) (assess--room plan (map calendars first) slot office room equipment))))))))
 (export office/assess--rooms)
 ```
@@ -82,16 +82,16 @@ a suggestion and leaves the decision to the attendee.
     (if (= x y) (< (record/get a 'total) (record/get b 'total)) (< x y))))
 
 (def office/rank--rooms (options)
-  (let ranked (sort closer? (keep (fn (x) (record/get x 'longest)) options))
+  (let ranked (sort closer? (filter options (fn (x) (record/get x 'longest))))
     (record/create
       'ranked (map ranked (fn (x)
                 (record/create 'office (record/get x 'office) 'room (record/get x 'room)
                   'slot (record/get x 'slot) 'longest (record/get x 'longest)
                   'total (record/get x 'total) 'equipment (record/get x 'equipment))))
-      'hybrid (map (keep (fn (x) (record/get x 'virtual)) ranked)
+      'hybrid (map (filter ranked (fn (x) (record/get x 'virtual)))
                 (fn (x) (record/create 'office (record/get x 'office) 'room (record/get x 'room)
                           'slot (record/get x 'slot) 'may_join_virtually (record/get x 'virtual))))
-      'unranked (keep (fn (x) (record/get x 'missing)) options))))
+      'unranked (filter options (fn (x) (record/get x 'missing))))))
 (export office/rank--rooms)
 ```
 

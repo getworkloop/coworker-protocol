@@ -8,12 +8,12 @@ public session API with the same grant for both ends of each history.
 (namespace nil)
 (load "~@/areas/rbel/benchmark-graph-setup.rbel.md")
 (def history/gm (count)
-  (let rows bench-storage
+  (let rows (second (cwr/get--graph-state dungeon-crawler/graph))
     (let version 0
       (repeat count
         (set version (+ version 1))
         (push (list dungeon-crawler/inbox-ref version '(gm) '((items (new)))) rows))
-      (cwr/open--session (list (car dungeon-crawler/graph) (list (list version rows nil)))
+      (cwr/open--session (list (first dungeon-crawler/graph) (list (list version rows nil)))
                         'gm 'gm-person-integration))))
 
 (def history/read (session checkpoint expected)

@@ -19,7 +19,7 @@ that reading a line and decoding it are distinguishable.
     (dyn codex-app-server/receive
          (fn (deadline)
            (codex-probe/trace "read-start")
-           (let line (subprocess/read-line (cadr codex-app-server/server) deadline)
+           (let line (subprocess/read-line (second codex-app-server/server) deadline)
              (codex-probe/trace "read-done")
              (if (id line 'timeout) (err 'codex-app-server-timed-out)
                  (no line) (err 'codex-app-server-closed))

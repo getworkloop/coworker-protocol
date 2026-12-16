@@ -1495,13 +1495,13 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bel.rbel.md': '572501e28e2436ad141f9a77f5b66d4bc68a083e8d10df29d236dffd4c9283a7',
     'areas/rbel/bootstrap-reference-overrides.bel': '70a30677fcd58307ad5ef2c3680884c77f573f75234c9e1cd1cd2b709b22862e',
     'areas/rbel/bootstrap-arithmetic.bel': '7fd90d4a04514b823de454e87b0b102a71972255737cbf8f43ef8904b4bd775c',
-    'areas/rbel/bootstrap-assignment.bel': '5525ec1b33b1b0ff4a76cdf04501cb087e43acc82d88a49b60f1a8e017ff687e',
+    'areas/rbel/bootstrap-assignment.bel': '27e4334c50f69eaa11341a9d8d7661fba6014d5888e9a7eeff6cf44ab86f6427',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
     'areas/rbel/bootstrap-core.bel': '952ff1683f85051bf0d95f95826c3d1fd59b8b8deffadeb28922f2affb129e41',
     'areas/rbel/bootstrap-dispatch.bel': '6dc26a1e6f709655ffddfdb264ba046991dd43fe5629fef5d813fab6b35c545f',
     'areas/rbel/bootstrap-fences.bel': 'bd5985d3c2ee8459793930339e14e460f145d871c902f61b41dfc3027a29aa61',
     'areas/rbel/bootstrap-io.bel': '05cf85b52772086f8b1b82261e703d5c217d4a27d34f40fdc153f6207a16aba2',
-    'areas/rbel/bootstrap-library.bel': '6ed8c491ed75c9ab7af16104350491687ae601cd203862a7d9021293019b17d4',
+    'areas/rbel/bootstrap-library.bel': 'e32f634538a76b47302e33b1edd1dee640aafb18a1cfca74b78c9360c3e650e2',
     'areas/rbel/bootstrap-numeric.bel': 'fef2f62324da153ce042ba06ebf1406cdbf8fb38a6f652d0e8d3486ccb1b6eab',
     'areas/rbel/bootstrap-optimizer.bel': '6bd8790638c367d138c52351858840468c49817574edffe551319595f32ea7b8',
     'areas/rbel/bootstrap-large-integers.bel': '22904a483133da186a96a7d6c0816b844430478e044656d1209edab9541a8f96',
@@ -1510,23 +1510,26 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
     'areas/rbel/bootstrap-words.bel': '4a57d569d4ba880fa2301a0c46722bcb559e83f797b5dc3240ebbcba6f4cd77e',
     'areas/rbel/cli.rbel.md': '5b3e0b4cb00bbf17ae3031c6cd901a9d1219711c6049939b7e4b9258422a1b78',
-    'areas/rbel/public-optimizer.bel': '1853ced0aff4df408e4b8e81455b2436987d8c29573b59ce575e6304b5a0ab75',
+    'areas/rbel/public-optimizer.bel': '7ec6272d966a127ac06c216493b8175b3af4d117d501bb6fe3fcc5ffe848555c',
     'areas/rbel/public-regions.bel': '6a0d1946febd5ca731c59e08290e13a449fb68499a73f8ca82c5756a800c890f',
-    'areas/rbel/rbel.rbel.md': '40900fdfc6a0f12fa2ebca9a16852165a284ed31be611a02047cc79034c03b4b',
+    'areas/rbel/rbel.rbel.md': 'a5b0739bb9a9d3d02b8bd0eea9ffaab872b73515ad98586a6fe10410628e2b50',
     'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
     'areas/rbel/repl.rbel.md': '8b9b1fb57506b37f259630ea785a2889070d1b06f21b6f512c01fcfa91a517eb',
     'areas/rbel/scratch.rbel.md': '32756bf65e4c8b64c5323d21701a202e78e9a02156c2a34c7f0f92950c9cb052',
-    'areas/rbel/stdlib.rbel.md': 'de16c7c9527ff94e3f31ad5284b46889b2add2a80f93058c7c98a52e440425db',
-    'areas/rbel/stdlib/json/json.rbel.md': '4331fb6cceac3f40d82d22cf2b59d3b550064cb5b626295224fc02398d30606a',
-    'areas/rbel/stdlib/json/schema.rbel.md': 'ac3ab482d197c998e834ffa12ecf7c9562e971eab2ace2dfcfbc09fbbc0b4fea',
-    'areas/rbel/stdlib/toml.rbel.md': 'b150db11415e6db52e9f42c98ad20480ad31265af476169672e10551cb6962f3',
-    'areas/rbel/stdlib/yaml.rbel.md': 'ab8dc4de507f4a0b4f8741311add37e06270753f72cf9b741f68685539edbc99',
-    'areas/rbel/subprocess.rbel.md': 'ea7b5106012d303ce5725bd2d05809e84d0162e0e53221bca679a97bbf67de6e',
+    'areas/rbel/stdlib.rbel.md': '7662e7937f4b38e36d5c3112503fb863662b881affecea7aa65dd01e29db9e59',
+    'areas/rbel/stdlib/record.rbel.md': '59e64c10350c0c950ac9e49f8cbbf18be2c6b4134957a1f576d9b9709a4787ee',
+    'areas/rbel/stdlib/deprecated-json.rbel.md': '37725f4d543c32096d14801a0c132ae119a4d2c374df4878515b9f48a13c84e5',
+    'areas/rbel/stdlib/json-aliases.rbel.md': 'ab03c2102305ccf1a82845811abaa4b30d2f12ca67e8680cf2e62a2cf2b65c41',
+    'areas/rbel/stdlib/json/json.rbel.md': 'ffb0558092092b05fa57fc2c34193089eb8e5678edfd041b09435868aaefc57e',
+    'areas/rbel/stdlib/json/schema.rbel.md': '150829126c40fa95935f0da3a0d9721d3c984f68e21fc0944a713419c6aa19a9',
+    'areas/rbel/stdlib/toml.rbel.md': '5cfea2f4988fa60c140cb6f564cc4120edae7a340284bc07b68db32a38d8a930',
+    'areas/rbel/stdlib/yaml.rbel.md': '03942bc3948802e1d73a9e87cbb3cff46f59b163e716977634ff2183c3156026',
+    'areas/rbel/subprocess.rbel.md': 'be01e6c50a086f47f74da8b3235fe2a9274a541530dfbff7d442f126a672fbf0',
     'areas/cwp/cwp.rbel.md': 'abb3d4be755743870ab0c71af36fab34b65adee0f8c4c4eca391118ef5783c07',
-    'areas/cwp/declarations.rbel.md': 'c37bb331788d70f3a2a4efe639f3a989a624d0c42cc46c9fbc990911c0ea9137',
-    'areas/cwp/pack-composition.rbel.md': '6fb02417bdfda17d5d39cfefbbd3b419ebaeacef7e31c20cea46120511cc0525',
-    'areas/cwr/runtime.rbel.md': '86bc1861ded892c03c5e978e6afe12294ac29541ac7a54fad9203e47a0f4bc0e',
+    'areas/cwp/declarations.rbel.md': '933e1997777c6c6d55427df0548222f0fa3dc88eedaa95b1f70a96365ac33f3c',
+    'areas/cwp/pack-composition.rbel.md': 'b4671db164ea5fd84cf8b47720447fb10d91dad2078d34ce65e148d9a00a51fb',
+    'areas/cwr/runtime.rbel.md': 'dcc42f26045a42467918053c9e4110842bc8f2a2dc50d0acf0505395927b289d',
     'areas/cwr/builtin.rbel.md': '9738d0a9114fe37379bc5ee0087c9df5ac71351db22e88b55d45c0ac8fd78ddd',
     'areas/cwr/adapters/software.rbel.md': '09dbab6df4dfb152ec751688226ef4670d6fda852cb0e512d95b9263faf6fbee',
     'projects/cwp-launch/examples/document-edit/trace.rbel.md': '8093d3c9f85d0b6f15a4881402ee245e5c8d428e6e1e735e9195d934bd9da92d',
@@ -2034,30 +2037,42 @@ def render_definitions(definitions):
             f"Some({code})", "true", refs,
             "Some(canonical_call_source_adapter)" if name == "evcall2" else "None",
         ]) + "),")
-    out.extend([
-        "fn canonical_quasiquote_family(e: &Evaluator) -> bool {",
-        "    let read = |source| crate::Reader::new(source).read_one().ok();",
-        "    [",
-    ])
-    for name in ("bqthru", "bqexpair"):
-        params, body = read_active_reference(name)
-        out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
-                   for x in (name, syntax(params), syntax(body))) + "),")
-    out.extend([
-        "    ].iter().all(|(name, params, body)| {",
-        "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
-        "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
-        "            && closure.lexical.other_locals.is_empty()",
-        "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
-        "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
-        "    })",
-        "}",
-    ])
-    params, body = read_active_reference("bqex")
-    optional_table.append("    (" + ", ".join([
-        '"bqex"', "(2, 2)", json.dumps(syntax(params), ensure_ascii=False), json.dumps(syntax(body), ensure_ascii=False),
-        "Some(try_full_quasiquote)", "true", "&[]", "Some(canonical_quasiquote_family)",
-    ]) + "),")
+    for public in (False, True):
+        # Match the reference helper copies installed in document.rs.
+        def rename(form):
+            if not public:
+                return form
+            if isinstance(form, list):
+                return [rename(item) for item in form]
+            if form in ("bqex", "bqthru", "bqexpair"):
+                return "rbel/public-" + form
+            return "bel/cons" if form == "cons" else form
+        guard = "canonical_public_quasiquote_family" if public else "canonical_quasiquote_family"
+        handler = "try_public_quasiquote" if public else "try_full_quasiquote"
+        out.extend([
+            "fn " + guard + "(e: &Evaluator) -> bool {",
+            "    let read = |source| crate::Reader::new(source).read_one().ok();",
+            "    [",
+        ])
+        for name in ("bqthru", "bqexpair"):
+            params, body = read_active_reference(name)
+            out.append("        (" + ", ".join(json.dumps(x, ensure_ascii=False)
+                       for x in (rename(name), syntax(params), syntax(rename(body)))) + "),")
+        out.extend([
+            "    ].iter().all(|(name, params, body)| {",
+            "        let Some(Value::Closure(closure)) = e.globals.get(*name) else { return false; };",
+            "        protected_closure_source(closure) && closure.lexical.local_pair.iter().all(Option::is_none)",
+            "            && closure.lexical.other_locals.is_empty()",
+            "            && read(params).is_some_and(|source| same_syntax(&source, &closure.parameters))",
+            "            && read(body).is_some_and(|source| same_syntax(&source, &closure.body))",
+            "    })",
+            "}",
+        ])
+        params, body = read_active_reference("bqex")
+        optional_table.append("    (" + ", ".join([
+            json.dumps(rename("bqex")), "(2, 2)", json.dumps(syntax(params), ensure_ascii=False), json.dumps(syntax(rename(body)), ensure_ascii=False),
+            f"Some({handler})", "true", "&[]", f"Some({guard})",
+        ]) + "),")
     predicate_loop = "None"
     for name in sorted(guarded_helpers):
         params, body = read_active_reference(name)

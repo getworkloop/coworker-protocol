@@ -20,8 +20,8 @@ are JSON lines. The caller supplies instructions and prompt text.
   nil)
 
 (def apple/field (object key)
-  (if (and (pair object) (id (car object) 'object))
-      (record/get (cdr object) key)))
+  (if (and (pair object) (id (first object) 'object))
+      (record/get (rest object) key)))
 
 (def apple/turn (key prompt instructions)
   (eif result (apple/run-turn key prompt instructions)
@@ -30,8 +30,8 @@ are JSON lines. The caller supplies instructions and prompt text.
 
 (def apple/next-id (digits)
   (if (no digits) "1"
-      (id (car digits) \9) (cons \0 (apple/next-id (cdr digits)))
-      (cons (cadr (mem (car digits) "0123456789")) (cdr digits))))
+      (id (first digits) \9) (prepend (apple/next-id (rest digits)) \0)
+      (prepend (rest digits) (second (mem (first digits) "0123456789")))))
 
 (def apple/run-turn (key prompt instructions)
   (if (no apple/server)
@@ -41,8 +41,8 @@ are JSON lines. The caller supplies instructions and prompt text.
   (let request-id (append "apple-" (rev apple/request-number))
     (let request (list 'object (list "id" request-id) (list "key" key)
                        (list "instructions" instructions) (list "prompt" prompt))
-      (rbel/write-text (append (deprecated/json/encode request) (list \lf)) (caddr apple/server)))
-    (let line (subprocess/read-line (cadr apple/server) (rbel/deadline apple/timeout-seconds))
+      (rbel/write-text (append (deprecated/json/encode request) (list \lf)) (third apple/server)))
+    (let line (subprocess/read-line (second apple/server) (rbel/deadline apple/timeout-seconds))
       (if (id line 'timeout) (err 'apple-timeout))
       (if (no line) (err 'apple-host-closed))
       (let response (deprecated/json/decode line)

@@ -50,7 +50,7 @@ replays the recorded conversation, including replies from other game masters.
 
 (def gm-live-reply (live session invocation conversation grants)
   (let (actor graph) (cwr/resolve--session session)
-    (withs (key (prs (list (record/get (car graph) 'runtime_ref) conversation))
+    (withs (key (prs (list (record/get (first graph) 'runtime_ref) conversation))
             record (cwr/read--resource session conversation grants)
             refs (record/get record 'message_refs)
             seen (record/get text-adventuring/gm-seen key)
@@ -58,12 +58,12 @@ replays the recorded conversation, including replies from other game masters.
             reply (live key
                     (fn (thread fresh)
                       (set used-thread thread)
-                      (let known (and (no fresh) (= thread (car seen))
-                                      (mem (cadr seen) refs))
+                      (let known (and (no fresh) (= thread (first seen))
+                                      (mem (second seen) refs))
                         (append (if (no known) (gm-opening session graph grants))
                                 "Conversation:" (list \lf)
-                                (gm-events session (if known (cdr known) refs)
-                                  (if known (caddr seen)) grants))))
+                                (gm-events session (if known (rest known) refs)
+                                  (if known (third seen)) grants))))
                     nil nil gm-text-instructions))
       (set text-adventuring/gm-seen
         (put key (list (list used-thread (last refs) invocation)) text-adventuring/gm-seen))
@@ -80,8 +80,8 @@ prepared reply. Each path must return nonempty text before CWR submits it.
 
 ```rbel code=gm-codex-respond
 (def gm-codex-respond (session invocation source conversation read-grant reply-grant)
-  (with (live (cdr (get 'text-adventuring/codex-live-text globe id))
-         tool-turn (cdr (get 'text-adventuring/codex-tool-turn globe id)))
+  (with (live (bel/cdr (get 'text-adventuring/codex-live-text globe id))
+         tool-turn (bel/cdr (get 'text-adventuring/codex-tool-turn globe id)))
     (let text (if tool-turn
                   (tool-turn session invocation source conversation)
                   live

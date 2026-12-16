@@ -67,10 +67,10 @@ handler calls the host. Invalid zones return an empty string.
 
 ```rbel code=clock
 (def hello/time-input (input)
-  (and (= 1 (len input)) (record/get input "timezone")
+  (and (= 1 (length input)) (record/get input "timezone")
        (string (record/get input "timezone"))))
 (def hello/time-output (input result)
-  (and (= 1 (len result)) (record/get result "time")
+  (and (= 1 (length result)) (record/get result "time")
        (string (record/get result "time"))))
 (def hello/get-time (session invocation input)
   (let value (rbel/capability "clock" (record/get input "timezone"))
@@ -182,7 +182,7 @@ permission to publish progress. Inspect or replace grants before graph creation.
 (set hello/setup
   (let setup (cwr/create--local-assistant-setup 'hello-graph 'hello-runtime 'you 'assistant 'assistant/codex)
     (put 'execution_grants
-      (list (cons '((clock clock/software) (clock-execute)) (record/get setup 'execution_grants)))
+      (list (bel/cons '((clock clock/software) (clock-execute)) (record/get setup 'execution_grants)))
       (put 'grants
         (list (append '((assistant-progress assistant (publish-progress))
                         (clock-execute clock (execute--invocation complete--invocation)))

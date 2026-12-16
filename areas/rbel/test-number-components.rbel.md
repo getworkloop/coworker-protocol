@@ -5,7 +5,7 @@ Check identity as well as value, since copying a pair can hide a lost write.
 
 ```rbel example=public-number-rejects-cyclic-exact-component-text
 (let x (+ (rbel/decimal/from-text "0.5") 0)
-  (let digits (cadr (cadr (car (cdr (cdr (cdr (cdr x)))))))
+  (let digits (bel/cadr (bel/cadr (bel/car (bel/cdr (bel/cdr (bel/cdr (bel/cdr x)))))))
     (xdr digits digits)
     (let result (number x) (xdr digits nil) (no result))))
 => t
@@ -48,7 +48,7 @@ Editing the imaginary component changes the number and prevents decimal renderin
 ```rbel example=compact-imaginary-part-is-live
 (let x (rbel/decimal/from-text "0.5")
   (let imaginary (numi x)
-    (xar (cdr imaginary) i1)
+    (xar (bel/cdr imaginary) i1)
     (and
       (= (ipart x) 1)
       (= (rpart x) (/ 1 2))
@@ -89,13 +89,13 @@ Negation and repeated absolute values keep shared numeric components live.
 ```rbel example=inverse-and-chained-absolute-values-preserve-shared-parts
 (let x (rbel/decimal/from-text "-0.5")
   (let y (inv x)
-    (let n (cadr (numr y))
+    (let n (bel/cadr (numr y))
       (xdr n (list 't))
-      (and (id n (cadr (numr x))) (= (len (cadr (numr x))) 2)))))
+      (and (id n (bel/cadr (numr x))) (= (bel/len (bel/cadr (numr x))) 2)))))
 => t
 
 (let x (rbel/decimal/from-text "-0.5")
-  (let y (- x) (let n (cadr (numr y)) (xdr n (list 't)) (id n (cadr (numr x))))))
+  (let y (- x) (let n (bel/cadr (numr y)) (xdr n (list 't)) (id n (bel/cadr (numr x))))))
 => t
 
 (let x (rbel/decimal/from-text "-0.5")
@@ -107,23 +107,23 @@ Adding zero or multiplying by one preserves the numerator's identity.
 
 ```rbel example=arithmetic-identity-results-preserve-shared-numerators
 (let x (rbel/decimal/from-text "0.5")
-  (let y (+ x 0) (id (cadr (numr x)) (cadr (numr y)))))
+  (let y (+ x 0) (id (bel/cadr (numr x)) (bel/cadr (numr y)))))
 => t
 
 (let x (rbel/decimal/from-text "0.5")
-  (let y (* x 1) (id (cadr (numr x)) (cadr (numr y)))))
+  (let y (* x 1) (id (bel/cadr (numr x)) (bel/cadr (numr y)))))
 => t
 
 (let x (rbel/decimal/from-text "0.5")
-  (let y (- x 0) (id (cadr (numr x)) (cadr (numr y)))))
+  (let y (- x 0) (id (bel/cadr (numr x)) (bel/cadr (numr y)))))
 => t
 
 (let x (rbel/decimal/from-text "0.5")
-  (let y (/ x 1) (id (cadr (numr x)) (cadr (numr y)))))
+  (let y (/ x 1) (id (bel/cadr (numr x)) (bel/cadr (numr y)))))
 => t
 
 (let x (/ 1 2)
-  (let y (+ x (rbel/decimal/from-text "0.0")) (id (cadr (numr x)) (cadr (numr y)))))
+  (let y (+ x (rbel/decimal/from-text "0.0")) (id (bel/cadr (numr x)) (bel/cadr (numr y)))))
 => t
 
 (let x (litnum (list '+ i2 (list 't 't 't 't)))

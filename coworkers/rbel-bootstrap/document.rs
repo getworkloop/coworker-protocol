@@ -87,42 +87,90 @@ pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static s
 // changed calls in the bundled definitions, including macro templates.
 // Quoted data, parameter lists and user programs keep their spelling.
 pub(super) fn qualify_bel_calls(expr: &Value) -> Value {
-    fn rewrite(value: &Value, operator: bool, apply_target: bool) -> Value {
+    #[derive(Clone, Copy)]
+    enum Part { Operator, Argument, ApplyTarget, CaseValue, CaseKey, Template }
+    use Part::*;
+
+    // Literal data inside a backquote may still splice executable code.
+    fn splice(value: &Value) -> Value {
         let Value::Pair(pair) = value else { return value.clone() };
         let (head, tail) = pair.borrow().clone();
-        if operator && (is_status(&head, "quote") || is_status(&head, "lit")) {
-            return value.clone();
+        if is_status(&head, "comma") || is_status(&head, "comma-at") {
+            return rewrite(value, Operator);
         }
-        let new_head = if operator || apply_target {
+        let left = splice(&head);
+        let right = splice(&tail);
+        if super::eval::identical(&head, &left) && super::eval::identical(&tail, &right) {
+            value.clone()
+        } else {
+            Value::pair_at(left, right, pair.source.get().cloned())
+        }
+    }
+    fn rewrite(value: &Value, part: Part) -> Value {
+        let operator = matches!(part, Operator);
+        let Value::Pair(pair) = value else { return value.clone() };
+        let (head, tail) = pair.borrow().clone();
+        // Bel's fn and case templates quote the result of an unquote.
+        // The expression inside that comma still runs during expansion.
+        let unquote = matches!(&tail, Value::Pair(args)
+            if matches!(&args.borrow().0, Value::Pair(form) if is_status(&form.borrow().0, "comma")));
+        if operator && is_status(&head, "quote") && !unquote { return value.clone(); }
+        if operator && is_status(&head, "lit") { return value.clone(); }
+        // A case key is data. A final unpaired operand is the fallback expression.
+        let new_head = if matches!(part, CaseKey) && matches!(tail, Value::Pair(_)) {
+            head.clone()
+        } else if matches!(part, Template) && matches!(&head, Value::Pair(form) if is_status(&form.borrow().0, "lit")) {
+            splice(&head)
+        } else if matches!(part, Operator | ApplyTarget) || matches!(&head, Value::Symbol(key) if list_override(key).is_some()) {
             bel_override(&head).unwrap_or_else(|| qualify_bel_calls(&head))
         } else {
             qualify_bel_calls(&head)
         };
-        let new_tail = rewrite(&tail, false, operator && is_status(&head, "apply"));
+        let new_tail = rewrite(&tail, match part {
+            Operator if is_status(&head, "apply") => ApplyTarget,
+            Operator if is_status(&head, "case") => CaseValue,
+            Operator if is_status(&head, "bquote") => Template,
+            CaseValue => CaseKey,
+            CaseKey => CaseValue,
+            _ => Argument,
+        });
         if super::eval::identical(&head, &new_head) && super::eval::identical(&tail, &new_tail) {
             value.clone()
         } else {
             Value::pair_at(new_head, new_tail, pair.source.get().cloned())
         }
     }
-    rewrite(expr, true, false)
+    rewrite(expr, Operator)
 }
 
-fn qualify_bel_closure(value: &Value) -> Result<(), String> {
+fn qualify_bel_closure(value: &Value, seen: &mut std::collections::HashSet<*const crate::Pair>) -> Result<(), String> {
     let Value::Pair(literal) = value else { return Ok(()) };
-    if !is_status(&literal.borrow().0, "lit") { return Ok(()); }
+    if !is_status(&literal.borrow().0, "lit") || !seen.insert(Rc::as_ptr(literal)) {
+        return Ok(());
+    }
     let fields = proper_list(value.clone())?;
     match fields.as_slice() {
-        [_, kind, transformer] if is_status(kind, "mac") => qualify_bel_closure(transformer)?,
-        [_, kind, _, _, body] if is_status(kind, "clo") => {
-            let rewritten = qualify_bel_calls(body);
-            if !super::eval::identical(body, &rewritten) {
-                let mut cursor = value.clone();
-                for _ in 0..4 {
-                    let Value::Pair(link) = cursor else { unreachable!() };
-                    cursor = link.borrow().1.clone();
+        [_, kind, transformer] if is_status(kind, "mac") => qualify_bel_closure(transformer, seen)?,
+        [_, kind, environment, parameters, body] if is_status(kind, "clo") => {
+            // Stream wrappers capture the original peek and rdc. Defaults
+            // such as cut's end position also evaluate in the public globe.
+            for binding in proper_list(environment.clone())? {
+                if let Value::Pair(cell) = binding {
+                    qualify_bel_closure(&cell.borrow().1, seen)?;
                 }
-                if let Value::Pair(link) = cursor { link.borrow_mut().0 = rewritten; }
+            }
+            let mut cursor = value.clone();
+            for _ in 0..3 {
+                let Value::Pair(link) = cursor else { unreachable!() };
+                cursor = link.borrow().1.clone();
+            }
+            for field in [parameters, body] {
+                let Value::Pair(link) = cursor else { unreachable!() };
+                let rewritten = qualify_bel_calls(field);
+                if !super::eval::identical(field, &rewritten) {
+                    link.borrow_mut().0 = rewritten;
+                }
+                cursor = link.borrow().1.clone();
             }
         }
         _ => {}
@@ -130,37 +178,61 @@ fn qualify_bel_closure(value: &Value) -> Result<(), String> {
     Ok(())
 }
 
+// These operations also occur as callbacks in bundled Bel definitions.
+pub(super) fn list_override(name: &str) -> Option<&'static str> {
+    match name {
+        "car" => Some("bel/car"),
+        "cdr" => Some("bel/cdr"),
+        "cadr" => Some("bel/cadr"),
+        "caddr" => Some("bel/caddr"),
+        "cons" => Some("bel/cons"),
+        "keep" => Some("bel/keep"),
+        "dedup" => Some("bel/dedup"),
+        "len" => Some("bel/len"),
+        _ => None,
+    }
+}
+
 fn bel_override(name: &Value) -> Option<Value> {
     match name {
         Value::Symbol(key) if matches!(key.as_ref(), "map" | "first") =>
             Some(symbol(&format!("bel/{key}"))),
+        Value::Symbol(key) => list_override(key).map(symbol),
         _ => None,
     }
 }
 
 fn install_bel_namespace(evaluator: &mut Evaluator) -> Result<(), String> {
     let globe = evaluator.runtime_form(symbol("globe"))?;
+    let mut seen = std::collections::HashSet::new();
     let mut exports = Vec::new();
     for binding in proper_list(globe.clone())? {
         let Value::Pair(cell) = binding else { continue };
-        let (key, value) = cell.borrow().clone();
+        let key = cell.borrow().0.clone();
         let Value::Symbol(name) = &key else { continue };
+        // The public backquote transformer builds qualified calls. The
+        // bootstrap transformer still expands into private evaluator names.
+        if name.as_ref() == "bquote" {
+            let mac = Reader::new("(lit mac (lit prim rbel/public-bquote))").read_one()?;
+            cell.borrow_mut().1 = mac;
+        }
+        let value = cell.borrow().1.clone();
         // Table assignment and character comparison also call Bel's map.
         // locfns stores two-element lists, comfns stores dotted pairs.
         if name.as_ref() == "locfns" {
             for row in proper_list(value.clone())? {
                 for handler in proper_list(row)? {
-                    qualify_bel_closure(&handler)?;
+                    qualify_bel_closure(&handler, &mut seen)?;
                 }
             }
         }
-        qualify_bel_closure(&value)?;
-        if name.as_ref() == "comfns" {
+        qualify_bel_closure(&value, &mut seen)?;
+        if matches!(name.as_ref(), "comfns" | "syntax" | "virfns" | "forms") {
             for row in proper_list(value.clone())? {
                 if let Value::Pair(pair) = row {
                     let (predicate, compare) = pair.borrow().clone();
-                    qualify_bel_closure(&predicate)?;
-                    qualify_bel_closure(&compare)?;
+                    qualify_bel_closure(&predicate, &mut seen)?;
+                    qualify_bel_closure(&compare, &mut seen)?;
                 }
             }
         }
@@ -193,19 +265,33 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
         replacements.push(form);
         Ok(None)
     })?;
-    let replacement = |form: Value, runtime: bool| -> Value {
-        let key = |value: &Value| -> Option<(Rc<str>, Rc<str>)> {
-            let fields = proper_list(value.clone()).ok()?;
-            match fields.as_slice() {
-                [Value::Symbol(kind), Value::Symbol(name), ..] => Some((kind.clone(), name.clone())),
-                _ => None,
+    fn definition_key(value: &Value) -> Option<(Rc<str>, Rc<str>)> {
+        let fields = proper_list(value.clone()).ok()?;
+        match fields.as_slice() {
+            [Value::Symbol(kind), Value::Symbol(name), ..] => Some((kind.clone(), name.clone())),
+            _ => None,
+        }
+    }
+    fn public_expander(value: &Value) -> Value {
+        match value {
+            Value::Symbol(name) => match name.as_ref() {
+                "bqex" | "bqexpair" | "bqthru" => symbol(&format!("rbel/public-{name}")),
+                "cons" => symbol("bel/cons"),
+                _ => value.clone(),
+            },
+            Value::Pair(pair) => {
+                let (head, tail) = &*pair.borrow();
+                Value::pair_at(public_expander(head), public_expander(tail), pair.source.get().cloned())
             }
-        };
-        if !runtime && key(&form).is_some_and(|(kind, name)| kind.as_ref() == "def" && name.as_ref() == "mem") {
+            _ => value.clone(),
+        }
+    }
+    let replacement = |form: Value, runtime: bool| -> Value {
+        if !runtime && definition_key(&form).is_some_and(|(kind, name)| kind.as_ref() == "def" && name.as_ref() == "mem") {
             return form;
         }
-        let Some(selected) = key(&form).and_then(|wanted|
-            replacements.iter().find(|candidate| key(candidate).as_ref() == Some(&wanted))) else {
+        let Some(selected) = definition_key(&form).and_then(|wanted|
+            replacements.iter().find(|candidate| definition_key(candidate).as_ref() == Some(&wanted))) else {
             return form;
         };
         // Bind the implementation at the reference form's source site, so
@@ -238,6 +324,14 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
             BlockKind::Code(name, bootstrap) => {
                 if *bootstrap {
                     read_source_forms(evaluator, &body, line + 1, |evaluator, form| {
+                        // Compile a second copy of the backquote helpers for public
+                        // expansion. Only generated constructors change. Unquoted
+                        // user expressions are supplied later and keep their scope.
+                        if let Some((kind, name)) = definition_key(&form) {
+                            if kind.as_ref() == "def" && matches!(name.as_ref(), "bqex" | "bqexpair" | "bqthru") {
+                                evaluator.runtime_form(public_expander(&form))?;
+                            }
+                        }
                         evaluator.runtime_form(replacement(form, true)).map(|_| None)
                     }).map_err(|error| code_diagnostic(line, name.as_deref(), &error))?;
                 }
@@ -307,6 +401,16 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
         |evaluator, form| evaluate_document_form(evaluator, form, &mut |_, _| Ok(())))?;
     evaluator.install_compact_equality()?;
     install_bel_namespace(evaluator)?;
+    // The expansion guards captured bootstrap spellings before the public
+    // names were installed. Match the final transformer and dependencies.
+    read_forms("(set rbel/source-fn-shape (rbel/copy-syntax rbel/source-fn)
+                     rbel/fn-dependencies
+                       (map rbel/expansion-dependency '(no id bel/car bel/cdr bquote list append bel/cons reduce join apply spa spd))
+                     rbel/do-dependencies
+                       (map rbel/expansion-dependency '(reduce fn list uvar vmark no id bel/car bel/cdr bquote append bel/cons join apply spa spd))
+                     rbel/do-fn-dependencies
+                       (map rbel/expansion-dependency '(fn no id bel/car bel/cdr bquote list)))",
+               None, |form| evaluator.runtime_form(form).map(Some))?;
     evaluator.runtime_call("rbel/install-printer-bindings", vec![]).map(|_| ())
 }
 
@@ -685,8 +789,26 @@ mod tests {
     }
 
     #[test]
+    fn bel_qualification_preserves_case_keys_and_literal_data() {
+        let read = |text| Reader::new(text).read_one().unwrap();
+        for (before, after) in [
+            ("(case f car (car xs) cdr (cdr xs) (len xs))",
+             "(case f car (bel/car xs) cdr (bel/cdr xs) (bel/len xs))"),
+            ("(bquote (lit arr (comma-at (car xs))))", "(bquote (lit arr (comma-at (bel/car xs))))"),
+            ("(lit arr (comma-at (car xs)))", "(lit arr (comma-at (car xs)))"),
+            ("(quote (car xs))", "(quote (car xs))"),
+        ] {
+            crate::assert_value(&qualify_bel_calls(&read(before)), after);
+        }
+    }
+
+    #[test]
     fn rbel_lists_and_bel_calls_share_one_program() {
         let mut e = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        for name in ["car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr"] {
+            assert!(e.evaluate_bel(symbol(name)).is_err(), "{name}");
+            e.evaluate_bel(symbol(&format!("bel/{name}"))).unwrap();
+        }
         let source = r#"
 ```rbel code
 (bel/def double (x) (bel/+ x x))
@@ -698,8 +820,21 @@ mod tests {
 (list (first '(a b)) (bel/first 1 '(a b)) (rest '(a b)) (length '(a b)))
 => (a (a) (b) 2)
 
+(let xs '(a b c)
+  (list (second xs) (third xs) (bel/cadr xs) (bel/caddr xs)))
+=> (b c b c)
+
+(let cadr 'local (list cadr 'caddr (bel/cadr '(a b))))
+=> (local caddr b)
+
 (bel/map bel/cons '(a b) '(1 2))
 => ((a . 1) (b . 2))
+
+(list (read (list "hello") 10) (cut "hello" 2))
+=> (hello "ello")
+
+(let cons 'local `(cons ,cons))
+=> (cons local)
 
 (each x '(a b) (list x))
 => ((a) (b))
@@ -721,7 +856,7 @@ mod tests {
     fn active_reference_examples_run_in_source_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         // Run the frozen examples with the names they were written for.
-        for name in ["map", "first"] {
+        for name in ["map", "first", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr"] {
             let original = evaluator.evaluate_bel(symbol(&format!("bel/{name}"))).unwrap();
             let globe = evaluator.runtime_form(symbol("globe")).unwrap();
             evaluator.runtime_call("bootstrap-bind-global", vec![globe, symbol(name), original]).unwrap();

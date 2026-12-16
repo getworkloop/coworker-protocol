@@ -56,17 +56,17 @@ and after editing the bits.
 ```rbel example=public-character-table-materializes-stable-rows
 (let c (rbel/char-from-codepoint (rbel/integer/from-text "19968"))
   (let row (get c chars)
-    (and row (id row (get c chars)) (id row (gets (cdr row) chars)))))
+    (and row (id row (get c chars)) (id row (gets (bel/cdr row) chars)))))
 => t
 
 (let c (rbel/char-from-codepoint (rbel/integer/from-text "128512"))
   (let row (get c chars)
-    (and row (id row (get c chars)) (id row (gets (cdr row) chars)))))
+    (and row (id row (get c chars)) (id row (gets (bel/cdr row) chars)))))
 => t
 
 (let c (rbel/char-from-codepoint (rbel/integer/from-text "1114111"))
   (let row (get c chars)
-    (and row (id row (get c chars)) (id row (gets (cdr row) chars)))))
+    (and row (id row (get c chars)) (id row (gets (bel/cdr row) chars)))))
 => t
 
 (let c (rbel/char-from-codepoint (rbel/integer/from-text "128513"))

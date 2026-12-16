@@ -11,9 +11,7 @@ the public evaluator and predicate call; it excludes construction. These are
 fixed-size checks whose intended target is nanoseconds.
 
 ```rbel code
-(namespace nil)
-(set bench/exact-nano-integer (rbel/integer/from-text "1000")
-     bench/exact-nano-decimal (rbel/decimal/from-text "0.25"))
+(load "benchmark-fixtures/0-nano.rbel.md")
 ```
 
 ```rbel id=exact-compact-integer-predicate example calls=1000
@@ -113,12 +111,8 @@ Call a named closure with two ordinary parameters in the loaded evaluator.
 The body returns its second argument so the timed work is in evaluation,
 application, and binding.
 
-```rbel code
-(def benchmark-second (first second) second)
-```
-
 ```rbel id=bel-two-parameter-call example calls=10
-(benchmark-second 'left 'right)
+(bench/list-second 'left 'right)
 => right
 ```
 
@@ -180,7 +174,7 @@ The first row matches by identity. The rest of the 16-entry list is outside the 
 (ccc (fn (c)
        (dyn abort c
          (do (abort 'a)
-             (car 'b)))))
+             (bel/car 'b)))))
 => a
 ```
 

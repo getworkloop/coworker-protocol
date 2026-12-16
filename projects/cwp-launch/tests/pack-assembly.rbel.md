@@ -61,8 +61,8 @@ them: graph readiness must not dispatch software or contact a provider.
     (err 'scenario-data-shared))
 (if (no (= pocket-monster/scenario-ref (cwr/get--graph-resource-ref assembly-check/first 'scenario)))
     (err 'resource-export-missing))
-(if (no (and (= 0 (car (cwr/get--graph-state assembly-check/first)))
-             (= 0 (car (cwr/get--graph-state assembly-check/second)))
+(if (no (and (= 0 (first (cwr/get--graph-state assembly-check/first)))
+             (= 0 (first (cwr/get--graph-state assembly-check/second)))
              (= 0 assembly-check/calls)))
     (err 'assembly-started-work))
 ```
@@ -75,12 +75,12 @@ the reusable setup data. Both use the same resource names within separate scopes
 (set assembly-check/conversation
   (cwr/invoke--action assembly-check/you-first pocket-monster/conversations-ref
     'create--conversation nil '(you-invocation-grant)))
-(if (no (and (= 1 (car (cwr/get--graph-state assembly-check/first)))
-             (= 0 (car (cwr/get--graph-state assembly-check/second)))))
+(if (no (and (= 1 (first (cwr/get--graph-state assembly-check/first)))
+             (= 0 (first (cwr/get--graph-state assembly-check/second)))))
     (err 'graph-checkpoints-shared))
 (set assembly-check/first-state
   (cwr/read--resource assembly-check/gm-first pocket-monster/game-state-ref '(gm-read-grant)))
-(set assembly-check/mutation (xar (car assembly-check/first-state) 'changed))
+(set assembly-check/mutation (xar (first assembly-check/first-state) 'changed))
 (if (no (= '((scene "You stand beside an old oak tree."))
            (cwr/read--resource assembly-check/gm-second pocket-monster/game-state-ref '(gm-read-grant))))
     (err 'initial-state-shared))
@@ -89,7 +89,7 @@ the reusable setup data. Both use the same resource names within separate scopes
     (err 'setup-mutated))
 (set assembly-check/first-inbox
   (cwr/read--resource assembly-check/gm-first pocket-monster/@gm/inbox-ref '(gm-read-grant)))
-(set assembly-check/inbox-mutation (xar (car assembly-check/first-inbox) 'changed))
+(set assembly-check/inbox-mutation (xar (first assembly-check/first-inbox) 'changed))
 (if (no (= '((items nil))
            (cwr/read--resource assembly-check/gm-second pocket-monster/@gm/inbox-ref '(gm-read-grant))))
     (err 'pack-template-data-shared))
@@ -108,7 +108,7 @@ adapter. Unknown explicit resource references are rejected during expansion.
     nil))
 
 (assembly-check/reject assembly-check/pack pocket-monster/setup
-  (rem 'gm-codex assembly-check/adapters (fn (entry name) (id (car entry) name))))
+  (rem 'gm-codex assembly-check/adapters (fn (entry name) (id (first entry) name))))
 (assembly-check/reject assembly-check/pack
   (put 'parameters '(((scenario "Missing state"))) pocket-monster/setup) assembly-check/adapters)
 (assembly-check/reject assembly-check/pack
@@ -139,19 +139,19 @@ adapter. Unknown explicit resource references are rejected during expansion.
 (assembly-check/reject assembly-check/pack pocket-monster/setup
   (put 'cwr/adapters/software (list 'response (fn args nil)) assembly-check/adapters))
 (if (no (and (= 0 assembly-check/calls)
-             (= 1 (car (cwr/get--graph-state assembly-check/first)))
-             (= 0 (car (cwr/get--graph-state assembly-check/second)))))
+             (= 1 (first (cwr/get--graph-state assembly-check/first)))
+             (= 0 (first (cwr/get--graph-state assembly-check/second)))))
     (err 'failed-assembly-changed-existing-graphs))
-(set assembly-check/configuration (car pocket-monster/graph))
+(set assembly-check/configuration (first pocket-monster/graph))
 (if (safe (list (pocket-monster/add-coworkers pocket-monster/setup-owner)))
     (err 'duplicate-custom-coworker-accepted))
-(if (no (id assembly-check/configuration (car pocket-monster/graph)))
+(if (no (id assembly-check/configuration (first pocket-monster/graph)))
     (err 'failed-extension-changed-graph))
 (if (safe (list (cwr/extend--graph assembly-check/gm-second nil nil nil)))
     (err 'non-owner-extension-accepted))
 (if (safe (list (cwr/extend--graph assembly-check/you-first nil nil nil)))
     (err 'running-graph-extension-accepted))
-(if (no (= 0 (car (cwr/get--graph-state pocket-monster/graph))))
+(if (no (= 0 (first (cwr/get--graph-state pocket-monster/graph))))
     (err 'custom-setup-started-play))
 'pack-assembly-checks-passed
 ```

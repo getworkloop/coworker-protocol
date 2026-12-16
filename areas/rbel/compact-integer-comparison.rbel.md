@@ -58,6 +58,6 @@ of 42 and the ordinary number constructed by the public API.
 
 ```rbel example=compact-association-lookup
 (let needle (rbel/integer/from-text "128512")
-  (cadr (get needle (list (list (rbel/integer/from-text "128512") 'found)))))
+  (second (get needle (list (list (rbel/integer/from-text "128512") 'found)))))
 => found
 ```

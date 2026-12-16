@@ -12,10 +12,10 @@ the final tail. A character can go in front of a string because a string
 is a list of characters.
 
 ```rbel example=lists-and-strings
-(cons 'red 'green '(blue gold silver))
+(bel/cons 'red 'green '(blue gold silver))
 => (red green blue gold silver)
 
-(cons \b "el")
+(bel/cons \b "el")
 => "bel"
 ```
 
@@ -77,7 +77,7 @@ treats the quoted `80` as a symbol.
 
 ```rbel example=local-bindings
 (let label 'left
-  (cons label 'right))
+  (bel/cons label 'right))
 => (left . right)
 
 (let ((host port) . tags) '((local 80) ready)
@@ -96,7 +96,7 @@ treats the quoted `80` as a symbol.
 An anonymous function can accept an argument and use it to build a pair.
 
 ```rbel example=call-an-anonymous-function
-((fn (item) (cons item 'branch)) 'leaf)
+((fn (item) (bel/cons item 'branch)) 'leaf)
 => (leaf . branch)
 ```
 

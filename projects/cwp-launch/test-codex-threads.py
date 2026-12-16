@@ -140,7 +140,7 @@ def pending_thread_check():
                        codex/in-callback)
                    (err 'codex-callback-guard-not-cleared))""",
             '(text-adventuring/codex-live-text "monster" "first move")',
-            '(set first-codex-process (car codex/server))',
+            '(set first-codex-process (first codex/server))',
             '(do (set codex/request-id "53556") nil)',
             '(text-adventuring/codex-live-text "dungeon" "first move")',
             '(text-adventuring/codex-live-text "monster" "slow move")',
@@ -153,10 +153,10 @@ def pending_thread_check():
                    (if (or (safe (list (codex/turn "nested" "Unexpected nested turn.")))
                            (safe (list (codex/shutdown))))
                        (err 'codex-callback-replaced-server))
-                   (set test-calls (cons call-id test-calls))
+                   (set test-calls (bel/cons call-id test-calls))
                    (list t "4")))""",
             'test-calls',
-            '(if (no (id first-codex-process (car codex/server))) (err (quote new-codex-process)))',
+            '(if (no (id first-codex-process (first codex/server))) (err (quote new-codex-process)))',
             '(codex/shutdown)',
             '(if (or codex/server (id (subprocess/status first-codex-process) (quote running)))'
             ' (err (quote codex-process-still-running)))'], cwd=ROOT, capture_output=True, text=True,

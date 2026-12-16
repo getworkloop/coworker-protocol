@@ -39,11 +39,11 @@ export interface Options {
 // RBel nil and the empty string share a representation, so absent links use [].
 const pageSize = 32;
 const projection = `(do
-  (def ts-cwr/ref (r) (list 'array (nom (car r)) (nom (cadr r)) (caddr r)))
+  (def ts-cwr/ref (r) (list 'array (nom (first r)) (nom (second r)) (third r)))
   (def ts-cwr/refs (session thread)
     (record/get (cwr/read--resource session thread) 'message_refs))
   (def ts-cwr/messages (session thread offset)
-    (cons 'array
+    (bel/cons 'array
       (map (take (drop offset (ts-cwr/refs session thread)) ${pageSize})
         (fn (r)
           (withs (m (cwr/read--resource session r)
@@ -211,7 +211,7 @@ export class CWR {
           // Only this queued operation can own the pending RBel continuation.
           const admitted = await this.#vm.evalText(
             `(fn (text) (do (set ts-cwr/pending (cwr/admit--prompt ${session} ${thread} text))
-              (ts-cwr/ref (record/get (car ts-cwr/pending) 'message_ref))))`,
+              (ts-cwr/ref (record/get (first ts-cwr/pending) 'message_ref))))`,
             text,
           );
           const added = await read(history.length);
@@ -232,7 +232,7 @@ export class CWR {
             });
             publish(message);
             await this.#vm.eval(
-              "(let respond (cadr ts-cwr/pending) (set ts-cwr/pending nil) (respond) t)",
+              "(let respond (second ts-cwr/pending) (set ts-cwr/pending nil) (respond) t)",
             );
             const [reply] = await read(history.length);
             if (

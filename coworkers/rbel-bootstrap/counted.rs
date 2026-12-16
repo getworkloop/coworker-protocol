@@ -380,8 +380,8 @@ mod selected_tail_tests {
     fn selected_tail_keeps_the_true_terminal_pair_and_observes_rebinding() {
         for selector in ["cdr", "car"] {
             let Some(mut e) = ready() else { return };
-            let definition = format!("(def descend (tree) (if ({selector} tree)
-                                    (descend ({selector} tree)) tree))");
+            let definition = format!("(def descend (tree) (if (bel/{selector} tree)
+                                    (descend (bel/{selector} tree)) tree))");
             e.evaluate_bel(read(&definition)).unwrap();
             let terminal = if selector == "cdr" { read("(end)") } else { read("(nil end)") };
             let mut path = terminal.clone();

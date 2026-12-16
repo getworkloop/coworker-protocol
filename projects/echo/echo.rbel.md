@@ -6,5 +6,5 @@ Uppercase ASCII letters and leave everything else unchanged.
 (namespace nil)
 (set echo-letters (bel/map list "abcdefghijklmnopqrstuvwxyz" "ABCDEFGHIJKLMNOPQRSTUVWXYZ"))
 (def echo-transform (text)
-  (map text (fn (ch) (or (cadr (get ch echo-letters)) ch))))
+  (map text (fn (ch) (or (second (get ch echo-letters)) ch))))
 ```

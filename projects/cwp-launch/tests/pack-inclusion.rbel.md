@@ -34,12 +34,12 @@ Both use the host's shared software adapter and the unchanged dice handler.
                   (record/get inclusion-check/combined 'coworkers))
              (= '(read-resource roll--die execute--invocation complete--invocation)
                 (record/get inclusion-check/combined 'capabilities))
-             (= 2 (len (record/get inclusion-check/combined 'actions)))
-             (all (fn (entry) (id 'cwr/adapters/software (caddr entry)))
-                  (cdr (record/get inclusion-check/combined 'integrations)))
-             (all (fn (entry) (id roller/roll-action (cadr (cddr entry))))
+             (= 2 (length (record/get inclusion-check/combined 'actions)))
+             (all (fn (entry) (id 'cwr/adapters/software (third entry)))
+                  (rest (record/get inclusion-check/combined 'integrations)))
+             (all (fn (entry) (id roller/roll-action (second (cddr entry))))
                   (record/get inclusion-check/combined 'action_bindings))
-             (id roller/coworker (car (record/get roller/pack 'coworkers)))))
+             (id roller/coworker (first (record/get roller/pack 'coworkers)))))
     (err 'named-inclusion-changed-shared-values))
 ```
 
@@ -85,7 +85,7 @@ symbol `coworker`, the shared external edge, and field names keep their values.
     (if (no (and (= actor (record/get coworker 'ref))
                  (record/get (record/get coworker 'actions) 'roll--die)
                  (= integration (record/get coworker 'default_integration))
-                 (= integration (car (car (record/get coworker 'integrations))))
+                 (= integration (first (first (record/get coworker 'integrations))))
                  (= actor (record/get state 'actor))
                  (= 'coworker (record/get state 'literal))
                  (= 'sales/steve (record/get state 'external))
@@ -145,7 +145,7 @@ declared identities at the same path fail; distinct namespaces remain separate.
 (inclusion-check/reject '((ref malformed-includes) (includes invalid)))
 (inclusion-check/reject (list '(ref unnamed-include) (list 'includes (list roller/pack))))
 (set inclusion-check/cycle (list '(ref cycle) '(includes nil)))
-(xar (cdr (get 'includes inclusion-check/cycle)) (list (list 'again inclusion-check/cycle)))
+(xar (rest (get 'includes inclusion-check/cycle)) (list (list 'again inclusion-check/cycle)))
 (inclusion-check/reject inclusion-check/cycle)
 'pack-inclusion-checks-passed
 ```

@@ -97,10 +97,10 @@ the grant to find that request and check its outcome.
             both (attempt scheduler-session task
                    (record/with meeting 'start 'friday-3 'guests '(dan)) grant "both")
             unused (no (record/get (cwr/read--resource scheduler-session grant) 'used_by))
-            graph (cadr (cwr/resolve--session scheduler-session))
+            graph (second (cwr/resolve--session scheduler-session))
             outcome-ref (cwr/await--outcome scheduler-session (record/get friday 'invocation_ref))
             calendar-view (cwr/read--record graph 'randall-calendar outcome-ref
-                            (car (cwr/get--graph-state graph)))
+                            (first (cwr/get--graph-state graph)))
             booking (attempt scheduler-session task meeting grant "first")
             too-late (safe (cwr/revoke--grant randall-session grant))
             retry (attempt scheduler-session task meeting grant "first")
@@ -109,7 +109,7 @@ the grant to find that request and check its outcome.
             audit (cwr/read--resource randall-session grant))
       (list onward (refusal wrong-caller) (refusal borrowed)
             (refusal changed) (refusal guests) (refusal friday)
-            (refusal both) unused (refusal (caddr (cdr calendar-view)))
+            (refusal both) unused (refusal (third (rest calendar-view)))
             (= grant reissued) (record/get booking 'status_code) too-late (= booking retry)
             (refusal again)
             (record/get audit 'issuer) (record/get audit 'recipient) (record/get audit 'authority_ref)

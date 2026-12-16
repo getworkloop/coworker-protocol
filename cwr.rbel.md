@@ -10,7 +10,7 @@ The calendar is an offline example. Try `cwr calendar find-time --minutes 30`.
 ```rbel code=actions
 (namespace nil)
 (def project/config-result (target args)
-  (let process (car (apply subprocess/start
+  (let process (first (apply subprocess/start
                       (append (list 'inherit 'inherit 'inherit rbel/executable) args)))
     (subprocess/wait process)
     (record/create 'target target 'exit_code (subprocess/status process))))

@@ -109,7 +109,7 @@ fn selector_operands(
         _ => return None,
     };
     let [Value::Symbol(name), input] = fixed_fields(selector)? else { return None };
-    if !matches!(name.as_ref(), "car" | "cdr") || !matches!(input, Value::Symbol(_) | Value::Pair(_))
+    if !matches!(name.as_ref(), "bel/car" | "bel/cdr") || !matches!(input, Value::Symbol(_) | Value::Pair(_))
         || no_location(stack, e.globals.get("smark")?) != Some(true)
         || !attached(e, "vref", try_variable_access)
     { return None; }
@@ -124,17 +124,16 @@ fn selector_operands(
         }
         let cell = live_lookup_cell(e, &key, lexical, stack, globe)?;
         let LiteralCall::Primitive(actual) = literal_call(&cdr(&cell).ok()?)? else { return None };
-        if !identical(&actual, &key) { return None; }
         match &actual {
-            Value::Symbol(name) if name.as_ref() == "car" => Some(true),
-            Value::Symbol(name) if name.as_ref() == "cdr" => Some(false),
+            Value::Symbol(name) if name.as_ref() == "car" && named(&key, "bel/car") => Some(true),
+            Value::Symbol(name) if name.as_ref() == "cdr" && named(&key, "bel/cdr") => Some(false),
             _ => None,
         }
     };
     let outer = resolve(e, selector)?;
     let (subject, inner) = if matches!(input, Value::Pair(_)) {
         let [key, subject @ Value::Symbol(_)] = fixed_fields(&input)? else { return None };
-        if !named(&key, "car") && !named(&key, "cdr") { return None; }
+        if !named(&key, "bel/car") && !named(&key, "bel/cdr") { return None; }
         (subject, Some(resolve(e, &input)?))
     } else {
         (input.clone(), None)
@@ -185,7 +184,7 @@ mod selector_tests {
         let run = |e: &mut Evaluator, expr: &str| e.runtime_call("bootstrap-evaluator", vec![read(expr)]).unwrap();
         crate::assert_value(&run(e, "(no nil)"), "t");
         for _ in 0..3 {
-            crate::assert_value(&run(e, r#"(id (car "ab") \a)"#), "t");
+            crate::assert_value(&run(e, r#"(id (bel/car "ab") \a)"#), "t");
         }
         SELECTED.set([0; 2]);
     }
@@ -257,7 +256,7 @@ mod selector_tests {
         assert!(identical(&car(&a).unwrap(), &item) && identical(&cdr(&a).unwrap(), &item));
         assert!(!identical(&a, &car(&b).unwrap()));
         DIRECT_RESULTS.set(0);
-        let answer = e.runtime_call("bootstrap-evaluator", vec![read("(id (car '(yes)) 'yes)")]).unwrap();
+        let answer = e.runtime_call("bootstrap-evaluator", vec![read("(id (bel/car '(yes)) 'yes)")]).unwrap();
         crate::assert_value(&answer, "t");
         assert!(DIRECT_RESULTS.get() > 0);
         let mut peer = Evaluator::for_stdin_document().unwrap();
@@ -343,8 +342,8 @@ mod selector_tests {
         let tail = read("(later)");
         let item = Value::pair(symbol("first"), tail.clone());
         let input = list([item.clone()]);
-        let left = state("(id (car xs) expected)", input.clone(), item.clone());
-        let right = state("(join expected (cdr (car xs)))", input, item.clone());
+        let left = state("(id (bel/car xs) expected)", input.clone(), item.clone());
+        let right = state("(join expected (bel/cdr (bel/car xs)))", input, item.clone());
         let actual = entered(&mut e, &left, 0).expect("pending selector");
         let [a, b] = fixed_fields(&actual[1]).unwrap();
         assert!(identical(&a, &item) && identical(&a, &b));
@@ -365,23 +364,23 @@ mod selector_tests {
     #[test]
     fn selector_handoff_keeps_errors_dynamic_shadows_observers_and_raw_futures_in_bel() {
         let Some(mut e) = ready() else { return };
-        let left = state("(id (car xs) expected)", read("(a)"), symbol("a"));
+        let left = state("(id (bel/car xs) expected)", read("(a)"), symbol("a"));
         assert!(entered(&mut e, &left, 0).is_some());
         assert!(entered(&mut e, &left, 1700).is_none());
-        for args in [state("(id (car xs) expected)", symbol("bad"), symbol("a")),
-                     state("(id (car xs) (effect))", read("(a)"), symbol("a")),
-                     state("(id missing (cdr xs))", read("(a)"), symbol("a"))] {
+        for args in [state("(id (bel/car xs) expected)", symbol("bad"), symbol("a")),
+                     state("(id (bel/car xs) (effect))", read("(a)"), symbol("a")),
+                     state("(id missing (bel/cdr xs))", read("(a)"), symbol("a"))] {
             assert!(entered(&mut e, &args, 0).is_none());
         }
         for (kind, payload) in [("fut", read("(lit mac m)")), ("loc", symbol("where")),
-                               ("bind", read("(car lit prim cdr)"))] {
+                               ("bind", read("(bel/car lit prim cdr)"))] {
             let mut args = left.clone();
             let marker = list([e.globals["smark"].clone(), symbol(kind), payload]);
             args[2] = list([list([marker, Value::Nil])]);
             assert!(entered(&mut e, &args, 0).is_none());
         }
         let mut shadow = left.clone();
-        shadow[1] = Value::pair(read("(car lit prim cdr)"), shadow[1].clone());
+        shadow[1] = Value::pair(read("(bel/car lit prim cdr)"), shadow[1].clone());
         assert!(entered(&mut e, &shadow, 0).is_none());
         use crate::eval::base::function_observer;
         let _scope = function_observer::EvaluationScope::enter(&e.profile_control);
@@ -396,8 +395,8 @@ mod selector_tests {
     #[test]
     fn selector_handoff_leaves_displaced_caches_and_cold_primitive_sites_alone() {
         let Some(mut e) = ready() else { return };
-        let left = state("(id (car xs) expected)", read("(a)"), symbol("a"));
-        let right = state("(id expected (car xs))", read("(a)"), symbol("a"));
+        let left = state("(id (bel/car xs) expected)", read("(a)"), symbol("a"));
+        let right = state("(id expected (bel/car xs))", read("(a)"), symbol("a"));
         for (name, path) in [("applyprim", "ddda"), ("applyprim", "dddaddaddda"),
                              ("some", ""), ("mem", "dddada"), ("applylit", "dddadddadddddddadda")] {
             let Value::Closure(owner) = &e.globals[name] else { unreachable!() };
@@ -901,7 +900,7 @@ mod tests {
     fn source_handoff_keeps_call_identity_after_operator_and_operand_work() {
         if !active() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let call = list([symbol("car"), Value::Nil]);
+        let call = list([symbol("bel/car"), Value::Nil]);
         let results = list([symbol("prior")]);
         let machine = machine(&e.globals["globe"]);
         let args = [list([frame(call.clone())]), results.clone(), machine.clone()];
@@ -925,7 +924,7 @@ mod tests {
     fn ordinary_call_handoff_keeps_a_real_escapable_future() {
         if !active() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let call = read("(car (cdr '(x y)))");
+        let call = read("(bel/car (bel/cdr '(x y)))");
         let inner = car(&cdr(&call).unwrap()).unwrap();
         let rest = list([frame(symbol("o"))]);
         let stack = Value::pair(frame(call.clone()), rest.clone());
@@ -959,7 +958,7 @@ mod tests {
     fn branch_reads_live_suffix_and_declines_replaced_helper() {
         if !active() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let call = read("(if (car '(x)) 'old 'other)");
+        let call = read("(if (bel/car '(x)) 'old 'other)");
         let input = machine(&e.globals["globe"]);
         let args = [list([frame(call.clone())]), Value::Nil, input.clone()];
         let Some(Step::AtSource { action, .. }) = enter(&mut e, &args, 0).unwrap()

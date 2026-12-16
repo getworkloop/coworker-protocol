@@ -1177,7 +1177,7 @@ pub(in super::super) fn has_generated_native_entries() -> bool { !NATIVE.is_empt
 #[cfg(rbel_startup_images)]
 pub(in super::super) fn has_canonical_prs_sources() -> bool { CANONICAL_PRS_IMAGE_SOURCES && !NATIVE.is_empty() }
 
-const PUBLIC_LOOKUP_LIMIT: usize = 576;
+const PUBLIC_LOOKUP_LIMIT: usize = 1024;
 
 thread_local! {
     static PUBLIC_LOOKUP_FUEL: Value = list(std::iter::repeat_n(Value::Nil, PUBLIC_LOOKUP_LIMIT));
@@ -1193,7 +1193,7 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
         let Value::Closure(closure) = evaluator.globals.get(*name)? else { return None };
         let syntax = list([
             super::symbol("lit"), super::symbol("clo"), Value::Nil,
-            closure.parameters.clone(), closure.body.clone(),
+            closure.parameters.clone(), crate::document::qualify_bel_calls(&closure.body),
         ]);
         Some(list([super::symbol(name), syntax, Value::Closure(closure.clone())]))
     }));
@@ -1269,6 +1269,7 @@ pub(in super::super) fn make_region(
 pub(in super::super) fn same_syntax(expected: &Value, actual: &Value) -> bool {
     match (expected, actual) {
         (Value::Pair(expected), Value::Pair(actual)) => {
+            if Rc::ptr_eq(expected, actual) { return true; }
             let expected = expected.borrow();
             let actual = actual.borrow();
             same_syntax(&expected.0, &actual.0) && same_syntax(&expected.1, &actual.1)
@@ -3701,9 +3702,9 @@ mod tests {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let read = |source| Reader::new(source).read_one().unwrap();
         for (source, expected) in [
-            ("(let x (list 'a 'b 'c) (set (cadr x) 'z) x)", "(a z c)"),
-            ("(let x (list 'a 'b 'c) (set (car (cdr x)) (car x)) x)", "(a a c)"),
-            ("(let x (list 'a 'b) (set (cdr x) '(z)) x)", "(a z)"),
+            ("(let x (list 'a 'b 'c) (set (bel/cadr x) 'z) x)", "(a z c)"),
+            ("(let x (list 'a 'b 'c) (set (bel/car (bel/cdr x)) (bel/car x)) x)", "(a a c)"),
+            ("(let x (list 'a 'b) (set (bel/cdr x) '(z)) x)", "(a z)"),
         ] {
             let form = read(source);
             if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
@@ -3716,11 +3717,11 @@ mod tests {
             assert!(!identical(&first, &second));
         }
 
-        let aliased = read("(let x (list '(a b) 'c) (set (car (car x)) 'z) x)");
+        let aliased = read("(let x (list '(a b) 'c) (set (bel/car (bel/car x)) 'z) x)");
         assert!(make_public_plan(&mut evaluator, aliased.clone()).is_none());
         crate::assert_value(&evaluator.evaluate_bel(aliased).unwrap(), "((z b) c)");
 
-        let shadowed = read("(let cadr (fn (xs) (car xs)) (let x (list 'a 'b) (set (cadr x) 'z) x))");
+        let shadowed = read("(let bel/cadr (fn (xs) (bel/car xs)) (let x (list 'a 'b) (set (bel/cadr x) 'z) x))");
         assert!(make_public_plan(&mut evaluator, shadowed.clone()).is_none());
         crate::assert_value(&evaluator.evaluate_bel(shadowed).unwrap(), "(z b)");
     }
@@ -3729,7 +3730,7 @@ mod tests {
     fn compiled_find_preserves_items_and_leaves_effectful_callbacks_live() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let read = |source| Reader::new(source).read_one().unwrap();
-        let predicate = read(r"(fn (item) (= (car item) \a))");
+        let predicate = read(r"(fn (item) (= (bel/car item) \a))");
         let found = read(r#""apple""#);
         let items = list([read("\"pear\""), found.clone(), symbol("unvisited")]);
         let form = list([symbol("find"), predicate, list([symbol("quote"), items])]);
@@ -3746,7 +3747,7 @@ mod tests {
         crate::assert_value(&evaluator.evaluate_bel(effect).unwrap(), "ready");
         crate::assert_value(&evaluator.evaluate_bel(symbol("find-seen")).unwrap(), "ready");
 
-        let comparison = read(r#"(find (fn (item) (= (car item) \a)) '("pear" "apple"))"#);
+        let comparison = read(r#"(find (fn (item) (= (bel/car item) \a)) '("pear" "apple"))"#);
         evaluator.evaluate_bel(read("(def = (left right) t)")).unwrap();
         crate::assert_value(&evaluator.evaluate_bel(comparison).unwrap(), r#""pear""#);
     }
@@ -3791,7 +3792,7 @@ mod tests {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let read = |source| Reader::new(source).read_one().unwrap();
         for (source, expected) in [
-            ("(bel/map cons '(a b c) '(d e))", "((a . d) (b . e))"),
+            ("(bel/map bel/cons '(a b c) '(d e))", "((a . d) (b . e))"),
             ("(bel/map (fn (a b c) (list a b c)) '(a b) '(c) '(d e))", "((a c d))"),
             ("(bel/map (fn (x) x) '())", "nil"),
         ] {
@@ -3812,7 +3813,7 @@ mod tests {
     fn public_plan_preserves_fresh_results_and_reads_rebound_functions() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let definition = Reader::new(
-            "(def scan (xs tail) (if xs (scan (cdr xs) (join (car xs) tail)) tail))",
+            "(def scan (xs tail) (if xs (scan (bel/cdr xs) (join (bel/car xs) tail)) tail))",
         ).read_one().unwrap();
         evaluator.evaluate_bel(definition).unwrap();
         let form = Reader::new("(scan '(a b) nil)").read_one().unwrap();
@@ -3847,7 +3848,7 @@ mod tests {
     fn public_plan_declines_non_tail_recursion_and_effects() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let definition = Reader::new(
-            "(def collect (xs) (if xs (join (car xs) (collect (cdr xs))) nil))",
+            "(def collect (xs) (if xs (join (bel/car xs) (collect (bel/cdr xs))) nil))",
         ).read_one().unwrap();
         evaluator.evaluate_bel(definition).unwrap();
         let form = Reader::new("(collect '(a b))").read_one().unwrap();
@@ -3888,7 +3889,7 @@ mod tests {
     #[test]
     fn nested_user_global_lookup_returns_row_and_reports_plan() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        for source in ["(set character-store (list get chars))", "(def character-indirect (key) ((car character-store) key (cadr character-store)))"] {
+        for source in ["(set character-store (list get chars))", "(def character-indirect (key) ((bel/car character-store) key (bel/cadr character-store)))"] {
             evaluator.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
         }
         assert!(evaluator.globals.get("character-store").is_none());
@@ -3906,7 +3907,7 @@ mod tests {
         let quote = |value| list([symbol("quote"), value]);
         let key = Value::Character('🛸');
         let inner = list([symbol("lookup-key"), quote(key.clone()), quote(evaluator.globals["chars"].clone())]);
-        let form = list([symbol("car"), inner]);
+        let form = list([symbol("bel/car"), inner]);
         let result = evaluator.evaluate_bel(form.clone()).unwrap();
         let Some((source, Some(_), _)) = &evaluator.public_plan else { panic!("expected admitted nested public plan") };
         assert!(identical(source, &form));
@@ -4025,7 +4026,7 @@ mod tests {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let value = Value::pair(symbol("first"), symbol("tail"));
         let exit = list([symbol("throw"), list([symbol("quote"), value.clone()])]);
-        let unreachable = Reader::new("(car 'unreachable)").read_one().unwrap();
+        let unreachable = Reader::new("(bel/car 'unreachable)").read_one().unwrap();
         let form = list([symbol("catch"), exit, unreachable]);
         assert!(identical(&evaluator.evaluate_bel(form.clone()).unwrap(), &value));
 
@@ -4047,7 +4048,7 @@ mod tests {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let form = Reader::new(concat!(
             "(ccc (fn (continuation) ",
-            "  (dyn leave continuation (do (leave 'escaped) (car 'unreachable)))))",
+            "  (dyn leave continuation (do (leave 'escaped) (bel/car 'unreachable)))))",
         )).read_one().unwrap();
         if PUBLIC_PLAN.is_some() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
@@ -4179,7 +4180,7 @@ mod tests {
         let second = list([symbol("c")]);
         let third = list([symbol("d"), symbol("e")]);
         let input = list([first.clone(), second.clone(), third.clone()]);
-        let comparator = Reader::new("(of > len)").read_one().unwrap();
+        let comparator = Reader::new("(of > bel/len)").read_one().unwrap();
         let form = list([symbol("sort"), comparator, list([symbol("quote"), input.clone()])]);
 
         let result = evaluator.evaluate_bel(form.clone()).unwrap();
@@ -4189,7 +4190,7 @@ mod tests {
         assert!(sorted.iter().zip([&first, &third, &second])
             .all(|(item, expected)| identical(item, expected)));
 
-        let replace = Reader::new("(def len (items) (lit num (+ nil (t)) (+ nil (t))))")
+        let replace = Reader::new("(def bel/len (items) (lit num (+ nil (t)) (+ nil (t))))")
             .read_one().unwrap();
         evaluator.evaluate_bel(replace).unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
@@ -4204,7 +4205,7 @@ mod tests {
         evaluator.evaluate_bel(set).unwrap();
         let form = Reader::new(concat!(
             "(sort (fn (left right) ",
-            "        (do (set comparisons (cons (join left right) comparisons)) nil)) ",
+            "        (do (set comparisons (bel/cons (join left right) comparisons)) nil)) ",
             "      '(a b))",
         )).read_one().unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
@@ -4355,7 +4356,7 @@ mod tests {
             assert!(matches!(&evaluator.public_plan, Some((source, Some(_), _)) if identical(source, &form)));
         }
 
-        let replace = Reader::new("(def cons (head tail) 'overridden)").read_one().unwrap();
+        let replace = Reader::new("(def bel/cons (head tail) 'overridden)").read_one().unwrap();
         evaluator.evaluate_bel(replace).unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
         crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "overridden");
@@ -4364,7 +4365,7 @@ mod tests {
     #[test]
     fn public_library_does_not_replace_a_rebound_primitive() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let form = Reader::new("(cons 'first 'last)").read_one().unwrap();
+        let form = Reader::new("(bel/cons 'first 'last)").read_one().unwrap();
         crate::assert_value(&evaluator.evaluate_bel(form.clone()).unwrap(), "(first . last)");
         let rebind = Reader::new("(def join (left right) 'replacement)").read_one().unwrap();
         evaluator.evaluate_bel(rebind).unwrap();
@@ -4521,7 +4522,7 @@ mod tests {
         let mut evaluator = evaluator();
         let source = text_value(concat!(
             "```rbel example\n'probe => probe\n```\n",
-            "```rbel code\n(set seen nil)\n(set seen (cons 'once seen))\n```\n",
+            "```rbel code\n(set seen nil)\n(set seen (bel/cons 'once seen))\n```\n",
             "```rbel example\nseen => (once)\n```\n",
         ));
         let result = evaluator.runtime_call("rbel/repl-submit", vec![Value::Nil, Value::Nil, source]).unwrap();
@@ -5042,7 +5043,8 @@ fn reference_public_plan_cell(_evaluator: &mut Evaluator, args: &[Value]) -> Res
     #[test]
     fn compiler_cell_index_cold_long_lookup_never_builds_and_ordinary_lookup_upgrades() {
         let mut evaluator = evaluator();
-        let (entries, target) = compiler_cell_rows(600, 450);
+        let length = PUBLIC_LOOKUP_LIMIT + 24;
+        let (entries, target) = compiler_cell_rows(length, 450);
         compiler_cell_install_globe(&mut evaluator, &entries);
         evaluator.public_cells = None;
         for _ in 0..4 {
@@ -5052,7 +5054,7 @@ fn reference_public_plan_cell(_evaluator: &mut Evaluator, args: &[Value]) -> Res
             assert!(evaluator.public_cells.is_none(), "no speculative512-node rescan or partial cache");
         }
         assert!(identical(&evaluator.public_cell(&symbol("lookup-target"), &entries).unwrap(), &target));
-        assert_eq!(evaluator.public_cells.as_ref().unwrap().extent, 600);
+        assert_eq!(evaluator.public_cells.as_ref().unwrap().extent, length);
         assert!(identical(&evaluator.compiler_public_cell(&symbol("lookup-target"), &entries, PUBLIC_LOOKUP_LIMIT).unwrap(), &target));
         assert!(evaluator.compiler_public_cell(&symbol("missing"), &entries, PUBLIC_LOOKUP_LIMIT).is_none());
     }
@@ -6261,7 +6263,7 @@ impl ListArm {
         for formal in [&operator, &rest] {
             let Value::Symbol(name) = formal else { return None };
             if matches!(name.as_ref(), "t" | "o" | "apply" | "lit" | "quote" | "if"
-                        | "no" | "some" | "car" | "cdr" | "cons") { return None; }
+                        | "no" | "some" | "bel/car" | "bel/cdr" | "bel/cons") { return None; }
         }
         if identical(&operator, &rest) { return None; }
         let [branch, empty, _, any_missing, _, one_list, selected, _] = fixed_fields(body)?;
@@ -6270,15 +6272,15 @@ impl ListArm {
         let [test, tail] = fixed_fields(&one_list)?;
         let [drop, c] = fixed_fields(&tail)?;
         if !named(&branch, "if") || !named(&no, "no") || !named(&some, "some")
-            || !identical(&predicate, &no) || !identical(&test, &no) || !named(&drop, "cdr")
+            || !identical(&predicate, &no) || !identical(&test, &no) || !named(&drop, "bel/cdr")
             || ![a, b, c].iter().all(|operand| identical(operand, &rest))
         { return None; }
         let [cons, call, deferred] = fixed_fields(&selected)?;
         let [callback, item] = fixed_fields(&call)?;
         let [first, input] = fixed_fields(&item)?;
         let [head, d] = fixed_fields(&input)?;
-        if !named(&cons, "cons") || !identical(&callback, &operator)
-            || !named(&first, "car") || !named(&head, "car") || !identical(&d, &rest)
+        if !named(&cons, "bel/cons") || !identical(&callback, &operator)
+            || !named(&first, "bel/car") || !named(&head, "bel/car") || !identical(&d, &rest)
         { return None; }
         Some(Self { operator, rest, selected, call, deferred,
             preceding: [empty, any_missing, tail, one_list, input, item] })
@@ -6526,7 +6528,7 @@ fn resume_map_item(
         || no_location(stack, e.globals.get("smark")?) != Some(true)
     { return None; }
     let private = e.globals.get("forms")?;
-    for name in ["no", "some", "car", "cdr", "cons"] {
+    for name in ["no", "some", "bel/car", "bel/cdr", "bel/cons"] {
         let name = symbol(name);
         if !matches!(live_association(&name, private.clone())?, Value::Nil)
             || !matches!(live_association(&name, forms.clone())?, Value::Nil)
@@ -6714,7 +6716,7 @@ mod map_continuation_tests {
             fixed_fields(&car(&car(&pending).unwrap()).unwrap()).unwrap() else { unreachable!() };
         assert!(identical(&marker, &e.globals["smark"]) && named(&label, "fut"));
         let scope = &future.lexical;
-        let cons = target(&mut e, "cons");
+        let cons = target(&mut e, "bel/cons");
         for (key, expected) in [("call", &selected), ("a", &env), ("s", &args[3]),
                                 ("r", &args[4]), ("op", &cons)] {
             assert!(identical(scope.get(key).unwrap(), expected));
@@ -6794,7 +6796,7 @@ mod map_continuation_tests {
         let log = read("(seen)");
         let env = list([Value::pair(symbol("items"), input.clone()), Value::pair(symbol("log"), log.clone()),
                         read(r#"(unused lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
-        let body = read("(do (xdr log (join x (cdr log))) (if (id x 'first) (xdr items '(new)) nil) x)");
+        let body = read("(do (xdr log (join x (bel/cdr log))) (if (id x 'first) (xdr items '(new)) nil) x)");
         let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), body]);
         let args = arguments(&mut e, input.clone(), callback);
         assert!(resume(&e, &args).is_some());
@@ -6812,7 +6814,7 @@ mod map_continuation_tests {
         changed[5] = list([read("(pending)"), e.globals["globe"].clone()]);
         assert!(resume(&e, &changed).is_none());
         changed = args.clone();
-        for key in ["f", "ls", "some", "cons", "cdr", "car", "no"] {
+        for key in ["f", "ls", "some", "bel/cons", "bel/cdr", "bel/car", "no"] {
             changed[3] = list([list([list([e.globals["smark"].clone(), symbol("bind"),
                 Value::pair(symbol(key), Value::Nil)]), Value::Nil])]);
             assert!(resume(&e, &changed).is_none());
@@ -6854,7 +6856,7 @@ mod map_continuation_tests {
     #[test]
     fn map_continuation_binds_renamed_formals_and_preserves_original_operands() {
         let params = read("(visit . sources)");
-        let body = read("(if (no sources) nil (some no sources) nil (no (cdr sources)) (cons (visit (car (car sources))) (continue sources)) fallback)");
+        let body = read("(if (no sources) nil (some no sources) nil (no (bel/cdr sources)) (bel/cons (visit (bel/car (bel/car sources))) (continue sources)) fallback)");
         let plan = ListArm::compile(&params, &body).expect("structural branch");
         assert!(named(&plan.operator, "visit"));
         assert!(named(&plan.rest, "sources"));
@@ -6863,14 +6865,14 @@ mod map_continuation_tests {
         assert!(identical(&plan.selected, &selected));
         assert!(identical(&plan.call, &call));
         assert!(identical(&plan.deferred, &deferred));
-        for params in ["(visit . visit)", "(car . sources)", "(visit . missing)", "(visit sources)"] {
+        for params in ["(visit . visit)", "(bel/car . sources)", "(visit . missing)", "(visit sources)"] {
             assert!(ListArm::compile(&read(params), &body).is_none());
         }
     }
 
     #[test]
     fn map_continuation_rebinds_only_future_operators_and_declines_cold_targets() {
-        for key in ["bel/map", "cons"] {
+        for key in ["bel/map", "bel/cons"] {
             let Some((mut e, _)) = warm() else { return };
             let globe = e.globals["globe"].clone();
             let binding = e.public_cell(&symbol(key), &globe).unwrap();
@@ -7000,7 +7002,7 @@ struct ConstructorSite {
 impl ConstructorSites {
     fn compile(e: &Evaluator) -> Option<Self> {
         if !canonical_identity_prefix_context(e) || e.image_let.is_none()
-            || !protected_macro_registry(e.globals.get("bootstrap-primitives")?.clone(), &["bquote"])
+            || !protected_macro_registry(e.globals.get("bootstrap-primitives")?.clone(), &["rbel/public-bquote"])
         { return None; }
         let registry = e.globals.get("bootstrap-primitives")?;
         let lookup = |key| cdr(&live_association(&symbol(key), registry.clone())?).ok();
@@ -7027,9 +7029,9 @@ impl ConstructorSites {
         let [_, literal] = fixed_fields(&head)?;
         let [quote_tag] = fixed_fields(&literal)?;
         targets.push((symbol("bootstrap-expand-quote"), Value::Closure(quote)));
-        let Value::Closure(transformer) = lookup("bquote")? else { return None };
+        let Value::Closure(transformer) = lookup("rbel/public-bquote")? else { return None };
         let expected = crate::Reader::new(
-            "(let (sub change) (bqex e nil) (if change sub (list 'quote e)))"
+            "(let (sub change) (rbel/public-bqex e nil) (if change sub (list 'quote e)))"
         ).read_one().ok()?;
         if !same_syntax(&expected, &transformer.body) || !protected_closure_source(&transformer)
         { return None; }
@@ -7089,13 +7091,13 @@ impl ConstructorSites {
             predicate: binding_controls::TestPlan::compile(e) })
     }
 
-    fn publish(&self, e: &mut Evaluator, twice: bool, binding: bool,
+    fn publish(&self, e: &mut Evaluator, twice: bool, binding: bool, case: bool,
         roots: &ConstructorRoots, stack: &Value, machine: &Value) -> Option<()> {
         let attached = |name| {
             let Value::Closure(c) = e.globals.get(name)? else { return None };
             c.aot.for_evaluator(e)
         };
-        for name in ["bqex", "host-pattern-contains", "bootstrap-expand-let", "host-expand-pattern-fn"] {
+        for name in ["rbel/public-bqex", "host-pattern-contains", "bootstrap-expand-let", "host-expand-pattern-fn"] {
             attached(name)?;
         }
         let branch = attached("bootstrap-expand-if")?;
@@ -7122,7 +7124,7 @@ impl ConstructorSites {
         }
         // The binding and fresh-name initializers use join even if all
         // static controls are already warm. A lone bquote does not.
-        let join = if (binding || twice) && (*at != revision || !bindings.contains_key("join")) {
+        let join = if (binding || twice || case) && (*at != revision || !bindings.contains_key("join")) {
             let key = symbol("join");
             let row = live_association(&key, e.globals.get("bootstrap-primitives")?.clone())?;
             if !matches!(cdr(&row).ok()?, Value::Primitive(Primitive::Join)) { return None; }
@@ -7519,7 +7521,7 @@ fn publish_constructor_quotes(e: &mut Evaluator, args: &[Value]) -> Option<()> {
     let twice = quotes[1].is_some();
     let roots = constructor_roots(e, args, binding, twice, case)?;
     let [Value::Nil, _] = fixed_fields(&args[5])? else { return None; };
-    plan.publish(e, twice, binding, &roots, &args[3], &args[5])
+    plan.publish(e, twice, binding, case, &roots, &args[3], &args[5])
 }
 
 fn try_dispatch_applyf(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
@@ -8138,8 +8140,12 @@ fn splice_operand(value: &Value) -> Option<Option<Value>> {
     }
 }
 
-fn expand_quasiquote(
-    value: &Value, nesting: usize, budget: &mut usize, depth: usize,
+fn expand_quasiquote(value: &Value, nesting: usize, budget: &mut usize, depth: usize) -> Option<(Value, bool)> {
+    expand_with_constructor(value, nesting, budget, depth, "cons")
+}
+
+fn expand_with_constructor(
+    value: &Value, nesting: usize, budget: &mut usize, depth: usize, constructor: &str,
 ) -> Option<(Value, bool)> {
     *budget = budget.checked_sub(1)?;
     let depth = depth.checked_sub(1)?;
@@ -8160,26 +8166,26 @@ fn expand_quasiquote(
                 return Some((value, true));
             }
             let child_level = if op == "bquote" { nesting + 1 } else { nesting - 1 };
-            let (sub, changed) = expand_quasiquote(&operand, child_level, budget, depth)?;
+            let (sub, changed) = expand_with_constructor(&operand, child_level, budget, depth, constructor)?;
             if !changed { return Some((quote_syntax(value.clone()), false)); }
             let op = quote_syntax(head);
             let generated = if let Some(splice) = splice_operand(&sub)? {
-                list([symbol("cons"), op, splice])
+                list([symbol(constructor), op, splice])
             } else {
                 list([symbol("list"), op, sub])
             };
             return Some((generated, true));
         }
     }
-    let (left, left_changed) = expand_quasiquote(&head, nesting, budget, depth)?;
-    let (right, right_changed) = expand_quasiquote(&tail, nesting, budget, depth)?;
+    let (left, left_changed) = expand_with_constructor(&head, nesting, budget, depth, constructor)?;
+    let (right, right_changed) = expand_with_constructor(&tail, nesting, budget, depth, constructor)?;
     if !left_changed && !right_changed {
         return Some((quote_syntax(value.clone()), false));
     }
     let expansion = match (splice_operand(&left)?, splice_operand(&right)?) {
-        (None, None) => list([symbol("cons"), left, right]),
+        (None, None) => list([symbol(constructor), left, right]),
         (Some(left), None) => list([symbol("append"), list([symbol("spa"), left]), right]),
-        (None, Some(right)) => list([symbol("apply"), symbol("cons"), left, list([symbol("spd"), right])]),
+        (None, Some(right)) => list([symbol("apply"), symbol(constructor), left, list([symbol("spd"), right])]),
         (Some(left), Some(right)) => list([
             symbol("apply"), symbol("append"),
             list([symbol("spa"), left]), list([symbol("spd"), right]),
@@ -8189,9 +8195,17 @@ fn expand_quasiquote(
 }
 
 fn try_full_quasiquote(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    try_quasiquote(e, args, "cons")
+}
+
+fn try_public_quasiquote(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    try_quasiquote(e, args, "bel/cons")
+}
+
+fn try_quasiquote(e: &mut Evaluator, args: &[Value], constructor: &str) -> Result<Option<Step>> {
     if !e.trusted_bundled_dependencies_current() { return Ok(None); }
     let [value, Value::Nil] = args else { return Ok(None); };
-    Ok(expand_quasiquote(value, 0, &mut 4096, 64)
+    Ok(expand_with_constructor(value, 0, &mut 4096, 64, constructor)
         .map(|(expansion, changed)| Step::Done(list([expansion, Value::truth(changed)]))))
 }
 
@@ -8365,7 +8379,7 @@ mod full_quasiquote_probe_tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let read = |source| crate::Reader::new(source).read_one().unwrap();
         let registry = e.globals["bootstrap-primitives"].clone();
-        let row = live_association(&symbol("bquote"), registry).unwrap();
+        let row = live_association(&symbol("rbel/public-bquote"), registry).unwrap();
         let Value::Closure(bquote) = cdr(&row).unwrap() else { unreachable!() };
         let Value::Pair(site) = literal_at(bquote.body.clone(), "ddda").unwrap() else { unreachable!() };
         let machine = list([Value::Nil, e.globals["globe"].clone()]);
@@ -8456,14 +8470,14 @@ mod full_quasiquote_probe_tests {
         // transformer through the runtime and keep every other conditional.
         let descriptor = owner.runtime_form(read("if")).unwrap();
         let bquote = owner.runtime_form(read(
-            "(cdr (get (cdr (lit . bquote)) bootstrap-primitives id))")).unwrap();
+            "(cdr (get (cdr (lit . rbel/public-bquote)) bootstrap-primitives id))")).unwrap();
         let alternate = peer.runtime_form(read(
             "(rbel-closure clauses
                (rbel-branch (id (car clauses) (cdr (lit . change)))
                    nil (rbel-host-call bootstrap-expand-if clauses)))")).unwrap();
         let registry = peer.runtime_form(read("bootstrap-primitives")).unwrap();
         let registry = Value::pair(Value::pair(symbol("bootstrap-expand-if"), alternate), registry);
-        let registry = Value::pair(Value::pair(symbol("bquote"), bquote), registry);
+        let registry = Value::pair(Value::pair(symbol("rbel/public-bquote"), bquote), registry);
         peer.runtime_call("rbel-bind", vec![symbol("if"), descriptor]).unwrap();
         peer.runtime_call("rbel-bind", vec![symbol("bootstrap-primitives"), registry]).unwrap();
         while peer.expansion_revision < owner.expansion_revision {
@@ -8550,11 +8564,11 @@ impl BindingTemplate {
         let variable_marker = super::super::value_for(&symbol("vmark"), globe.clone())?;
         let case = QuotedMacro::certify(&globe, "case",
             "(lit clo nil (expr . args)
-              (if (no (cdr args)) (car args)
+              (if (no (bel/cdr args)) (bel/car args)
                 (let v (uvar)
                   (bquote (let (comma v) (comma expr)
-                      (if (= (comma v) (quote (comma (car args))))
-                          (comma (cadr args))
+                      (if (= (comma v) (quote (comma (bel/car args))))
+                          (comma (bel/cadr args))
                           (case (comma v) (comma-at (cddr args)))))))))",
             &["expr", "args", "v"]);
         let zap = QuotedMacro::certify(&globe, "zap",
@@ -8563,8 +8577,8 @@ impl BindingTemplate {
                 (bquote (atomic (with ((comma vo) (comma op) ((comma vc) (comma vl))
                                        (where (comma place)) (comma va) (list (comma-at args)))
                                   (case (comma vl)
-                                    a (xar (comma vc) (apply (comma vo) (car (comma vc)) (comma va)))
-                                    d (xdr (comma vc) (apply (comma vo) (cdr (comma vc)) (comma va)))
+                                    a (xar (comma vc) (apply (comma vo) (bel/car (comma vc)) (comma va)))
+                                    d (xdr (comma vc) (apply (comma vo) (bel/cdr (comma vc)) (comma va)))
                                     (err (quote bad-place))))))))",
             &["op", "place", "args", "vo", "vc", "vl", "va"]);
         let source_templates = SOURCE_MACRO_TEMPLATES.iter().filter_map(|(name, expected)| {
@@ -8795,9 +8809,9 @@ impl SyntaxConstruction {
             if name.as_ref() == "quote" { return Some(Self::Constant(value)); }
             let operand = Box::new(Self::compile(&value, names, depth)?);
             return Some(match name.as_ref() {
-                "car" => Self::First(operand),
-                "cdr" => Self::Rest(operand),
-                "cadr" => Self::First(Box::new(Self::Rest(operand))),
+                "bel/car" => Self::First(operand),
+                "bel/cdr" => Self::Rest(operand),
+                "bel/cadr" => Self::First(Box::new(Self::Rest(operand))),
                 "cddr" => Self::Rest(Box::new(Self::Rest(operand))),
                 "spa" => Self::Splice(operand),
                 _ => return None,
@@ -8906,7 +8920,7 @@ mod quoted_templates_probe_tests {
         for (name, operands, helper, replacement, expected) in [
             ("atomic", "((quote body))", "spa", "(quote (edited))", "(bind lock t edited)"),
             ("push", "((quote inserted) destination)", "uvar", "(quote alias)",
-             "(let alias (quote inserted) (zap (fn (_) (cons alias _)) destination))"),
+             "(let alias (quote inserted) (zap (fn (_) (bel/cons alias _)) destination))"),
         ] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             let globe = e.globals["rbel/printer-globe"].clone();
@@ -8990,7 +9004,7 @@ mod quoted_templates_probe_tests {
             assert_eq!(peer.expansion_revision, e.expansion_revision);
 
             // Only now does the peer receive that underlying shared source.
-            let primitive = live_association(&symbol("bquote"), e.globals["bootstrap-primitives"].clone()).unwrap();
+            let primitive = live_association(&symbol("rbel/public-bquote"), e.globals["bootstrap-primitives"].clone()).unwrap();
             let Value::Closure(transformer) = cdr(&primitive).unwrap() else { unreachable!() };
             let site = literal_at(transformer.body.clone(), "ddda").unwrap();
             let mut scope = Scope::default();
@@ -9110,7 +9124,7 @@ mod symbol_call_prefix_tests {
 pub(in crate::eval) const SOURCE_MACRO_TEMPLATES: &[(&str, &str)] = &[
     ("bind", "(lit clo nil (var expr . body) (bquote (dyn (comma var) (comma expr) (do (comma-at body)))))"),
     ("atomic", "(lit clo nil body (bquote (bind lock t (comma-at body))))"),
-    ("push", "(lit clo nil (x place) (letu v (bquote (let (comma v) (comma x) (zap (fn (_) (cons (comma v) _)) (comma place))))))"),
+    ("push", "(lit clo nil (x place) (letu v (bquote (let (comma v) (comma x) (zap (fn (_) (bel/cons (comma v) _)) (comma place))))))"),
     ("pull", "(lit clo nil (x place . rest) (letu v (bquote (let (comma v) (comma x) (zap (fn (_) (rem (comma v) _ (comma-at rest))) (comma place))))))"),
     ("from", "(lit clo nil (name . body) (letu v (bquote (withfile (comma v) (comma name) (quote in) (bind ins (comma v) (comma-at body))))))"),
     ("to", "(lit clo nil (name . body) (letu v (bquote (withfile (comma v) (comma name) (quote out) (bind outs (comma v) (comma-at body))))))"),
@@ -9683,7 +9697,7 @@ mod source_template_tests {
 
         // A peer can replace the expansion without editing any shared pair.
         let registry = e.globals["bootstrap-primitives"].clone();
-        let bquote = live_association(&symbol("bquote"), registry).unwrap();
+        let bquote = live_association(&symbol("rbel/public-bquote"), registry).unwrap();
         let Value::Closure(transformer) = cdr(&bquote).unwrap() else { unreachable!() };
         let site = literal_at(transformer.body.clone(), "ddda").unwrap();
         let nil = peer.runtime_form(read("(rbel-closure ignored nil)")).unwrap();
@@ -10215,7 +10229,7 @@ mod compiled_plain_closure_binding_tests {
             assert!(e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).is_err(), "{}", text);
         }
         crate::assert_value(&eval(&mut e, "((fn ((o lit)) lit) 'value)"), "value");
-        crate::assert_value(&eval(&mut e, "(let calls nil (list (split (fn (x) (do (set calls (cons x calls)) (id x 'b))) '(a b c)) calls))"), "(((a) (b c)) (b a))");
+        crate::assert_value(&eval(&mut e, "(let calls nil (list (split (fn (x) (do (set calls (bel/cons x calls)) (id x 'b))) '(a b c)) calls))"), "(((a) (b c)) (b a))");
         OPTIONAL_BIND_HITS.with(|hits| hits.set(0));
         crate::assert_value(&eval(&mut e, "(split (is \\.) \"999\")"), "(\"999\" nil)");
         if e.trusted_bundled_dependencies_current() {
@@ -10282,10 +10296,10 @@ mod compiled_plain_closure_binding_tests {
             ("(dyn z 'live ((fn (x (o y) (o z)) z) 'a))", "live"),
             ("(let tail (list 'rest) (id tail (apply (fn ((o x) (o y) . r) r) 'a 'b tail)))", "t"),
             ("(let events (list nil) (let f (fn ((o a) (o b (xar events 'ran))) b)
-                 (list (f nil nil) (car events) (do (f) (car events)))))", "(nil nil ran)"),
+                 (list (f nil nil) (bel/car events) (do (f) (bel/car events)))))", "(nil nil ran)"),
             ("(let final (list 'o 'z)
                  (let f (list 'lit 'clo nil (list 'x (list 'o 'y) final) 'z)
-                   (list (f 'a) (do (xdr (cdr final) (list (list 'quote 'changed))) (f 'a))
+                   (list (f 'a) (do (xdr (bel/cdr final) (list (list 'quote 'changed))) (f 'a))
                          (f 'a 'b 'supplied))))", "(nil changed supplied)"),
         ] {
             crate::assert_value(&eval(&mut e, form), expected);
@@ -10746,7 +10760,7 @@ mod leaf_operand_tests {
     #[test]
     fn shared_form_edits_reach_cached_plans_and_live_operands_after_reattachment() {
         let read = |text| crate::Reader::new(text).read_one().unwrap();
-        for (name, source) in [("quote", "(car '(x))"), ("if", "(if t 'x 'y)")] {
+        for (name, source) in [("quote", "(bel/car '(x))"), ("if", "(if t 'x 'y)")] {
             for (edit, reattach) in ["entry", "prefix", "body"].into_iter().flat_map(|mode| [(mode, false), (mode, true)]) {
                 let mut e = Evaluator::for_stdin_document().unwrap();
                 let mut peer = Evaluator::for_stdin_document().unwrap();
@@ -11017,7 +11031,7 @@ mod variable_access_tests {
         args[0] = symbol("probe-absent");
         args[2] = stack;
         assert!((plan.code)(&mut e, &args).unwrap().is_none());
-        let form = crate::Reader::new("(let a 'before (let loc (where a) (xdr (car loc) 'after) a))")
+        let form = crate::Reader::new("(let a 'before (let loc (where a) (xdr (bel/car loc) 'after) a))")
             .read_one().unwrap();
         crate::assert_value(&e.evaluate_bel(form).unwrap(), "after");
     }
@@ -11323,7 +11337,7 @@ mod resumable_branch_tests {
         assert!(named(&chosen, "edited-arm"));
         assert!(identical(&resumed[1], &tail));
 
-        let form = crate::Reader::new("(let edits (join nil nil) (list (if (do (xar edits 'once) t) (car edits) 'wrong) (car edits)))")
+        let form = crate::Reader::new("(let edits (join nil nil) (list (if (do (xar edits 'once) t) (bel/car edits) 'wrong) (bel/car edits)))")
             .read_one().unwrap();
         crate::assert_value(&e.evaluate_bel(form).unwrap(), "(once once)");
     }
@@ -11532,11 +11546,11 @@ fn canonical_public_case(e: &mut Evaluator) -> Option<Value> {
     let read = |source| crate::Reader::new(source).read_one().ok();
     let operator = pair_field(&public_binding(e, &symbol("case"), &globe), false).ok()?;
     let authored = read("(lit mac (lit clo nil (expr . args)
-        (if (no (cdr args)) (car args)
+        (if (no (bel/cdr args)) (bel/car args)
             (let v (uvar)
               (bquote (let (comma v) (comma expr)
-                        (if (= (comma v) (quote (comma (car args))))
-                            (comma (cadr args)) (case (comma v) (comma-at (cddr args))))))))))")?;
+                        (if (= (comma v) (quote (comma (bel/car args))))
+                            (comma (bel/cadr args)) (case (comma v) (comma-at (cddr args))))))))))")?;
     if !same_syntax(&authored, &operator) || !protected_syntax(&operator) { return None; }
     let uvar = pair_field(&public_binding(e, &symbol("uvar"), &globe), false).ok()?;
     if !same_syntax(&read("(lit clo nil nil (list vmark))")?, &uvar) || !protected_syntax(&uvar) {
@@ -11663,10 +11677,10 @@ mod public_case_selection_tests {
         assert!(try_public_case_selection(&mut e, &operator, &computed, &lexical, &stack, &results, &machine).is_none());
         let dotted = read("(key wanted 'taken . invalid)");
         assert!(try_public_case_selection(&mut e, &operator, &dotted, &lexical, &stack, &results, &machine).is_none());
-        let example = read("(let x (join 'old nil) (let tag 'wanted (list (case tag wanted (xar x 'new) wanted (err 'duplicate) (err 'default)) (car x))))");
+        let example = read("(let x (join 'old nil) (let tag 'wanted (list (case tag wanted (xar x 'new) wanted (err 'duplicate) (err 'default)) (bel/car x))))");
         crate::assert_value(&e.evaluate_bel(example).unwrap(), "(new new)");
 
-        let reflective = || read("(let caller 'kept (case 'wanted missing (err 'unselected) wanted (list (cdr (car scope)) (cdr (cadr scope)) (cdr (caddr scope))) 'default))");
+        let reflective = || read("(let caller 'kept (case 'wanted missing (err 'unselected) wanted (list (bel/cdr (bel/car scope)) (bel/cdr (bel/cadr scope)) (bel/cdr (bel/caddr scope))) 'default))");
         let actual = e.evaluate_bel(reflective()).unwrap();
         let saved = e.compiled_literals.pop().unwrap();
         let reference = e.evaluate_bel(reflective()).unwrap();

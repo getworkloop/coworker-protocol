@@ -15,9 +15,7 @@ Run this case directly while its current cost makes routine runs expensive.
 ```
 
 ```rbel code
-(namespace nil)
-(set bench/nested-json-reply
-  (deprecated/json/decode "{\"thread\":{\"id\":\"fixture-thread\",\"cwd\":\"/work/project\",\"preview\":\"A local synthetic response for the receive loop.\",\"turns\":[],\"modelProvider\":\"fixture\",\"status\":{\"type\":\"idle\"},\"gitInfo\":{\"branch\":\"main\",\"originUrl\":\"fixture\",\"sha\":\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"}},\"approvalPolicy\":\"never\",\"sandbox\":{\"type\":\"workspaceWrite\",\"writableRoots\":[\"/work/project\"],\"networkAccess\":false,\"excludeTmpdirEnvVar\":false},\"model\":\"fixture\",\"reasoningEffort\":\"medium\",\"cwd\":\"/work/project\",\"sessionInfo\":{\"label\":\"fixture\",\"details\":[\"local response content\",\"local response content\",\"local response content\",\"local response content\",\"local response content\",\"local response content\",\"local response content\",\"local response content\",\"local response content\",\"local response content\"]}}"))
+(load "benchmark-fixtures/print-json-reply.rbel.md")
 ```
 
 ```rbel id=format-nested-json-reply example timing=format

@@ -188,7 +188,7 @@
            '(lit clo nil (value stream)
               (let text (rbel/plain-symbol-name value)
                 (if (and text (pair stream))
-                    (do (atomic (xar stream (append (car stream) text nil))) nil)
+                    (do (atomic (xar stream (append (bel/car stream) text nil))) nil)
                     (rbel/reference-prsymbol value stream))))
         (cdr (join (xdr printer optimized)
           (cons (join 'rbel/reference-prsymbol original)
@@ -207,7 +207,7 @@
   (if (char value) (list value)
       (string value) value
       (rbel/evaluate-printing
-        (list '(fn (object queue) (do (prnice object queue) (car queue)))
+        (list '(fn (object queue) (do (prnice object queue) (bel/car queue)))
               (list 'quote value) '(newq)))))
 
 (set bootstrap-primitives
@@ -406,7 +406,7 @@
              (if (car result) (cdr result))))
       (prstring-text value)
       (rbel/evaluate-printing
-        (list '(fn (value queue) (do (print value queue) (car queue)))
+        (list '(fn (value queue) (do (print value queue) (bel/car queue)))
               (list 'quote value)
               '(newq)))))
 

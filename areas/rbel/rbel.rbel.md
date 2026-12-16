@@ -17,7 +17,6 @@ Paul Graham's original Bel source was released with an accompanying guide explai
 ```rbel code
 (namespace nil)
 (load "bel.rbel.md")
-(load "stdlib.rbel.md")
 ```
 
 We think similar to PG's interpretation that McCarthy's formal and implementation phases were an accident, we think PG's guide and syntax separation is an accident that can serve as the foundation for our language. RBel at its core is designed to have a single source of truth where AI, software, and humans can all understand and agree on both the strategic ideas behind a bit of information, as well as the tactical execution of the actual code.
@@ -53,8 +52,8 @@ We're doing a similar thing, but unlike 2019 when PG released Bel, we have large
 
 ## Startup and loading
 
-Every run starts with Bel, RBel, and the standard library available. Standard
-library names use the `std/` namespace. Documents, stdin, CLI expressions,
+Every run starts with Bel, RBel, and the standard library available. The standard
+library exports names such as `std/io/read-text` and `record/get`. Documents, stdin, CLI expressions,
 and interactive sessions share this environment without a setup block or
 `!load` directive. Startup installs definitions without opening external
 resources.
@@ -219,6 +218,23 @@ In the REPL, a string block or a code block with `bind=` waits for its closing
 fence. This lets several submissions supply one block. Saving an open block
 preserves the submitted text. A saved file uses file scope when reloaded. Ordinary code blocks still execute on each submission.
 
+### Host services
+
+Use `rbel/deadline` to limit a [subprocess read](subprocess.rbel.md#host-io-for-requests).
+`rbel/getenv` reads an environment variable. `rbel/temp-directory` creates
+a private directory that the evaluator removes when it exits.
+
+```rbel code
+(def rbel/deadline (seconds)
+  (rbel/subprocess (list 'deadline seconds)))
+
+(def rbel/getenv (name)
+  (rbel/subprocess (list 'getenv name)))
+
+(def rbel/temp-directory ()
+  (rbel/subprocess '(temp-directory)))
+```
+
 ### Choosing what a document shares
 
 A new top-level name stays in the file by default. Two libraries can each
@@ -256,8 +272,8 @@ also changes `palette/current`. Export each name after defining it. Use a
 single symbol without a slash for the namespace.
 
 Use `(namespace nil)` as the first form to define names directly in the
-global environment. This file and the standard library do that so their
-definitions are available everywhere. The REPL starts in global scope
+global environment. This file uses it for the [default vocabulary](#default-vocabulary).
+Libraries use a named namespace and export the names they share. The REPL starts in global scope
 so definitions remain available across submissions.
 
 The local rule applies to direct top-level `set`, `set-unsafe`, `def`,
@@ -328,6 +344,287 @@ framing and transcript behavior.
 ### Pending directive
 
 Any block with a `pending` directive will never evaluate. It's similar to commenting out a block of code.
+
+## Default vocabulary
+
+RBel defines its unqualified list operations, record predicate, and
+pipeline here. Libraries publish additional names under their own prefixes.
+
+### Call Bel forms
+
+Bel forms such as `if` control which arguments run. These macros pass the
+expressions to the original forms so that only the selected branch runs.
+
+```rbel code
+(mac bel/if args (bel/cons 'if args))
+(mac bel/quote args (bel/cons 'quote args))
+(mac bel/fn args (bel/cons 'fn args))
+(mac bel/where args (bel/cons 'where args))
+(mac bel/dyn args (bel/cons 'dyn args))
+(mac bel/after args (bel/cons 'after args))
+(mac bel/ccc args (bel/cons 'ccc args))
+(mac bel/thread args (bel/cons 'thread args))
+```
+
+```rbel example=bel-forms
+(bel/if t (bel/quote ready) (err 'unused))
+=> ready
+
+((bel/fn (x) (bel/car x)) '(a b))
+=> a
+```
+
+### Work with lists
+
+`first`, `second`, and `third` each return one item, or `nil` if the list
+is too short. `take` returns a list, even when you ask for one item.
+
+```rbel code
+(def first (items) (bel/car items))
+(def rest (items) (bel/cdr items))
+(def second (items) (first (rest items)))
+(def third (items) (first (rest (rest items))))
+(def length (items) (bel/len items))
+(def take (items count) (bel/first count items))
+(def filter (items predicate) (bel/keep predicate items))
+(def map (items transform) (bel/map transform items))
+```
+
+```rbel example=list-first
+(first '(monday-9 tuesday-10))
+=> monday-9
+
+(second '(monday-9 tuesday-10 wednesday-11))
+=> tuesday-10
+
+(third '(monday-9 tuesday-10 wednesday-11))
+=> wednesday-11
+
+(list (second nil) (second '(a)) (third nil) (third '(a)) (third '(a b)))
+=> (nil nil nil nil nil)
+
+(map '((a b) (c d)) second)
+=> (b d)
+
+(take '(monday-9 tuesday-10) 1)
+=> (monday-9)
+
+(rest '(monday-9 tuesday-10))
+=> (tuesday-10)
+
+(length '(monday-9 tuesday-10))
+=> 2
+
+(first nil)
+=> nil
+
+(list (map nil first) (filter nil first) (take nil 3))
+=> (nil nil nil)
+```
+
+Use the `bel/` prefix to call the underlying Bel operations with their
+original argument order. For example, `bel/first` takes the count first.
+
+```rbel example=bel-list-operations
+(bel/first 2 '(a b c))
+=> (a b)
+
+(bel/map bel/car '((a b) (c d)))
+=> (a c)
+
+(bel/map bel/cons '(a b) '(1 2))
+=> ((a . 1) (b . 2))
+```
+
+### Add an item to the front
+
+`prepend` returns a new list with one item before the original items.
+A list passed as the item stays together. Use `bel/cons` to build a dotted pair.
+
+```rbel code
+(def prepend (items item) (bel/join item items))
+```
+
+```rbel example=prepend
+(let later '(tuesday wednesday)
+  (list (prepend later 'monday) later))
+=> ((monday tuesday wednesday) (tuesday wednesday))
+
+(prepend nil '(monday 9))
+=> ((monday 9))
+```
+
+### Compare lists as sets
+
+A coworker can qualify through several teams and still need only one
+invitation. These operations compare items with Bel's `=`, so two lists
+with equal contents count as the same item. Results keep the first
+occurrence of each item, reading the left list before the right.
+
+`unique` removes repeats. `union` includes everyone on either list.
+
+```rbel code
+(def unique (items) (bel/dedup items))
+(def union (left right) (unique (bel/append left right)))
+```
+
+```rbel example=unique
+(unique '(dan alice dan))
+=> (dan alice)
+
+(unique '((dan sales) (dan support) (dan sales)))
+=> ((dan sales) (dan support))
+
+(unique nil)
+=> nil
+```
+
+```rbel example=union
+(union '(dan alice dan) '(alice sam sam))
+=> (dan alice sam)
+
+(union nil '(sam sam))
+=> (sam)
+```
+
+`intersection` keeps everyone on both lists. `difference` keeps only
+those on the first list who are absent from the second.
+
+```rbel code
+(def intersection (left right)
+  (filter (unique left) (fn (item) (bel/mem item right))))
+
+(def difference (left right)
+  (filter (unique left) (fn (item) (no (bel/mem item right)))))
+```
+
+```rbel example=intersection
+(intersection '(dan alice dan sam) '(sam dan dan))
+=> (dan sam)
+
+(intersection '(dan) nil)
+=> nil
+```
+
+```rbel example=difference
+(difference '(dan alice dan sam) '(alice))
+=> (dan sam)
+
+(difference '(dan dan) nil)
+=> (dan)
+```
+
+Use `subset?` to ask whether everyone invited is eligible. An empty
+invitation list always satisfies that rule.
+
+```rbel code
+(def subset? (items candidates)
+  (bel/all (fn (item) (bel/mem item candidates)) items))
+```
+
+```rbel example=subset
+(subset? '(alice dan alice) '(dan alice sam))
+=> t
+
+(subset? '(dan sam) '(dan))
+=> nil
+
+(subset? nil nil)
+=> t
+```
+
+### Recognize a record
+
+`record?` checks whether a value is a list of two-item entries with distinct
+keys. The [record library](stdlib/record.rbel.md) creates and updates records.
+
+```rbel code
+(def record? (value)
+  (and (proper value)
+       (all (fn (entry) (and (proper entry) (= 2 (length entry)))) value)
+       (no (dups (map value first)))))
+```
+
+```rbel example=record-shape
+(record? '((minutes 30)))
+=> t
+
+(record? '((minutes 30) (minutes 45)))
+=> nil
+
+(record? '((minutes)))
+=> nil
+```
+
+### Load the standard library
+
+The [standard library](stdlib.rbel.md) supplies `record/get` and the other
+qualified operations used below.
+
+```rbel code
+(load "stdlib.rbel.md")
+```
+
+### Pass a result to the next call
+
+`pipeline` passes the starting value as the first argument of the first call.
+Each following call receives the previous result in the same position.
+For example, the first step below selects a meeting and the second
+reads its duration.
+
+RBel expands the pipeline into ordinary nested calls before evaluation.
+The example expands to `(record/get (first '(((minutes 30)) ((minutes 60)))) 'minutes)`.
+
+```rbel code
+(mac pipeline (initial . steps)
+  (foldl (fn (step previous)
+           (if (and (pair step) (proper step))
+               (prepend (prepend (rest step) previous) (first step))
+               (err 'invalid-pipeline-step)))
+         initial steps))
+```
+
+```rbel example=pipeline
+(pipeline '(((minutes 30)) ((minutes 60)))
+  (first)
+  (record/get 'minutes))
+=> 30
+```
+
+With no steps, the starting value passes through unchanged. Each step
+must be a nonempty call. A step can take several additional arguments.
+
+```rbel example=pipeline-steps
+(pipeline '(1 2 3 4 5) (filter odd) (take 2) (map (fn (x) (* x 10))))
+=> (10 30)
+
+(pipeline 42)
+=> 42
+
+(pipeline nil (record/with 'minutes 30 'room 'office) (record/get 'room))
+=> office
+
+(let count 0
+  (let result (pipeline (do (set count (+ count 1)) 5) (- 2) (* 4))
+    (list result count)))
+=> (12 1)
+
+(safe (pipeline 1 ()))
+=> nil
+```
+
+To find who still needs an invitation, start with qualified coworkers,
+keep those available, then remove those already invited.
+
+```rbel example=pipeline-invitations
+(with (qualified '(dan alice dan sam)
+       available '(sam dan)
+       invited '(sam))
+  (pipeline qualified
+    (intersection available)
+    (difference invited)))
+=> (dan)
+```
 
 ## File conventions
 

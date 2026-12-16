@@ -45,9 +45,10 @@ working directory. Environment overrides, directory overrides, and process
 groups are not part of this first version.
 
 ```rbel code
-(namespace nil)
-(def subprocess/start (stdout stdin stderr executable . args)
+(namespace subprocess)
+(def start (stdout stdin stderr executable . args)
   (rbel/subprocess (append (list 'start stdout stdin stderr executable) args)))
+(export start)
 ```
 
 ## Reading, writing, and closing streams
@@ -81,9 +82,10 @@ deadline and return a complete line including its newline, or the final
 unterminated text at EOF.
 
 ```rbel code
-(def subprocess/wait (process)
+(def wait (process)
   (while (id (rbel/subprocess (list 'wait process)) 'pending) nil)
   nil)
+(export wait)
 ```
 
 `subprocess/status` returns `running` or an integer exit code. The native
@@ -93,11 +95,12 @@ are ordinary Bel integers. RBel returns the exit code directly and represents
 signal termination as 128 plus the signal number. Repeated status queries preserve the exit code.
 
 ```rbel code
-(def subprocess/status (process)
+(def status (process)
   (let status (rbel/subprocess (list 'status process))
     (if (no status) 'running
-        (id (car status) 'exit) (cadr status)
-        (+ 128 (cadr status)))))
+        (id (bel/car status) 'exit) (second status)
+        (+ 128 (second status)))))
+(export status)
 ```
 
 This example runs a shell with the fixed command `exit 7`. After waiting,
@@ -121,8 +124,9 @@ Calling it on an already exited child is a no-op. It acts on the immediate
 child, not any descendants that child may have launched.
 
 ```rbel code
-(def subprocess/kill (process force)
+(def kill (process force)
   (rbel/subprocess (list 'kill process force)))
+(export kill)
 ```
 
 The child below is initially running. Forced termination sends signal nine,
@@ -147,8 +151,9 @@ parent-side pipes.
 ID only while the child is running.
 
 ```rbel code
-(def subprocess/pid (process)
+(def pid (process)
   (rbel/subprocess (list 'pid process)))
+(export pid)
 ```
 
 A process handle has type `subprocess` and prints as `<subprocess>`. It cannot
@@ -188,20 +193,12 @@ It measures elapsed time using the host monotonic clock. Pass it to
 when the deadline expires. A blocking read can then finish it.
 
 ```rbel code
-(def rbel/deadline (seconds)
-  (rbel/subprocess (list 'deadline seconds)))
-
-(def subprocess/read-line (input (o deadline))
+(def read-line (input (o deadline))
   (let result 'pending
     (while (id result 'pending)
       (set result (rbel/subprocess (list 'read-line input deadline))))
     result))
-
-(def rbel/getenv (name)
-  (rbel/subprocess (list 'getenv name)))
-
-(def rbel/temp-directory ()
-  (rbel/subprocess '(temp-directory)))
+(export read-line)
 ```
 
 A timed read returns `timeout` when the deadline expires, or `nil` at EOF.

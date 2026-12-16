@@ -59,11 +59,11 @@ with TemporaryDirectory() as temporary:
         "(let feature/value nil (set feature/value 'lexical))\n"
         "(dyn feature/value nil (set feature/value 'dynamic))\n"
         "(set cell (join 'initial 'tail))\n"
-        "(set (car cell) 'pair)\n"
+        "(set (bel/car cell) 'pair)\n"
         "(set-unsafe feature/value (set feature/nested 'nested))\n"
         "(generate 'generated)\n"
         "(set (if t feature/value feature/nested) 'selected)\n"
-        "(set (cdr (get 'feature/value globe id)) 'direct)\n"
+        "(set (bel/cdr (get 'feature/value globe id)) 'direct)\n"
         '(load "other.bel")\n'
         '```\n'
     )
@@ -110,7 +110,7 @@ with TemporaryDirectory() as temporary:
     check_warnings(lines[:-3], [
         ("prnice", "bel.rbel.md:", "an unknown source"),
         ("car", "bel.rbel.md", "an unknown source"),
-        ("record/get", "stdlib.rbel.md:", "an unknown source"),
+        ("record/get", "record.rbel.md:", "an unknown source"),
     ])
 
     result = run(

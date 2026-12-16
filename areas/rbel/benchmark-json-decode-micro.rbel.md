@@ -4,20 +4,8 @@ These warm cases measure small values with and without schemas. Inputs, schemas,
 and library loading are prepared outside the timer; each complete result is
 checked before timing. Each case targets below 1 ms, reported in microseconds.
 
-```rbel code=setup
-(namespace nil)
-(load "stdlib/json/json.rbel.md")
-(set bench/empty-json-object "{}"
-     bench/json-true "true"
-     bench/json-short-string "\"a\""
-     bench/json-longer-string "\"abcdefgh\""
-     bench/json-one-field "{\"a\":true}"
-     bench/json-boolean-schema (list (std/json/schema/types/boolean))
-     bench/json-object-schema (list (std/json/schema/types/object))
-     bench/json-property-schema
-       (list (std/json/schema/types/object)
-             (std/json/schema/properties
-               (std/json/schema/property "a" (std/json/schema/types/boolean)))))
+```rbel code
+(load "benchmark-fixtures/json-decode-micro.rbel.md")
 ```
 
 ```rbel id=json-decode-empty-object example calls=100

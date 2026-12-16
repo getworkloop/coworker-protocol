@@ -55,6 +55,29 @@ fn ordinary(name: &str) -> bool {
         | "scope" | "fn" | "list" | "let" | "or" | "if" | "quote" | "rbel/source-body")
 }
 
+// Named modules capture earlier definitions. A helper is
+// still closed when no captured name occurs in its body.
+pub(super) fn unused_captures(env: &Value, body: &Value) -> Option<()> {
+    if matches!(env, Value::Nil) { return Some(()); }
+    closure_regions::bounded_list(env.clone(), 128)?;
+    let bindings = symbol_bindings(env.clone())?;
+    if bindings.keys().any(|key| !ordinary(key)) { return None; }
+    let mut pending = vec![body.clone()];
+    let mut budget = 1024usize;
+    while let Some(value) = pending.pop() {
+        budget = budget.checked_sub(1)?;
+        match value {
+            Value::Symbol(key) if bindings.contains_key(&key) => return None,
+            Value::Pair(pair) => {
+                let (head, tail) = pair.borrow().clone();
+                pending.extend([head, tail]);
+            }
+            _ => {}
+        }
+    }
+    Some(())
+}
+
 impl Fold<'_> {
     fn call(&mut self, names: Vec<Value>, args: Vec<Value>, body: Value, depth: usize) -> Option<Value> {
         if names.len() != args.len() { return None; }
@@ -128,11 +151,11 @@ impl Fold<'_> {
                 Some(list(values))
             }
             #[cfg(rbel_startup_images)]
-            ("cons" | "get", [_, _]) if self.cursor.as_ref().is_some_and(|c| c.map_stack.is_some()) => {
+            ("bel/cons" | "get", [_, _]) if self.cursor.as_ref().is_some_and(|c| c.map_stack.is_some()) => {
                 // Use the sealed Bel definitions. The lookup helper declines
                 // virtual tables, non-text trees and numeric comparisons.
                 let values = self.arguments(&args, locals, depth)?;
-                if name.as_ref() == "cons" {
+                if name.as_ref() == "bel/cons" {
                     return self.evaluator.runtime_call("cons", values).ok();
                 }
                 let stack = self.cursor.as_ref()?.map_stack.as_ref()?;
@@ -140,11 +163,11 @@ impl Fold<'_> {
                 let [value] = fields(&boxed)?;
                 Some(value)
             }
-            ("car" | "cdr" | "id" | "join", _) => {
+            ("bel/car" | "bel/cdr" | "id" | "join", _) => {
                 let values = self.arguments(&args, locals, depth)?;
                 let primitive = match (name.as_ref(), values.len()) {
-                    ("car", 1) => Primitive::Car,
-                    ("cdr", 1) => Primitive::Cdr,
+                    ("bel/car", 1) => Primitive::Car,
+                    ("bel/cdr", 1) => Primitive::Cdr,
                     ("id", 2) => Primitive::Id,
                     ("join", 2) => Primitive::Join,
                     _ => return None,
@@ -178,8 +201,9 @@ impl Fold<'_> {
                     }
                 }
                 let Value::Pair(cell) = self.evaluator.public_cell(&operator, self.globe)? else { return None };
-                let [Value::Symbol(tag), Value::Symbol(kind), Value::Nil, params, body] =
+                let [Value::Symbol(tag), Value::Symbol(kind), env, params, body] =
                     fields(&cell.borrow().1)? else { return None };
+                unused_captures(&env, &body)?;
                 if tag.as_ref() != "lit" || kind.as_ref() != "clo" { return None; }
                 #[cfg(rbel_startup_images)]
                 if let Some(cursor) = &mut self.cursor {
@@ -224,11 +248,11 @@ mod tests {
         eval(&mut e, "(def supplied-member (key (o table))
             (if (mem key (or table (xar supplied-events 'default)) caris) t nil))");
         eval(&mut e, r#"(def supplied-step (xs (o table))
-            (let key (car xs)
-              (if (id key (car "!")) (xar supplied-events 'escape)
+            (let key (bel/car xs)
+              (if (id key (bel/car "!")) (xar supplied-events 'escape)
                   (if (if table (supplied-member key table) (supplied-member key))
                       (xar supplied-events 'match)
-                      (list key (cdr xs))))))"#);
+                      (list key (bel/cdr xs))))))"#);
         let source = eval(&mut e, "supplied-step");
         let args = read(r#"("xyz" ((\a) (\b)))"#);
         let globe = e.globals["globe"].clone();
@@ -241,7 +265,7 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let mut peer = Evaluator::for_stdin_document().unwrap();
         eval(&mut e, "(set supplied-data '(a b c d))");
-        eval(&mut e, "(def choose-tail (xs (o flag)) (if flag (cdr xs) xs))");
+        eval(&mut e, "(def choose-tail (xs (o flag)) (if flag (bel/cdr xs) xs))");
         let source = eval(&mut e, "choose-tail");
         let args = read("((a b c d) t)");
         let globe = e.globals["globe"].clone();
@@ -355,12 +379,12 @@ mod tests {
         crate::assert_value(&eval(&mut e, r#"(supplied-step "ax" '((\a)))"#), "match");
         crate::assert_value(&eval(&mut e, r#"(dyn supplied-member (fn (k rows) t) (supplied-step "x" '((\a))))"#), "match");
         crate::assert_value(&eval(&mut e, r#"(dyn caris (fn (row key) t) (supplied-step "x" '((\a))))"#), "match");
-        eval(&mut e, "(set supplied-member (fn (k (o rows)) (xdr supplied-events (join k (cdr supplied-events)))))");
+        eval(&mut e, "(set supplied-member (fn (k (o rows)) (xdr supplied-events (join k (bel/cdr supplied-events)))))");
         call[1] = read(r#"("x" ((\a)))"#);
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
-        crate::assert_value(&eval(&mut e, "(cdr supplied-events)"), "nil");
+        crate::assert_value(&eval(&mut e, "(bel/cdr supplied-events)"), "nil");
         eval(&mut e, r#"(supplied-step "x" '((\a)))"#);
-        crate::assert_value(&eval(&mut e, "(cdr supplied-events)"), r#""x""#);
+        crate::assert_value(&eval(&mut e, "(bel/cdr supplied-events)"), r#""x""#);
     }
 
     #[test]
@@ -369,7 +393,7 @@ mod tests {
         for source in [
             "(lit clo nil (x (t y pair)) x)",
             "(lit clo nil (x (o y (xar supplied-events 'default))) x)",
-            "(lit clo nil (car (o y)) (car y))",
+            "(lit clo nil (bel/car (o y)) (bel/car y))",
             "(lit clo nil (x (o caris)) (mem x x caris))",
             "(lit clo nil (x (o y) . rest) y)",
             "(lit clo ((x . captured)) (x (o y)) x)",
@@ -379,7 +403,7 @@ mod tests {
             call[0] = read(source);
             assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "{source}");
         }
-        let body = read("(car x)");
+        let body = read("(bel/car x)");
         call[0] = list([symbol("lit"), symbol("clo"), Value::Nil, read("(x (o y))"), body.clone()]);
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             crate::assert_value(&e.fast_library(&call).unwrap(), r"(\x)");

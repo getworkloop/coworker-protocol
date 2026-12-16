@@ -133,7 +133,7 @@ Only Chief and the independent reviewer take fresh model turns.
 
 ```rbel code=repeat-live
 (def office/replay--round (original model policy (o turn scenarios/office/model--turn))
-  (withs (graph (cadr (cwr/resolve--session (record/get original 'organizer)))
+  (withs (graph (second (cwr/resolve--session (record/get original 'organizer)))
          facilities (cwr/open--session graph 'facilities)
          plan (cwr/read--resource facilities (cwr/get--graph-resource-ref graph 'plan))
          original-list (record/get original 'shortlist)
@@ -156,17 +156,17 @@ Only Chief and the independent reviewer take fresh model turns.
       'reason (record/get decision 'reason) 'assessment (record/get receipt 'result))))
 
 (def counts (values)
-  (map (dedup values) (fn (value)
-    (list value (len (keep (fn (item) (= item value)) values))))))
+  (map (unique values) (fn (value)
+    (list value (length (filter values (fn (item) (= item value))))))))
 
 (def summarize (rows)
   (let group (fn (row) (list (record/get row 'model) (record/get row 'policy)))
-    (map (dedup (map rows group))
+    (map (unique (map rows group))
       (fn (key)
-        (withs (matches (keep (fn (row) (= key (group row))) rows)
+        (withs (matches (filter rows (fn (row) (= key (group row))))
                 assessments (map matches (fn (row) (record/get row 'assessment)))
                 tally (fn (field) (counts (map assessments (fn (item) (record/get item field))))))
-          (record/create 'model (first key) 'policy (cadr key)
+          (record/create 'model (first key) 'policy (second key)
             'rooms (counts (map matches (fn (row) (record/get row 'room))))
             'scores (tally 'score) 'preferences (tally 'preferences)))))))
 
@@ -214,7 +214,7 @@ Try closing Cedar and changing your preference in a fresh graph.
 The original review is still available. Nobody books a room.
 
 ```lisp
-(set remaining (keep (fn (room) (no (id (cadr room) 'cedar))) scenarios/office/rooms))
+(set remaining (filter scenarios/office/rooms (fn (room) (no (id (second room) 'cedar)))))
 (do (set next-review (scenarios/office/review--round
   (scenarios/office/open--round "A screen would help." "gpt-6.1-terra" 'tradeoffs
     scenarios/office/model--turn scenarios/office/floor-plan remaining)))

@@ -10,7 +10,7 @@ same graph. A poll must return the oldest live task and finally nothing.
           rows (list (history/row last-ref 2 'pending 'echo)
                      (history/row first-ref 1 'pending 'echo))
           cell (list (list 2 rows nil))
-          session (cwr/open--session (list (car history/echo) cell) 'echo 'echo)
+          session (cwr/open--session (list (first history/echo) cell) 'echo 'echo)
           poll (fn () (cwr/next--response session '(echo)))
           oldest (poll))
     (push (history/row first-ref 3 'completed 'echo) rows)

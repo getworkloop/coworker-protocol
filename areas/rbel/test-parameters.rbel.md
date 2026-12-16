@@ -19,13 +19,13 @@ A typed parameter checks both the argument type and call arity.
 Predicates run once, respect dynamic bindings and allow omitted optional arguments.
 
 ```rbel example=typed-predicate
-(let seen (list nil) (let p (fn (x) (xdr seen (join x (cdr seen)))) (list ((fn ((t v p)) v) 'a) seen)))
+(let seen (list nil) (let p (fn (x) (xdr seen (join x (bel/cdr seen)))) (list ((fn ((t v p)) v) 'a) seen)))
 => (a (nil a))
 
 (dyn symbol (fn (arg) nil) (eif e ((fn ((t x symbol)) x) 'a) e nil))
 => mistype
 
-(let seen (list nil) (let p (fn (x) (xdr seen (join x (cdr seen))))
+(let seen (list nil) (let p (fn (x) (xdr seen (join x (bel/cdr seen))))
   (list ((fn ((t v p) (o y) (o z)) (list v y z)) 'a 'b) seen)))
 => ((a b nil) (nil a))
 ```
@@ -43,7 +43,7 @@ Binding preserves captures, rest identity, dynamic scope and changes to pending 
 => live
 
 (let args (list 'first 'before)
-  (let p (fn (x) (do (xar (cdr args) 'after) t))
+  (let p (fn (x) (do (xar (bel/cdr args) 'after) t))
     (apply (fn ((t x p) y) y) args)))
 => after
 ```

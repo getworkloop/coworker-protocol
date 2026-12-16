@@ -215,7 +215,7 @@ test("discover, run and replay a clock call under a pending response", async () 
     `
     (set hello/model-turn (fn (k p i perform)
       (withs (catalog (perform "list" "cwr_list_actions" nil)
-              address (record/get (car (record/get catalog 'result)) 'address)
+              address (record/get (first (record/get catalog 'result)) 'address)
               args (list (list "address" address) '("input" (("timezone" "Asia/Tokyo"))))
               first-call (perform "clock" "cwr_invoke_action" args)
               replay (perform "clock" "cwr_invoke_action" args))

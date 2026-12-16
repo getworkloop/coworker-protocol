@@ -85,7 +85,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
               (withs (slots (scenarios/office/find--time session parent)
                       label (turn key (append prompt " Scheduler found these shared openings: " (prs slots))
                               "Use no tools. For a request to find a time with Dan and Alice, return just the shared slot label. Otherwise return wait.")
-                      slot (car (some (fn (time) (= label (prs time))) slots)))
+                      slot (first (some (fn (time) (= label (prs time))) slots)))
                 (if slot
                     (do (set proposal (record/with scenarios/office/availability-query 'start slot 'guests '(dan alice)))
                         (append (format--time proposal) " works for both. Shall I book 30 minutes?"))
@@ -147,9 +147,9 @@ handler and grants. The calendars keep their original software integrations.
           setup (record/with week
                   'grants (append '((talk randall (create--conversation send-message respond_to--message))
                                     (reply chief (reply_to--message)))
-                            (keep (fn (grant) (or reserve (no (id (car grant) 'reserve))))
-                                  (record/get week 'grants)))
-                  'execution_grants (cons '((chief chief-ai) (respond)) (record/get week 'execution_grants)))
+                            (filter (record/get week 'grants)
+                                  (fn (grant) (or reserve (no (id (first grant) 'reserve))))))
+                  'execution_grants (prepend (record/get week 'execution_grants) '((chief chief-ai) (respond))))
           graph (cwr/create--graph pack 'randall setup
                   (list '(rbel-session session nil)
                         (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
@@ -176,9 +176,9 @@ the guest calendar exchanges.
 
 ```rbel code=chat-review
 (def describe--call (chief-session scheduler-session entry)
-  (withs (action (car (car entry))
-          ref (caddr entry)
-          caller-session (if (id (cadr (car entry)) 'scheduler) scheduler-session chief-session)
+  (withs (action (first (first entry))
+          ref (third entry)
+          caller-session (if (id (second (first entry)) 'scheduler) scheduler-session chief-session)
           work (cwr/read--resource caller-session ref)
           parent (cwr/read--resource chief-session (record/get work 'parent_invocation_ref))
           response (if (record/get parent 'source_message_ref) parent
@@ -191,18 +191,18 @@ the guest calendar exchanges.
                              'target (record/get work 'target_ref)
                              'action action 'grants grants
                              'result (record/get outcome 'result)))
-    (if (pair (car grants))
-        (record/with row 'invocation ref 'grant (cwr/read--resource chief-session (car grants)))
+    (if (pair (first grants))
+        (record/with row 'invocation ref 'grant (cwr/read--resource chief-session (first grants)))
         row)))
 
 (def office/review--chat ((randall-session thread))
-  (withs (graph (cadr (cwr/resolve--session randall-session))
+  (withs (graph (second (cwr/resolve--session randall-session))
           chief-session (cwr/open--session graph 'chief)
           scheduler-session (scenarios/office/open--scheduler-session chief-session)
-          requests (caddr (cwr/get--graph-state graph))
-          calls (keep (fn (entry)
-                        (mem (car (car entry)) '(check--availability arrange--booking book--meeting)))
-                      requests))
+          requests (third (cwr/get--graph-state graph))
+          calls (filter requests
+                      (fn (entry)
+                        (mem (first (first entry)) '(check--availability arrange--booking book--meeting)))))
     (map (rev calls) (fn (entry) (describe--call chief-session scheduler-session entry)))))
 (export office/review--chat)
 ```

@@ -9,6 +9,13 @@ Active reference examples run in source order.
 => t
 ```
 
+Bel qualification preserves case keys and literal data.
+
+```rbel example=native-bel-qualification-preserves-case-keys-and-literal-data
+(rust/test "document::tests::bel_qualification_preserves_case_keys_and_literal_data")
+=> t
+```
+
 Fence scanner respects width language and directives.
 
 ```rbel example=native-fence-scanner-respects-width-language-and-directives

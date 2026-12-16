@@ -32,8 +32,8 @@ openings. The second reports the result of asking Randall’s calendar.
 (set office/scheduler-pack
   (cwp/define--pack
     (record/with scenarios/office/pack
-      'coworkers (cons scheduler (record/get scenarios/office/pack 'coworkers))
-      'capabilities (cons 'consult (record/get scenarios/office/pack 'capabilities)))))
+      'coworkers (prepend (record/get scenarios/office/pack 'coworkers) scheduler)
+      'capabilities (prepend (record/get scenarios/office/pack 'capabilities) 'consult))))
 (export office/scheduler-pack)
 ```
 
@@ -67,7 +67,7 @@ answer. The individual guests’ calendar replies stay with Scheduler.
 
 ```rbel code=scheduler-task
 (def office/open--scheduler-session (chief-session)
-  (cwr/open--session (cadr (cwr/resolve--session chief-session)) 'scheduler))
+  (cwr/open--session (second (cwr/resolve--session chief-session)) 'scheduler))
 (export office/open--scheduler-session)
 (def office/assign--scheduler-task (chief-session parent action input)
   (cwr/request--invocation chief-session 'scheduler action
@@ -101,7 +101,7 @@ Randall and leaves the calendar alone.
 
 ```rbel code=scheduler-book
 (def office/book--meeting (booking-session parent meeting grants request-id)
-  (withs (graph (cadr (cwr/resolve--session booking-session))
+  (withs (graph (second (cwr/resolve--session booking-session))
           work (cwr/request--invocation booking-session 'randall-calendar 'book--meeting
                  (record/create 'request_id request-id 'input meeting
                                 'parent_invocation_ref parent) grants)

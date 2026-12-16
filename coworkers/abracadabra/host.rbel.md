@@ -41,7 +41,7 @@ pending. Supply a model function or select Apple.
             (list
               (list 'codex-response
                 (fn (preferences)
-                  (if (no (all (fn (entry) (mem (car entry) '(model reasoning-effort))) preferences))
+                  (if (no (all (fn (entry) (mem (first entry) '(model reasoning-effort))) preferences))
                       (err 'unsupported-provider-preference))
                   (or model-turn
                     (fn (key prompt instructions)
@@ -51,15 +51,15 @@ pending. Supply a model function or select Apple.
                   (if preferences (err 'unsupported-provider-preference))
                   apple-turn)))
           adapters
-            (cons '(rbel-session session nil)
-              (map (record/get abracadabra/proposer 'integrations)
+            (prepend (map (record/get abracadabra/proposer 'integrations)
                 (fn ((ref adapter mode))
-                (let factory (cadr (get adapter factories))
+                (let factory (second (get adapter factories))
                   (if (no factory) (err 'unavailable-provider-adapter))
                   (list adapter 'provider
                     (cwr/create--model-provider (factory (record/get all-preferences ref)) session-id
                       (or (record/get overrides ref) (record/get abracadabra/proposer 'instructions))
-                      '(proposal-read) '(proposal-reply) cwr/trace--event))))))
+                      '(proposal-read) '(proposal-reply) cwr/trace--event)))))
+              '(rbel-session session nil))
           pack (put 'coworkers
                  (list (map (record/get abracadabra/pack 'coworkers) (fn (coworker)
                    (if (id (record/get coworker 'ref) 'proposer)
@@ -79,13 +79,13 @@ pending. Supply a model function or select Apple.
 (def propose (conversation text)
   (cwr/trace--event "propose_start")
   (let (session ref counter) conversation
-    (let number (xar counter (+ 1 (car counter)))
+    (let number (xar counter (+ 1 (first counter)))
       (withs (post (cwr/send--message session ref
-                     (list (list 'send_id (append "transcript-" (prs (car counter))))
+                     (list (list 'send_id (append "transcript-" (prs (first counter))))
                            (list 'text text)) '(caller-invoke))
               sent (cwr/trace--event "transcript_saved")
               invocation (cwr/request--invocation session 'proposer 'respond_to--message
-                           (list (list 'request_id (append "proposal-" (prs (car counter))))
+                           (list (list 'request_id (append "proposal-" (prs (first counter))))
                                  (list 'source_message_ref (record/get post 'message_ref)))
                            '(caller-invoke))
               dispatched (cwr/trace--event "invocation_returned")

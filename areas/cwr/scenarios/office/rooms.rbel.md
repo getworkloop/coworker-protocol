@@ -24,7 +24,7 @@ Friday stays unranked. Nobody has reserved anything.
 (set shortlist (record/get run 'shortlist))
 (set decision (record/get run 'decision))
 (set chief (record/get run 'chief))
-(set graph (cadr (cwr/resolve--session chief)))
+(set graph (second (cwr/resolve--session chief)))
 (def compare--walks (list-of-rooms)
   (map list-of-rooms (fn (x) (list (record/get x 'room) (record/get x 'longest) (record/get x 'total)))))
 (set ordered (compare--walks (record/get shortlist 'ranked)))
@@ -46,9 +46,9 @@ Friday stays unranked. Nobody has reserved anything.
     (safe (cwr/read--resource (cwr/open--session graph person) (cwr/get--graph-resource-ref graph 'plan)))))
   '(nil nil nil))
 (def inspect--requests (office)
-  (let requests (caddr (cwr/get--graph-state office))
-    (list (len (keep (fn (item) (id (first (first item)) 'share--preference)) requests))
-          (keep (fn (item) (mem (first (first item)) '(book--meeting reserve--room))) requests))))
+  (let requests (third (cwr/get--graph-state office))
+    (list (length (filter requests (fn (item) (id (first (first item)) 'share--preference))))
+          (filter requests (fn (item) (mem (first (first item)) '(book--meeting reserve--room)))))))
 (scenarios/office/check--result 'ask-once-and-never-book (inspect--requests graph) '(3 nil))
 ```
 
@@ -78,7 +78,7 @@ open. When every starting point is unknown, there is no walking winner.
 (scenarios/office/check--result 'silence-is-not-consent
   (list (record/get (record/get fallback 'choice) 'room) (record/get fallback 'missing_replies)
         (record/get fallback 'virtual_requests)
-        (inspect--requests (cadr (cwr/resolve--session (record/get quiet 'chief)))))
+        (inspect--requests (second (cwr/resolve--session (record/get quiet 'chief)))))
   '(maple (alice-person) nil (3 nil)))
 (set unknown
   (scenarios/office/decide--room
@@ -87,6 +87,6 @@ open. When every starting point is unknown, there is no walking winner.
       scenarios/office/calendars scenarios/office/rooms)) nil))
 (scenarios/office/check--result 'unknown-walks-never-count-as-zero
   (list (record/get unknown 'choice) (record/get unknown 'reason)
-        (len (record/get unknown 'unranked)) (record/get unknown 'hybrid))
+        (length (record/get unknown 'unranked)) (record/get unknown 'hybrid))
   '(nil "Walking information is missing." 4 nil))
 ```

@@ -18,17 +18,17 @@ looks like a program stays data when read back.
       (id (type x) 'char) (list 'array "char" (list x))
       (string x) x
       (int x) (list 'array "integer" (rbel/integer/to-text x))
-      (proper x) (cons 'array (cons "list" (map x pack)))
+      (proper x) (prepend (prepend (map x pack) "list") 'array)
       (err 'unsupported-log-value)))
 
 (def unpack (x)
   (if (id x 'null) nil
       (string x) x
-      (no (id (car x) 'array)) (err 'invalid-log-record)
-      (= (cadr x) "symbol") (sym (caddr x))
-      (= (cadr x) "char") (car (caddr x))
-      (= (cadr x) "integer") (rbel/integer/from-text (caddr x))
-      (= (cadr x) "list") (map (cddr x) unpack)
+      (no (id (first x) 'array)) (err 'invalid-log-record)
+      (= (second x) "symbol") (sym (third x))
+      (= (second x) "char") (first (third x))
+      (= (second x) "integer") (rbel/integer/from-text (third x))
+      (= (second x) "list") (map (cddr x) unpack)
       (err 'invalid-log-record)))
 ```
 
@@ -57,8 +57,8 @@ pass the returned position to the next call.
 (def next (cap op after)
   (let row (rbel/capability cap (list 'array op (rbel/integer/to-text after)))
     (unless (id row 'null)
-      (list (rbel/integer/from-text (cadr row))
-            (unpack (rbel/json (list 'decode (caddr row))))))))
+      (list (rbel/integer/from-text (second row))
+            (unpack (rbel/json (list 'decode (third row))))))))
 (def read (cap after) (next cap "read" after))
 (def follow (cap after) (next cap "follow" after))
 (export read)
