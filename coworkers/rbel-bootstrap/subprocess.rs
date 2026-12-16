@@ -28,6 +28,10 @@ pub(super) fn request(
     trace: Option<&super::trace::Trace>,
 ) -> Result<Value, String> {
     let fields = proper_list(request.clone())?;
+    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+    if let Some(result) = hosted::dispatch(streams, &fields) {
+        return result;
+    }
     match fields.as_slice() {
         [Value::Symbol(op), args @ ..] if op.as_ref() == "start" =>
             super::trace::observe(trace, "subprocess/start", || start(streams, args)),
@@ -139,6 +143,8 @@ impl Drop for TemporaryDirectory {
 }
 
 pub(super) struct Process {
+    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+    host_id: String,
     #[cfg(unix)]
     child: RefCell<Child>,
 }
@@ -298,6 +304,10 @@ pub(super) fn start(
         Err("subprocesses require a native Unix host".into())
     }
 }
+
+#[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+#[path = "hosted_subprocess.rs"]
+pub(super) mod hosted;
 
 #[cfg(all(test, unix))]
 mod tests {

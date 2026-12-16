@@ -1,28 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { env } from "node:process";
 import { test } from "node:test";
 import { RBel } from "./mod.ts";
-
-const wasm = await WebAssembly.compile(
-  readFileSync(
-    env.RBEL_WASM ?? homedir() + "/.cache/rbel/rbel-typescript.wasm",
-  ),
-);
-const entry = "areas/cwr/scenarios/hello-assistant.rbel.md";
-const nested = "areas/cwr/adapters/model-response.rbel.md";
-const root = new URL("../../../../", import.meta.url);
-const files = new Map(
-  [
-    entry,
-    nested,
-    "areas/cwr/adapters/codex-model.rbel.md",
-    "areas/cwr/adapters/codex-app-server.rbel.md",
-    "areas/cwr/assistant-defaults.rbel.md",
-  ].map((path) => [path, readFileSync(new URL(path, root), "utf8")] as const),
-);
-
+import { entry, files, nested, wasm } from "./fixture.ts";
 test("a missing nested document identifies the resolved path", async () => {
   const missing = new Map(files);
   missing.delete(nested);
@@ -88,4 +67,29 @@ test("text stays data, examples stay inert, and state is private", async () => {
   other.close();
   vm.close();
   assert.throws(() => vm.eval("1"), /closed/);
+});
+
+test("async host resumes a persistent call once and reports capability errors", async () => {
+  let calls = 0;
+  const vm = await RBel.create(wasm, {
+    capabilities: {
+      echo: async (x) => {
+        calls++;
+        await new Promise((r) => setTimeout(r, 5));
+        return x;
+      },
+      fail: () => Promise.reject(new Error("offline")),
+    },
+  });
+  try {
+    assert.equal(
+      await vm.evalText('(fn (x) (rbel/capability "echo" x))', "hi"),
+      "hi",
+    );
+    assert.equal(calls, 1);
+    await assert.rejects(vm.eval('(rbel/capability "fail" t)'), /offline/);
+    assert.equal(await vm.eval("(+ 20 22)"), 42);
+  } finally {
+    await vm.close();
+  }
 });

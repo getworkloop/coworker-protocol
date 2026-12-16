@@ -1,3 +1,18 @@
+export interface Capability {
+  (request: unknown): unknown;
+  close?(): Promise<void>;
+}
+export interface HostOptions {
+  sources?: ReadonlyMap<string, string>;
+  capabilities: Readonly<Record<string, Capability>>;
+}
+export interface AsyncRBel {
+  load(path: string): Promise<void>;
+  eval(source: string): Promise<unknown>;
+  evalText(receiver: string, text: string): Promise<unknown>;
+  close(): Promise<void>;
+}
+
 type Operation = "rbel_load" | "rbel_eval" | "rbel_eval_text";
 type Bridge =
   & {
@@ -30,10 +45,31 @@ export class RBel {
     this.#bridge = bridge;
   }
 
+  static create(
+    module: WebAssembly.Module,
+    options: HostOptions,
+  ): Promise<AsyncRBel>;
+  static create(
+    module: WebAssembly.Module,
+    sources?: ReadonlyMap<string, string>,
+  ): Promise<RBel>;
   static async create(
     module: WebAssembly.Module,
-    sources: ReadonlyMap<string, string> = new Map(),
-  ): Promise<RBel> {
+    options: HostOptions | ReadonlyMap<string, string> = new Map(),
+  ): Promise<RBel | AsyncRBel> {
+    const sources = "capabilities" in options ? options.sources : options;
+    const capabilities = "capabilities" in options
+      ? new Map(Object.entries(options.capabilities))
+      : undefined;
+    const jspi = WebAssembly as typeof WebAssembly & {
+      Suspending: new (fn: typeof call) => WebAssembly.ImportValue;
+      promising: (
+        fn: Bridge[Operation],
+      ) => (...args: Parameters<Bridge[Operation]>) => Promise<number>;
+    };
+    if (capabilities && (!jspi.Suspending || !jspi.promising)) {
+      throw new Error("Async RBel requires WebAssembly JSPI");
+    }
     const view = () => new DataView(memory.buffer);
     // The evaluator needs clocks and randomness, but no ambient filesystem.
     const wasi = new Proxy<Record<string, WebAssembly.ImportValue>>({
@@ -73,32 +109,84 @@ export class RBel {
       const read = (p: number, l: number) =>
         decoder.decode(new Uint8Array(memory.buffer, p, l));
       const name = read(np, n);
-      // Return lookup failures through Wasm so it can release the session.
-      let source: string | undefined;
-      let error = name === "read-source"
-        ? "Source unavailable"
-        : "Unsupported capability: " + name;
-      try {
-        if (name === "read-source") {
-          source = sources.get(JSON.parse(read(rp, len)));
-        }
-      } catch {
-        error = "Source lookup failed";
+      const request = JSON.parse(read(rp, len));
+      function respond(value: unknown, failed = false) {
+        const bytes = encoder.encode(
+          failed
+            ? String(value) || "Host error"
+            : JSON.stringify(value ?? null),
+        );
+        if (bytes.length > cap) return overflow;
+        new Uint8Array(memory.buffer, out, bytes.length).set(bytes);
+        return failed ? -bytes.length : bytes.length;
       }
-      const bytes = encoder.encode(
-        source === undefined ? error : JSON.stringify(source),
-      );
-      if (bytes.length > cap) return overflow;
-      new Uint8Array(memory.buffer, out, bytes.length).set(bytes);
-      return source === undefined ? -bytes.length : bytes.length;
+      if (name === "read-source") {
+        // Let Wasm unwind and release the session even if the provider throws.
+        try {
+          const source = sources?.get(request);
+          return source === undefined
+            ? respond("Source unavailable", true)
+            : respond(source);
+        } catch {
+          return respond("Source lookup failed", true);
+        }
+      }
+      const handle = capabilities?.get(name);
+      if (!handle) return respond("Unsupported capability: " + name, true);
+      return Promise.resolve().then(() => handle(request)).then((value) =>
+        respond(value)
+      ).catch((error) => respond(error, true));
     }
     const instance = await WebAssembly.instantiate(module, {
       wasi_snapshot_preview1: wasi,
-      rbel_host: { call },
+      rbel_host: { call: capabilities ? new jspi.Suspending(call) : call },
     });
     const bridge = instance.exports as unknown as Bridge;
     const memory = bridge.memory;
-    return new RBel(bridge);
+    const vm = new RBel(bridge);
+    if (!capabilities) return vm;
+
+    return RBel.#asyncSession(vm, capabilities, jspi.promising);
+  }
+
+  static #asyncSession(
+    vm: RBel,
+    capabilities: Map<string, Capability>,
+    promising: (
+      fn: Bridge[Operation],
+    ) => (...args: Parameters<Bridge[Operation]>) => Promise<number>,
+  ): AsyncRBel {
+    // One Wasm stack can be suspended at a time per persistent evaluator.
+    let active = false;
+    let closing: Promise<void> | undefined;
+    async function invoke(op: Operation, source: string, text = "") {
+      if (closing) throw new Error("RBel evaluator is closed");
+      if (active) throw new Error("RBel evaluator is busy");
+      active = true;
+      try {
+        return await vm.#invoke(op, source, text, promising(vm.#bridge![op]));
+      } finally {
+        active = false;
+      }
+    }
+    return {
+      async load(path) {
+        await invoke("rbel_load", path);
+      },
+      eval: (source) => invoke("rbel_eval", source),
+      evalText: (receiver, text) => invoke("rbel_eval_text", receiver, text),
+      close() {
+        vm.close();
+        if (!closing) {
+          const hosts = new Set(capabilities.values());
+          capabilities.clear();
+          closing = Promise.all(
+            [...hosts].map(async (host) => await host.close?.()),
+          ).then(() => {});
+        }
+        return closing;
+      },
+    } satisfies AsyncRBel;
   }
 
   load(path: string): void {
@@ -115,7 +203,12 @@ export class RBel {
     this.#bridge = undefined;
   }
 
-  #invoke(operation: Operation, source: string, text = ""): unknown {
+  #invoke(
+    operation: Operation,
+    source: string,
+    text = "",
+    run?: (...args: Parameters<Bridge[Operation]>) => Promise<number>,
+  ): unknown {
     const vm = this.#bridge;
     if (!vm) throw new Error("RBel evaluator is closed");
     const code = encoder.encode(source);
@@ -123,21 +216,36 @@ export class RBel {
     const size = code.length + data.length;
     const input = vm.rbel_alloc(size);
     const output = vm.rbel_alloc(capacity);
+    function release() {
+      vm!.rbel_free(output, capacity);
+      vm!.rbel_free(input, size);
+    }
+    function resultOf(n: number) {
+      if (n === overflow) throw new Error("RBel result exceeds 1 MiB");
+      const result = decoder.decode(
+        new Uint8Array(vm!.memory.buffer, output, Math.abs(n)),
+      );
+      if (n < 0) throw new Error(result);
+      return JSON.parse(result);
+    }
+    let suspended = false;
     try {
       const bytes = new Uint8Array(vm.memory.buffer, input, size);
       bytes.set(code);
       bytes.set(data, code.length);
-      const n = vm[operation](input, size, output, capacity, code.length);
-      // Never replay an evaluation to grow the output buffer.
-      if (n === overflow) throw new Error("RBel result exceeds 1 MiB");
-      const result = decoder.decode(
-        new Uint8Array(vm.memory.buffer, output, Math.abs(n)),
-      );
-      if (n < 0) throw new Error(result);
-      return JSON.parse(result);
+      const args: Parameters<Bridge[Operation]> = [
+        input,
+        size,
+        output,
+        capacity,
+        code.length,
+      ];
+      if (!run) return resultOf(vm[operation](...args));
+      const result = run(...args);
+      suspended = true;
+      return result.then(resultOf).finally(release);
     } finally {
-      vm.rbel_free(output, capacity);
-      vm.rbel_free(input, size);
+      if (!suspended) release();
     }
   }
 }
