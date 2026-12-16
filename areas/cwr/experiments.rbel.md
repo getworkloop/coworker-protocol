@@ -11,7 +11,7 @@ symbols and lists to distinguish a room name from a person's words.
 
 ```rbel code=experiment-store
 (namespace cwr)
-(load "runtime.rbel.md")
+(require "runtime.rbel.md")
 (def pack (x)
   (if (not x) '(array)
       (string? x) x

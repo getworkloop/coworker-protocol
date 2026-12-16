@@ -19,7 +19,7 @@ the next call starts and initializes another one.
 
 ```rbel code=codex-model
 (namespace codex-app-server)
-(load "codex-app-server.rbel.md")
+(require "codex-app-server.rbel.md")
 (def await-text (thread-id request-id)
   (with (turn-id nil completions nil messages nil completed nil
          deadline (rbel/deadline 300))

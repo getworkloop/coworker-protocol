@@ -16,7 +16,7 @@ Paul Graham's original Bel source was released with an accompanying guide explai
 
 ```rbel code
 (namespace nil)
-(load "bel.rbel.md")
+(require "bel.rbel.md")
 ```
 
 We think similar to PG's interpretation that McCarthy's formal and implementation phases were an accident, we think PG's guide and syntax separation is an accident that can serve as the foundation for our language. RBel at its core is designed to have a single source of truth where AI, software, and humans can all understand and agree on both the strategic ideas behind a bit of information, as well as the tactical execution of the actual code.
@@ -58,22 +58,22 @@ and interactive sessions share this environment without a setup block or
 `!load` directive. Startup installs definitions without opening external
 resources.
 
-`load` is available for explicitly loading other code. It evaluates forms in
-order with a fresh local scope and access to shared definitions. A plain `.bel` file supplies forms
-directly; an `.rbel.md` file supplies its active code blocks. Ordinary loads
-skip examples and pending blocks. A successful `load` returns `nil`.
+Use `(require "~cwp")` to load the protocol once per interpreter. Use
+`(bel/load "~cwp")` to evaluate it again. Both return `nil` on success,
+including when `require` skips a document. RBel leaves bare `load` unbound.
 
-Use `(require "~cwp")` to load the protocol once per interpreter.
+Each evaluation runs forms in order with a fresh local scope and access
+to shared definitions. A plain `.bel` file supplies forms directly. An
+`.rbel.md` file supplies its active code blocks. Ordinary loads skip examples
+and pending blocks.
+
 `(rbel/loader/loaded? "~cwp")` returns `t` after a successful load and
-`nil` before it. Both use the same document identity and path rules as
-`load`. Invalid references and cycles still raise errors. A failed first
-load can be retried even if it left some definitions behind.
+`nil` before it. All three operations use the same resolved document identity.
+Invalid references and cycles raise errors. A failed first load can be
+retried even if it left some definitions behind. A failed reload preserves
+the record of an earlier successful load.
 
-`require` returns `nil` whether it loads or skips the document. Use
-`load` to run it again explicitly. A failed reload does not erase the
-record of an earlier successful load.
-
-`(load "~@/shared.bel")` reads `shared.bel` from the root declared by the
+`(require "~@/shared.bel")` reads `shared.bel` from the root declared by the
 host, even in a nested document. The browser host supplies a set of files.
 The CLI uses the working directory, or the entry file's directory if the
 entry file is outside it. Use a file name or a child path for loads relative to the current document.
@@ -83,11 +83,11 @@ For a file in another branch, start at `~@/` and name the path from there.
 The host also supplies **bindings**, names for resources. Both the CLI
 and browser bind `~rbel` to the language document, `~cwp` to the protocol
 and `~cwr` to the runtime with its software adapter. A pack can use
-`(load "~cwp")` without knowing where the host stores the protocol.
+`(require "~cwp")` without knowing where the host stores the protocol.
 Each document resolves its relative dependencies beside its own source.
 
 A directory binding resolves children. For example,
-`(load "~adapters/software.rbel.md")` selects the bundled software
+`(require "~adapters/software.rbel.md")` selects the bundled software
 adapter. The directory itself cannot be evaluated. Unknown bindings
 fail without searching the host root.
 
@@ -268,7 +268,7 @@ The caller can replace an export while the library keeps its helpers
 private. Try these expressions in the REPL.
 
 ```rbel example pending
-(load "palette.bel")
+(require "palette.bel")
 => nil
 (palette/read-color)
 => blue
@@ -759,7 +759,7 @@ The [standard library](stdlib.rbel.md) supplies `record/get` and the other
 qualified operations used below.
 
 ```rbel code
-(load "stdlib.rbel.md")
+(require "stdlib.rbel.md")
 ```
 
 ### Pass a result to the next call
@@ -826,4 +826,4 @@ keep those available, then remove those already invited.
 ## File conventions
 
 Some tools use `MAIN.rbel.md` as a conventional filename. A load names
-the document explicitly, as in `(load "office/MAIN.rbel.md")`.
+the document explicitly, as in `(require "office/MAIN.rbel.md")`.

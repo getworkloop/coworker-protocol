@@ -30,7 +30,7 @@
            (pair (cdr operator))
            (id (cadr operator) 'prim)
            (pair (cddr operator))
-           (or (id (caddr operator) 'load)
+           (or (id (caddr operator) 'bel/load)
                (id (caddr operator) 'require)
                (id (caddr operator) 'rbel/loader/loaded?)))))
 

@@ -7,8 +7,8 @@ Loading this definition does not change any graph or run an adapter.
 
 ```rbel code=add-monster-game-master
 (namespace pocket-monster)
-(load "runtime-demo.rbel.md")
-(load "coworker-gm-software.rbel.md")
+(require "runtime-demo.rbel.md")
+(require "coworker-gm-software.rbel.md")
 
 (def software-response (session invocation source conversation)
   (text-adventuring/rule-response session invocation source conversation

@@ -6,7 +6,7 @@ results with a fixed answer, including the order and number of occurrences.
 ## First ten active addresses
 
 ```rbel example=active-addresses
-(do (load "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
+(do (require "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
 => t
 
 (answers (list roster shortlist walk) '((t a) (nil b) (t a)))
@@ -23,7 +23,7 @@ results with a fixed answer, including the order and number of occurrences.
 ## Ordered intersection
 
 ```rbel example=shared-members
-(do (load "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
+(do (require "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
 => t
 
 (answers (list intersection shared overlap) '(b a b nil x) '(nil a a b))
@@ -42,7 +42,7 @@ results with a fixed answer, including the order and number of occurrences.
 ## Group counts
 
 ```rbel example=department-counts
-(do (load "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
+(do (require "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
 => t
 
 (answers (list counts tally histogram) '((dan ops) (sam dev) (dan ops) (pat hr)))
@@ -55,7 +55,7 @@ results with a fixed answer, including the order and number of occurrences.
 ## Inner join
 
 ```rbel example=department-offices
-(do (load "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
+(do (require "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
 => t
 
 (answers (list locations assigned pair-offices)
@@ -74,7 +74,7 @@ results with a fixed answer, including the order and number of occurrences.
 ## Top five
 
 ```rbel example=stable-winners
-(do (load "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
+(do (require "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
 => t
 
 (answers (list podium leaders winners) '((4 a) (4 b) (4 c) (4 d) (4 e) (6 f) (4 g)))
@@ -89,7 +89,7 @@ results with a fixed answer, including the order and number of occurrences.
 ## Reachability
 
 ```rbel example=graph-order
-(do (load "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
+(do (require "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
 => t
 
 (answers (list waves queue-walk explore)
@@ -103,7 +103,7 @@ results with a fixed answer, including the order and number of occurrences.
 ## Live updates
 
 ```rbel example=oldest-open
-(do (load "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
+(do (require "~@/areas/rbel/performance/projects/execution-planner/corpus.rbel.md") t)
 => t
 
 (map (list next-name pending-name oldest) history)

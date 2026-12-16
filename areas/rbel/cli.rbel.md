@@ -26,7 +26,7 @@ one test. To run one example directly, quote its reference for the shell.
 rbel test '~@/areas/rbel/test-number-arithmetic.rbel.md#experimental-decimal-public-equality'
 ```
 
-The same resolver used by `load` resolves `~@/` from the working directory.
+The same resolver used by `require` resolves `~@/` from the working directory.
 The fragment is the exact example name. A single qualified reference scans only its file.
 Prose immediately above an example describes the case.
 The normal file command still executes code blocks.
@@ -45,7 +45,7 @@ File programs can use `rbel/executable`, the invocation's first word
 when displaying a command. A document that calls `err` stops evaluation,
 reports the error on stderr and exits 1. Successful execution exits 0.
 
-Bel, RBel, the `std/` standard library, and `load` are available before the first block runs. Documents need no setup block. [Startup and loading](rbel.rbel.md#startup-and-loading) defines explicit loading and source resolution.
+Bel, RBel, the `std/` standard library, and `require` are available before the first block runs. Documents need no setup block. [Startup and loading](rbel.rbel.md#startup-and-loading) defines explicit loading and source resolution.
 
 File execution and interactive submissions share the [Bel reader](repl-reader.rbel.md). File execution reads and evaluates one form at a time. Only top-level results from the entry document are printed. A loaded document's examples run when it is checked directly.
 

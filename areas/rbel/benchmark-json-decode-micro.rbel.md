@@ -5,7 +5,7 @@ and library loading are prepared outside the timer; each complete result is
 checked before timing. Each case targets below 1 ms, reported in microseconds.
 
 ```rbel code
-(load "benchmark-fixtures/json-decode-micro.rbel.md")
+(require "benchmark-fixtures/json-decode-micro.rbel.md")
 ```
 
 ```rbel id=json-decode-empty-object example calls=100

@@ -102,8 +102,8 @@ try:
     collect('startup', started)
     submit('load_both_play_guides', '''```
 ```rbel code
-(load "areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md")
-(load "areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")
+(bel/load "areas/cwp/text-adventuring/play-dungeon-crawler.rbel.md")
+(bel/load "areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")
 ```
 ```rbel example
 (bel/map first (record/get (first dungeon-crawler/graph) 'bindings))

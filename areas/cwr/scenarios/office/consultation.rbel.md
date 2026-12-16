@@ -9,7 +9,7 @@ a separate reviewer after the round closes.
 
 ```rbel code=consultation-team
 (namespace scenarios)
-(load "facilities.rbel.md")
+(require "facilities.rbel.md")
 (def add--action (person action)
   (cwp/define--coworker
     (record/with person 'actions

@@ -29,7 +29,7 @@ test("restart between admission and execution preserves exactly one reply", asyn
     [
       "```rbel code",
       "(namespace nil)",
-      `(load "~@/${entry}")`,
+      `(require "~@/${entry}")`,
       '(set hello/model-turn (fn (k p i perform) (rbel/capability "count" "call") (perform "test" "cwr_reply" (list (list "text" "pong")))))',
       "```",
     ].join("\n"),

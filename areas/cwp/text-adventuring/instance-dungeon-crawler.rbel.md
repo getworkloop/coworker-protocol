@@ -6,11 +6,11 @@ Loading this document assembles checkpoint zero without starting game turns.
 
 ```rbel code=dungeon-setup
 (namespace nil)
-(load "runtime-demo.rbel.md")
-(load "pack.rbel.md")
-(load "runtime-bindings.rbel.md")
-(load "graph-setup.rbel.md")
-(load "instances/dungeon-crawler-scenario.rbel.md")
+(require "runtime-demo.rbel.md")
+(require "pack.rbel.md")
+(require "runtime-bindings.rbel.md")
+(require "graph-setup.rbel.md")
+(require "instances/dungeon-crawler-scenario.rbel.md")
 (set dungeon-crawler/runtime 'dungeon-runtime)
 (set dungeon-crawler/setup
   (text-adventuring/setup 'dungeon-crawler dungeon-crawler/runtime

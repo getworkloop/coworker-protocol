@@ -9,7 +9,7 @@ One planted case selects Cedar at a time outside the available options. It lives
 
 ```rbel code=office-batch
 (namespace scenarios)
-(load "live.rbel.md")
+(require "live.rbel.md")
 (def office/save--comparison (path models repetitions (o turn scenarios/office/model--turn))
   (withs (conditions (append (map models (fn (m) (list m 'baseline)))
                              (map models (fn (m) (list m 'tradeoffs))))
@@ -43,7 +43,7 @@ This example makes up to eight Codex calls using fictional office data. The
 archive contains two ordinary decisions and one planted mistake.
 
 ```lisp
-(load "areas/cwr/scenarios/office/blind.rbel.md")
+(bel/load "areas/cwr/scenarios/office/blind.rbel.md")
 (set path "office-review.sqlite")
 (scenarios/office/save--comparison path (list scenarios/office/peer-model) 1)
 (codex-app-server/stop-model)

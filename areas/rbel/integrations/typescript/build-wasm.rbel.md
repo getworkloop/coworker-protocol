@@ -11,7 +11,7 @@ JavaScript through the Wasm host interface.
 
 ```rbel code=load
 (namespace nil)
-(set wasm-build/generator (load "~@/config/generate.rbel.md"))
+(set wasm-build/generator (require "~@/config/generate.rbel.md"))
 ```
 
 ```rbel string bind=wasm-build/script

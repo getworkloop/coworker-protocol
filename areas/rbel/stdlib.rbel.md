@@ -30,7 +30,7 @@ Load the [record operations](stdlib/record.rbel.md)
 before the JSON reader uses `record/get`.
 
 ```rbel code
-(load "stdlib/record.rbel.md")
+(require "stdlib/record.rbel.md")
 ```
 
 ## Child processes
@@ -39,7 +39,7 @@ The child-process library supplies the `subprocess/` functions at startup.
 Loading the library defines functions without opening any OS resources.
 
 ```rbel code
-(load "subprocess.rbel.md")
+(require "subprocess.rbel.md")
 ```
 
 ## JSON values
@@ -50,9 +50,9 @@ the bridge representation: objects and arrays use `object` and `array` tags,
 and JSON literals use `t`, `false`, and `null`.
 
 ```rbel code
-(load "stdlib/json/json.rbel.md")
-(load "stdlib/deprecated-json.rbel.md")
-(load "stdlib/json-aliases.rbel.md")
+(require "stdlib/json/json.rbel.md")
+(require "stdlib/deprecated-json.rbel.md")
+(require "stdlib/json-aliases.rbel.md")
 ```
 
 ## YAML output
@@ -67,7 +67,7 @@ parsing the YAML implementation.
   (let loaded nil
     (fn (value)
       (unless loaded
-        (load "stdlib/yaml.rbel.md")
+        (require "stdlib/yaml.rbel.md")
         (set loaded t))
       (std/yaml/node value nil nil (std/yaml/excluded-characters)))))
 (export yaml/encode)
@@ -89,7 +89,7 @@ Load the writer on first use, just like the YAML writer.
   (let loaded nil
     (fn (value)
       (unless loaded
-        (load "stdlib/toml.rbel.md")
+        (require "stdlib/toml.rbel.md")
         (set loaded t))
       (std/toml/document value))))
 (export toml/encode)

@@ -6,8 +6,8 @@ that reading a line and decoding it are distinguishable.
 
 ```rbel code=probe
 (namespace nil)
-(load "codex.rbel.md")
-(load "codex-model.rbel.md")
+(require "codex.rbel.md")
+(require "codex-model.rbel.md")
 (def codex-probe/trace (stage)
   (rbel/write-text (append "CODEX_PROBE " stage (list \lf)) rbel/stderr))
 (let real-send codex-app-server/send

@@ -784,7 +784,7 @@ mod tests {
     #[test]
     fn stdin_document_matches_file_with_relative_loads() {
         let path = "README.md";
-        let source = "```rbel code\n(load \"rbel.rbel.md\")\n(load \"./areas/cwp/cwp.rbel.md\")\n'loaded\n```\n";
+        let source = "```rbel code\n(require \"rbel.rbel.md\")\n(require \"./areas/cwp/cwp.rbel.md\")\n'loaded\n```\n";
         let mut file_values = Vec::new();
         let evaluator = eval::Evaluator::for_document(std::path::Path::new(path)).unwrap();
         evaluate_document(path, source, evaluator, |_, value| {

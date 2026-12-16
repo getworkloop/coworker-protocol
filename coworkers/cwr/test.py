@@ -62,9 +62,9 @@ class Terminal(unittest.TestCase):
                                      (CALENDAR, "find-time", "((minutes 30))")]:
             direct = self.root / "direct.rbel.md"
             direct.write_text(f'''```rbel code=direct
-(set runtime (load "~cwr"))
-(set software (load "~adapters/software.rbel.md"))
-(set project (load "cwr.rbel.md"))
+(set runtime (require "~cwr"))
+(set software (require "~adapters/software.rbel.md"))
+(set project (require "cwr.rbel.md"))
 (set graph (project/open))
 (set caller (cwr/open--session graph 'person))
 (set work (cwr/request--invocation caller '{args[0]} '{action}

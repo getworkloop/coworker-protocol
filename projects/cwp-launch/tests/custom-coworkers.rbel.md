@@ -5,7 +5,7 @@ Its software reply and child roll must name that custom coworker, while the
 person and prepared AI turns retain the stock @gm identity.
 
 ```rbel code=custom-coworker-authorship
-(load "~@/areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md")
+(require "~@/areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md")
 (if (not (= '(you gm roller/coworker) pocket-monster/stock-coworkers))
     (err 'custom-coworker-in-stock-pack))
 (if (not (and (= 'monsterGM (record/get pocket-monster/@you/berry-reply 'author_ref))

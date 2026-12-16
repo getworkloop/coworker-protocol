@@ -6,8 +6,8 @@ the caller supplies flags in a different order.
 
 ```rbel code=arguments
 (namespace terminal)
-(load "~cwr")
-(load "~adapters/software.rbel.md")
+(require "~cwr")
+(require "~adapters/software.rbel.md")
 
 (def parse-value (kind text)
   (if (= kind '(string)) text

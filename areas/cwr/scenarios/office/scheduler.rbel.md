@@ -12,7 +12,7 @@ openings. The second reports the result of asking Randall’s calendar.
 
 ```rbel code=scheduler-pack
 (namespace scenarios)
-(load "chief.rbel.md")
+(require "chief.rbel.md")
 
 (def meeting? (input)
   (and (record? input) (record/get input 'start) (record/get input 'guests)))

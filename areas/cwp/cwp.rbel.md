@@ -59,7 +59,7 @@ Let’s follow one part of that conversation. You ask the team calendar,
 a time. You decide whether to send an invitation.
 
 The example uses a made-up week and never contacts a calendar service.
-Start RBel and enter `(load "~cwp")` in an example fence. The examples run
+Start RBel and enter `(require "~cwp")` in an example fence. The examples run
 locally in memory. Loading the file from a code fence installs the definitions
 without running the scheduling example.
 
@@ -83,7 +83,7 @@ A declaration uses named fields. Each name occurs once. The
 The constructor checks that the actions, integrations and bindings fit together.
 
 ```rbel code=coworker-declaration
-(load "declarations.rbel.md")
+(require "declarations.rbel.md")
 
 (def coworker-valid? (declaration)
   (and (record? declaration)
@@ -342,7 +342,7 @@ namespaces and collects the actions and integrations declared by coworkers.
 The constructor checks the combined declarations and returns the original pack.
 
 ```rbel code=pack-constructor
-(load "pack-composition.rbel.md")
+(require "pack-composition.rbel.md")
 
 (def define--pack (declaration)
   (let combined (cwp/compose--pack declaration)
@@ -374,7 +374,7 @@ coworker. The organizer asks for half an hour. The request stays pending
 until the calendar receives it.
 
 ```rbel example=ask-calendar
-(load "~cwr")
+(require "~cwr")
 => nil
 
 (do (set meeting/graph

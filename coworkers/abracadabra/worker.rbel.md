@@ -6,7 +6,7 @@ between marker lines. Closing stdin ends the worker.
 
 ```rbel code=serve
 (namespace nil)
-(load "host.rbel.md")
+(require "host.rbel.md")
 (set abracadabra/session-id (rbel/read-line rbel/stdin))
 (if (not abracadabra/session-id) (err 'missing-conversation-identity))
 (set cwr/trace-enabled (= (rbel/read-line rbel/stdin) (append "trace" (list \lf))))

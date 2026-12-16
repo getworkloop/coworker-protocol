@@ -6,7 +6,7 @@ two fields with every row. No CWR graph, log or session is opened.
 
 ```rbel code
 (namespace nil)
-(load "echo-setup.rbel.md")
+(require "echo-setup.rbel.md")
 ```
 
 ```rbel id=echo-rev-32 example calls=10

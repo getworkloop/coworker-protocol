@@ -5,8 +5,8 @@ adapter should still return the matching assistant text. This checks event
 handling without starting Codex or decoding JSON.
 ```rbel code=check
 (namespace nil)
-(load "codex-app-server.rbel.md")
-(load "codex-model.rbel.md")
+(require "codex-app-server.rbel.md")
+(require "codex-model.rbel.md")
 (set manual/events
   '((("method" "item/completed")
      ("params" (("threadId" "t1") ("turnId" "u1")

@@ -984,7 +984,7 @@ Now let's look at the source. The first expression defines a function
 compare it to `nil`. 
 
 ```rbel code
-(load "base.bel")
+(require "base.bel")
 ```
 
 ```rbel code bootstrap

@@ -6,7 +6,7 @@ ask another worker to help with the original message.
 
 ```rbel code=declarations
 (namespace nil)
-(load "~cwr")
+(require "~cwr")
 (def runner/participant (name)
   (cwp/define--coworker
     (record/create 'ref name

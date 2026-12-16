@@ -2,7 +2,7 @@
 
 ```rbel code
 (namespace nil)
-(load "echo-setup.rbel.md")
+(require "echo-setup.rbel.md")
 ```
 
 ```rbel id=echo-find-last-256 example calls=3

@@ -107,7 +107,7 @@ if __name__ == '__main__':
         with tempfile.TemporaryDirectory() as temp:
             Path(temp, 'session.bel').write_text('\n'.join(forms))
             try:
-                proc = subprocess.run([*args.command, '--eval', '(load "session.bel")', '"pass"'],
+                proc = subprocess.run([*args.command, '--eval', '(require "session.bel")', '"pass"'],
                                       cwd=temp, capture_output=True, timeout=args.timeout)
                 if proc.returncode or proc.stdout.splitlines()[-1:] != [b'"pass"']:
                     raise ValueError(f'{proc.stdout!r} {proc.stderr!r}')

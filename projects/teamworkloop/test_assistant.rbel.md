@@ -5,7 +5,7 @@ the host has stopped, then verify that exactly one reply survives restart.
 
 ```rbel code
 (namespace nil)
-(load "~@/projects/teamworkloop/fixtures.rbel.md")
+(require "~@/projects/teamworkloop/fixtures.rbel.md")
 (set nl (list \lf))
 (io "create" (append root "/codex")
   (cat "#!/bin/sh" nl "cd \"$CHAT_TEST\" || exit 1" nl "cat > request" nl

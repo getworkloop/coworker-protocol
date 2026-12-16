@@ -7,7 +7,7 @@ They are distinct from the people who will answer Chief.
 
 ```rbel code=room-inventory
 (namespace scenarios)
-(load "scheduler.rbel.md")
+(require "scheduler.rbel.md")
 (set office/rooms
   '((north cedar 4 (tuesday-10) whiteboard)
     (north maple 4 (tuesday-10) screen)

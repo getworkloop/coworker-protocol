@@ -10,8 +10,8 @@ OK, let's go collect the graph and do any initial setup.
 
 ```rbel code=load-pocket-monster-fixture
 (namespace nil)
-(load "runtime-demo.rbel.md")
-(load "instance-pocket-monster.rbel.md")
+(require "runtime-demo.rbel.md")
+(require "instance-pocket-monster.rbel.md")
 ```
 
 ## Open @you’s session
@@ -746,7 +746,7 @@ send a message.
   (if (and text (string? text))
       (do
         (if (not (get 'text-adventuring/codex-live-text globe id))
-            (load "private-gm-notes.rbel.md"))
+            (require "private-gm-notes.rbel.md"))
         (let number
              (set pocket-monster/next-turn-number
                (+ pocket-monster/next-turn-number 1))

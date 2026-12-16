@@ -5,7 +5,7 @@ question. The first three programs live in [addresses](addresses.rbel.md).
 
 ```rbel code
 (namespace nil)
-(load "addresses.rbel.md")
+(require "addresses.rbel.md")
 
 (def answers (functions . inputs)
   (map functions (fn (f) (apply f inputs))))

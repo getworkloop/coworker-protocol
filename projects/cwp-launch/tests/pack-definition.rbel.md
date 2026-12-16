@@ -5,7 +5,7 @@ routes belong to those coworkers. The constructor returns the declaration
 without executing validators or requiring installed adapters.
 
 ```rbel code=pack-definition-checks
-(load "~@/areas/cwp/roller/pack.rbel.md")
+(require "~@/areas/cwp/roller/pack.rbel.md")
 (if (not (id roller/pack (cwp/define--pack roller/pack)))
     (err 'pack-constructor-replaced-value))
 (def pack-definition-check/reject (declaration)

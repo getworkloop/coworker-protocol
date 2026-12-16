@@ -20,8 +20,8 @@ The test also checks that opening the file with a different revision fails.
 
 ```rbel code=setup
 (namespace nil)
-(load "~@/areas/cwr/scenarios/hello-assistant.rbel.md")
-(load "~@/areas/cwr/adapters/graph-log.rbel.md")
+(require "~@/areas/cwr/scenarios/hello-assistant.rbel.md")
+(require "~@/areas/cwr/adapters/graph-log.rbel.md")
 (def fresh ()
   (cwr/create--graph hello/pack 'you hello/setup
     (bel/cons (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)

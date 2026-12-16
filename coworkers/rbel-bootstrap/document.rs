@@ -809,7 +809,7 @@ mod tests {
     #[test]
     fn rbel_lists_and_bel_calls_share_one_program() {
         let mut e = Evaluator::bundled_document("scratch.rbel.md").unwrap();
-        for name in ["car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr"] {
+        for name in ["car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {
             assert!(e.evaluate_bel(symbol(name)).is_err(), "{name}");
             e.evaluate_bel(symbol(&format!("bel/{name}"))).unwrap();
         }
@@ -860,7 +860,7 @@ mod tests {
     fn active_reference_examples_run_in_source_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         // Run the frozen examples with the names they were written for.
-        for name in ["map", "first", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr"] {
+        for name in ["map", "first", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {
             let original = evaluator.evaluate_bel(symbol(&format!("bel/{name}"))).unwrap();
             let globe = evaluator.runtime_form(symbol("globe")).unwrap();
             evaluator.runtime_call("bootstrap-bind-global", vec![globe, symbol(name), original]).unwrap();

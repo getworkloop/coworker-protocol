@@ -1,7 +1,7 @@
 # Check the live office without contacting Codex
 
 ```rbel code=check-live
-(load "live.rbel.md")
+(require "live.rbel.md")
 (set calls nil)
 (def pretend (role evidence instructions model)
   (set calls (prepend calls role))

@@ -34,8 +34,8 @@ Load Pocket Monsters and CWR's tool adapter. The game opens its conversation
 while the Codex app-server is still stopped.
 
 ```rbel code=roller-tool-description pending
-(load "play-pocket-monsters.rbel.md")
-(load "~@/areas/cwr/adapters/tools.rbel.md")
+(require "play-pocket-monsters.rbel.md")
+(require "~@/areas/cwr/adapters/tools.rbel.md")
 
 (if codex/server (err 'roller-expected-stopped-app-server))
 

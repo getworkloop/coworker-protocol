@@ -2,7 +2,7 @@
 
 ```rbel code=check
 (namespace nil)
-(load "action-fixture.rbel.md")
+(require "action-fixture.rbel.md")
 (set probe/preferences (record/get (record/get abracadabra/proposer 'integration_preferences) 'proposer-codex))
 (if (not (= (record/get probe/preferences 'model) "gpt-6.1-terra")) (err 'model-preference-lost))
 (if (not (id (record/get probe/preferences 'reasoning-effort) 'low)) (err 'effort-preference-lost))

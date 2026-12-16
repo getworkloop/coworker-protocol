@@ -5,10 +5,10 @@ next turn initializes a fresh server. The mock does not start Codex.
 
 ```rbel code=check
 (namespace nil)
-(load "codex-app-server.rbel.md")
-(load "codex-model.rbel.md")
-(load "mocks/codex-app-server.rbel.md")
-(load "~@/areas/rbel/mocks.rbel.md")
+(require "codex-app-server.rbel.md")
+(require "codex-model.rbel.md")
+(require "mocks/codex-app-server.rbel.md")
+(require "~@/areas/rbel/mocks.rbel.md")
 (set check/reuse-stops 0)
 (mocks/with ((codex-app-server/start mocks/codex-start)
              (codex-app-server/stop (fn () (set check/reuse-stops (+ check/reuse-stops 1))))

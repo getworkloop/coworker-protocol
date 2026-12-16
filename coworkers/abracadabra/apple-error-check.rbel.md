@@ -2,7 +2,7 @@
 
 ```rbel code=check
 (namespace nil)
-(load "host.rbel.md")
+(require "host.rbel.md")
 (set apple/timeout-seconds 1)
 (eif problem (apple/turn "test" "test" "test")
   (if apple/server (err 'host-not-cleaned))

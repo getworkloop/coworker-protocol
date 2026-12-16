@@ -3,7 +3,7 @@
 Look up one prepared session binding or inbox record. The variants exercise error handling, lock binding, and the record’s access check. Each case checks the original value by identity.
 
 ```rbel code
-(load "benchmark-graph-setup.rbel.md")
+(require "benchmark-graph-setup.rbel.md")
 ```
 
 ```rbel id=dungeon-find-record example calls=20

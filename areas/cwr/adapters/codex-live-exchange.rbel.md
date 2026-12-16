@@ -6,8 +6,8 @@ Run this manually to exercise a real Codex app server. The review concerns an
 existing benchmark; if Codex cannot locate it, it should say so.
 
 ```rbel pending=live
-(load "~@/coworkers/abracadabra/proposal-prototype.rbel.md")
-(load "codex-model.rbel.md")
+(require "~@/coworkers/abracadabra/proposal-prototype.rbel.md")
+(require "codex-model.rbel.md")
 (set abracadabra/trace t)
 (set abracadabra/prompt
   "You are a CWR coworker. Answer the request in the conversation. Be specific about evidence and do not invent findings. You may inspect local files. Do not modify files.")

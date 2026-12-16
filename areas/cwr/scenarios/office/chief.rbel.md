@@ -17,7 +17,7 @@ checks permission again when Chief makes the request.
 
 ```rbel code=chief-menu
 (namespace scenarios)
-(load "pack.rbel.md")
+(require "pack.rbel.md")
 
 (def allowed? (graph target action grants)
   (let contract (cwr/get--action-contract graph target action)
@@ -130,7 +130,7 @@ Randall can read. A failed turn or invalid choice returns
 `((reason executor-failed))` instead.
 
 ```rbel code=chief-live
-(load "~@/areas/cwr/adapters/codex-model.rbel.md")
+(require "~@/areas/cwr/adapters/codex-model.rbel.md")
 (def office/schedule--meeting ((o model))
   (scenarios/office/run--scheduling-request
     (scenarios/office/create--chief-graph (fn (key prompt instructions)

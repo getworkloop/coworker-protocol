@@ -5,7 +5,7 @@ compares routes privately. [Chief](consultation.rbel.md) asks each person
 about the same shortlist once. This run ends with a recommendation.
 
 ```rbel code=office-decision
-(load "consultation.rbel.md")
+(require "consultation.rbel.md")
 (set run (scenarios/office/run--consultation
   '((randall pass) (dan-person whiteboard) (alice-person virtual))))
 (record/get run 'decision)

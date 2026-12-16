@@ -30,7 +30,7 @@ calendars from the first column to the second while Chief waits.
 
 ```rbel code=changing-week
 (namespace scenarios)
-(load "chief-chat.rbel.md")
+(require "chief-chat.rbel.md")
 
 (def update--calendar (who changed?)
   (let guest (record/get who 'ref)
@@ -144,7 +144,7 @@ Codex CLI. Choose a model available to your account. As in
 and interprets the messages. The calendars stay local.
 
 ```lisp
-(load "areas/cwr/scenarios/office/changes.rbel.md")
+(bel/load "areas/cwr/scenarios/office/changes.rbel.md")
 (set trial (scenarios/office/open--changing-office (fn (key prompt instructions)
   (codex-app-server/model-turn key prompt instructions "gpt-6.1-terra"))))
 (set chat-office (first trial))

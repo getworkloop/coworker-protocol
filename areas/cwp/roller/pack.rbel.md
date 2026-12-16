@@ -18,8 +18,8 @@ and result and supplies the handler that performs the roll.
 
 ```rbel code=load-roller-action
 (namespace roller)
-(load "~@/areas/cwp/cwp.rbel.md")
-(load "coworker-roller-software.rbel.md")
+(require "~@/areas/cwp/cwp.rbel.md")
+(require "coworker-roller-software.rbel.md")
 ```
 
 ## Pack declaration

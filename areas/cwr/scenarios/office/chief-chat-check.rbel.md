@@ -4,7 +4,7 @@ Use the same replies from the model in two separate conversations.
 Only one graph gives Chief booking permission.
 
 ```rbel code=chat-check
-(load "chief-chat.rbel.md")
+(require "chief-chat.rbel.md")
 
 (def check--conversation (reserve expected)
   (withs (labels '("tuesday-10" "wait" "book")

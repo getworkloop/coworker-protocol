@@ -4,7 +4,7 @@ Open the GM session on a fresh adventure graph before timing. The empty
 inbox at checkpoint zero has a known version and payload.
 
 ```rbel code
-(load "~@/areas/cwp/text-adventuring/instance-dungeon-crawler.rbel.md")
+(require "~@/areas/cwp/text-adventuring/instance-dungeon-crawler.rbel.md")
 (set bench-gm (cwr/open--session dungeon-crawler/graph
                 'gm 'gm-person-integration))
 ```

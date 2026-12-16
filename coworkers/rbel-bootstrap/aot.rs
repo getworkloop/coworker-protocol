@@ -4744,7 +4744,7 @@ mod tests {
             include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs"))).unwrap();
         evaluator.activate_bundled_compiler(true);
         assert!(evaluator.bundled_compiler.as_ref().unwrap().repl);
-        let source = text_value("```rbel code\n(load \"rbel.rbel.md\")\n```\n");
+        let source = text_value("```rbel code\n(require \"rbel.rbel.md\")\n```\n");
         let result = evaluator.runtime_call("rbel/repl-submit", vec![Value::Nil, Value::Nil, source]).unwrap();
         let result = proper_list(result).unwrap();
         crate::assert_value(&result[0], "t");
@@ -7772,7 +7772,7 @@ mod literal_dispatch_probe_tests {
 fn ordinary_call_operator(value: &Value) -> bool {
     match literal_call(value) {
         Some(LiteralCall::Closure(_)) => true,
-        Some(LiteralCall::Primitive(name)) => !["load", "require", "rbel/loader/loaded?"].iter().any(|key| named(&name, key)),
+        Some(LiteralCall::Primitive(name)) => !["bel/load", "require", "rbel/loader/loaded?"].iter().any(|key| named(&name, key)),
         None => false,
     }
 }

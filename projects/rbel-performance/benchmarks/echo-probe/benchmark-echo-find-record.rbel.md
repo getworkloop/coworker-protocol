@@ -6,7 +6,7 @@ lookup must skip the newer version and return the original list cell.
 
 ```rbel code
 (namespace nil)
-(load "~cwr")
+(require "~cwr")
 (def fixture/rows (n)
   (let rows nil
     (repeat n

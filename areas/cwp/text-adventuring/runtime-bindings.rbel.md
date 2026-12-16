@@ -6,10 +6,10 @@ need no handler. The Codex registration retains the prepared/live demo adapter;
 assembly does not start Codex or inspect account credentials.
 
 ```rbel code=local-adventure-adapters
-(load "~@/areas/cwr/adapters/software.rbel.md")
-(load "coworker-gm-software.rbel.md")
-(load "coworker-gm-codex.rbel.md")
-(load "coworker-roller-software.rbel.md")
+(require "~@/areas/cwr/adapters/software.rbel.md")
+(require "coworker-gm-software.rbel.md")
+(require "coworker-gm-codex.rbel.md")
+(require "coworker-roller-software.rbel.md")
 
 (if (not (get 'text-adventuring/local-adapters globe id))
   (set text-adventuring/local-adapters

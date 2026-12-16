@@ -54,7 +54,7 @@ def submit(label,command):
     collect(label,began,command)
 try:
     collect('startup',started)
-    submit('load_prepared_adventure','```\n```rbel code\n(load "areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")\n```\n```rbel example\n(record/get dungeon-crawler/last-reply \'text)\n')
+    submit('load_prepared_adventure','```\n```rbel code\n(bel/load "areas/cwp/text-adventuring/invocation-dungeon-crawler.rbel.md")\n```\n```rbel example\n(record/get dungeon-crawler/last-reply \'text)\n')
     submit('examine_bell','''```
 ```rbel code
 (def dungeon-play/move (send-id text)

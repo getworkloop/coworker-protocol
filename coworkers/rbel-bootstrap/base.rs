@@ -1873,7 +1873,7 @@ impl Evaluator {
             ("id", Primitive::Id), ("type", Primitive::Type), ("join", Primitive::Join),
             ("car", Primitive::Car), ("cdr", Primitive::Cdr), ("err", Primitive::Error),
             ("require", Primitive::Require), ("rbel/loader/loaded?", Primitive::Loaded),
-            ("load", Primitive::Load), ("xdr", Primitive::Xdr), ("xar", Primitive::Xar),
+            ("bel/load", Primitive::Load), ("xdr", Primitive::Xdr), ("xar", Primitive::Xar),
             ("sym", Primitive::Sym), ("nom", Primitive::Nom), ("wrb", Primitive::Wrb),
             ("rdb", Primitive::Rdb), ("ops", Primitive::Ops), ("cls", Primitive::Cls),
             ("stat", Primitive::Stat), ("coin", Primitive::Coin), ("sys", Primitive::Sys),

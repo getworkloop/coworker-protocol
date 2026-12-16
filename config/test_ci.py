@@ -177,7 +177,7 @@ esac
             (f'({pair} {pair})', "Duplicate output path: infra/github/ci.json"),
         ]:
             document.write_text(f"""```rbel code
-(set generator (load "generate.rbel.md"))
+(set generator (require "generate.rbel.md"))
 (set result (config/run "config/ci.rbel.md" (fn () '{outputs})))
 ```
 """)

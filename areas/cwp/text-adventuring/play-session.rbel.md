@@ -6,7 +6,7 @@ and Codex thread. Loading the functions performs no game turns.
 
 ```rbel code=shared-play-session
 (namespace text-adventuring)
-(load "runtime-demo.rbel.md")
+(require "runtime-demo.rbel.md")
 
 (def open-play (graph)
   (withs (session (cwr/open--session graph 'you 'you-rbel-session)

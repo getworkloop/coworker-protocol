@@ -9,7 +9,7 @@ turn slows down JSON decoding. Replace the launcher for one turn and restore
 it even if the exchange fails.
 
 ```rbel code=check
-(load "codex-model.rbel.md")
+(require "codex-model.rbel.md")
 (def start-fixture ()
   (set-unsafe codex-app-server/server
     (subprocess/start nil nil 'inherit "python3" "areas/cwr/adapters/mocks/codex-json-server.py")))

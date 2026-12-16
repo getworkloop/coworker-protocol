@@ -5,7 +5,7 @@ Abracadabra's conversation response behavior.
 
 ```rbel code=fixture
 (namespace nil)
-(load "host.rbel.md")
+(require "host.rbel.md")
 (set probe/action
   (list '(capability propose--work)
         (list 'input_valid (fn (input) (string? (record/get input 'text))))

@@ -2,7 +2,7 @@
 
 ```rbel code=check
 (namespace nil)
-(load "host.rbel.md")
+(require "host.rbel.md")
 (def probe/one (key prompt instructions) "provider-one")
 (def probe/two (key prompt instructions) "provider-two")
 (set probe/first (abracadabra/open probe/one "first"))

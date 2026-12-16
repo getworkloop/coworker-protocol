@@ -2,7 +2,7 @@
 
 ```rbel code
 (namespace nil)
-(load "~cwr")
+(require "~cwr")
 (set id-fixture/graph (list '((runtime_ref fixture) (bindings ((a a) (b b) (c c))))))
 (set id-fixture/a (cwr/open--session id-fixture/graph 'a)
      id-fixture/b (cwr/open--session id-fixture/graph 'b)

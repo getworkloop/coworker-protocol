@@ -9,7 +9,7 @@ decoded value is checked outside the timer. It belongs in the 1 ms bucket
 because parsing a small message is a normal warm operation.
 
 ```rbel code
-(load "stdlib/json/json.rbel.md")
+(require "stdlib/json/json.rbel.md")
 ```
 
 ```rbel id=json-decode-notification example

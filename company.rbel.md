@@ -53,7 +53,7 @@ ledger and try the refund policy from outside the pack.
 
 ```rbel code=protocol
 (namespace company)
-(load "~cwp")
+(require "~cwp")
 ```
 
 ### People
@@ -309,7 +309,7 @@ The host supplies both the runtime and its software adapter through
 authorized requests to the billing function.
 
 ```rbel code=runtime
-(load "~cwr")
+(require "~cwr")
 ```
 
 ```rbel code=adapters
@@ -596,5 +596,5 @@ RBEL_BUILD_MODE=no-pgo nix develop -c ./coworkers/bin/rbel company.rbel.md
 ```
 
 The same command without `company.rbel.md` opens an interactive session.
-At the `rbel example>` prompt, `(load "company.rbel.md")` also checks
+At the `rbel example>` prompt, `(bel/load "company.rbel.md")` also checks
 each result marked with `=>`. A successful load returns `nil`.

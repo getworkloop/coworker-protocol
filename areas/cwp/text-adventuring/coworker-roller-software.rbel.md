@@ -6,7 +6,7 @@ function remains available for callers that need only the prepared value.
 
 ```rbel code=load-roller
 (namespace text-adventuring)
-(load "~@/areas/cwp/roller/pack.rbel.md")
+(require "~@/areas/cwp/roller/pack.rbel.md")
 ```
 
 ```rbel code=roller-fixture-roll

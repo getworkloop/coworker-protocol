@@ -5,9 +5,9 @@ coworkers, each with its own integration, setup parameter, and state resource.
 Both use the host's shared software adapter and the unchanged dice handler.
 
 ```rbel code=named-inclusion-declarations
-(load "~@/areas/cwr/runtime.rbel.md")
-(load "~@/areas/cwr/adapters/software.rbel.md")
-(load "~@/areas/cwp/roller/pack.rbel.md")
+(require "~@/areas/cwr/runtime.rbel.md")
+(require "~@/areas/cwr/adapters/software.rbel.md")
+(require "~@/areas/cwp/roller/pack.rbel.md")
 (set inclusion-check/local
   (cwp/define--pack
     (put 'parameters '(((title text)))

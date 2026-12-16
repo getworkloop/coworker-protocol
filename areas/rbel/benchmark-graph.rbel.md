@@ -3,7 +3,7 @@
 Use the prepared adventure graph and Dungeon lock and error handler. The authorized read checks the checkpoint, version, and empty inbox payload. The authorization case checks the actor and graph identity.
 
 ```rbel code
-(load "benchmark-graph-setup.rbel.md")
+(require "benchmark-graph-setup.rbel.md")
 ```
 
 ```rbel id=dungeon-read-resource-lock-err example calls=20

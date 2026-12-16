@@ -3,7 +3,7 @@
 **Pending** until live Codex turns are reworked.
 
 ```rbel code=probe pending
-(load "host.rbel.md")
+(require "host.rbel.md")
 (set abracadabra/session-id "apple-probe")
 (set probe/conversation (abracadabra/open nil "codex-probe"))
 (rbel/write-text "FIRST_BEGIN

@@ -6,10 +6,10 @@ Run `rbel config/all.rbel.md --check` for a read-only comparison.
 ```rbel code=all
 (namespace nil)
 (set config/collect t)
-(set config/ci (load "ci.rbel.md"))
-(set config/worker (load "wrangler.rbel.md"))
-(set config/site (load "~@/site/site.rbel.md"))
-(set config/wasm-build (load "~@/areas/rbel/integrations/typescript/build-wasm.rbel.md"))
+(set config/ci (require "ci.rbel.md"))
+(set config/worker (require "wrangler.rbel.md"))
+(set config/site (require "~@/site/site.rbel.md"))
+(set config/wasm-build (require "~@/areas/rbel/integrations/typescript/build-wasm.rbel.md"))
 (set config/collect nil)
 
 (def config/outputs ()

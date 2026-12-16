@@ -9,12 +9,12 @@ checks GitHub requires before merge. Run `rbel config/ci.rbel.md --check`
 from the repository root to compare all six outputs. Omit `--check` to
 regenerate them. The [shared generator](generate.rbel.md) handles both modes.
 
-RBel puts the function first. Here `(load "generate.rbel.md")` loads
+RBel puts the function first. Here `(require "generate.rbel.md")` loads
 the generator and `set` gives the result a name.
 
 ```rbel code=load
 (namespace nil)
-(set ci/generator (load "generate.rbel.md"))
+(set ci/generator (require "generate.rbel.md"))
 ```
 
 ## Workflow and job names

@@ -19,7 +19,7 @@ async function fixture(
     [
       "```rbel code",
       "(namespace nil)",
-      `(load "~@/${entry}")`,
+      `(require "~@/${entry}")`,
       '(set hello/model-turn (fn (k p i perform) (perform "test" "cwr_reply" (list (list "text" "pong")))))',
       setup,
       "```",

@@ -15,7 +15,7 @@ DOCUMENT = ROOT / 'areas/rbel/bel.rbel.md'
 GUIDE_SHA256 = '1ad2e98ca02bb7e37561439741d50fcc378f7e8391c0f196c365856ba9a6f19b'
 # This pins the current presentation, including existing RBel additions. It is
 # not evidence that every existing addition is part of the published guide.
-DOCUMENT_TOKENS_SHA256 = '90902fee29864389d14e0d05130b2d36255f7774ed9b9865f838864e3316f534'
+DOCUMENT_TOKENS_SHA256 = '48e27cc10bd74f9ad44ba5664cef7266a6603ddbf1c97ba6c2f6ce96b65db04a'
 MOVED = ("Then come three common combinations of car and cdr: cadr, which gets "
          "the second element of a list, cddr, which takes two elements off the "
          "front, and caddr, which gets the third element. We'll have other ways "
