@@ -156,3 +156,29 @@
           else
             "${score[@]}"
           fi
+  "check-feedback":
+    "if": |2-
+      github.repository == 'getworkloop/coworker-protocol' && github.event_name == 'workflow_run' &&
+            github.event.action == 'completed' && github.event.workflow_run.head_repository.full_name == github.repository &&
+            (github.event.workflow_run.event == 'pull_request' ||
+             (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))
+    "permissions":
+      "contents": "read"
+      "actions": "read"
+      "pull-requests": "read"
+    "runs-on": "ubuntu-latest"
+    "timeout-minutes": 5
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "ref": "refs/heads/main"
+          "persist-credentials": false
+      -
+        "name": "Report check selection and merge timing"
+        "env":
+          "FEEDBACK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Smoke-test the default launcher when build inputs change\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR and the RBel CLI without PGO\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
+          "GH_TOKEN": "${{ github.token }}"
+          "RUN_ID": "${{ github.event.workflow_run.id }}"
+          "ATTEMPT": "${{ github.event.workflow_run.run_attempt }}"
+        "run": "python3 -B coworkers/test-selection/feedback.py"

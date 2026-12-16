@@ -70,7 +70,7 @@ def validate(catalog, plan, sha):
     return set(skipped)
 
 
-def resolve(catalog):
+def resolve(catalog, evidence=None):
     # Require both parents of the proposed merge. Never filter a rerun or main.
     if (os.environ.get("GITHUB_EVENT_NAME") != "pull_request"
             or os.environ.get("GITHUB_RUN_ATTEMPT") != "1"):
@@ -91,6 +91,8 @@ def resolve(catalog):
                 raise
             time.sleep(5)
     skipped = validate(catalog, plan, sha)
+    if evidence is not None:
+        evidence['mode'] = 'prediction'
     if any(p.startswith(("areas/rbel/", "coworkers/rbel-bootstrap/", "coworkers/bin/rbel",
                          "projects/cwp-launch/examples/document-edit/", "flake.")) for p in paths):
         skipped.difference_update(("native-build", "suite"))
@@ -105,11 +107,15 @@ def main():
     args = parser.parse_args()
     catalog = json.loads(os.environ["CHECK_CATALOG"])
     if args.apply:
+        evidence = dict(mode="policy", tree=active.git("rev-parse", "HEAD^{tree}"),
+                        catalog=active.digest(catalog))
         try:
-            skipped = resolve(catalog)
+            skipped = resolve(catalog, evidence)
         except Exception as error:
             active.summary(f"Check selection unavailable ({type(error).__name__}). Running all checks.")
-            return
+            evidence["mode"] = "fallback"
+            skipped = set()
+        print("JEV_CHECK_USE", json.dumps(dict(evidence, skipped=sorted(skipped))))
         active.summary("Skipped check groups: " + (", ".join(sorted(skipped)) or "none"))
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
             for key in sorted(skipped):

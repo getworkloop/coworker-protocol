@@ -152,3 +152,23 @@ and unobserved groups provide no evidence of accuracy. The aggregate gate is
 excluded to avoid counting a failure twice. Omitted step seconds sum observed
 durations across parallel jobs and exclude setup. They measure potential runner
 savings only. The native suite reflects the tests actually run on the PR.
+
+### Completed check feedback
+
+The read-only check-feedback job in Jev test selection trial runs after
+same-repository PR and main CI. Look for JEV_CHECK_FEEDBACK and the job
+summary. Only groups recorded by a consuming job and actually skipped by
+Actions count. If a preceding step fails, subsequent skips provide no evidence.
+
+On main the reporter matches the merged PR head, source tree and check catalog.
+Missed groups failed on main after a PR skip. Unverified groups lack a complete
+main result. Unknown or unmatched runs provide no overall accuracy claim.
+Gate seconds run from workflow creation through the required gate succeeding.
+The delta is main minus PR, including queue time and normal runner variation.
+It is unavailable if either gate did not pass or the timing involves a rerun.
+
+Run `python3 -B coworkers/test-selection/feedback.py --recent` with GitHub CLI
+access to summarize the latest 100 Jev workflow_run events. Count each PR
+workflow run once. Full fallback rate excludes policy, inactive and unknown
+runs. Partial fallback means some jobs used a prediction while others fell
+back. Logs are subject to GitHub retention.
