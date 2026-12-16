@@ -140,6 +140,12 @@ use its latest visible message. Archive or restore from the thread menu.
 The sidebar shows active threads below their channel. An archived thread
 retains its history and rejects new posts.
 
+Desktop v2 clients can call `branch.rename(title)` to update a branch
+for everyone in the room. The host keeps the original source and title
+for creation retries and legacy announcements. The optional sixth field
+of a directory entry identifies the original announcement in the parent
+channel. Zero means the host found no verified announcement.
+
 Desktop v2 reads a directory and per-conversation history over the same TLS
 connection, then receives live changes. The sender receives a private
 request receipt. Reopening reads authorized history again.
