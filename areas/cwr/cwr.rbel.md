@@ -16,6 +16,9 @@ own work. In the [office walkthrough](scenarios/office/graph-walkthrough.rbel.md
 Randall owns the graph and can read Chief’s confirmation. The exchanges
 between Chief and the guest calendars remain private.
 
+See [what a graph remembers](memos/graph-persistence.md) for how coworkers
+can continue work after a restart.
+
 ## Follow a request
 
 In the [scheduling walkthrough](scenarios/meeting.rbel.md), the organizer
