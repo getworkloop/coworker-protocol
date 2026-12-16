@@ -17,7 +17,7 @@ and preserve the error, so a later exchange can start cleanly.
                (codex-app-server/receive mocks/codex-receive))
     (list (codex-app-server/model-turn nil "first" "test")
           (codex-app-server/model-turn nil "second" "test")
-          (eif problem
+          (try problem
             (mocks/with ((codex-app-server/receive (fn (deadline) (err 'simulated))))
               (codex-app-server/model-turn nil "failure" "test"))
             problem 'unexpected-success)

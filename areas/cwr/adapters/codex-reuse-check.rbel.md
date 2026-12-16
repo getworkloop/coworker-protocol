@@ -17,7 +17,7 @@ next turn initializes a fresh server. The mock does not start Codex.
   (let replies
     (list (codex-app-server/reusing-model-turn nil "first" "test")
           (codex-app-server/reusing-model-turn nil "second" "test")
-          (eif problem
+          (try problem
             (mocks/with ((codex-app-server/receive (fn (deadline) (err 'simulated))))
               (codex-app-server/reusing-model-turn nil "failure" "test"))
             problem 'unexpected-success)

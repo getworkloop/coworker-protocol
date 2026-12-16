@@ -3,7 +3,7 @@
 ```rbel example=gm-read-grant-rechecked
 (do (require "~@/projects/rbel-performance/benchmarks/history/dungeon.rbel.md")
     (history/read history/small 'latest history/n4)
-    (eif msg (cwr/read--resource-version history/small dungeon-crawler/inbox-ref 'latest nil)
+    (try msg (cwr/read--resource-version history/small dungeon-crawler/inbox-ref 'latest nil)
          msg nil))
 => permission-denied
 ```
@@ -16,7 +16,7 @@ latest version.
 (do (require "~@/projects/rbel-performance/benchmarks/history/dungeon.rbel.md")
  (repeat 6 (history/read history/long history/zero history/zero))
  (list (history/read history/long history/zero history/zero)
-       (eif msg (cwr/read--resource-version history/long dungeon-crawler/inbox-ref 'latest nil) msg nil)
+       (try msg (cwr/read--resource-version history/long dungeon-crawler/inbox-ref 'latest nil) msg nil)
        (history/read history/long 'latest history/n256)))
 => (((items nil)) permission-denied ((items (new))))
 ```

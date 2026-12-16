@@ -98,7 +98,7 @@ grade it, so the host rejects this configuration before starting work.
 
 ```rbel code=reviewer-needs-read
 (scenarios/office/check--result 'reviewer-needs-read
-  (eif problem (cwr/create--graph review-pack 'randall
+  (try problem (cwr/create--graph review-pack 'randall
     (record/with week 'grants (rest (record/get week 'grants))
       'reviews (record/create '(randall-calendar book--meeting)
         (record/create 'slot 'proposal 'rule (cwp/define--review 'dan 1))))

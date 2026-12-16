@@ -16,7 +16,7 @@ Try `codex` on PATH first. If the process cannot start, try the CLI bundled with
     (set codex-app-server/server nil))
 
 (def launch ()
-  (eif result (subprocess/start nil nil 'inherit "codex" "app-server")
+  (try result (subprocess/start nil nil 'inherit "codex" "app-server")
     (or (safe (subprocess/start nil nil 'inherit
                 "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex" "app-server"))
         (err result))

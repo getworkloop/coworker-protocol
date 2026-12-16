@@ -148,9 +148,14 @@ the original result through `bel/` when the caller consumes more information.
 
 Use `text-to-symbol` and `symbol-to-text` to convert names. Empty text and the text `"nil"` name different symbols.
 
-`to-text` aliases `bel/prs` to preserve the exact printer output. A `try` form must preserve `eif`'s binding
-and evaluate only the selected branch. A `define-macro` form must preserve
-unevaluated arguments and generated code. Review both separately from lists.
+`to-text` aliases `bel/prs` to preserve the exact printer output.
+
+`(try name expression on-error on-success)` uses `bel/eif` directly. The
+expression runs once. The selected branch sees the error or result in
+`name`. A successful `nil` still selects the success branch.
+
+The proposed `define-macro` form must preserve unevaluated arguments
+and generated code.
 
 ## Require the Bel prefix for 251 names
 

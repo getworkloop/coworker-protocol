@@ -2,6 +2,36 @@
 
 ## Branches and bindings
 
+`try` evaluates its input once in the outer scope. The result binding
+is local to the selected branch.
+
+```rbel example=try-binds-result-once
+(let result 'outer
+  (let visits nil
+    (list (try result (do (set visits (join result visits)) nil)
+               (err 'wrong-branch) (list 'ok result))
+          visits result)))
+=> ((ok nil) (outer) outer)
+```
+
+An error payload can itself be `nil`. An error in the handler reaches
+the outer `try`.
+
+```rbel example=try-handles-errors
+(try result (err nil) (list 'error result) (err 'wrong-branch))
+=> (error nil)
+
+(try outer (try inner (err 'missing) (err (list 'wrapped inner)) 'unexpected)
+     outer 'unexpected)
+=> (wrapped missing)
+
+(try result (err 'failed) result)
+=> failed
+
+(try result 42 'unexpected)
+=> nil
+```
+
 An empty `if` returns `nil`. A false test skips its branch and takes the fallback.
 
 ```rbel example=if-skips-false-branch

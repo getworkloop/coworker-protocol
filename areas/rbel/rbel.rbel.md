@@ -385,6 +385,26 @@ expressions to the original forms so that only the selected branch runs.
 => a
 ```
 
+### Handle an error
+
+`(try name expression on-error on-success)` evaluates the expression once.
+If it raises an error, the first branch runs with `name` bound to the error.
+Otherwise the second branch runs with `name` bound to the result, even
+when the result is `nil`. Only the selected branch runs. An error raised
+inside that branch passes to the enclosing handler.
+
+```rbel code
+(set try bel/eif)
+```
+
+```rbel example=try-result
+(try result (+ 2 3) (list 'error result) (list 'ok result))
+=> (ok 5)
+
+(try result (err 'missing) (list 'error result) (list 'ok result))
+=> (error missing)
+```
+
 ### Negate a value
 
 Only `nil` is false. Zero and nonempty lists are true.
