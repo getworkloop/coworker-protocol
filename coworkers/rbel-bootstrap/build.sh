@@ -78,7 +78,12 @@ build_runtime() {
     fi
 }
 if "$native_pgo"; then
-    train_native_runtime
+    # Train the shared binary identically regardless of which mode populated the cache.
+    (
+        unset RBEL_PLANNER_STATS
+        export RBEL_BUILD_MODE=pgo
+        train_native_runtime
+    )
     build_runtime "$work/guided" -C "profile-use=$work/merged.profdata" -Cllvm-args=-pgo-warn-missing-function
     mv -f -- "$work/guided" "$output"
 else

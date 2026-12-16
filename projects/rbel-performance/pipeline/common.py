@@ -52,7 +52,8 @@ def toolchain():
     overrides = ("RBEL_AOT_DISABLE", "RBEL_FUNCTION_PROFILE", "RBEL_OBSERVE_DIR", "RBEL_TRACE")
     require(not any(k in os.environ for k in overrides),
             "Remove evaluator overrides for reference measurements")
-    require(os.environ.get("RBEL_BUILD_MODE", "pgo") == "pgo", "Use RBEL_BUILD_MODE=pgo for reference measurements")
+    mode = os.environ.get("RBEL_BUILD_MODE") or "pgo"
+    require(mode in ("combined", "pgo"), "Reference measurements require combined or pgo")
     # Local cache identity separates hosts with identical CPU and compiler strings.
     token = Path.home() / ".cache/coworker-protocol/rbel-reference"
     token.parent.mkdir(parents=True, exist_ok=True)
@@ -61,7 +62,7 @@ def toolchain():
             stream.write(secrets.token_bytes(32))
     require(token.stat().st_size == 32, "Invalid local reference identity")
     return {"rustc": output("rustc", "-vV"), "lock": digest(Path("flake.lock")),
-            "system": platform.system(), "machine": platform.machine(), "build": "pgo",
+            "system": platform.system(), "machine": platform.machine(), "build": mode,
             "reference": digest(token)}
 
 
@@ -114,7 +115,7 @@ def check_build(root, record, info):
     commit = record["commit"]
     require(len(commit) == 40 and all(ch in "0123456789abcdef" for ch in commit)
             and git("rev-parse", commit + "^{tree}") == record["tree"], f"Tree mismatch in {root}")
-    require(info.get("reference") and info["build"] == "pgo" and record["toolchain"] == info,
+    require(info.get("reference") and info["build"] in ("combined", "pgo") and record["toolchain"] == info,
             f"Host or toolchain mismatch in {root}")
     require(digest(root / "native") == record["native_sha256"] and
             digest(root / "suite.txt") == record["suite_sha256"], f"Binary or suite changed in {root}")

@@ -4804,6 +4804,13 @@ Symbol conjunction tracks live rows and declines shadowed calls.
 => t
 ```
 
+Symbol index limit preserves bounded hits.
+
+```rbel example=native-symbol-index-limit-preserves-bounded-hits
+(rust/test "eval::library::tests::symbol_index_limit_preserves_bounded_hits")
+=> t
+```
+
 Whole comparison checks every operand and live dependencies.
 
 ```rbel example=native-whole-comparison-checks-every-operand-and-live-dependencies

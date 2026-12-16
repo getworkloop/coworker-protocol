@@ -91,3 +91,7 @@ This intent guides ongoing performance work under RBel. The
 [performance project](../../../projects/rbel-performance/INTENT.md) sets
 current targets and experiment rules. Revisit the measures when meeting
 those targets leaves real programs slow or makes regressions hard to see.
+
+The [execution planner project](projects/execution-planner/INTENT.md)
+explores how RBel can choose an efficient plan for a computation across
+function boundaries, even when programmers introduce their own abstractions.

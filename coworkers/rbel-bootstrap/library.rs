@@ -13,6 +13,16 @@ mod supplied;
 #[path = "tree_map.rs"]
 mod tree_map;
 
+#[cfg(all(test, rbel_startup_images))]
+thread_local! { static INDEX_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+#[cfg(rbel_startup_images)]
+fn planner_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| matches!(std::env::var("RBEL_BUILD_MODE").as_deref(),
+        Ok("combined" | "planner")))
+}
+
 // The evaluator retains its own function-first map.
 fn public_name(name: &str) -> &str {
     if name == "map" { "bel/map" } else { name }
@@ -1006,13 +1016,36 @@ impl Evaluator {
         None
     }
 
+    // Index only a captured list inside one already guarded, read-only
+    // traversal. Keep the existing 64-cell bound and decline on unfamiliar
+    // cells. A partial index is never used.
+    #[cfg(rbel_startup_images)]
+    fn symbol_index(&self, items: &Value) -> Option<HashSet<Rc<str>>> {
+        let guard = self.character_guard.as_ref()?;
+        let mut cursor = items.clone();
+        let mut keys = HashSet::new();
+        for _ in 0..64 {
+            if guard.is_table(&cursor) { return None; }
+            let Value::Pair(cell) = &cursor else { break };
+            let (Value::Symbol(key), next) = cell.borrow().clone() else { return None };
+            keys.insert(key);
+            cursor = next;
+        }
+        if !matches!(cursor, Value::Nil) { return None; }
+        #[cfg(test)]
+        INDEX_BUILDS.with(|count| count.set(count.get() + 1));
+        Some(keys)
+    }
+
     // Evaluate pure conjunctions of symbol tests over flat rows. The first
     // success returns the original suffix. If a live operand is unfamiliar,
     // replay from the start, since no test here can have side effects.
     #[cfg(rbel_startup_images)]
     fn symbol_conjunction(&mut self, tests: &[Value], names: &[Value], captures: &HashMap<Rc<str>, Value>,
-                          items: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+                          items: &Value, stack: &Value, globe: &Value,
+                          enabled: bool, mut stats: Option<&mut planner_stats::Stats>) -> Option<Value> {
         use base::fields;
+        use std::time::Instant;
         enum Operand { Field(usize), Constant(Value) }
         impl Operand {
             fn read<'a>(&'a self, row: &'a [Value]) -> &'a Value {
@@ -1041,6 +1074,22 @@ impl Evaluator {
         self.search_captures(Value::Nil, stack, globe, &[("id", Primitive::Id), ("car", Primitive::Car), ("cdr", Primitive::Cdr)])?;
         let guard = self.character_guard.as_ref()?;
         if !guard.matches(globe, stack) { return None; }
+        // A map or filter can count remaining inputs. Here some can stop
+        // at any row, so use cumulative work as the trigger instead.
+        let mut index = None;
+        let mut visits = 0;
+        let start = stats.as_ref().map(|_| Instant::now());
+        let slot = if enabled || stats.is_some() {
+            plan.iter().position(|(id, _, b)| !*id && matches!(b, Operand::Constant(_)))
+        } else { None };
+        let mut candidate = slot.filter(|_| enabled);
+        if let (Some(s), Some(start)) = (stats.as_deref_mut(), start) {
+            if enabled { s.selection_ns += start.elapsed().as_nanos(); }
+            if slot.is_some() {
+                s.candidates += 1;
+                if !enabled { s.disabled += 1; }
+            } else { s.no_capture += 1; }
+        }
         let mut tail = items.clone();
         'rows: for _ in 0..64 {
             if guard.is_table(&tail) { return None; }
@@ -1049,13 +1098,43 @@ impl Evaluator {
             if guard.is_table(&row) { return None; }
             let row = closure_regions::bounded_list(row, names.len())?;
             if row.len() != names.len() { return None; }
-            for (id, a, b) in &plan {
-                let key @ Value::Symbol(_) = a.read(&row) else { return None };
+            for (slot, (id, a, b)) in plan.iter().enumerate() {
+                let key @ Value::Symbol(name) = a.read(&row) else { return None };
                 let other = b.read(&row);
                 let hit = if *id {
                     if !matches!(other, Value::Symbol(_)) { return None; }
                     identical(key, other)
                 } else {
+                    let tracked = candidate == Some(slot);
+                    if tracked && visits >= 128 && index.is_none() {
+                        let start = stats.as_ref().map(|_| Instant::now());
+                        let built = self.symbol_index(other);
+                        if let (Some(s), Some(start)) = (stats.as_deref_mut(), start) {
+                            s.build_ns += start.elapsed().as_nanos();
+                            s.builds += usize::from(built.is_some());
+                            s.declines += usize::from(built.is_none());
+                        }
+                        // A probe can succeed before an unindexable tail.
+                        // Try once per traversal and let the scan enforce its own bounds.
+                        index = built;
+                        if index.is_none() { candidate = None; }
+                    }
+                    if let (true, Some(keys)) = (tracked, &index) {
+                        if let Some(s) = stats.as_deref_mut() {
+                            // Already validated as a bounded, read-only symbol list.
+                            s.indexed_probes += 1;
+                            let mut cursor = other.clone();
+                            while let Value::Pair(cell) = &cursor {
+                                let (item, rest) = cell.borrow().clone();
+                                s.skipped_cells += 1;
+                                if identical(&item, key) { break; }
+                                cursor = rest;
+                            }
+                        }
+                        if keys.contains(name) { continue; }
+                        tail = next;
+                        continue 'rows;
+                    }
                     let mut cursor = other.clone();
                     let mut budget = 64usize;
                     while let Value::Pair(cell) = &cursor {
@@ -1066,6 +1145,7 @@ impl Evaluator {
                         if identical(&item, key) { break; }
                         cursor = rest;
                     }
+                    if tracked { visits += 64 - budget; }
                     match cursor { Value::Nil => false, Value::Pair(_) => true, _ => return None }
                 };
                 if !hit { tail = next; continue 'rows; }
@@ -1123,7 +1203,18 @@ impl Evaluator {
                 .map(|v| list([v]));
         }
         if matches!(fields(first), Some([Value::Symbol(op), _, _]) if op.as_ref() == "id") {
-            return self.symbol_conjunction(&tests[1..], &names, &captures, &items, stack, globe).map(|v| list([v]));
+            let mut stats = planner_stats::collect();
+            let before = stats.as_ref().map(|s| (s.candidates, s.builds + s.declines));
+            let result = self.symbol_conjunction(&tests[1..], &names, &captures, &items, stack, globe,
+                                                 planner_enabled(), stats.as_deref_mut());
+            if let (Some(mut s), Some((candidates, attempts))) = (stats, before) {
+                s.attempts += 1;
+                if result.is_none() { s.fallback += 1; }
+                else if planner_enabled() && s.candidates > candidates && s.builds + s.declines == attempts {
+                    s.short += 1;
+                }
+            }
+            return result.map(|v| list([v]));
         }
         let equal = if let Some([op, Value::Symbol(key), field]) = fields(first) {
             if !identical(&op, &symbol("=")) || !identical(names.first()?, &field)
@@ -1855,6 +1946,38 @@ mod tests {
 
     #[test]
     #[cfg(rbel_startup_images)]
+    fn symbol_index_limit_preserves_bounded_hits() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let names = [symbol("key"), symbol("owner"), symbol("ops")];
+        let tests = [
+            list([symbol("id"), symbol("owner"), symbol("who")]),
+            list([symbol("mem"), symbol("key"), symbol("wanted")]),
+            list([symbol("mem"), symbol("pick"), symbol("ops")]),
+        ];
+        let tail = list([list([symbol("blue"), symbol("a"), list([symbol("read")])])]);
+        let mut rows = tail.clone();
+        for _ in 0..40 {
+            rows = Value::pair(list([symbol("red"), symbol("a"), list([symbol("write")])]), rows);
+        }
+        for size in [64, 65] {
+            let keys = list((0..size).map(|i| symbol(if i == 31 { "red" } else { "blue" })));
+            let captures = HashMap::from([
+                ("wanted".into(), keys), ("who".into(), symbol("a")), ("pick".into(), symbol("read")),
+            ]);
+            let mut stats = planner_stats::Stats::default();
+            let hit = e.symbol_conjunction(&tests, &names, &captures, &rows, &Value::Nil,
+                                           &globe, true, Some(&mut stats)).expect("native search");
+            assert!(identical(&hit, &tail));
+            assert_eq!(stats.builds, usize::from(size == 64));
+            assert_eq!(stats.declines, usize::from(size == 65));
+            assert_eq!(stats.indexed_probes, if size == 64 { 37 } else { 0 });
+        }
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
     fn symbol_conjunction_tracks_live_rows_and_declines_shadowed_calls() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
@@ -1864,6 +1987,12 @@ mod tests {
             "(let who 'a (let wanted '(blue) (let pick 'read {prefix})))"));
         let body = "(fn ((key owner ops)) (and (id owner who) (mem key wanted) (mem pick ops)))";
         let pred = make(&mut e, body);
+        // Exercise the same callback with enough misses to promote the
+        // captured list. A later call must see edits through the same alias.
+        let large = evaluate(&mut e, &format!(
+            "(let who 'a (let wanted '({}) (let pick 'read {body})))", "blue ".repeat(32)));
+        let [_, _, env, _, _] = base::fields(&large).unwrap();
+        let wanted = symbol_bindings(env).unwrap()["wanted"].clone();
         let ops = list([symbol("read")]);
         let blue = list([symbol("blue"),symbol("a"),ops.clone()]);
         let tail = list([blue.clone(), blue.clone()]);
@@ -1871,6 +2000,19 @@ mod tests {
         let call = |e: &mut Evaluator, f: &Value, xs: &Value| {
             e.skip_mismatches(&some, &list([f.clone(), xs.clone()]), &Value::Nil, &globe)
         };
+        let mut many = tail.clone();
+        for _ in 0..6 {
+            many = Value::pair(list([symbol("red"), symbol("a"), ops.clone()]), many);
+        }
+        INDEX_BUILDS.with(|n| n.set(0));
+        let [hit] = base::fields(&call(&mut e, &large, &many).unwrap()).unwrap();
+        assert!(identical(&hit, &tail));
+        let expected = planner_enabled();
+        assert_eq!(INDEX_BUILDS.with(|n| n.get()), usize::from(expected));
+        e.runtime_call("xar", vec![wanted, symbol("red")]).unwrap();
+        let [hit] = base::fields(&call(&mut e, &large, &many).unwrap()).unwrap();
+        assert!(identical(&hit, &many));
+        assert_eq!(INDEX_BUILDS.with(|n| n.get()), usize::from(expected));
         let [found] = base::fields(&call(&mut e,&pred,&rows).unwrap()).unwrap();
         assert!(identical(&found,&tail));
         e.runtime_call("xar", vec![ops.clone(),symbol("write")]).unwrap();

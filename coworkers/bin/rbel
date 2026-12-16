@@ -4,6 +4,15 @@ if ! command -v rustc >/dev/null; then
   exit 1
 fi
 
+# The planner is selected at runtime, so each pair shares one executable.
+export RBEL_BUILD_MODE=${RBEL_BUILD_MODE:-pgo}
+case "$RBEL_BUILD_MODE" in
+  combined|pgo) rbel_build_mode=pgo ;;
+  planner|baseline) rbel_build_mode=no-pgo ;;
+  no-pgo) export RBEL_BUILD_MODE=baseline; rbel_build_mode=no-pgo ;;
+  *) print -u2 "rbel: RBEL_BUILD_MODE must be baseline, pgo (default), planner or combined."; exit 1 ;;
+esac
+
 repo=${0:A:h:h:h}
 if [[ ${1:-} == run ]]; then
   if [[ $# -lt 2 || $# -gt 3 || ! -f "$2/cwr.rbel.md" ]]; then
@@ -22,12 +31,6 @@ if [[ ${1:-} == run ]]; then
 fi
 
 bootstrap="$repo/coworkers/rbel-bootstrap"
-rbel_build_mode=${RBEL_BUILD_MODE:-pgo}
-if [[ $rbel_build_mode != no-pgo && $rbel_build_mode != pgo ]]; then
-  print -u2 "rbel: RBEL_BUILD_MODE must be pgo (default) or no-pgo."
-  exit 1
-fi
-
 # Hash the Rust modules and the sources embedded by the bootstrap.
 sources=(
   "${0:A}"
@@ -131,7 +134,7 @@ if [[ -z "$build_dir" ]]; then
   binary=
 fi
 trap 'unlink "$build_dir/rbel" 2>/dev/null; rmdir "$build_dir"' EXIT
-print -u2 "rbel: Building interpreter and startup images ($rbel_build_mode)..."
+print -u2 "rbel: Building interpreter and startup images ($RBEL_BUILD_MODE)..."
 if ! "$bootstrap/build.sh" "$build_dir/rbel" "--$rbel_build_mode" >&2; then
   print -u2 "rbel: Build failed."
   exit 1
