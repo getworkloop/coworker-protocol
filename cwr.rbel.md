@@ -1,9 +1,9 @@
 # Local coworkers
 
-From this trusted checkout, run `cwr config check` to compare all eight
+From this trusted checkout, run `cwr config check` to compare all
 generated files without writing. Use `cwr config check --target ci` to
 limit the check to workflows, CODEOWNERS and GitHub Terraform outputs. Run `cwr config generate`
-to replace all eight files from their [RBel sources](config/README.md).
+to update the generated files from their [RBel sources](config/README.md).
 
 The calendar is an offline example. Try `cwr calendar find-time --minutes 30`.
 
@@ -51,7 +51,7 @@ The calendar is an offline example. Try `cwr calendar find-time --minutes 30`.
       (fn (input) (or (no input) (= input '((target "ci")))))
       project/config-answer project/check)
     (project/action 'generate
-      "Regenerate all eight files from their RBel sources."
+      "Update the generated files from their RBel sources."
       nil (fn (input) (no input))
       project/config-answer project/generate)))
 

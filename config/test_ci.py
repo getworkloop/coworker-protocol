@@ -300,17 +300,20 @@ esac
         document = "config/all.rbel.md"
         worker = Path("experiments/async-host/wrangler.toml")
         site = Path("site/site.json")
-        paths = (*OUTPUTS, worker, site)
-        for path in (worker, site):
+        wasm = Path("areas/rbel/integrations/typescript/build-wasm.sh")
+        source = wasm.with_suffix(".rbel.md")
+        paths = (*OUTPUTS, worker, site, wasm)
+        for path in (worker, site, wasm):
             (self.root / path.parent).mkdir(parents=True)
         shutil.copyfile(ROOT / "site/site.rbel.md", self.root / "site/site.rbel.md")
+        shutil.copyfile(ROOT / source, self.root / source)
         before = self.snapshot()
         failure = self.invoke(document, "--check", status=1)
         self.assertIn("Stale: " + ", ".join(map(str, paths)), failure.stderr)
         self.assertIn("Regenerate from the repository root: cwr config generate", failure.stderr)
         self.invoke(document, "--unknown", status=1)
         self.assertEqual(self.snapshot(), before)
-        for path in (worker, site):
+        for path in (worker, site, wasm):
             self.assertFalse((self.root / path).exists())
         self.invoke(document)
         for path in paths:
