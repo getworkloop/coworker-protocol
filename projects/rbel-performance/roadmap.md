@@ -1,6 +1,6 @@
 # RBel performance roadmap
 
-The current goal is [Echo conversation scaling](echo-performance.md#continuous-conversations). Keep JSON decoding and the other workload families below as regression checks. Use one goal at a time on the reference machine. When a profile points to a shared cost, take the relevant milestone from another goal, then measure its effect on the original workload. For example, if matching spends most of its time incrementing offsets, test integer addition against both the offset loop and the full search.
+The current goal is [Echo conversation scaling](echo-performance.md#continuous-conversations). Start with the [execution planner](echo-performance.md#choosing-the-next-optimization). Keep JSON decoding and the other workload families below as regression checks. Use one goal at a time on the reference machine. When a profile points to a shared cost, take the relevant milestone from another goal, then measure its effect on the original workload. For example, if matching spends most of its time incrementing offsets, test integer addition against both the offset loop and the full search.
 
 The [December 11 suite at 9e40623](results/9e40623-suite.txt) recorded 130 workloads. **107 met target, 3 used a buffer and 20 exceeded their limit including any buffer.** The tables below assign each of the 23 above-target workloads to one goal. They show five-sample medians in milliseconds. A dagger (†) marks a result within its reporting buffer. All three still need to reach target.
 

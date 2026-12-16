@@ -8,4 +8,7 @@
 /config/test_ci.py @getworkloop/production-controls
 /coworkers/test-selection/ @getworkloop/production-controls
 /infra/github/ @getworkloop/production-controls
+/coworkers/rbel-bootstrap/**/*.rs @getworkloop/production-controls
 INTENT.protected.rbel.md @getworkloop/production-controls
+/coworkers/rbel-bootstrap/planner/**/*.rs
+/coworkers/rbel-bootstrap/planner_stats.rs

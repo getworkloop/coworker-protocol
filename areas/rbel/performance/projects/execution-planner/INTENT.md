@@ -12,6 +12,10 @@ efficient ways to run the program available.
 See [Profile-guided execution in RBel](../../../../../memos/rbel-profile-guided-execution.md)
 for how to measure the native planner alongside LLVM PGO.
 
+Planner rules can follow the ordinary PR process. Request
+[VM owner review](../../../../../coworkers/rbel-bootstrap/README.md#who-reviews-changes)
+for any accompanying changes to the evaluator, including guards and fallback.
+
 ## Moving planning decisions into RBel
 
 The goal is to add useful optimizations by changing RBel alone. RBel

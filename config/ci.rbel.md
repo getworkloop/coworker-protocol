@@ -681,6 +681,7 @@ CWP, CWR and RBel roots. Ordinary `INTENT.md` files remain outside it.
     "/config/test_ci.py"
     "/coworkers/test-selection/"
     "/infra/github/"
+    "/coworkers/rbel-bootstrap/**/*.rs"
     "INTENT.protected.rbel.md"))
 
 (def ci/format--owner (path)
@@ -695,13 +696,21 @@ CWP, CWR and RBel roots. Ordinary `INTENT.md` files remain outside it.
 Each pattern gets its own line. Use the same source notice on every
 generated file that accepts comments.
 
+Route Rust changes in the RBel bootstrap to the VM owners. GitHub uses
+the last matching pattern, so the ownerless lines below leave planner
+strategies and their counters open to ordinary contributions. A PR that
+also changes VM execution, guards or fallback still needs owner review
+for those files.
+
 ```rbel code=codeowners
 (set ci/notice (append "# Generated from config/ci.rbel.md." (list \lf)))
 
 (def ci/codeowners ()
   (append ci/notice
     (apply append (map ci/protected
-      (fn (path) (append (ci/format--owner path) (list \lf)))))))
+      (fn (path) (append (ci/format--owner path) (list \lf)))))
+    "/coworkers/rbel-bootstrap/planner/**/*.rs" (list \lf)
+    "/coworkers/rbel-bootstrap/planner_stats.rs" (list \lf)))
 ```
 
 ## GitHub rulesets

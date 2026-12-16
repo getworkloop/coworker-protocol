@@ -1,10 +1,29 @@
 # RBel performance plan for Echo
 
 How much faster can an unchanged Echo conversation run after improvements to RBel?
-Start with a search for the last of 256 records. Aim for **under 1 ms** and
-roughly linear growth as the list doubles. Then measure value packing and
-verify the savings in complete turns. Keep CWR's history algorithm fixed
-throughout this comparison.
+Start with the execution planner. Profile a complete turn as history grows,
+then use the 256-record search and packing probes to isolate costs.
+Keep CWR's history algorithm fixed.
+
+## Choosing the next optimization
+
+[PR #380](https://github.com/getworkloop/coworker-protocol/pull/380)
+let the planner recognize pair construction through a helper in a recursive
+map. In the [measurement build](experiment-log.md#echo-results-for-pr-380),
+median turn 60 fell from 757 to 326 ms. That still exceeds the 35 ms goal.
+
+1. Profile late turns again on current main. A three-second sample starting
+   at turn 49 on the measurement build found `compact_scan` at the top of
+   the stack most often. Count calls and pairs visited by caller. Check
+   whether successive calls revisit unchanged values.
+2. If work repeats, test a [planner rule](../../areas/rbel/performance/projects/execution-planner/INTENT.md)
+   that can skip it safely. Verify the rule runs in Echo, declines when
+   assumptions fail and preserves behavior after mutation or redefinition.
+   Compare `pgo` with `combined` for the whole planner. To isolate one rule,
+   keep planning enabled and toggle only that rule. Time with diagnostics off.
+3. Consider VM work if a useful plan needs a missing operation or if
+   unavoidable work still dominates the profile. Measure the effect on
+   complete replies and check recovery after restart.
 
 ## Continuous conversations
 

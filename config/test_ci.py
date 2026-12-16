@@ -227,12 +227,21 @@ esac
         self.assertTrue(rules["linear_all_branches"]["rules"]["required_linear_history"])
         checks = rules["native_tests"]["rules"]["required_status_checks"]
         self.assertIn('jobs["native-tests"]', checks["required_check"]["context"])
-        paths = dict(line.split() for line in (ROOT / OWNERS).read_text().splitlines()
-                     if line and not line.startswith("#"))
+        paths = {}
+        for line in (ROOT / OWNERS).read_text().splitlines():
+            if line and not line.startswith("#"):
+                pattern, *owners = line.split()
+                paths[pattern] = " ".join(owners)
         for path in ("/.github/CODEOWNERS", "/.github/workflows/", "/config/ci.rbel.md",
                      "/infra/github/", "/coworkers/test-selection/", "INTENT.protected.rbel.md"):
             self.assertEqual(paths[path], "@getworkloop/production-controls")
         self.assertNotIn("INTENT.md", paths)
+        vm = "/coworkers/rbel-bootstrap/**/*.rs"
+        self.assertEqual(paths[vm], "@getworkloop/production-controls")
+        for path in ("/coworkers/rbel-bootstrap/planner/**/*.rs",
+                     "/coworkers/rbel-bootstrap/planner_stats.rs"):
+            self.assertEqual(paths[path], "")
+            self.assertGreater(list(paths).index(path), list(paths).index(vm))
 
     def test_jev_follows_workflow_rename(self):
         document = self.prepare_ci()
