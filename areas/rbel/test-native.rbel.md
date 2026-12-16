@@ -4930,6 +4930,13 @@ Promote once on next probe.
 => t
 ```
 
+An empty lookup adds no evidence for reusing the previous list.
+
+```rbel example=native-empty-lookup-does-not-count-as-reuse
+(rust/test "eval::planner::repeated_search::tests::empty_lookup_does_not_count_as_reuse")
+=> t
+```
+
 Decline cycles and shared tails in large reports.
 
 ```rbel example=native-decline-cycles-and-shared-tails-in-large-reports
