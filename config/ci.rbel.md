@@ -131,22 +131,57 @@ Build the site before testing the Cloudflare configuration. Keep the
 compiler and source checks ahead of the longer native suite.
 
 ```rbel code=jobs
+(set ci/checks
+  '(array
+    (array "integrity" "PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source" "always"
+      "Verify PGO training checksums" "Test launcher and build modes" "Check compiler fingerprint"
+      "Check performance experiment runner" "Check published Bel source")
+    (array "default" "Default launcher build input smoke test" "always" "Smoke-test the default launcher when build inputs change")
+    (array "config" "Build CWR and RBel and verify generated repository configuration" "always"
+      "Build CWR and the RBel CLI without PGO" "Check generated repository configuration")
+    (array "native-build" "Compile Rust RBel runner, embedded sources and native harness" "optional" "Build test runner and native checks")
+    (array "suite" "RBel language examples and native Rust runtime behavior" "native-build" "Run RBel tests" "Run native tests")
+    (array "documents" "RBel configuration generator arguments and read-only mode" "config" "Test document arguments and read-only checks")
+    (array "actions" "Local CWR actions and coworker protocol integration" "config" "Test local CWR actions")
+    (array "reference" "Bel public bindings, library semantics and streams" "config" "Check reference library and streams")
+    (array "website" "Build site with WebAssembly RBel runtime" "optional"
+      "Run npm --prefix site ci --ignore-scripts" "Run rustup target add wasm32-wasip1" "Run npm --prefix site run build")
+    (array "loader" "Browser loader and WebAssembly runtime" "website" "Run node site/test-loader.mjs")
+    (array "github" "GitHub Terraform repository rules and rendered CI" "optional"
+      "Run terraform -chdir=infra/github fmt -check" "Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly" "Run terraform -chdir=infra/github validate")
+    (array "cloudflare" "Cloudflare Terraform deploys built website" "website"
+      "Run terraform -chdir=infra/cloudflare fmt -check" "Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly"
+      "Run terraform -chdir=infra/cloudflare validate" "Run terraform -chdir=infra/cloudflare test")))
+
+(set ci/plan
+  (list 'object '("name" "Select PR checks") '("id" "plan")
+    '("if" "github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && vars.JEV_ACTIVE == 'true' && vars.JEV_CHECKS != 'false'")
+    '("continue-on-error" t)
+    '("timeout-minutes" 1)
+    (list "env" (list 'object
+      (list "CHECK_CATALOG" (rbel/json (list 'encode ci/checks)))
+      '("GH_TOKEN" "${{ github.token }}")))
+    '("run" "python3 -B coworkers/test-selection/checks.py --apply")))
+
+(def ci/optional (key step)
+  (append step (list (list "if" (append "steps.plan.outcome != 'success' || steps.plan.outputs." key " != 'skip'")))))
+
 (set ci/terraform
-  (list 'array (ci/checkout 1)
+  (list 'array (ci/checkout 2) ci/plan
     '(object
        ("uses" "hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd")
        ("with" (object ("terraform_version" "1.17.1") ("terraform_wrapper" false))))
-    (ci/run "terraform -chdir=infra/github fmt -check")
-    (ci/run "terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly")
-    (ci/run "terraform -chdir=infra/github validate")
-    (ci/run "npm --prefix site ci --ignore-scripts")
-    (ci/run "rustup target add wasm32-wasip1")
-    (ci/run "npm --prefix site run build")
-    (ci/run "node site/test-loader.mjs")
-    (ci/run "terraform -chdir=infra/cloudflare fmt -check")
-    (ci/run "terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly")
-    (ci/run "terraform -chdir=infra/cloudflare validate")
-    (ci/run "terraform -chdir=infra/cloudflare test")))
+    (ci/optional "github" (ci/run "terraform -chdir=infra/github fmt -check"))
+    (ci/optional "github" (ci/run "terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly"))
+    (ci/optional "github" (ci/run "terraform -chdir=infra/github validate"))
+    (ci/optional "website" (ci/run "npm --prefix site ci --ignore-scripts"))
+    (ci/optional "website" (ci/run "rustup target add wasm32-wasip1"))
+    (ci/optional "website" (ci/run "npm --prefix site run build"))
+    (ci/optional "loader" (ci/run "node site/test-loader.mjs"))
+    (ci/optional "cloudflare" (ci/run "terraform -chdir=infra/cloudflare fmt -check"))
+    (ci/optional "cloudflare" (ci/run "terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly"))
+    (ci/optional "cloudflare" (ci/run "terraform -chdir=infra/cloudflare validate"))
+    (ci/optional "cloudflare" (ci/run "terraform -chdir=infra/cloudflare test"))))
 ```
 
 The launcher needs zsh. Check the compiler and published source before
@@ -159,7 +194,7 @@ pull requests. On `main` the runner executes the full suite.
     "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi"))
 
 (set ci/native
-  (list 'array (ci/checkout 1)
+  (list 'array (ci/checkout 2)
     (ci/step "Verify PGO training checksums"
       "cd coworkers/rbel-bootstrap/pgo && sha256sum -c SHA256SUMS")
     ci/zsh
@@ -174,16 +209,17 @@ python3 -B -m unittest test_launcher_modes test_cache_images")
       "python3 projects/bel-source-completion/check-source.py
 python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'
 ")
-    (ci/step "Build test runner and native checks"
+    ci/plan
+    (ci/optional "native-build" (ci/step "Build test runner and native checks"
       "export RBEL_IMAGE_CACHE=$RUNNER_TEMP/images
 sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test
-sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo")
-    '(object ("name" "Run RBel tests")
+sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo"))
+    (ci/optional "suite" '(object ("name" "Run RBel tests")
        ("env" (object
          ("GH_TOKEN" "${{ github.token }}")
          ("JEV_ACTIVE" "${{ vars.JEV_ACTIVE == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}")))
        ("run" "export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
-python3 -B coworkers/test-selection/active.py \"$RUNNER_TEMP/rbel\""))))
+python3 -B coworkers/test-selection/active.py \"$RUNNER_TEMP/rbel\"")))))
 ```
 
 The default build compares the change with its base. Fetch two commits
@@ -214,7 +250,7 @@ build in the advisory job. Keep the launchers newer than the fresh checkout.
 tmp/cwr-rbel") ("overwrite" t) ("retention-days" 1))))))
 
 (set ci/reference
-  (list 'array (ci/checkout 1) ci/zsh
+  (list 'array (ci/checkout 2) ci/zsh ci/plan
     '(object ("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
        ("id" "tools") ("continue-on-error" t)
        ("with" (object ("name" "reference-tools") ("path" "tmp"))))
@@ -225,15 +261,15 @@ tmp/cwr-rbel") ("overwrite" t) ("retention-days" 1))))))
 else
   sh coworkers/cwr/build.sh
 fi")
-    (ci/step "Test document arguments and read-only checks"
-      "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py")
-    (ci/step "Test local CWR actions"
-      "python3 -B coworkers/cwr/test.py -v")
-    (ci/step "Check reference library and streams"
+    (ci/optional "documents" (ci/step "Test document arguments and read-only checks"
+      "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py"))
+    (ci/optional "actions" (ci/step "Test local CWR actions"
+      "python3 -B coworkers/cwr/test.py -v"))
+    (ci/optional "reference" (ci/step "Check reference library and streams"
       "python3 projects/bel-source-completion/check-public-bindings.py \"$PWD/tmp/cwr-rbel\"
 python3 projects/bel-source-completion/check-library.py \"$PWD/tmp/cwr-rbel\"
 python3 projects/bel-source-completion/check-streams.py \"$PWD/tmp/cwr-rbel\"
-")))
+"))))
 ```
 
 ### Decide whether the PR passes
@@ -302,7 +338,7 @@ Preserve job-specific options such as permissions and dependencies.
   (list 'object
     (list "name" ci/title)
     '("on" (object ("pull_request" null) ("push" (object ("branches" (array "main"))))))
-    '("permissions" (object ("contents" "read")))
+    '("permissions" (object ("contents" "read") ("actions" "read")))
     (list "jobs" (prepend (map ci/specs ci/create--job) 'object))))
 ```
 
@@ -457,54 +493,33 @@ a run or start a benchmark.
     (list "steps" ci/jev-steps))))
 ```
 
-### Predict checks after CI completes
+### Select checks on request and replay completed runs
 
 Each row gives a stable ID, scope, policy (always, optional or prerequisite
 ID), then the exact Actions step names. The model sees only scope and ID.
-Keep configuration and integrity checks mandatory. This job never publishes
-a selection to the PR runner.
+Keep configuration and integrity checks mandatory. Only requested runs publish a plan.
 
 ```rbel code=check-shadow
-(set ci/checks
-  '(array
-    (array "integrity" "PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source" "always"
-      "Verify PGO training checksums" "Test launcher and build modes" "Check compiler fingerprint"
-      "Check performance experiment runner" "Check published Bel source")
-    (array "default" "Default launcher build input smoke test" "always" "Smoke-test the default launcher when build inputs change")
-    (array "config" "Build CWR and RBel and verify generated repository configuration" "always"
-      "Build CWR and the RBel CLI without PGO" "Check generated repository configuration")
-    (array "native-build" "Compile Rust RBel runner, embedded sources and native harness" "optional" "Build test runner and native checks")
-    (array "suite" "RBel language examples and native Rust runtime behavior" "native-build" "Run RBel tests" "Run native tests")
-    (array "documents" "RBel configuration generator arguments and read-only mode" "config" "Test document arguments and read-only checks")
-    (array "actions" "Local CWR actions and coworker protocol integration" "config" "Test local CWR actions")
-    (array "reference" "Bel public bindings, library semantics and streams" "config" "Check reference library and streams")
-    (array "website" "Build site with WebAssembly RBel runtime" "optional"
-      "Run npm --prefix site ci --ignore-scripts" "Run rustup target add wasm32-wasip1" "Run npm --prefix site run build")
-    (array "loader" "Browser loader and WebAssembly runtime" "website" "Run node site/test-loader.mjs")
-    (array "github" "GitHub Terraform repository rules and rendered CI" "optional"
-      "Run terraform -chdir=infra/github fmt -check" "Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly" "Run terraform -chdir=infra/github validate")
-    (array "cloudflare" "Cloudflare Terraform deploys built website" "website"
-      "Run terraform -chdir=infra/cloudflare fmt -check" "Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly"
-      "Run terraform -chdir=infra/cloudflare validate" "Run terraform -chdir=infra/cloudflare test")))
-
 (set ci/check-shadow
   (list "check-shadow" (list 'object
     '("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' &&
  ((github.event_name == 'workflow_dispatch' && startsWith(inputs.run_id, 'checks:')) ||
- (github.event.action == 'completed' && github.event.workflow_run.event == 'pull_request' &&
-  github.event.workflow_run.head_repository.full_name == github.repository &&
-  contains(fromJSON('[\"success\",\"failure\"]'), github.event.workflow_run.conclusion)))")
+ (github.event.action == 'requested' && vars.JEV_ACTIVE == 'true' && vars.JEV_CHECKS != 'false' &&
+  github.event.workflow_run.event == 'pull_request' &&
+  github.event.workflow_run.head_repository.full_name == github.repository))")
     '("runs-on" "ubuntu-latest")
     '("timeout-minutes" 5)
     '("environment" "agents")
     (list "steps" (list 'array
       (first ci/jev-prepare)
-      '(object ("name" "Read completed PR check outcomes")
+      '(object ("name" "Prepare PR check selection or replay")
         ("env" (object ("GH_TOKEN" "${{ github.token }}")
                        ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
-        ("run" "python3 -I coworkers/test-selection/prepare.py --checks \"${RUN_ID#checks:}\" \"$RUNNER_TEMP/checks\""))
+        ("run" "mode=--checks
+if [[ '${{ github.event.action }}' == requested ]]; then mode=--pick; fi
+python3 -I coworkers/test-selection/prepare.py $mode \"${RUN_ID#checks:}\" \"$RUNNER_TEMP/checks\""))
       (first ci/jev-score)
-      (list 'object '("name" "Compare Jev check predictions")
+      (list 'object '("name" "Score Jev check groups")
         (list "env" (list 'object
           (list "CHECK_CATALOG" (rbel/json (list 'encode ci/checks)))
           '("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")

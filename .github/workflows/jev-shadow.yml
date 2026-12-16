@@ -113,9 +113,9 @@
     "if": |2-
       github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' &&
        ((github.event_name == 'workflow_dispatch' && startsWith(inputs.run_id, 'checks:')) ||
-       (github.event.action == 'completed' && github.event.workflow_run.event == 'pull_request' &&
-        github.event.workflow_run.head_repository.full_name == github.repository &&
-        contains(fromJSON('["success","failure"]'), github.event.workflow_run.conclusion)))
+       (github.event.action == 'requested' && vars.JEV_ACTIVE == 'true' && vars.JEV_CHECKS != 'false' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.head_repository.full_name == github.repository))
     "runs-on": "ubuntu-latest"
     "timeout-minutes": 5
     "environment": "agents"
@@ -126,11 +126,14 @@
           "ref": "refs/heads/main"
           "persist-credentials": false
       -
-        "name": "Read completed PR check outcomes"
+        "name": "Prepare PR check selection or replay"
         "env":
           "GH_TOKEN": "${{ github.token }}"
           "RUN_ID": "${{ inputs.run_id || github.event.workflow_run.id }}"
-        "run": "python3 -I coworkers/test-selection/prepare.py --checks \"${RUN_ID#checks:}\" \"$RUNNER_TEMP/checks\""
+        "run": |2-
+          mode=--checks
+          if [[ '${{ github.event.action }}' == requested ]]; then mode=--pick; fi
+          python3 -I coworkers/test-selection/prepare.py $mode "${RUN_ID#checks:}" "$RUNNER_TEMP/checks"
       -
         "name": "Install pinned 1Password CLI"
         "if": "vars.OPENROUTER_API_KEY_REF != ''"
@@ -141,7 +144,7 @@
           echo '299f113a8591dc088b659ff1bf47252d7261856518d37999ac2440724025dce8  op.zip' | sha256sum --check
           unzip -q op.zip op
       -
-        "name": "Compare Jev check predictions"
+        "name": "Score Jev check groups"
         "env":
           "CHECK_CATALOG": "[[\"integrity\",\"PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source\",\"always\",\"Verify PGO training checksums\",\"Test launcher and build modes\",\"Check compiler fingerprint\",\"Check performance experiment runner\",\"Check published Bel source\"],[\"default\",\"Default launcher build input smoke test\",\"always\",\"Smoke-test the default launcher when build inputs change\"],[\"config\",\"Build CWR and RBel and verify generated repository configuration\",\"always\",\"Build CWR and the RBel CLI without PGO\",\"Check generated repository configuration\"],[\"native-build\",\"Compile Rust RBel runner, embedded sources and native harness\",\"optional\",\"Build test runner and native checks\"],[\"suite\",\"RBel language examples and native Rust runtime behavior\",\"native-build\",\"Run RBel tests\",\"Run native tests\"],[\"documents\",\"RBel configuration generator arguments and read-only mode\",\"config\",\"Test document arguments and read-only checks\"],[\"actions\",\"Local CWR actions and coworker protocol integration\",\"config\",\"Test local CWR actions\"],[\"reference\",\"Bel public bindings, library semantics and streams\",\"config\",\"Check reference library and streams\"],[\"website\",\"Build site with WebAssembly RBel runtime\",\"optional\",\"Run npm --prefix site ci --ignore-scripts\",\"Run rustup target add wasm32-wasip1\",\"Run npm --prefix site run build\"],[\"loader\",\"Browser loader and WebAssembly runtime\",\"website\",\"Run node site/test-loader.mjs\"],[\"github\",\"GitHub Terraform repository rules and rendered CI\",\"optional\",\"Run terraform -chdir=infra/github fmt -check\",\"Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/github validate\"],[\"cloudflare\",\"Cloudflare Terraform deploys built website\",\"website\",\"Run terraform -chdir=infra/cloudflare fmt -check\",\"Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly\",\"Run terraform -chdir=infra/cloudflare validate\",\"Run terraform -chdir=infra/cloudflare test\"]]"
           "OP_SERVICE_ACCOUNT_TOKEN": "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}"

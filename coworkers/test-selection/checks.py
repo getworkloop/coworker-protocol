@@ -1,10 +1,13 @@
-"""Replay a completed PR as data. No check decision affects execution."""
+"""Publish trusted check selections, consume them on PRs, or replay completed CI."""
 import argparse
 from datetime import datetime
 import json
 import os
 from pathlib import Path
 
+import time
+
+import active
 import shadow
 
 
@@ -52,13 +55,76 @@ def evaluate(catalog, diff, jobs, send):
                 **{k: plan[k] for k in ("requests", "fallback", "cost", "seconds")})
 
 
-if __name__ == "__main__":
+def validate(catalog, plan, sha):
+    selected, skipped = plan["selected"], plan["skipped"]
+    expected = sorted(row[0] for row in catalog)
+    if (plan["fallback"] is not None or plan["requests"] != 1
+            or plan["sha"] != sha or plan["catalog"] != active.digest(catalog)
+            or sorted(selected + skipped) != expected or len(set(expected)) != len(expected)):
+        raise ValueError("Incomplete or stale check selection")
+    for key, _, policy, *_ in catalog:
+        if policy == "always" and key in skipped:
+            raise ValueError("Mandatory check omitted")
+        if key in selected and policy not in ("always", "optional") and policy not in selected:
+            raise ValueError("Missing prerequisite")
+    return set(skipped)
+
+
+def resolve(catalog):
+    # Require both parents of the proposed merge. Never filter a rerun or main.
+    if (os.environ.get("GITHUB_EVENT_NAME") != "pull_request"
+            or os.environ.get("GITHUB_RUN_ATTEMPT") != "1"):
+        return set()
+    sha, base, _ = active.git("rev-list", "--parents", "-1", "HEAD").split()
+    if sha != os.environ["GITHUB_SHA"]:
+        raise ValueError("Unexpected checkout")
+    paths = active.git("diff", "--name-only", "-z", "--no-renames", base, sha).split("\0")
+    if any(p.startswith((".github/", "config/", "coworkers/test-selection/")) for p in paths):
+        return set()
+    # The trusted workflow starts alongside CI. Bound the wait for its log.
+    for attempt in range(7):
+        try:
+            plan = active.lookup("check-shadow", "JEV_CHECK_PLAN")
+            break
+        except ValueError:
+            if attempt == 6:
+                raise
+            time.sleep(5)
+    skipped = validate(catalog, plan, sha)
+    if any(p.startswith(("areas/rbel/", "coworkers/rbel-bootstrap/", "coworkers/bin/rbel",
+                         "projects/cwp-launch/examples/document-edit/", "flake.")) for p in paths):
+        skipped.difference_update(("native-build", "suite"))
+    return skipped
+
+
+def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("directory", type=Path)
+    parser.add_argument("directory", nargs="?", type=Path)
     parser.add_argument("--live", action="store_true")
+    parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
-    report = evaluate(json.loads(os.environ["CHECK_CATALOG"]),
-                      (args.directory / "change.diff").read_text(errors="replace"),
-                      json.loads((args.directory / "jobs.json").read_text()),
-                      shadow.decide if args.live else None)
-    print("JEV_CHECKS", json.dumps(report))
+    catalog = json.loads(os.environ["CHECK_CATALOG"])
+    if args.apply:
+        try:
+            skipped = resolve(catalog)
+        except Exception as error:
+            active.summary(f"Check selection unavailable ({type(error).__name__}). Running all checks.")
+            return
+        active.summary("Skipped check groups: " + (", ".join(sorted(skipped)) or "none"))
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            for key in sorted(skipped):
+                print(f"{key}=skip", file=output)
+        return
+    merge = args.directory / "merge"
+    jobs = [] if merge.exists() else json.loads((args.directory / "jobs.json").read_text())
+    report = evaluate(catalog, (args.directory / "change.diff").read_text(errors="replace"),
+                      jobs, shadow.decide if args.live else None)
+    if merge.exists():
+        print("JEV_CHECK_PLAN", json.dumps(dict(report, sha=merge.read_text(),
+                                                catalog=active.digest(catalog))))
+    else:
+        print("JEV_CHECKS", json.dumps(report))
+
+
+if __name__ == "__main__":
+    main()
