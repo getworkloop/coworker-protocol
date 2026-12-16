@@ -59,3 +59,33 @@ how many other lookups a program performs.
   times index construction attempts. Both include clock overhead. They
   exclude shared guard checks and per-probe bookkeeping. Use paired
   timings with diagnostics off to judge the net effect.
+
+## First comparison
+
+[Four rounds on macOS arm64](four-way-samples.json) at `d88be0e0` with
+Rust 1.100.0 yielded these medians. The last column counts candidates
+and completed builds in one separate combined diagnostic run per workload.
+
+| Workload | Baseline | PGO | Planner | Combined | Candidates / builds |
+|---|---:|---:|---:|---:|---:|
+| Control per call (µs) | 52.27 | 38.02 | 41.09 | 31.58 | 101 / 101 |
+| Corpus wall (ms) | 643 | 511 | 675 | 516 | 0 / 0 |
+| Assembly wall (s) | 8.55 | 6.48 | 9.29 | 6.61 | 12 / 0 |
+| Graph record lookup (µs) | 172 | 124 | 171 | 118 | 0 / 0 |
+| Echo last lookup, 32 rows (µs) | 141 | 109 | 138 | 106 | 0 / 0 |
+| Echo conjunction hit and miss (µs) | 42 / 32 | 31 / 24 | 42 / 33 | 32 / 24 | 42 / 0 |
+| Echo turn 20 packing (ms) | 2.87 | 2.39 | 2.77 | 2.32 | 0 / 0 |
+
+The control saved 116,453 scan visits across 3,737 indexed probes.
+Combined spent 5.6 µs selecting candidates and 36.5 µs building indexes
+in that diagnostic process. Median time per call fell 17% relative to PGO.
+
+Only the control built an index. Every captured search in assembly and
+the Echo conjunction checks finished before promotion. Assembly samples
+overlap across PGO and combined. These measurements establish no application
+speedup from indexing.
+
+Next, count repeated scans and cells visited before the symbol conjunction
+guard, starting with assembly and record searches. Rank them by total work
+and check which share stable inputs before adding a rule or tuning the
+threshold. The existing counters cannot see that work.
