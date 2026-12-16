@@ -55,6 +55,8 @@ fn tokens(value: &Value, lengths: &mut base::UnaryLengths) -> Option<Vec<Token>>
 
 type Entries = HashMap<Vec<Token>, Vec<Weak<crate::Pair>>>;
 
+const BLOCK: usize = 512;
+
 struct Prefix {
     entries: Entries,
     rest: Option<Weak<crate::Pair>>,
@@ -67,9 +69,17 @@ pub(super) struct Index {
     revision: u64,
     pub(super) policy: planner::RepeatedSearch,
     entries: Option<Prefix>,
+    extension: planner::RepeatedSearch,
 }
 
 impl Index {
+    pub(super) fn record_probe(&mut self, cells: usize) {
+        // A one-cell hit gives no evidence of expensive tail walks.
+        if cells > 1 {
+            self.extension.record_scan(cells - 1);
+        }
+    }
+
     pub(super) fn select(
         &mut self,
         rows: &Value,
@@ -95,14 +105,29 @@ impl Index {
             };
         }
         if self.policy.should_build() {
-            self.entries = build(rows, width, guard, lengths);
+            self.entries = build(rows, rows, BLOCK, width, guard, lengths);
             if self.entries.is_some() {
                 if let Some(mut stats) = planner_stats::collect() {
                     stats.row_builds += 1;
                 }
             }
         }
-        let prefix = self.entries.as_ref()?;
+        let prefix = self.entries.as_mut()?;
+        if let Some(rest) = &prefix.rest {
+            if self.extension.should_build() {
+                let tail = Value::Pair(rest.upgrade()?);
+                // Validate the entire second block before changing the first.
+                if let Some(extra) = build(&tail, rows, 2 * BLOCK, width, guard, lengths) {
+                    for (key, bucket) in extra.entries {
+                        prefix.entries.entry(key).or_default().extend(bucket);
+                    }
+                    prefix.rest = extra.rest;
+                    if let Some(mut stats) = planner_stats::collect() {
+                        stats.row_builds += 1;
+                    }
+                }
+            }
+        }
         let k = tokens(key, lengths)?;
         if let Some(mut stats) = planner_stats::collect() {
             stats.row_probes += 1;
@@ -123,13 +148,15 @@ impl Index {
 
 fn build(
     rows: &Value,
+    origin: &Value,
+    covered: usize,
     width: usize,
     guard: &character_guard::CharacterGuard,
     lengths: &mut base::UnaryLengths,
 ) -> Option<Prefix> {
     let mut entries = Entries::new();
     let mut cursor = rows.clone();
-    for _ in 0..512 {
+    for _ in 0..BLOCK {
         if matches!(cursor, Value::Nil) {
             break;
         }
@@ -159,8 +186,8 @@ fn build(
         Value::Nil => None,
         Value::Pair(next) => {
             // Decline cycles within the prefix without retaining a visited set.
-            let mut check = rows.clone();
-            for _ in 0..512 {
+            let mut check = origin.clone();
+            for _ in 0..covered {
                 let Value::Pair(link) = check else { return None };
                 if Rc::ptr_eq(&link, next) {
                     return None;
@@ -177,6 +204,55 @@ fn build(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn extend_once_preserving_order_and_unindexed_rest() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let guard = e.character_guard.as_ref().unwrap();
+        let mut lengths = base::UnaryLengths::default();
+        let mut index = Index::default();
+        let first = list([symbol("k"), symbol("new")]);
+        let second = list([symbol("k"), symbol("old")]);
+        let filler = list([symbol("other"), symbol("value")]);
+        let block = |head, rest| Value::list(std::iter::once(head).chain(
+            std::iter::repeat(filler.clone()).take(BLOCK - 1)), rest);
+        let rest = list([filler.clone()]);
+        let tail = block(second.clone(), rest.clone());
+        let rows = block(first.clone(), tail.clone());
+        let mut probe = |index: &mut Index, key| {
+            index.select(&rows, 2, &symbol(key), guard, &mut lengths)
+        };
+        assert!(probe(&mut index, "missing").is_none());
+        index.policy.record_scan(64);
+        index.policy.record_scan(64);
+        assert!(identical(&probe(&mut index, "missing").unwrap(), &tail));
+        index.record_probe(512);
+        assert!(identical(&probe(&mut index, "missing").unwrap(), &tail));
+        index.record_probe(2);
+        assert!(identical(&probe(&mut index, "missing").unwrap(), &rest));
+        let selected = probe(&mut index, "k").unwrap();
+        let [a, b, c] = base::fields(&selected).unwrap();
+        assert!(identical(&a, &first) && identical(&b, &second) && identical(&c, &filler));
+        let Value::Pair(cell) = &second else { unreachable!() };
+        cell.borrow_mut().0 = symbol("changed");
+        assert!(probe(&mut index, "k").is_none());
+    }
+
+    #[test]
+    fn reject_second_block_that_loops_into_first() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let guard = e.character_guard.as_ref().unwrap();
+        let mut lengths = base::UnaryLengths::default();
+        let row = list([symbol("k"), symbol("v")]);
+        let end = list([row.clone()]);
+        let tail = Value::list(std::iter::repeat(row.clone()).take(BLOCK - 1), end.clone());
+        let rows = Value::list(std::iter::repeat(row).take(BLOCK), tail.clone());
+        let Value::Pair(link) = &end else { unreachable!() };
+        link.borrow_mut().1 = rows.clone();
+        assert!(build(&rows, &rows, BLOCK, 2, guard, &mut lengths).is_some());
+        assert!(build(&tail, &rows, 2 * BLOCK, 2, guard, &mut lengths).is_none());
+        link.borrow_mut().1 = Value::Nil;
+    }
 
     #[test]
     fn prefix_preserves_live_tail() {
