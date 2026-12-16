@@ -16,6 +16,7 @@ export interface Message {
   readonly conversationRef: ConversationRef;
   readonly authorRef: string;
   readonly text: string;
+  readonly occurredAt?: number;
   readonly replyToMessageRef: MessageRef | null;
 }
 export interface Receipt {
@@ -56,7 +57,7 @@ const projection = `(do
                   source (record/get m 'reply_to_message_ref))
             (list 'array (ts-cwr/ref r) (ts-cwr/ref (record/get m 'conversation_ref))
               (nom (record/get m 'author_ref)) (record/get m 'text)
-              (if source (ts-cwr/ref source) (list 'array))))))))
+              (if source (ts-cwr/ref source) (list 'array)) (or (record/get m 'recorded_ms) 0)))))))
   t)`;
 
 function ref<K extends string>(raw: unknown, kind: K): Ref<K> {
@@ -73,7 +74,7 @@ function messages(raw: unknown): readonly Message[] {
   if (!Array.isArray(raw)) throw new Error("Invalid CWR history");
   return raw.map((row) => {
     if (
-      !Array.isArray(row) || row.length !== 5 || typeof row[2] !== "string" ||
+      !Array.isArray(row) || row.length !== 6 || typeof row[2] !== "string" ||
       typeof row[3] !== "string" || !Array.isArray(row[4])
     ) {
       throw new Error("Invalid CWR message");
@@ -83,6 +84,7 @@ function messages(raw: unknown): readonly Message[] {
       conversationRef: ref(row[1], "conversation"),
       authorRef: row[2],
       text: row[3],
+      ...(row[5] ? { occurredAt: Number(row[5]) } : {}),
       replyToMessageRef: row[4].length ? ref(row[4], "message") : null,
     });
   });
@@ -95,6 +97,7 @@ type AdmissionRow = [
   message: number,
   response: number,
   state: string,
+  recorded?: string,
 ];
 export class CWR {
   #restore = new Map<number, (row: AdmissionRow) => Receipt>();
@@ -112,7 +115,14 @@ export class CWR {
   #paused: boolean;
   #jobs = new Map<
     string,
-    { receipt: Receipt; metadata: string; state: string; run: () => void }
+    {
+      receipt: Receipt;
+      metadata: string;
+      state: string;
+      recorded?: number;
+      cancel: () => void;
+      run: () => void;
+    }
   >();
   get conversations() {
     return [...this.#conversations.values()];
@@ -120,8 +130,9 @@ export class CWR {
   get admissions() {
     return Array.from(
       this.#jobs,
-      ([requestId, { receipt, metadata, state }]) => ({
+      ([requestId, { receipt, metadata, state, recorded }]) => ({
         requestId,
+        recorded,
         receipt,
         metadata,
         state,
@@ -154,7 +165,9 @@ export class CWR {
     return new CWR(
       await RBel.create(module, {
         sources: options.sources,
-        capabilities: options.capabilities ?? {},
+        capabilities: options.logRevision
+          ? { ...options.capabilities, "cwr-now": () => String(Date.now()) }
+          : options.capabilities ?? {},
       }),
       options.logRevision,
       options.paused,
@@ -195,7 +208,8 @@ export class CWR {
         const count = await this.#vm.evalText(
           `(fn (revision)
           (do (set ${n}/graph (cwr/create--graph ${n}/pack (record/get ${n}/setup 'owner_ref) ${n}/setup ${n}/adapters))
-              (set ${n}/session (cwr/open--session ${n}/graph (record/get ${n}/setup 'owner_ref)))
+              (let (actor old route) (cwr/get--session-binding ${n}/session)
+                (set ${n}/session (cwr/open--session ${n}/graph actor route)))
               (set ts-cwr/admit (cwr/local-open ${n}/graph ${n}/session revision))
               (set ts-cwr/threads (cwr/local-threads ${n}/session))
               (unless ts-cwr/threads (set ts-cwr/threads
@@ -273,7 +287,7 @@ export class CWR {
       }
     };
     const restore = (
-      [key, metadata, , source, response, state]: AdmissionRow,
+      [key, metadata, , source, response, state, recorded]: AdmissionRow,
     ) => {
       const message = history.find((m) => m.ref[2] === source);
       if (!message) throw Error("Missing committed prompt");
@@ -292,14 +306,18 @@ export class CWR {
         receipt,
         metadata,
         state,
+        recorded: recorded ? Number(recorded) : undefined,
+        cancel: () => result.reject(Error("CWR is closed")),
         run: () => {
           if (job.state !== "pending") return;
           job.state = "running";
           this.#run(async () => {
             snapshot = Object.freeze(history.slice());
             try {
-              await this.#vm.eval(
-                `(cwr/local-run ${session} (list (first ${thread}) 'response ${response}))`,
+              job.recorded = Number(
+                await this.#vm.eval(
+                  `(cwr/local-run ${session} (list (first ${thread}) 'response ${response}))`,
+                ),
               );
               const added = await read(history.length);
               history.push(...added);
@@ -344,26 +362,31 @@ export class CWR {
       },
       sendMessage: (text, requestId, metadata = "local") => {
         if (this.#revision) {
-          return this.#run(async () => {
-            const key = requestId ?? crypto.randomUUID();
-            const previous = this.#jobs.get(key);
-            if (previous) {
-              if (
-                previous.receipt.conversationRef !== id ||
-                previous.receipt.message.text !== text ||
-                previous.metadata !== metadata
-              ) throw Error("Conflicting request ID");
-              return previous.receipt;
+          const key = requestId ?? crypto.randomUUID();
+          const replay = () => {
+            const prior = this.#jobs.get(key);
+            if (!prior) return;
+            if (
+              prior.receipt.conversationRef !== id ||
+              prior.receipt.message.text !== text || prior.metadata !== metadata
+            ) {
+              return Promise.reject<Receipt>(Error("Conflicting request ID"));
             }
-            const row = await this.#vm.evalText(
+            return Promise.resolve(prior.receipt);
+          };
+          // A provider may be suspended in Wasm. Known receipts need no evaluator.
+          return replay() ?? this.#run(async () => {
+            const existing = replay();
+            if (existing) return existing;
+            const refs = await this.#vm.evalText(
               `(fn (input)
             (let (tag text key metadata) (rbel/json (list 'decode input))
               (ts-cwr/admit ${thread} text key metadata)))`,
               JSON.stringify([text, key, metadata]),
-            ) as AdmissionRow;
+            ) as [number, number, number];
             const added = await read(history.length);
             history.push(...added);
-            const receipt = restore(row);
+            const receipt = restore([key, metadata, ...refs, "pending"]);
             for (const m of added) publish(m);
             if (!this.#paused) this.#jobs.get(key)!.run();
             return receipt;
@@ -430,6 +453,7 @@ export class CWR {
       this.#listeners.clear();
       this.#conversations.clear();
       this.#restore.clear();
+      for (const job of this.#jobs.values()) job.cancel();
       this.#jobs.clear();
       this.#closing = this.#vm.close();
     }

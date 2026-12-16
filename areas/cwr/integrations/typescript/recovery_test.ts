@@ -35,6 +35,8 @@ test("restart between admission and execution preserves exactly one reply", asyn
     ].join("\n"),
   );
   const dir = mkdtempSync(join(tmpdir(), "cwr-"));
+  const started = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<string>();
   let calls = 0;
   let runtime: CWR | undefined;
   async function open() {
@@ -46,7 +48,8 @@ test("restart between admission and execution preserves exactly one reply", asyn
         log: sqliteLog(join(dir, "test.db")),
         count: () => {
           calls++;
-          return "ok";
+          started.resolve();
+          return release.promise;
         },
       },
     });
@@ -58,6 +61,8 @@ test("restart between admission and execution preserves exactly one reply", asyn
     const chat = await first.createConversation();
     const receipt = await chat.sendMessage("hello", "one");
     await first.close();
+    await assert.rejects(receipt.completion, /closed/);
+    assert.ok(receipt.message.occurredAt);
     assert.equal(calls, 0);
     const second = await open();
     const other = second.openConversation(chat.ref);
@@ -68,7 +73,20 @@ test("restart between admission and execution preserves exactly one reply", asyn
     assert.deepEqual(retry.messageRef, receipt.messageRef);
     await assert.rejects(other.sendMessage("changed", "one"), /Conflicting/);
     second.resume();
+    await started.promise;
+    const timer = setTimeout(
+      () => release.reject(Error("Retry blocked behind provider")),
+      3000,
+    );
+    try {
+      assert.equal(await other.sendMessage("hello", "one"), retry);
+      assert.equal(second.admissions[0].state, "running");
+    } finally {
+      clearTimeout(timer);
+      release.resolve("ok");
+    }
     const reply = await retry.completion;
+    assert.ok(reply.occurredAt);
     assert.deepEqual(reply.replyToMessageRef, receipt.messageRef);
     await second.close();
     const last = await open();
@@ -79,7 +97,21 @@ test("restart between admission and execution preserves exactly one reply", asyn
     ]);
     assert.equal(last.admissions[0].state, "completed");
     assert.equal(calls, 1);
+    await last.close();
+    // A pack may explicitly select a non-owner session. Its grants must survive.
+    sources.set(
+      "fixture.rbel.md",
+      sources.get("fixture.rbel.md")! +
+        "\n\n```rbel code=assistant-session\n(set hello/session (cwr/open--session hello/graph 'assistant 'assistant/codex))\n```\n",
+    );
+    const assistant = await open();
+    await assert.rejects(assistant.createConversation(), /permission-denied/);
+    await assert.rejects(
+      assistant.openConversation().sendMessage("no"),
+      /permission-denied/,
+    );
   } finally {
+    release.resolve("ok");
     await runtime?.close();
     rmSync(dir, { recursive: true });
   }

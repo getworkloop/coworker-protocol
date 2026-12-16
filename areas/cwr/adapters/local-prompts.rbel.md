@@ -6,11 +6,21 @@ graph after admission, so replaying the log never calls it.
 
 ```rbel code=local-prompts
 (namespace cwr)
+; Stamp only the new rows shared by this append and the unpublished state.
+; Historical rows and replays never consult the clock.
+(def stamp-local (entry)
+  (let now (rbel/capability "cwr-now" "milliseconds")
+    (each change (if (id (first entry) 'batch) (rest entry) (list entry))
+      (each row (third change)
+        (when (and (pair (first row)) (mem (second (first row)) '(message response)))
+          (let data (rest (rest (rest row)))
+            (xar data (put 'recorded_ms (list now) (first data)))))))))
+
 (def local-open (graph session revision)
   (withs (draft (cwr/initialize--graph (first graph))
           (actor instance route) (cwr/get--session-binding session)
           writer (cwr/open--session draft actor route)
-          edit (graph-log/atomic graph "log" revision))
+          edit (graph-log/atomic graph "log" revision stamp-local))
     (fn (thread text key metadata)
       (edit draft (fn ()
         (withs (grants (cwr/get--session-grants writer)
@@ -23,8 +33,8 @@ graph after admission, so replaying the log never calls it.
                 queued (if (and target (no (rest others)))
                            (cwr/queue--response writer target request)
                            (err 'ambiguous-recipient)))
-          (list 'array key metadata (third thread) (third source)
-                (third (record/get queued 'invocation_ref)) "pending")))))))
+          (list 'array (third thread) (third source)
+                (third (record/get queued 'invocation_ref)))))))))
 
 (def local-run (session invocation)
   (withs ((caller graph) (cwr/resolve--session session)
@@ -38,7 +48,7 @@ graph after admission, so replaying the log never calls it.
     (safe (handler (cwr/open--session graph actor integration) invocation
             (record/get data 'source_message_ref) (record/get data 'conversation_ref)))
     (cwr/fail--unfinished-response graph actor invocation)
-    t))
+    (record/get (cwr/read--resource session invocation) 'recorded_ms)))
 (export local-open)
 (export local-run)
 ```
@@ -60,7 +70,8 @@ graph after admission, so replaying the log never calls it.
       (list 'array (third key) (record/get request 'metadata)
             (third (record/get data 'conversation_ref))
             (third (record/get data 'source_message_ref))
-            (third invocation) (nom (record/get data 'state))))))
+            (third invocation) (nom (record/get data 'state))
+            (or (record/get data 'recorded_ms) "0")))))
 
 (def local-receipts (session)
   (let (actor graph) (cwr/resolve--session session)
