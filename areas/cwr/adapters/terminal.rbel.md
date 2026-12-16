@@ -13,7 +13,7 @@ the caller supplies flags in a different order.
   (if (= kind '(string)) text
       (= kind '(integer))
         (let digits (if (id (first text) \-) (rest text) text)
-          (unless (and digits (all digit digits)) (err 'expected-integer))
+          (unless (and digits (all? digits digit)) (err 'expected-integer))
           (let value (read (list digits))
             (unless (int value) (err 'expected-integer))
             (if (id (first text) \-) (- 0 value) value)))
@@ -90,7 +90,7 @@ read access to retrieve the outcome. Help never submits a request.
   (rbel/write-text (list \lf) rbel/stdout))
 
 (def quote-text (text)
-  (if (and text (all (fn (c) (contains? "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-" c)) text))
+  (if (and text (all? text (fn (c) (contains? "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-" c))))
       text
       (append "'" (apply append (map text (fn (c)
         (if (id c (first "'")) "'\\''" (list c))))) "'")))
@@ -102,7 +102,7 @@ read access to retrieve the outcome. Help never submits a request.
       (append name (apply append (map fields (fn (f) (append " " (flag f)))))))
     (when (record/get contract 'description)
       (line (append "  " (record/get contract 'description))))
-    (when (and detail (all (fn (f) (record/get (drop f 2) 'example)) fields))
+    (when (and detail (all? fields (fn (f) (record/get (drop f 2) 'example))))
       (line
         (append "Example: " name
           (apply append (map fields (fn (f)

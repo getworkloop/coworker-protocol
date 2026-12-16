@@ -35,10 +35,8 @@ Both use the host's shared software adapter and the unchanged dice handler.
              (= '(read-resource roll--die execute--invocation complete--invocation)
                 (record/get inclusion-check/combined 'capabilities))
              (= 2 (length (record/get inclusion-check/combined 'actions)))
-             (all (fn (entry) (id 'cwr/adapters/software (third entry)))
-                  (rest (record/get inclusion-check/combined 'integrations)))
-             (all (fn (entry) (id roller/roll-action (second (drop entry 2))))
-                  (record/get inclusion-check/combined 'action_bindings))
+             (all? (rest (record/get inclusion-check/combined 'integrations)) (fn (entry) (id 'cwr/adapters/software (third entry))))
+             (all? (record/get inclusion-check/combined 'action_bindings) (fn (entry) (id roller/roll-action (second (drop entry 2)))))
              (id roller/coworker (first (record/get roller/pack 'coworkers)))))
     (err 'named-inclusion-changed-shared-values))
 ```

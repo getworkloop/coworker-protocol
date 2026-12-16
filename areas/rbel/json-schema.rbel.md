@@ -24,18 +24,18 @@ unknown or repeated keys, and accepts an omitted optional field.
 (namespace json-schema)
 (def integer-record-valid (fields input)
   (and (proper input)
-       (all (fn (entry)
-              (and (proper entry) (= 2 (length entry))
-                   (get (first entry) fields)))
-            input)
+       (all? input
+             (fn (entry)
+               (and (proper entry) (= 2 (length entry))
+                    (get (first entry) fields))))
        (no (duplicates (map input first)))
-       (all (fn ((name . rules))
-              (let entry (get name input)
-                (if entry
-                    (let value (second entry)
-                      (and (get 'integer rules) (int value) (<= (record/get rules 'minimum) value)))
-                    (no (get 'required rules)))))
-            fields)))
+       (all? fields
+             (fn ((name . rules))
+               (let entry (get name input)
+                 (if entry
+                     (let value (second entry)
+                       (and (get 'integer rules) (int value) (<= (record/get rules 'minimum) value)))
+                     (no (get 'required rules))))))))
 (export integer-record-valid)
 ```
 

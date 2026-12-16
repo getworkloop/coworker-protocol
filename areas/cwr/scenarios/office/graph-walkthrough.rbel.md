@@ -175,14 +175,14 @@ those reads to confirm that reviewing the work leaves the graph unchanged.
 ```rbel code=randall-cannot-read-private-calendar-exchanges
 (scenarios/office/check--result 'randall-cannot-read-private-calendar-exchanges
   (let before (first (cwr/get--graph-state graph))
-    (and (all (fn (work)
-                (let record (cwr/read--resource chief-session work)
-                  (let reply (record/get record 'final_outcome_ref)
-                    (and (= scheduling-request (record/get record 'parent_invocation_ref))
-                         (cwr/read--resource chief-session reply)
-                         (no (safe (list (cwr/read--resource randall-session work))))
-                         (no (safe (list (cwr/read--resource randall-session reply))))))))
-              (list dan-request alice-request booking-request))
+    (and (all? (list dan-request alice-request booking-request)
+               (fn (work)
+                 (let record (cwr/read--resource chief-session work)
+                   (let reply (record/get record 'final_outcome_ref)
+                     (and (= scheduling-request (record/get record 'parent_invocation_ref))
+                          (cwr/read--resource chief-session reply)
+                          (no (safe (list (cwr/read--resource randall-session work))))
+                          (no (safe (list (cwr/read--resource randall-session reply)))))))))
          (= before (first (cwr/get--graph-state graph)))))
   't)
 ```

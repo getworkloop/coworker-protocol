@@ -72,6 +72,17 @@ checks = {
         (let original aif
           (set-unsafe iflet (macro args (list 'quote 'changed)))
           (id (original nil nil) 'changed)))""",
+    'all-and-remove': """(and
+        (id (all? nil (fn (x) (err 'empty))) t)
+        (id (all? '(a b) (fn (x) x)) t)
+        (no (all? '(nil a) (fn (x) (if x (err 'past-failure) nil))))
+        (id (apply all? (list '(1 3) odd)) t)
+        (= (remove '(a b a c) 'a) '(b c))
+        (= (remove '(nil a nil) nil) '(a))
+        (= (remove '((a) (b) (a)) '(a)) '((b)))
+        (no (remove nil 'a))
+        (id (let all? (fn (x) x) (all? 'remove)) 'remove)
+        (id (let remove (fn (x) x) (remove 'all?)) 'all?))""",
     'duplicates-and-prefixes': """(and
         (= (duplicates '(a b b a a c)) '(a b))
         (= (duplicates '(nil nil (a) (a))) '(nil (a)))

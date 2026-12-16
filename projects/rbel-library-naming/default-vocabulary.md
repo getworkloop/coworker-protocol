@@ -75,6 +75,8 @@ equal contents without sharing identity. Keep `set-unsafe` as agreed in the
 The table records the original proposal. RBel now uses `(drop items count)`
 and `(reverse items)`. For predicates, use `(contains? items item)` and
 `(any? items predicate)`. The original Bel functions still return suffixes.
+Use `(all? items predicate)` to test every element and `(remove items item)`
+to omit all equal values. Use `bel/rem` with a custom comparison.
 Use `(duplicates items)` and `(starts-with? items prefix)` for default equality.
 Keep `bel/dups` and `bel/begins` for custom comparisons. Migrate callers explicitly before changing the
 argument order of `nth`, `find`, or `sort`.

@@ -20,7 +20,7 @@ DEL is invalid in TOML. Reject that character in keys and values.
 
 (def format-key (key)
   (let bare "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
-    (if (and key (all (fn (ch) (contains? bare ch)) key))
+    (if (and key (all? key (fn (ch) (contains? bare ch))))
         key
         (quote-text key))))
 ```
