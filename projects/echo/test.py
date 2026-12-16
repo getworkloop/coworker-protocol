@@ -12,9 +12,9 @@ PROJECT = Path(__file__).resolve().parent
 CLI = PROJECT.parents[1] / "coworkers/bin/rbel"
 
 
-def run(root, source, ok=True):
+def run(root, source, ok=True, timeout=240):
     proc = subprocess.run([CLI, "run", root], text=True, input=source, cwd=root.parent,
-                          capture_output=True, timeout=240)
+                          capture_output=True, timeout=timeout)
     assert (proc.returncode == 0) == ok, (proc.stdout, proc.stderr)
     return proc.stdout if ok else proc.stderr
 
@@ -62,7 +62,8 @@ if __name__ == "__main__":
         os.environ["RBEL_LOG"] = str(root / ".rbel.sqlite")
         for name in ("cwp", "cwr", "echo", "mirror"):
             shutil.copy(PROJECT / f"{name}.rbel.md", root)
-        assert run(root, "(coworkers)\n") == "=> (echo mirror)\n"
+        # The first invocation may build and train the native host.
+        assert run(root, "(coworkers)\n", timeout=600) == "=> (echo mirror)\n"
         interactive(root)
         print("Interactive ask and redefinition passed", flush=True)
         error = run(root, """(do (def echo-transform (text) (err 'interrupted)) (ask 'echo "retry"))

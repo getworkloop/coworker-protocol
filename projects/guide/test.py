@@ -12,6 +12,10 @@ CLI = PROJECT.parents[1] / "coworkers/bin/rbel"
 with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     env = dict(os.environ, RBEL_LOG=str(Path(tmp) / "guide.sqlite"))
     model = env.pop("RBEL_MODEL", None)
+    # Pay the cold host build cost outside the worker readiness timeout.
+    subprocess.run([CLI, "run", PROJECT, "console"], stdin=subprocess.DEVNULL,
+                   env=dict(env, RBEL_LOG=str(Path(tmp) / "warmup.sqlite")),
+                   check=True, timeout=600)
     live = bool(model)
     if not live:
         fixture = Path(tmp) / "model"
