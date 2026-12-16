@@ -40,7 +40,7 @@ try {
 
 Supply the compiled bridge bytes and source map as in the tests. Each load starts from the map root and adds definitions to the same evaluator. Evaluation and loading are synchronous. Pass trusted code to `eval` and the receiver of `evalText`. Its second argument travels separately as data. Closing releases the instance reference and rejects further calls.
 
-Results must have an RBel JSON representation. For references containing symbols, use `nom` to project their names into a tagged JSON array as shown in the test. Source responses and `evalText` results must fit in 1 MiB. For larger `eval` results, the host takes ownership of the completed output and releases it after decoding. Rebuild the Wasm module to use this feature. The library never reruns an operation to retrieve its result.
+Results must have an RBel JSON representation. For references containing symbols, use `nom` to project their names into a tagged JSON array as shown in the test. Host errors and `evalText` results must fit in 1 MiB. For larger `eval` results, the host takes ownership of the completed output and releases it after decoding. Rebuild the Wasm module to use this feature. The library never reruns an operation to retrieve its result.
 
 ## Run an asynchronous host
 
@@ -87,7 +87,7 @@ read or exit promise and returns control to Bel at most 25 ms into each
 wait, subject to host scheduling. Other runnable Bel threads can then run.
 Keep waits outside atomic sections such as the right hand side of `set`.
 This is cooperative scheduling. CPU work and writes under backpressure
-can still delay other threads. The bridge's 1 MiB limit applies to each
+can still delay other threads. With a rebuilt Wasm module, the bridge resizes the buffer for a successful
 encoded host response, including a JSON-wrapped line. If a line exceeds 1 MiB of UTF-8 before encoding, the host cancels that pipe even when the reader has already timed out.
 
 ## Verify the process host
