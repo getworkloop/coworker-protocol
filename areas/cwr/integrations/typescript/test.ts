@@ -1,3 +1,4 @@
+import { clock } from "./clock.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -7,8 +8,12 @@ import {
 } from "../../../rbel/integrations/typescript/fixture.ts";
 import { CWR, type Options } from "./mod.ts";
 
-async function fixture(setup = "", capabilities?: Options["capabilities"]) {
-  const sources = new Map(files);
+async function fixture(
+  setup = "",
+  capabilities?: Options["capabilities"],
+  pack = files,
+) {
+  const sources = new Map(pack);
   sources.set(
     "fixture.rbel.md",
     [
@@ -203,3 +208,107 @@ test("losing the acknowledgement after a committed reply preserves one reply", a
     await runtime.close();
   }
 });
+
+test("discover, run and replay a clock call under a pending response", async () => {
+  let calls = 0;
+  const { runtime, conversation } = await fixture(
+    `
+    (set hello/model-turn (fn (k p i perform)
+      (withs (catalog (perform "list" "cwr_list_actions" nil)
+              address (record/get (car (record/get catalog 'result)) 'address)
+              args (list (list "address" address) '("input" (("timezone" "Asia/Tokyo"))))
+              first-call (perform "clock" "cwr_invoke_action" args)
+              replay (perform "clock" "cwr_invoke_action" args))
+        (if (no (= first-call replay)) (err 'replay-mismatch))
+        (perform "reply" "cwr_reply"
+          (list (list "text" (record/get (record/get replay 'result) "time")))))))`,
+    {
+      clock: (zone) => {
+        calls++;
+        assert.equal(zone, "Asia/Tokyo");
+        return "09:15 JST";
+      },
+    },
+  );
+  try {
+    const receipt = await conversation.sendMessage("Tokyo?");
+    const reply = await receipt.completion;
+    assert.equal(reply.text, "09:15 JST");
+    assert.deepEqual(reply.replyToMessageRef, receipt.messageRef);
+    assert.equal(calls, 1);
+    assert.equal((await conversation.readMessages()).length, 2);
+  } finally {
+    await runtime.close();
+  }
+});
+
+test("direct calls validate address and input before reaching the clock", async () => {
+  let calls = 0;
+  const { runtime, conversation } = await fixture(
+    `
+    (set hello/model-turn (fn (k p i perform)
+      (withs (invoke (fn (call address zone)
+                       (perform call "cwr_invoke_action"
+                         (list (list "address" address)
+                               (list "input" (list (list "timezone" zone))))))
+              unknown (safe (invoke "unknown" "@other--get--time" "Asia/Tokyo"))
+              invalid (invoke "bad" "@clock--get--time" 42)
+              valid (invoke "ok" "@clock--get--time" "Asia/Tokyo"))
+        (if (or unknown (no (= 400 (record/get invalid 'status_code)))) (err 'invalid-call-accepted))
+        (perform "reply" "cwr_reply"
+          (list (list "text" (record/get (record/get valid 'result) "time")))))))`,
+    {
+      clock: (zone) => {
+        calls++;
+        return clock(zone, new Date("2026-12-16T00:15:00Z"));
+      },
+    },
+  );
+  try {
+    const receipt = await conversation.sendMessage("Tokyo?");
+    assert.match((await receipt.completion).text, /09:15:00/);
+    assert.equal(calls, 1);
+    assert.equal(clock("not/a/zone"), "");
+  } finally {
+    await runtime.close();
+  }
+});
+
+for (const missing of ["time grant", "clock host"]) {
+  test(`without the ${missing} the clock is hidden and cannot be called`, async () => {
+    let calls = 0;
+    const sources = new Map(files);
+    if (missing === "time grant") {
+      sources.set(
+        entry,
+        sources.get(entry)!.replace(
+          "(assistant-time assistant (get--time))",
+          "",
+        ),
+      );
+    }
+    const { runtime, conversation } = await fixture(
+      `
+    (set hello/model-turn (fn (k p i perform)
+      (if (or (record/get (perform "list" "cwr_list_actions" nil) 'result)
+              (safe (perform "direct" "cwr_invoke_action"
+                '(("address" "@clock--get--time") ("input" (("timezone" "Asia/Tokyo")))))))
+          (err 'unexpected-access))
+      (perform "reply" "cwr_reply" '(("text" "unavailable")))))`,
+      missing === "clock host" ? {} : {
+        clock: () => {
+          calls++;
+          return "unexpected";
+        },
+      },
+      sources,
+    );
+    try {
+      const receipt = await conversation.sendMessage("Tokyo?");
+      assert.equal((await receipt.completion).text, "unavailable");
+      assert.equal(calls, 0);
+    } finally {
+      await runtime.close();
+    }
+  });
+}

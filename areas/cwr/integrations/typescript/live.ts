@@ -1,3 +1,4 @@
+import { clock } from "./clock.ts";
 import assert from "node:assert/strict";
 import {
   entry,
@@ -14,7 +15,7 @@ const subprocess = denoSubprocessHost((program, args) =>
 );
 const runtime = await CWR.create(wasm, {
   sources: files,
-  capabilities: { subprocess },
+  capabilities: { subprocess, clock },
 });
 try {
   const conversation = await runtime.loadPack(entry, "hello");

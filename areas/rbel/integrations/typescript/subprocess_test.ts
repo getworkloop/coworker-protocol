@@ -196,7 +196,12 @@ Deno.test("Hello Assistant discards a failed server and starts a fresh one", asy
         assert.match(params.baseInstructions, /cwr_reply/);
         assert.deepEqual(
           params.dynamicTools.map((x: { name: string }) => x.name),
-          ["cwr_reply", "cwr_progress"],
+          [
+            "cwr_reply",
+            "cwr_list_actions",
+            "cwr_invoke_action",
+            "cwr_progress",
+          ],
         );
       }
       if (method === "thread/inject_items") {

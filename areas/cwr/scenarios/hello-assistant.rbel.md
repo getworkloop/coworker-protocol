@@ -28,11 +28,12 @@ and adapters supply the operations used to run the graph.
 (load "~@/areas/cwr/adapters/codex-app-server.rbel.md")
 (load "~@/areas/cwr/adapters/codex-model.rbel.md")
 (load "~@/areas/cwr/assistant-defaults.rbel.md")
+(load "~@/areas/cwr/adapters/software.rbel.md")
 ```
 
 ## Coworker declarations
 
-The graph has two participants. You interact through the REPL, and the assistant uses the system's default Codex installation to respond.
+The conversation has two participants. Hosts that supply a clock let the assistant look up local times. The native REPL omits the time grant. You interact through the REPL, and the assistant uses the system's default Codex installation to respond.
 
 The assistant uses the shared response action: it receives a source message
 reference and returns a reply message reference.
@@ -48,12 +49,48 @@ reference and returns a reply message reference.
     (list '(ref assistant)
           (list 'actions (list (list 'respond_to--message cwp/respond-to-message-action)))
           '(integrations ((assistant/codex codex-response provider)))
+          '(native_tools
+            ((assistant/codex ((name "clock--get--time") (target clock)
+                               (action get--time) (integration clock/software)))))
           '(default_integration assistant/codex))))
 ```
 
 ```rbel example=coworker-identities
 (list (record/get hello/coworker 'ref) (record/get hello/assistant 'ref))
 => (you assistant)
+```
+
+## Clock
+
+The host formats the current instant in an IANA time zone. Only the software
+handler calls the host. Invalid zones return an empty string.
+
+```rbel code=clock
+(def hello/time-input (input)
+  (and (= 1 (len input)) (record/get input "timezone")
+       (string (record/get input "timezone"))))
+(def hello/time-output (input result)
+  (and (= 1 (len result)) (record/get result "time")
+       (string (record/get result "time"))))
+(def hello/get-time (session invocation input)
+  (let value (rbel/capability "clock" (record/get input "timezone"))
+    (if (no value) (err 'invalid-timezone))
+    (list (list "time" value))))
+(set hello/time-contract
+  (list '(capability get--time)
+        '(description "Current local date and time for an IANA timezone such as Asia/Tokyo.")
+        '(input ((timezone (string) (required))))
+        '(output ((time (string) (required))))
+        '(progress nil)
+        (list 'input_valid hello/time-input)
+        (list 'output_valid hello/time-output)))
+(set hello/clock
+  (cwp/define--coworker
+    (list '(ref clock)
+          (list 'actions (list (list 'get--time hello/time-contract)))
+          '(integrations ((clock/software cwr/adapters/software action)))
+          '(default_integration clock/software)
+          (list 'action_bindings (list (list 'clock/software 'get--time hello/get-time))))))
 ```
 
 ## Conversation resource
@@ -88,10 +125,13 @@ fails, it stops the server; the next call starts a fresh one.
 (set hello/instructions
   (append "You are the assistant. Respond helpfully to the current cwr_deliver tool output. "
           "Use the source_message_ref to identify the request. Earlier messages are context only. "
+          "For current information, discover actions with cwr_list_actions and use cwr_invoke_action. "
+          "Base your answer on the returned result. "
           "You may call cwr_progress to signal work. Always publish your answer via cwr_reply "
           "exactly once, then stop. Plain text is private."))
 (set hello/adapters
   (list '(rbel-session session nil)
+    (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
     (list 'codex-response 'provider
       (cwr/local-response-provider
         (fn (conversation context instructions perform)
@@ -101,7 +141,7 @@ fails, it stops the server; the next call starts a fresh one.
 
 ```rbel example=adapter-names
 (map hello/adapters first)
-=> (rbel-session codex-response)
+=> (rbel-session cwr/adapters/software codex-response)
 ```
 
 ## Pack
@@ -113,10 +153,10 @@ permission or start an assistant.
 (set hello/pack
   (cwp/define--pack
     (list '(ref hello-pack)
-          (list 'coworkers (list hello/coworker hello/assistant))
+          (list 'coworkers (list hello/coworker hello/assistant hello/clock))
           '(parameters nil)
           (list 'resources hello/resources)
-          '(capabilities (create--conversation send-message read-resource
+          '(capabilities (get--time create--conversation send-message read-resource
                           respond_to--message reply_to--message publish-progress
                           execute--invocation complete--invocation)))))
 ```
@@ -141,8 +181,14 @@ permission to publish progress. Inspect or replace grants before graph creation.
 ```rbel code=setup
 (set hello/setup
   (let setup (cwr/create--local-assistant-setup 'hello-graph 'hello-runtime 'you 'assistant 'assistant/codex)
-    (put 'grants (list (cons '(assistant-progress assistant (publish-progress))
-                             (record/get setup 'grants))) setup)))
+    (put 'execution_grants
+      (list (cons '((clock clock/software) (clock-execute)) (record/get setup 'execution_grants)))
+      (put 'grants
+        (list (append '((assistant-progress assistant (publish-progress))
+                        (clock-execute clock (execute--invocation complete--invocation)))
+                      (if (= "available" (safe (rbel/capability "has-capability" "clock")))
+                          '((assistant-time assistant (get--time))))
+                      (record/get setup 'grants))) setup))))
 ```
 
 ```rbel example=graph-owner

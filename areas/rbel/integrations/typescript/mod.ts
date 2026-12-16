@@ -132,6 +132,9 @@ export class RBel {
           return respond("Source lookup failed", true);
         }
       }
+      if (name === "has-capability") {
+        return respond(capabilities?.has(request) ? "available" : "missing");
+      }
       const handle = capabilities?.get(name);
       if (!handle) return respond("Unsupported capability: " + name, true);
       return Promise.resolve().then(() => handle(request)).then((value) =>

@@ -14,6 +14,7 @@ const files = new Map(
   [
     entry,
     nested,
+    "areas/cwr/adapters/software.rbel.md",
     "areas/cwr/adapters/codex-model.rbel.md",
     "areas/cwr/adapters/codex-app-server.rbel.md",
     "areas/cwr/assistant-defaults.rbel.md",
