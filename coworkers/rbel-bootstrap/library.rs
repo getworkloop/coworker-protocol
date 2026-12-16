@@ -12,6 +12,9 @@ mod supplied;
 #[cfg(rbel_startup_images)]
 #[path = "tree_map.rs"]
 mod tree_map;
+#[cfg(rbel_startup_images)]
+#[path = "row_index.rs"]
+mod row_index;
 
 #[cfg(all(test, rbel_startup_images))]
 thread_local! { static INDEX_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
@@ -96,6 +99,8 @@ pub(super) struct Library {
     pub(super) expansion_history: Option<base::ExpansionHistory>,
     pub(super) scan: Option<Scan>,
     map_compact: base::MapCompact,
+    #[cfg(rbel_startup_images)]
+    row_index: row_index::Index,
     #[cfg(rbel_startup_images)]
     pub(super) unary_lengths: std::cell::RefCell<base::UnaryLengths>,
     #[cfg(rbel_startup_images)]
@@ -1225,6 +1230,14 @@ impl Evaluator {
                         stack: &Value, globe: &Value) -> Option<Value> {
         let guard = self.character_guard.as_ref()?;
         if !guard.matches(globe, stack) { return None; }
+        let mut observing = planner::enabled();
+        if observing {
+            if let Some(selected) = self.library.row_index.select(&rows, width, key, guard,
+                    &mut self.library.unary_lengths.borrow_mut()) {
+                rows = selected;
+                observing = false;
+            }
+        }
         let mut remaining = 512usize;
         while let Value::Pair(link) = &rows {
             remaining = remaining.checked_sub(1)?;
@@ -1239,6 +1252,7 @@ impl Evaluator {
                 let Value::Pair(second) = &first.1 else { return None };
                 let args = [second.borrow().0.clone(), limit.clone()];
                 if !matches!(self.whole_comparison(&args, globe)?, Value::Nil) {
+                    if observing { self.library.row_index.policy.record_scan(512 - remaining); }
                     return Some(entry.0.clone());
                 }
             }
@@ -1247,7 +1261,9 @@ impl Evaluator {
             drop(entry);
             rows = next;
         }
-        matches!(rows, Value::Nil).then_some(Value::Nil)
+        if !matches!(rows, Value::Nil) { return None; }
+        if observing { self.library.row_index.policy.record_scan(512 - remaining); }
+        Some(Value::Nil)
     }
 
     #[cfg(rbel_startup_images)]
