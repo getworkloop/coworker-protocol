@@ -1362,6 +1362,9 @@ impl Evaluator {
         } else {
             let mut cells = Vec::with_capacity(width);
             while let Value::Pair(link) = &suffix {
+                // Return the first unchecked row through the same continuation
+                // as a possible hit. Discarding this prefix repeats up to 512 checks.
+                if remaining == 0 && planner::enabled() { break; }
                 remaining = remaining.checked_sub(1)?;
                 let (mut row, next) = link.borrow().clone();
                 cells.clear();
