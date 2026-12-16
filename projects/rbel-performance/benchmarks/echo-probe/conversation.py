@@ -13,7 +13,7 @@ import time
 ROOT = Path(__file__).resolve().parents[4]
 PROJECT = ROOT / "projects/echo"
 ASK = """(ask 'echo "hello")"""
-STATE = "(let (checkpoint rows receipts) (cwr/get--graph-state runner/graph) (list checkpoint (len receipts)))"
+STATE = "(let (checkpoint rows receipts) (cwr/get--graph-state runner/graph) (list checkpoint (length receipts)))"
 
 
 def check(actual, expected):
