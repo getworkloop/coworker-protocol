@@ -57,8 +57,8 @@ application needs to record it.
 
 ## Where a request can disappear
 
-Embedded [Hello Assistant](../scenarios/hello-assistant.rbel.md) currently
-starts in memory. Even with the log attached, its send path leaves a gap.
+The default in-memory [Hello Assistant](../scenarios/hello-assistant.rbel.md)
+send path leaves a gap if a host attaches only a graph log.
 The [TypeScript bridge](../integrations/typescript/mod.ts) acknowledges
 the post returned by `cwr/admit--prompt`. A later callback requests the
 reply. Stopping between those steps and reopening the logged graph
@@ -69,6 +69,12 @@ The [shared room](../../../projects/teamworkloop/cwr.rbel.md) already
 handles that distinction. For a post that asks for a response, it commits
 the message and the request together. A worker can find pending requests
 after restart. Ordinary posts create no such obligation.
+
+In durable mode the [local prompt adapter](../adapters/local-prompts.rbel.md)
+stages the post and the pending response on a private copy. The graph log
+appends both checkpoints together before the caller receives a receipt.
+The host can pause execution while it restores listeners and request IDs.
+Resuming runs only pending responses.
 
 ## Acceptance test for a durable Desktop workspace
 

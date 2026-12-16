@@ -62,7 +62,7 @@ recovery so reading old results never calls an executor or appends records.
     (xar cell state)
     position))
 
-(def attach (graph cap revision mode)
+(def attach (graph cap revision mode (o prepare))
   (with (cell (second graph) ref (record/get (first graph) 'ref))
     (unless (and ref revision (string revision) (= 0 (first (first cell))) (no (rest cell)))
       (err 'expected-fresh-graph))
@@ -80,6 +80,15 @@ recovery so reading old results never calls an executor or appends records.
             position (catch-up cell cap start))
       (if (id mode 'shared)
           (do (xdr cell (list (fn args (err 'read-only-graph)))) position)
+          (id mode 'atomic)
+          (let write (fn (entry) (when prepare (prepare entry)) (set position (store cap position entry)))
+            (xdr cell (list (fn (version rows requests previous)
+              (write (change version rows requests previous)))))
+            (fn (draft edit)
+              (let (value entry) (graph-log/stage draft (first cell) edit)
+                (when entry (write entry))
+                (xar cell (first (second draft)))
+                value)))
           mode
           (do (xdr cell (list (writer cap position))) graph)
           (do (xdr cell (list (fn args (err 'read-only-graph))))
@@ -133,6 +142,10 @@ A failed attempt leaves the public graph untouched.
       (list result (if (rest changes) (prepend (rev changes) 'batch) (first changes))))))
 
 (export stage)
+; One local writer. Stage pure edits as a batch and execute providers on
+; the live graph only after the append succeeds.
+(def atomic (graph cap revision (o prepare)) (attach graph cap revision 'atomic prepare))
+(export atomic)
 (def shared (graph draft cap revision)
   (withs (cell (second graph)
           position (attach graph cap revision 'shared)
