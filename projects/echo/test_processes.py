@@ -36,6 +36,10 @@ def send(proc, form):
 
 def exercise(root, stack):
     path = root / "shared.sqlite"
+    # Pay the cold host build cost outside the worker readiness timeout.
+    subprocess.run([CLI, "run", PROJECT, "console"], stdin=subprocess.DEVNULL,
+                   env=dict(os.environ, RBEL_LOG=str(root / "warmup.sqlite")),
+                   check=True, timeout=600)
 
     def start(role):
         proc = subprocess.Popen([CLI, "run", PROJECT, role], stdin=subprocess.PIPE,

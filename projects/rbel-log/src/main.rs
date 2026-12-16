@@ -95,6 +95,10 @@ fn records(db: &Connection, input: &str) -> Result<Value> {
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().collect();
     let (path, document, startup) = match args.as_slice() {
+        [_, flag, file] if flag == "--benchmark" => {
+            RbelHost::benchmark(file.to_str().ok_or("expected UTF-8 benchmark path")?)?;
+            return Ok(());
+        }
         [_, flag, directory, database, args @ ..] if flag == "--project" && args.len() <= 1 => {
             let mut startup = "(project/open)".to_owned();
             if let Some(arg) = args.first() {
@@ -113,7 +117,7 @@ fn main() -> Result<()> {
             (db, None, startup)
         }
         [_, database, document] => (database.into(), Some(Path::new(document)), String::new()),
-        _ => return Err("usage: rbel-log DATABASE DOCUMENT.rbel.md | --project DIR DATABASE [ROLE]".into()),
+        _ => return Err("usage: rbel-log --benchmark FILE | rbel-log DATABASE DOCUMENT.rbel.md | --project DIR DATABASE [ROLE]".into()),
     };
     let db = Connection::open(path)?;
     db.busy_timeout(Duration::from_secs(5))?;

@@ -24,6 +24,17 @@ From the repository root in the development shell, try
 `coworkers/bin/rbel run projects/echo`. See [Echo](../echo/README.md)
 for a session transcript and instructions for adding a coworker.
 
+The first launch builds the host with profile-guided optimization (PGO).
+It trains on the [standard RBel benchmarks](../../coworkers/rbel-bootstrap/pgo/train.sh)
+before opening your project. The build can take several minutes. To skip
+training, run `RBEL_BUILD_MODE=no-pgo coworkers/bin/rbel run projects/echo`.
+The launcher caches the two builds separately and shares each across projects.
+Editing project code takes effect on the next launch without retraining.
+
+For a direct comparison, run `projects/rbel-log/build.sh OUTPUT --pgo` or
+`projects/rbel-log/build.sh OUTPUT --no-pgo` in the development shell.
+Both build the same native host. A plain `cargo build` skips training.
+
 The launcher changes to the project directory and loads the codec, graph
 adapter, [local runner](runner.rbel.md), and the project's `cwr.rbel.md`.
 It calls `(project/open)` before accepting input. With `rbel run PROJECT ROLE`

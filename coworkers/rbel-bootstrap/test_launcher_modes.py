@@ -133,6 +133,67 @@ esac
                            check=True, capture_output=True)
             self.assertEqual(builds.read_text().splitlines()[5:], ["--test"] * (len(cases) + 1))
 
+            # Project runs share the launcher cache, but use their own
+            # executable, host inputs, mode and project arguments.
+            host = root / "projects/rbel-log"
+            project = root / "my project"
+            for name in ("Cargo.toml", "Cargo.lock", "src/main.rs",
+                         "log.rbel.md", "runner.rbel.md", "../../coworkers/rbel-host/Cargo.toml",
+                         "../../coworkers/rbel-host/build.rs", "../../areas/cwr/adapters/graph-log.rbel.md"):
+                file = host / name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text("fixture")
+            project.mkdir()
+            (project / "cwr.rbel.md").write_text("fixture")
+            cargo = tools / "cargo"
+            cargo.write_text("#!/bin/sh\necho test-cargo\n")
+            cargo.chmod(0o755)
+            builder = host / "build.sh"
+            builder.write_text("""#!/bin/sh
+echo "$2" >> "$RBEL_TEST_BUILDS"
+echo 'building project'
+cat > "$1" <<'EOF'
+#!/bin/sh
+echo "$RBEL_BUILD_MODE" > "$RBEL_TEST_MODE"
+printf '%s\\n' "$@"
+EOF
+chmod +x "$1"
+""")
+            builder.chmod(0o755)
+            builds.write_text("")
+            env.pop("RBEL_BUILD_MODE", None)
+            env.pop("RBEL_LOG", None)
+            args = [launcher, "run", project]
+            def launch(*extra):
+                return subprocess.run([*args, *extra], env=env, text=True,
+                                      capture_output=True, timeout=10, check=True).stdout.splitlines()
+
+            self.assertEqual(launch(), ["--project", str(project.resolve()),
+                                        str(project.resolve() / ".rbel.sqlite")])
+            env.update(RBEL_LOG="other file.sqlite", RBEL_BUILD_MODE="pgo")
+            (project / "cwr.rbel.md").write_text("edited")
+            self.assertEqual(launch("console"), ["--project", str(project.resolve()),
+                                                 "other file.sqlite", "console"])
+            self.assertEqual(builds.read_text().splitlines(), ["--pgo"])
+            env["RBEL_BUILD_MODE"] = "combined"
+            launch()
+            self.assertEqual((root / "mode").read_text().strip(), "combined")
+            env["RBEL_BUILD_MODE"] = "planner"
+            launch()
+            self.assertEqual((root / "mode").read_text().strip(), "planner")
+            env["RBEL_BUILD_MODE"] = "no-pgo"
+            launch()
+            (pgo / "training.rbel.md").write_text("updated corpus")
+            launch()
+            env["RBEL_BUILD_MODE"] = "pgo"
+            launch()
+            (host / "runner.rbel.md").write_text("updated embedded runner")
+            launch()
+            self.assertEqual(builds.read_text().splitlines(), ["--pgo", "--no-pgo", "--pgo", "--pgo"])
+            env["RBEL_BUILD_MODE"] = "invalid"
+            with self.assertRaises(subprocess.CalledProcessError):
+                launch()
+
 
 if __name__ == "__main__":
     unittest.main()

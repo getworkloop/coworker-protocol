@@ -14,22 +14,6 @@ case "$RBEL_BUILD_MODE" in
 esac
 
 repo=${0:A:h:h:h}
-if [[ ${1:-} == run ]]; then
-  if [[ $# -lt 2 || $# -gt 3 || ! -f "$2/cwr.rbel.md" ]]; then
-    print -u2 "usage: rbel run PROJECT [ROLE] (expected PROJECT/cwr.rbel.md)"
-    exit 2
-  fi
-  project=${2:A}
-  log_host="$repo/projects/rbel-log"
-  if ! build_output=$(cargo build --quiet --locked --manifest-path "$log_host/Cargo.toml" \
-      --target-dir "$log_host/target" --config 'profile.dev.package.rbel-host.opt-level=3' 2>&1); then
-    print -ru2 -- "$build_output"
-    exit 1
-  fi
-  umask 077
-  exec "$log_host/target/debug/rbel-log" --project "$project" "${RBEL_LOG:-$project/.rbel.sqlite}" "${@:3}"
-fi
-
 bootstrap="$repo/coworkers/rbel-bootstrap"
 # Hash the Rust modules and the sources embedded by the bootstrap.
 sources=(
@@ -51,6 +35,24 @@ if [[ $rbel_build_mode == pgo ]]; then
             "$repo/areas/rbel/benchmark-fixtures/read-text-one.txt"
             "$repo/areas/rbel/benchmark-fixtures/read-text-small.txt")
 fi
+log_host=
+builder="$bootstrap/build.sh"
+if [[ ${1:-} == run ]]; then
+  if [[ $# -lt 2 || $# -gt 3 || ! -f "$2/cwr.rbel.md" ]]; then
+    print -u2 "usage: rbel run PROJECT [ROLE] (expected PROJECT/cwr.rbel.md)"
+    exit 2
+  fi
+  project=${2:A}
+  umask 077
+  set -- --project "$project" "${RBEL_LOG:-$project/.rbel.sqlite}" "${@:3}"
+  log_host="$repo/projects/rbel-log"
+  builder="$log_host/build.sh"
+  # Project files load at runtime. Only the host and its embedded sources
+  # participate in this cache key, alongside the normal interpreter inputs.
+  sources+=("$builder" "$log_host"/{Cargo.toml,Cargo.lock,log.rbel.md,runner.rbel.md}
+            "$log_host"/src/**/*.rs "$repo"/coworkers/rbel-host/{Cargo.toml,build.rs}
+            "$repo/areas/cwr/adapters/graph-log.rbel.md")
+fi
 if command -v sha256sum >/dev/null; then
   checksum=(sha256sum)
 else
@@ -61,6 +63,10 @@ build_key() {
   setopt localoptions pipefail
   {
     print -r -- "$rbel_build_mode"
+    if [[ -n ${log_host:-} ]]; then
+      print -r -- "$commands[cargo]"
+      cargo -V || return 1
+    fi
     local compiler="$commands[rustc]"
     print -r -- "$compiler" "${compiler:A}"
     if [[ $rbel_build_mode == pgo ]]; then
@@ -125,6 +131,13 @@ if fingerprint=$(build_key); then
 
   # Build beside the final path so concurrent launches see only complete binaries.
   if (umask 077; mkdir -p "$cache_dir") 2>/dev/null; then
+    if [[ -n ${log_host:-} ]]; then
+      # Several roles may start together. Train once for the whole project.
+      zmodload zsh/system || exit 1
+      : >> "$binary.lock" || exit 1
+      zsystem flock -f host_lock "$binary.lock" || exit 1
+      [[ -x $binary ]] && exec "$binary" "$@"
+    fi
     build_dir=$(mktemp -d "$cache_dir/.build.XXXXXXXX" 2>/dev/null)
   fi
 fi
@@ -135,7 +148,7 @@ if [[ -z "$build_dir" ]]; then
 fi
 trap 'unlink "$build_dir/rbel" 2>/dev/null; rmdir "$build_dir"' EXIT
 print -u2 "rbel: Building interpreter and startup images ($RBEL_BUILD_MODE)..."
-if ! "$bootstrap/build.sh" "$build_dir/rbel" "--$rbel_build_mode" >&2; then
+if ! "$builder" "$build_dir/rbel" "--$rbel_build_mode" >&2; then
   print -u2 "rbel: Build failed."
   exit 1
 fi
