@@ -107,11 +107,12 @@ returns data with the checkpoint and version for a historical or latest read.
     (map (filter (record/get (first instance) 'grants)
                    (fn ((ref grantee operations)) (id actor grantee))) first)))
 
+; Keep the some/id/mem pattern for indexed grant lookup.
 (def authorize--operation (session operation grants)
   (let (actor instance) (resolve--session session)
-    (if (any? (record/get (first instance) 'grants)
-              (fn ((ref grantee operations))
-                (and (id actor grantee) (contains? grants ref) (contains? operations operation))))
+    (if (some (fn ((ref grantee operations))
+                (and (id actor grantee) (mem ref grants) (mem operation operations)))
+              (record/get (first instance) 'grants))
         (list actor instance)
         (err 'permission-denied))))
 
@@ -714,9 +715,10 @@ request neither calls a handler nor waits for a result. Request IDs recover the
 same invocation; changed inputs under an existing ID are conflicts.
 
 ```rbel code=action-admission
+; Keep the some/id/mem pattern for indexed grant lookup.
 (def action-permitted? (graph actor capability grants)
-  (bel/some (fn ((ref grantee operations))
-          (and (id actor grantee) (contains? grants ref) (contains? operations capability)))
+  (some (fn ((ref grantee operations))
+          (and (id actor grantee) (mem ref grants) (mem capability operations)))
         (record/get (first graph) 'grants)))
 
 (def get--action-contract (graph target action)

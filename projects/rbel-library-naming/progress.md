@@ -7,11 +7,15 @@
 
 ## Current batch
 
-Cycle 2 on `rbel-vocab-02-predicates` starts at `6752e925`. Use `contains?` and
+[PR #369](https://github.com/getworkloop/coworker-protocol/pull/369) on `rbel-vocab-02-predicates` starts at `6752e925`. Use `contains?` and
 `any?` in conditions. Keep qualified Bel calls for matching suffixes and custom
 comparisons. Both old globals remain available. Check for 923 globals, 346
 unqualified. Local runs write to `/tmp/voc02` in tmux `rbel-vocab-02`.
-Verify the full suite, independent reviews and CI before merging.
+The application review found no missed migrations. The runtime review found
+that two grant checks would lose indexed lookup. Both now keep their original
+`some` and `mem` calls. The initial 19 compiler and 90 performance tool tests
+passed. Verify the rebuilt interpreter, full suite, both follow-up reviews and
+CI on the updated commit before merging.
 
 ## Next
 
