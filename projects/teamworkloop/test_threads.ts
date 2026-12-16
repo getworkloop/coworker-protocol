@@ -80,6 +80,31 @@ try {
     check(await create() === thread, "replay");
     const peer = b.conversations.find((c) => c.ref[2] === thread.ref[2])!;
     check(peer.sourceId === report.messageRef[2], "source");
+    check(thread.announcementId === 0, "no announcement yet");
+    const announcement = await channel.sendMessage(
+      `Started thread Motherboard SEV (conversation/${thread.ref[2]})`,
+      "retry",
+    );
+    await channel.sendMessage(
+      `Started thread Other (conversation/${thread.ref[2]})`,
+    );
+    check(
+      (await create()).announcementId === announcement.messageRef[2],
+      "receipt",
+    );
+    const other = () =>
+      a.createConversation(
+        "Other",
+        channel.ref[2],
+        report.messageRef[2],
+        "other",
+      );
+    const unrelated = await other();
+    await channel.sendMessage(
+      `Started thread Different (conversation/${unrelated.ref[2]})`,
+      "other",
+    );
+    check((await other()).announcementId === 0, "unrelated receipt");
     await b.conversations[2].sendMessage("Unrelated instruction ZYX987");
     await peer.sendMessage("I agree to fallback");
     const answer = await (await thread.sendMessage(
@@ -139,6 +164,11 @@ try {
       c.title === "Motherboard SEV"
     );
     check(chats.length === 1 && chats[0].archived, "recovery");
+    const sourcePosts = await pair.b.conversations[1].readMessages();
+    check(
+      chats[0].announcementId === sourcePosts[1].ref[2],
+      "announcement after restart",
+    );
     const messages = await chats[0].readMessages();
     check(
       messages.length === 4 &&

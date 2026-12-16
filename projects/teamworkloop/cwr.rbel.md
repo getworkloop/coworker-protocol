@@ -119,8 +119,34 @@ drive the assistant session. The worker may restart between turns.
           (launch/edit (fn () (launch-store/save--directory launch/draft launch/thread
             (map rows (fn (r) (if (= r old) row r)))))))
         row))))
-(def launch/public (r)
-  (if r (list 'array (first r) (second r) (third r) (third (rest r)) (third (drop r 2))) '(array)))
+```
+
+## Identify the original announcement
+
+Older Desktop clients used the same request ID to create a branch and
+post its announcement in the parent channel. Check the creator, channel
+and exact announcement before returning the message number. Zero tells
+Desktop to keep every post visible. The request key stays on the host.
+
+```rbel code=announcement
+(def launch/announcement ((n title parent source status name key))
+  (if (and (> parent 0) (> source 0))
+    (withs (actor (first (cwr/resolve--session (launch/session name launch/sessions)))
+            sends (third (cwr/get--graph-state launch/instance))
+            send (get (list actor (append "desktop:" key)) sends))
+      (if (and send
+               (= (second send) (cwr/create--ref launch/instance 'conversation parent))
+               (any? '("thread" "sub-conversation" "branched-conversation")
+                 (fn (kind)
+                   (= (third send)
+                      (append "Started " kind " " title " (conversation/" (to-text n) ")")))))
+          (third (record/get (third (rest send)) 'message_ref))
+          0))
+    0))
+
+(def launch/public (row)
+  (if row (append '(array) (take row 5) (list (launch/announcement row))) '(array)))
+
 (def launch/catalog ()
   (when (= 1 (length (launch/directory)))
     (launch/insert "" "success" "#customer-success" 0 0))
