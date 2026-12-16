@@ -67,7 +67,7 @@ drive the assistant session. The worker may restart between turns.
 
 (def launch/name (session) (nom (first (cwr/resolve--session session))))
 (def launch/session (name sessions)
-  (or (find (fn (s) (= name (launch/name s))) sessions) (err 'unknown-person)))
+  (or (find sessions (fn (s) (= name (launch/name s)))) (err 'unknown-person)))
 
 (def launch/deliver (ref)
   (bel/cons 'array (map launch/sessions

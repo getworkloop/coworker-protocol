@@ -38,7 +38,7 @@ element in order. The returned pair must still be the original pair.
     (let xs (list 'other w)
       (if
         (and
-          (id (find (fn (x) (= x v)) xs) w)
+          (id (bel/find (fn (x) (= x v)) xs) w)
           (= (bel/keep (fn (x) (= x v)) xs) (list v))
           (some (fn (x) (= x v)) xs)
           (all? xs (fn (x) (in x 'other v))))
@@ -68,6 +68,6 @@ integer correctly. Count every visit and verify the identity of the match.
                            values))
     (list (id (bel/car (reverse results)) t)
           (bel/len (bel/cdr events))
-          (id (find (fn (x) (= x value)) values) value))))
+          (id (bel/find (fn (x) (= x value)) values) value))))
 => (t 521 t)
 ```

@@ -38,7 +38,7 @@ reference and a receipt only on the connection that posted the message.
 (def broadcast (deliveries sender receipt)
   (map clients
     (fn ((peer person desktop))
-      (let delivery (find (fn (item) (= person (second item))) (rest deliveries))
+      (let delivery (find (rest deliveries) (fn (item) (= person (second item))))
         (when delivery
           (send-line peer (frame (third delivery) desktop (if (= peer sender) receipt 'null))))))))
 (def accept-peer (peer line)
@@ -79,7 +79,7 @@ processing the first client event.
 (def serve (bind port)
   (unless (exists folder) (initialize))
   (io "lock" (path "host.lock"))
-  (let room (or (find (fn (r) (exists (path (third r)))) (reverse rooms)) (first rooms))
+  (let room (or (find (reverse rooms) (fn (r) (exists (path (third r))))) (first rooms))
     (when (and (no enabled) (no (= room (first rooms)))) (err 'assistant-required))
     (set people (fourth room)
          members (map people (fn (name)

@@ -64,8 +64,9 @@ the host reports what is missing and skips model choices.
                     model)
           index (record/get reply "index")
           position 1
-          choice (find (fn (item)
-                    (if (= index position) t (do (set position (+ 1 position)) nil))) options))
+          choice (find options
+                       (fn (item)
+                    (if (= index position) t (do (set position (+ 1 position)) nil)))))
     (if (no choice) (err 'invalid-room-choice))
     (record/create 'choice choice 'reason (text--field reply "reason")
       'hybrid (record/get shortlist 'hybrid) 'unranked (record/get shortlist 'unranked))))

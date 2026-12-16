@@ -386,6 +386,7 @@ is too short. `take` returns a list, even when you ask for one item.
 (def third (items) (first (rest (rest items))))
 (def length (items) (bel/len items))
 (def take (items count) (bel/first count items))
+(def find (items predicate) (bel/find predicate items))
 (def nth (items index) (bel/nth index items))
 (def drop (items count) (bel/drop count items))
 (def reverse (items) (bel/rev items))
@@ -397,6 +398,14 @@ is too short. `take` returns a list, even when you ask for one item.
 (def any? (items predicate) (if (bel/some predicate items) t nil))
 (def filter (items predicate) (bel/keep predicate items))
 (def map (items transform) (bel/map transform items))
+```
+
+Use `(find items predicate)` to return the first matching item or `nil`.
+The predicate runs in order and stops at the first match.
+
+```rbel example=find-item
+(list (find '(a (b) (c)) pair) (find '(a b) pair))
+=> ((b) nil)
 ```
 
 `nth` counts from one. A position outside the list raises `mistype`.

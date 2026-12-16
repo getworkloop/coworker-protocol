@@ -17,15 +17,19 @@ The inventory matched 925 globals, 348 unqualified.
 Both reviews, 899 tests, 113 benchmarks, both pack checks and required CI passed.
 The inventory matched 927 globals, 350 unqualified.
 
+[PR #372](https://github.com/getworkloop/coworker-protocol/pull/372) merged as `882898b6`.
+Both reviews, 899 tests, 113 benchmarks, both pack checks, nine YAML tests
+and required CI passed. The inventory matched 927 globals, 350 unqualified, 324 shared.
+
 ## Current batch
 
-`rbel-vocab-05-nth` starts at `bf22977a`. Use one-based `(nth items index)`.
-Preserve index-first `bel/nth`, numeric calls, assignment and range errors.
-The 19 compiler and 90 performance-tool tests passed. Verify independent
-reviews, CI and the full run in `/tmp/voc05` (tmux `rbel-vocab-05`).
-Expect unchanged names and 324 shared bindings.
+`rbel-vocab-06-find` starts at `882898b6`. Use `(find items predicate)`.
+Keep predicate-first `bel/find` for Bel internals and optimized searches.
+The pending nested pop example already raises unfindable on the base.
+The 19 compiler and 90 performance-tool tests passed. Check both reviews,
+CI and the full suite in `/tmp/voc06` (tmux `rbel-vocab-06`).
+Expect unchanged names and 323 shared bindings.
 
 ## Next
 
-Migrate `find` separately. The base returns nil on a miss. The pending nested
-`pop` example raises `unfindable` with either `find` or `bel/find`.
+Check comparator order and stability before migrating sort.

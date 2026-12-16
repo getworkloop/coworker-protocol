@@ -11,7 +11,7 @@ key must select its first row, with matching identity rather than a copy.
 (set bench/row (list bench/key 'first))
 (set bench/rows (list (list bench/other 'other) bench/row (list bench/key 'duplicate)))
 (def bench/by-id (key rows)
-  (find (fn (entry) (id key (car entry))) rows))
+  (bel/find (fn (entry) (id key (car entry))) rows))
 (def bench/id-tail (key rows)
   (some (fn (entry) (id (car entry) key)) rows))
 ```
