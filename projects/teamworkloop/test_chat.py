@@ -3,6 +3,8 @@ from contextlib import ExitStack
 import json
 from pathlib import Path
 import select
+import socket
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -84,3 +86,33 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
     for client in (randall, dan):
         assert [read(client) for _ in history] == history
     print("Identities, ordering, live delivery, reconnect and host restart passed")
+
+    def desktop(name):
+        invite = json.loads((room / f"{name}.invite").read_text())
+        context = ssl.create_default_context(cadata=invite["cert"])
+        tcp = socket.create_connection(("127.0.0.1", int(port)), timeout=10)
+        tls = stack.enter_context(context.wrap_socket(tcp, server_hostname="launch.local"))
+        stream = stack.enter_context(tls.makefile("rwb", buffering=0))
+        stream.write(("desktop-v1 " + invite["token"] + "\n").encode())
+        count = json.loads(stream.readline())[-1]
+        return stream, [json.loads(stream.readline()) for _ in range(count)]
+
+    # Observe the commit from another client, but lose the sender's receipt.
+    sender, _ = desktop("randall")
+    sender.write(b'["request-1","saved"]\n')
+    assert read(dan) == "randall> saved"
+    stop(server)
+    server, port = host()
+    sender, saved = desktop("randall")
+    observer, _ = desktop("dan")
+    assert len(saved) == len(history) + 1 and saved[-1][3] == "saved"
+    sender.write(b'["request-1","saved"]\n')
+    assert json.loads(sender.readline()) == ["replay", "request-1", saved[-1][1]]
+    sender.write(b'["request-1","changed"]\n')
+    assert json.loads(sender.readline()) == ["conflict", "request-1"]
+    observer.write(b'["request-1","saved"]\n')
+    assert json.loads(observer.readline())[2:] == ["dan", "saved", None, "request-1"]
+    sender.write(b'["request-2","saved"]\n')
+    assert json.loads(observer.readline())[2:] == ["randall", "saved", None, None]
+    assert len(desktop("dan")[1]) == len(saved) + 2
+    print("Lost receipts, actor isolation and distinct identical sends passed")

@@ -42,7 +42,8 @@ drive the assistant session. The worker may restart between turns.
                        (mem 'justin launch/people) "launch-v3"
                        enabled "launch-v2" "launch-v1")
           shared (graph-log/shared graph draft "log" revision))
-    (set launch/edit (caddr shared)
+    (set launch/instance graph
+         launch/edit (caddr shared)
          launch/thread (cwr/create--ref graph 'conversation 1)
          launch/sessions (map launch/people (fn (name) (cwr/open--session graph name)))
          launch/writers (map launch/people (fn (name) (cwr/open--session draft name))))
@@ -54,11 +55,15 @@ drive the assistant session. The worker may restart between turns.
         (cwr/create--conversation (car launch/writers)
           (cwr/get--graph-resource-ref draft 'threads)))))))
 
+(def launch/ref (ref)
+  (list 'array (nom (car ref)) (nom (cadr ref)) (caddr ref)))
+
 (def launch/read (session ref)
   (withs (message (cwr/read--resource session ref)
           source (record/get message 'reply_to_message_ref)
           row (list 'array (nom (record/get message 'author_ref)) (record/get message 'text)))
-    (if source (append row (list (record/get (cwr/read--resource session source) 'text))) row)))
+    (append row (list (if source (record/get (cwr/read--resource session source) 'text) "")
+                      (launch/ref ref) (if source (launch/ref source) '(array))))))
 
 (def launch/name (session) (nom (car (cwr/resolve--session session))))
 (def launch/session (name sessions)
@@ -80,6 +85,18 @@ drive the assistant session. The worker may restart between turns.
             (record/create 'request_id key 'source_message_ref source) grants))
         source)))))
 
+(def launch/send (name key text ask)
+  (withs (session (launch/session name launch/sessions)
+          actor (car (cwr/resolve--session session))
+          sends (caddr (cwr/get--graph-state launch/instance))
+          previous (get (list actor key) sends))
+    (if previous
+        (let (id thread original receipt) previous
+          (if (and (= thread launch/thread) (= original text))
+              (list 'array "replay" (launch/ref (record/get receipt 'message_ref)))
+              '(array "conflict")))
+        (launch/deliver (launch/post name key text ask)))))
+
 (def launch/next ()
   (cwr/next--response launch/assistant (cwr/get--session-grants launch/assistant)))
 
@@ -87,7 +104,8 @@ drive the assistant session. The worker may restart between turns.
   (let work (launch/next)
     (if work
         (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
-          (list 'array (prs work) (record/get (cwr/read--resource launch/assistant source) 'text)))
+          (let message (cwr/read--resource launch/assistant source)
+            (list 'array (prs work) (record/get message 'text) (nom (record/get message 'author_ref)))))
         '(array))))
 
 (def launch/reply (key text)
@@ -112,8 +130,8 @@ drive the assistant session. The worker may restart between turns.
                                (keep (fn (ref) (> (caddr ref) since)) refs)
                                refs)
             (fn (ref) (launch/read session ref)))))
-        (= op "send") (launch/deliver (launch/post name key text nil))
-        (and enabled (= op "ask")) (launch/deliver (launch/post name key text t))
+        (= op "send") (launch/send name key text nil)
+        (and enabled (= op "ask")) (launch/send name key text t)
         (and enabled (= op "next")) (launch/pending)
         (and enabled (= op "reply")) (launch/reply name key)
         (err 'invalid-command))))

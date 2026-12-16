@@ -40,6 +40,13 @@ def line(value):
     return (json.dumps(value, ensure_ascii=False) + "\n").encode()
 
 
+def encode_message(row, desktop, receipt=None):
+    author, text, quote, ref, source = row
+    if desktop:
+        return line(["message", ref, author, text, source or None, receipt])
+    return line([author, text, quote] if source else [author, text])
+
+
 class Launch:
     def __init__(self, process, folder, assistant, people):
         self.assistant = assistant
@@ -57,16 +64,25 @@ class Launch:
         await self.process.stdin.drain()
         return json.loads(await self.process.stdout.readline())
 
-    def deliver(self, messages):
+    def deliver(self, messages, sender=None, receipt=None):
         deliveries = dict(messages)
-        for client, person in self.clients.items():
+        for client, (person, desktop) in self.clients.items():
             if client.transport.get_write_buffer_size() > 65536:
                 client.close()
             elif not client.is_closing():
-                client.write(line(deliveries[person]))
+                client.write(encode_message(deliveries[person], desktop,
+                                            receipt if client is sender else None))
 
     async def work(self):
-        from assistant import answer
+        from assistant import Conversation
+
+        conversation = Conversation()
+        try:
+            await self.respond(conversation)
+        finally:
+            await conversation.close()
+
+    async def respond(self, conversation):
 
         # Check durable work on startup, including after a crash. The event
         # only wakes an idle worker. CWR owns the queue and the reply link.
@@ -77,10 +93,10 @@ class Launch:
             if not pending:
                 await self.wake.wait()
                 continue
-            key, question = pending
+            key, question, author = pending
             print("Started", key, flush=True)
             try:
-                reply = await answer(question)
+                reply = await conversation.respond(question, author)
             except (OSError, TimeoutError, RuntimeError, UnicodeError) as error:
                 print("Codex failed", type(error).__name__, file=sys.stderr, flush=True)
                 reply = "I couldn't finish this request. Please mention me again to retry."
@@ -91,27 +107,49 @@ class Launch:
     async def connect(self, reader, writer):
         try:
             token = await asyncio.wait_for(reader.readline(), 10)
-            name = self.members.get(token.decode().strip())
+            desktop = token.startswith(b"desktop-v1 ")
+            name = self.members.get(token.removeprefix(b"desktop-v1 ").decode().strip())
             if not name:
                 return
             # No commit can slip between reading history and going live.
             async with self.lock:
                 history = await self.request("history", name)
-                writer.write(line(["joined", name]))
+                if desktop:
+                    writer.write(line(["desktop-v1", name, list(self.members.values()),
+                                       self.assistant, len(history)]))
+                else:
+                    writer.write(line(["joined", name]))
                 for message in history:
-                    writer.write(line(message))
-                self.clients[writer] = name
+                    writer.write(encode_message(message, desktop))
+                self.clients[writer] = (name, desktop)
             await writer.drain()
             while raw := await reader.readline():
                 text = raw.decode().rstrip("\r\n")
+                receipt = None
+                if desktop:
+                    frame = json.loads(text)
+                    if not isinstance(frame, list) or len(frame) != 2:
+                        return
+                    receipt, text = frame
+                    if not isinstance(receipt, str) or not receipt.isprintable() or len(receipt) > 64:
+                        return
+                    if not isinstance(text, str):
+                        return
                 if not text.strip() or len(text) > 1000 or not text.isprintable():
                     return
                 ask = self.assistant and text.split(maxsplit=1)[0] == "@assistant"
                 async with self.lock:
-                    self.deliver(await self.request(
-                        "ask" if ask else "send", name, secrets.token_hex(16), text))
-                    if ask:
-                        self.wake.set()
+                    # CWR scopes send IDs to the authenticated actor.
+                    key = "desktop:" + receipt if desktop else secrets.token_hex(16)
+                    result = await self.request("ask" if ask else "send", name, key, text)
+                    if result[0] == "replay":
+                        writer.write(line(["replay", receipt, result[1]]))
+                    elif result[0] == "conflict":
+                        writer.write(line(["conflict", receipt]))
+                    else:
+                        self.deliver(result, writer, receipt)
+                        if ask:
+                            self.wake.set()
                 await writer.drain()
         except (ConnectionError, TimeoutError, ValueError):
             return
@@ -150,7 +188,7 @@ async def serve(args):
             raise RuntimeError("Could not open launch conversation")
         launch = Launch(process, folder, args.assistant, people)
         server = await asyncio.start_server(launch.connect, args.bind, args.port,
-                                            ssl=tls, limit=4096)
+                                            ssl=tls, limit=8192)
         async with server:
             print("Listening on", *server.sockets[0].getsockname()[:2], flush=True)
             async with asyncio.TaskGroup() as tasks:
