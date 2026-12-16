@@ -4909,6 +4909,20 @@ Withs one layer preserves sequential and live helper semantics.
 => t
 ```
 
+Diagnostics can observe disabled candidates.
+
+```rbel example=native-diagnostics-can-observe-disabled-candidates
+(rust/test "eval::planner::adaptive_index::tests::diagnostics_can_observe_disabled_candidates")
+=> t
+```
+
+Promote once on next probe.
+
+```rbel example=native-promote-once-on-next-probe
+(rust/test "eval::planner::adaptive_index::tests::promote_once_on_next_probe")
+=> t
+```
+
 Decline cycles and shared tails in large reports.
 
 ```rbel example=native-decline-cycles-and-shared-tails-in-large-reports

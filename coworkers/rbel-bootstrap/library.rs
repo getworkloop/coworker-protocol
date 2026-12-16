@@ -16,13 +16,6 @@ mod tree_map;
 #[cfg(all(test, rbel_startup_images))]
 thread_local! { static INDEX_BUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
-#[cfg(rbel_startup_images)]
-fn planner_enabled() -> bool {
-    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ENABLED.get_or_init(|| matches!(std::env::var("RBEL_BUILD_MODE").as_deref(),
-        Ok("combined" | "planner")))
-}
-
 // The evaluator retains its own function-first map.
 fn public_name(name: &str) -> &str {
     if name == "map" { "bel/map" } else { name }
@@ -1074,18 +1067,14 @@ impl Evaluator {
         self.search_captures(Value::Nil, stack, globe, &[("id", Primitive::Id), ("car", Primitive::Car), ("cdr", Primitive::Cdr)])?;
         let guard = self.character_guard.as_ref()?;
         if !guard.matches(globe, stack) { return None; }
-        // A map or filter can count remaining inputs. Here some can stop
-        // at any row, so use cumulative work as the trigger instead.
         let mut index = None;
-        let mut visits = 0;
         let start = stats.as_ref().map(|_| Instant::now());
-        let slot = if enabled || stats.is_some() {
-            plan.iter().position(|(id, _, b)| !*id && matches!(b, Operand::Constant(_)))
-        } else { None };
-        let mut candidate = slot.filter(|_| enabled);
+        let mut rule = planner::AdaptiveIndex::select(enabled, stats.is_some(),
+            plan.iter().enumerate().filter_map(|(slot, (id, _, b))|
+                (!*id && matches!(b, Operand::Constant(_))).then_some(slot)));
         if let (Some(s), Some(start)) = (stats.as_deref_mut(), start) {
             if enabled { s.selection_ns += start.elapsed().as_nanos(); }
-            if slot.is_some() {
+            if rule.has_candidate() {
                 s.candidates += 1;
                 if !enabled { s.disabled += 1; }
             } else { s.no_capture += 1; }
@@ -1105,8 +1094,8 @@ impl Evaluator {
                     if !matches!(other, Value::Symbol(_)) { return None; }
                     identical(key, other)
                 } else {
-                    let tracked = candidate == Some(slot);
-                    if tracked && visits >= 128 && index.is_none() {
+                    let tracked = rule.tracks(slot);
+                    if tracked && rule.should_build() {
                         let start = stats.as_ref().map(|_| Instant::now());
                         let built = self.symbol_index(other);
                         if let (Some(s), Some(start)) = (stats.as_deref_mut(), start) {
@@ -1114,10 +1103,8 @@ impl Evaluator {
                             s.builds += usize::from(built.is_some());
                             s.declines += usize::from(built.is_none());
                         }
-                        // A probe can succeed before an unindexable tail.
-                        // Try once per traversal and let the scan enforce its own bounds.
+                        rule.record_build(built.is_some());
                         index = built;
-                        if index.is_none() { candidate = None; }
                     }
                     if let (true, Some(keys)) = (tracked, &index) {
                         if let Some(s) = stats.as_deref_mut() {
@@ -1145,7 +1132,7 @@ impl Evaluator {
                         if identical(&item, key) { break; }
                         cursor = rest;
                     }
-                    if tracked { visits += 64 - budget; }
+                    if tracked { rule.record_scan(64 - budget); }
                     match cursor { Value::Nil => false, Value::Pair(_) => true, _ => return None }
                 };
                 if !hit { tail = next; continue 'rows; }
@@ -1206,11 +1193,11 @@ impl Evaluator {
             let mut stats = planner_stats::collect();
             let before = stats.as_ref().map(|s| (s.candidates, s.builds + s.declines));
             let result = self.symbol_conjunction(&tests[1..], &names, &captures, &items, stack, globe,
-                                                 planner_enabled(), stats.as_deref_mut());
+                                                 planner::enabled(), stats.as_deref_mut());
             if let (Some(mut s), Some((candidates, attempts))) = (stats, before) {
                 s.attempts += 1;
                 if result.is_none() { s.fallback += 1; }
-                else if planner_enabled() && s.candidates > candidates && s.builds + s.declines == attempts {
+                else if planner::enabled() && s.candidates > candidates && s.builds + s.declines == attempts {
                     s.short += 1;
                 }
             }
@@ -2007,7 +1994,7 @@ mod tests {
         INDEX_BUILDS.with(|n| n.set(0));
         let [hit] = base::fields(&call(&mut e, &large, &many).unwrap()).unwrap();
         assert!(identical(&hit, &tail));
-        let expected = planner_enabled();
+        let expected = planner::enabled();
         assert_eq!(INDEX_BUILDS.with(|n| n.get()), usize::from(expected));
         e.runtime_call("xar", vec![wanted, symbol("red")]).unwrap();
         let [hit] = base::fields(&call(&mut e, &large, &many).unwrap()).unwrap();

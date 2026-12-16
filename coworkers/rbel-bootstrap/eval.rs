@@ -14,6 +14,9 @@ mod character_guard;
 #[path = "library.rs"]
 mod library;
 #[cfg(rbel_startup_images)]
+#[path = "planner/mod.rs"]
+mod planner;
+#[cfg(rbel_startup_images)]
 #[path = "planner_stats.rs"]
 pub(crate) mod planner_stats;
 
