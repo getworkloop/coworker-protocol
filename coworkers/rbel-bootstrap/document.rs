@@ -692,7 +692,7 @@ mod tests {
 (bel/def double (x) (bel/+ x x))
 ```
 ```rbel example
-(pipe '(1 2 3 4 5) (filter odd) (take 2) (map double))
+(pipeline '(1 2 3 4 5) (filter odd) (take 2) (map double))
 => (2 6)
 
 (list (first '(a b)) (bel/first 1 '(a b)) (rest '(a b)) (length '(a b)))

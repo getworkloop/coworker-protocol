@@ -282,13 +282,13 @@ that value is `nil`. A nested record replaces the entire previous value.
 
 ## Pass a result to the next call
 
-`pipe` passes the starting value as the first argument of the first call.
+`pipeline` passes the starting value as the first argument of the first call.
 Each following call receives the previous result in the same position.
 For example, the first step below selects a meeting and the second
 reads its duration.
 
-```rbel example=pipe
-(pipe '(((minutes 30)) ((minutes 60)))
+```rbel example=pipeline
+(pipeline '(((minutes 30)) ((minutes 60)))
   (first)
   (record/get 'minutes))
 => 30
@@ -298,33 +298,33 @@ RBel expands the pipeline into ordinary nested calls before evaluation.
 The example expands to `(record/get (first '(((minutes 30)) ((minutes 60)))) 'minutes)`.
 
 ```rbel code
-(mac pipe (initial . steps)
+(mac pipeline (initial . steps)
   (foldl (fn (step previous)
            (if (and (pair step) (proper step))
                (cons (car step) (cons previous (cdr step)))
-               (err 'invalid-pipe-step)))
+               (err 'invalid-pipeline-step)))
          initial steps))
 ```
 
 With no steps, the starting value passes through unchanged. Each step
 must be a nonempty call. A step can take several additional arguments.
 
-```rbel example=pipe-steps
-(pipe '(1 2 3 4 5) (filter odd) (take 2) (map (fn (x) (* x 10))))
+```rbel example=pipeline-steps
+(pipeline '(1 2 3 4 5) (filter odd) (take 2) (map (fn (x) (* x 10))))
 => (10 30)
 
-(pipe 42)
+(pipeline 42)
 => 42
 
-(pipe nil (record/with 'minutes 30 'room 'office) (record/get 'room))
+(pipeline nil (record/with 'minutes 30 'room 'office) (record/get 'room))
 => office
 
 (let count 0
-  (let result (pipe (do (set count (+ count 1)) 5) (- 2) (* 4))
+  (let result (pipeline (do (set count (+ count 1)) 5) (- 2) (* 4))
     (list result count)))
 => (12 1)
 
-(safe (pipe 1 ()))
+(safe (pipeline 1 ()))
 => nil
 ```
 
