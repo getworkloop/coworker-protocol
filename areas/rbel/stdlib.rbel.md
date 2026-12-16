@@ -93,6 +93,85 @@ original argument order. For example, `bel/first` takes the count first.
 => ((a . 1) (b . 2))
 ```
 
+## Compare lists as sets
+
+A coworker can qualify through several teams and still need only one
+invitation. These operations compare items with Bel's `=`, so two lists
+with equal contents count as the same item. Results keep the first
+occurrence of each item, reading the left list before the right.
+
+`unique` removes repeats. `union` includes everyone on either list.
+
+```rbel code
+(def unique (items) (bel/dedup items))
+(def union (left right) (unique (bel/append left right)))
+```
+
+```rbel example=unique
+(unique '(dan alice dan))
+=> (dan alice)
+
+(unique '((dan sales) (dan support) (dan sales)))
+=> ((dan sales) (dan support))
+
+(unique nil)
+=> nil
+```
+
+```rbel example=union
+(union '(dan alice dan) '(alice sam sam))
+=> (dan alice sam)
+
+(union nil '(sam sam))
+=> (sam)
+```
+
+`intersection` keeps everyone on both lists. `difference` keeps only
+those on the first list who are absent from the second.
+
+```rbel code
+(def intersection (left right)
+  (filter (unique left) (fn (item) (bel/mem item right))))
+
+(def difference (left right)
+  (filter (unique left) (fn (item) (no (bel/mem item right)))))
+```
+
+```rbel example=intersection
+(intersection '(dan alice dan sam) '(sam dan dan))
+=> (dan sam)
+
+(intersection '(dan) nil)
+=> nil
+```
+
+```rbel example=difference
+(difference '(dan alice dan sam) '(alice))
+=> (dan sam)
+
+(difference '(dan dan) nil)
+=> (dan)
+```
+
+Use `subset?` to ask whether everyone invited is eligible. An empty
+invitation list always satisfies that rule.
+
+```rbel code
+(def subset? (items candidates)
+  (bel/all (fn (item) (bel/mem item candidates)) items))
+```
+
+```rbel example=subset
+(subset? '(alice dan alice) '(dan alice sam))
+=> t
+
+(subset? '(dan sam) '(dan))
+=> nil
+
+(subset? nil nil)
+=> t
+```
+
 ## Create a record
 
 A record is a list of key-value pairs. Each key appears once.
@@ -326,6 +405,19 @@ must be a nonempty call. A step can take several additional arguments.
 
 (safe (pipeline 1 ()))
 => nil
+```
+
+To find who still needs an invitation, start with qualified coworkers,
+keep those available, then remove those already invited.
+
+```rbel example=pipeline-invitations
+(with (qualified '(dan alice dan sam)
+       available '(sam dan)
+       invited '(sam))
+  (pipeline qualified
+    (intersection available)
+    (difference invited)))
+=> (dan)
 ```
 
 ## Child processes
