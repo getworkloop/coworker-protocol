@@ -106,8 +106,8 @@ try:
 (load "areas/cwp/text-adventuring/play-pocket-monsters.rbel.md")
 ```
 ```rbel example
-(bel/map car (record/get (car dungeon-crawler/graph) 'bindings))
-(bel/map car (record/get (car pocket-monster/graph) 'bindings))
+(bel/map first (record/get (first dungeon-crawler/graph) 'bindings))
+(bel/map first (record/get (first pocket-monster/graph) 'bindings))
 ''')
     submit('dungeon_live_opening', '(dungeon-crawler/move "Let\'s play. I am Mira, and I carry a torch and a rope.")\n', live=True)
     if not args.door_continuity_only:
@@ -126,7 +126,7 @@ try:
             outcome (cwr/read--resource session (cwr/await--outcome session invocation) '(you-read-grant))
             reply (cwr/read--resource session
                               (record/get (record/get outcome 'result) 'reply_message_ref) '(you-read-grant))
-            roll (cwr/read--resource session (car (record/get reply 'evidence_refs)) '(you-read-grant)))
+            roll (cwr/read--resource session (first (record/get reply 'evidence_refs)) '(you-read-grant)))
       (list (list 'author (record/get reply 'author_ref))
             (list 'text (record/get reply 'text))
             (list 'roll (record/get (record/get roll 'result) 'value))
@@ -150,7 +150,7 @@ try:
 ''', live=True)
         submit('pocket_live_recall', '''(pocket-monster/move "Before entering, I pause beside my companion. Remind me how we met and what we know about this tower so far.")
 ''', live=True)
-        submit('inspect_records_and_state', '''(bel/map (fn (play) (let (session conversation counter) play (let data (cwr/read--resource session conversation '(you-read-grant)) (list (len (record/get data 'message_refs)) (bel/map (fn (ref) (record/get (cwr/read--resource session ref '(you-read-grant)) 'author_ref)) (record/get data 'message_refs)))))) (list dungeon-crawler/play pocket-monster/play))
+        submit('inspect_records_and_state', '''(bel/map (fn (play) (let (session conversation counter) play (let data (cwr/read--resource session conversation '(you-read-grant)) (list (length (record/get data 'message_refs)) (bel/map (fn (ref) (record/get (cwr/read--resource session ref '(you-read-grant)) 'author_ref)) (record/get data 'message_refs)))))) (list dungeon-crawler/play pocket-monster/play))
 (dungeon-crawler/scene)
 (pocket-monster/scene)
 ''')

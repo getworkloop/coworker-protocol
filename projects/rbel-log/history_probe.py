@@ -47,20 +47,20 @@ def seed(db, turns):
                   reply-key (append "reply-" (prs work)))
             {' '.join(steps)}
             (set checkpoint done)))
-        (xar (cadr runner/graph) (list checkpoint rows receipts))
-        (list checkpoint (len refs) (len receipts))))""".replace("\n", " ")
+        (xar (second runner/graph) (list checkpoint rows receipts))
+        (list checkpoint (length refs) (length receipts))))""".replace("\n", " ")
 
 
 def check_reversal(submit):
     # Run the opening steps of ask, then isolate the history reversal in next--response.
     steps = [
-        ("message ID", "(set key (cwr/create--message-id runner/graph 'console (car (cwr/get--graph-state runner/graph))))"),
+        ("message ID", "(set key (cwr/create--message-id runner/graph 'console (first (cwr/get--graph-state runner/graph))))"),
         ("send", """(set post (cwr/send--message runner/owner runner/thread
             (record/create 'send_id key 'text "hello") '(console)))"""),
         ("admission", """(cwr/request--invocation runner/owner 'echo 'respond_to--message
             (record/create 'request_id key 'source_message_ref (record/get post 'message_ref))
             '(console))"""),
-        ("reverse graph records", "(rev (cadr (cwr/get--graph-state runner/graph)))"),
+        ("reverse graph records", "(rev (second (cwr/get--graph-state runner/graph)))"),
     ]
     for label, form in steps:
         print(label, flush=True)
@@ -84,9 +84,9 @@ def run(turns, reversal):
                     raise SystemExit(f"Host exited during {form[:32]} (status {p.wait()})")
                 return line.strip()
             try:
-                assert submit("(do (xdr (cadr runner/graph) nil) (set runner/sync (fn () nil) "
+                assert submit("(do (xdr (second runner/graph) nil) (set runner/sync (fn () nil) "
                               "runner/edit (fn (edit) (let (value entry) (graph-log/stage runner/draft "
-                              "(cwr/get--graph-state runner/graph) edit) (xar (cadr runner/graph) "
+                              "(cwr/get--graph-state runner/graph) edit) (xar (second runner/graph) "
                               "(cwr/get--graph-state runner/draft)) value))) nil)") == "=> nil"
                 summary = submit(seed(db, turns))
                 print(summary, flush=True)

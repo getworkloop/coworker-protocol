@@ -34,7 +34,7 @@ test("Hello Assistant keeps the same readable conversation across calls", async 
     true,
   );
   const ref =
-    "(list 'array (nom (car hello/conversation)) (nom (cadr hello/conversation)) (caddr hello/conversation))";
+    "(list 'array (nom (first hello/conversation)) (nom (second hello/conversation)) (third hello/conversation))";
   const first = vm.eval(ref);
   assert.deepEqual(first, ["hello-graph", "conversation", 1]);
   assert.equal(

@@ -7,7 +7,7 @@ const wasm = await WebAssembly.compile(
 );
 const start =
   '(do (set child (subprocess/start nil nil (quote inherit) "/bin/cat")) t)';
-const read = "(subprocess/read-line (cadr child))";
+const read = "(subprocess/read-line (second child))";
 const create = () =>
   RBel.create(wasm, {
     capabilities: {
@@ -26,10 +26,10 @@ Deno.test("hosted pipes preserve partial lines, Unicode, deadlines, EOF and exit
     );
     await vm.eval(start);
     assert.equal(
-      await vm.eval("(id 'running (subprocess/status (car child)))"),
+      await vm.eval("(id 'running (subprocess/status (first child)))"),
       true,
     );
-    const write = "(fn (text) (do (rbel/write-text text (caddr child)) t))";
+    const write = "(fn (text) (do (rbel/write-text text (third child)) t))";
     await vm.evalText(write, "\uFEFFhé");
     let ticked = false;
     setTimeout(() => {
@@ -37,7 +37,7 @@ Deno.test("hosted pipes preserve partial lines, Unicode, deadlines, EOF and exit
     }, 50);
     assert.equal(
       await vm.eval(
-        "(id 'timeout (subprocess/read-line (cadr child) (rbel/deadline 1)))",
+        "(id 'timeout (subprocess/read-line (second child) (rbel/deadline 1)))",
       ),
       true,
     );
@@ -45,11 +45,11 @@ Deno.test("hosted pipes preserve partial lines, Unicode, deadlines, EOF and exit
     await vm.evalText(write, "🚀\nsecond\n");
     assert.equal(await vm.eval(read), "\uFEFFhé🚀\n");
     assert.equal(await vm.eval(read), "second\n");
-    await vm.eval("(do (cls (caddr child)) t)");
+    await vm.eval("(do (cls (third child)) t)");
     assert.equal(await vm.eval("(no " + read + ")"), true);
     assert.equal(
       await vm.eval(
-        "(do (subprocess/wait (car child)) (cls (cadr child)) (subprocess/status (car child)))",
+        "(do (subprocess/wait (first child)) (cls (second child)) (subprocess/status (first child)))",
       ),
       0,
     );
@@ -120,15 +120,15 @@ Deno.test("an RBel writer runs after its sibling's read is pending", async () =>
     await vm.eval("(do (set until (rbel/deadline 20)) t)");
     // set is atomic in Bel. Finish the read before assigning its result.
     await vm.eval(String.raw`(do
-     (thread (let line (subprocess/read-line (cadr child) until) (set received line)))
+     (thread (let line (subprocess/read-line (second child) until) (set received line)))
      (while (no (rbel/capability "ready" t)) nil)
-     (rbel/write-text "delivered" (caddr child))
-     (rbel/write-text (list \lf) (caddr child)))`);
+     (rbel/write-text "delivered" (third child))
+     (rbel/write-text (list \lf) (third child)))`);
     assert(waiting);
     assert.equal(await vm.eval("received"), "delivered\n");
     assert.equal(
       await vm.eval(
-        "(do (subprocess/kill (car child) t) (subprocess/wait (car child)) (subprocess/status (car child)))",
+        "(do (subprocess/kill (first child) t) (subprocess/wait (first child)) (subprocess/status (first child)))",
       ),
       137,
     );
@@ -251,7 +251,7 @@ Deno.test("Hello Assistant discards a failed server and starts a fresh one", asy
     assert.deepEqual(acknowledgements, [true, true, false]);
     assert.equal(
       await vm.eval(
-        "(len (record/get (cwr/read--resource hello/session hello/conversation '(coworker-access)) 'message_refs))",
+        "(length (record/get (cwr/read--resource hello/session hello/conversation '(coworker-access)) 'message_refs))",
       ),
       4,
     );

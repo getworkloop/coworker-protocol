@@ -167,7 +167,7 @@ class TestYaml(unittest.TestCase):
     def test_unpaired_surrogate(self):
         # Check the length so printing the result cannot trigger the error.
         expression = r"""(let ch (rbel/char-from-codepoint (rbel/integer/from-text "55296"))
-                            (len (std/yaml/encode (list ch \lf))))"""
+                            (length (std/yaml/encode (list ch \lf))))"""
         result = subprocess.run(
             [CLI, "--eval", expression], check=False, capture_output=True
         )
@@ -181,7 +181,7 @@ class TestYaml(unittest.TestCase):
             ("""'(object ("x" 1 2))""", "invalid-yaml-field"),
             ("'(array unknown)", "unsupported-yaml-value"),
             ('(rbel/decimal/from-text "0.5")', "unsupported-yaml-value"),
-            ("(list (car (nth 134 chars)))", "unsupported-yaml-character"),
+            ("(list (first (nth 134 chars)))", "unsupported-yaml-character"),
         ]:
             result = subprocess.run(
                 [CLI, "--eval", f"(std/yaml/encode {value})"],

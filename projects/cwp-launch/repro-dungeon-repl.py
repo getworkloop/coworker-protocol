@@ -85,7 +85,7 @@ try:
 (record/get (dungeon-crawler/read dungeon-crawler/you
   (record/get dungeon-play/exit 'reply_to_message_ref) '(you-read-grant)) 'text)
 (record/get dungeon-play/exit 'author_ref)
-(len (record/get (dungeon-crawler/read dungeon-crawler/you dungeon-crawler/conversation-ref '(you-read-grant)) 'message_refs))
+(length (record/get (dungeon-crawler/read dungeon-crawler/you dungeon-crawler/conversation-ref '(you-read-grant)) 'message_refs))
 ''')
     if not all(value in records[-1]['output'] for value in ['=> gm', '=> 8']):
         raise RuntimeError('Expected gm reply and eight conversation messages')

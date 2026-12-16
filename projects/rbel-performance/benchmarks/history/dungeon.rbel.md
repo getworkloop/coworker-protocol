@@ -13,7 +13,7 @@ public session API with the same grant for both ends of each history.
       (repeat count
         (set version (+ version 1))
         (push (list dungeon-crawler/inbox-ref version '(gm) '((items (new)))) rows))
-      (cwr/open--session (list (car dungeon-crawler/graph) (list (list version rows nil)))
+      (cwr/open--session (list (first dungeon-crawler/graph) (list (list version rows nil)))
                         'gm 'gm-person-integration))))
 
 (def history/read (session checkpoint expected)

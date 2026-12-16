@@ -26,7 +26,7 @@ reads. Neither case should deliver a response.
           (push (history/row ref (+ version 1) 'pending integration) rows)
           (set version (+ version 2))
           (push (history/row ref version 'completed 'echo) rows)))
-      (cwr/open--session (list (car history/echo) (list (list version rows nil))) 'echo 'echo))))
+      (cwr/open--session (list (first history/echo) (list (list version rows nil))) 'echo 'echo))))
 
 (set history/stale4 (history/session 4 'echo) history/other4 (history/session 4 'mirror)
      history/stale16 (history/session 16 'echo) history/other16 (history/session 16 'mirror)
@@ -82,17 +82,17 @@ identity check but omits authorization and the outer history scan.
 
 ```rbel code
 (def history/searches (session)
-  (withs (graph (cadr (cwr/resolve--session session))
+  (withs (graph (second (cwr/resolve--session session))
           snapshot (cwr/get--graph-state graph)
-          rows (cadr snapshot)
+          rows (second snapshot)
           expected nil)
     (while rows
-      (push (car rows) expected)
+      (push (first rows) expected)
       (set rows (cddr rows)))
-    (list graph (car snapshot) expected)))
+    (list graph (first snapshot) expected)))
 
 (def history/mismatch ((graph checkpoint expected))
-  (some (fn (row) (no (id row (cwr/find--record graph (car row) checkpoint)))) expected))
+  (some (fn (row) (no (id row (cwr/find--record graph (first row) checkpoint)))) expected))
 
 (set history/keys64 (history/searches history/stale64)
      history/keys256 (history/searches history/stale256))
@@ -116,7 +116,7 @@ any response or a pending result invalidates the run.
 ```rbel code
 (def history/not-completed (session (graph checkpoint expected))
   (some (fn (row)
-          (no (id 'completed (record/get (cwr/read--resource session (car row) '(echo)) 'state))))
+          (no (id 'completed (record/get (cwr/read--resource session (first row) '(echo)) 'state))))
         expected))
 ```
 
