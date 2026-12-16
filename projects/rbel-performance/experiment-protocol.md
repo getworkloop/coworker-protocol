@@ -26,6 +26,10 @@ check which strategy the caller actually used in a separate diagnostic run.
 Time the same caller with diagnostics off and PGO held fixed. Report a
 control win separately from any change in application latency.
 
+Planner rules can follow the ordinary PR process. Request
+[VM owner review](../../coworkers/rbel-bootstrap/README.md#who-reviews-changes)
+for any accompanying changes to the evaluator, including guards and fallback.
+
 ### Schedule the machines
 
 1. The coordinator pins one clean merged revision. Give each agent an isolated checkout and branch, a distinct hypothesis, a checked primary workload and a place for raw results. Record the owner, machine and scope in the [log](experiment-log.md) before editing. Agents return patches and evidence to the coordinator.

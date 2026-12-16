@@ -4,6 +4,16 @@ This directory contains the Rust bootstrap and host operations for the RBel comm
 
 The [RBel Hello World project](../../archive/rbel-hello-world/README.md) defines the first milestone.
 
+## Who reviews changes
+
+Add execution strategies in [planner/](planner/) and diagnostic counters in
+[planner_stats.rs](planner_stats.rs) through the ordinary PR process.
+Keep validity checks, execution and fallback in the VM. Changes to those
+paths need review from `@getworkloop/production-controls`, even when a
+planner rule uses them. For example, choosing a pair order in
+`planner/pair.rs` is planner work. Changing how `tree_map.rs` executes
+that order needs VM review.
+
 ## Build an optimized executable
 
 Run `./coworkers/rbel-bootstrap/build.sh /path/to/rbel` in the development
