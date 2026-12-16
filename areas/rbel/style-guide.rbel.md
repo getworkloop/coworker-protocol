@@ -72,6 +72,17 @@ its arguments.
 A short explanation at the first unfamiliar expression lets the reader
 use what they already know to follow the rest of the program.
 
+## Name things for the person reading the program
+
+Choose names that help someone understand the program as they read it.
+Imagine that person will never write RBel themselves.
+
+Read the expression aloud. Would someone familiar with the subject
+understand what happens?
+
+Prefer familiar words. Spend a few extra characters when they save the
+reader a moment of translation.
+
 ## Lisp origins, Ruby ergonomics
 
 Keep Lisp’s simple call structure and take a cue from Ruby when naming
