@@ -327,7 +327,7 @@ keeps selection and replay connected.
     '("workflow_dispatch" (object
       ("inputs" (object
         ("run_id" (object
-          ("description" "Completed RBel PR run ID or benchmark")
+          ("description" "Completed RBel PR run ID, checks:RUN_ID or benchmark")
           ("required" t)
           ("type" "string"))))))))))
 ```
@@ -443,7 +443,7 @@ a run or start a benchmark.
 
 (set ci/jev-replay
   (list "replay" (list 'object
-    '("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' ||
+    '("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && !startsWith(inputs.run_id, 'checks:')) ||
  (github.event.workflow_run.event == 'pull_request' &&
   github.event.workflow_run.head_repository.full_name == github.repository &&
   ((vars.JEV_ACTIVE == 'true' && github.event.action == 'requested') ||
@@ -457,7 +457,67 @@ a run or start a benchmark.
     (list "steps" ci/jev-steps))))
 ```
 
-The workflow gives both jobs read access.
+### Predict checks after CI completes
+
+Each row gives a stable ID, scope, policy (always, optional or prerequisite
+ID), then the exact Actions step names. The model sees only scope and ID.
+Keep configuration and integrity checks mandatory. This job never publishes
+a selection to the PR runner.
+
+```rbel code=check-shadow
+(set ci/checks
+  '(array
+    (array "integrity" "PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source" "always"
+      "Verify PGO training checksums" "Test launcher and build modes" "Check compiler fingerprint"
+      "Check performance experiment runner" "Check published Bel source")
+    (array "default" "Default launcher build input smoke test" "always" "Smoke-test the default launcher when build inputs change")
+    (array "config" "Build CWR and RBel and verify generated repository configuration" "always"
+      "Build CWR and the RBel CLI without PGO" "Check generated repository configuration")
+    (array "native-build" "Compile Rust RBel runner, embedded sources and native harness" "optional" "Build test runner and native checks")
+    (array "suite" "RBel language examples and native Rust runtime behavior" "native-build" "Run RBel tests" "Run native tests")
+    (array "documents" "RBel configuration generator arguments and read-only mode" "config" "Test document arguments and read-only checks")
+    (array "actions" "Local CWR actions and coworker protocol integration" "config" "Test local CWR actions")
+    (array "reference" "Bel public bindings, library semantics and streams" "config" "Check reference library and streams")
+    (array "website" "Build site with WebAssembly RBel runtime" "optional"
+      "Run npm --prefix site ci --ignore-scripts" "Run rustup target add wasm32-wasip1" "Run npm --prefix site run build")
+    (array "loader" "Browser loader and WebAssembly runtime" "website" "Run node site/test-loader.mjs")
+    (array "github" "GitHub Terraform repository rules and rendered CI" "optional"
+      "Run terraform -chdir=infra/github fmt -check" "Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly" "Run terraform -chdir=infra/github validate")
+    (array "cloudflare" "Cloudflare Terraform deploys built website" "website"
+      "Run terraform -chdir=infra/cloudflare fmt -check" "Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly"
+      "Run terraform -chdir=infra/cloudflare validate" "Run terraform -chdir=infra/cloudflare test")))
+
+(set ci/check-shadow
+  (list "check-shadow" (list 'object
+    '("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' &&
+ ((github.event_name == 'workflow_dispatch' && startsWith(inputs.run_id, 'checks:')) ||
+ (github.event.action == 'completed' && github.event.workflow_run.event == 'pull_request' &&
+  github.event.workflow_run.head_repository.full_name == github.repository &&
+  contains(fromJSON('[\"success\",\"failure\"]'), github.event.workflow_run.conclusion)))")
+    '("runs-on" "ubuntu-latest")
+    '("timeout-minutes" 5)
+    '("environment" "agents")
+    (list "steps" (list 'array
+      (first ci/jev-prepare)
+      '(object ("name" "Read completed PR check outcomes")
+        ("env" (object ("GH_TOKEN" "${{ github.token }}")
+                       ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
+        ("run" "python3 -I coworkers/test-selection/prepare.py --checks \"${RUN_ID#checks:}\" \"$RUNNER_TEMP/checks\""))
+      (first ci/jev-score)
+      (list 'object '("name" "Compare Jev check predictions")
+        (list "env" (list 'object
+          (list "CHECK_CATALOG" (rbel/json (list 'encode ci/checks)))
+          '("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
+          '("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
+        '("run" "score=(python3 -B coworkers/test-selection/checks.py \"$RUNNER_TEMP/checks\")
+if [[ \"$OPENROUTER_API_KEY\" == op://* && -n \"$OP_SERVICE_ACCOUNT_TOKEN\" ]]; then
+  \"$RUNNER_TEMP/op\" run -- env -u OP_SERVICE_ACCOUNT_TOKEN \"${score[@]}\" --live
+else
+  \"${score[@]}\"
+fi")))))))
+```
+
+The workflow gives all jobs read access.
 
 ```rbel code=jev
 (def ci/jev ()
@@ -466,7 +526,7 @@ The workflow gives both jobs read access.
     '("run-name" "Jev ${{ github.event.action }} ${{ github.event.workflow_run.id || inputs.run_id || github.run_id }}")
     ci/jev-events
     '("permissions" (object ("contents" "read") ("actions" "read")))
-    (list "jobs" (list 'object ci/jev-tests ci/jev-replay))))
+    (list "jobs" (list 'object ci/jev-tests ci/jev-replay ci/check-shadow))))
 ```
 
 ## Link dependent pull requests
