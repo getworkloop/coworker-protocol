@@ -532,7 +532,32 @@ else
 fi")))))))
 ```
 
-The workflow gives all jobs read access.
+### Compare completed runs
+
+Report actual step outcomes after CI finishes, outside the merge gate. Read
+only GitHub metadata and logs. Run the reporter from the trusted default branch.
+
+```rbel code=check-feedback
+(set ci/feedback
+  (list "check-feedback" (list 'object
+    '("if" "github.repository == 'getworkloop/coworker-protocol' && github.event_name == 'workflow_run' &&
+      github.event.action == 'completed' && github.event.workflow_run.head_repository.full_name == github.repository &&
+      (github.event.workflow_run.event == 'pull_request' ||
+       (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))")
+    '("permissions" (object ("contents" "read") ("actions" "read") ("pull-requests" "read")))
+    '("runs-on" "ubuntu-latest")
+    '("timeout-minutes" 5)
+    (list "steps" (list 'array
+      (first ci/jev-prepare)
+      (list 'object '("name" "Report check selection and merge timing")
+        (list "env" (list 'object
+          (list "FEEDBACK_CATALOG" (rbel/json (list 'encode ci/checks)))
+          '("GH_TOKEN" "${{ github.token }}")
+          '("RUN_ID" "${{ github.event.workflow_run.id }}")
+          '("ATTEMPT" "${{ github.event.workflow_run.run_attempt }}")))
+        '("run" "python3 -B coworkers/test-selection/feedback.py")))))))
+```
+
 
 ```rbel code=jev
 (def ci/jev ()
@@ -541,7 +566,7 @@ The workflow gives all jobs read access.
     '("run-name" "Jev ${{ github.event.action }} ${{ github.event.workflow_run.id || inputs.run_id || github.run_id }}")
     ci/jev-events
     '("permissions" (object ("contents" "read") ("actions" "read")))
-    (list "jobs" (list 'object ci/jev-tests ci/jev-replay ci/check-shadow))))
+    (list "jobs" (list 'object ci/jev-tests ci/jev-replay ci/check-shadow ci/feedback))))
 ```
 
 ## Link dependent pull requests
