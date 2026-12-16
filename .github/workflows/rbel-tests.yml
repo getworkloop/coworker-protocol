@@ -118,18 +118,16 @@
     "needs":
       - "native-suite"
       - "default-build"
-      - "reference-behavior"
+      - "configuration"
     "if": "always()"
     "timeout-minutes": 5
     "steps":
       -
         "name": "Check results"
-        "run": "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.verified }}' = true"
-  "reference-behavior":
-    "name": "Bel reference behavior"
+        "run": "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.configuration.result }}' = success"
+  "configuration":
+    "name": "Generated repository configuration"
     "runs-on": "ubuntu-latest"
-    "outputs":
-      "verified": "${{ steps.config.outcome == 'success' }}"
     "timeout-minutes": 20
     "steps":
       -
@@ -147,6 +145,47 @@
         "id": "config"
         "name": "Check generated repository configuration"
         "run": "coworkers/bin/cwr config check"
+      -
+        "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        "continue-on-error": true
+        "with":
+          "name": "reference-tools"
+          "path": |2-
+            tmp/cwr
+            tmp/cwr-rbel
+          "overwrite": true
+          "retention-days": 1
+  "reference-behavior":
+    "name": "Bel reference behavior"
+    "runs-on": "ubuntu-latest"
+    "needs":
+      - "configuration"
+    "timeout-minutes": 20
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+          "fetch-depth": 1
+      -
+        "name": "Ensure zsh is available"
+        "run": "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi"
+      -
+        "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+        "id": "tools"
+        "continue-on-error": true
+        "with":
+          "name": "reference-tools"
+          "path": "tmp"
+      -
+        "name": "Prepare reference tools"
+        "run": |2-
+          if [[ '${{ steps.tools.outcome }}' == success ]]; then
+            chmod +x tmp/cwr tmp/cwr-rbel
+            touch tmp/cwr tmp/cwr-rbel
+          else
+            sh coworkers/cwr/build.sh
+          fi
       -
         "name": "Test document arguments and read-only checks"
         "run": "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py"

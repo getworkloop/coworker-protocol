@@ -65,12 +65,13 @@ class TestYaml(unittest.TestCase):
     def test_required_configuration_check(self):
         jobs = self.original["jobs"]
         reference = jobs["reference-behavior"]
-        step, = [s for s in reference["steps"] if s.get("id") == "config"]
+        step, = [s for s in jobs["configuration"]["steps"] if s.get("id") == "config"]
         self.assertEqual(step["run"], "coworkers/bin/cwr config check")
-        self.assertEqual(reference["outputs"]["verified"],
-                         "${{ steps.config.outcome == 'success' }}")
+        self.assertEqual(reference["needs"], ["configuration"])
+        self.assertEqual(jobs["native-tests"]["needs"],
+                         ["native-suite", "default-build", "configuration"])
         gate = jobs["native-tests"]["steps"][0]["run"]
-        self.assertIn("test '${{ needs.reference-behavior.outputs.verified }}' = true", gate)
+        self.assertIn("test '${{ needs.configuration.result }}' = success", gate)
 
     def test_jobs(self):
         path = HERE / "jobs.rbel.md"

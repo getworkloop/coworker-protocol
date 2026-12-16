@@ -31,6 +31,7 @@ the names below.
              ("native-tests" "Native tests and compiler fingerprint")
              ("native-suite" "Run native suite and compiler checks")
              ("default-build" "Check default RBel build")
+             ("configuration" "Generated repository configuration")
              ("reference-behavior" "Bel reference behavior")))))
 ```
 
@@ -108,8 +109,7 @@ looks like a boolean. Build its properties from the validated job IDs.
 ## Workflow
 
 The `native-tests` job combines three results. The native suite and
-default build must pass. The reference job must reach and pass its
-configuration check. Failures later in that job are advisory.
+default build must pass. The configuration job must pass. Reference behavior runs separately.
 
 Each step below becomes a YAML object. Use `ci/run` for a single command
 and `ci/step` when a label helps someone find a failure in the log.
@@ -198,16 +198,33 @@ so the script can skip the build when its inputs are unchanged.
        ("run" "sh config/check-default-build.sh \"$BASE_SHA\""))))
 ```
 
-Give the configuration step a stable ID. The merge check reads its
-outcome independently of the later reference checks.
+Share the two binaries within this run. A transfer failure falls back to a local
+build in the advisory job. Keep the launchers newer than the fresh checkout.
 
 ```rbel code=reference
-(set ci/reference
+(set ci/configuration
   (list 'array (ci/checkout 1) ci/zsh
     (ci/step "Build CWR and the RBel CLI without PGO"
       "sh coworkers/cwr/build.sh")
     '(object ("id" "config") ("name" "Check generated repository configuration")
        ("run" "coworkers/bin/cwr config check"))
+    '(object ("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
+       ("continue-on-error" t)
+       ("with" (object ("name" "reference-tools") ("path" "tmp/cwr
+tmp/cwr-rbel") ("overwrite" t) ("retention-days" 1))))))
+
+(set ci/reference
+  (list 'array (ci/checkout 1) ci/zsh
+    '(object ("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
+       ("id" "tools") ("continue-on-error" t)
+       ("with" (object ("name" "reference-tools") ("path" "tmp"))))
+    (ci/step "Prepare reference tools"
+      "if [[ '${{ steps.tools.outcome }}' == success ]]; then
+  chmod +x tmp/cwr tmp/cwr-rbel
+  touch tmp/cwr tmp/cwr-rbel
+else
+  sh coworkers/cwr/build.sh
+fi")
     (ci/step "Test document arguments and read-only checks"
       "RBEL_TEST_BINARY=\"$PWD/tmp/cwr-rbel\" python3 config/test_ci.py")
     (ci/step "Test local CWR actions"
@@ -222,14 +239,13 @@ python3 projects/bel-source-completion/check-streams.py \"$PWD/tmp/cwr-rbel\"
 ### Decide whether the PR passes
 
 Run the required job even when a dependency fails. It reports one result
-to GitHub and uses the configuration step's output to distinguish a stale
-file from a later advisory failure.
+to GitHub as soon as all three required jobs finish.
 
 ```rbel code=merge-check
 (set ci/merge-check
   '(array (object
     ("name" "Check results")
-    ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.reference-behavior.outputs.verified }}' = true"))))
+    ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.configuration.result }}' = success"))))
 ```
 
 Each entry gives the job ID, timeout in minutes, steps and any extra
@@ -243,10 +259,11 @@ options. A missing timeout leaves the GitHub default in place.
       '("permissions" (object ("contents" "read") ("actions" "read") ("pull-requests" "read"))))
     (list "default-build" 20 ci/default-build)
     (list "native-tests" 5 ci/merge-check
-      '("needs" (array "native-suite" "default-build" "reference-behavior"))
+      '("needs" (array "native-suite" "default-build" "configuration"))
       '("if" "always()"))
+    (list "configuration" 20 ci/configuration)
     (list "reference-behavior" 20 ci/reference
-      '("outputs" (object ("verified" "${{ steps.config.outcome == 'success' }}"))))))
+      '("needs" (array "configuration")))))
 ```
 
 Check both directions. A typo can leave one ID without a job and another
