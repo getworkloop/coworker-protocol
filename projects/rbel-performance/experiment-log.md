@@ -8434,3 +8434,13 @@ Both arms first exceeded the 35 ms median budget on turn 3. All 400 replies and 
 Keep both drafts open. Next, measure index builds and reuse on durable sessions separately from timing. Compare the original planner with #354 on short searches, echo-stale-256 and Dungeon Crawler gm-original-256. Complete launcher acceptance separately on the reference machine.
 
 [Studio samples and reproduction steps](results/studio-planner-354/README.md)
+
+## December 16 — Why durable Echo loses indexed lookups
+
+The 512-row index construction limit in #354 explains the drop in indexed lookups. Two diagnostic sessions on 37d22e28 plus 2dee2a41 matched through turn 45. At turn 46 only one of two builds succeeded with the original limit. Across turns 47–60 all 28 attempts failed. Raising just the construction limit to 1,024 restored all 28 builds and 1,400 probes over those turns. Recorded linear scan visits fell from 333,312 to 28,042. Both sessions passed all 60 replies and restart checks.
+
+Even the original rule served 478 probes from 31 builds during turns 1–20. The earlier neutral timing result therefore warrants investigation of construction cost and remaining work. Both limits yielded the same history benchmark counts, with 7 builds and 3,887 probes in Echo and 4 builds and 57 probes in Dungeon Crawler.
+
+No timing claim. The higher cap can move the failure later and the 512-cell scan limit still applies. Keep the change diagnostic only. Next count fallback after scan exhaustion and evaluate a bounded partial index that resumes scanning the uncovered tail while preserving order, identity, version checks and mutation invalidation. Repeat short-search, grant and recovery checks before timing. Standard PGO launcher acceptance remains open.
+
+[Per-turn diagnostics and method](results/durable-diag-354/README.md)
