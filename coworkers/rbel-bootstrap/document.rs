@@ -204,7 +204,7 @@ pub(super) fn list_override(name: &str) -> Option<&'static str> {
 
 fn bel_override(name: &Value) -> Option<Value> {
     match name {
-        Value::Symbol(key) if matches!(key.as_ref(), "map" | "first" | "function") =>
+        Value::Symbol(key) if matches!(key.as_ref(), "map" | "first" | "function" | "with") =>
             Some(symbol(&format!("bel/{key}"))),
         Value::Symbol(key) => list_override(key).map(symbol),
         _ => None,

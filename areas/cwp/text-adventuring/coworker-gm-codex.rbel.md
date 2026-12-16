@@ -50,7 +50,7 @@ replays the recorded conversation, including replies from other game masters.
 
 (def gm-live-reply (live session invocation conversation grants)
   (let (actor graph) (cwr/resolve--session session)
-    (withs (key (to-text (list (record/get (first graph) 'runtime_ref) conversation))
+    (with (key (to-text (list (record/get (first graph) 'runtime_ref) conversation))
             record (cwr/read--resource session conversation grants)
             refs (record/get record 'message_refs)
             seen (record/get text-adventuring/gm-seen key)
@@ -80,7 +80,7 @@ prepared reply. Each path must return nonempty text before CWR submits it.
 
 ```rbel code=gm-codex-respond
 (def gm-codex-respond (session invocation source conversation read-grant reply-grant)
-  (with (live (bel/cdr (get 'text-adventuring/codex-live-text globe id))
+  (bel/with (live (bel/cdr (get 'text-adventuring/codex-live-text globe id))
          tool-turn (bel/cdr (get 'text-adventuring/codex-tool-turn globe id)))
     (let text (if tool-turn
                   (tool-turn session invocation source conversation)

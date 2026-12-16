@@ -146,7 +146,7 @@ Codex mostly operates through conversation threads. These are typical LLM chats,
 (def thread-request (method params)
   (codex-app-server/send
     (list (list "id" method) (list "method" method) (list "params" params)))
-  (withs (deadline (rbel/deadline 300)
+  (with (deadline (rbel/deadline 300)
           response (codex-app-server/receive deadline))
     (while (and (record/get response "method")
                 (not (record/get response "id")))
@@ -205,10 +205,10 @@ Now that we started our thread, it's time to get some completions! This lets us 
 
 ```rbel code=codex-await-turn
 (def await-turn (thread-id request-id)
-  (with (turn-id nil completions nil completed nil)
+  (bel/with (turn-id nil completions nil completed nil)
     (while (not completed)
       (let message (codex-app-server/receive nil)
-        (with (method (record/get message "method")
+        (bel/with (method (record/get message "method")
                id (record/get message "id")
                params (record/get message "params"))
           (if (and method id)

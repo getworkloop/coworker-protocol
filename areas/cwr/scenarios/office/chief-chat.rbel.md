@@ -76,13 +76,13 @@ of Chief’s replies from the selected time and the actual calendar outcome.
         (identical? slot 'friday-3) "Friday at 3" (to-text slot))))
 
 (def create--provider (turn)
-  (with (proposal nil booked nil)
+  (bel/with (proposal nil booked nil)
     (fn (session parent action input contract)
       (let answer
         (fn (key prompt instructions)
           (if booked (append "Already booked for " (format--time proposal) " with Dan and Alice.")
               (not proposal)
-              (withs (slots (scenarios/office/find--time session parent)
+              (with (slots (scenarios/office/find--time session parent)
                       label (turn key (append prompt " Scheduler found these shared openings: " (to-text slots))
                               "Use no tools. For a request to find a time with Dan and Alice, return just the shared slot label. Otherwise return wait.")
                       slot (first (bel/some (fn (time) (= label (to-text time))) slots)))
@@ -93,7 +93,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
               (let choice (turn key prompt
                    "Use no tools. Classify Randall's latest message about the proposed meeting. Return exactly scheduler for an explicit request to have Scheduler book it, book for direct confirmation such as Book it, or wait for changes, questions or uncertainty.")
                 (if (not (contains? '("book" "scheduler") choice)) "I’ll leave the time open."
-                    (withs (delegated (= choice "scheduler")
+                    (with (delegated (= choice "scheduler")
                             result (if delegated
                                      (scenarios/office/delegate--booking session parent proposal)
                                      (let slots (scenarios/office/find--time session parent)
@@ -128,7 +128,7 @@ handler and grants. The calendars keep their original software integrations.
 
 ```rbel code=chat-open
 (def office/open--chat (turn (optional reserve t) (optional delegate nil) (optional base scenarios/office/scheduler-pack))
-  (withs (assistant (cwp/define--coworker
+  (with (assistant (cwp/define--coworker
             (record/create 'ref 'chief 'actions (record/create 'respond_to--message cwp/respond-to-message-action)
               'integrations '((chief-ai model provider)) 'default_integration 'chief-ai))
           pack (cwp/define--pack
@@ -176,7 +176,7 @@ the guest calendar exchanges.
 
 ```rbel code=chat-review
 (def describe--call (chief-session scheduler-session entry)
-  (withs (action (first (first entry))
+  (with (action (first (first entry))
           ref (third entry)
           caller-session (if (identical? (second (first entry)) 'scheduler) scheduler-session chief-session)
           work (cwr/read--resource caller-session ref)
@@ -196,7 +196,7 @@ the guest calendar exchanges.
         row)))
 
 (def office/review--chat ((randall-session thread))
-  (withs (graph (second (cwr/resolve--session randall-session))
+  (with (graph (second (cwr/resolve--session randall-session))
           chief-session (cwr/open--session graph 'chief)
           scheduler-session (scenarios/office/open--scheduler-session chief-session)
           requests (third (cwr/get--graph-state graph))

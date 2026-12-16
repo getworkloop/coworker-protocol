@@ -268,7 +268,7 @@ pocket-monster/@gm/opening-responding-receipt
 
 ```rbel code=inspect-opening-activity
 (set pocket-monster/@you/opening-activity
-  (withs (session pocket-monster/@you/session
+  (with (session pocket-monster/@you/session
           grants (list pocket-monster/@you/read-grant-ref)
           read (cwr/read--resource-version session pocket-monster/conversation-ref 'latest grants)
           checkpoint (record/get read 'checkpoint_ref)

@@ -40,7 +40,7 @@ An optional trace reports the admission and outcome with both invocation IDs.
 ```rbel code=run-model-tool
 (def run--model-tool (session parent name call-id arguments
                          request-grants execution-grants read-grants (optional trace))
-  (withs (tool (cwr/resolve--tool session)
+  (with (tool (cwr/resolve--tool session)
           input (decode--model-tool-input arguments)
           invocation (cwr/request--tool session parent name call-id input request-grants)
           record (cwr/read--resource session invocation read-grants)

@@ -53,7 +53,7 @@ the next checkpoint, so choose the ID inside the retry.
 (def submit (name text)
   (unless (contains? (coworkers) name) (error 'unknown-coworker))
   (runner/edit (fn ()
-    (withs (key (cwr/create--message-id runner/draft 'console
+    (with (key (cwr/create--message-id runner/draft 'console
                   (first (cwr/get--graph-state runner/draft)))
             post (cwr/send--message runner/sender runner/thread
                    (record/create 'send_id key 'text text) '(console)))
@@ -96,7 +96,7 @@ the parent and child. Two submissions of identical text have distinct refs.
   (let (name session handler writer) entry
     (let grants (cwr/get--session-grants session)
       (whilet work (cwr/next--response session grants)
-        (withs (data (cwr/read--resource session work grants)
+        (with (data (cwr/read--resource session work grants)
                 source (record/get data 'source_message_ref)
                 question (record/get (cwr/read--resource session source grants) 'text)
                 answer (if runner/pass-source (handler question source) (handler question))

@@ -28,7 +28,7 @@ and returns the first value stored for this message, even after a crash.
 
 ; Another worker may have saved a decision first. Use the value returned by put.
 (def guide/save (key choice)
-  (withs (encoded (rbel/json (list 'encode choice))
+  (with (encoded (rbel/json (list 'encode choice))
           stored (rbel/capability "records" (list 'array "put" "routes" key encoded)))
     (rbel/json (list 'decode stored))))
 
@@ -39,7 +39,7 @@ and returns the first value stored for this message, even after a crash.
 (def tasks/save (title key)
   (rbel/capability "records" (list 'array "put" "tasks" key title)))
 (def tasks/respond (question source)
-  (withs (key (to-text source) choice (guide/saved key))
+  (with (key (to-text source) choice (guide/saved key))
     (if (guide/task-request choice)
         (append "Created task: " (tasks/save (third choice) key))
         "Ask Guide to create a task.")))

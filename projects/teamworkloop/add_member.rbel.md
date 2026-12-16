@@ -40,7 +40,7 @@ publish the new file after CWR verifies every reader's history.
   (let (_ kind ref old readers data) row
     (unless (= readers (apply packed (map (append people '("assistant")) tag)))
       (error 'unexpected-membership))
-    (withs (stamp (number-tag (+ 1 (rbel/integer/from-text (third version))))
+    (with (stamp (number-tag (+ 1 (rbel/integer/from-text (third version))))
             roster (apply packed (map (append people (list name "assistant")) tag))
             fields (map (drop data 2) (fn (item)
                      (if (= (third item) (tag "participants"))
@@ -51,7 +51,7 @@ publish the new file after CWR verifies every reader's history.
   (let rows (map current (fn (entry) (upgrade-row people name (second entry))))
     (packed (tag "commit") (fourth (first rows)) (apply packed rows) 'null)))
 (def migrate (previous target name)
-  (withs (old (path (third previous))
+  (with (old (path (third previous))
           dest (path (third target))
           stage (append dest ".staging")
           people (fourth previous))

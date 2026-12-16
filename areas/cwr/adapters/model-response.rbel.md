@@ -39,7 +39,7 @@ returns the result of submitting `reply_to--message`.
 
 (def generate--model-response (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
   (trace "response_start")
-  (withs (thread (cwr/read--resource session conversation read-grants)
+  (with (thread (cwr/read--resource session conversation read-grants)
           history (map (collect--history (record/get thread 'message_refs) source)
             (fn (ref)
             (cwr/read--resource session ref read-grants)))
@@ -94,7 +94,7 @@ text without calling the callback leaves the invocation unfinished.
 ; again at dispatch so discovery confers no authority.
 (def addressed-tool (session)
   (let (actor graph) (cwr/resolve--session session)
-    (withs (tool (cwr/resolve--tool session)
+    (with (tool (cwr/resolve--tool session)
             contract (cwr/get--action-contract graph (record/get tool 'target) (record/get tool 'action)))
       (if (cwr/action-permitted? graph actor (record/get contract 'capability) (cwr/get--session-grants session))
           (list tool contract) (error 'unavailable-tool-action)))))
@@ -110,14 +110,14 @@ text without calling the callback leaves the invocation unfinished.
                       (list 'progress (record/get contract 'progress))))))))
 
 (def invoke--address (session parent call args)
-  (withs (tool (first (addressed-tool session))
+  (with (tool (first (addressed-tool session))
           name (record/get tool 'name)
           target (record/get tool 'target)
           binding (record/get tool 'integration)
           graph (second (cwr/resolve--session session)))
     (if (not (and (= (length args) 2) (= (record/get args "address") (append "@" name))
                  (get "input" args))) (error 'invalid-action-request))
-    (withs (child (cwr/request--tool session parent (append "cwp." name) call
+    (with (child (cwr/request--tool session parent (append "cwp." name) call
                     (record/get args "input") (cwr/get--session-grants session))
             outcome (or (safe (cwr/await--outcome session child))
                         (cwr/run--invocation (cwr/open--session graph target binding) child
@@ -150,7 +150,7 @@ text without calling the callback leaves the invocation unfinished.
 (def local-response-provider (run instructions)
   (fn (session invocation action input contract)
     (if (not (identical? action 'respond_to--message)) (error 'unsupported-response-action))
-    (withs (conversation (record/get input 'conversation_ref)
+    (with (conversation (record/get input 'conversation_ref)
             source (record/get input 'source_message_ref)
             thread (cwr/read--resource session conversation '(assistant-read))
             refs (collect--history (record/get thread 'message_refs) source)

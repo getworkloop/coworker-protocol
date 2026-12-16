@@ -12,13 +12,13 @@ before the response to `turn/start`.
 (def codex-stop () nil)
 (def codex-send (message)
   (set codex-requests (prepend codex-requests message))
-  (with (method (record/get message "method") id (record/get message "id"))
+  (bel/with (method (record/get message "method") id (record/get message "id"))
     (if (= method "initialize")
           (set codex-queue (list (list (list "id" id) '("result" (("ready" t))))))
         (= method "thread/start")
           (set codex-queue (list (list (list "id" id) '("result" (("thread" (("id" "mock-thread"))))))))
         (= method "turn/start")
-          (withs (params (record/get message "params")
+          (with (params (record/get message "params")
                   thread (record/get params "threadId"))
             (set codex-queue
               (list

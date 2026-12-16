@@ -410,6 +410,24 @@ call site. The short forms `def`, `fn` and `mac` remain available.
 Code that previously called `(function value)` to test a value should use
 `(function? value)` for a boolean or `(bel/function value)` for the Bel tag.
 
+### Bind several names
+
+Each value in `with` can use the names bound earlier. For the original Bel
+behavior use `bel/with`, where all values use the surrounding scope.
+Migrate old `with` calls to `bel/with` before changing `withs` to `with`.
+
+```rbel code
+(set with bel/withs)
+```
+
+```rbel example=binding-scope
+(let x 1 (with (x 10 y (+ x 5)) (list x y)))
+=> (10 15)
+
+(let x 1 (bel/with (x 10 y (+ x 5)) (list x y)))
+=> (10 6)
+```
+
 ### Optional arguments and identity
 
 Use `optional` in a parameter list. Its default runs only when the argument is omitted.
@@ -900,7 +918,7 @@ To find who still needs an invitation, start with qualified coworkers,
 keep those available, then remove those already invited.
 
 ```rbel example=pipeline-invitations
-(with (qualified '(dan alice dan sam)
+(bel/with (qualified '(dan alice dan sam)
        available '(sam dan)
        invited '(sam))
   (pipeline qualified

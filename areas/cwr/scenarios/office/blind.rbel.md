@@ -11,7 +11,7 @@ One planted case selects Cedar at a time outside the available options. It lives
 (namespace scenarios)
 (require "live.rbel.md")
 (def office/save--comparison (path models repetitions (optional turn scenarios/office/model--turn))
-  (withs (conditions (append (map models (fn (m) (list m 'baseline)))
+  (with (conditions (append (map models (fn (m) (list m 'baseline)))
                              (map models (fn (m) (list m 'tradeoffs))))
           reviewer (list 'reviewer scenarios/office/peer-model)
           rubric 'office-outcome-v2
@@ -21,7 +21,7 @@ One planted case selects Cedar at a time outside the available options. It lives
           evaluate (fn (packet) (scenarios/office/evaluate turn packet)))
     (cwr/run--experiment path experiment
       (fn ((model policy) i)
-        (withs (run (if original (scenarios/office/replay--round original model policy turn)
+        (with (run (if original (scenarios/office/replay--round original model policy turn)
                      (scenarios/office/open--round "Either works." model policy turn))
                 packet (scenarios/office/outcome--evidence run (record/get run 'decision)))
           (if (not original) (do (set original run) (set first-packet packet)))

@@ -17,13 +17,13 @@ graph after admission, so replaying the log never calls it.
             (xar data (put 'recorded_ms (list now) (first data)))))))))
 
 (def local-open (graph session revision)
-  (withs (draft (cwr/initialize--graph (first graph))
+  (with (draft (cwr/initialize--graph (first graph))
           (actor instance route) (cwr/get--session-binding session)
           writer (cwr/open--session draft actor route)
           edit (graph-log/atomic graph "log" revision stamp-local))
     (fn (thread text key metadata)
       (edit draft (fn ()
-        (withs (grants (cwr/get--session-grants writer)
+        (with (grants (cwr/get--session-grants writer)
                 members (record/get (cwr/read--resource writer thread) 'participants)
                 others (filter members (fn (p) (not (identical? actor p))))
                 target (first others)
@@ -37,7 +37,7 @@ graph after admission, so replaying the log never calls it.
                 (third (record/get queued 'invocation_ref)))))))))
 
 (def local-run (session invocation)
-  (withs ((caller graph) (cwr/resolve--session session)
+  (with ((caller graph) (cwr/resolve--session session)
           data (cwr/read--resource session invocation)
           actor (record/get data 'executor_ref)
           integration (record/get data 'execution_integration_ref)
@@ -64,7 +64,7 @@ graph after admission, so replaying the log never calls it.
 
 (def local-receipt (session row)
   (let (key input receipt) row
-    (withs (request (second input)
+    (with (request (second input)
             invocation (record/get receipt 'invocation_ref)
             data (cwr/read--resource session invocation))
       (list 'array (third key) (record/get request 'metadata)

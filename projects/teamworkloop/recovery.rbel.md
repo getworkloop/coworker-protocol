@@ -57,7 +57,7 @@ The second process adds a follow-up. The third only verifies the history.
 
 ```rbel code=turns
 (def turn (key text)
-  (withs (post (cwr/send--message session thread
+  (with (post (cwr/send--message session thread
                  (list (list 'send_id key) (list 'text text)) '(coworker-access))
           source (record/get post 'message_ref)
           work (cwr/request--invocation session 'assistant 'respond_to--message

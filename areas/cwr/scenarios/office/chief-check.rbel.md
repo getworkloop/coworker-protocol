@@ -7,7 +7,7 @@ to distinguish a rejected choice from a booking followed by an error.
 (require "chief.rbel.md")
 
 (def check--choices (name choices expected targets (optional week scenarios/office/setup))
-  (withs (graph (scenarios/office/create--chief-graph (fn (key prompt instructions) (pop choices)) week)
+  (with (graph (scenarios/office/create--chief-graph (fn (key prompt instructions) (pop choices)) week)
           result (scenarios/office/run--scheduling-request graph)
           requests (third (cwr/get--graph-state graph))
           chief-session (cwr/open--session graph 'chief 'chief-ai)

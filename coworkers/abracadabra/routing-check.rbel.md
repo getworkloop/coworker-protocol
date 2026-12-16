@@ -33,7 +33,7 @@
 (if (not (= (abracadabra/propose probe/codex-graph "second") "codex-route")) (error 'route-changed))
 (def probe/custom (conversation integration expected)
   (let (session thread counter) conversation
-    (withs (graph (second (cwr/resolve--session session))
+    (with (graph (second (cwr/resolve--session session))
             invocation (cwr/request--invocation session 'proposer 'propose--work
               '((request_id "custom-1") (input ((text "example")))) '(caller-invoke))
             executor (cwr/open--session graph 'proposer integration)
@@ -43,7 +43,7 @@
 (probe/custom probe/codex-graph 'proposer-codex "codex-route")
 (probe/custom probe/apple-graph 'proposer-apple "apple-route")
 (let (session thread counter) probe/codex-graph
-  (withs (bad (cwr/request--invocation session 'proposer 'propose--work
+  (with (bad (cwr/request--invocation session 'proposer 'propose--work
                  '((request_id "invalid-input") (input ((text 7)))) '(caller-invoke))
           outcome (cwr/await--outcome session bad)
           result (cwr/read--resource session outcome '(caller-invoke)))
@@ -51,7 +51,7 @@
 (def probe/bad-output (key prompt instructions) 7)
 (set probe/bad-graph (abracadabra/open probe/bad-output "bad-output"))
 (let (session thread counter) probe/bad-graph
-  (withs (graph (second (cwr/resolve--session session))
+  (with (graph (second (cwr/resolve--session session))
           invocation (cwr/request--invocation session 'proposer 'propose--work
               '((request_id "invalid-output") (input ((text "example")))) '(caller-invoke))
           executor (cwr/open--session graph 'proposer 'proposer-codex)

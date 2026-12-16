@@ -30,7 +30,7 @@ a separate reviewer after the round closes.
         person)))
 
 (def create--office (plan)
-  (withs (base scenarios/office/scheduler-pack
+  (with (base scenarios/office/scheduler-pack
           team (append (map (record/get base 'coworkers) extend--role)
                  (list (invite 'dan-person 'dan-repl 'share--preference)
                        (invite 'alice-person 'alice-repl 'share--preference)
@@ -75,7 +75,7 @@ Scheduler can rank those options without knowing anybody’s starting point.
 
 ```rbel code=consult-facilities
 (def compare--rooms (graph chief parent advise rooms)
-  (withs (scheduler (cwr/open--session graph 'scheduler)
+  (with (scheduler (cwr/open--session graph 'scheduler)
           facilities (cwr/open--session graph 'facilities)
           work (ask chief 'scheduler 'rank--rooms
                  (record/create 'calendars scenarios/office/calendars 'rooms rooms)
@@ -99,7 +99,7 @@ stays separate even when somebody requests it.
 
 ```rbel code=consult-attendees
 (def consult (graph chief parent shortlist person replies respond)
-  (withs (work (ask chief person 'share--preference shortlist (to-text person) parent)
+  (with (work (ask chief person 'share--preference shortlist (to-text person) parent)
           session (cwr/open--session graph person)
           question (receive session work)
           preference (if respond (respond person question) (record/get replies person)))
@@ -107,7 +107,7 @@ stays separate even when somebody requests it.
       (record/get (result chief (answer session work (record/create 'choice preference))) 'choice)))))
 
 (def office/decide--room (shortlist feedback)
-  (withs (ranked (record/get shortlist 'ranked)
+  (with (ranked (record/get shortlist 'ranked)
           best (first ranked)
           board (and (contains? (map feedback second) 'whiteboard)
                   (find ranked (fn (item) (identical? (record/get item 'equipment) 'whiteboard))))
@@ -125,7 +125,7 @@ stays separate even when somebody requests it.
 (def office/run--consultation (replies (optional plan scenarios/office/floor-plan)
                                         (optional advise) (optional respond) (optional decide scenarios/office/decide--room)
                                         (optional rooms scenarios/office/rooms))
-  (withs (graph (create--office plan)
+  (with (graph (create--office plan)
           organizer (cwr/open--session graph 'randall)
           chief (cwr/open--session graph 'chief)
           parent (ask organizer 'chief 'recommend--room '((minutes 30)) "recommend")
@@ -154,7 +154,7 @@ to the original private exchanges.
     'replies (record/get run 'feedback) 'decision (record/without decision 'reason)))
 (export office/outcome--evidence)
 (def office/request--review (run evaluate)
-  (withs (organizer (record/get run 'organizer)
+  (with (organizer (record/get run 'organizer)
           graph (second (cwr/resolve--session organizer))
           reviewer (cwr/open--session graph 'reviewer)
           subject (record/get run 'recommendation)

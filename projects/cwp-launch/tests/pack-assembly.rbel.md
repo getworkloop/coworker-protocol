@@ -38,7 +38,7 @@ them: graph readiness must not dispatch software or contact a provider.
   (cwr/open--session assembly-check/second 'gm 'gm-person-integration))
 
 (let graph assembly-check/first
-  (withs (session (cwr/open--session graph 'gm)
+  (with (session (cwr/open--session graph 'gm)
           ref pocket-monster/scenario-ref
           snapshot (cwr/read--resource-version session ref 0 '(gm-read-grant)))
     (if (not (= (cwr/read--resource session ref) (record/get snapshot 'data)))

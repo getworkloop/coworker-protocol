@@ -9,7 +9,7 @@ and Codex thread. Loading the functions performs no game turns.
 (require "runtime-demo.rbel.md")
 
 (def open-play (graph)
-  (withs (session (cwr/open--session graph 'you 'you-rbel-session)
+  (with (session (cwr/open--session graph 'you 'you-rbel-session)
           creation (cwr/invoke--action session (cwr/get--graph-resource-ref graph 'conversations)
                               'create--conversation nil '(you-invocation-grant))
           outcome (cwr/read--resource session (cwr/await--outcome session creation) '(you-read-grant)))
@@ -20,7 +20,7 @@ and Codex thread. Loading the functions performs no game turns.
   (pr "I am working through what happens next." (list \lf))
   (let (session conversation counter) play
     (let number (xar counter (+ 1 (first counter)))
-      (withs (post (cwr/send--message session conversation
+      (with (post (cwr/send--message session conversation
                      (list (list 'send_id (append "play-move-" (to-text (first counter)))) (list 'text text))
                      '(you-invocation-grant))
               invocation (cwr/request--invocation session 'gm 'respond_to--message

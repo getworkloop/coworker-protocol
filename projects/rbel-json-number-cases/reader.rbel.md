@@ -37,7 +37,7 @@ JSON reader. It keeps the observed cases runnable without requiring that work.
 ```rbel code=json-number-value
 (def std/json/reader/exponent (text)
   (if (not text) 0
-      (withs (digits (rest text)
+      (with (digits (rest text)
               negative (identical? (first digits) \-))
         (if (in (first digits) \+ \-) (set digits (rest digits)))
         (while (and (rest digits) (identical? (first digits) \0))
@@ -46,7 +46,7 @@ JSON reader. It keeps the observed cases runnable without requiring that work.
           (if negative (- 0 value) value)))))
 
 (def std/json/reader/integer-spelling (mantissa exponent)
-  (withs ((whole fraction) (split (fn (character) (identical? character \.)) mantissa)
+  (with ((whole fraction) (split (fn (character) (identical? character \.)) mantissa)
           digits (filter mantissa std/json/reader/digit?)
           shift (- exponent (if fraction (length (rest fraction)) 0))
           reversed (reverse digits))
@@ -62,13 +62,13 @@ JSON reader. It keeps the observed cases runnable without requiring that work.
                                     (reverse reversed))))))))))
 
 (def std/json/reader/number (text)
-  (withs (remaining (std/json/reader/number-end text)
+  (with (remaining (std/json/reader/number-end text)
           spelling (take text (- (length text) (length remaining)))
           (mantissa exponent-text) (split (fn (character) (in character \e \E)) spelling)
           digits (filter mantissa std/json/reader/digit?))
     (if (all? digits (fn (character) (identical? character \0)))
         (list 0 remaining)
-        (withs (power (std/json/reader/exponent exponent-text)
+        (with (power (std/json/reader/exponent exponent-text)
                 integer (std/json/reader/integer-spelling mantissa power))
           (if integer
               (list (first integer) remaining)

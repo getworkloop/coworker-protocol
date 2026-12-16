@@ -68,7 +68,7 @@ symbol `coworker`, the shared external edge, and field names keep their values.
 (if (not (= 0 inclusion-check/calls)) (error 'inclusion-executed-software))
 (set inclusion-check/caller (cwr/open--session inclusion-check/graph 'you 'repl))
 (def inclusion-check/play (actor integration work read-grant state-slot title seed expected)
-  (withs (executor (cwr/open--session inclusion-check/graph actor integration)
+  (with (executor (cwr/open--session inclusion-check/graph actor integration)
           state-ref (cwr/get--graph-resource-ref inclusion-check/graph state-slot)
           state (cwr/read--resource executor state-ref (list read-grant))
           coworker (cwr/read--resource executor actor (list read-grant))

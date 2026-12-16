@@ -55,7 +55,7 @@ recovery so reading old results never calls an executor or appends records.
       (restore-one state entry)))
 
 (def catch-up (cell cap position (optional block nil))
-  (with (state (first cell) row (if block (log/follow cap position) (log/read cap position)))
+  (bel/with (state (first cell) row (if block (log/follow cap position) (log/read cap position)))
     (while row
       (unless (= (first row) (+ 1 position)) (error 'missing-graph-entry))
       (set state (restore state (second row)) position (first row) row (log/read cap position)))
@@ -63,10 +63,10 @@ recovery so reading old results never calls an executor or appends records.
     position))
 
 (def attach (graph cap revision mode (optional prepare))
-  (with (cell (second graph) ref (record/get (first graph) 'ref))
+  (bel/with (cell (second graph) ref (record/get (first graph) 'ref))
     (unless (and ref revision (string? revision) (= 0 (first (first cell))) (not (rest cell)))
       (error 'expected-fresh-graph))
-    (withs (header (list 'cwr-log-v1 ref revision)
+    (with (header (list 'cwr-log-v1 ref revision)
             header-row (log/read cap 0)
             start (if header-row
                       (if (and (= (first header-row) 1) (= (second header-row) header))
@@ -147,13 +147,13 @@ A failed attempt leaves the public graph untouched.
 (def atomic (graph cap revision (optional prepare)) (attach graph cap revision 'atomic prepare))
 (export atomic)
 (def shared (graph draft cap revision)
-  (withs (cell (second graph)
+  (with (cell (second graph)
           position (attach graph cap revision 'shared)
           sync (fn () (set position (catch-up cell cap position)))
           wait (fn () (set position (catch-up cell cap position t))))
     (list sync wait
       (fn (edit)
-        (with (next 'stale result nil)
+        (bel/with (next 'stale result nil)
           (while (identical? next 'stale)
             (sync)
             (let (value entry) (stage draft (first cell) edit)

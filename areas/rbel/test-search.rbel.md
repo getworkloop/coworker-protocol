@@ -47,7 +47,7 @@ Deduplication keeps the first occurrence under the selected comparison.
 The predicate changes the search key after the first match. Only reached values appear in the log.
 
 ```rbel example=find-live-key
-(with (key 'b seen nil rows '((a x) (b y) (a x) (c z) (c w)))
+(bel/with (key 'b seen nil rows '((a x) (b y) (a x) (c z) (c w)))
   (let match (bel/find (fn ((k v)) (and (= key k)
                     (do (push v seen) (set key 'c) (id v 'z)))) rows)
     (list match seen)))
@@ -57,7 +57,7 @@ The predicate changes the search key after the first match. Only reached values 
 The first candidate edits a later row. The search returns that same row with its new value.
 
 ```rbel example=find-live-row
-(with (seen nil rows '(((a x) skip) ((b y) first) ((c x) skip) ((d y) second)))
+(bel/with (seen nil rows '(((a x) skip) ((b y) first) ((c x) skip) ((d y) second)))
   (let hit (bel/find (fn ((r value))
              (and (pair r) (id 'y (bel/cadr r))
                   (do (push value seen)
