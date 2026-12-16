@@ -1,13 +1,13 @@
 # What a fresh RBel REPL knows
 
-A fresh RBel session exposes 946 names, 367 unqualified and 579 qualified.
-Of the unqualified names, 322 initially refer to the same values as their
+A fresh RBel session exposes 948 names, 369 unqualified and 579 qualified.
+Of the unqualified names, 321 initially refer to the same values as their
 `bel/` counterparts, including `list`, `def`, and `let`.
 
-The [default vocabulary proposal](default-vocabulary.md) reviews all 322 shared names.
+The [default vocabulary proposal](default-vocabulary.md) reviews all 321 shared names.
 
-This snapshot uses the namespace changes in the `rbel-vocab-15-try`
-worktree based on `76627f7d`. It counts the keys of `globe`. Syntax and
+This snapshot uses the namespace changes in the `rbel-vocab-16-definitions`
+worktree based on `c8aa0415`. It counts the keys of `globe`. Syntax and
 contextual names such as `if`, `quote`, `nil`, `scope`, and `globe` itself
 can be used without a row in that list. The arithmetic operators `/`,
 `i/`, `r/`, and `sr/` are unqualified.
@@ -35,19 +35,19 @@ For a yes-or-no question, use `(contains? items item)` or
 ## Unqualified names
 
 The [language entry point](../../areas/rbel/rbel.rbel.md#default-vocabulary)
-defines these 44 names.
+defines these 47 names.
 
 ```text
-all? any? character? contains? difference drop duplicates even? filter find first function? integer? intersection length list? map nonnegative-integer? not nth number? odd? pair? pipeline prepend real? record? remove rest reverse second
+all? any? character? contains? define-function define-macro difference drop duplicates even? filter find first function function? integer? intersection length list? map nonnegative-integer? not nth number? odd? pair? pipeline prepend real? record? remove rest reverse second
 sort starts-with? string? subset? symbol-to-text symbol? take text-to-symbol third to-text try union unique
 ```
 
 `string?` and `symbol?` alias `bel/string` and `bel/symbol`. Both accept `nil`.
 
-Seven short names and their qualified counterparts have different values.
+Eight short names and their qualified counterparts have different values.
 `first` returns an item and `bel/first` takes a count and a list. `map`
 takes a list and a transform and `bel/map` takes a function followed by
-one or more lists. `fn` is Bel's function form and `bel/fn` forwards to it.
+one or more lists. `function` creates a closure and `bel/function` tests for a callable and returns its kind. `fn` is Bel's function form and `bel/fn` forwards to it.
 `drop` takes the list first and `bel/drop` takes the count first.
 `find` takes the list first and `bel/find` takes the predicate first.
 `sort` takes the list first and `bel/sort` takes the comparator first.
@@ -154,7 +154,7 @@ bin< bind binding bitc bqex bqexpair bqthru bquote breakc buildnum c* c+ cand
 caris case catch cbuf ceil cells char charint charn chars charstil clean clog2
 close coin com comfns comma comma-at compose con consif cor cut dec deq digit do1
 dock drain eatwhite enq even evmark factor flip floor foldl foldr for form formfn
-forms from function fuse gets hard-rdex hug i* i+ i- i/ i0 i1 i10 i16 i2 i< i^
+forms from fuse gets hard-rdex hug i* i+ i- i/ i0 i1 i10 i16 i2 i< i^
 idfn iflet inc ins insert inst intchar intrac inv ipart irep is isa lastcdr letu
 list< litnum loc locfns loop mac macro make match max mev min namecs namedups
 nchar newq nof number numi numr odd of onerr only open ops outs pairwise

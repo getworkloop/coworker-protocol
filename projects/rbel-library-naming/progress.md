@@ -61,11 +61,10 @@ and nine YAML tests passed. Verified 942 globals, 365 unqualified, 322 shared.
 [PR #386](https://github.com/getworkloop/coworker-protocol/pull/386) merged as `16637810`.
 `to-text` uses `bel/prs` for string construction.
 
+[PR #393](https://github.com/getworkloop/coworker-protocol/pull/393) merged as `c8aa0415`.
+`try` keeps the error branch first and shares the binding rules of `bel/eif`.
+
 ## Current batch
 
-`try` keeps the error branch first and shares the binding rules of `bel/eif`.
-Existing Bel code can continue using `eif` and `bel/eif`.
-
-## Next
-
-Check the binding and evaluation rules for `define-macro`.
+Use `define-function`, `define-macro` and `function` for definitions and
+anonymous functions. The original predicate is available as `bel/function`.

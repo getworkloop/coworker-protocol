@@ -312,7 +312,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
         "bel/if", "bel/quote", "bel/fn", "bel/where", "bel/dyn", "bel/after", "bel/ccc", "bel/thread",
         "first", "rest", "second", "third", "prepend", "length", "take", "drop", "nth", "find", "sort", "reverse", "contains?", "any?", "all?", "remove", "duplicates", "starts-with?", "filter", "map", "unique", "union",
         "intersection", "difference", "subset?", "string?", "symbol?", "character?", "pair?", "list?",
-        "try", "to-text", "text-to-symbol", "symbol-to-text", "function?", "even?", "odd?",
+        "define-function", "define-macro", "function", "try", "to-text", "text-to-symbol", "symbol-to-text", "function?", "even?", "odd?",
         "not", "number?", "real?", "integer?", "nonnegative-integer?", "record?", "pipeline",
     ].into_iter().map(String::from).collect());
 }
@@ -718,7 +718,8 @@ fn ordinary_files_keep_recursive_helpers_and_bindings_private() {
     let files = Files::new();
     let path = files.write("child.rbel.md", r#"```rbel code
 (set color 'blue)
-(def choose (items) (if items (choose (bel/cdr items)) color))
+(define-macro select-color (expr) expr)
+(define-function choose (items) (if items (choose (bel/cdr items)) (select-color color)))
 ```
 ```rbel code
 (set color 'green)
@@ -732,6 +733,7 @@ fn ordinary_files_keep_recursive_helpers_and_bindings_private() {
     super::assert_value(&last, "green");
     super::assert_value(&value(&mut evaluator, "color").unwrap(), "outside");
     assert!(value(&mut evaluator, "choose").is_err());
+    assert!(value(&mut evaluator, "select-color").is_err());
 }
 
 #[test]

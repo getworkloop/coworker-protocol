@@ -2,7 +2,7 @@
 
 Keep 45 shared names, give 30 operations an RBel spelling or calling convention,
 and require `bel/` for the other 251. This is a proposal. The original proposal covered 326 shared names. The
-[global inventory](global-inventory.md) now has 322.
+[global inventory](global-inventory.md) now has 321.
 
 The proposal would leave **91 unqualified globals**. That includes 45
 shared names, the 16 original RBel definitions, `fn`,
@@ -154,8 +154,10 @@ Use `text-to-symbol` and `symbol-to-text` to convert names. Empty text and the t
 expression runs once. The selected branch sees the error or result in
 `name`. A successful `nil` still selects the success branch.
 
-The proposed `define-macro` form must preserve unevaluated arguments
-and generated code.
+Use `define-function` for named functions, `define-macro` for macros and
+`function` for anonymous functions. The short forms `def`, `mac` and `fn`
+still work. Use `function?` for a boolean or `bel/function` for the original
+predicate result.
 
 ## Require the Bel prefix for 251 names
 

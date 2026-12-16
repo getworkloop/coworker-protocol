@@ -258,8 +258,8 @@ Save this example as `palette.bel`.
 ```rbel code pending
 (namespace palette)
 (set color 'blue)
-(def current () color)
-(def read-color () (current))
+(define-function current () color)
+(define-function read-color () (current))
 (export current)
 (export read-color)
 ```
@@ -287,14 +287,14 @@ global environment. This file uses it for the [default vocabulary](#default-voca
 Libraries use a named namespace and export the names they share. The REPL starts in global scope
 so definitions remain available across submissions.
 
-The local rule applies to direct top-level `set`, `set-unsafe`, `def`,
-`mac` and named block bindings. Functions capture earlier locals and can
+The local rule applies to direct top-level `set`, `set-unsafe`, `define-function`,
+`define-macro`, `def`, `mac` and named block bindings. Functions capture earlier locals and can
 refer to themselves recursively. Nested assignments use Bel's usual
 lookup rules. Use `let` for a binding within one expression.
 
 ### Shared global assignments
 
-Files can read and replace shared bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The assignment also succeeds when stderr is unavailable. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
+Files can read and replace shared bindings. The first assignment records the binding's owner. If another file assigns to the same global through `set`, `define-function`, `define-macro`, `def`, or `mac`, RBel writes a warning to stderr and uses the new value. The assignment also succeeds when stderr is unavailable. The original file stays the owner, and assignments from that file remain quiet when it is reloaded.
 
 Assignments to lexical and dynamic bindings are quiet. A write in a function uses the source containing the assignment. A macro's generated form uses the invocation site, while an original source form passed through the expansion keeps its own site. A generated function retains the site that supplied its body.
 
@@ -384,6 +384,31 @@ expressions to the original forms so that only the selected branch runs.
 ((bel/fn (x) (bel/car x)) '(a b))
 => a
 ```
+
+### Define functions and macros
+
+Use `define-function` to name a function and `function` to create an anonymous
+one. A macro receives unevaluated arguments and returns code to run at the
+call site. The short forms `def`, `fn` and `mac` remain available.
+
+```rbel code
+(set define-function bel/def)
+(set define-macro bel/mac)
+(set function bel/fn)
+```
+
+```rbel example=definitions
+(do (define-function double (x) (* x 2))
+    (map '(1 2 3) (function (x) (double x))))
+=> (2 4 6)
+
+(do (define-macro twice (expr) `(do ,expr ,expr))
+    (let count 0 (twice (set count (+ count 1)))))
+=> 2
+```
+
+Code that previously called `(function value)` to test a value should use
+`(function? value)` for a boolean or `(bel/function value)` for the Bel tag.
 
 ### Handle an error
 
