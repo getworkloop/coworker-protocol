@@ -8,7 +8,7 @@ enum Op {
     Literal(Value),
     Test(Test),
     Branch(Vec<Op>),
-    Pair(Box<Op>, Box<Op>),
+    Pair(planner::PairOrder, Box<Op>, Box<Op>),
     List(Vec<Op>),
     Name,
     IntegerText,
@@ -60,7 +60,7 @@ impl Compiler<'_> {
             ("if", _) => Op::Branch(args.iter().map(|a| self.lower(a, depth)).collect::<Option<_>>()?),
             ("quote", [v]) => Op::Literal(v.clone()),
             ("list", _) => Op::List(args.iter().map(|a| self.lower(a, depth)).collect::<Option<_>>()?),
-            ("bel/cons", [a, b]) => Op::Pair(Box::new(self.lower(a, depth)?), Box::new(self.lower(b, depth)?)),
+            ("bel/cons", [a, b]) => Op::Pair(planner::PairOrder::HeadFirst, Box::new(self.lower(a, depth)?), Box::new(self.lower(b, depth)?)),
             ("map", [x, f @ Value::Symbol(n)])
                 if identical(x, &self.param)
                     && !identical(f, &self.param)
@@ -90,6 +90,15 @@ impl Compiler<'_> {
                 Op::Test(Test::Is(k))
             }
             ("err", _) => Op::Decline,
+            (name, [a, b]) if planner::enabled() && supplied::ordinary(name) => {
+                // A captured recursive name shadows its global binding.
+                if self.lexical_self.as_ref().is_some_and(|k| identical(k, operator)) {
+                    return None;
+                }
+                let function = value_for(operator, self.globe.clone())?;
+                let order = planner::pair_order(&function, self.globe)?;
+                Op::Pair(order, Box::new(self.lower(a, depth)?), Box::new(self.lower(b, depth)?))
+            }
             (name, [x]) if identical(&self.param, x) => match name {
                 "no" => Op::Test(Test::Nil),
                 "symbol?" | "string?" | "list?" | "integer?" | "not" => {
@@ -173,7 +182,7 @@ impl Op {
                 }
                 Value::Nil
             }
-            Op::Pair(a, b) => Value::pair(a.run(e, root, x, fuel, depth)?, b.run(e, root, x, fuel, depth)?),
+            Op::Pair(order, a, b) => order.construct(a.run(e, root, x, fuel, depth)?, b.run(e, root, x, fuel, depth)?),
             Op::List(ops) => list(
                 ops.iter()
                     .map(|a| a.run(e, root, x, fuel, depth))
@@ -314,6 +323,33 @@ mod tests {
     fn eval(e: &mut Evaluator, expression: &str) -> Value {
         e.evaluate_bel(crate::Reader::new(expression).read_one().unwrap())
             .unwrap()
+    }
+
+    #[test]
+    fn recursive_pair_helpers_follow_live_argument_order() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let input = eval(&mut e, "'(a (b))");
+        let invoke = |e: &mut Evaluator, op: &Value| {
+            e.fast_library(&[op.clone(), list([input.clone()]), Value::Nil, globe.clone()]).unwrap()
+        };
+        let walk = eval(&mut e, "(let walk nil (set walk (fn (x) (if (symbol? x) x (prepend (prepend (map x walk) 'inner) 'outer)))) walk)");
+        let result = invoke(&mut e, &walk);
+        if !planner::enabled() {
+            assert!(matches!(result, Value::Nil));
+            return;
+        }
+        let [out] = fields(&result).unwrap();
+        crate::assert_value(&out, "(outer inner a (outer inner b))");
+        eval(&mut e, "(def attach (h rest) (bel/join h rest))");
+        let other = eval(&mut e, "(let visit nil (set visit (fn (x) (if (symbol? x) x (attach 'tag (map x visit))))) visit)");
+        let [out] = fields(&invoke(&mut e, &other)).unwrap();
+        crate::assert_value(&out, "(tag a (tag b))");
+        eval(&mut e, "(set attach (fn (a b) (bel/join a a)))");
+        assert!(matches!(invoke(&mut e, &other), Value::Nil));
+        eval(&mut e, "(set bel/join (fn (a b) b))");
+        assert!(matches!(invoke(&mut e, &walk), Value::Nil));
     }
 
     #[test]

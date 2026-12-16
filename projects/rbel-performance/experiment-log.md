@@ -8534,3 +8534,9 @@ Test a 512-row bound at 882898b6 alongside scoped marks. Predict at least 10% im
 With standard PGO and planning enabled on both sides, the MacBook compared e4ccdd10 with 88f74939. Five identical-build pairs set a 2.38% floor. The candidate won five of five screening pairs (24.43% median reduction over 60 durable replies) and the first eight independent confirmation pairs (24.69%). The first 20 replies improved by 8.59% in those eight pairs. Each retained session verified 60 replies and recovery after restart. Exclude interrupted pairs and repeat them in the same order.
 
 Three preliminary history pairs put the candidate stale poll at 226.75 ms and the original Dungeon Crawler checkpoint at 0.77 ms for 256 rows. The stale poll remains above 153 ms. These measurements precede the subsequent vocabulary changes and second index block. They do not measure the merged combination.
+
+## December 16 — Pair construction in recursive maps
+
+The log encoder uses a closed helper that calls `bel/join` with its arguments reversed. The existing map compiler recognizes `bel/cons`. Check the live helper body and primitive before choosing the order of the two results. Preserve source evaluation order and decline when the helper captures values, repeats an argument or no longer calls the primitive.
+
+On eb00a23e, compare the old fallback, a direct check for the canonical prepend definition and the general plan in one standard PGO host. Use separate diagnostics for the private recursive function and verify recovery. Predict over 10% less time for 20 durable replies. Calibrate with five identical pairs, screen five alternating comparisons with history controls and confirm over 60 replies in ten fresh pairs. Use the larger of 2% and twice the median absolute paired difference as the floor. Require at least four screening and eight confirmation wins. Keep Echo and CWR unchanged.
