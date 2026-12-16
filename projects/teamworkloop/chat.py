@@ -1,4 +1,4 @@
-"""Two terminals sharing a single CWR launch conversation."""
+"""Team terminals sharing a single CWR launch conversation."""
 import argparse
 import asyncio
 import fcntl
@@ -14,6 +14,12 @@ PROJECT = Path(__file__).resolve().parent
 HOST = PROJECT.parent / "rbel-log/target/debug/rbel-log"
 PEOPLE = ("randall", "dan")
 SERVER = "launch.local"
+# Each revision adds one reader without rewriting earlier messages.
+ROOMS = {
+    "assistant": ("launch-v2", "launch.sqlite", PEOPLE),
+    "team": ("launch-v3", "launch-v3.sqlite", (*PEOPLE, "justin")),
+    "launch": ("launch-v4", "launch-v4.sqlite", (*PEOPLE, "justin", "jose")),
+}
 
 
 def initialize(folder):
@@ -35,10 +41,12 @@ def line(value):
 
 
 class Launch:
-    def __init__(self, process, folder):
+    def __init__(self, process, folder, assistant, people):
+        self.assistant = assistant
+        self.wake = asyncio.Event()
         self.process = process
         self.members = {}
-        for name in PEOPLE:
+        for name in people:
             invite = json.loads((folder / f"{name}.invite").read_text())
             self.members[invite["token"]] = name
         self.clients = {}
@@ -49,6 +57,37 @@ class Launch:
         await self.process.stdin.drain()
         return json.loads(await self.process.stdout.readline())
 
+    def deliver(self, messages):
+        deliveries = dict(messages)
+        for client, person in self.clients.items():
+            if client.transport.get_write_buffer_size() > 65536:
+                client.close()
+            elif not client.is_closing():
+                client.write(line(deliveries[person]))
+
+    async def work(self):
+        from assistant import answer
+
+        # Check durable work on startup, including after a crash. The event
+        # only wakes an idle worker. CWR owns the queue and the reply link.
+        while True:
+            async with self.lock:
+                self.wake.clear()
+                pending = await self.request("next")
+            if not pending:
+                await self.wake.wait()
+                continue
+            key, question = pending
+            print("Started", key, flush=True)
+            try:
+                reply = await answer(question)
+            except (OSError, TimeoutError, RuntimeError, UnicodeError) as error:
+                print("Codex failed", type(error).__name__, file=sys.stderr, flush=True)
+                reply = "I couldn't finish this request. Please mention me again to retry."
+            async with self.lock:
+                self.deliver(await self.request("reply", key, reply))
+            print("Completed", key, flush=True)
+
     async def connect(self, reader, writer):
         try:
             token = await asyncio.wait_for(reader.readline(), 10)
@@ -57,7 +96,7 @@ class Launch:
                 return
             # No commit can slip between reading history and going live.
             async with self.lock:
-                history = await self.request(name)
+                history = await self.request("history", name)
                 writer.write(line(["joined", name]))
                 for message in history:
                     writer.write(line(message))
@@ -67,14 +106,12 @@ class Launch:
                 text = raw.decode().rstrip("\r\n")
                 if not text.strip() or len(text) > 1000 or not text.isprintable():
                     return
+                ask = self.assistant and text.split(maxsplit=1)[0] == "@assistant"
                 async with self.lock:
-                    messages = await self.request(name, secrets.token_hex(16), text)
-                    deliveries = dict(messages)
-                    for client, person in self.clients.items():
-                        if client.transport.get_write_buffer_size() > 65536:
-                            client.close()
-                        elif not client.is_closing():
-                            client.write(line(deliveries[person]))
+                    self.deliver(await self.request(
+                        "ask" if ask else "send", name, secrets.token_hex(16), text))
+                    if ask:
+                        self.wake.set()
                 await writer.drain()
         except (ConnectionError, TimeoutError, ValueError):
             return
@@ -95,21 +132,32 @@ async def serve(args):
         raise SystemExit("This conversation already has a host.")
     tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls.load_cert_chain(folder / "host.pem", folder / "host.key")
+    role = "assistant"
+    for candidate, (_, filename, _) in ROOMS.items():
+        if (folder / filename).exists():
+            role = candidate
+    if role != "assistant" and not args.assistant:
+        raise SystemExit("This room requires --assistant")
+    _, database, people = ROOMS[role]
     process = await asyncio.create_subprocess_exec(
-        HOST, "--project", PROJECT, folder / "launch.sqlite",
+        HOST, "--project", PROJECT, folder / database,
+        *([role] if args.assistant else []),
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
         limit=16 * 1024 * 1024,
     )
     try:
         if await process.stdout.readline() != line(["ready"]):
             raise RuntimeError("Could not open launch conversation")
-        launch = Launch(process, folder)
+        launch = Launch(process, folder, args.assistant, people)
         server = await asyncio.start_server(launch.connect, args.bind, args.port,
                                             ssl=tls, limit=4096)
         async with server:
             print("Listening on", *server.sockets[0].getsockname()[:2], flush=True)
-            await process.wait()
-            raise RuntimeError("CWR host stopped")
+            async with asyncio.TaskGroup() as tasks:
+                if args.assistant:
+                    tasks.create_task(launch.work())
+                await process.wait()
+                raise RuntimeError("CWR host stopped")
     finally:
         if process.returncode is None:
             process.terminate()
@@ -131,7 +179,9 @@ async def join(args):
 
     async def receive():
         while raw := await reader.readline():
-            author, text = json.loads(raw)
+            author, text, *source = json.loads(raw)
+            if source:
+                print(f"  ↳ {source[0]}")
             print(f"{author}> {text}", flush=True)
         print("Host disconnected. Rejoin to read saved messages.", file=sys.stderr)
 
@@ -168,6 +218,7 @@ def main():
     host = commands.add_parser("host")
     host.add_argument("folder", type=Path)
     host.add_argument("--bind", default="127.0.0.1")
+    host.add_argument("--assistant", action="store_true", help="answer explicit @assistant mentions")
     host.set_defaults(run=serve)
     client = commands.add_parser("join")
     client.add_argument("host")
