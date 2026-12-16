@@ -160,7 +160,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       ) return [];
       if (r.length === 3) return r;
       if (
-        r.length !== 5 || !["create", "archive", "restore"].includes(r[3]) ||
+        r.length !== 5 || !["create", "archive", "restore", "rename"].includes(r[3]) ||
         !Number.isSafeInteger(r[4]) || r[4] < -1 ||
         !r[1].trim() || r[1].length > 100 || /[\p{C}\p{Zl}\p{Zp}]/u.test(r[1])
       ) return [];

@@ -150,6 +150,14 @@ try {
       ),
       "one level",
     );
+    check(
+      await channel.rename("Invalid").then(() => false, () => true),
+      "channel rename",
+    );
+    await thread.rename("Incident");
+    await thread.rename("Follow-up");
+    check((await create()).title === "Follow-up", "retry preserves rename");
+    check(peer.title === "Follow-up", "peer rename");
     await peer.archive();
     check(
       await peer.sendMessage("late").then(() => false, () => true),
@@ -160,9 +168,7 @@ try {
   }
   pair = await start();
   try {
-    const chats = pair.b.conversations.filter((c) =>
-      c.title === "Motherboard SEV"
-    );
+    const chats = pair.b.conversations.filter((c) => c.title === "Follow-up");
     check(chats.length === 1 && chats[0].archived, "recovery");
     const sourcePosts = await pair.b.conversations[1].readMessages();
     check(
