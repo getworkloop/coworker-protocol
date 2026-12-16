@@ -5127,6 +5127,13 @@ Round trips unicode literals integers and raw numbers.
 => t
 ```
 
+Bad string blocks do not replace a binding.
+
+```rbel example=native-bad-string-blocks-do-not-replace-a-binding
+(rust/test "loader_tests::bad_string_blocks_do_not_replace_a_binding")
+=> t
+```
+
 Benchmark examples share the setup scope.
 
 ```rbel example=native-benchmark-examples-share-the-setup-scope
@@ -5337,6 +5344,13 @@ Repl rejects invalid binding names before effects and does not bind failed code.
 => t
 ```
 
+Slash separated namespace exports the full name.
+
+```rbel example=native-slash-separated-namespace-exports-the-full-name
+(rust/test "loader_tests::slash_separated_namespace_exports_the_full_name")
+=> t
+```
+
 Startup provides std without loading a local setup.
 
 ```rbel example=native-startup-provides-std-without-loading-a-local-setup
@@ -5404,6 +5418,13 @@ Stream word read uses the live public parser.
 
 ```rbel example=native-stream-word-read-uses-the-live-public-parser
 (rust/test "loader_tests::stream_word_read_uses_the_live_public_parser")
+=> t
+```
+
+String block interpolation uses document scope once.
+
+```rbel example=native-string-block-interpolation-uses-document-scope-once
+(rust/test "loader_tests::string_block_interpolation_uses_document_scope_once")
 => t
 ```
 
