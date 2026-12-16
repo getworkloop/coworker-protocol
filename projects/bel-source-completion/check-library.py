@@ -189,6 +189,18 @@ checks = {
      (id (let text-to-symbol (fn (x) x) (text-to-symbol 'local)) 'local)
      (id (let symbol-to-text (fn (x) x) (symbol-to-text 'local)) 'local)
      (= '(nom sym) (list 'nom 'sym)))""",
+    'definition-forms': r"""(do
+      (define-function add-by (n) (function (x) (+ n x)))
+      (define-macro twice (expr) `(do ,expr ,expr))
+      (define-macro ignore-input (expr) 42)
+      (and (= (map '(1 2 3) (add-by 2)) '(3 4 5))
+           (= (let count 0 (twice (set count (+ count 1)))) 2)
+           (= (ignore-input (err 'unexpected)) 42)
+           (function? (add-by 1))
+           (id (bel/function (function (x) x)) 'clo)
+           (id (let function (fn (x) x) (function 'local)) 'local)
+           (match 3 odd?)
+           (= (tokens "a b") '("a" "b"))))""",
     'function-parity': r"""(and (id even? bel/even) (id odd? bel/odd)
      (= (map '(-3 -2 0 1 2 1/2) even?) '(nil t t nil t nil))
      (= (map '(-3 -2 0 1 2 1/2) odd?) '(t nil nil t nil nil))

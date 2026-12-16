@@ -717,7 +717,7 @@ impl Evaluator {
         }
         let multiple = match op.as_deref() {
             Some("set" | "set-unsafe") => true,
-            Some("def" | "mac") => false,
+            Some("def" | "mac" | "define-function" | "define-macro") => false,
             _ => return self.evaluate_bel(form),
         };
         let parts = proper_list(form.clone())?;

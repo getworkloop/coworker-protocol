@@ -87,6 +87,10 @@ pub(super) fn install_runtime_blocks(evaluator: &mut Evaluator, name: &'static s
 // changed calls in the bundled definitions, including macro templates.
 // Quoted data, parameter lists and user programs keep their spelling.
 pub(super) fn qualify_bel_calls(expr: &Value) -> Value {
+    qualify_bel_expression(expr, false)
+}
+
+fn qualify_bel_expression(expr: &Value, parameters: bool) -> Value {
     #[derive(Clone, Copy)]
     enum Part { Operator, Argument, ApplyTarget, CaseValue, CaseKey, Template }
     use Part::*;
@@ -140,7 +144,8 @@ pub(super) fn qualify_bel_calls(expr: &Value) -> Value {
             Value::pair_at(new_head, new_tail, pair.source.get().cloned())
         }
     }
-    rewrite(expr, Operator)
+    // A leading parameter named function is a binding, not a predicate call.
+    rewrite(expr, if parameters { Argument } else { Operator })
 }
 
 fn qualify_bel_closure(value: &Value, seen: &mut std::collections::HashSet<*const crate::Pair>) -> Result<(), String> {
@@ -164,9 +169,9 @@ fn qualify_bel_closure(value: &Value, seen: &mut std::collections::HashSet<*cons
                 let Value::Pair(link) = cursor else { unreachable!() };
                 cursor = link.borrow().1.clone();
             }
-            for field in [parameters, body] {
+            for (field, is_parameters) in [(parameters, true), (body, false)] {
                 let Value::Pair(link) = cursor else { unreachable!() };
-                let rewritten = qualify_bel_calls(field);
+                let rewritten = qualify_bel_expression(field, is_parameters);
                 if !super::eval::identical(field, &rewritten) {
                     link.borrow_mut().0 = rewritten;
                 }
@@ -199,7 +204,7 @@ pub(super) fn list_override(name: &str) -> Option<&'static str> {
 
 fn bel_override(name: &Value) -> Option<Value> {
     match name {
-        Value::Symbol(key) if matches!(key.as_ref(), "map" | "first") =>
+        Value::Symbol(key) if matches!(key.as_ref(), "map" | "first" | "function") =>
             Some(symbol(&format!("bel/{key}"))),
         Value::Symbol(key) => list_override(key).map(symbol),
         _ => None,
@@ -897,7 +902,7 @@ mod tests {
     fn active_reference_examples_run_in_source_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         // Run the frozen examples with the names they were written for.
-        for name in ["map", "first", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {
+        for name in ["map", "first", "function", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {
             let original = evaluator.evaluate_bel(symbol(&format!("bel/{name}"))).unwrap();
             let globe = evaluator.runtime_form(symbol("globe")).unwrap();
             evaluator.runtime_call("bootstrap-bind-global", vec![globe, symbol(name), original]).unwrap();

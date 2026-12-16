@@ -66,13 +66,13 @@ The host formats the current instant in an IANA time zone. Only the software
 handler calls the host. Invalid zones return an empty string.
 
 ```rbel code=clock
-(def hello/time-input (input)
+(define-function hello/time-input (input)
   (and (= 1 (length input)) (record/get input "timezone")
        (string? (record/get input "timezone"))))
-(def hello/time-output (input result)
+(define-function hello/time-output (input result)
   (and (= 1 (length result)) (record/get result "time")
        (string? (record/get result "time"))))
-(def hello/get-time (session invocation input)
+(define-function hello/get-time (session invocation input)
   (let value (rbel/capability "clock" (record/get input "timezone"))
     (if (not value) (err 'invalid-timezone))
     (list (list "time" value))))
@@ -120,7 +120,7 @@ initializes the server once and reuses it for sequential calls. If a turn
 fails, it stops the server; the next call starts a fresh one.
 
 ```rbel code=adapters
-(def hello/stop () (codex-app-server/stop-model))
+(define-function hello/stop () (codex-app-server/stop-model))
 (set hello/model-turn (codex-app-server/operation-runner))
 (set hello/instructions
   (append "You are the assistant. Respond helpfully to the current cwr_deliver tool output. "
@@ -134,7 +134,7 @@ fails, it stops the server; the next call starts a fresh one.
     (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
     (list 'codex-response 'provider
       (cwr/local-response-provider
-        (fn (conversation context instructions perform)
+        (function (conversation context instructions perform)
           (hello/model-turn conversation context instructions perform))
         hello/instructions))))
 ```
@@ -221,7 +221,7 @@ Each call stores your message, requests a response, and returns the reply text.
 The assistant receives the conversation through the current message.
 
 ```rbel code=say
-(def hello/say (text)
+(define-function hello/say (text)
   (cwr/send--prompt hello/session hello/conversation text))
 ```
 

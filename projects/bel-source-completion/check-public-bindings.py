@@ -18,7 +18,7 @@ names = sorted({row['name'] for row in rows
                 if row.get('operator') in ('def', 'mac', 'set')
                 and row.get('phase') in ('public library', 'evaluator and public library')})
 # RBel publishes these reference operations only under their Bel names.
-qualified = {'car', 'cdr', 'cons', 'cadr', 'caddr', 'dedup', 'keep', 'len', 'drop', 'nth', 'find', 'sort'}
+qualified = {'car', 'cdr', 'cons', 'cadr', 'caddr', 'dedup', 'keep', 'len', 'drop', 'nth', 'find', 'sort', 'function'}
 names = [f'bel/{name}' if name in qualified else name for name in names]
 # sym creates a literal name without applying reader shorthand to its spelling.
 forms = [f'(if (get (sym {json.dumps(name, ensure_ascii=False)}) globe id) t nil)' for name in names]
