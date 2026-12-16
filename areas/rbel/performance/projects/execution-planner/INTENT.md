@@ -58,3 +58,38 @@ to ordinary evaluation before behavior can diverge.
   with Echo and CWR unchanged. Check whether the planner can avoid
   revisiting completed requests while still returning the oldest eligible
   request as completions and access change.
+
+## Running the first experiment
+
+[Three RBel programs](addresses.rbel.md) isolate the first part of the
+problem. They read an ordered list of active flags and address symbols,
+keep active rows, and return up to ten addresses including repeats.
+This leaves membership and deduplication for a later experiment.
+
+From this directory in the repository development shell, use Python 3.10
+or newer to print the plans and run the checks.
+
+```sh
+RBEL_BUILD_MODE=no-pgo python3 experiment.py
+RBEL_BUILD_MODE=no-pgo python3 test_experiment.py -v
+```
+
+The [analyzer](experiment.py) reads closed definitions from a fresh RBel
+process. RBel expands the pipeline. The analyzer substitutes arguments
+through helper calls and recognizes two recursive patterns by how they
+consume a list and update the remaining count. It takes the meanings of
+single-list `bel/map`, `bel/first`, arithmetic and pair operations as given.
+Each program yields the same ordered plan.
+
+```text
+take 10
+  project address
+    select flag
+      input
+```
+
+The [checks](test_experiment.py) run the original programs on four inputs
+and separately vary the loaded forms to test recognition. The plan describes
+the result for finite, well-formed rows and the fixed bindings in this example.
+It cannot authorize skipping calls in arbitrary RBel programs. The interpreter
+still executes the original source.
