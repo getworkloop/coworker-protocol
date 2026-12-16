@@ -1,69 +1,134 @@
-// Use one Hello Assistant thread until the host switches conversations.
-// Only explicitly addressed requests enter this process. The outer host
-// owns admission, recovery and the durable reply.
-import { pathToFileURL } from "node:url";
-import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
-const root = pathToFileURL(Deno.args[0] + "/");
-const load = (file: string) => import(new URL(file, root).href);
-const { CWR } = await load("areas/cwr/integrations/typescript/mod.ts");
-const { entry, files, wasm } = await load(
-  "areas/rbel/integrations/typescript/fixture.ts",
-);
-const { denoSubprocessHost } = await load(
-  "areas/rbel/integrations/typescript/deno_subprocess.ts",
-);
-const host = denoSubprocessHost((program: string, args: string[]) =>
-  ["codex", "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex"]
-    .includes(program) &&
-  args.length === 1 && args[0] === "app-server"
-);
-// Attach fixed excerpts to the first delivery as data. Re-encoding the full
-// snapshot on every in-memory history read makes subsequent turns expensive.
-let context = "";
-const subprocess = Object.assign((request: string[]) => {
-  const [op, pipe, data] = request;
-  if (op === "write" && data.startsWith("{")) {
-    const rpc = JSON.parse(data);
-    if (rpc.method === "thread/start") {
-      rpc.params.ephemeral = true;
-      const model = Deno.env.get("TEAMWORKLOOP_CODEX_MODEL");
-      if (model) rpc.params.model = model;
-      return host([op, pipe, JSON.stringify(rpc)]);
-    }
-    if (context && rpc.method === "thread/inject_items") {
-      const delivery = rpc.params.items.find((item: { type: string }) =>
-        item.type === "function_call_output"
-      );
-      if (!delivery) throw Error("Missing CWR delivery");
-      delivery.output = context + delivery.output;
-      context = "";
-      return host([op, pipe, JSON.stringify(rpc)]);
-    }
+// The room serializes requests. Only one RPC or turn is outstanding.
+type Message = [string, string, string, [string, string, number]];
+export type Delivery = [
+  string,
+  number,
+  number,
+  string,
+  string,
+  string,
+  Message[],
+];
+type Thread = { id: string; through: number; reply?: string };
+
+// Keep the cursor with the room. Codex owns the transcript.
+function path(folder: string, room: number) {
+  return folder + "/codex-" + room + ".json";
+}
+export function checkpoint(folder: string, room: number): Thread | undefined {
+  try {
+    return JSON.parse(Deno.readTextFileSync(path(folder, room)));
+  } catch (e) {
+    if (!(e instanceof Deno.errors.NotFound)) throw e;
   }
-  return host(request);
-}, { close: host.close });
-const runtime = await CWR.create(wasm, {
-  sources: files,
-  capabilities: { subprocess },
-});
-try {
-  const chat = await runtime.loadPack(entry, "hello");
-  for await (
-    const line of Deno.stdin.readable.pipeThrough(new TextDecoderStream())
-      .pipeThrough(new TextLineStream())
+}
+function commit(folder: string, room: number, state: Thread) {
+  const file = path(folder, room);
+  Deno.writeTextFileSync(file + ".tmp", JSON.stringify(state));
+  Deno.renameSync(file + ".tmp", file);
+}
+
+export class Codex {
+  private loaded = new Set<string>();
+  private serial = 0;
+  constructor(
+    private cwd: string,
+    private send: (line: string) => void,
+    private read: (ms: number) => Promise<string | null>,
+  ) {}
+  async deliver(
+    [folder, room, source, author, question, instructions, messages]: Delivery,
   ) {
-    const turn = JSON.parse(line);
-    context = turn.context ?? "";
-    const receipt = await chat.sendMessage(turn.question);
-    const reply = await receipt.completion;
-    if (context) throw Error("Missing repository context");
-    if (
-      reply.authorRef !== "assistant" ||
-      JSON.stringify(reply.replyToMessageRef) !==
-        JSON.stringify(receipt.messageRef)
-    ) throw Error("Unexpected reply");
-    console.log(JSON.stringify(reply.text));
+    const deadline = Date.now() + 300000;
+    const write = (value: unknown) => this.send(JSON.stringify(value));
+    const next = async () => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw Error("Codex timeout");
+      const line = await this.read(remaining);
+      if (!line) throw Error("Codex disconnected");
+      const event = JSON.parse(line);
+      if (event.method && event.id != null) {
+        throw Error("Interactive request unsupported");
+      }
+      return event;
+    };
+    const rpc = async (method: string, params: unknown) => {
+      const id = ++this.serial;
+      write({ id, method, params });
+      while (true) {
+        const event = await next();
+        if (event.id !== id) continue;
+        if (event.error) throw Error(method + " failed");
+        return event.result;
+      }
+    };
+    if (!this.serial) {
+      await rpc("initialize", {
+        clientInfo: { name: "teamworkloop", version: "1.0.0" },
+      });
+      write({ method: "initialized" });
+    }
+    let thread = checkpoint(folder, room);
+    if (source && thread?.through === source && thread.reply) {
+      return thread.reply;
+    }
+    if (!thread || !this.loaded.has(thread.id)) {
+      const options = {
+        developerInstructions: instructions,
+        sandbox: "read-only",
+        approvalPolicy: "never",
+        model: Deno.env.get("TEAMWORKLOOP_CODEX_MODEL"),
+        cwd: this.cwd,
+      };
+      const result = thread
+        ? await rpc("thread/resume", { ...options, threadId: thread.id })
+        : await rpc("thread/start", { ...options, ephemeral: false });
+      if (thread && result.thread.id !== thread.id) {
+        throw Error("Wrong Codex thread");
+      }
+      thread ??= { id: result.thread.id, through: 0 };
+      this.loaded.add(thread.id);
+    }
+    const threadId = thread.id;
+    if (messages.length) {
+      const items = messages.filter(([who]) => who !== "assistant").map((
+        [author, text],
+      ) => ({
+        type: "message",
+        role: "user",
+        content: [{
+          type: "input_text",
+          text: JSON.stringify({ author, text }),
+        }],
+      }));
+      if (items.length) await rpc("thread/inject_items", { threadId, items });
+      commit(folder, room, {
+        id: threadId,
+        through: messages[messages.length - 1][3][2],
+      });
+    }
+    if (!source) return "";
+    const text = JSON.stringify({ author, text: question });
+    const { turn } = await rpc("turn/start", {
+      threadId,
+      input: [{ type: "text", text }],
+    });
+    let answer = "";
+    while (true) {
+      const { method, params } = await next();
+      if (params?.threadId !== threadId) continue;
+      if (
+        method === "item/completed" && params.turnId === turn.id &&
+        params.item.type === "agentMessage" &&
+        params.item.phase !== "commentary"
+      ) answer = params.item.text;
+      if (method === "turn/completed" && params.turn.id === turn.id) {
+        if (params.turn.status !== "completed" || !answer.trim()) {
+          throw Error("No Codex reply");
+        }
+        commit(folder, room, { id: threadId, through: source, reply: answer });
+        return answer;
+      }
+    }
   }
-} finally {
-  await runtime.close();
 }

@@ -1,0 +1,66 @@
+import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
+const root = Deno.env.get("CODEX_HOME")!;
+const send = (value: unknown) => console.log(JSON.stringify(value));
+const log = (id: string) => root + "/thread-" + id;
+if (Deno.args[0] !== "app-server") throw Error("Expected app-server");
+for await (
+  const line of Deno.stdin.readable.pipeThrough(new TextDecoderStream())
+    .pipeThrough(new TextLineStream())
+) {
+  const { id, method, params } = JSON.parse(line);
+  if (method === "initialize") send({ id, result: {} });
+  if (method === "thread/start" || method === "thread/resume") {
+    if (params.approvalPolicy !== "never" || params.sandbox !== "read-only") {
+      throw Error("unsafe policy");
+    }
+    Deno.writeTextFileSync(root + "/request", params.developerInstructions);
+    const threadId = params.threadId ?? crypto.randomUUID();
+    if (method === "thread/start") {
+      if (params.ephemeral !== false) throw Error("expected persistent thread");
+      Deno.writeTextFileSync(log(threadId), "");
+    } else Deno.statSync(log(threadId));
+    send({ id, result: { thread: { id: threadId } } });
+  }
+  if (method === "thread/inject_items") {
+    for (const item of params.items) {
+      Deno.writeTextFileSync(
+        log(params.threadId),
+        item.content[0].text + "\n",
+        { append: true },
+      );
+    }
+    send({ id, result: {} });
+  }
+  if (method === "turn/start") {
+    const { threadId, input } = params;
+    if (JSON.parse(input[0].text).text === "@assistant fail") {
+      Deno.exit(1);
+    }
+    Deno.writeTextFileSync(
+      root + "/last",
+      JSON.stringify({
+        threadId,
+        input: JSON.parse(input[0].text),
+        seen: Deno.readTextFileSync(log(threadId)),
+      }),
+    );
+    if (
+      Deno.args.includes("block") &&
+      !await Deno.stat(root + "/continue").then(() => true, () => false)
+    ) continue;
+    Deno.writeTextFileSync(root + "/calls", "done\n", { append: true });
+    send({ id, result: { turn: { id: String(id) } } });
+    send({
+      method: "item/completed",
+      params: {
+        threadId,
+        turnId: String(id),
+        item: { type: "agentMessage", text: "Reviewed the launch." },
+      },
+    });
+    send({
+      method: "turn/completed",
+      params: { threadId, turn: { id: String(id), status: "completed" } },
+    });
+  }
+}

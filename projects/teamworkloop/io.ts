@@ -1,4 +1,4 @@
-import { context, recordAnswer } from "./memory.ts";
+import { checkpoint, Codex, type Delivery } from "./codex_worker.ts";
 // OS services for the RBel documents. Only the local interpreter writes
 // commands. Network lines are data returned by "event" or "read".
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
@@ -14,6 +14,15 @@ const prog = args.shift();
 if (!prog || !/^[a-z_]+$/.test(prog)) {
   throw Error("Expected an RBel document name");
 }
+const codexHome = Deno.env.get("TEAMWORKLOOP_CODEX_HOME");
+if (
+  prog === "chat" && args[0] === "host" && args.includes("--assistant") &&
+  !codexHome?.startsWith("/")
+) {
+  throw Error(
+    "Set TEAMWORKLOOP_CODEX_HOME to an absolute path for the shared Codex account",
+  );
+}
 const bin = resolve(here, "../rbel-log/target/debug/rbel-log");
 const app = spawn(bin, [":memory:", here + "/" + prog + ".rbel.md"], {
   cwd: resolve(here, "../.."),
@@ -24,7 +33,7 @@ const locks: Deno.FsFile[] = [];
 const sockets = new Map<number, TLSSocket>();
 const readers = new Map<number, AsyncIterator<string>>();
 const children = new Map<number, ChildProcessWithoutNullStreams>();
-const running = new Set<Deno.ChildProcess>();
+
 app.stdin.on("error", () => {});
 let serial = 0;
 function temp() {
@@ -34,13 +43,6 @@ function temp() {
 }
 function cleanup() {
   for (const child of children.values()) child.kill();
-  for (const child of running) {
-    try {
-      child.kill("SIGKILL");
-    } catch (err) {
-      if (!(err instanceof Deno.errors.NotFound)) throw err;
-    }
-  }
   app.kill();
   for (const dir of temps) Deno.removeSync(dir, { recursive: true });
 }
@@ -103,11 +105,16 @@ async function read(id: number, ms = 30000) {
     clearTimeout(timer);
   }
 }
-function start(cmd: string[], cwd: string, env: Record<string, string>) {
+function start(
+  cmd: string[],
+  cwd: string,
+  env: Record<string, string>,
+  inherit = true,
+) {
   const id = ++serial;
   const child = spawn(cmd[0], cmd.slice(1), {
     cwd,
-    env: { ...Deno.env.toObject(), ...env },
+    env: inherit ? { ...Deno.env.toObject(), ...env } : env,
   });
   children.set(id, child);
   child.stdin.on("error", () => {});
@@ -138,14 +145,70 @@ async function stop(id: number) {
   sockets.get(id)?.destroy();
   readers.delete(id);
 }
+let server: { id: number; client: Codex } | undefined;
+async function respond(delivery: Delivery) {
+  try {
+    if (!server) {
+      const home = codexHome;
+      if (!home?.startsWith("/")) throw Error("Set TEAMWORKLOOP_CODEX_HOME");
+      const args = ["codex", "app-server"];
+      if (Deno.env.get("TEAMWORKLOOP_ISOLATED_HOST") !== "1") {
+        args.push("--disable", "shell_tool", "--disable", "unified_exec");
+      }
+      const scratch = temp();
+      const env: Record<string, string> = { CODEX_HOME: home };
+      for (
+        const key of [
+          "PATH",
+          "HOME",
+          "TMPDIR",
+          "LANG",
+        ]
+      ) {
+        const value = Deno.env.get(key);
+        if (value) env[key] = value;
+      }
+      const id = start(args, scratch, env, false);
+      children.get(id)!.once("close", () => {
+        if (temps.delete(scratch)) {
+          Deno.removeSync(scratch, { recursive: true });
+        }
+        if (server?.id === id) {
+          server = undefined;
+          readers.delete(id);
+          children.delete(id);
+        }
+      });
+      server = {
+        id,
+        client: new Codex(
+          scratch,
+          (line) => children.get(id)!.stdin.write(line + "\n"),
+          (ms) => read(id, ms),
+        ),
+      };
+    }
+    const answer = await server.client.deliver(delivery);
+    emit("result", 0, answer);
+  } catch (error) {
+    console.error(
+      "Assistant unavailable",
+      error instanceof Error ? error.name : "error",
+    );
+    if (server) await stop(server.id);
+    server = undefined;
+    emit("result", 0, null);
+  }
+}
 // Arguments are JSON values supplied by the local RBel program.
 // deno-lint-ignore no-explicit-any
 async function call(op: string, ...[a, b, c, d, e]: any[]) {
   switch (op) {
-    case "context":
-      return context(a, b, c, d, e);
-    case "record":
-      return recordAnswer(a, b, c, d);
+    case "through":
+      return checkpoint(a, b)?.through ?? 0;
+    case "codex":
+      void respond(a);
+      return;
     case "request": {
       let r;
       try {
@@ -160,7 +223,8 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       ) return [];
       if (r.length === 3) return r;
       if (
-        r.length !== 5 || !["create", "archive", "restore", "rename"].includes(r[3]) ||
+        r.length !== 5 ||
+        !["create", "archive", "restore", "rename"].includes(r[3]) ||
         !Number.isSafeInteger(r[4]) || r[4] < -1 ||
         !r[1].trim() || r[1].length > 100 || /[\p{C}\p{Zl}\p{Zp}]/u.test(r[1])
       ) return [];
@@ -183,10 +247,6 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return resolve(a);
     case "temp":
       return temp();
-    case "remove":
-      if (!temps.delete(a)) throw Error("Unknown scratch directory");
-      Deno.removeSync(a, { recursive: true });
-      return;
     case "exists":
       try {
         Deno.statSync(a);
@@ -286,12 +346,6 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return;
     case "read":
       return await read(a, b);
-    case "readAsync":
-      void read(a, b * 1000).then(
-        (x) => emit("result", a, x),
-        () => emit("result", a, null),
-      );
-      return;
     case "write": {
       const p = children.get(a);
       if (p) p.stdin.write(b + "\n");
@@ -318,38 +372,6 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         new TextDecoder().decode(result.stdout),
         new TextDecoder().decode(result.stderr),
       ];
-    }
-    case "pipe": {
-      void (async () => {
-        let child: Deno.ChildProcess | undefined;
-        try {
-          child = new Deno.Command(a[0], {
-            args: a.slice(1),
-            cwd: b,
-            stdin: "piped",
-            stdout: "piped",
-            stderr: "null",
-            signal: AbortSignal.timeout(d * 1000),
-          }).spawn();
-          running.add(child);
-          const writer = child.stdin.getWriter();
-          await writer.write(new TextEncoder().encode(c));
-          await writer.close();
-          const out = await child.output();
-          emit(
-            "result",
-            0,
-            out.success
-              ? new TextDecoder("utf8", { fatal: true }).decode(out.stdout)
-              : null,
-          );
-        } catch {
-          emit("result", 0, null);
-        } finally {
-          if (child) running.delete(child);
-        }
-      })();
-      return;
     }
     case "backup": {
       const db = new DatabaseSync(a);

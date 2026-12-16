@@ -88,7 +88,7 @@ reference and a receipt only on the connection that posted the message.
               result (query store (arr (if ask "ask" "send") name key text n)))
         (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))
             (= (second result) "conflict") (send-line peer (arr "conflict" receipt))
-            (do (broadcast result peer receipt n) (when ask (worker/check-work)))))
+            (do (broadcast result peer receipt n) (when enabled (worker/posted n ask)))))
       (io "stop" peer))))
 ```
 

@@ -1,7 +1,7 @@
 # TeamWorkloop pack
 
 Each room supplies its roster and chooses whether to include the
-[chief of staff](assistant.rbel.md). Everyone in that roster participates
+[assistant](assistant.rbel.md). Everyone in that roster participates
 in the shared conversation. The [host](cwr.rbel.md) assigns grants and
 runs the durable reply queue.
 
@@ -18,7 +18,7 @@ runs the durable reply queue.
 (def pack (roster enabled)
   (let people (map roster person)
     (let workers (if enabled
-                   (append people (list teamworkloop/coworkers/chief-of-staff/coworker))
+                   (append people (list teamworkloop/coworkers/assistant/coworker))
                    people)
       (cwp/define--pack
         (record/create 'ref 'launch-pack 'coworkers workers 'parameters nil

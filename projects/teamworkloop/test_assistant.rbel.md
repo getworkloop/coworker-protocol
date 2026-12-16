@@ -8,9 +8,7 @@ the host has stopped, then verify that exactly one reply survives restart.
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
 (set nl (list \lf))
 (io "create" (append root "/codex")
-  (cat "#!/bin/sh" nl "cd \"$CHAT_TEST\" || exit 1" nl "cat > request" nl
-       "test -f continue || exec sleep 30" nl "echo done >> calls" nl
-       "echo 'Reviewed the launch.'" nl) 448)
+  (cat "#!/bin/sh" nl "exec deno run -A '" project "/fake_codex.ts' \"$@\" block" nl) 448)
 (start-room t)
 (set laptop (join-person "randall")
      initial '("randall> ignore @assistant" "randall> @assistant review the launch"))
@@ -35,7 +33,9 @@ the host has stopped, then verify that exactly one reply survives restart.
   (err 'missing-declared-role))
 (when (= request (io "replace" request "Continue any independent work." ""))
   (err 'missing-assembled-instructions))
-(assert-equal (io "replace" request "ignore @assistant" "") request)
+(set turn (io "file" (append root "/last")))
+(when (= turn (io "replace" turn "ignore @assistant" "")) (err 'missing-history))
+(assert-equal (io "replace" turn "still live" "") turn)
 (stop server)
 (start-room t)
 (set laptop (join-person "randall"))

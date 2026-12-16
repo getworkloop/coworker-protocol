@@ -7,11 +7,7 @@ const check = (ok: unknown, msg: string) => {
 Deno.writeTextFileSync(
   root + "/codex",
   `#!/bin/sh
-cat > "$CHAT_TEST/last"
-if grep -q 'Question from chat: @assistant record' "$CHAT_TEST/last"; then
-printf 'Understood.\\nDECISION: Motherboard uses fallback.\\n'
-elif grep -q 'decisions/.*json' "$CHAT_TEST/last"; then echo "Using fallback"
-else echo "No decision"; fi
+exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@"
 `,
   { mode: 0o700 },
 );
@@ -29,8 +25,7 @@ async function start() {
       "--assistant",
     ],
     env: {
-      TEAMWORKLOOP_CODEX_SOURCE: "",
-      CHAT_TEST: root,
+      TEAMWORKLOOP_CODEX_HOME: root,
       PATH: root + ":" + Deno.env.get("PATH"),
     },
     stdout: "piped",
@@ -64,11 +59,29 @@ async function start() {
   }
 }
 try {
+  let sharedThread = "";
   let pair = await start();
   try {
     const { a, b } = pair;
     const channel = a.conversations[1];
     const report = await channel.sendMessage("Motherboard outage");
+    // Wait for the silent delivery before sending any mention.
+    const deadline = Date.now() + 10000;
+    while (
+      !Array.from(Deno.readDirSync(root)).some((f) =>
+        f.name.startsWith("thread-") &&
+        Deno.readTextFileSync(root + "/" + f.name).includes(
+          "Motherboard outage",
+        )
+      )
+    ) {
+      check(Date.now() < deadline, "missing silent delivery");
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    check(
+      !Array.from(Deno.readDirSync(root)).some((f) => f.name === "last"),
+      "ordinary post started inference",
+    );
     const create = () =>
       a.createConversation(
         "Motherboard SEV",
@@ -110,31 +123,30 @@ try {
     const answer = await (await thread.sendMessage(
       "@assistant record our agreement to fallback",
     )).completion;
-    console.log(answer.text);
-    check(answer.text.includes("Recorded in"), "record");
+    check(answer.text === "Reviewed the launch.", "reply");
     const prompt = () => Deno.readTextFileSync(root + "/last");
+    const first = JSON.parse(prompt()).threadId;
     check(
-      prompt().includes("Motherboard outage") && prompt().includes("I agree") &&
-        !prompt().includes("ZYX987"),
+      prompt().includes("I agree") && !prompt().includes("ZYX987"),
       "thread context",
     );
-    const reply = await (await b.conversations[2].sendMessage(
+    await (await b.conversations[2].sendMessage(
       "@assistant Motherboard mitigation?",
     )).completion;
     check(
-      reply.text === "Using fallback" &&
-        prompt().includes("Motherboard uses fallback"),
-      "shared decision",
+      JSON.parse(prompt()).threadId !== first && prompt().includes("ZYX987") &&
+        !prompt().includes("fallback"),
+      "isolated threads",
     );
-    const files = () => Array.from(Deno.readDirSync(folder + "/decisions"));
+    sharedThread = JSON.parse(prompt()).threadId;
     await peer.sendMessage("Motherboard fallback failed");
-    await (await b.conversations[2].sendMessage(
-      "@assistant Motherboard status?",
-    )).completion;
+    await (await thread.sendMessage("@assistant status?")).completion;
     check(
-      prompt().includes("Motherboard fallback failed") &&
-        prompt().includes("Flag credible conflicts") && files().length === 1,
-      "disputed evidence",
+      JSON.parse(prompt()).threadId === first &&
+        prompt().includes("fallback failed") &&
+        prompt().split("I agree").length === 2 &&
+        !("history" in JSON.parse(prompt()).input),
+      "resume with new messages",
     );
     check(
       await a.createConversation("Other", channel.ref[2], 0, "retry").then(
@@ -170,6 +182,17 @@ try {
   try {
     const chats = pair.b.conversations.filter((c) => c.title === "Follow-up");
     check(chats.length === 1 && chats[0].archived, "recovery");
+    const channel = pair.b.conversations[2];
+    const failed = await (await channel.sendMessage("@assistant fail"))
+      .completion;
+    check(failed.text.includes("mention me again"), "failure reply");
+    const retry = await (await channel.sendMessage("@assistant retry"))
+      .completion;
+    check(
+      retry.text === "Reviewed the launch." &&
+        Deno.readTextFileSync(root + "/last").includes("ZYX987"),
+      "recover history after worker failure",
+    );
     const sourcePosts = await pair.b.conversations[1].readMessages();
     check(
       chats[0].announcementId === sourcePosts[1].ref[2],
@@ -177,7 +200,7 @@ try {
     );
     const messages = await chats[0].readMessages();
     check(
-      messages.length === 4 &&
+      messages.length === 6 &&
         messages[2].replyToMessageRef?.[2] === messages[1].ref[2],
       "reply",
     );
@@ -213,22 +236,24 @@ try {
         ).then(() => false, () => true),
         "inaccessible source",
       );
+      const result = await (await newcomer.conversations[2].sendMessage(
+        "@assistant Motherboard mitigation?",
+      )).completion;
+      const last = JSON.parse(Deno.readTextFileSync(root + "/last"));
+      check(
+        result.text === "Reviewed the launch." &&
+          last.threadId === sharedThread && last.input.author === "justin" &&
+          last.seen.split("ZYX987").length === 2,
+        "trusted member shares existing Codex memory",
+      );
     } finally {
       await newcomer.close();
     }
-    const result = await (await pair.a.conversations[2].sendMessage(
-      "@assistant Motherboard mitigation?",
-    )).completion;
-    check(
-      result.text === "No decision" &&
-        !Deno.readTextFileSync(root + "/last").includes("fallback"),
-      "pre-join history excluded",
-    );
   } finally {
     await pair.close();
   }
   console.log(
-    "Passed two-client incident, decision lookup, archive and restart",
+    "Passed two-client incident, thread isolation, archive and restart",
   );
 } finally {
   Deno.removeSync(root, { recursive: true });
