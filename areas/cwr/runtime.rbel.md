@@ -335,7 +335,7 @@ text raises a conflict.
            text (record/get request 'text)
            sends (third (get--graph-state instance)))
       (if (and (pair conversation) (id (second conversation) 'conversation)
-               (string send-id) send-id (string text) text)
+               (string? send-id) send-id (string? text) text)
           (let previous (get (list actor send-id) sends)
             (if previous
                 (let (key previous-conversation previous-text receipt) previous
@@ -353,7 +353,7 @@ item in the same commit. The inbox record stays visible to its owner.
 
 ```rbel code=demo-start-response
 (def create--request-key (operation actor request-id)
-  (if (and request-id (string request-id))
+  (if (and request-id (string? request-id))
       (list operation actor request-id)
       (err 'invalid-request-id)))
 
@@ -456,7 +456,7 @@ completes the response and the reply action together.
                      response-outcome (create--ref instance 'response-outcome checkpoint))
                 (let conflict (find--reply-conflict instance actor latest dependencies)
                   (let status (if conflict 409
-                                  (and text (string text)
+                                  (and text (string? text)
                                        (no (record/get request 'game_state_edits))
                                        (all? evidence
                                              (fn (evidence-ref)
@@ -614,7 +614,7 @@ the refs stored there.
           (if (no (and (pair source) (id (second source) 'message)
                        (= audience (record/get message 'conversation_ref))
                        (if read-receipt (= source-version version)
-                           (and emoji (string emoji)))))
+                           (and emoji (string? emoji)))))
               (err 'invalid-message-activity)
               (let (ref version members thread) (read--record instance actor audience latest)
                 (let checkpoint (+ latest 1)
@@ -925,7 +925,7 @@ need a handler for the requested action.
 (def select--action-integration (fixture target action required)
   (let default (record/get (record/get fixture 'bindings) target)
     (if (or (no required) (id required default)) default
-        (and (symbol required)
+        (and (symbol? required)
              (record/get (record/get fixture 'execution_grants) (list target required))
              (or (contains? (record/get fixture 'manual_integrations) (list target required))
                  (record/get (record/get fixture 'action_handlers) (list target required action))))
@@ -988,7 +988,7 @@ the invocation itself is needed.
           candidate))))
 
 (def admit--prompt (session conversation text (o recipient))
-  (if (no (and text (string text))) (err 'expected-message))
+  (if (no (and text (string? text))) (err 'expected-message))
   (let (actor instance) (resolve--session session)
     (withs (grants (get--session-grants session)
             thread (read--resource session conversation grants)
@@ -1307,10 +1307,10 @@ for an example of a pack and host registration assembled together.
       (bel/cons (copy--data (bel/car value)) (copy--data (bel/cdr value)))))
 
 (def assembly-value? (schema value)
-  (if (id schema 'text) (and value (string value))
+  (if (id schema 'text) (and value (string? value))
       (id schema 'integer) (int value)
       (id schema 'record) (assembly-record? value)
-      (id schema 'symbol) (and value (symbol value))
+      (id schema 'symbol) (and value (symbol? value))
       (and (assembly-record? schema) (assembly-record? value)
            (= (length schema) (length value))
            (all? schema
@@ -1370,17 +1370,17 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          grants (record/get setup 'grants))
     (and (assembly-record? pack) (assembly-record? setup)
          (record/get pack 'ref) (record/get setup 'ref) (record/get setup 'runtime_ref)
-         (symbol (record/get pack 'ref)) (symbol (record/get setup 'ref))
-         (symbol (record/get setup 'runtime_ref))
+         (symbol? (record/get pack 'ref)) (symbol? (record/get setup 'ref))
+         (symbol? (record/get setup 'runtime_ref))
          (proper (record/get pack 'capabilities))
-         (all? (record/get pack 'capabilities) symbol)
+         (all? (record/get pack 'capabilities) symbol?)
          (proper actors) actors (no (duplicates actors))
-         (all? actors (fn (actor) (and actor (symbol actor))))
+         (all? actors (fn (actor) (and actor (symbol? actor))))
          (contains? actors (record/get setup 'owner_ref))
          (proper adapters) (no (duplicates (map adapters first)))
          (all? adapters
                (fn (entry)
-                 (and (proper entry) (contains? '(3 4) (length entry)) (first entry) (symbol (first entry))
+                 (and (proper entry) (contains? '(3 4) (length entry)) (first entry) (symbol? (first entry))
                       (if (= 4 (length entry))
                           (and (id (second entry) 'response) (assembly-function? (second (drop entry 2)))) t)
                       (contains? '(session response action provider) (second entry))
@@ -1389,7 +1389,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (proper integrations) (no (duplicates (map integrations first)))
          (all? integrations
                (fn (entry)
-                 (and (proper entry) (= 4 (length entry)) (first entry) (symbol (first entry))
+                 (and (proper entry) (= 4 (length entry)) (first entry) (symbol? (first entry))
                       (contains? actors (second entry))
                       (let adapter (get (third entry) adapters)
                         (and adapter (id (second adapter) (second (drop entry 2))))))))
@@ -1404,7 +1404,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
                  (and (proper key) (= 2 (length key))
                       (or (contains? actors (first key))
                           (get (first key) resources))
-                      (symbol (second key))
+                      (symbol? (second key))
                       (assembly-record? contract)
                       (contains? (record/get pack 'capabilities) (record/get contract 'capability))
                       (assembly-function? (record/get contract 'input_valid))
@@ -1414,7 +1414,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (assembly-record? resources)
          (all? resources
                (fn ((slot template))
-                 (and slot (symbol slot) (no (contains? actors slot))
+                 (and slot (symbol? slot) (no (contains? actors slot))
                       (assembly-record? template)
                       (get 'data template)
                       (proper (record/get template 'readers))
@@ -1433,7 +1433,7 @@ in setup. Loading pack declarations alone grants no authority and creates no gra
          (assembly-record? (record/get setup 'delegations))
          (all? (record/get setup 'delegations)
                (fn ((name policy))
-                 (and name (symbol name) (assembly-record? policy)
+                 (and name (symbol? name) (assembly-record? policy)
                       (= 5 (length policy)) (get 'input policy)
                       (contains? actors (record/get policy 'issuer))
                       (contains? actors (record/get policy 'recipient))
@@ -1643,7 +1643,7 @@ ordinary replies in the conversation without adding a grade.
 
 ```rbel code=grade-reply
 (def grade--reply (session subject checkpoint text (o rubric))
-  (if (and text (string text))
+  (if (and text (string? text))
     (withs (width (if (= (first text) (first "0")) 1 2)
             token (take text width)
             score (record/get '(("+3" 3) ("+2" 2) ("+1" 1) ("0" 0)

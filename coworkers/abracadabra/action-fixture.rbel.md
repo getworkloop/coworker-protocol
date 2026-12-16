@@ -8,8 +8,8 @@ Abracadabra's conversation response behavior.
 (load "host.rbel.md")
 (set probe/action
   (list '(capability propose--work)
-        (list 'input_valid (fn (input) (string (record/get input 'text))))
-        (list 'output_valid (fn (input output) (string (record/get output 'text))))))
+        (list 'input_valid (fn (input) (string? (record/get input 'text))))
+        (list 'output_valid (fn (input output) (string? (record/get output 'text))))))
 (set abracadabra/pack
   (put 'capabilities
     (list (append (record/get abracadabra/pack 'capabilities) '(propose--work)))

@@ -138,8 +138,8 @@ at the action boundary.
 (set response-action cwp/respond-to-message-action)
 (set propose-action
   (list '(capability propose--work)
-        (list 'input_valid (fn (input) (string (record/get input 'text))))
-        (list 'output_valid (fn (input output) (string (record/get output 'text))))))
+        (list 'input_valid (fn (input) (string? (record/get input 'text))))
+        (list 'output_valid (fn (input output) (string? (record/get output 'text))))))
 (def run-custom (model-turn session-id session invocation input)
   (let context (cwr/read--resource session invocation '(proposal-read))
     (list (list 'text

@@ -25,7 +25,7 @@ refer to that operator's working directory.
     (decode line)))
 (def exists (path) (id t (io "exists" path)))
 (def valid-text (text limit)
-  (and (string text) text (id t (io "limit" text limit))
+  (and (string? text) text (id t (io "limit" text limit))
        (id t (io "printable" text)) (io "trim" text)))
 (set project (io "root")
      binary (append project "/../rbel-log/target/debug/rbel-log")

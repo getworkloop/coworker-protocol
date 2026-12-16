@@ -764,7 +764,7 @@ constraints rather than silently ignoring them, including in nested schemas.
   (each property properties
     (if (no (and (proper property)
                  (= (bel/len property) 2)
-                 (string (bel/car property))))
+                 (string? (bel/car property))))
         (err 'invalid-json-schema-property))
     (std/json/reader/check-schema (second property))))
 (export json/reader/check-properties)
@@ -1244,7 +1244,7 @@ The schema selects how to turn an RBel value into a JSON value.
   (if (id schema t) (set schema nil))
   (let type (record/get schema "type")
     (if (= type "string")
-        (if (string value) value (err 'json-schema-mismatch))
+        (if (string? value) value (err 'json-schema-mismatch))
         (= type "boolean")
         (if (id value t) t (no value) 'false (err 'json-schema-mismatch))
         (= type "integer")
@@ -1326,7 +1326,7 @@ Encode each property using its schema, rejecting duplicate or undescribed names.
           properties (record/get schema "properties")
           fields (map value
                       (fn (entry)
-                        (if (no (and (proper entry) (= (bel/len entry) 2) (string (bel/car entry))))
+                        (if (no (and (proper entry) (= (bel/len entry) 2) (string? (bel/car entry))))
                             (err 'json-schema-mismatch))
                         (let key (bel/car entry)
                           (if (get key seen) (err 'duplicate-json-property))

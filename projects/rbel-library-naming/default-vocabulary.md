@@ -139,7 +139,7 @@ the original result through `bel/` when the caller consumes more information.
 | `(mem 'b '(a b c))` | `(b c)` | Use `(contains? xs item)` in a condition. Keep `bel/mem` to get the tail. |
 | `(some odd '(2 3 4))` | `(3 4)` | Use `(any? xs predicate)` in a condition. Keep `bel/some` to get the tail. |
 | `(function list)` | `prim` | Keep `bel/function` when the kind matters. Check for local `function?` bindings first. |
-| `(string nil)` | `t` | Preserve the empty string case. `nil` is also a proper list. |
+| `(string nil)` | `t` | Use `string?`. Both `string?` and `symbol?` accept `nil`, so keep explicit checks for missing values. |
 
 Keep `bel/prs` for code that depends on exact printer output until
 `print-to-text` reproduces it. A `try` form must preserve `eif`'s binding

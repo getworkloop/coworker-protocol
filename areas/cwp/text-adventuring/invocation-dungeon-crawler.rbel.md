@@ -190,7 +190,7 @@ initial scene.
 ```rbel code=continue-dungeon
 (set dungeon-crawler/next-turn 0)
 (def dungeon-crawler/person-turn (move narration)
-  (if (no (and move (string move) narration (string narration)))
+  (if (no (and move (string? move) narration (string? narration)))
       (err 'expected-player-move-and-gm-narration))
   (let number (set dungeon-crawler/next-turn (+ 1 dungeon-crawler/next-turn))
     (let post (cwr/send--message dungeon-crawler/you dungeon-crawler/conversation-ref

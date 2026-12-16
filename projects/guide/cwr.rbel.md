@@ -8,7 +8,7 @@ and returns the first value stored for this message, even after a crash.
 (set project/names '(guide docs tasks))
 (def guide/answer (result)
   (unless (and (id (first result) 'array) (= (length result) 3)
-               (= (second result) "answer") (string (third result)) (tokens (third result)))
+               (= (second result) "answer") (string? (third result)) (tokens (third result)))
     (err 'invalid-model-answer))
   (third result))
 
@@ -18,7 +18,7 @@ and returns the first value stored for this message, even after a crash.
 
 (def guide/task-request (choice)
   (and (id (first choice) 'array) (= (length choice) 3)
-       (= (second choice) "task") (string (third choice)) (tokens (third choice))))
+       (= (second choice) "task") (string? (third choice)) (tokens (third choice))))
 
 (def guide/decide (question)
   (let choice (rbel/capability "model" (list 'array question))

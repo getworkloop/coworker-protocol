@@ -26,15 +26,20 @@ Both reviewers cleared the optimizer and get rebinding fixes. Required CI,
 899 tests, 113 benchmarks, both pack checks and nine YAML tests passed.
 The inventory matched 927 globals, 350 unqualified, 323 shared.
 
+[PR #374](https://github.com/getworkloop/coworker-protocol/pull/374) merged as `795a9c18`.
+Both reviews, required CI, 899 tests, 113 benchmarks, both pack checks and
+nine YAML tests passed. The character example returned "imps". The inventory
+matched 927 globals, 350 unqualified, 322 shared. The excluded planner
+corpus retains comparator-first sort and already failed on unbound car.
+
 ## Current batch
 
-`rbel-vocab-07-sort` starts at `e4ccdd10`. Migrate the three facilities
-calls to `(sort items before)`. Keep comparator-first `bel/sort`.
-The 19 compiler and 90 performance-tool tests passed. The new regression
-passed on the previous interpreter with the wrapper loaded. Verify both
-reviews, CI and the full run in `/tmp/voc07` (tmux `rbel-vocab-07`).
-Expect unchanged names and 322 shared bindings.
+`rbel-vocab-08-string-symbol` starts at `795a9c18`. Alias the Bel predicates
+as `string?` and `symbol?`. Both accept nil. Preserve explicit presence checks.
+The 19 compiler and 90 performance-tool tests passed. Verify both reviews,
+CI and the full run in `/tmp/voc08` (tmux `rbel-vocab-08`).
+Expect 929 globals, 352 unqualified and 322 shared bindings.
 
 ## Next
 
-Check the predicate vocabulary, starting with string? and symbol?.
+Check character?, pair? and list? against Bel, including dotted lists and nil.

@@ -96,7 +96,7 @@ a long prefix through the recursive fallback for `append`.
       (map (bel/cdr value)
         (fn (item)
           (if object
-              (do (if (no (and (proper item) (= (bel/len item) 2) (string (bel/car item))))
+              (do (if (no (and (proper item) (= (bel/len item) 2) (string? (bel/car item))))
                       (err 'invalid-yaml-field))
                   (check-text (bel/car item) excluded)
                   (if (> (bel/len (quote-text (bel/car item))) 1024)
@@ -119,7 +119,7 @@ a long prefix through the recursive fallback for `append`.
                 (children value child excluded))
         (append indent prefix (if prefix " ")
                 (if collection (if object "{}" "[]")
-                    (string value)
+                    (string? value)
                     (let quoted (quote-text value)
                       (check-text value excluded)
                       (if (block? value)

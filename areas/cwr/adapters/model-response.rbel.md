@@ -52,7 +52,7 @@ returns the result of submitting `reply_to--message`.
           prompt-ready (trace "prompt_ready")
           text (model-turn key prompt instructions))
     (trace "model_returned")
-    (if (no (and text (string text))) (err 'missing-proposal-response))
+    (if (no (and text (string? text))) (err 'missing-proposal-response))
     (cwr/request--invocation session conversation 'reply_to--message
       (list (list 'request_id (prs invocation))
             (list 'fulfills_invocation_ref invocation)
@@ -134,7 +134,7 @@ text without calling the callback leaves the invocation unfinished.
         (= name "cwr_reply")
         (do
           (if (no (and (= (length args) 1) (record/get args "text")
-                       (string (record/get args "text")))) (err 'invalid-reply))
+                       (string? (record/get args "text")))) (err 'invalid-reply))
           (let action (cwr/request--invocation session conversation 'reply_to--message
                         (list (list 'request_id submission)
                               (list 'fulfills_invocation_ref invocation)

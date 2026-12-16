@@ -20,7 +20,7 @@ it to Codex. Loading this file alone makes no model calls.
 (export office/model--turn)
 (def text--field (reply field)
   (let value (record/get reply field)
-    (if (and value (string value)) value (err (list 'missing-text field)))))
+    (if (and value (string? value)) value (err (list 'missing-text field)))))
 
 (def ask--scheduler (turn shortlist)
   (let reply (turn 'scheduler shortlist

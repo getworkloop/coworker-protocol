@@ -56,7 +56,7 @@ waits for output. Only the durable queue determines which turn comes next.
         (ask-worker (second pending) (third pending))))))
 (def finish (raw)
   (let answer (safe (if model-source (decode raw) raw))
-    (set answer (when (string answer) (io "spaces" answer)))
+    (set answer (when (string? answer) (io "spaces" answer)))
     (unless (and answer (id t (io "printable" answer)))
       (when worker (io "stop" worker) (set worker nil))
       (set answer "I couldn't finish this request. Please mention me again to retry."))

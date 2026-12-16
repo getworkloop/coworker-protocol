@@ -169,6 +169,15 @@ checks = {
     'iteration': "(let xs nil (repeat 2 (push 'a xs)) (= xs '(a a)))",
     'address-atoms': """(= (bel/map nom '(cwp://example.org/path ~@/grants/foo ~runtime/example))
                          '("cwp://example.org/path" "~@/grants/foo" "~runtime/example"))""",
+    'text-predicates': """(and (id string? bel/string) (id symbol? bel/symbol)
+     (id (string? nil) t) (id (symbol? nil) t)
+     (id (string? 'name) nil) (id (symbol? "name") nil)
+     (id (string? '(a b)) nil) (id (symbol? '(a b)) nil)
+     (= (map '(nil "a" a) string?) '(t t nil))
+     (= (map '(nil "a" a) symbol?) '(t nil t))
+     (id (let string? (fn (x) x) (string? 'local)) 'local)
+     (id (let symbol? (fn (x) x) (symbol? 'local)) 'local)
+     (id (first '(symbol string)) 'symbol))""",
     'sort-items': """(let a (list 'a 'b)
   (let b (list 'c 'd)
     (let xs (list a '(e) b)

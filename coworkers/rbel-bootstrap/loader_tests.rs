@@ -311,7 +311,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
         "rbel/deadline", "rbel/getenv", "rbel/temp-directory",
         "bel/if", "bel/quote", "bel/fn", "bel/where", "bel/dyn", "bel/after", "bel/ccc", "bel/thread",
         "first", "rest", "second", "third", "prepend", "length", "take", "drop", "nth", "find", "sort", "reverse", "contains?", "any?", "all?", "remove", "duplicates", "starts-with?", "filter", "map", "unique", "union",
-        "intersection", "difference", "subset?", "record?", "pipeline",
+        "intersection", "difference", "subset?", "string?", "symbol?", "record?", "pipeline",
     ].into_iter().map(String::from).collect());
 }
 

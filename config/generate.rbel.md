@@ -14,7 +14,7 @@ Reject malformed outputs and repeated paths before comparing or publishing.
   (when outputs
     (let entry (first outputs)
       (unless (and (proper entry) (= (length entry) 2)
-                   (first entry) (string (first entry)) (string (second entry)))
+                   (first entry) (string? (first entry)) (string? (second entry)))
         (err "Expected a nonempty output path and text"))
       (when (contains? seen (first entry))
         (err (append "Duplicate output path: " (first entry))))

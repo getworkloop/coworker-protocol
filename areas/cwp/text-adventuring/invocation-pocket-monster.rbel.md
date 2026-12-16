@@ -721,7 +721,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 
 (let text (record/get pocket-monster/@you/trail-reply 'text)
   (if (get 'text-adventuring/codex-live-text globe id)
-      (and text (string text))
+      (and text (string? text))
       (= text (record/get text-adventuring/pocket-monsters/scenario 'prepared_reply))))
 => t
 ```
@@ -743,7 +743,7 @@ send a message.
 (set pocket-monster/next-turn-number 0)
 
 (def send-next-message (text)
-  (if (and text (string text))
+  (if (and text (string? text))
       (do
         (if (no (get 'text-adventuring/codex-live-text globe id))
             (load "private-gm-notes.rbel.md"))

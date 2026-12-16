@@ -100,9 +100,9 @@ the parent and child. Two submissions of identical text have distinct refs.
                 source (record/get data 'source_message_ref)
                 question (record/get (cwr/read--resource session source grants) 'text)
                 answer (if runner/pass-source (handler question source) (handler question))
-                text (if (string answer) answer
+                text (if (string? answer) answer
                        (runner/delegate session writer work source answer)))
-          (unless (and text (string text)) (err 'expected-reply-text))
+          (unless (and text (string? text)) (err 'expected-reply-text))
           (runner/edit (fn ()
             (when (id 'pending (record/get (cwr/read--resource writer work grants) 'state))
               (cwr/request--invocation writer runner/thread 'reply_to--message
