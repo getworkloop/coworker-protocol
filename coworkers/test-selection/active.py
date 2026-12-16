@@ -67,7 +67,19 @@ def lookup(job_name="replay", marker="JEV_PLAN"):
     return record(run["id"], job_name, marker)
 
 
-def pick(refs, runner):
+def verify_native(cases, registry):
+    # Compare the runner's discovered bindings with the compiled harness.
+    # Descriptions and document order do not affect which Rust tests run.
+    prefix = "~@/areas/rbel/test-native.rbel.md#"
+    actual = sorted((case["ref"][len(prefix):], case["example"].strip())
+                    for case in cases if case["ref"].startswith(prefix))
+    blocks = re.findall(r"^```rbel example=([\w-]+)\n(.*?)^```$", registry, re.M | re.S)
+    expected = sorted((name, body.strip()) for name, body in blocks)
+    if not expected or registry.count("```") != 2 * len(expected) or actual != expected:
+        raise ValueError("Registry changed")
+
+
+def pick(refs, runner, cases):
     if (os.getenv("GITHUB_EVENT_NAME") != "pull_request" or os.getenv("JEV_ACTIVE") != "true"
             or os.getenv("GITHUB_RUN_ATTEMPT") != "1"):
         return refs, {}
@@ -75,9 +87,8 @@ def pick(refs, runner):
         plan = lookup()
         selected = decision(refs, plan, git("rev-parse", "HEAD"))
         # Filtering must never bypass the real runner's native coverage check.
-        registry = subprocess.check_output([runner, "test", "--register-native"])
-        if registry != Path("areas/rbel/test-native.rbel.md").read_bytes():
-            raise ValueError("Registry changed")
+        registry = subprocess.check_output([runner, "test", "--register-native"], text=True)
+        verify_native(cases, registry)
         return selected, plan
     except Exception as error:
         print(f"Jev unavailable ({type(error).__name__}). Running the full suite.")
@@ -111,7 +122,7 @@ def compare_main(result, refs, failed):
 def run(runner):
     cases = json.loads(subprocess.check_output([runner, "test", "--catalog"]))
     refs = references(cases)
-    selected, plan = pick(refs, runner)
+    selected, plan = pick(refs, runner, cases)
     if len(selected) == len(refs):
         for case in cases:
             print("RBEL_CASE", json.dumps(case))

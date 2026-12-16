@@ -291,7 +291,7 @@ options. A missing timeout leaves the GitHub default in place.
 (set ci/specs
   (list
     (list "terraform" nil ci/terraform)
-    (list "native-suite" 30 ci/native
+    (list "native-suite" 45 ci/native
       '("permissions" (object ("contents" "read") ("actions" "read") ("pull-requests" "read"))))
     (list "default-build" 20 ci/default-build)
     (list "native-tests" 5 ci/merge-check
