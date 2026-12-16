@@ -76,7 +76,7 @@ This intent is active. Recheck when adapter behavior, authority, or history owne
 
 ### Parent intents
 
-- [Coworker Runtime intent](../../areas/cwr/INTENT.md): enable useful, inspectable collaboration within appropriate authority.
+- [Coworker Runtime intent](../../areas/cwr/INTENT.protected.rbel.md): enable useful, inspectable collaboration within appropriate authority.
 
 ### Related intents
 

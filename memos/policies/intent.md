@@ -1,6 +1,9 @@
 # Writing and applying an intent
 
 Place `INTENT.md` at the root of the workspace, area, or project it guides.
+Use `INTENT.protected.rbel.md` instead when changing the intent should require
+[code owner review](../../config/ci.rbel.md#code-owner-review). Keep one
+intent at that location and update links when changing its name.
 Use the [template](../../resources/templates/INTENT.md). Keep the two required
 sections and omit optional sections that add nothing to a coworker’s decisions.
 

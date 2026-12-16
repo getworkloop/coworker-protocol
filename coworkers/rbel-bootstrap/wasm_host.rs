@@ -4,6 +4,9 @@ use std::cell::{Cell, RefCell};
 
 thread_local! {
     static REUSE_EVALUATOR: Cell<bool> = const { Cell::new(false) };
+    // Keep an oversized successful evaluation until the host copies it.
+    // Re-evaluating to size the buffer could repeat a committed operation.
+    static LARGE_RESULT: RefCell<Option<String>> = const { RefCell::new(None) };
     static SESSION: RefCell<Option<RbelHost>> = const { RefCell::new(None) };
 }
 
@@ -58,14 +61,49 @@ fn with_evaluator(call: impl FnOnce(&mut RbelHost) -> Result<String, String>) ->
     })
 }
 
+// Load an entry from the host's read-source directory into the same session
+// used by rbel_eval and rbel_eval_text. The document loader owns nested paths.
+#[no_mangle]
+pub unsafe extern "C" fn rbel_load(input: *const u8, size: usize,
+                                    output: *mut u8, capacity: usize) -> i32 {
+    let result = with_evaluator(|host| {
+        let entry = std::str::from_utf8(std::slice::from_raw_parts(input, size))
+            .map_err(|_| "invalid UTF-8 source path")?;
+        host.use_source_capability()?;
+        host.load_document(std::path::Path::new(entry))?;
+        Ok("null".into())
+    });
+    write_result(result, output, capacity)
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn rbel_eval(input: *const u8, size: usize,
                                     output: *mut u8, capacity: usize) -> i32 {
     let source = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
         Ok(source) => source, Err(_) => return i32::MIN,
     };
+    LARGE_RESULT.with(|slot| slot.take());
     let result = with_evaluator(|host| host.eval_json(source));
+    if REUSE_EVALUATOR.with(Cell::get) {
+        if let Ok(text) = &result {
+            if text.len() > capacity {
+                LARGE_RESULT.with(|slot| slot.replace(result.ok()));
+                return i32::MIN;
+            }
+        }
+    }
     write_result(result, output, capacity)
+}
+
+// Return the byte length and transfer ownership of the allocation to the
+// caller, who releases it with rbel_free. Return zero for other overflows.
+#[no_mangle]
+pub unsafe extern "C" fn rbel_take_large_result(pointer: *mut *mut u8) -> usize {
+    let Some(text) = LARGE_RESULT.with(|slot| slot.take()) else { return 0; };
+    let bytes = text.into_bytes().into_boxed_slice();
+    let size = bytes.len();
+    pointer.write_unaligned(Box::into_raw(bytes) as *mut u8);
+    size
 }
 
 // Input holds the UTF-8 receiver source followed by the UTF-8 text argument.

@@ -20,7 +20,7 @@ The [Motherboard milestone](../../projects/motherboard/INTENT.md) needs the eval
 
 ## Constraints
 
-- Apply the [coworkerprotocol.org intent](../../INTENT.md).
+- Apply the [coworkerprotocol.org intent](../../INTENT.protected.rbel.md).
 - Prefer the VM for performance optimizations. Plain `.bel` implementation files, including the bootstrap, may also change. Avoid changing `.rbel.md` files for performance where possible. Keep `areas/rbel/rbel.rbel.md` and `areas/rbel/bel.rbel.md` unchanged in performance work, and use their definitions and examples to verify behavior.
 - Design RBel’s vocabulary for the person reading the program.
 - Design RBel’s vocabulary independently. Keep the original Bel reference intact and expose its operations through `bel/*`. Running unmodified Bel programs is outside RBel’s goals.
@@ -58,7 +58,7 @@ Revisit this intent when a real program cannot express its purpose clearly, an i
 
 ## Appendix
 
-- [Parent coworkerprotocol.org intent](../../INTENT.md)
+- [Parent coworkerprotocol.org intent](../../INTENT.protected.rbel.md)
 - [RBel language draft](./rbel.rbel.md)
 - [Bel guide and source](./bel.rbel.md)
 - [Bel source completion intent](../../projects/bel-source-completion/INTENT.md)
@@ -70,5 +70,5 @@ Revisit this intent when a real program cannot express its purpose clearly, an i
 - [Bel language checks](./tests.rbel.md)
 - [Exact integer interchange](./large-integers.rbel.md)
 - [Writing style](../../memos/policies/writing-style.md)
-- [Coworker Protocol intent](../cwp/INTENT.md)
+- [Coworker Protocol intent](../cwp/INTENT.protected.rbel.md)
 - [RBel performance project intent](../../projects/rbel-performance/INTENT.md)

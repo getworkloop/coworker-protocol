@@ -38,6 +38,6 @@ Use this intent for the document-edit walkthrough. Revisit it if runtime evidenc
 
 ## Appendix
 
-- [Workspace intent](../../../INTENT.md)
+- [Workspace intent](../../../INTENT.protected.rbel.md)
 - [RBel document checking intent](../../../archive/rbel-document-checking/INTENT.md)
 - [Document-edit trace](../examples/document-edit/trace.rbel.md)

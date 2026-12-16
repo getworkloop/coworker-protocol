@@ -49,7 +49,7 @@ are waiting or access changes.
 
 ## Constraints
 
-Follow the [RBel intent](../INTENT.md). Preserve observable behavior across
+Follow the [RBel intent](../INTENT.protected.rbel.md). Preserve observable behavior across
 hosts, including identity, mutation, redefinition, errors and the order of
 effects. When an optimization relies on an assumption, establish that it
 holds or fall back to ordinary evaluation before behavior can diverge.

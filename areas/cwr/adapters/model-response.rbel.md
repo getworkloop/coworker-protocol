@@ -1,5 +1,9 @@
 # Model conversation response
 
+Hello Assistant uses `cwr/local-response-provider` below to route explicit operations to CWR.
+
+## Text adapter for earlier callers
+
 `cwr/generate--model-response` produces a coworker reply from a conversation and a model
 turn function. A response adapter calls it with the invocation and source
 conversation, the coworker's instructions, and the grants needed to read the
@@ -77,4 +81,87 @@ are not yet a model-readable schema.
           (model-turn (prs (list 'model-action session-id invocation))
             (append "Action: " (prs action) " Input: " (prs input)) instructions))))))
 (export create--model-provider)
+```
+
+## Explicit conversation operations
+
+This provider lets the model request operations through a scoped callback.
+Only CWR can bind the reply to the pending invocation. An adapter returning
+text without calling the callback leaves the invocation unfinished.
+
+```rbel code=operation-response
+; The current runtime selects one software tool per integration. Resolve
+; again at dispatch so discovery confers no authority.
+(def addressed-tool (session)
+  (let (actor graph) (cwr/resolve--session session)
+    (withs (tool (cwr/resolve--tool session)
+            contract (cwr/get--action-contract graph (record/get tool 'target) (record/get tool 'action)))
+      (if (cwr/action-permitted? graph actor (record/get contract 'capability) (cwr/get--session-grants session))
+          (list tool contract) (err 'unavailable-tool-action)))))
+
+(def list--actions (session)
+  (let selected (safe (addressed-tool session))
+    (if selected
+        (let (tool contract) selected
+          (list (list (list 'address (append "@" (record/get tool 'name)))
+                      (list 'description (record/get contract 'description))
+                      (list 'input (record/get contract 'input))
+                      (list 'output (record/get contract 'output))
+                      (list 'progress (record/get contract 'progress))))))))
+
+(def invoke--address (session parent call args)
+  (withs (tool (car (addressed-tool session))
+          name (record/get tool 'name)
+          target (record/get tool 'target)
+          binding (record/get tool 'integration)
+          graph (cadr (cwr/resolve--session session)))
+    (if (no (and (= (len args) 2) (= (record/get args "address") (append "@" name))
+                 (get "input" args))) (err 'invalid-action-request))
+    (withs (child (cwr/request--tool session parent (append "cwp." name) call
+                    (record/get args "input") (cwr/get--session-grants session))
+            outcome (or (safe (cwr/await--outcome session child))
+                        (cwr/run--invocation (cwr/open--session graph target binding) child
+                          (record/get (record/get (car graph) 'execution_grants) (list target binding)))))
+      (cwr/read--resource session outcome))))
+(export list--actions)
+(export invoke--address)
+
+(def response-operation (session invocation conversation call name args)
+  (let submission (prs (list invocation call))
+    (if (and (= name "cwr_list_actions") (no args))
+        (list '(status_code 200) (list 'result (list--actions session)))
+        (= name "cwr_invoke_action") (invoke--address session invocation call args)
+        (= name "cwr_reply")
+        (do
+          (if (no (and (= (len args) 1) (record/get args "text")
+                       (string (record/get args "text")))) (err 'invalid-reply))
+          (let action (cwr/request--invocation session conversation 'reply_to--message
+                        (list (list 'request_id submission)
+                              (list 'fulfills_invocation_ref invocation)
+                              (list 'reply (list (list 'text (record/get args "text")))))
+                        '(assistant-reply))
+            (cwr/read--resource session (cwr/await--outcome session action) '(assistant-read))))
+        (and (= name "cwr_progress") (no args))
+        (cwr/publish--progress session invocation
+          (list (list 'submission_id submission) (list 'audience_ref conversation)
+                '(activity responding)) '(assistant-progress))
+        (err 'unsupported-response-operation))))
+
+(def local-response-provider (run instructions)
+  (fn (session invocation action input contract)
+    (if (no (id action 'respond_to--message)) (err 'unsupported-response-action))
+    (withs (conversation (record/get input 'conversation_ref)
+            source (record/get input 'source_message_ref)
+            thread (cwr/read--resource session conversation '(assistant-read))
+            refs (collect--history (record/get thread 'message_refs) source)
+            recent (rev (take (rev refs) 5))
+            context (list (list 'action action) (list 'invocation_ref invocation)
+                          (list 'source_message_ref source)
+                          (list 'messages
+                            (map recent (fn (ref)
+                              (list ref (cwr/read--resource session ref '(assistant-read))))))))
+      (run conversation context instructions
+        (fn (call name args)
+          (response-operation session invocation conversation call name args))))))
+(export local-response-provider)
 ```

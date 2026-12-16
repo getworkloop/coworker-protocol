@@ -149,7 +149,7 @@ Bring each [graph operation](../../areas/rbel/benchmark-graph.rbel.md) within 1 
 
 ## Shared experiment and merge criteria
 
-Use the [experiment protocol](experiment-protocol.md), [project intent](INTENT.md) and [RBel constraints](../../areas/rbel/INTENT.md#constraints) for every goal. Prioritize architectural experiments with a plausible tenfold gain. Batch compatible improvements to one bottleneck for verification and merge each batch before the family reaches its final target.
+Use the [experiment protocol](experiment-protocol.md), [project intent](INTENT.md) and [RBel constraints](../../areas/rbel/INTENT.protected.rbel.md#constraints) for every goal. Prioritize architectural experiments with a plausible tenfold gain. Batch compatible improvements to one bottleneck for verification and merge each batch before the family reaches its final target.
 
 1. **Pin a clean baseline.** Record main revision, machine, toolchain, build flags and input identities in the [experiment log](experiment-log.md). Start with a full run on an idle machine. For subsequent baselines, follow the [merged main procedure](experiment-protocol.md#refresh-merged-main). Use the same optimized build settings throughout. Keep compilation outside the measurements. Record five-sample medians and ranges.
 2. **Choose one experiment per agent.** Profile the smallest failing case and check its contribution to the complete workload. Record each hypothesis, primary metric and risks before editing. Prioritize 10% exploration gains or specific enabling work. Prefer reusable VM or plain Bel improvements. Keep the published Bel and RBel definitions unchanged. Preserve original inputs, checks, timing boundaries and iteration counts.

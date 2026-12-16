@@ -14,7 +14,9 @@ NAMES = Path("infra/github/ci.json")
 NATIVE = Path(".github/workflows/rbel-tests.yml")
 JEV = Path(".github/workflows/jev-shadow.yml")
 LINK = Path(".github/workflows/link-stack.yml")
-OUTPUTS = (NAMES, NATIVE, JEV, LINK)
+OWNERS = Path(".github/CODEOWNERS")
+RULES = Path("infra/github/rulesets.tf.json")
+OUTPUTS = (NAMES, NATIVE, JEV, LINK, OWNERS, RULES)
 
 
 class DocumentArguments(unittest.TestCase):
@@ -213,6 +215,25 @@ esac
                         self.assertIn(message, result.stderr)
                     self.assertEqual(self.snapshot(), before)
 
+    def test_review_policy(self):
+        rules = json.loads((ROOT / RULES).read_text())["resource"]["github_repository_ruleset"]
+        review = rules["code_owners"]
+        self.assertEqual(review["conditions"]["ref_name"]["include"], ["refs/heads/main"])
+        self.assertEqual(review["bypass_actors"], {
+            "actor_id": "20937381", "actor_type": "Team", "bypass_mode": "pull_request"})
+        pr = review["rules"]["pull_request"]
+        self.assertTrue(pr["require_code_owner_review"])
+        self.assertEqual(pr["required_approving_review_count"], 0)
+        self.assertTrue(rules["linear_all_branches"]["rules"]["required_linear_history"])
+        checks = rules["native_tests"]["rules"]["required_status_checks"]
+        self.assertIn('jobs["native-tests"]', checks["required_check"]["context"])
+        paths = dict(line.split() for line in (ROOT / OWNERS).read_text().splitlines()
+                     if line and not line.startswith("#"))
+        for path in ("/.github/CODEOWNERS", "/.github/workflows/", "/config/ci.rbel.md",
+                     "/infra/github/", "/coworkers/test-selection/", "INTENT.protected.rbel.md"):
+            self.assertEqual(paths[path], "@getworkloop/production-controls")
+        self.assertNotIn("INTENT.md", paths)
+
     def test_jev_follows_workflow_rename(self):
         document = self.prepare_ci()
         document.write_text(document.read_text().replace("RBel tests", "Native checks", 1))
@@ -279,17 +300,20 @@ esac
         document = "config/all.rbel.md"
         worker = Path("experiments/async-host/wrangler.toml")
         site = Path("site/site.json")
-        paths = (*OUTPUTS, worker, site)
-        for path in (worker, site):
+        wasm = Path("areas/rbel/integrations/typescript/build-wasm.sh")
+        source = wasm.with_suffix(".rbel.md")
+        paths = (*OUTPUTS, worker, site, wasm)
+        for path in (worker, site, wasm):
             (self.root / path.parent).mkdir(parents=True)
         shutil.copyfile(ROOT / "site/site.rbel.md", self.root / "site/site.rbel.md")
+        shutil.copyfile(ROOT / source, self.root / source)
         before = self.snapshot()
         failure = self.invoke(document, "--check", status=1)
         self.assertIn("Stale: " + ", ".join(map(str, paths)), failure.stderr)
         self.assertIn("Regenerate from the repository root: cwr config generate", failure.stderr)
         self.invoke(document, "--unknown", status=1)
         self.assertEqual(self.snapshot(), before)
-        for path in (worker, site):
+        for path in (worker, site, wasm):
             self.assertFalse((self.root / path).exists())
         self.invoke(document)
         for path in paths:
@@ -308,6 +332,8 @@ esac
         stale, missing = self.root / NAMES, self.root / NATIVE
         (self.root / JEV).write_bytes(b"stale")
         (self.root / LINK).unlink()
+        (self.root / OWNERS).unlink()
+        (self.root / RULES).write_bytes(b"stale")
         stale.write_bytes(b"stale")
         missing.unlink()
         before = self.snapshot()

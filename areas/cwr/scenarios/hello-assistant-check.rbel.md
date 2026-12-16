@@ -6,7 +6,7 @@ support a conversation while CWR still requires the appropriate grants.
 ```rbel code=check
 (namespace nil)
 (load "hello-assistant.rbel.md")
-(set hello/model-turn (fn (key prompt instructions) "hello back"))
+(set hello/model-turn (fn (k p i perform) (perform "test" "cwr_reply" (list (list "text" "hello back")))))
 (if (no (= (list (hello/say "first") (hello/say "second"))
            '("hello back" "hello back")))
     (err 'unexpected-replies))

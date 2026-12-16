@@ -52,7 +52,7 @@ A coworker can start RBel, evaluate small rules, and submit checked examples wit
 
 ## Constraints
 
-Follow the [RBel performance policy](../../areas/rbel/INTENT.md#constraints). Prefer the VM, and use plain `.bel` implementation files where appropriate. Avoid changes to `.rbel.md` files for performance where possible. Keep `areas/rbel/rbel.rbel.md` and `areas/rbel/bel.rbel.md` unchanged. Benchmarks and regression tests may be added to verify performance and behavior.
+Follow the [RBel performance policy](../../areas/rbel/INTENT.protected.rbel.md#constraints). Prefer the VM, and use plain `.bel` implementation files where appropriate. Avoid changes to `.rbel.md` files for performance where possible. Keep `areas/rbel/rbel.rbel.md` and `areas/rbel/bel.rbel.md` unchanged. Benchmarks and regression tests may be added to verify performance and behavior.
 
 Keep the checked-in Bel source authoritative for language behavior, keep the repository launcher as the entry point, and preserve behavior on native and Wasm builds. Preserve document and REPL behavior, including binding precedence, redefinition, pair identity and mutation, continuation behavior, and source-relative loads. Keep benchmark expressions, expected results, and timed boundaries stable when comparing before and after. Treat crashes, stack overflows, and wrong results on valid workloads as correctness bugs. Fix the underlying scenario and verify it with the original workload at its original size.
 
@@ -91,7 +91,7 @@ Use this intent for RBel startup, warm evaluation, and checked REPL performance.
 
 ## Appendix
 
-- [Workspace intent](../../INTENT.md)
+- [Workspace intent](../../INTENT.protected.rbel.md)
 - [Benchmark workloads and runner](../../areas/rbel/benchmark.rbel.md)
 - [Language correctness examples](../../areas/rbel/tests.rbel.md)
 - [CLI bootstrap and dispatch](../../coworkers/rbel-bootstrap/bootstrap.rs)

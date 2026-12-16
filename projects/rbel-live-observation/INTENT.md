@@ -28,4 +28,4 @@ An RBel-facing interaction such as `(std/trace/attach repl-id)` followed by `(st
 
 Demonstrate attaching to a separate, already-running REPL or RBel process and inspecting it while it is executing a deliberately slow operation. Also demonstrate inspection while it is blocked on I/O, without relying on that operation returning first. Confirm the target can continue and produce its expected result, the observer reports unavailable information honestly, and a normal session remains usable without observation enabled. Report representative overhead and the environments supported.
 
-Use the Codex event-reading case as a practical follow-up when available; do not treat the observed printing pause as proof of a particular bottleneck. See the [RBel intent](../../areas/rbel/INTENT.md) and [REPL](../../areas/rbel/repl.rbel.md).
+Use the Codex event-reading case as a practical follow-up when available; do not treat the observed printing pause as proof of a particular bottleneck. See the [RBel intent](../../areas/rbel/INTENT.protected.rbel.md) and [REPL](../../areas/rbel/repl.rbel.md).

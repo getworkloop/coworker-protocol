@@ -28,9 +28,14 @@ class Terminal(unittest.TestCase):
         shutil.copytree(ROOT / "config", self.root / "config")
         (self.root / "site").mkdir()
         shutil.copyfile(ROOT / "site/site.rbel.md", self.root / "site/site.rbel.md")
+        source = Path("areas/rbel/integrations/typescript/build-wasm.rbel.md")
+        (self.root / source.parent).mkdir(parents=True)
+        shutil.copyfile(ROOT / source, self.root / source)
         self.outputs = []
         for name in (".github/workflows/rbel-tests.yml", "infra/github/ci.json",
                      ".github/workflows/jev-shadow.yml", ".github/workflows/link-stack.yml",
+                     ".github/CODEOWNERS", "infra/github/rulesets.tf.json",
+                     "areas/rbel/integrations/typescript/build-wasm.sh",
                      "experiments/async-host/wrangler.toml", "site/site.json"):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
