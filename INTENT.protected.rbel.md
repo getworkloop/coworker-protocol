@@ -1,42 +1,35 @@
-# coworkerprotocol.org intent
+# Coworker Protocol workspace intent
 
 ## Purpose
 
-Make coworkerprotocol.org a place where people can understand, run, and build on Coworker Protocol (CWP). Bring the protocol, the RBel language, and working examples together so readers can follow an idea into executable behavior and verify its result.
-
-The [Coworker Protocol intent](areas/cwp/INTENT.protected.rbel.md) governs how coworkers cooperate. This intent guides the work that makes the protocol accessible and usable through this project.
+Build the Coworker Protocol (CWP) so people, AI, and deterministic software can work together as coworkers. Give them a common way to understand the purpose of work, delegate and receive authority, use judgment within that authority, and verify what happened.
 
 ## Current State
 
-The workspace contains the RBel evaluator, Coworker Runtime (CWR), and adapters for agent execution. The Motherboard workflow through RBel CWR needs durable storage and end-to-end verification.
-
-A saved Motherboard exchange supplies a ParentSquare question, Gmail search and read results, and an answer for the first acceptance case.
+- The CWP draft explains the cooperation model, introduces resource addressing, and outlines the core protocol definitions. Several of those definitions are still stubs.
+- The RBel draft describes the literate language conventions and includes an executable document scanner with verification examples. The workspace also contains the Bel guide and source it builds on.
+- The end-to-end walkthrough of a person, an AI coworker, and a software coworker working together under delegated authority is still pending.
 
 ## End State
 
-TeamWorkloop can run a launch in one live CWR conversation. Three people and their three assistants participate from six machines. Work continues while the laptops are closed, and everyone can catch up on the decisions that need them.
+People, AI, and software can collaborate through the same protocol. A coworker can receive a request, understand the intent and scope of its authority, choose an approach within that scope, and produce an outcome that others can verify. Another coworker can trace that outcome to the actor, the request, and the authority under which the action was taken.
 
-Motherboard works with one real AI coworker running through RBel CWR. A person asks “What is the latest email from ParentSquare?” The coworker searches and reads saved Gmail results, then answers in the same Motherboard conversation with a link to the question.
-
-Motherboard’s conversation, coworker identities, requests, invocations, tool results, and replies survive a runtime restart. The reopened conversation retains its authorship and reply links and can continue with the same coworker.
+RBel gives coworkers a shared source for the reasoning behind protocol definitions, their executable behavior, and examples that check that behavior.
 
 ## Constraints
 
-- Store the Motherboard workflow’s records durably. Reopening stored state must preserve identities and must not rerun completed work.
-- Keep changes focused on the TeamWorkloop and Motherboard acceptance cases.
-- Use saved Gmail results for the Motherboard milestone.
 - Treat people, AI, and deterministic software as peers in the protocol. Each coworker’s authority comes from the applicable grants and their scope.
 - Make strategic intent explicit. Leave implementation choices open wherever coworkers can exercise judgment within the agreed boundaries.
-- Keep RBel grounded in Bel. Follow the [RBel style guide](areas/rbel/style-guide.rbel.md): introduce each idea before its code, define dependencies before executable uses, and place runnable examples beside the rules they illustrate.
-- Randall edits the walkthrough prose; the assistant handles code blocks and structure. Flag disagreements between prose and code for Randall to resolve.
+- Keep RBel grounded in Bel. Keep the prose, executable definitions, and verification examples together where they describe the same behavior.
+
+## Tradeoffs
+
+- Prefer clear purpose and observable outcomes when choosing how much detail to specify. Add procedural precision where an action is hard to reverse or its effects can spread beyond its scope.
+- When implementation convenience and protocol clarity pull in different directions, keep the meaning of the protocol clear and leave room for different implementations to satisfy it.
 
 ## Judgement Guidance
 
-For TeamWorkloop, start with two RBel processes sharing a durable log and verify that observation continues across restarts.
-
-For Motherboard, choose the smallest complete path that lets the coworker receive the question, use tools, and answer in Motherboard. Reuse runtime and adapter behavior where it serves that path.
-
-Use the [Motherboard project intent](projects/motherboard/INTENT.md) for the acceptance outcome. Keep implementation choices open within the constraints.
+Give coworkers latitude to run reversible experiments within their authority. Require stronger evidence and explicit authorization for changes that are hard to reverse, widen authority, or affect other coworkers’ ability to rely on the protocol.
 
 ## Escalation Conditions
 
@@ -44,27 +37,16 @@ Escalate when authority is unclear, when an action would exceed its granted scop
 
 ## Verification Steps
 
-Follow the [TeamWorkloop project intent](projects/teamworkloop/INTENT.md) for the log, recovery and six-coworker launch checks.
-
-### Motherboard
-
-- Submit the ParentSquare question through Motherboard and run a real AI coworker through RBel CWR.
-- Verify that the coworker requests search and read operations and receives the saved Gmail results through the runtime’s tool path.
-- Verify that its answer reflects the returned email and appears in the same Motherboard conversation with the correct coworker author and source-message link.
-- Inspect the request, tool calls, results, and reply without rerunning completed work.
-- Stop and restart the runtime after completing the exchange. Reopen the same conversation and verify that its records, identities, and reply links are intact, with no repeated tool calls or replies.
-- Send a follow-up after reopening and verify that the coworker can use the stored conversation context.
+- Walk through one collaboration involving a person, an AI coworker, and a software coworker. Trace the request, delegated authority, action, and outcome.
+- Check that an action outside the granted scope is denied and that the denial can be attributed to the relevant authority decision.
+- Run the RBel examples for the behavior used in the walkthrough. Check that their results match what the surrounding prose leads a reader to expect.
 
 ## Activation / Revalidation
 
-This intent is active for work in this workspace. The next CWR milestone is TeamWorkloop’s shared conversation. Motherboard remains the acceptance case for tool use. Revalidate after the acceptance case passes or when evidence changes the required outcome.
+Use this intent to guide work in this workspace. Revisit it when the cooperation model, authority model, or role of RBel changes, or when a walkthrough reveals a gap between intended and observed behavior.
 
 ## Appendix
 
-- [Motherboard milestone intent](projects/motherboard/INTENT.md)
-- [Coworker Runtime intent](areas/cwr/INTENT.protected.rbel.md)
-- [Coworker Protocol intent](areas/cwp/INTENT.protected.rbel.md)
 - [Coworker Protocol draft](areas/cwp/cwp.rbel.md)
-- [RBel intent](areas/rbel/INTENT.protected.rbel.md)
 - [RBel language draft](areas/rbel/rbel.rbel.md)
 - [Bel guide and source](areas/rbel/bel.rbel.md)
