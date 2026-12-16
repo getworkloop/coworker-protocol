@@ -93,5 +93,5 @@ current targets and experiment rules. Revisit the measures when meeting
 those targets leaves real programs slow or makes regressions hard to see.
 
 The [execution planner project](projects/execution-planner/INTENT.md)
-starts with Echo’s inbox search to determine when RBel should scan, build
-an index or maintain an answer as inputs change.
+explores how RBel can choose an efficient plan for a computation across
+function boundaries, even when programmers introduce their own abstractions.
