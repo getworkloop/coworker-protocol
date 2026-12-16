@@ -9,20 +9,24 @@ Set `RBEL_WASM` to choose where the host loads the module. The default keeps
 builds outside the checkout. The embedding flag exposes the evaluator to
 JavaScript through the Wasm host interface.
 
-```rbel code=build
+```rbel code=load
 (namespace nil)
 (set wasm-build/generator (load "~@/config/generate.rbel.md"))
+```
 
+```rbel string bind=wasm-build/script
+#!/bin/sh
+# Generated from build-wasm.rbel.md. Edit that document and regenerate.
+set -eu
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+output=${RBEL_WASM:-"$HOME/.cache/rbel/rbel-typescript.wasm"}
+mkdir -p "$(dirname -- "$output")"
+sh "$here/../../../../coworkers/rbel-bootstrap/build.sh" "$output" --target wasm32-wasip1 --cfg rbel_wasm_embed
+```
+
+```rbel code=build
 (def wasm-build/outputs ()
-  (list (list "areas/rbel/integrations/typescript/build-wasm.sh"
-    (append
-      "#!/bin/sh" (list \lf)
-      "# Generated from build-wasm.rbel.md. Edit that document and regenerate." (list \lf)
-      "set -eu" (list \lf)
-      "here=$(CDPATH='' cd -- \"$(dirname -- \"$0\")\" && pwd)" (list \lf)
-      "output=${RBEL_WASM:-\"$HOME/.cache/rbel/rbel-typescript.wasm\"}" (list \lf)
-      "mkdir -p \"$(dirname -- \"$output\")\"" (list \lf)
-      "sh \"$here/../../../../coworkers/rbel-bootstrap/build.sh\" \"$output\" --target wasm32-wasip1 --cfg rbel_wasm_embed" (list \lf)))))
+  (list (list "areas/rbel/integrations/typescript/build-wasm.sh" wasm-build/script)))
 
 (set wasm-build/result
   (config/document "areas/rbel/integrations/typescript/build-wasm.rbel.md"
