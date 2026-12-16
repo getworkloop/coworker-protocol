@@ -9,6 +9,9 @@ easy to understand. RBel should plan the computation across those boundaries.
 Extracting a helper or writing a new abstraction should leave the same
 efficient ways to run the program available.
 
+See [Profile-guided execution in RBel](../../../../../memos/rbel-profile-guided-execution.md)
+for how to measure the native planner alongside LLVM PGO.
+
 ## First experiment
 
 Find the first ten distinct email addresses of active employees who were
