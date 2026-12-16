@@ -906,7 +906,14 @@ pub(super) struct MapCompact {
 // These walks never call the evaluator or run user code. Share marks only
 // across the elements of one walk and clear them even on early returns.
 #[derive(Default)]
-struct ScanMarks(Vec<Rc<Pair>>);
+pub(super) struct ScanMarks(Vec<Rc<Pair>>);
+impl ScanMarks {
+    pub(super) fn visit(&mut self, pair: &Rc<Pair>) -> bool {
+        if pair.compact_seen.replace(true) { return false; }
+        self.0.push(pair.clone());
+        true
+    }
+}
 impl Drop for ScanMarks {
     fn drop(&mut self) {
         for pair in &self.0 { pair.compact_seen.set(false); }
@@ -1028,10 +1035,7 @@ fn compact_scan<const TEXT: bool>(
         // cursor, a join or cycle entry has at least two owning edges (the
         // root counts as one). Map also retains the original argument lists
         // while scanning cloned elements. Only these joins need deduplication.
-        if Rc::strong_count(&pair) > 2 {
-            if pair.compact_seen.replace(true) { continue; }
-            seen.0.push(pair.clone());
-        }
+        if Rc::strong_count(&pair) > 2 && !seen.visit(&pair) { continue; }
         let (head, tail) = &*pair.borrow();
         if TEXT && ordinary_pairs != 0 && !matches!(head, Value::Character(_)) {
             return false;

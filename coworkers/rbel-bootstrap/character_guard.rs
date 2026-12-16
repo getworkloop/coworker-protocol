@@ -400,24 +400,6 @@ impl CharacterGuard {
             }
             true
         }
-        // A pair may be reached both through code and through data, even
-        // when it has a single owner. Keep exact addresses for this call.
-        // Slots are never evicted, so a collision always follows the same
-        // probes into the overflow set.
-        const DATA_BITS: u32 = 9;
-        const DATA_SLOTS: usize = 1 << DATA_BITS;
-        fn first_visit(pair: &Rc<Pair>, slots: &mut [usize], overflow: &mut HashSet<usize>) -> bool {
-            let address = Rc::as_ptr(pair) as usize;
-            // Use the high bits of a multiplicative hash for aligned addresses.
-            let hash = (address as u64).wrapping_mul(0x9e3779b97f4a7c15);
-            let start = (hash >> (64 - DATA_BITS)) as usize;
-            for offset in 0..4 {
-                let slot = &mut slots[(start + offset) & (DATA_SLOTS - 1)];
-                if *slot == address { return false; }
-                if *slot == 0 { *slot = address; return true; }
-            }
-            overflow.insert(address)
-        }
         let Some(bel_globals) = self.scan_bindings() else { return false };
         // Both binding maps are immutable for this inspection. Keep the
         // current entries for this walk only, never for the next call.
@@ -427,8 +409,10 @@ impl CharacterGuard {
             || identical(value, &self.table)
             || watched.iter().any(|entry| entry.is_some_and(|v| identical(v, value)));
         let mut pending = vec![(source.clone(), false, HashSet::new()), (arguments.clone(), false, HashSet::new())];
-        let mut data_seen = vec![0usize; DATA_SLOTS];
-        let mut overflow = HashSet::new();
+        // This walk never calls the evaluator or starts a compact scan.
+        // Mark even single-owner data because syntax can reach it again.
+        // Drop clears the marks on success, a blocked alias or a budget exit.
+        let mut data_seen = super::base::ScanMarks::default();
         let mut closure_seen = HashSet::new();
         let mut global_seen = HashSet::new();
         let mut remaining = LIMIT;
@@ -456,7 +440,7 @@ impl CharacterGuard {
                     pending.push((closure.body.clone(), true, local));
                 }
                 Value::Pair(pair) if !expression => {
-                    if !first_visit(&pair, &mut data_seen, &mut overflow) { continue; }
+                    if !data_seen.visit(&pair) { continue; }
                     let (head, tail) = &*pair.borrow();
                     // Use the compact scan's limit for unary data. A decline
                     // leaves the public call intact, including its lookups.
@@ -883,8 +867,11 @@ mod tests {
         let source = crate::Reader::new("(lit clo nil (x) x)").read_one().unwrap();
         let values = list([text, alias.clone()]);
         assert!(guard.region_avoids_lookup(&source, &values, &globals));
+        let Value::Pair(cell) = &values else { unreachable!() };
+        assert!(!cell.compact_seen.get());
         globals.insert("gets".into(), alias);
         assert!(!guard.region_avoids_lookup(&source, &values, &globals));
+        assert!(!cell.compact_seen.get());
         let tail = list([symbol("lit")]);
         let Value::Pair(cell) = &tail else { unreachable!() };
         cell.borrow_mut().1 = Value::pair(guard.table.clone(), tail.clone());
@@ -906,6 +893,8 @@ mod tests {
         let source = crate::Reader::new("(lit clo nil nil nil)").read_one().unwrap();
         assert!(guard.region_avoids_lookup(&source, &shared, &globals));
         assert!(!guard.region_avoids_lookup(&list([Value::Nil]), &shared, &globals));
+        let Value::Pair(root) = &shared else { unreachable!() };
+        assert!(!root.compact_seen.get());
         globals.insert("gets".into(), Value::Character('x'));
         assert!(!guard.region_avoids_lookup(&source, &shared, &globals));
         let primitive = list([Value::Primitive(super::super::Primitive::FastLibrary)]);
