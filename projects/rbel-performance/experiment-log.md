@@ -8466,3 +8466,7 @@ Over durable Echo turns 47–60, exhausted linear scans fell from 182 to 50 (26 
 All 60 replies and restart checks passed. Both modes passed 208 focused tests and the version, identity, mutation, order and grant examples. The grant example did not exercise an active index. Next measure the clean PGO integration bb71595a with diagnostics off. Check further tail growth and index invalidation on grant changes before considering a merge.
 
 [Per-turn counters](results/early354/README.md)
+
+### Grant check with a warm index
+
+The short grant example above did not build an index. A separate check in 066b1889 used the long Dungeon Crawler history. Six repeated authorized reads of checkpoint zero preceded another authorized read, an ungranted latest read and an authorized latest read. Both modes returned the original items, permission-denied and the latest items in order. The planner process reported one build and six probes. This verifies per-call grant enforcement in a workload that activated the index. It does not test revocation during a call.
