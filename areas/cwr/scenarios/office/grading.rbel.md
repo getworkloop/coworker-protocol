@@ -28,9 +28,9 @@ with it. The calendar is simulated.
 (set randall-session (cwr/open--session graph 'randall))
 (set dan-session (cwr/open--session graph 'dan))
 (set recommendation (cwr/get--graph-resource-ref graph 'proposal))
-(def status ()
+(define-function status ()
   (record/get (cwr/review--resource chief-session recommendation rule) 'status))
-(def request--booking (meeting grants key)
+(define-function request--booking (meeting grants key)
   (cwr/request--invocation chief-session 'randall-calendar 'book--meeting
     (record/create 'request_id key 'input meeting) grants))
 ```
@@ -71,7 +71,7 @@ the reserve grant for this exact meeting.
 (cwr/grade--resource randall-session recommendation +2)
 (scenarios/office/check--result 'chief-sees-history
   (list (status) (map (cwr/list--grades chief-session recommendation)
-                      (fn (grade) (record/get grade 'score)))) '(passed (2 -1 0 3)))
+                      (function (grade) (record/get grade 'score)))) '(passed (2 -1 0 3)))
 (scenarios/office/check--result 'approval-is-specific
   (safe (request--booking (record/with proposal 'minutes 60) '(reserve) "changed")) nil)
 (set denied (request--booking proposal '(check) "denied"))
@@ -87,7 +87,7 @@ the reserve grant for this exact meeting.
 (cwr/grade--resource chief-session work +3 "Completed" 'completion-v1 before)
 (scenarios/office/check--result 'completed-work-has-a-new-version
   (list (cwr/list--grades chief-session work)
-        (map (cwr/list--grades chief-session work before) (fn (grade) (record/get grade 'score))))
+        (map (cwr/list--grades chief-session work before) (function (grade) (record/get grade 'score))))
   '(nil (3 1)))
 ```
 
@@ -113,7 +113,7 @@ Chief replies to the pending request after it has completed. The reply
 belongs to the earlier version. An ordinary comment leaves no grade.
 
 ```rbel code=grade-original
-(def reply (text) (cwr/grade--reply chief-session work before text))
+(define-function reply (text) (cwr/grade--reply chief-session work before text))
 (scenarios/office/check--result 'comments-are-not-grades
   (map '("Good call" "+1 hour" "2" "-4" "0 people" nil) reply)
   '(nil nil nil nil nil nil))
@@ -123,6 +123,6 @@ belongs to the earlier version. An ordinary comment leaves no grade.
 (scenarios/office/check--result 'reply-stays-on-the-original
   (list (cwr/list--grades chief-session work)
     (map (cwr/list--grades chief-session work before)
-      (fn (g) (list (record/get g 'score) (record/get g 'reason)))))
+      (function (g) (list (record/get g 'score) (record/get g 'reason)))))
   '(nil ((2 "good call") (0 nil) (-1 "missed a preference") (3 "Completed") (1 nil))))
 ```

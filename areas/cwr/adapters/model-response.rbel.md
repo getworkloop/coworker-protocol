@@ -32,16 +32,16 @@ returns the result of submitting `reply_to--message`.
 
 ```rbel code=model-response
 (namespace cwr)
-(def collect--history (refs source)
+(define-function collect--history (refs source)
   (if (not refs) (error 'source-message-not-in-conversation)
       (if (= (first refs) source) (list (first refs))
           (prepend (collect--history (rest refs) source) (first refs)))))
 
-(def generate--model-response (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
+(define-function generate--model-response (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
   (trace "response_start")
   (with (thread (cwr/read--resource session conversation read-grants)
           history (map (collect--history (record/get thread 'message_refs) source)
-            (fn (ref)
+            (function (ref)
             (cwr/read--resource session ref read-grants)))
           traced (trace "history_ready")
           history-text (to-text history)
@@ -71,8 +71,8 @@ the coworker's contract. The contract's predicates remain runtime checks; they
 are not yet a model-readable schema.
 
 ```rbel code=model-provider
-(def create--model-provider (model-turn session-id instructions read-grants reply-grants trace)
-  (fn (session invocation action input contract)
+(define-function create--model-provider (model-turn session-id instructions read-grants reply-grants trace)
+  (function (session invocation action input contract)
     (if (identical? action 'respond_to--message)
         (generate--model-response model-turn session-id session invocation
           (record/get input 'source_message_ref) (record/get input 'conversation_ref)
@@ -92,14 +92,14 @@ text without calling the callback leaves the invocation unfinished.
 ```rbel code=operation-response
 ; The current runtime selects one software tool per integration. Resolve
 ; again at dispatch so discovery confers no authority.
-(def addressed-tool (session)
+(define-function addressed-tool (session)
   (let (actor graph) (cwr/resolve--session session)
     (with (tool (cwr/resolve--tool session)
             contract (cwr/get--action-contract graph (record/get tool 'target) (record/get tool 'action)))
       (if (cwr/action-permitted? graph actor (record/get contract 'capability) (cwr/get--session-grants session))
           (list tool contract) (error 'unavailable-tool-action)))))
 
-(def list--actions (session)
+(define-function list--actions (session)
   (let selected (safe (addressed-tool session))
     (if selected
         (let (tool contract) selected
@@ -109,7 +109,7 @@ text without calling the callback leaves the invocation unfinished.
                       (list 'output (record/get contract 'output))
                       (list 'progress (record/get contract 'progress))))))))
 
-(def invoke--address (session parent call args)
+(define-function invoke--address (session parent call args)
   (with (tool (first (addressed-tool session))
           name (record/get tool 'name)
           target (record/get tool 'target)
@@ -126,7 +126,7 @@ text without calling the callback leaves the invocation unfinished.
 (export list--actions)
 (export invoke--address)
 
-(def response-operation (session invocation conversation call name args)
+(define-function response-operation (session invocation conversation call name args)
   (let submission (to-text (list invocation call))
     (if (and (= name "cwr_list_actions") (not args))
         (list '(status_code 200) (list 'result (list--actions session)))
@@ -147,8 +147,8 @@ text without calling the callback leaves the invocation unfinished.
                 '(activity responding)) '(assistant-progress))
         (error 'unsupported-response-operation))))
 
-(def local-response-provider (run instructions)
-  (fn (session invocation action input contract)
+(define-function local-response-provider (run instructions)
+  (function (session invocation action input contract)
     (if (not (identical? action 'respond_to--message)) (error 'unsupported-response-action))
     (with (conversation (record/get input 'conversation_ref)
             source (record/get input 'source_message_ref)
@@ -158,10 +158,10 @@ text without calling the callback leaves the invocation unfinished.
             context (list (list 'action action) (list 'invocation_ref invocation)
                           (list 'source_message_ref source)
                           (list 'messages
-                            (map recent (fn (ref)
+                            (map recent (function (ref)
                               (list ref (cwr/read--resource session ref '(assistant-read))))))))
       (run conversation context instructions
-        (fn (call name args)
+        (function (call name args)
           (response-operation session invocation conversation call name args))))))
 (export local-response-provider)
 ```

@@ -7,7 +7,7 @@ and checks its identifier and result. It does not run the Codex app server.
 (namespace nil)
 (require "~@/areas/rbel/stdlib/json/json.rbel.md")
 
-(def trace-check/decode ()
+(define-function trace-check/decode ()
   (let response
     (std/json/decode "{\"id\":\"initialize\",\"result\":{\"userAgent\":\"synthetic\",\"platformFamily\":\"unix\"}}"
                      (list (std/json/schema/types/object)))

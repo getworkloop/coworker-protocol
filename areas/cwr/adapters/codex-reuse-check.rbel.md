@@ -11,14 +11,14 @@ next turn initializes a fresh server. The mock does not start Codex.
 (require "~@/areas/rbel/mocks.rbel.md")
 (set check/reuse-stops 0)
 (mocks/with ((codex-app-server/start mocks/codex-start)
-             (codex-app-server/stop (fn () (set check/reuse-stops (+ check/reuse-stops 1))))
+             (codex-app-server/stop (function () (set check/reuse-stops (+ check/reuse-stops 1))))
              (codex-app-server/send mocks/codex-send)
              (codex-app-server/receive mocks/codex-receive))
   (let replies
     (list (codex-app-server/reusing-model-turn nil "first" "test")
           (codex-app-server/reusing-model-turn nil "second" "test")
           (try problem
-            (mocks/with ((codex-app-server/receive (fn (deadline) (error 'simulated))))
+            (mocks/with ((codex-app-server/receive (function (deadline) (error 'simulated))))
               (codex-app-server/reusing-model-turn nil "failure" "test"))
             problem 'unexpected-success)
           (codex-app-server/reusing-model-turn nil "after failure" "test"))
@@ -30,7 +30,7 @@ next turn initializes a fresh server. The mock does not start Codex.
   (codex-app-server/stop-model))
 (if (not (= check/reuse-stops 2)) (error 'codex-reuse-stop-failed))
 (if (not (= (length (filter mocks/codex-requests
-                       (fn (request) (= (record/get request "method") "initialize")))) 2))
+                       (function (request) (= (record/get request "method") "initialize")))) 2))
     (error 'codex-reuse-initialization-failed))
 (rbel/write-text (append "codex-reuse-passed" (list \lf)) rbel/stdout)
 ```

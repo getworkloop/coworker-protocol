@@ -51,7 +51,7 @@ Migrate a populated log twice. The newcomer sees only messages committed
 after joining. Existing participants retain their own authorized histories.
 
 ```rbel code
-(def expand-room (name)
+(define-function expand-room (name)
   (let (_ status output errors) (io "run" (arr "deno" "run" "-A" driver "add_member" folder name))
     (unless (= 0 status) (error errors))))
 (expand-room "justin")

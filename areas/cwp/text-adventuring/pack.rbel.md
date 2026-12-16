@@ -21,8 +21,8 @@ reference and returns a reply message reference.
 ```rbel code=respond-to-message-action
 (set respond-to-message-action
   (list '(capability respond_to--message)
-        (list 'input_valid (fn (input) (record/get input 'source_message_ref)))
-        (list 'output_valid (fn (input output) (record/get output 'reply_message_ref)))))
+        (list 'input_valid (function (input) (record/get input 'source_message_ref)))
+        (list 'output_valid (function (input output) (record/get output 'reply_message_ref)))))
 (export respond-to-message-action)
 ```
 

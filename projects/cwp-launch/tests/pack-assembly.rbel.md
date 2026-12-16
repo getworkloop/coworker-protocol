@@ -11,10 +11,10 @@ them: graph readiness must not dispatch software or contact a provider.
 (set assembly-check/calls 0)
 (set assembly-check/adapters
   (map text-adventuring/local-adapters
-       (fn ((name mode handler))
+       (function ((name mode handler))
          (list name mode
            (if (identical? mode 'session) nil
-               (fn args
+               (function args
                  (set assembly-check/calls (+ 1 assembly-check/calls))
                  (error 'adapter-called-during-assembly)))))))
 (set assembly-check/first
@@ -80,7 +80,7 @@ the reusable setup data. Both use the same resource names within separate scopes
     (error 'graph-checkpoints-shared))
 (set assembly-check/first-state
   (cwr/read--resource assembly-check/gm-first pocket-monster/game-state-ref '(gm-read-grant)))
-(set assembly-check/mutation (xar (first assembly-check/first-state) 'changed))
+(set assembly-check/mutation (bel/xar (first assembly-check/first-state) 'changed))
 (if (not (= '((scene "You stand beside an old oak tree."))
            (cwr/read--resource assembly-check/gm-second pocket-monster/game-state-ref '(gm-read-grant))))
     (error 'initial-state-shared))
@@ -89,7 +89,7 @@ the reusable setup data. Both use the same resource names within separate scopes
     (error 'setup-mutated))
 (set assembly-check/first-inbox
   (cwr/read--resource assembly-check/gm-first pocket-monster/@gm/inbox-ref '(gm-read-grant)))
-(set assembly-check/inbox-mutation (xar (first assembly-check/first-inbox) 'changed))
+(set assembly-check/inbox-mutation (bel/xar (first assembly-check/first-inbox) 'changed))
 (if (not (= '((items nil))
            (cwr/read--resource assembly-check/gm-second pocket-monster/@gm/inbox-ref '(gm-read-grant))))
     (error 'pack-template-data-shared))
@@ -100,7 +100,7 @@ Failure creates no sessions, modifies neither existing graph, and calls no
 adapter. Unknown explicit resource references are rejected during expansion.
 
 ```rbel code=reject-invalid-assembly
-(def assembly-check/reject (pack setup adapters)
+(define-function assembly-check/reject (pack setup adapters)
   (let sessions cwr/demo-sessions
     (if (safe (list (cwr/create--graph pack (record/get setup 'owner_ref) setup adapters)))
         (error 'invalid-assembly-accepted))
@@ -108,7 +108,7 @@ adapter. Unknown explicit resource references are rejected during expansion.
     nil))
 
 (assembly-check/reject assembly-check/pack pocket-monster/setup
-  (bel/rem 'gm-codex assembly-check/adapters (fn (entry name) (identical? (first entry) name))))
+  (bel/rem 'gm-codex assembly-check/adapters (function (entry name) (identical? (first entry) name))))
 (assembly-check/reject assembly-check/pack
   (put 'parameters '(((scenario "Missing state"))) pocket-monster/setup) assembly-check/adapters)
 (assembly-check/reject assembly-check/pack
@@ -137,7 +137,7 @@ adapter. Unknown explicit resource references are rejected during expansion.
 (assembly-check/reject assembly-check/pack pocket-monster/setup
   (put 'cwr/adapters/software (list 'action 12) assembly-check/adapters))
 (assembly-check/reject assembly-check/pack pocket-monster/setup
-  (put 'cwr/adapters/software (list 'response (fn args nil)) assembly-check/adapters))
+  (put 'cwr/adapters/software (list 'response (function args nil)) assembly-check/adapters))
 (if (not (and (= 0 assembly-check/calls)
              (= 1 (first (cwr/get--graph-state assembly-check/first)))
              (= 0 (first (cwr/get--graph-state assembly-check/second)))))

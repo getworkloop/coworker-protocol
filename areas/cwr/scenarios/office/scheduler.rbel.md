@@ -14,7 +14,7 @@ openings. The second reports the result of asking Randall’s calendar.
 (namespace scenarios)
 (require "chief.rbel.md")
 
-(def meeting? (input)
+(define-function meeting? (input)
   (and (record? input) (record/get input 'start) (record/get input 'guests)))
 
 (set scheduler
@@ -24,10 +24,10 @@ openings. The second reports the result of asking Randall’s calendar.
       'default_integration 'scheduler-app
       'actions (record/create
         'find--time (cwp/define--action-contract 'consult
-          (fn (query) (= query scenarios/office/availability-query))
-          (fn (query slots) (cwp/names? slots)))
+          (function (query) (= query scenarios/office/availability-query))
+          (function (query slots) (cwp/names? slots)))
         'arrange--booking (cwp/define--action-contract 'consult meeting?
-          (fn (input answer) (or (= input answer) (record/get answer 'reason))))))))
+          (function (input answer) (or (= input answer) (record/get answer 'reason))))))))
 
 (set office/scheduler-pack
   (cwp/define--pack
@@ -47,7 +47,7 @@ doesn’t tell Scheduler which time the two calendars share.
 (set office/tuesday-meeting
   (record/with scenarios/office/availability-query 'start 'tuesday-10 'guests '(dan alice)))
 (export office/tuesday-meeting)
-(def office/configure--scheduler (delegate)
+(define-function office/configure--scheduler (delegate)
   (record/with scenarios/office/setup
     'grants (append '((ask-scheduler chief (consult))
                       (lookup scheduler (availability))
@@ -66,25 +66,25 @@ Each request links to the work that prompted it. Chief reads Scheduler’s
 answer. The individual guests’ calendar replies stay with Scheduler.
 
 ```rbel code=scheduler-task
-(def office/open--scheduler-session (chief-session)
+(define-function office/open--scheduler-session (chief-session)
   (cwr/open--session (second (cwr/resolve--session chief-session)) 'scheduler))
 (export office/open--scheduler-session)
-(def office/assign--scheduler-task (chief-session parent action input)
+(define-function office/assign--scheduler-task (chief-session parent action input)
   (cwr/request--invocation chief-session 'scheduler action
     (record/create 'request_id (to-text parent) 'parent_invocation_ref parent 'input input)
     '(ask-scheduler)))
 (export office/assign--scheduler-task)
-(def finish--task (chief-session scheduler-session task answer)
+(define-function finish--task (chief-session scheduler-session task answer)
   (let receipt (cwr/submit--result scheduler-session task
                  (record/create 'submission_id (to-text task) 'result answer) '(assist))
     (record/get (cwr/read--resource chief-session (record/get receipt 'outcome_ref)) 'result)))
 
-(def check--openings (scheduler-session task query)
+(define-function check--openings (scheduler-session task query)
   (with (dan (scenarios/office/invoke--calendar-action scheduler-session task 'dan 'check--availability query '(lookup))
           alice (scenarios/office/invoke--calendar-action scheduler-session task 'alice 'check--availability query '(lookup)))
-    (common dan alice)))
+    (bel/common dan alice)))
 
-(def office/find--time (chief-session parent)
+(define-function office/find--time (chief-session parent)
   (with (scheduler-session (scenarios/office/open--scheduler-session chief-session)
           task (scenarios/office/assign--scheduler-task chief-session parent 'find--time scenarios/office/availability-query)
           work (cwr/receive--invocation scheduler-session task '(assist))
@@ -100,7 +100,7 @@ admitted requests reach the calendar. If issuance fails, Chief tells
 Randall and leaves the calendar alone.
 
 ```rbel code=scheduler-book
-(def office/book--meeting (booking-session parent meeting grants request-id)
+(define-function office/book--meeting (booking-session parent meeting grants request-id)
   (with (graph (second (cwr/resolve--session booking-session))
           work (cwr/request--invocation booking-session 'randall-calendar 'book--meeting
                  (record/create 'request_id request-id 'input meeting
@@ -113,13 +113,13 @@ Randall and leaves the calendar alone.
 
 ; A new task gives both calendar reads fresh request IDs.
 (export office/book--meeting)
-(def reserve--opening (scheduler-session task meeting grant)
+(define-function reserve--opening (scheduler-session task meeting grant)
   (let slots (check--openings scheduler-session task scenarios/office/availability-query)
     (if (contains? slots (record/get meeting 'start))
         (record/get (scenarios/office/book--meeting scheduler-session task meeting (list grant) (to-text task)) 'result)
         (record/create 'reason 'unavailable 'openings slots))))
 
-(def office/delegate--booking (chief-session parent meeting)
+(define-function office/delegate--booking (chief-session parent meeting)
   (with (scheduler-session (scenarios/office/open--scheduler-session chief-session)
           task (scenarios/office/assign--scheduler-task chief-session parent 'arrange--booking meeting)
           grant (safe (cwr/issue--grant chief-session 'share task))
@@ -137,7 +137,7 @@ For the offline examples, open fresh sessions and let Scheduler find the
 shared opening before Randall decides who books.
 
 ```rbel code=scheduler-start
-(def office/start--scheduling-request (delegate)
+(define-function office/start--scheduling-request (delegate)
   (with (graph (cwr/create--graph scenarios/office/scheduler-pack 'randall (scenarios/office/configure--scheduler delegate)
                  (list '(rbel-session session nil)
                        (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))

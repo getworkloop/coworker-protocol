@@ -19,7 +19,7 @@ start a fresh graph each time so the first booking cannot affect the next.
 ```rbel code=delegation-office
 (require "scheduler.rbel.md")
 
-(def confirm--meeting (randall-session chief-session parent result)
+(define-function confirm--meeting (randall-session chief-session parent result)
   (let receipt (cwr/submit--result chief-session parent
                  (record/create 'submission_id "confirmation" 'result result) '(respond))
     (record/get (cwr/read--resource randall-session (record/get receipt 'outcome_ref)) 'result)))
@@ -76,10 +76,10 @@ contains no link to the original request. Scheduler can read `used_by` on
 the grant to find that request and check its outcome.
 
 ```rbel code=limits
-(def attempt (session task meeting grant key)
+(define-function attempt (session task meeting grant key)
   (scenarios/office/book--meeting session task meeting (list grant) key))
 
-(def refusal (outcome)
+(define-function refusal (outcome)
   (list (record/get outcome 'status_code) (record/get outcome 'result)))
 
 (scenarios/office/check--result 'grant-covers-only-one-exact-booking

@@ -9,50 +9,50 @@ The calendar is an offline example. Try `cwr calendar find-time --minutes 30`.
 
 ```rbel code=actions
 (namespace nil)
-(def project/config-result (target args)
+(define-function project/config-result (target args)
   (let process (first (apply subprocess/start
                       (append (list 'inherit 'inherit 'inherit rbel/executable) args)))
     (subprocess/wait process)
     (record/create 'target target 'exit_code (subprocess/status process))))
 
-(def project/check (session invocation input)
+(define-function project/check (session invocation input)
   (if input
       (project/config-result "ci" '("config/ci.rbel.md" "--check"))
       (project/config-result "all" '("config/all.rbel.md" "--check"))))
 
-(def project/generate (session invocation input)
+(define-function project/generate (session invocation input)
   (project/config-result "all" '("config/all.rbel.md")))
 
-(def project/config-answer (input result)
+(define-function project/config-answer (input result)
   (and (= (record/get result 'target) (record/get input 'target "all"))
        (integer? (record/get result 'exit_code))))
 
-(def project/calendar (session invocation input)
+(define-function project/calendar (session invocation input)
   (record/create 'start "Tuesday 10 am" 'minutes (record/get input 'minutes)))
 
-(def project/action (name description fields accepts answers handler)
+(define-function project/action (name description fields accepts answers handler)
   (list name (record/with (cwp/define--action-contract name accepts answers)
                'description description 'input fields)
         handler))
 
-(def project/software (actor route . actions)
+(define-function project/software (actor route . actions)
   (cwp/define--coworker
     (record/create 'ref actor
-      'actions (map actions (fn ((name contract handler)) (list name contract)))
+      'actions (map actions (function ((name contract handler)) (list name contract)))
       'integrations (list (list route 'cwr/adapters/software 'action))
       'default_integration route
-      'action_bindings (map actions (fn ((name contract handler)) (list route name handler))))))
+      'action_bindings (map actions (function ((name contract handler)) (list route name handler))))))
 
 (set project/config
   (project/software 'config 'checker
     (project/action 'check
       "Check all generated files without writing. Use --target ci for workflows, CODEOWNERS and GitHub Terraform outputs."
       '((target (string) (example "ci")))
-      (fn (input) (or (not input) (= input '((target "ci")))))
+      (function (input) (or (not input) (= input '((target "ci")))))
       project/config-answer project/check)
     (project/action 'generate
       "Update the generated files from their RBel sources."
-      nil (fn (input) (not input))
+      nil (function (input) (not input))
       project/config-answer project/generate)))
 
 (set project/schedule
@@ -60,8 +60,8 @@ The calendar is an offline example. Try `cwr calendar find-time --minutes 30`.
     (project/action 'find-time
       "Find a fictional meeting slot for 30 or 60 minutes."
       '((minutes (integer) (required) (example "30")))
-      (fn (input) (or (= input '((minutes 30))) (= input '((minutes 60)))))
-      (fn (input result)
+      (function (input) (or (= input '((minutes 30))) (= input '((minutes 60)))))
+      (function (input result)
         (and (string? (record/get result 'start))
              (= (record/get input 'minutes) (record/get result 'minutes))))
       project/calendar)))
@@ -71,7 +71,7 @@ The local caller can check files and request a time with `ask`.
 Only the separate `write-config` grant lets the caller request generation.
 
 ```rbel code=project
-(def project/open ()
+(define-function project/open ()
   (let person (cwp/define--coworker
                 '((ref person) (integrations ((terminal local session)))
                   (default_integration terminal)))

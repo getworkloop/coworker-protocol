@@ -8,7 +8,7 @@ more of the OpenResponses specification, including streaming and tool calls.
 
 ```rbel code=openresponses
 (namespace cwr)
-(def adapters/openresponses/create (endpoint model input)
+(define-function adapters/openresponses/create (endpoint model input)
   (rbel/capability "http"
     (list 'object
       (list "endpoint" endpoint)

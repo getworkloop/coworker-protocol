@@ -22,7 +22,7 @@ providers on that same coworker. All four receive the same execution and
 completion grant. The organizer can still only ask for times and read results.
 
 ```rbel code=calendar-pack
-(def schedule/pack ()
+(define-function schedule/pack ()
   (let calendar
        (cwp/define--coworker
          (put 'integrations
@@ -39,8 +39,8 @@ answer. The runtime checks the result against the calendar contract just
 as it would for a person.
 
 ```rbel code=calendar-provider
-(def schedule/provider (turn)
-  (fn (session invocation action input contract)
+(define-function schedule/provider (turn)
+  (function (session invocation action input contract)
     (if (not (identical? action 'find--time)) (error 'unexpected-calendar-action))
     (with (minutes (record/get input 'minutes)
             choice (turn (to-text invocation)
@@ -60,12 +60,12 @@ The host supplies the two model functions when opening the graph. Opening
 the graph makes no model requests.
 
 ```rbel code=calendar-graph
-(def schedule/open (codex-turn apple-turn)
+(define-function schedule/open (codex-turn apple-turn)
   (cwr/create--graph (schedule/pack) 'organizer
     (list '(ref week) '(runtime_ref local) '(parameters nil)
           (list 'grants meeting/grants)
           (list 'execution_grants
-            (map '(by-hand automatic codex apple) (fn (route) (list (list 'calendar route) '(search))))))
+            (map '(by-hand automatic codex apple) (function (route) (list (list 'calendar route) '(search))))))
     (list '(rbel-session session nil)
           (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
           (list 'codex-model 'provider (schedule/provider codex-turn))
@@ -79,13 +79,13 @@ authority stay the same. Reusing an ID with a different route would
 change a request the runtime already recorded.
 
 ```rbel code=calendar-request
-(def schedule/ask (caller route request-id)
+(define-function schedule/ask (caller route request-id)
   (cwr/request--invocation caller 'calendar 'find--time
     (list (list 'request_id request-id)
           (list 'required_execution_integration_ref route)
           (list 'input (record/get meeting/request 'input))) '(ask)))
 
-(def schedule/result (caller work)
+(define-function schedule/result (caller work)
   (record/get (cwr/read--resource caller (cwr/await--outcome caller work)) 'result))
 ```
 
@@ -140,7 +140,7 @@ Check the recorded selection before running it. The organizer reads
 the result in exactly the same way.
 
 ```rbel code=run-calendar
-(def schedule/run (graph caller route request-id)
+(define-function schedule/run (graph caller route request-id)
   (let work (schedule/ask caller route request-id)
     (if (not (identical? route (record/get (cwr/read--resource caller work) 'execution_integration_ref)))
         (error 'unexpected-calendar-route))

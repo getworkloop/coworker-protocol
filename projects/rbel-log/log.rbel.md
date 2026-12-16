@@ -12,7 +12,7 @@ looks like a program stays data when read back.
 
 ```rbel code=records
 (namespace log)
-(def pack (x)
+(define-function pack (x)
   (if (not x) 'null
       (symbol? x) (list 'array "symbol" (symbol-to-text x))
       (identical? (type x) 'char) (list 'array "char" (list x))
@@ -21,7 +21,7 @@ looks like a program stays data when read back.
       (list? x) (prepend (prepend (map x pack) "list") 'array)
       (error 'unsupported-log-value)))
 
-(def unpack (x)
+(define-function unpack (x)
   (if (identical? x 'null) nil
       (string? x) x
       (not (identical? (first x) 'array)) (error 'invalid-log-record)
@@ -39,7 +39,7 @@ new position. If another writer has advanced the log, the result is the
 symbol `stale`. Read the changes before deciding whether to try again.
 
 ```rbel code=append
-(def append (cap expected value)
+(define-function append (cap expected value)
   (let result (rbel/capability cap
                 (list 'array "append" (rbel/integer/to-text expected)
                   (rbel/json (list 'encode (pack value)))))
@@ -54,13 +54,13 @@ Both operations return the next `(position value)` pair. At the end,
 pass the returned position to the next call.
 
 ```rbel code=observe
-(def next (cap op after)
+(define-function next (cap op after)
   (let row (rbel/capability cap (list 'array op (rbel/integer/to-text after)))
     (unless (identical? row 'null)
       (list (rbel/integer/from-text (second row))
             (unpack (rbel/json (list 'decode (third row))))))))
-(def read (cap after) (next cap "read" after))
-(def follow (cap after) (next cap "follow" after))
+(define-function read (cap after) (next cap "read" after))
+(define-function follow (cap after) (next cap "follow" after))
 (export read)
 (export follow)
 ```

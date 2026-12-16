@@ -38,8 +38,8 @@ These are the files a page REPL can load from the repository root.
 Share the same snapshot across the protocol walkthroughs.
 
 ```rbel code=sources
-(def site/documents (names)
-  (map names (fn (name) (append "areas/" name ".rbel.md"))))
+(define-function site/documents (names)
+  (map names (function (name) (append "areas/" name ".rbel.md"))))
 
 (set site/protocol
   (site/documents
@@ -86,7 +86,7 @@ checks, not a list of files to copy into production.
 ## Generate or check
 
 ```rbel code=output
-(def site/property (entry)
+(define-function site/property (entry)
   (let (name value) entry
     (let text (std/json/schema/types/string)
       (if (string? value) (std/json/schema/property name text)
@@ -95,14 +95,14 @@ checks, not a list of files to copy into production.
           (std/json/schema/property name (std/json/schema/types/array)
             (std/json/schema/items (std/json/schema/types/array) (std/json/schema/items text)))))))
 
-(def site/check-pages (pages seen)
+(define-function site/check-pages (pages seen)
   (when pages
     (let page (first pages)
-      (unless (in (length page) 4 5 6 7 8) (error "Expected a route, title, label, source and optional bundle and example"))
+      (unless (bel/in (length page) 4 5 6 7 8) (error "Expected a route, title, label, source and optional bundle and example"))
       (when (contains? seen (first page)) (error (append "Duplicate route: " (first page))))
-      (site/check-pages (rest pages) (join (first page) seen)))))
+      (site/check-pages (rest pages) (bel/join (first page) seen)))))
 
-(def site/outputs ()
+(define-function site/outputs ()
   (site/check-pages site/pages nil)
   (let schema (list (std/json/schema/types/object)
                      (apply std/json/schema/properties (map site/settings site/property)))

@@ -32,7 +32,7 @@ pending. Supply a model function or select Apple.
 ```
 
 ```rbel code=open-conversation
-(def open ((optional model-turn nil) (optional session-id abracadabra/session-id)
+(define-function open ((optional model-turn nil) (optional session-id abracadabra/session-id)
                        (optional selected-integration (record/get abracadabra/proposer 'default_integration))
                        (optional apple-turn apple/turn))
   (with (all-preferences (record/get abracadabra/proposer 'integration_preferences)
@@ -40,19 +40,19 @@ pending. Supply a model function or select Apple.
           factories
             (list
               (list 'codex-response
-                (fn (preferences)
-                  (if (not (all? preferences (fn (entry) (contains? '(model reasoning-effort) (first entry)))))
+                (function (preferences)
+                  (if (not (all? preferences (function (entry) (contains? '(model reasoning-effort) (first entry)))))
                       (error 'unsupported-provider-preference))
                   (or model-turn
-                    (fn (key prompt instructions)
+                    (function (key prompt instructions)
                       (error 'codex-turn-pending)))))
               (list 'apple-response
-                (fn (preferences)
+                (function (preferences)
                   (if preferences (error 'unsupported-provider-preference))
                   apple-turn)))
           adapters
             (prepend (map (record/get abracadabra/proposer 'integrations)
-                (fn ((ref adapter mode))
+                (function ((ref adapter mode))
                 (let factory (second (get adapter factories))
                   (if (not factory) (error 'unavailable-provider-adapter))
                   (list adapter 'provider
@@ -61,7 +61,7 @@ pending. Supply a model function or select Apple.
                       '(proposal-read) '(proposal-reply) cwr/trace--event)))))
               '(rbel-session session nil))
           pack (put 'coworkers
-                 (list (map (record/get abracadabra/pack 'coworkers) (fn (coworker)
+                 (list (map (record/get abracadabra/pack 'coworkers) (function (coworker)
                    (if (identical? (record/get coworker 'ref) 'proposer)
                        (put 'default_integration (list selected-integration) coworker)
                        coworker))))
@@ -76,10 +76,10 @@ pending. Supply a model function or select Apple.
 ```
 
 ```rbel code=propose
-(def propose (conversation text)
+(define-function propose (conversation text)
   (cwr/trace--event "propose_start")
   (let (session ref counter) conversation
-    (let number (xar counter (+ 1 (first counter)))
+    (let number (bel/xar counter (+ 1 (first counter)))
       (with (post (cwr/send--message session ref
                      (list (list 'send_id (append "transcript-" (to-text (first counter))))
                            (list 'text text)) '(caller-invoke))

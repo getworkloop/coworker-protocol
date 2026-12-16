@@ -107,7 +107,7 @@ For example, `(record/get value 'minutes)` reads the duration so
 `meeting?` can check that it’s greater than zero.
 
 ```rbel code=graph-walkthrough-meeting
-(def meeting? (value)
+(define-function meeting? (value)
   (and (record? value)
        (record/get value 'start) (symbol? (record/get value 'start))
        (< 0 (record/get value 'minutes))
@@ -128,8 +128,8 @@ and `meeting?` to check the answer.
       'actions (record/create
         'schedule--meeting
         (cwp/define--action-contract 'schedule
-          (fn (input) (and (record? input) (record/get input 'source_message_ref)))
-          (fn (input answer) (meeting? answer)))))))
+          (function (input) (and (record? input) (record/get input 'source_message_ref)))
+          (function (input answer) (meeting? answer)))))))
 (export office/chief)
 ```
 
@@ -139,7 +139,7 @@ Each calendar offers one action. A software integration connects
 that action to the function that performs it.
 
 ```rbel code=graph-walkthrough-calendars
-(def define--calendar (calendar-ref integration action contract handler)
+(define-function define--calendar (calendar-ref integration action contract handler)
   (cwp/define--coworker
     (record/create
       'ref calendar-ref
@@ -156,12 +156,12 @@ the double hyphen separates the verb `define` from its object,
 `availability-calendar`.
 
 ```rbel code=define-availability-calendars
-(def define--availability-calendar (calendar-ref integration slots)
+(define-function define--availability-calendar (calendar-ref integration slots)
   (define--calendar calendar-ref integration 'check--availability
     (cwp/define--action-contract 'availability
-      (fn (query) (= query '((minutes 30) (week next))))
-      (fn (query answer) (cwp/names? answer)))
-    (fn (session work input) slots)))
+      (function (query) (= query '((minutes 30) (week next))))
+      (function (query answer) (cwp/names? answer)))
+    (function (session work input) slots)))
 ```
 
 Randall’s calendar accepts a meeting and confirms the same details.
@@ -170,8 +170,8 @@ The runtime records that confirmation as the booking result.
 ```rbel code=graph-walkthrough-booking-calendar
 (set booking-calendar
   (define--calendar 'randall-calendar 'booking-app 'book--meeting
-    (cwp/define--action-contract 'book meeting? (fn (meeting answer) (= meeting answer)))
-    (fn (session work meeting) meeting)))
+    (cwp/define--action-contract 'book meeting? (function (meeting answer) (= meeting answer)))
+    (function (session work meeting) meeting)))
 ```
 
 ## Build the graph
@@ -235,7 +235,7 @@ own work.
 ## Check the results
 
 ```rbel code=graph-walkthrough-expect
-(def office/check--result (name actual expected)
+(define-function office/check--result (name actual expected)
   (if (= actual expected) name (error (list name actual))))
 (export office/check--result)
 ```

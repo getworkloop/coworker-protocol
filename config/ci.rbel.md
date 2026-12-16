@@ -54,13 +54,13 @@ GitHub evaluates expressions inside workflow strings. A check name must
 stay the same across runs so that GitHub can match it to the merge rule.
 
 ```rbel code=validate
-(def ci/contains-expression? (text)
+(define-function ci/contains-expression? (text)
   (and text (or (starts-with? text "${{") (ci/contains-expression? (rest text)))))
 
-(def ci/check--name (name field)
+(define-function ci/check--name (name field)
   (unless (string? name) (error (append "Invalid " field ": expected one string")))
   (unless (and (rbel/printable? name)
-               (any? name (fn (ch) (not (identical? ch (first " ")))))
+               (any? name (function (ch) (not (identical? ch (first " ")))))
                (not (ci/contains-expression? name)))
     (error (append "Invalid " field ": '" name "'. Use printable, nonblank literal text."))))
 ```
@@ -69,7 +69,7 @@ Check each entry before looking up its label. A repeated ID would hide
 one entry and a repeated label would make two checks indistinguishable.
 
 ```rbel code=job-names
-(def ci/check--job (job seen)
+(define-function ci/check--job (job seen)
   (unless (and (pair? job) (string? (first job)))
     (error (list "Invalid job ID" job)))
   (let key (first job)
@@ -77,14 +77,14 @@ one entry and a repeated label would make two checks indistinguishable.
     (unless (and (list? job) (= (length job) 2) (string? (second job)))
       (error (append "Invalid job name for " key ": expected one string")))
     (ci/check--name (second job) (append "job name for " key))
-    (map seen (fn ((other previous))
+    (map seen (function ((other previous))
       (when (= (second job) previous)
         (error (append "Duplicate job name '" previous "' for " other ", " key)))))))
 
-(def ci/check--jobs (jobs seen)
+(define-function ci/check--jobs (jobs seen)
   (when jobs
     (ci/check--job (first jobs) seen)
-    (ci/check--jobs (rest jobs) (join (first jobs) seen))))
+    (ci/check--jobs (rest jobs) (bel/join (first jobs) seen))))
 ```
 
 ### Share names with Terraform and the performance runner
@@ -93,10 +93,10 @@ The JSON schema keeps every display name a string, even when a name
 looks like a boolean. Build its properties from the validated job IDs.
 
 ```rbel code=encode
-(def ci/job-property (job)
+(define-function ci/job-property (job)
   (std/json/schema/property (first job) (std/json/schema/types/string)))
 
-(def ci/schema ()
+(define-function ci/schema ()
   (list (std/json/schema/types/object)
         (std/json/schema/properties
           (std/json/schema/property "workflow" (std/json/schema/types/string))
@@ -115,15 +115,15 @@ Each step below becomes a YAML object. Use `ci/run` for a single command
 and `ci/step` when a label helps someone find a failure in the log.
 
 ```rbel code=steps
-(def ci/checkout (depth)
+(define-function ci/checkout (depth)
   (list 'object
      '("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
      (list "with" (list 'object '("persist-credentials" false) (list "fetch-depth" depth)))))
 
-(def ci/run (command)
+(define-function ci/run (command)
   (list 'object (list "run" command)))
 
-(def ci/step (label command)
+(define-function ci/step (label command)
   (list 'object (list "name" label) (list "run" command)))
 ```
 
@@ -163,7 +163,7 @@ compiler and source checks ahead of the longer native suite.
       '("GH_TOKEN" "${{ github.token }}")))
     '("run" "python3 -B coworkers/test-selection/checks.py --apply")))
 
-(def ci/optional (key step)
+(define-function ci/optional (key step)
   (append step (list (list "if" (append "steps.plan.outcome != 'success' || steps.plan.outputs." key " != 'skip'")))))
 
 (set ci/terraform
@@ -306,13 +306,13 @@ Check both directions. A typo can leave one ID without a job and another
 without a name. Report both in the same run.
 
 ```rbel code=job-ids
-(def ci/check--ids (entries expected problem)
+(define-function ci/check--ids (entries expected problem)
   (if (not entries) nil
       (let key (first (first entries))
         (append (unless (contains? expected key) (append problem " job ID '" key "'" (list \lf)))
                 (ci/check--ids (rest entries) expected problem)))))
 
-(def ci/validate ()
+(define-function ci/validate ()
   (ci/check--name ci/title "workflow name")
   (ci/check--jobs ci/jobs nil)
   (let errors (append (ci/check--ids ci/jobs (map ci/specs first) "Invalid")
@@ -326,7 +326,7 @@ Each job inherits the runner and gets its name from the shared list.
 Preserve job-specific options such as permissions and dependencies.
 
 ```rbel code=assemble-workflow
-(def ci/create--job ((key minutes steps . options))
+(define-function ci/create--job ((key minutes steps . options))
   (list key
     (append (list 'object (list "name" (record/get ci/jobs key))
                   '("runs-on" "ubuntu-latest"))
@@ -334,7 +334,7 @@ Preserve job-specific options such as permissions and dependencies.
             (when minutes (list (list "timeout-minutes" minutes)))
             (list (list "steps" steps)))))
 
-(def ci/workflow ()
+(define-function ci/workflow ()
   (list 'object
     (list "name" ci/title)
     '("on" (object ("pull_request" null) ("push" (object ("branches" (array "main"))))))
@@ -560,7 +560,7 @@ only GitHub metadata and logs. Run the reporter from the trusted default branch.
 
 
 ```rbel code=jev
-(def ci/jev ()
+(define-function ci/jev ()
   (list 'object
     '("name" "Jev test selection trial")
     '("run-name" "Jev ${{ github.event.action }} ${{ github.event.workflow_run.id || inputs.run_id || github.run_id }}")
@@ -643,7 +643,7 @@ changed before looking up the stack.
 The link workflow needs write access to update pull requests.
 
 ```rbel code=link-stack
-(def ci/link-stack ()
+(define-function ci/link-stack ()
   (list 'object
     '("name" "Link dependent pull requests")
     '("on" (object
@@ -684,7 +684,7 @@ CWP, CWR and RBel roots. Ordinary `INTENT.md` files remain outside it.
     "/coworkers/rbel-bootstrap/**/*.rs"
     "INTENT.protected.rbel.md"))
 
-(def ci/format--owner (path)
+(define-function ci/format--owner (path)
   (append path " " ci/owner))
 ```
 
@@ -705,10 +705,10 @@ for those files.
 ```rbel code=codeowners
 (set ci/notice (append "# Generated from config/ci.rbel.md." (list \lf)))
 
-(def ci/codeowners ()
+(define-function ci/codeowners ()
   (append ci/notice
     (apply append (map ci/protected
-      (fn (path) (append (ci/format--owner path) (list \lf)))))
+      (function (path) (append (ci/format--owner path) (list \lf)))))
     "/coworkers/rbel-bootstrap/planner/**/*.rs" (list \lf)
     "/coworkers/rbel-bootstrap/planner_stats.rs" (list \lf)))
 ```
@@ -724,13 +724,13 @@ methods and force pushes.
 ```rbel code=scope
 (set ci/main "refs/heads/main")
 
-(def ci/create--bypass (mode)
+(define-function ci/create--bypass (mode)
   (list 'object
     (list "actor_id" ci/team-id)
     '("actor_type" "Team")
     (list "bypass_mode" mode)))
 
-(def ci/create--conditions (ref)
+(define-function ci/create--conditions (ref)
   (let branches (list 'object (list "include" (list 'array ref)) '("exclude" (array)))
     (list 'object (list "ref_name" branches))))
 ```
@@ -739,7 +739,7 @@ Each ruleset names its branches and bypass mode alongside the rule.
 Keep Terraform's deletion protection on every ruleset.
 
 ```rbel code=ruleset
-(def ci/create--ruleset (name ref mode rules)
+(define-function ci/create--ruleset (name ref mode rules)
   (list 'object
     (list "name" name)
     '("repository" "coworker-protocol")
@@ -798,7 +798,7 @@ existing rulesets even if their GitHub display names change.
     (list "code_owners"
       (ci/create--ruleset "Code owner review" ci/main "pull_request" ci/owner-review))))
 
-(def ci/rulesets ()
+(define-function ci/rulesets ()
   (let resources (list 'object (list "github_repository_ruleset" ci/policies))
     (list 'object (list "resource" resources))))
 ```
@@ -809,10 +809,10 @@ Validate names and IDs before rendering any files. The [shared generator](genera
 compares all six files in check mode or stages them for replacement with rollback.
 
 ```rbel code=outputs
-(def ci/render (workflow)
+(define-function ci/render (workflow)
   (append ci/notice (std/yaml/encode workflow)))
 
-(def ci/outputs ()
+(define-function ci/outputs ()
   (ci/validate)
   (list (list "infra/github/ci.json"
               (append (std/json/encode ci/names (ci/schema)) (list \lf)))

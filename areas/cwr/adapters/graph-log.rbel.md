@@ -16,19 +16,19 @@ A competing writer invalidates our view. Reopen before retrying.
 
 ```rbel code=writer
 (namespace graph-log)
-(def store (cap position entry)
+(define-function store (cap position entry)
   (let next (log/append cap position entry)
     (if (identical? next 'stale) (error 'stale-graph) next)))
 
-(def change (checkpoint rows requests previous)
+(define-function change (checkpoint rows requests previous)
     (let added nil
       (while (not (identical? requests previous))
         (unless requests (error 'missing-request-history))
-        (push (pop requests) added))
+        (bel/push (bel/pop requests) added))
       (list 'commit checkpoint rows (reverse added))))
 
-(def writer (cap position)
-  (fn (checkpoint rows requests previous)
+(define-function writer (cap position)
+  (function (checkpoint rows requests previous)
     (set position (store cap position (change checkpoint rows requests previous)))))
 ```
 
@@ -39,7 +39,7 @@ entries in order, restoring data directly. Install the writer only after
 recovery so reading old results never calls an executor or appends records.
 
 ```rbel code=open
-(def restore-one (state entry)
+(define-function restore-one (state entry)
   (let (tag version rows requests) entry
     (unless (and (identical? tag 'commit) (= 4 (length entry))
                  (or (= version (+ 1 (first state)))
@@ -47,22 +47,22 @@ recovery so reading old results never calls an executor or appends records.
       (error 'invalid-graph-commit))
     (list version (append rows (second state)) (append requests (third state)))))
 
-(def restore (state entry)
+(define-function restore (state entry)
   (if (identical? (first entry) 'batch)
       (do (unless (rest entry) (error 'empty-graph-batch))
           (each change (rest entry) (set state (restore-one state change)))
           state)
       (restore-one state entry)))
 
-(def catch-up (cell cap position (optional block nil))
+(define-function catch-up (cell cap position (optional block nil))
   (bel/with (state (first cell) row (if block (log/follow cap position) (log/read cap position)))
     (while row
       (unless (= (first row) (+ 1 position)) (error 'missing-graph-entry))
       (set state (restore state (second row)) position (first row) row (log/read cap position)))
-    (xar cell state)
+    (bel/xar cell state)
     position))
 
-(def attach (graph cap revision mode (optional prepare))
+(define-function attach (graph cap revision mode (optional prepare))
   (bel/with (cell (second graph) ref (record/get (first graph) 'ref))
     (unless (and ref revision (string? revision) (= 0 (first (first cell))) (not (rest cell)))
       (error 'expected-fresh-graph))
@@ -79,22 +79,22 @@ recovery so reading old results never calls an executor or appends records.
                       (error 'missing-graph-log))
             position (catch-up cell cap start))
       (if (identical? mode 'shared)
-          (do (xdr cell (list (fn args (error 'read-only-graph)))) position)
+          (do (bel/xdr cell (list (function args (error 'read-only-graph)))) position)
           (identical? mode 'atomic)
-          (let write (fn (entry) (when prepare (prepare entry)) (set position (store cap position entry)))
-            (xdr cell (list (fn (version rows requests previous)
+          (let write (function (entry) (when prepare (prepare entry)) (set position (store cap position entry)))
+            (bel/xdr cell (list (function (version rows requests previous)
               (write (change version rows requests previous)))))
-            (fn (draft edit)
+            (function (draft edit)
               (let (value entry) (graph-log/stage draft (first cell) edit)
                 (when entry (write entry))
-                (xar cell (first (second draft)))
+                (bel/xar cell (first (second draft)))
                 value)))
           mode
-          (do (xdr cell (list (writer cap position))) graph)
-          (do (xdr cell (list (fn args (error 'read-only-graph))))
-              (fn () (set position (catch-up cell cap position))))))))
+          (do (bel/xdr cell (list (writer cap position))) graph)
+          (do (bel/xdr cell (list (function args (error 'read-only-graph))))
+              (function () (set position (catch-up cell cap position))))))))
 
-(def open (graph cap revision) (attach graph cap revision t))
+(define-function open (graph cap revision) (attach graph cap revision t))
 (export open)
 ```
 
@@ -108,7 +108,7 @@ leaves the previous state and position intact. Only the log position is
 shared. Each consumer tracks its own progress through the conversation.
 
 ```rbel code=reader
-(def reader (graph cap revision) (attach graph cap revision nil))
+(define-function reader (graph cap revision) (attach graph cap revision nil))
 (export reader)
 ```
 
@@ -133,33 +133,33 @@ A failed attempt leaves the public graph untouched.
 
 ```rbel code=shared
 
-(def stage (draft state edit)
+(define-function stage (draft state edit)
   (let changes nil
-    (xar (second draft) state)
-    (xdr (second draft) (list (fn (version rows requests previous)
-      (push (change version rows requests previous) changes))))
+    (bel/xar (second draft) state)
+    (bel/xdr (second draft) (list (function (version rows requests previous)
+      (bel/push (change version rows requests previous) changes))))
     (let result (edit)
       (list result (if (rest changes) (prepend (reverse changes) 'batch) (first changes))))))
 
 (export stage)
 ; One local writer. Stage pure edits as a batch and execute providers on
 ; the live graph only after the append succeeds.
-(def atomic (graph cap revision (optional prepare)) (attach graph cap revision 'atomic prepare))
+(define-function atomic (graph cap revision (optional prepare)) (attach graph cap revision 'atomic prepare))
 (export atomic)
-(def shared (graph draft cap revision)
+(define-function shared (graph draft cap revision)
   (with (cell (second graph)
           position (attach graph cap revision 'shared)
-          sync (fn () (set position (catch-up cell cap position)))
-          wait (fn () (set position (catch-up cell cap position t))))
+          sync (function () (set position (catch-up cell cap position)))
+          wait (function () (set position (catch-up cell cap position t))))
     (list sync wait
-      (fn (edit)
+      (function (edit)
         (bel/with (next 'stale result nil)
           (while (identical? next 'stale)
             (sync)
             (let (value entry) (stage draft (first cell) edit)
               (set result value next (if entry (log/append cap position entry) position))))
           (set position next)
-          (xar cell (first (second draft)))
+          (bel/xar cell (first (second draft)))
           result)))))
 (export shared)
 ```

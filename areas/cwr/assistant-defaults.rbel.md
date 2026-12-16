@@ -13,7 +13,7 @@ provider can use them when reading and replying.
 
 ```rbel code=assistant-setup
 (namespace cwr)
-(def create--local-assistant-setup (graph runtime person assistant integration)
+(define-function create--local-assistant-setup (graph runtime person assistant integration)
   (list (list 'ref graph) (list 'runtime_ref runtime) (list 'owner_ref person)
         '(parameters nil)
         (list 'grants
@@ -38,8 +38,8 @@ The provider's read and reply grants match the setup above.
 
 ```rbel code=assistant-adapters
 (require "adapters/model-response.rbel.md")
-(def trace--assistant-stage (stage) nil)
-(def create--local-assistant-adapters (provider model-turn session-id instructions)
+(define-function trace--assistant-stage (stage) nil)
+(define-function create--local-assistant-adapters (provider model-turn session-id instructions)
   (list '(rbel-session session nil)
         (list provider 'provider
           (cwr/create--model-provider model-turn session-id instructions

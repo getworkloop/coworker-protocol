@@ -25,7 +25,7 @@ date as a string, so keep the quotes when updating it.
 The same renderer supplies the bytes for generation and read-only comparison.
 
 ```rbel code=output
-(def wrangler/outputs ()
+(define-function wrangler/outputs ()
   (list (list "experiments/async-host/wrangler.toml"
               (std/toml/encode wrangler/worker))))
 
