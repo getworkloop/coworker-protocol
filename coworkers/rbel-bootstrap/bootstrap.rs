@@ -61,7 +61,21 @@ impl RbelHost {
     pub fn load_document(&mut self, path: &std::path::Path) -> Result<(), String> {
         if self.evaluator.document.reader.is_some() {
             let name = path.to_str().ok_or("invalid source path")?;
-            return self.evaluator.load_host_entry(name);
+            // Start at the host root. Keep the last successful entry as a
+            // relative path origin, separate from the active load stack.
+            let previous = self.evaluator.document.entry.take();
+            let loaded = self.evaluator.document.resolve(name, None).and_then(|entry| {
+                self.evaluator.evaluate_source(entry.clone())?;
+                Ok(entry)
+            });
+            match loaded {
+                Ok(entry) => self.evaluator.document.entry = Some(entry),
+                Err(error) => {
+                    self.evaluator.document.entry = previous;
+                    return Err(error);
+                }
+            }
+            return Ok(());
         }
         let source = std::fs::read_to_string(path).map_err(|error| error.to_string())?;
         self.load_document_source(path, &source)

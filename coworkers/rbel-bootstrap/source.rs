@@ -126,6 +126,7 @@ pub(super) struct Document {
     pub(super) loaded: std::collections::BTreeSet<DocumentId>,
     root: PathBuf,
     pub(super) reader: Option<Rc<dyn Fn(&str) -> Result<Option<String>, String>>>,
+    pub(super) entry: Option<Source>,
     pub(super) chain: Vec<Source>,
 }
 
@@ -133,7 +134,7 @@ impl Document {
     pub(super) fn stdin() -> Result<Self, String> {
         let root = std::env::current_dir().and_then(|path| path.canonicalize())
             .map_err(|error| format!("working directory: {error}"))?;
-        Ok(Self { root, loaded: Default::default(), reader: None, chain: vec![] })
+        Ok(Self { root, loaded: Default::default(), entry: None, reader: None, chain: vec![] })
     }
 
     pub(super) fn file(path: &Path) -> Result<Self, String> {
@@ -144,6 +145,10 @@ impl Document {
         }
         context.chain.push(Source::File(path));
         Ok(context)
+    }
+
+    pub(super) fn current(&self) -> Option<&Source> {
+        self.chain.last().or(self.entry.as_ref())
     }
 
     pub(super) fn resolve(&self, reference: &str, origin: Option<&Source>) -> Result<Source, String> {
@@ -157,7 +162,7 @@ impl Document {
         let rooted = reference.strip_prefix("~@/");
         let (reference, current) = match rooted {
             Some(path) => (path, None),
-            None => (reference, origin.or_else(|| self.chain.last())),
+            None => (reference, origin.or_else(|| self.current())),
         };
         // Reject parent steps before joining or normalizing, even inside the root.
         if reference.split('/').any(|part| part == "..") || reference.contains(['\\', ':', '\0']) {
@@ -256,7 +261,7 @@ mod tests {
     #[test]
     fn host_root_is_independent_of_the_loading_document() {
         let context = Document {
-            root: PathBuf::new(), loaded: Default::default(),
+            root: PathBuf::new(), loaded: Default::default(), entry: None,
             reader: Some(Rc::new(|key| Ok((key != "pkg").then(|| key.to_owned())))),
             chain: vec![Source::Hosted("nested/main.bel".into(), Rc::from(""))],
         };
@@ -271,7 +276,7 @@ mod tests {
     #[test]
     fn local_loads_stay_within_the_canonical_read_boundary() {
         let root = Path::new("areas/rbel").canonicalize().unwrap();
-        let context = Document { root: root.clone(), loaded: Default::default(), reader: None, chain: vec![] };
+        let context = Document { root: root.clone(), loaded: Default::default(), entry: None, reader: None, chain: vec![] };
         for reference in ["../cwp/cwp.rbel.md", "missing/../base.bel", "/base.bel", "~@/../cwp/cwp.rbel.md", "cwp://x"] {
             assert!(context.resolve(reference, None).is_err());
         }

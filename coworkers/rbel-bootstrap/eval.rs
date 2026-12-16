@@ -552,15 +552,6 @@ impl Evaluator {
         }).map_err(|error| format!("bel.rbel.md:{error}"))
     }
 
-    pub(super) fn load_host_entry(&mut self, name: &str) -> Result<()> {
-        // Resolve from the host root. A completed entry supplies the origin
-        // for later evaluations but is no longer on the active load stack.
-        let entry = self.document.resolve(name, None)?;
-        self.evaluate_source(entry.clone())?;
-        self.origin = Some(Rc::new(entry));
-        Ok(())
-    }
-
     pub(super) fn evaluate_source(&mut self, source: Source) -> Result<Option<Value>> {
         let id = source.identity();
         let result = self.run_document_source(source)?;
@@ -612,7 +603,7 @@ impl Evaluator {
     }
 
     pub(super) fn source(&self) -> Option<Rc<Source>> {
-        self.origin.clone().or_else(|| self.document.chain.last().cloned().map(Rc::new))
+        self.origin.clone().or_else(|| self.document.current().cloned().map(Rc::new))
     }
 
     pub(super) fn at_source<T>(&mut self, origin: Option<Rc<Source>>, evaluate: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
