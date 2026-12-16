@@ -117,18 +117,44 @@ behavior. The examples check ordinary RBel results before any planner runs.
 | Reachable nodes | Successive frontiers, queue, handwritten queue and lookup | Visit each node once in breadth-first order through cycles and shared paths. |
 | Oldest open request | Find, filter then first, recursive search | The same list yields A, B, no result, then A as its rows change through aliases. |
 
-### What to try next
+### Ordered lookup
 
-Start with ordered lookup. Can a single representation describe looking up
-a department's count, joining an employee to offices and checking membership?
-The caller may need a yes or no, one original object, or every match in
-order. A key alone loses that distinction.
+The [lookup analyzer](lookup.py) follows closed helpers and single-argument
+callbacks through the corpus. It recognizes lookups in eleven definitions
+across five workloads. Run it from this directory in the development shell.
 
-Next, represent which values a caller consumes separately from which calls
-must run. The effect example returns the same one-item list twice. One
-version visits three items and the other visits one. A limit on the
-output alone cannot justify early termination. The live query also shows
-why list identity alone cannot establish that a previous answer is current.
+```sh
+RBEL_BUILD_MODE=no-pgo python3 lookup.py
+RBEL_BUILD_MODE=no-pgo python3 -B -m unittest -v test_lookup test_experiment
+```
+
+A lookup describes which list to search, which part of each candidate to
+compare, the comparison (`=` or `id`), the value sought, the result needed,
+and how far the original predicate runs. Arguments and enclosing rows are
+numbered from zero. For example, in the office join, the department of
+the outer row supplies the key for the search in argument 1. Row 0
+denotes the current employee and row 1 denotes the current office.
+
+| Caller | Result needed | Original predicate visits |
+| --- | --- | --- |
+| Intersection | Whether a match exists in the right list. Emit the original left item. | Through the first match |
+| Department counts | Number of matching employees, including repeated rows | All rows |
+| Office join | Every matching office, in order, including duplicates | All rows per employee |
+| Graph neighbors | First matching adjacency row, then read its tail | Through the first match |
+| Oldest open request | First open row, then read its name | Through the first match for search and recursion, all rows for filter followed by first |
+
+The graph search and its recursive counterpart yield the same plan.
+The two intersection variants share a membership check but deduplicate at
+different points. The surrounding operations retain that distinction.
+Outside a truth test, `bel/mem` can expose the original list suffix.
+
+The [recognition tests](test_lookup.py) check the derived structure.
+The analyzer assumes fixed library operations and well-formed inputs.
+It handles the neighbor lookup inside graph traversal and the query inside
+a changing history. It does not plan the whole traversal, track mutations,
+or execute an index. A list can change through an alias between calls.
+
+### Independent checks
 
 Keep these existing RBel programs out of rule development. Run them as
 holdouts after choosing the representation. Check that a proposed plan
