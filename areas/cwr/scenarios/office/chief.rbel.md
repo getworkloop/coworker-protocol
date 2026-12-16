@@ -26,12 +26,12 @@ checks permission again when Chief makes the request.
 (def list--options (graph answers)
   (if (and (get 'dan answers) (get 'alice answers))
       (if (allowed? graph 'randall-calendar 'book--meeting '(reserve))
-          (map (dedup (append (record/get answers 'dan) (record/get answers 'alice)))
+          (map (unique (append (record/get answers 'dan) (record/get answers 'alice)))
                (fn (slot) (list (append "book-" (prs slot)) slot))))
-      (map (keep (fn (guest)
+      (map (filter '(dan alice)
+                 (fn (guest)
                    (and (no (get guest answers))
-                        (allowed? graph guest 'check--availability '(check))))
-                 '(dan alice))
+                        (allowed? graph guest 'check--availability '(check)))))
            (fn (guest) (list (append "check-" (prs guest)) guest)))))
 ```
 
@@ -44,8 +44,8 @@ request. Each calendar runs under its own grant.
 ```rbel code=chief-calendar
 (def office/invoke--calendar-action (session parent target action input grants)
   (let (actor graph) (cwr/resolve--session session)
-    (withs (integration (record/get (record/get (car graph) 'bindings) target)
-            execution-grants (record/get (record/get (car graph) 'execution_grants) (list target integration))
+    (withs (integration (record/get (record/get (first graph) 'bindings) target)
+            execution-grants (record/get (record/get (first graph) 'execution_grants) (list target integration))
             work (cwr/request--invocation session target action
                    (record/create 'request_id (prs (list parent target))
                                   'input input 'parent_invocation_ref parent) grants)
@@ -101,7 +101,7 @@ final answer from CWR after Chief finishes.
                    (map (record/get scenarios/office/pack 'coworkers)
                         (fn (coworker) (if (id (record/get coworker 'ref) 'chief) assistant coworker)))))
           setup (record/with week 'execution_grants
-                  (cons '((chief chief-ai) (respond)) (record/get week 'execution_grants))))
+                  (prepend (record/get week 'execution_grants) '((chief chief-ai) (respond)))))
     (cwr/create--graph pack 'randall setup
       (list '(rbel-session session nil)
             (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)

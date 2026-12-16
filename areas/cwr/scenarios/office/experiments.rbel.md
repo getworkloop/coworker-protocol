@@ -30,7 +30,7 @@ A missing choice gets zero. No one has to answer another question.
       (evaluate (record/get (record/get saved 'data) 'result)) nil rubric
       (record/get saved 'checkpoint_ref))))
 (def requests (session)
-  (caddr (cwr/get--graph-state (cadr (cwr/resolve--session session)))))
+  (third (cwr/get--graph-state (second (cwr/resolve--session session)))))
 (set before (requests reviewer))
 (regrade reviewer subject 'walk-v1 grade--walk)
 (regrade reviewer subject 'whiteboard-v1 grade--equipment)
@@ -84,10 +84,10 @@ a different decision maker, supply another function of the same inputs
 and change its version label. A missing grade is distinct from a zero.
 
 ```rbel code=repeat-decisions
-(def numbers (n) (if (> n 0) (cons n (numbers (- n 1)))))
+(def numbers (n) (if (> n 0) (prepend (numbers (- n 1)) n)))
 (def distribution (values)
-  (map (dedup values) (fn (value)
-    (list value (len (keep (fn (v) (= v value)) values))))))
+  (map (unique values) (fn (value)
+    (list value (length (filter values (fn (v) (= v value))))))))
 (def office/repeat--decision (n scenario decide policy evaluate rubric shortlist feedback)
   (let samples (map (rev (numbers n))
                  (fn (i)
@@ -97,7 +97,7 @@ and change its version label. A missing grade is distinct from a zero.
                        (list i (get--chosen-room decision) (or score 'missing))))))
     (record/create 'scenario scenario 'policy policy 'rubric rubric 'trials samples
       'shortlist shortlist 'feedback feedback
-      'rooms (distribution (map samples cadr)) 'scores (distribution (map samples caddr)))))
+      'rooms (distribution (map samples second)) 'scores (distribution (map samples third)))))
 (export office/repeat--decision)
 (set report
   (scenarios/office/repeat--decision 100 'office-v1 scenarios/office/decide--room 'chief-v1

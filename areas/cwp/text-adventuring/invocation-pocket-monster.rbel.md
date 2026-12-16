@@ -128,7 +128,7 @@ OK, for this one, let's read the message and reply.
 
 ```rbel code=read-opening-source
 (set pocket-monster/@gm/opening-inbox-item
-  (car
+  (first
     (record/get
       (record/get pocket-monster/@gm/opening-inbox-read 'data)
       'items)))
@@ -275,7 +275,7 @@ pocket-monster/@gm/opening-responding-receipt
           thread (record/get read 'data)
           activity (fn (field)
                      (record/get (cwr/read--resource-version session
-                                  (car (record/get thread field)) checkpoint grants)
+                                  (first (record/get thread field)) checkpoint grants)
                        'data))
           receipt (activity 'read_receipt_refs)
           reaction (activity 'reaction_refs)
@@ -425,7 +425,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
     (list pocket-monster/@you/read-grant-ref)))
 
 (set pocket-monster/opening-reply-ref
-  (cadr
+  (second
     (record/get
       (record/get pocket-monster/@you/conversation-after-reply 'data)
       'message_refs)))
@@ -599,7 +599,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
   (record/get
     (cwr/read--resource-version
       pocket-monster/@you/session
-      (car (record/get pocket-monster/@you/berry-reply 'evidence_refs))
+      (first (record/get pocket-monster/@you/berry-reply 'evidence_refs))
       pocket-monster/@you/berry-checkpoint (list pocket-monster/@you/read-grant-ref))
     'data))
 

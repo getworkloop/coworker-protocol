@@ -29,8 +29,8 @@ next turn initializes a fresh server. The mock does not start Codex.
         (err 'codex-reuse-results-failed)))
   (codex-app-server/stop-model))
 (if (no (= check/reuse-stops 2)) (err 'codex-reuse-stop-failed))
-(if (no (= (len (keep (fn (request) (= (record/get request "method") "initialize"))
-                       mocks/codex-requests)) 2))
+(if (no (= (length (filter mocks/codex-requests
+                       (fn (request) (= (record/get request "method") "initialize")))) 2))
     (err 'codex-reuse-initialization-failed))
 (rbel/write-text (append "codex-reuse-passed" (list \lf)) rbel/stdout)
 ```

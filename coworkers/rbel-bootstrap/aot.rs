@@ -3701,7 +3701,7 @@ mod tests {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let read = |source| Reader::new(source).read_one().unwrap();
         for (source, expected) in [
-            ("(let x (list 'a 'b 'c) (set (cadr x) 'z) x)", "(a z c)"),
+            ("(let x (list 'a 'b 'c) (set (bel/cadr x) 'z) x)", "(a z c)"),
             ("(let x (list 'a 'b 'c) (set (car (cdr x)) (car x)) x)", "(a a c)"),
             ("(let x (list 'a 'b) (set (cdr x) '(z)) x)", "(a z)"),
         ] {
@@ -8138,8 +8138,12 @@ fn splice_operand(value: &Value) -> Option<Option<Value>> {
     }
 }
 
-fn expand_quasiquote(
-    value: &Value, nesting: usize, budget: &mut usize, depth: usize,
+fn expand_quasiquote(value: &Value, nesting: usize, budget: &mut usize, depth: usize) -> Option<(Value, bool)> {
+    expand_with_constructor(value, nesting, budget, depth, "cons")
+}
+
+fn expand_with_constructor(
+    value: &Value, nesting: usize, budget: &mut usize, depth: usize, constructor: &str,
 ) -> Option<(Value, bool)> {
     *budget = budget.checked_sub(1)?;
     let depth = depth.checked_sub(1)?;
@@ -8160,26 +8164,26 @@ fn expand_quasiquote(
                 return Some((value, true));
             }
             let child_level = if op == "bquote" { nesting + 1 } else { nesting - 1 };
-            let (sub, changed) = expand_quasiquote(&operand, child_level, budget, depth)?;
+            let (sub, changed) = expand_with_constructor(&operand, child_level, budget, depth, constructor)?;
             if !changed { return Some((quote_syntax(value.clone()), false)); }
             let op = quote_syntax(head);
             let generated = if let Some(splice) = splice_operand(&sub)? {
-                list([symbol("cons"), op, splice])
+                list([symbol(constructor), op, splice])
             } else {
                 list([symbol("list"), op, sub])
             };
             return Some((generated, true));
         }
     }
-    let (left, left_changed) = expand_quasiquote(&head, nesting, budget, depth)?;
-    let (right, right_changed) = expand_quasiquote(&tail, nesting, budget, depth)?;
+    let (left, left_changed) = expand_with_constructor(&head, nesting, budget, depth, constructor)?;
+    let (right, right_changed) = expand_with_constructor(&tail, nesting, budget, depth, constructor)?;
     if !left_changed && !right_changed {
         return Some((quote_syntax(value.clone()), false));
     }
     let expansion = match (splice_operand(&left)?, splice_operand(&right)?) {
-        (None, None) => list([symbol("cons"), left, right]),
+        (None, None) => list([symbol(constructor), left, right]),
         (Some(left), None) => list([symbol("append"), list([symbol("spa"), left]), right]),
-        (None, Some(right)) => list([symbol("apply"), symbol("cons"), left, list([symbol("spd"), right])]),
+        (None, Some(right)) => list([symbol("apply"), symbol(constructor), left, list([symbol("spd"), right])]),
         (Some(left), Some(right)) => list([
             symbol("apply"), symbol("append"),
             list([symbol("spa"), left]), list([symbol("spd"), right]),
@@ -8189,9 +8193,17 @@ fn expand_quasiquote(
 }
 
 fn try_full_quasiquote(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    try_quasiquote(e, args, "cons")
+}
+
+fn try_public_quasiquote(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    try_quasiquote(e, args, "bel/cons")
+}
+
+fn try_quasiquote(e: &mut Evaluator, args: &[Value], constructor: &str) -> Result<Option<Step>> {
     if !e.trusted_bundled_dependencies_current() { return Ok(None); }
     let [value, Value::Nil] = args else { return Ok(None); };
-    Ok(expand_quasiquote(value, 0, &mut 4096, 64)
+    Ok(expand_with_constructor(value, 0, &mut 4096, 64, constructor)
         .map(|(expansion, changed)| Step::Done(list([expansion, Value::truth(changed)]))))
 }
 

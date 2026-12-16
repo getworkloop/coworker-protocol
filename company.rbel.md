@@ -178,7 +178,7 @@ with the request.
 
 ```rbel code=receipt-test
 (def issue--refund (session invocation request)
-  (set ledger (cons request ledger))
+  (set ledger (prepend ledger request))
   (record/create 'status 'paid 'refund request))
 
 (def receipt? (request result)

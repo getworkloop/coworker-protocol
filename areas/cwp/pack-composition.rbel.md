@@ -24,9 +24,9 @@ The checks below validate that compiled view before a runtime uses it.
               actors (cwp/names? actors)
               (proper integrations)
               (all (fn (entry)
-                     (and (proper entry) (= 4 (len entry))
+                     (and (proper entry) (= 4 (length entry))
                           (all (fn (name) (and name (symbol name))) entry)
-                          (mem (cadr (cddr entry)) '(session response action provider)))) integrations)
+                          (mem (second (cddr entry)) '(session response action provider)))) integrations)
               (no (dups (map integrations first)))
               (record? bindings)
               (all (fn ((actor integration))
@@ -41,23 +41,23 @@ The checks below validate that compiled view before a runtime uses it.
               (cwp/names? (record/get declaration 'capabilities))
               (record? actions)
               (all (fn ((key contract))
-                     (and (proper key) (= 2 (len key))
+                     (and (proper key) (= 2 (length key))
                           (all (fn (name) (and name (symbol name))) key)
                           (cwp/contract-valid? contract))) actions)
               (proper (record/get declaration 'required_grants))
               (all (fn (entry)
-                     (and (proper entry) (= 3 (len entry))
-                          (car entry) (symbol (car entry))
-                          (cadr entry) (symbol (cadr entry))
-                          (cwp/names? (caddr entry))))
+                     (and (proper entry) (= 3 (length entry))
+                          (first entry) (symbol (first entry))
+                          (second entry) (symbol (second entry))
+                          (cwp/names? (third entry))))
                    (record/get declaration 'required_grants))
               (proper (record/get declaration 'action_bindings))
               (all (fn (entry)
-                     (and (proper entry) (mem (len entry) '(3 4))
+                     (and (proper entry) (mem (length entry) '(3 4))
                           (all (fn (name) (and name (symbol name)))
-                               (list (car entry) (cadr entry) (caddr entry)))
-                          (if (= 4 (len entry))
-                              (cwp/function? (cadr (cddr entry))) t)))
+                               (list (first entry) (second entry) (third entry)))
+                          (if (= 4 (length entry))
+                              (cwp/function? (second (cddr entry))) t)))
                    (record/get declaration 'action_bindings))))))
 (export compiled-pack-valid?)
 ```
@@ -69,16 +69,16 @@ requirements. The compiler derives dispatch tables from those coworker edges.
 ```rbel code=compile-coworker-edges
 (def get--coworker-field-values (field coworkers)
   (if (no coworkers) nil
-      (let coworker (car coworkers)
+      (let coworker (first coworkers)
         (append
           (map (record/get coworker field)
                (fn (entry)
                  (if (id field 'actions)
-                     (list (list (record/get coworker 'ref) (car entry)) (cadr entry))
+                     (list (list (record/get coworker 'ref) (first entry)) (second entry))
                      (id field 'integrations)
-                       (cons (car entry) (cons (record/get coworker 'ref) (cdr entry)))
-                     (cons (record/get coworker 'ref) entry))))
-          (get--coworker-field-values field (cdr coworkers))))))
+                       (prepend (prepend (rest entry) (record/get coworker 'ref)) (first entry))
+                     (prepend entry (record/get coworker 'ref)))))
+          (get--coworker-field-values field (rest coworkers))))))
 
 (def compile--coworkers (pack)
   (let coworkers (record/get pack 'coworkers)
@@ -86,8 +86,8 @@ requirements. The compiler derives dispatch tables from those coworker edges.
         (do
           (if (no (all cwp/coworker-valid? coworkers)) (err 'invalid-coworker-declaration))
           (append
-            (keep (fn ((field value))
-                    (no (mem field '(coworkers actions integrations bindings action_bindings coworker_resources capabilities)))) pack)
+            (filter pack (fn ((field value))
+                    (no (mem field '(coworkers actions integrations bindings action_bindings coworker_resources capabilities)))))
             (list
               (list 'coworkers (map coworkers (fn (coworker) (record/get coworker 'ref))))
               (list 'coworker_resources
@@ -127,26 +127,26 @@ unchanged.
 
 (def scope--pack-data (value namespace names parameters resources)
   (if (or (atom value) (cwp/function? value)) value
-      (id (car value) 'cwp/ref)
-        (if (and (proper value) (= 2 (len value)))
-            (list 'cwp/ref (create--pack-reference namespace names (cadr value)))
+      (id (bel/car value) 'cwp/ref)
+        (if (and (proper value) (= 2 (length value)))
+            (list 'cwp/ref (create--pack-reference namespace names (second value)))
             (err 'invalid-pack-reference))
-      (id (car value) 'cwr/resource)
-        (if (and (proper value) (= 2 (len value)))
-            (list 'cwr/resource (create--pack-reference namespace resources (cadr value)))
+      (id (bel/car value) 'cwr/resource)
+        (if (and (proper value) (= 2 (length value)))
+            (list 'cwr/resource (create--pack-reference namespace resources (second value)))
             (err 'invalid-pack-reference))
-      (id (car value) 'cwr/parameter)
-        (if (and (proper value) (cdr value))
-            (cons 'cwr/parameter
-              (cons (create--pack-reference namespace parameters (cadr value)) (cddr value)))
+      (id (bel/car value) 'cwr/parameter)
+        (if (and (proper value) (bel/cdr value))
+            (prepend (prepend (cddr value) (create--pack-reference namespace parameters (second value)))
+              'cwr/parameter)
             (err 'invalid-pack-reference))
-      (cons (scope--pack-data (car value) namespace names parameters resources)
-            (scope--pack-data (cdr value) namespace names parameters resources))))
+      (bel/cons (scope--pack-data (bel/car value) namespace names parameters resources)
+            (scope--pack-data (bel/cdr value) namespace names parameters resources))))
 
 (def resolve--pack-data (value)
   (if (or (atom value) (cwp/function? value)) value
-      (id (car value) 'cwp/ref) (cadr value)
-      (cons (resolve--pack-data (car value)) (resolve--pack-data (cdr value)))))
+      (id (bel/car value) 'cwp/ref) (second value)
+      (bel/cons (resolve--pack-data (bel/car value)) (resolve--pack-data (bel/cdr value)))))
 (export create--pack-reference)
 ```
 
@@ -169,11 +169,11 @@ lexical bindings.
 (def scope--coworker (coworker namespace names)
   (put 'ref (list (get--pack-name namespace (record/get coworker 'ref)))
     (put 'integrations
-      (list (map (record/get coworker 'integrations) (fn (entry) (cons (get--pack-name namespace (car entry)) (cdr entry)))))
+      (list (map (record/get coworker 'integrations) (fn (entry) (prepend (rest entry) (get--pack-name namespace (first entry))))))
       (put 'default_integration
         (list (create--pack-reference namespace names (record/get coworker 'default_integration)))
         (put 'action_bindings
-          (list (map (record/get coworker 'action_bindings) (fn (entry) (cons (create--pack-reference namespace names (car entry)) (cdr entry))))) coworker)))))
+          (list (map (record/get coworker 'action_bindings) (fn (entry) (prepend (rest entry) (create--pack-reference namespace names (first entry)))))) coworker)))))
 
 (def scope--pack (pack namespace)
   (withs (actors (record/get pack 'coworkers)
@@ -213,12 +213,12 @@ lexical bindings.
       (list 'actions
         (map (record/get pack 'actions)
              (fn ((key contract))
-               (list (list (create--pack-reference namespace names (car key)) (cadr key)) contract))))
+               (list (list (create--pack-reference namespace names (first key)) (second key)) contract))))
       (list 'action_bindings
         (map (record/get pack 'action_bindings)
              (fn (entry)
-               (cons (create--pack-reference namespace names (car entry))
-                 (cons (create--pack-reference namespace names (cadr entry)) (cddr entry))))))
+               (prepend (prepend (cddr entry) (create--pack-reference namespace names (second entry)))
+                 (create--pack-reference namespace names (first entry))))))
       (list 'capabilities (record/get pack 'capabilities))
       (list 'required_grants
         (map (record/get pack 'required_grants)
@@ -235,8 +235,8 @@ different namespaces is allowed; recursive inclusion is an error.
 ```rbel code=pack-inclusion
 (def get--pack-field-values (field declarations)
   (if (no declarations) nil
-      (append (record/get (car declarations) field)
-              (get--pack-field-values field (cdr declarations)))))
+      (append (record/get (first declarations) field)
+              (get--pack-field-values field (rest declarations)))))
 
 (def compose--pack-tree (declaration ancestors)
   (if (no (and (record? declaration)
@@ -248,14 +248,14 @@ different namespaces is allowed; recursive inclusion is an error.
   (if (mem declaration ancestors id) (err 'recursive-pack-inclusion))
   (withs (local (compile--coworkers declaration)
           parts
-           (cons local
-             (map (record/get declaration 'includes)
+           (prepend (map (record/get declaration 'includes)
                   (fn ((namespace pack))
                     (scope--pack
-                      (compose--pack-tree pack (cons declaration ancestors)) namespace))))
+                      (compose--pack-tree pack (prepend ancestors declaration)) namespace)))
+             local)
           fields '(coworkers coworker_resources integrations bindings parameters resources actions
                    action_bindings capabilities required_grants)
-          combined (keep (fn ((key value)) (no (mem key (join 'includes fields)))) local))
+          combined (filter local (fn ((key value)) (no (mem key (join 'includes fields))))))
     (map fields (fn (field)
            (let values (get--pack-field-values field parts)
              (set combined
@@ -300,6 +300,6 @@ coworker, integration and action can select only one handler.
 ```rbel code=unique-grants-and-bindings
 (def unique-grants-and-bindings? (pack)
   (and (no (dups (map (record/get pack 'required_grants) first)))
-       (no (dups (map (record/get pack 'action_bindings) (fn (entry) (list (car entry) (cadr entry) (caddr entry))))))))
+       (no (dups (map (record/get pack 'action_bindings) (fn (entry) (list (first entry) (second entry) (third entry))))))))
 (export unique-grants-and-bindings?)
 ```

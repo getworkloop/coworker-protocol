@@ -34,8 +34,8 @@ returns the result of submitting `reply_to--message`.
 (namespace cwr)
 (def collect--history (refs source)
   (if (no refs) (err 'source-message-not-in-conversation)
-      (if (= (car refs) source) (list (car refs))
-          (cons (car refs) (collect--history (cdr refs) source)))))
+      (if (= (first refs) source) (list (first refs))
+          (prepend (collect--history (rest refs) source) (first refs)))))
 
 (def generate--model-response (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
   (trace "response_start")
@@ -110,18 +110,18 @@ text without calling the callback leaves the invocation unfinished.
                       (list 'progress (record/get contract 'progress))))))))
 
 (def invoke--address (session parent call args)
-  (withs (tool (car (addressed-tool session))
+  (withs (tool (first (addressed-tool session))
           name (record/get tool 'name)
           target (record/get tool 'target)
           binding (record/get tool 'integration)
-          graph (cadr (cwr/resolve--session session)))
-    (if (no (and (= (len args) 2) (= (record/get args "address") (append "@" name))
+          graph (second (cwr/resolve--session session)))
+    (if (no (and (= (length args) 2) (= (record/get args "address") (append "@" name))
                  (get "input" args))) (err 'invalid-action-request))
     (withs (child (cwr/request--tool session parent (append "cwp." name) call
                     (record/get args "input") (cwr/get--session-grants session))
             outcome (or (safe (cwr/await--outcome session child))
                         (cwr/run--invocation (cwr/open--session graph target binding) child
-                          (record/get (record/get (car graph) 'execution_grants) (list target binding)))))
+                          (record/get (record/get (first graph) 'execution_grants) (list target binding)))))
       (cwr/read--resource session outcome))))
 (export list--actions)
 (export invoke--address)
@@ -133,7 +133,7 @@ text without calling the callback leaves the invocation unfinished.
         (= name "cwr_invoke_action") (invoke--address session invocation call args)
         (= name "cwr_reply")
         (do
-          (if (no (and (= (len args) 1) (record/get args "text")
+          (if (no (and (= (length args) 1) (record/get args "text")
                        (string (record/get args "text")))) (err 'invalid-reply))
           (let action (cwr/request--invocation session conversation 'reply_to--message
                         (list (list 'request_id submission)

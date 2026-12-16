@@ -4,7 +4,7 @@
 (load "live.rbel.md")
 (set calls nil)
 (def pretend (role evidence instructions model)
-  (set calls (cons role calls))
+  (set calls (prepend calls role))
   (if (id role 'scheduler) '(("reason" "Maple minimizes walking."))
       (id role 'dan-person) '(("preference" "Whiteboard"))
       (id role 'alice-person) '(("preference" "Virtual if possible"))
@@ -30,11 +30,11 @@
 (set calls nil)
 (set report (scenarios/office/compare--chiefs '("one" "two") 2 pretend))
 (scenarios/office/check--result 'repeat-only-chief-and-reviewer
-  (list (len (record/get report 'trials)) (len calls)) '(8 12))
+  (list (length (record/get report 'trials)) (length calls)) '(8 12))
 ```
 
 ```rbel code=changes-check
-(set remaining (keep (fn (room) (no (id (cadr room) 'cedar))) scenarios/office/rooms))
+(set remaining (filter scenarios/office/rooms (fn (room) (no (id (second room) 'cedar)))))
 (set changed (scenarios/office/open--round "Screen" "test" 'tradeoffs pretend
                     scenarios/office/floor-plan remaining))
 (scenarios/office/check--result 'closed-room-cannot-be-selected

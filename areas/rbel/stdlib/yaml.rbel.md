@@ -55,11 +55,11 @@ nonempty lines. Leave the final line feed to the enclosing node.
 
 (def literal-lines (text indent start result)
   (if (no text) (rev result)
-      (and (no (cdr text)) (id (car text) \lf)) (rev result)
-      (id (car text) \lf)
-      (literal-lines (cdr text) indent t (cons \lf result))
-      (literal-lines (cdr text) indent nil
-        (cons (car text) (if start (append indent result) result)))))
+      (and (no (bel/cdr text)) (id (bel/car text) \lf)) (rev result)
+      (id (bel/car text) \lf)
+      (literal-lines (bel/cdr text) indent t (bel/cons \lf result))
+      (literal-lines (bel/cdr text) indent nil
+        (bel/cons (bel/car text) (if start (append indent result) result)))))
 
 (def literal (text indent)
   (let keep (id (last text) \lf)
@@ -80,12 +80,12 @@ a long prefix through the recursive fallback for `append`.
 
 ```rbel code=yaml-collections
 (def reverse-onto (text tail)
-  (if text (reverse-onto (cdr text) (cons (car text) tail)) tail))
+  (if text (reverse-onto (bel/cdr text) (bel/cons (bel/car text) tail)) tail))
 
 (def join-children (parts reversed)
-  (if (cdr parts)
-      (join-children (cdr parts) (reverse-onto (car parts) reversed))
-      (reverse-onto reversed (car parts))))
+  (if (bel/cdr parts)
+      (join-children (bel/cdr parts) (reverse-onto (bel/car parts) reversed))
+      (reverse-onto reversed (bel/car parts))))
 
 ; A collection can contain another collection.
 (set yaml/node nil)
@@ -93,18 +93,18 @@ a long prefix through the recursive fallback for `append`.
   (withs (object (caris value 'object)
           seen nil)
     (join-children
-      (map (cdr value)
+      (map (bel/cdr value)
         (fn (item)
           (if object
-              (do (if (no (and (proper item) (= (len item) 2) (string (car item))))
+              (do (if (no (and (proper item) (= (bel/len item) 2) (string (bel/car item))))
                       (err 'invalid-yaml-field))
-                  (check-text (car item) excluded)
-                  (if (> (len (quote-text (car item))) 1024)
+                  (check-text (bel/car item) excluded)
+                  (if (> (bel/len (quote-text (bel/car item))) 1024)
                       (err 'yaml-key-too-long))
-                  (if (mem (car item) seen) (err 'duplicate-yaml-key))
-                  (set seen (cons (car item) seen))
-                  (yaml/node (cadr item) indent
-                    (append (quote-text (car item)) ":") excluded))
+                  (if (mem (bel/car item) seen) (err 'duplicate-yaml-key))
+                  (set seen (bel/cons (bel/car item) seen))
+                  (yaml/node (second item) indent
+                    (append (quote-text (bel/car item)) ":") excluded))
               (yaml/node item indent "-" excluded))))
       nil)))
 
@@ -114,7 +114,7 @@ a long prefix through the recursive fallback for `append`.
           child (if prefix (append indent "  ") indent)
           line (list \lf))
     (if (and collection (no (proper value))) (err 'invalid-yaml-collection))
-    (if (and collection (cdr value))
+    (if (and collection (bel/cdr value))
         (append indent prefix (if prefix line)
                 (children value child excluded))
         (append indent prefix (if prefix " ")

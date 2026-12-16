@@ -5,6 +5,7 @@ Assembly leaves both handlers uncalled. Each invocation selects the handler
 bound to its coworker, integration, and action.
 
 ```rbel code=shared-software-setup
+(namespace text-adventuring)
 (load "~@/areas/cwr/runtime.rbel.md")
 (load "~@/areas/cwr/adapters/software.rbel.md")
 (load "~@/areas/cwp/roller/pack.rbel.md")
@@ -72,7 +73,7 @@ A malformed handler is rejected before graph creation can execute any work.
 (set software-check/invalid
   (put 'coworkers
     (list (list (put 'action_bindings '(((one/software roll--die invalid)))
-                    (car (record/get software-check/pack 'coworkers))))) software-check/pack))
+                    (first (record/get software-check/pack 'coworkers))))) software-check/pack))
 (if (safe (list (cwp/define--pack software-check/invalid)))
     (err 'invalid-software-handler-defined))
 (if (safe (list (cwr/create--graph software-check/invalid (record/get software-check/setup 'owner_ref) software-check/setup software-check/adapters)))
@@ -104,27 +105,28 @@ admission. Then compare the two deliveries and verify that the second leaves
 the runtime checkpoint unchanged.
 
 ```rbel code=scripted-roller-turn
-(def text-adventuring/codex-tool-turn (session parent source conversation)
+(def codex-tool-turn (session parent source conversation)
   (set scripted-roller/parent parent)
   (withs (tool (cwr/resolve--tool session)
           name (append "cwp." (record/get tool 'name))
-          before (car (cwr/get--graph-state pocket-monster/graph)))
+          before (first (cwr/get--graph-state pocket-monster/graph)))
     (if (or (safe (scripted-roller/call session parent "cwp.undeclared--roll--die" "unknown"))
-            (no (= before (car (cwr/get--graph-state pocket-monster/graph)))))
+            (no (= before (first (cwr/get--graph-state pocket-monster/graph)))))
         (err 'undeclared-tool-admitted))
-    (withs (first (scripted-roller/call session parent name "1")
-            checkpoint (car (cwr/get--graph-state pocket-monster/graph))
+    (withs (initial (scripted-roller/call session parent name "1")
+            checkpoint (first (cwr/get--graph-state pocket-monster/graph))
             repeated (scripted-roller/call session parent name "1")
             invocation (cwr/read--resource session
-                         (record/get first 'invocation_ref) '(gm-read-grant)))
-      (if (and (= first repeated)
-               (= checkpoint (car (cwr/get--graph-state pocket-monster/graph)))
+                         (record/get initial 'invocation_ref) '(gm-read-grant)))
+      (if (and (= initial repeated)
+               (= checkpoint (first (cwr/get--graph-state pocket-monster/graph)))
                (id 'gm (record/get invocation 'caller_ref))
                (= parent (record/get invocation 'parent_invocation_ref))
-               (= 200 (record/get first 'status_code))
-               (<= 1 (record/get (record/get first 'result) 'value) 6))
+               (= 200 (record/get initial 'status_code))
+               (<= 1 (record/get (record/get initial 'result) 'value) 6))
           "Verified one @gm Roller invocation and one recorded unseeded result"
           (err 'unexpected-scripted-tool-outcome)))))
+(export codex-tool-turn)
 ```
 
 Drive the scripted turn through the same response entry point as the live
@@ -143,9 +145,9 @@ roll.
 ```rbel code=reject-closed-tool-parent
 (let session (cwr/open--session pocket-monster/graph
                 'gm 'gm-codex-integration)
-  (let before (car (cwr/get--graph-state pocket-monster/graph))
+  (let before (first (cwr/get--graph-state pocket-monster/graph))
     (if (or (safe (scripted-roller/call session scripted-roller/parent "cwp.roller--roll--die" "late"))
-            (no (= before (car (cwr/get--graph-state pocket-monster/graph)))))
+            (no (= before (first (cwr/get--graph-state pocket-monster/graph)))))
         (err 'closed-tool-parent-admitted)
         "Verified completed responses cannot start tool calls")))
 'shared-software-adapter-checks-passed

@@ -18,7 +18,7 @@ thread_local! { static INDEX_BUILDS: std::cell::Cell<usize> = const { std::cell:
 
 // The evaluator retains its own function-first map.
 fn public_name(name: &str) -> &str {
-    if name == "map" { "bel/map" } else { name }
+    if name == "map" { "bel/map" } else { crate::document::list_override(name).unwrap_or(name) }
 }
 
 const FUNCTIONS: &[&str] = &[
@@ -453,13 +453,8 @@ impl Library {
                 } else if FUNCTIONS.contains(&name) {
                     let Ok(parts) = proper_list(Value::Pair(callable.clone())) else { return Self::default() };
                     let [tag, kind, Value::Nil, parameters, body] = parts.as_slice() else { continue };
-                    // Public recursion uses bel/map while the evaluator calls
-                    // its private map. Compare both bodies in public spelling.
-                    let expected_body = if name == "map" {
-                        crate::document::qualify_bel_calls(&host.body)
-                    } else {
-                        host.body.clone()
-                    };
+                    // Compare the private evaluator body in public spelling.
+                    let expected_body = crate::document::qualify_bel_calls(&host.body);
                     if identical(tag, &symbol("lit")) && identical(kind, &symbol("clo"))
                         && base::aot::same_syntax(parameters, &host.parameters)
                         && base::aot::same_syntax(body, &expected_body)
@@ -530,7 +525,7 @@ impl Library {
             // Bare spelling depends on the canonical reader and printer.
             // The public apply plan also depends on the installed or and reduce.
             let roots = ["prs", "print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read",
-                "syntax", "i10", "or", "reduce", "let", "list", "set", "do", "cadr", "locfns", "find", "some", "bel/map", "="];
+                "syntax", "i10", "or", "reduce", "let", "list", "set", "do", "bel/cadr", "locfns", "find", "some", "bel/map", "="];
             pending.extend(reachable_bindings(&bindings, roots.into_iter()).into_values());
         }
         let mut seen = HashSet::new();
@@ -2629,7 +2624,7 @@ mod tests {
             let mac = evaluator.globals.get(format!("rbel/canonical-{name}").as_str()).unwrap().clone();
             let quote = |value| list([symbol("quote"), value]);
             let reference = evaluator.evaluate_bel(list([
-                symbol("apply"), list([symbol("caddr"), quote(mac.clone())]), quote(arguments.clone()),
+                symbol("apply"), list([symbol("bel/caddr"), quote(mac.clone())]), quote(arguments.clone()),
             ])).unwrap();
             let first = field(evaluator.runtime_call("rbel/expand-canonical-macro",
                 vec![mac.clone(), arguments.clone()]).unwrap(), 0);

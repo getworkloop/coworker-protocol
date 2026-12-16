@@ -24,7 +24,7 @@ Loading this definition does not change any graph or run an adapter.
 
 (def add-coworkers (owner)
   (let (actor graph) (cwr/resolve--session owner)
-    (let resources (record/get (car (record/get (car graph) 'assembly_inputs)) 'resources)
+    (let resources (record/get (first (record/get (first graph) 'assembly_inputs)) 'resources)
       (cwr/extend--graph owner
         (list (list 'coworkers (list gm-definition))
               (list 'resources

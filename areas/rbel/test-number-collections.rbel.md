@@ -11,7 +11,7 @@ element in order. The returned pair must still be the original pair.
         (= v w)
         (in v w)
         (mem v (list w))
-        (id (cadr (get v (list (list w 'found)))) 'found))
+        (id (bel/cadr (get v (list (list w 'found)))) 'found))
       'ok
       'bad)))
 => ok
@@ -20,9 +20,9 @@ element in order. The returned pair must still be the original pair.
   (let events (list 'start)
     (let answer
       (bel/map
-        (fn (x) (do (xdr events (join 'hit (cdr events))) (= x v)))
+        (fn (x) (do (xdr events (join 'hit (bel/cdr events))) (= x v)))
         (list v 'other v))
-      (if (and (= answer '(t nil t)) (= (cdr events) '(hit hit hit))) 'ok 'bad))))
+      (if (and (= answer '(t nil t)) (= (bel/cdr events) '(hit hit hit))) 'ok 'bad))))
 => ok
 
 (let v (rbel/integer/from-text "128512")
@@ -39,7 +39,7 @@ element in order. The returned pair must still be the original pair.
       (if
         (and
           (id (find (fn (x) (= x v)) xs) w)
-          (= (keep (fn (x) (= x v)) xs) (list v))
+          (= (bel/keep (fn (x) (= x v)) xs) (list v))
           (some (fn (x) (= x v)) xs)
           (all (fn (x) (in x 'other v)) xs))
         'ok
@@ -60,14 +60,14 @@ integer correctly. Count every visit and verify the identity of the match.
 ```rbel example=compact-equality-survives-long-callback-sequences
 (let chunk "0,0,0,0,0,0,0,0,"
   (repeat 6 (set chunk (append chunk chunk)))
-  (withs (ordinary (cdr (deprecated/json/decode (append "[" chunk "0,0,0,0,0,0,0,0]")))
+  (withs (ordinary (bel/cdr (deprecated/json/decode (append "[" chunk "0,0,0,0,0,0,0,0]")))
           value (rbel/integer/from-text "9007199254740993")
           values (append ordinary (list value))
           events (list 'start)
-          results (bel/map (fn (x) (do (xdr events (join 'hit (cdr events))) (= x value)))
+          results (bel/map (fn (x) (do (xdr events (join 'hit (bel/cdr events))) (= x value)))
                            values))
-    (list (id (car (rev results)) t)
-          (len (cdr events))
+    (list (id (bel/car (rev results)) t)
+          (bel/len (bel/cdr events))
           (id (find (fn (x) (= x value)) values) value))))
 => (t 521 t)
 ```

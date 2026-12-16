@@ -56,7 +56,7 @@ Mutating that tail changes the caller's list.
 (let args (list 'head 'middle 'last)
   (let tail (apply (fn (head . rest) rest) args)
     (let changed (xdr tail nil)
-      (list (id tail (cdr args)) args))))
+      (list (id tail (bel/cdr args)) args))))
 => (t (head middle))
 ```
 
@@ -202,7 +202,7 @@ A function can refer to a binding in its enclosing scope.
 (aif 'fallback)
 => fallback
 
-(aif nil (err 'wrong) '(answer) (car it) (err 'wrong))
+(aif nil (err 'wrong) '(answer) (bel/car it) (err 'wrong))
 => answer
 
 ((fn (it) (aif nil (err 'wrong) it)) 'outer)
@@ -243,7 +243,7 @@ Appending copies each pair in the first list and links the last copy to the
 original tail. An element that is itself a pair keeps its identity. Check the
 same operation in the bootstrap runtime and the public evaluator.
 
-```rbel code bootstrap
+```rbel code runtime
 (let element (join 'shared nil)
   (let left (list element 'second)
     (let right (list 'last)
@@ -258,15 +258,30 @@ same operation in the bootstrap runtime and the public evaluator.
               t (err 'append-spine)))))))
 ```
 
-The public definition of `append` observes a replacement for `cons`. Create
-the checking closure first, since macros can themselves use `cons`.
+```rbel code
+(let element (join 'shared nil)
+  (let left (list element 'second)
+    (let right (list 'last)
+      (let copied (append left right)
+        (let changed (xdr (rest left) (list 'changed))
+          (if (and (no (id left copied))
+                   (no (id (rest left) (rest copied)))
+                   (id (first copied) element)
+                   (id (rest (rest copied)) right)
+                   (id (append nil right) right)
+                   (= (append nil '(a) nil '(b) 'tail) '(a b . tail)))
+              t (err 'append-spine)))))))
+```
+
+The public definition of `append` observes a replacement for `bel/cons`. Create
+the checking closure first, since macros can themselves use `bel/cons`.
 
 ```rbel code
-(let saved cons
+(let saved bel/cons
   ((fn (observed)
-     (cdr (join (set cons saved)
+     (bel/cdr (join (set bel/cons saved)
                 (if (id observed 'custom-cons) t (err 'append-cons-redefinition)))))
-   (cdr (join (set cons (fn args 'custom-cons))
+   (bel/cdr (join (set bel/cons (fn args 'custom-cons))
               (append '(a) 'tail)))))
 ```
 
@@ -393,9 +408,9 @@ still passes through as the same value.
 ```rbel code
 (def lookup-field (key fields)
   (if fields
-      (if (id key (car (car fields)))
-          (cdr (car fields))
-          (lookup-field key (cdr fields)))))
+      (if (id key (bel/car (bel/car fields)))
+          (bel/cdr (bel/car fields))
+          (lookup-field key (bel/cdr fields)))))
 ```
 
 Both calls look up `status` in a six-entry record. The first finds it immediately. The second must recurse through the other five entries.

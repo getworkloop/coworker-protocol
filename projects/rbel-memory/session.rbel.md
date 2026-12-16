@@ -17,15 +17,15 @@ contains 32 freshly constructed pairs.
   (repeat 16
     (if (= memory/mode (append "retained" (list \lf)))
         (set memory/history
-          (cons (list 'a 'b 'c 'd 'e 'f 'g 'h
+          (prepend memory/history
+                (list 'a 'b 'c 'd 'e 'f 'g 'h
                       'a 'b 'c 'd 'e 'f 'g 'h
                       'a 'b 'c 'd 'e 'f 'g 'h
-                      'a 'b 'c 'd 'e 'f 'g 'h)
-                memory/history))
+                      'a 'b 'c 'd 'e 'f 'g 'h)))
         (= memory/mode (append "cycle" (list \lf)))
-        (let cell (cons 'cycle nil) (xdr cell cell) nil)
+        (let cell (prepend nil 'cycle) (xdr cell cell) nil)
         (= memory/mode (append "acyclic" (list \lf)))
-        (let cell (cons 'cycle nil) nil)
+        (let cell (prepend nil 'cycle) nil)
         (list 'a 'b 'c 'd 'e 'f 'g 'h
               'a 'b 'c 'd 'e 'f 'g 'h
               'a 'b 'c 'd 'e 'f 'g 'h
@@ -33,7 +33,7 @@ contains 32 freshly constructed pairs.
 (rbel/write-text (append "MEMORY_READY" (list \lf)) rbel/stdout)
 (while (set memory/input (rbel/read-line rbel/stdin))
   (if (= memory/input (append "verify" (list \lf)))
-      (if (no (= (len memory/history) memory/count)) (err 'memory-count-mismatch))
+      (if (no (= (length memory/history) memory/count)) (err 'memory-count-mismatch))
       (= memory/input (append "clear" (list \lf)))
       (set memory/history nil memory/count 0)
       (do (memory/batch)

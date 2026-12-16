@@ -17,8 +17,8 @@ handling without starting Codex or decoding JSON.
 (dyn codex-app-server/receive
   (fn (deadline)
     (if (no manual/events) (err 'manual-events-exhausted))
-    (let event (car manual/events)
-      (set manual/events (cdr manual/events))
+    (let event (first manual/events)
+      (set manual/events (rest manual/events))
       event))
   (let result (codex-app-server/await-text "t1" "turn/start")
     (if (no (= result "Ready")) (err 'manual-unexpected-reply))

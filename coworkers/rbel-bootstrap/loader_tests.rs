@@ -134,7 +134,7 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
 fn named_writes_do_not_invent_a_source_for_anonymous_input() {
     let files = Files::new();
     files.shared_document("owner.rbel.md", "(set named 'original)");
-    let path = files.shared_document("writer.rbel.md", "(set anonymous 'visible-file)\n(set car 'rebound)");
+    let path = files.shared_document("writer.rbel.md", "(set anonymous 'visible-file)\n(set bel/car 'rebound)");
     let mut evaluator = record_assignment_warnings(&path);
     let submit = |evaluator: &mut Evaluator, expression: &str| {
         let form = super::document_repl::read_one(evaluator, expression).unwrap();
@@ -150,7 +150,7 @@ fn named_writes_do_not_invent_a_source_for_anonymous_input() {
     assert_eq!(events.len(), 3);
     let builtin = super::eval::proper_list(events[0].clone()).unwrap();
     let owner = super::eval::proper_list(builtin[1].clone()).unwrap();
-    super::assert_value(&builtin[0], "car");
+    super::assert_value(&builtin[0], "bel/car");
     assert_eq!(super::document_repl::bel_text(owner[0].clone()).unwrap(), "bel.rbel.md");
     assert!(matches!(owner[1], super::Value::Nil));
     let from_file = super::eval::proper_list(events[1].clone()).unwrap();
@@ -170,6 +170,11 @@ fn startup_provides_std_without_loading_a_local_setup() {
     files.shared_document("rbel.rbel.md", "(err 'local-setup-must-be-explicit)");
     let path = files.shared_document("caller.rbel.md", "(set startup-state (record/get '((state ready)) 'state))");
     let mut evaluator = run(&path);
+    super::assert_value(&value(&mut evaluator,
+        "(pipeline '(a b a) (unique) (rest) (first))").unwrap(), "b");
+    super::assert_value(&value(&mut evaluator, "(record? (record/create 'name 'test))").unwrap(), "t");
+    super::assert_value(&value(&mut evaluator,
+        "(pipeline '(b c) (prepend 'a) (rest) (filter (fn (x) (id x 'c))))").unwrap(), "(c)");
     super::assert_value(&value(&mut evaluator, "startup-state").unwrap(), "ready");
     assert!(value(&mut evaluator, r#"(load "rbel.rbel.md")"#).is_err());
 }
@@ -220,10 +225,10 @@ fn std_io_read_text_preserves_virtual_row_order_and_edits() {
     let path = files.write("input.txt", "雪");
     let read = format!("(std/io/read-text {:?})", path.to_str().unwrap());
     let mut evaluator = run(&document);
-    let order = format!(r#"(do {read} (let x (car "雪") (let row (get (car "🛸") chars)
+    let order = format!(r#"(do {read} (let x (bel/car "雪") (let row (get (bel/car "🛸") chars)
         (do (xar row x) (id row (get x chars))))))"#);
     assert!(matches!(value(&mut evaluator, &order).unwrap(), Value::Nil));
-    let edited = format!(r#"(do (xar (get (car "雪") chars) (car "z")) {read})"#);
+    let edited = format!(r#"(do (xar (get (bel/car "雪") chars) (bel/car "z")) {read})"#);
     let result = value(&mut evaluator, &edited).unwrap();
     assert_eq!(super::document_repl::bel_text(result).unwrap(), "z");
 }
@@ -266,6 +271,9 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     files.write("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md"));
     files.write("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md"));
     files.write("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md"));
+    files.write("stdlib/record.rbel.md", include_str!("../../areas/rbel/stdlib/record.rbel.md"));
+    files.write("stdlib/deprecated-json.rbel.md", include_str!("../../areas/rbel/stdlib/deprecated-json.rbel.md"));
+    files.write("stdlib/json-aliases.rbel.md", include_str!("../../areas/rbel/stdlib/json-aliases.rbel.md"));
     files.write("subprocess.rbel.md", include_str!("../../areas/rbel/subprocess.rbel.md"));
     files.write("stdlib/json/json.rbel.md", include_str!("../../areas/rbel/stdlib/json/json.rbel.md"));
     files.write("stdlib/json/schema.rbel.md", include_str!("../../areas/rbel/stdlib/json/schema.rbel.md"));
@@ -282,17 +290,29 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     // Bel is reused. Explicit local library definitions still record their
     // assignments over the bundled standard library installed at startup.
     let mut affected_field = false;
+    let mut entry_names = std::collections::BTreeSet::new();
     for event in assignment_events(&mut evaluator) {
         let event = super::eval::proper_list(event).unwrap();
         let writer = super::eval::proper_list(event[2].clone()).unwrap();
         let path = super::document_repl::bel_text(writer[0].clone()).unwrap();
-        assert!(matches!(
-            Path::new(&path).file_name().and_then(|name| name.to_str()),
-            Some("stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md" | "toml.rbel.md" | "yaml.rbel.md")
-        ), "unexpected assignment from {path}");
+        match Path::new(&path).file_name().and_then(|name| name.to_str()) {
+            Some("rbel.rbel.md") => {
+                let super::Value::Symbol(name) = &event[0] else { panic!("expected a binding name") };
+                entry_names.insert(name.to_string());
+            }
+            Some("record.rbel.md" | "deprecated-json.rbel.md" | "json-aliases.rbel.md"
+                | "stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md" | "toml.rbel.md" | "yaml.rbel.md") => {}
+            _ => panic!("unexpected assignment from {path}"),
+        }
         affected_field |= matches!(&event[0], super::Value::Symbol(name) if name.as_ref() == "record/get");
     }
     assert!(affected_field);
+    assert_eq!(entry_names, [
+        "rbel/deadline", "rbel/getenv", "rbel/temp-directory",
+        "bel/if", "bel/quote", "bel/fn", "bel/where", "bel/dyn", "bel/after", "bel/ccc", "bel/thread",
+        "first", "rest", "second", "third", "prepend", "length", "take", "filter", "map", "unique", "union",
+        "intersection", "difference", "subset?", "record?", "pipeline",
+    ].into_iter().map(String::from).collect());
 }
 
 #[test]
@@ -482,9 +502,9 @@ fn stream_reader_preserves_lookahead_word_delimiters_and_partial_bits() {
         ("(rdc reader-test-port)", r"\Z"),
         ("bbuf", "nil"),
         ("(peek reader-test-port)", "nil"),
-        ("(cdr (get reader-test-port cbuf id))", "eof"),
+        ("(bel/cdr (get reader-test-port cbuf id))", "eof"),
         ("(rdc reader-test-port)", "nil"),
-        ("(cdr (get reader-test-port cbuf id))", "nil"),
+        ("(bel/cdr (get reader-test-port cbuf id))", "nil"),
     ] {
         let actual = value(&mut evaluator, form).unwrap();
         crate::assert_value(&actual, expected);
@@ -666,7 +686,7 @@ fn ordinary_files_keep_recursive_helpers_and_bindings_private() {
     let files = Files::new();
     let path = files.write("child.rbel.md", r#"```rbel code
 (set color 'blue)
-(def choose (items) (if items (choose (cdr items)) color))
+(def choose (items) (if items (choose (bel/cdr items)) color))
 ```
 ```rbel code
 (set color 'green)
@@ -761,7 +781,7 @@ fn benchmark_examples_share_the_setup_scope() {
 fn configuration_writers_load_independently_and_keep_helpers_private() {
     let files = Files::new();
     let mut evaluator = run(&files.document("writers.rbel.md", ""));
-    let bindings = "(keep (fn (name) (get name globe id))
+    let bindings = "(bel/keep (fn (name) (get name globe id))
                           '(std/toml/document std/toml/assignment
                             std/yaml/node std/yaml/excluded-characters std/yaml/children))";
     super::assert_value(&value(&mut evaluator, bindings).unwrap(), "nil");

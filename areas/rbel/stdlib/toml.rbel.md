@@ -35,12 +35,12 @@ when looking for duplicate names.
   (unless (and (caris table 'object) (proper table))
     (err 'expected-toml-table))
   (let seen nil
-    (each field (cdr table)
-      (unless (and (proper field) (= (len field) 2) (string (car field)))
+    (each field (bel/cdr table)
+      (unless (and (proper field) (= (bel/len field) 2) (string (bel/car field)))
         (err 'invalid-toml-field))
-      (if (mem (car field) seen) (err 'duplicate-toml-key))
-      (set seen (cons (car field) seen))))
-  (cdr table))
+      (if (mem (bel/car field) seen) (err 'duplicate-toml-key))
+      (set seen (bel/cons (bel/car field) seen))))
+  (bel/cdr table))
 ```
 
 Keep arrays and nested tables on one line. Strings, booleans and signed
@@ -51,8 +51,8 @@ an empty table. Reject unsupported values such as `null`.
 ```rbel code=toml-values
 (def comma-list (parts)
   (if parts
-      (append (car parts)
-              (apply append (map (cdr parts) (fn (part) (append ", " part)))))))
+      (append (bel/car parts)
+              (apply append (map (bel/cdr parts) (fn (part) (append ", " part)))))))
 
 ; Inline tables and assignments call each other.
 (set format-value nil)
@@ -68,7 +68,7 @@ an empty table. Reject unsupported values such as `null`.
             (err 'toml-integer-out-of-range))
           (rbel/json (list 'encode (std/json/writer/integer value))))
       (and (caris value 'array) (proper value))
-      (append "[" (comma-list (map (cdr value) format-value)) "]")
+      (append "[" (comma-list (map (bel/cdr value) format-value)) "]")
       (caris value 'object)
       (let fields (table-fields value)
         (if fields
@@ -89,16 +89,16 @@ the root settings first, then separate each named table with a blank line.
 
 (def toml/document (value)
   (withs (fields (table-fields value)
-          table? (fn (field) (caris (cadr field) 'object))
-          settings (lines (keep (fn (field) (no (table? field))) fields))
-          tables (keep table? fields)
+          table? (fn (field) (caris (second field) 'object))
+          settings (lines (bel/keep (fn (field) (no (table? field))) fields))
+          tables (bel/keep table? fields)
           line (list \lf))
     (append settings
       (apply append
         (map tables
           (fn (field)
-            (append (if (or settings (no (id field (car tables)))) line)
-                    "[" (format-key (car field)) "]" line
-                    (lines (table-fields (cadr field))))))))))
+            (append (if (or settings (no (id field (bel/car tables)))) line)
+                    "[" (format-key (bel/car field)) "]" line
+                    (lines (table-fields (second field))))))))))
 (export toml/document)
 ```

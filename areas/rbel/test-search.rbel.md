@@ -15,13 +15,13 @@ Reverse lookup returns the first matching pair, including after a write.
 A custom comparison replaces structural equality.
 
 ```rbel example=gets-comparison
-(car (gets "01" '((first . "11") (second . "01")) (fn (key value) t)))
+(bel/car (gets "01" '((first . "11") (second . "01")) (fn (key value) t)))
 => first
 
-(car (gets '(a b) '((first a b))))
+(bel/car (gets '(a b) '((first a b))))
 => first
 
-(car (gets nil '((first) (second))))
+(bel/car (gets nil '((first) (second))))
 => first
 
 (gets "10" '((first . "01")))
@@ -31,16 +31,16 @@ A custom comparison replaces structural equality.
 Deduplication keeps the first occurrence under the selected comparison.
 
 ```rbel example=dedup-first-occurrences
-(dedup "AéAaé")
+(bel/dedup "AéAaé")
 => "Aéa"
 
-(dedup "abc" (fn (left right) t))
+(bel/dedup "abc" (fn (left right) t))
 => "a"
 
-(dedup '(a (a) a (a)))
+(bel/dedup '(a (a) a (a)))
 => (a (a))
 
-(dedup nil)
+(bel/dedup nil)
 => nil
 ```
 
@@ -59,27 +59,27 @@ The first candidate edits a later row. The search returns that same row with its
 ```rbel example=find-live-row
 (with (seen nil rows '(((a x) skip) ((b y) first) ((c x) skip) ((d y) second)))
   (let hit (find (fn ((r value))
-             (and (pair r) (id 'y (cadr r))
+             (and (pair r) (id 'y (bel/cadr r))
                   (do (push value seen)
                       (if (id value 'first)
-                          (do (xar (cdr (car (caddr rows))) 'y)
-                              (xar (cdr (caddr rows)) 'changed)
+                          (do (xar (bel/cdr (bel/car (bel/caddr rows))) 'y)
+                              (xar (bel/cdr (bel/caddr rows)) 'changed)
                               nil)
                           t)))) rows)
-    (list (id hit (caddr rows)) seen)))
+    (list (id hit (bel/caddr rows)) seen)))
 => (t (changed first))
 ```
 
 Dynamic and lexical bindings can replace length or its composition helper.
 
 ```rbel example=len-shadowing
-(dyn compose (fn fs (fn args 'shadow)) (len '(a)))
+(dyn compose (fn fs (fn args 'shadow)) (bel/len '(a)))
 => shadow
 
-(dyn len (fn (xs) 'shadow) (len '(a)))
+(dyn bel/len (fn (xs) 'shadow) (bel/len '(a)))
 => shadow
 
-(let len (fn (xs) 'shadow) (len '(a)))
+(let bel/len (fn (xs) 'shadow) (bel/len '(a)))
 => shadow
 ```
 
@@ -88,8 +88,8 @@ Counting the list spine leaves a cycle inside an element untouched.
 ```rbel example=len-cyclic-element
 (let payload (list 'cycle)
   (let changed (xdr payload payload)
-    (let count (len (list payload))
-      (let restored (xdr payload nil) (= count (len '(item)))))))
+    (let count (bel/len (list payload))
+      (let restored (xdr payload nil) (= count (bel/len '(item)))))))
 => t
 ```
 

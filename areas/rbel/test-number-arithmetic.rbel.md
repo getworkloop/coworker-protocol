@@ -107,7 +107,7 @@ decimals. A true comparison must survive conversion between representations.
 (let x (+ (rbel/decimal/from-text "0.5") 1)
   (and
     (mem x (list (rbel/decimal/from-text "1.5")))
-    (id (cadr (get x (list (list (rbel/decimal/from-text "1.5") 'found)))) 'found)))
+    (id (bel/cadr (get x (list (list (rbel/decimal/from-text "1.5") 'found)))) 'found)))
 => t
 
 (id (onerr 'zero (/ (rbel/decimal/from-text "0.5") 0)) 'zero)
@@ -197,7 +197,7 @@ Decimal equality works across fractions, lists and table keys and rejects malfor
 => t
 
 (id
-  (cadr
+  (bel/cadr
     (get
       (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5"))
       (list (list (/ 1 2) 'found))))

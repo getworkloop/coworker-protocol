@@ -25,44 +25,15 @@ or boolean proxy. Quotes, backslashes, trailing spaces, and actual line breaks
 are intentional. The first history has one message; after the first reply and
 second transcript batch the next history has three.
 
-```rbel code
-(namespace nil)
-(set bench/text-conversation '(abracadabra-instance conversation 1))
-(set bench/text-first-message
-  (list '(author_ref caller)
-        (list 'conversation_ref bench/text-conversation)
-        (list 'text "**[00:00:03] me:** Please change the demo heading to Abracadabra Live. 
-")))
-(set bench/text-proposal-message
-  (list '(author_ref proposer)
-        (list 'conversation_ref bench/text-conversation)
-        '(reply_to_message_ref (abracadabra-instance message 2))
-        '(fulfilled_invocation_ref (abracadabra-instance response 3))
-        (list 'text "[{\"title\":\"Change the demo heading to Abracadabra Live\",\"timestamp\":\"00:00:03\",\"speaker\":\"me\",\"quote\":\"Please change the demo heading to Abracadabra Live.\",\"detail\":\"[ui_morph] Set the demo heading text to \\\"Abracadabra Live\\\".\",\"category\":\"ui_morph\",\"confidence\":1.0}]")))
-(set bench/text-next-message
-  (list '(author_ref caller)
-        (list 'conversation_ref bench/text-conversation)
-        (list 'text "**[00:00:08] me:** Also make that heading blue. 
-")))
-(set bench/text-history-one (list bench/text-first-message)
-     bench/text-history-three
-       (list bench/text-first-message bench/text-proposal-message bench/text-next-message)
-     bench/text-thread-key
-       (list 'abracadabra "/tmp/abracadabra-latency-fixture" bench/text-conversation)
-     bench/text-64 "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-     bench/text-256 "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
-```
-
-```rbel code
-(set bench/text-nested-64 (list bench/text-64)
-     bench/text-nested-256 (list bench/text-256))
-```
-
 ## String growth controls
 
 `prs` displays a top-level string without quotes and quotes a string inside a
 list. Compare 64 and 256 nested characters to expose growth in the general
 printing path. Input and expected output are prepared outside the timer.
+
+```rbel code
+(load "benchmark-fixtures/text.rbel.md")
+```
 
 ```rbel id=prs-string-64 example
 (prs bench/text-64)

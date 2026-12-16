@@ -110,7 +110,7 @@ with TemporaryDirectory() as temporary:
     check_warnings(lines[:-3], [
         ("prnice", "bel.rbel.md:", "an unknown source"),
         ("car", "bel.rbel.md", "an unknown source"),
-        ("record/get", "stdlib.rbel.md:", "an unknown source"),
+        ("record/get", "record.rbel.md:", "an unknown source"),
     ])
 
     result = run(

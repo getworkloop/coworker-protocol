@@ -365,7 +365,7 @@
 
 (def public-plan-local-location (place name fields environment fuel)
   (if (and (pair place) (pair (cdr place)) (no (cddr place))
-           (in (car place) 'car 'cdr 'cadr)
+           (in (car place) 'car 'cdr 'bel/cadr)
            (public-plan-current-library-binding (car place) environment)
            (no (public-plan-form-entry (car place) environment)))
       (let spine (public-plan-local-spine (cadr place) name fields environment fuel)
@@ -385,7 +385,7 @@
                (no (public-plan-member 'do parameters))
                (no (public-plan-member 'car parameters))
                (no (public-plan-member 'cdr parameters))
-               (no (public-plan-member 'cadr parameters))
+               (no (public-plan-member 'bel/cadr parameters))
                (public-plan-current-library-binding 'do environment)
                (no (public-plan-form-entry 'do environment))
                (pair (cdr assignment)) (pair (cddr assignment))

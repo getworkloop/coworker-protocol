@@ -15,7 +15,7 @@ check record structure, distinct names, and executable function values.
        (no (dups value))))
 
 (def function? (value)
-  (and (pair value) (id 'lit (car value)) (pair (cdr value)) (mem (cadr value) '(clo prim))))
+  (and (pair value) (id 'lit (first value)) (pair (rest value)) (mem (second value) '(clo prim))))
 (export names?)
 (export function?)
 ```
@@ -52,9 +52,9 @@ integrations chooses one of them as its default.
 (def integrations-valid? (integrations default)
   (and (proper integrations)
        (all (fn (entry)
-              (and (proper entry) (= 3 (len entry))
+              (and (proper entry) (= 3 (length entry))
                    (all (fn (name) (and name (symbol name))) entry)
-                   (mem (caddr entry) '(session response action provider))))
+                   (mem (third entry) '(session response action provider))))
             integrations)
        (no (dups (map integrations first)))
        (if integrations (get default integrations) (no default))))
@@ -77,13 +77,13 @@ Two handlers for the same pair would leave the choice ambiguous.
 (def bindings-valid? (bindings integrations actions)
   (and (proper bindings)
        (all (fn (entry)
-              (and (proper entry) (mem (len entry) '(2 3))
-                   (let integration (get (car entry) integrations)
-                     (and integration (mem (caddr integration) '(action response))))
-                   (get (cadr entry) actions)
-                   (if (= 3 (len entry)) (function? (caddr entry)) t)))
+              (and (proper entry) (mem (length entry) '(2 3))
+                   (let integration (get (first entry) integrations)
+                     (and integration (mem (third integration) '(action response))))
+                   (get (second entry) actions)
+                   (if (= 3 (length entry)) (function? (third entry)) t)))
             bindings)
-       (no (dups (map bindings (fn (entry) (list (car entry) (cadr entry))))))))
+       (no (dups (map bindings (fn (entry) (list (first entry) (second entry))))))))
 (export bindings-valid?)
 ```
 
@@ -95,11 +95,11 @@ Each field occurs at most once. An instruction override must be a string.
 ```rbel code=provider-fields
 (def provider-fields-valid? (fields)
   (and (get 'adapter fields)
-       (all (fn (field) (and (pair field) (mem (car field) '(adapter config instructions))))
+       (all (fn (field) (and (pair field) (mem (first field) '(adapter config instructions))))
             fields)
        (no (dups (map fields first)))
        (let override (get 'instructions fields)
-         (if override (and (= 2 (len override)) (string (cadr override))) t))))
+         (if override (and (= 2 (length override)) (string (second override))) t))))
 ```
 
 Keep each provider's preferences and instructions under its integration name.
@@ -108,16 +108,16 @@ This gives every integration the same three fields for routing.
 ```rbel code=normalize-providers
 (def normalize--coworker (declaration)
   (withs (original (record/get declaration 'integrations)
-          named (keep (fn (entry) (and (pair (cdr entry)) (pair (cadr entry)))) original))
+          named (filter original (fn (entry) (and (pair (rest entry)) (pair (second entry))))))
     (if (no named) declaration
-        (no (all (fn (entry) (provider-fields-valid? (cdr entry))) named))
+        (no (all (fn (entry) (provider-fields-valid? (rest entry))) named))
           (err 'invalid-integration-declaration)
         (with (routes (map original (fn (entry)
                              (if (mem entry named)
-                                 (list (car entry) (record/get (cdr entry) 'adapter) 'provider)
+                                 (list (first entry) (record/get (rest entry) 'adapter) 'provider)
                                  entry)))
-               preferences (map named (fn (entry) (list (car entry) (cdr (get 'config (cdr entry))))))
-               instructions (map named (fn (entry) (list (car entry) (record/get (cdr entry) 'instructions)))))
+               preferences (map named (fn (entry) (list (first entry) (rest (get 'config (rest entry))))))
+               instructions (map named (fn (entry) (list (first entry) (record/get (rest entry) 'instructions)))))
           (put 'integrations (list routes)
             (put 'integration_preferences (list preferences)
               (put 'integration_instructions (list instructions) declaration)))))))

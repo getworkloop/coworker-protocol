@@ -81,3 +81,10 @@
 (def rbel/region-supplied-callback (operator key items predicate)
   (let check (rbel/region-supplied-predicate operator items predicate)
     (if check (check key))))
+
+; Public backquote emits bel/cons even when a caller binds cons locally.
+(def rbel/public-bquote (e)
+  (let (sub change) (rbel/public-bqex e nil)
+    (if change sub (list 'quote e))))
+(set bootstrap-primitives
+     (cons (cons 'rbel/public-bquote rbel/public-bquote) bootstrap-primitives))

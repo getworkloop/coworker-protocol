@@ -16,7 +16,7 @@ ask another worker to help with the original message.
       'default_integration name)))
 
 (def runner/pack (name workers)
-  (let actors (cons 'console workers)
+  (let actors (prepend workers 'console)
     (cwp/define--pack
       (record/create 'ref name
         'coworkers (map actors runner/participant)
@@ -30,10 +30,10 @@ ask another worker to help with the original message.
 
 (def runner/setup (name workers (o delegates nil))
   (record/create 'ref name 'runtime_ref 'local 'owner_ref 'console 'parameters nil
-    'grants (cons '(console console (create--conversation send-message read-resource respond_to--message))
-              (map workers (fn (actor)
+    'grants (prepend (map workers (fn (actor)
                 (list actor actor (append (when (mem actor delegates) '(respond_to--message))
-                  '(read-resource reply_to--message execute--invocation complete--invocation))))))
+                  '(read-resource reply_to--message execute--invocation complete--invocation)))))
+              '(console console (create--conversation send-message read-resource respond_to--message)))
     'execution_grants (map workers (fn (actor) (list (list actor actor) (list actor))))))
 ```
 
@@ -54,7 +54,7 @@ the next checkpoint, so choose the ID inside the retry.
   (unless (mem name (coworkers)) (err 'unknown-coworker))
   (runner/edit (fn ()
     (withs (key (cwr/create--message-id runner/draft 'console
-                  (car (cwr/get--graph-state runner/draft)))
+                  (first (cwr/get--graph-state runner/draft)))
             post (cwr/send--message runner/sender runner/thread
                    (record/create 'send_id key 'text text) '(console)))
       (runner/admit name key post)))))
@@ -82,11 +82,11 @@ the parent and child. Two submissions of identical text have distinct refs.
 (def runner/delegate (session writer work source instruction)
   (let (tag target combine) instruction
     (unless (and (id tag 'delegate) (mem target runner/names)
-                 (no (id target (car (cwr/resolve--session session)))))
+                 (no (id target (first (cwr/resolve--session session)))))
       (err 'invalid-delegation))
     (let child (runner/edit (fn ()
                  (cwr/request--invocation writer target 'respond_to--message
-                   (record/create 'request_id (append "delegate-" (prs (caddr work)))
+                   (record/create 'request_id (append "delegate-" (prs (third work)))
                                   'source_message_ref source)
                    (cwr/get--session-grants writer))))
       (unless runner/role (runner/serve (get target runner/workers)))
@@ -106,7 +106,7 @@ the parent and child. Two submissions of identical text have distinct refs.
           (runner/edit (fn ()
             (when (id 'pending (record/get (cwr/read--resource writer work grants) 'state))
               (cwr/request--invocation writer runner/thread 'reply_to--message
-                (record/create 'request_id (append "reply-" (prs (caddr work)))
+                (record/create 'request_id (append "reply-" (prs (third work)))
                                'fulfills_invocation_ref work 'reply (record/create 'text text))
                 grants)))))))))
 
@@ -125,11 +125,11 @@ workers locally, including outstanding requests from an earlier session.
 ```rbel code=open
 (def runner/open (pack setup revision handlers (o role nil) (o pass-source nil))
   (set runner/names (map handlers first) runner/role role runner/pass-source pass-source)
-  (unless (= runner/names (cdr (record/get (cwp/compose--pack pack) 'coworkers)))
+  (unless (= runner/names (rest (record/get (cwp/compose--pack pack) 'coworkers)))
     (err 'expected-worker-handlers))
   (unless (or (no role) (id role 'console) (mem role runner/names)) (err 'unknown-coworker))
   (set runner/graph (cwr/create--graph pack 'console setup '((rbel-session session nil)))
-       runner/draft (list (car runner/graph) (list (cwr/get--graph-state runner/graph))))
+       runner/draft (list (first runner/graph) (list (cwr/get--graph-state runner/graph))))
   (let (sync wait edit) (graph-log/shared runner/graph runner/draft "log" revision)
     (set runner/sync sync runner/wait wait runner/edit edit))
   (set runner/thread (cwr/create--ref runner/graph 'conversation 1))
@@ -137,10 +137,10 @@ workers locally, including outstanding requests from an earlier session.
     (set runner/owner (cwr/open--session runner/graph 'console)
          runner/sender (cwr/open--session runner/draft 'console))
     (runner/edit (fn ()
-      (when (= 0 (car (cwr/get--graph-state runner/draft)))
+      (when (= 0 (first (cwr/get--graph-state runner/draft)))
         (cwr/create--conversation runner/sender (cwr/get--graph-resource-ref runner/draft 'threads))))))
   (set runner/workers
-    (map (keep (fn (entry) (or (no role) (id role (car entry)))) handlers)
+    (map (filter handlers (fn (entry) (or (no role) (id role (first entry)))))
       (fn ((name handler))
         (list name (cwr/open--session runner/graph name) handler
                    (cwr/open--session runner/draft name)))))

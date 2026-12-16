@@ -126,7 +126,7 @@ runtime accepts the valid result and records final completion.
 (if (no (and (record/get person-example/completed 'complete)
              (= person-example/outcome (record/get person-example/completed 'outcome_ref))
              (= 8 (record/get (record/get (person-example/read person-example/outcome) 'result) 'value))
-             (= 2 (len (record/get (person-example/read person-example/invocation) 'outcome_refs)))))
+             (= 2 (length (record/get (person-example/read person-example/invocation) 'outcome_refs)))))
     (err 'incorrect-person-completion))
 ```
 
@@ -146,7 +146,7 @@ completion grant, the caller cannot complete work assigned to Roller. These
 attempts must leave the graph checkpoint unchanged.
 
 ```rbel code=verify-person-completion
-(set person-example/checkpoint (car (cwr/get--graph-state person-example/graph)))
+(set person-example/checkpoint (first (cwr/get--graph-state person-example/graph)))
 (if (no (= person-example/completed
   (cwr/submit--result person-example/executor person-example/invocation
     person-example/result '(roller-work))))
@@ -160,7 +160,7 @@ attempts must leave the graph checkpoint unchanged.
 (if (safe (list (cwr/submit--result person-example/caller person-example/invocation
   '((submission_id "forged-answer") (result ((value 8)))) '(you-complete))))
     (err 'wrong-executor-accepted))
-(if (no (= person-example/checkpoint (car (cwr/get--graph-state person-example/graph))))
+(if (no (= person-example/checkpoint (first (cwr/get--graph-state person-example/graph))))
     (err 'repeated-or-rejected-submit-changed-graph))
 'person-lifecycle-passed
 ```

@@ -12,13 +12,13 @@ Reject malformed outputs and repeated paths before comparing or publishing.
 
 (def config/validate (outputs seen)
   (when outputs
-    (let entry (car outputs)
-      (unless (and (proper entry) (= (len entry) 2)
-                   (car entry) (string (car entry)) (string (cadr entry)))
+    (let entry (first outputs)
+      (unless (and (proper entry) (= (length entry) 2)
+                   (first entry) (string (first entry)) (string (second entry)))
         (err "Expected a nonempty output path and text"))
-      (when (mem (car entry) seen)
-        (err (append "Duplicate output path: " (car entry))))
-      (config/validate (cdr outputs) (join (car entry) seen)))))
+      (when (mem (first entry) seen)
+        (err (append "Duplicate output path: " (first entry))))
+      (config/validate (rest outputs) (join (first entry) seen)))))
 ```
 
 Compare bytes and report all stale or missing files together. Quote both
@@ -28,15 +28,15 @@ and spaces.
 ```rbel code=compare
 (def config/escape (path)
   (if (no path) nil
-      (id (car path) (car "'")) (append "'\"'\"'" (config/escape (cdr path)))
-      (join (car path) (config/escape (cdr path)))))
+      (id (first path) (first "'")) (append "'\"'\"'" (config/escape (rest path)))
+      (join (first path) (config/escape (rest path)))))
 
 (def config/stale (outputs)
   (when outputs
-    (let (path content) (car outputs)
-      (let rest (config/stale (cdr outputs))
-        (if (rbel/file-matches? path content) rest
-            rest (append path ", " rest)
+    (let (path content) (first outputs)
+      (let stale (config/stale (rest outputs))
+        (if (rbel/file-matches? path content) stale
+            stale (append path ", " stale)
             path)))))
 ```
 

@@ -13,7 +13,7 @@ whole message and Echo uppercases the result.
 (def project/open ((o role nil))
   (runner/open project/pack (runner/setup 'echo-graph project/names '(echo)) "echo-v2"
     (record/create 'echo (fn (text)
-                     (if (id (car text) \?)
+                     (if (id (first text) \?)
                          (list 'delegate 'mirror echo-transform)
                          (echo-transform text)))
                    'mirror (fn (text) (mirror-transform text))) role))

@@ -26,7 +26,7 @@ The constructor copies its input, and each extraction returns a fresh string. Mu
 ```rbel example=exact-integer-3
 (let text "0009007199254740993"
   (let value (rbel/integer/from-text text)
-    (xar (cdr (cdr (cdr text))) \8)
+    (xar (bel/cdr (bel/cdr (bel/cdr text))) \8)
     (rbel/integer/to-text value)))
 => "9007199254740993"
 ```
@@ -34,7 +34,7 @@ The constructor copies its input, and each extraction returns a fresh string. Mu
 ```rbel example=exact-integer-4
 (let value (rbel/integer/from-text "-9007199254740993")
   (let text (rbel/integer/to-text value)
-    (xar (cdr text) \8)
+    (xar (bel/cdr text) \8)
     (rbel/integer/to-text value)))
 => "-9007199254740993"
 ```
@@ -121,7 +121,7 @@ Equality compares compact integers by value, including against ordinary integers
 
 ```rbel example=exact-integer-18
 (let value (list 'lit 'num 'foreign 'integer (list 'foreign-integer "42"))
-  (cadr (get (list value) (list (list (list 42) 'found)))))
+  (bel/cadr (get (list value) (list (list (list 42) 'found)))))
 => found
 ```
 
@@ -137,7 +137,7 @@ Recognition and equality share a representation check captured at installation. 
 
 ```rbel example=exact-integer-20
 (let value (rbel/integer/from-text "9007199254740993")
-  (let text (cadr (car (cdr (cdr (cddr value)))))
+  (let text (bel/cadr (bel/car (bel/cdr (bel/cdr (cddr value)))))
     (xar text \x)
     (number value)))
 => nil
@@ -145,7 +145,7 @@ Recognition and equality share a representation check captured at installation. 
 
 ```rbel example=exact-integer-21
 (let digits (list \1 \2)
-  (xdr (cdr digits) digits)
+  (xdr (bel/cdr digits) digits)
   (number (list 'lit 'num 'foreign 'integer (list 'foreign-integer digits))))
 => nil
 ```
@@ -155,7 +155,7 @@ Recognition and equality share a representation check captured at installation. 
 The existing equality function remains a primitive. Ordinary printing displays compact integers in decimal notation.
 
 ```rbel example=exact-integer-22
-(list (type =) (car =) (cadr =) (caddr =))
+(list (type =) (bel/car =) (bel/cadr =) (bel/caddr =))
 => (pair lit prim =)
 ```
 

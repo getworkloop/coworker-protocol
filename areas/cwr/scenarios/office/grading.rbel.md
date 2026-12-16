@@ -16,8 +16,8 @@ with it. The calendar is simulated.
         'proposal (record/create 'readers '(chief randall dan) 'data proposal)))))
 (set week
   (record/with (scenarios/office/configure--scheduler nil)
-    'grants (cons '(dan-read dan (read-resource))
-                  (record/get (scenarios/office/configure--scheduler nil) 'grants))
+    'grants (prepend (record/get (scenarios/office/configure--scheduler nil) 'grants)
+                  '(dan-read dan (read-resource)))
     'reviews (record/create '(randall-calendar book--meeting)
                (record/create 'slot 'proposal 'rule rule))))
 (set graph
@@ -99,7 +99,7 @@ grade it, so the host rejects this configuration before starting work.
 ```rbel code=reviewer-needs-read
 (scenarios/office/check--result 'reviewer-needs-read
   (eif problem (cwr/create--graph review-pack 'randall
-    (record/with week 'grants (cdr (record/get week 'grants))
+    (record/with week 'grants (rest (record/get week 'grants))
       'reviews (record/create '(randall-calendar book--meeting)
         (record/create 'slot 'proposal 'rule (cwp/define--review 'dan 1))))
     (list '(rbel-session session nil)

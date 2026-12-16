@@ -9,15 +9,15 @@ to distinguish a rejected choice from a booking followed by an error.
 (def check--choices (name choices expected targets (o week scenarios/office/setup))
   (withs (graph (scenarios/office/create--chief-graph (fn (key prompt instructions) (pop choices)) week)
           result (scenarios/office/run--scheduling-request graph)
-          requests (caddr (cwr/get--graph-state graph))
+          requests (third (cwr/get--graph-state graph))
           chief-session (cwr/open--session graph 'chief 'chief-ai)
-          parent (caddr (get '(schedule--meeting randall "sync") requests))
-          children (keep (fn (entry) (mem (car (car entry)) '(check--availability book--meeting))) requests))
+          parent (third (get '(schedule--meeting randall "sync") requests))
+          children (filter requests (fn (entry) (mem (first (first entry)) '(check--availability book--meeting)))))
     (scenarios/office/check--result name
       (list result
         (map (rev children)
           (fn (entry)
-            (let data (cwr/read--resource chief-session (caddr entry))
+            (let data (cwr/read--resource chief-session (third entry))
               (if (= parent (record/get data 'parent_invocation_ref))
                   (record/get data 'target_ref))))))
       (list expected targets))))
@@ -38,8 +38,8 @@ the right time, Chief can only ask for availability.
 ```rbel code=chief-without-reserve
 (let week
      (record/with scenarios/office/setup 'grants
-       (keep (fn (grant) (no (id (car grant) 'reserve)))
-             (record/get scenarios/office/setup 'grants)))
+       (filter (record/get scenarios/office/setup 'grants)
+             (fn (grant) (no (id (first grant) 'reserve)))))
   (check--choices 'chief-cannot-book-without-permission '("check-dan" "check-alice" "book-tuesday-10")
     '((reason executor-failed)) '(dan alice) week))
 ```

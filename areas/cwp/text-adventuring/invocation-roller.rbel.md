@@ -99,9 +99,9 @@ and submits its result; the final outcome contains the die value.
 roller-example/invocation
 => (roller-lifecycle invocation 1)
 
-(keep (fn (entry) (mem (car entry)
-        '(state caller_ref target_ref action input executor_ref execution_integration_ref)))
-      (roller-example/read roller-example/invocation))
+(filter (roller-example/read roller-example/invocation)
+      (fn (entry) (mem (first entry)
+        '(state caller_ref target_ref action input executor_ref execution_integration_ref))))
 => ((state completed) (execution_integration_ref roller/coworker/integration/software) (executor_ref roller/coworker)
     (caller_ref you) (target_ref roller/coworker) (action roll--die)
     (input ((sides 20) (seed 7))))
@@ -209,11 +209,11 @@ they do not dispatch more work.
            (cwr/request--invocation roller-example/session 'roller/coworker 'roll--die
              roller-example/request '(you-roll))))
     (err 'duplicate-invocation))
-(set roller-example/final-checkpoint (car (cwr/get--graph-state roller-example/graph)))
+(set roller-example/final-checkpoint (first (cwr/get--graph-state roller-example/graph)))
 (if (no (= roller-example/outcome
   (cwr/run--invocation roller-example/executor-session roller-example/invocation '(roller-execute))))
     (err 'completed-software-result-changed))
-(if (no (= roller-example/final-checkpoint (car (cwr/get--graph-state roller-example/graph))))
+(if (no (= roller-example/final-checkpoint (first (cwr/get--graph-state roller-example/graph))))
     (err 'completed-software-work-replayed))
 (if (no (= 1 roller-example/executions)) (err 'unexpected-roll-dispatch))
 'roller-lifecycle-passed

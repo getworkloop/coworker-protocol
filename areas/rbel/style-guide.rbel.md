@@ -133,10 +133,20 @@ helps the reader follow the work in order.
 => 60
 ```
 
-Lists use the default vocabulary. Write `(first meetings)` for a single
-meeting and `(take meetings 3)` for up to three. Other collections use
-names such as `record/get`. Use `bel/*` when you need the original Bel
-calling convention, such as mapping over several lists with `bel/map`.
+Use `(first meetings)`, `(second meetings)`, or `(third meetings)` for a
+single meeting. Use `(rest meetings)` for the remaining meetings and
+`(take meetings 3)` for a list of up to three.
+Even `(take meetings 1)` returns a list. Other collections use names
+such as `record/get`.
+
+Use `first`, `rest`, `length`, `filter`, `unique`, and `prepend` for lists.
+The Bel names `car`, `cdr`, `cadr`, `caddr`, `len`, `keep`, `dedup`, and
+`cons` require the `bel/` prefix. When converting a call, put the list first in
+`(filter meetings upcoming?)` and `(prepend meetings next-meeting)`.
+
+Use `bel/*` when you need Bel's pair operations or calling conventions.
+For example, `bel/car` and `bel/cdr` read the two parts of a pair, and
+`bel/map` can map over several lists at once.
 
 ```rbel example=upcoming-meetings
 (with (upcoming? (fn (meeting) (record/get meeting 'upcoming))
@@ -164,30 +174,30 @@ illustrate. Show an ordinary case first, then change one condition at a time
 when the difference matters. Use the full example to show how the concepts
 work together.
 
-For example, a transcript stores the newest entry at the head of a list.
-Adding a line joins it onto the existing transcript and leaves the older
-entries available through the tail.
+A transcript stores the newest line first. To add a line, `prepend`
+puts it before the existing lines and leaves the original list intact.
 
 ```rbel code=add-transcript-line
-(def add-transcript-line (line transcript)
-  (join line transcript))
+(def add-transcript-line (transcript line)
+  (prepend transcript line))
 ```
 
-The prompt cares only about the newest entry. An empty transcript has no
-newest entry, so the prompt can use the same lookup before and after the
-first submission.
+The prompt shows the newest line. Since `first` returns `nil` for an empty
+list, the prompt can use the same lookup before and after the first entry.
 
 ```rbel code=latest-transcript-line
 (def latest-transcript-line (transcript)
-  (car transcript))
+  (first transcript))
 ```
 
-The first example checks that the newest line comes from the latest
-submission. The second checks the empty state.
+After adding a line, `rest` gives us the previous transcript.
 
 ```rbel example=latest-transcript-line
-(latest-transcript-line (add-transcript-line 'ready '(started)))
+(latest-transcript-line (add-transcript-line '(started) 'ready))
 => ready
+
+(rest (add-transcript-line '(started) 'ready))
+=> (started)
 
 (latest-transcript-line nil)
 => nil

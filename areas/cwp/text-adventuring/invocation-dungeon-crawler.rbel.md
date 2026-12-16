@@ -88,7 +88,7 @@ that response invocation with the opening scene.
       (list '(request_id "dungeon-opening-response")
             (list 'source_message_ref dungeon-crawler/opening-message)
             (list 'acknowledge_inbox_item_ref
-              (record/get (car (record/get dungeon-crawler/inbox 'items)) 'item_ref)))
+              (record/get (first (record/get dungeon-crawler/inbox 'items)) 'item_ref)))
       '(gm-respond-grant gm-acknowledge-grant))
     'invocation_ref))
 (set dungeon-crawler/opening-reply-action
@@ -122,7 +122,7 @@ an opening-door reply with the stored roll outcome as evidence.
     (record/get (record/get dungeon-crawler/door-outcome 'result) 'reply_message_ref) '(you-read-grant)))
 (set dungeon-crawler/roll-outcome
   (dungeon-crawler/read dungeon-crawler/you
-    (car (record/get dungeon-crawler/last-reply 'evidence_refs)) '(you-read-grant)))
+    (first (record/get dungeon-crawler/last-reply 'evidence_refs)) '(you-read-grant)))
 ```
 
 ```rbel example=inspect-dungeon
@@ -161,7 +161,7 @@ conversation contains the player's two messages and the two game-master replies.
 (record/get dungeon-crawler/roll-invocation 'executor_ref)
 => roller/coworker
 
-(len (record/get
+(length (record/get
   (dungeon-crawler/read dungeon-crawler/you dungeon-crawler/conversation-ref '(you-read-grant))
   'message_refs))
 => 4
@@ -171,10 +171,10 @@ Inspecting the invocation again leaves the graph's checkpoint unchanged. The
 read retrieves stored work without executing the door check again.
 
 ```rbel example=inspect-dungeon-without-replay
-(let checkpoint (car (cwr/get--graph-state dungeon-crawler/graph))
+(let checkpoint (first (cwr/get--graph-state dungeon-crawler/graph))
   (dungeon-crawler/read dungeon-crawler/you
     (record/get dungeon-crawler/roll-outcome 'invocation_ref) '(you-read-grant))
-  (= checkpoint (car (cwr/get--graph-state dungeon-crawler/graph))))
+  (= checkpoint (first (cwr/get--graph-state dungeon-crawler/graph))))
 => t
 ```
 
@@ -221,7 +221,7 @@ the door turn.
   'status_code)
 => 200
 
-(len (record/get
+(length (record/get
   (dungeon-crawler/read dungeon-crawler/you dungeon-crawler/conversation-ref '(you-read-grant))
   'message_refs))
 => 6

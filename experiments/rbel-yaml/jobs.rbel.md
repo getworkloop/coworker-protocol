@@ -31,7 +31,7 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
     '("name" "Generated checks")
     '("on" (object ("pull_request" null)))
     '("permissions" (object ("contents" "read")))
-    (list "jobs" (cons 'object (map hosts source-job)))))
+    (list "jobs" (prepend (map hosts source-job) 'object))))
 
 (set written (rbel/write-text (std/yaml/encode workflow) rbel/stdout))
 ```

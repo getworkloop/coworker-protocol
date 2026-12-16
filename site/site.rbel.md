@@ -88,17 +88,17 @@ checks, not a list of files to copy into production.
   (let (name value) entry
     (let text (std/json/schema/types/string)
       (if (string value) (std/json/schema/property name text)
-          (string (car value))
+          (string (first value))
             (std/json/schema/property name (std/json/schema/types/array) (std/json/schema/items text))
           (std/json/schema/property name (std/json/schema/types/array)
             (std/json/schema/items (std/json/schema/types/array) (std/json/schema/items text)))))))
 
 (def site/check-pages (pages seen)
   (when pages
-    (let page (car pages)
-      (unless (in (len page) 4 5 6 7 8) (err "Expected a route, title, label, source and optional bundle and example"))
-      (when (mem (car page) seen) (err (append "Duplicate route: " (car page))))
-      (site/check-pages (cdr pages) (join (car page) seen)))))
+    (let page (first pages)
+      (unless (in (length page) 4 5 6 7 8) (err "Expected a route, title, label, source and optional bundle and example"))
+      (when (mem (first page) seen) (err (append "Duplicate route: " (first page))))
+      (site/check-pages (rest pages) (join (first page) seen)))))
 
 (def site/outputs ()
   (site/check-pages site/pages nil)

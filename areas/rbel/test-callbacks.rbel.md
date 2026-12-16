@@ -4,7 +4,7 @@ A recursive call checks the new argument against the live predicate.
 The traversal also checks arity and reports an improper input tail.
 
 ```rbel example=typed-traversal-rechecks-predicates-operators-and-recursion
-(do (def region-hop (n|whole xs) (if xs (region-hop (- n 2) (cdr xs)) nil))
+(do (def region-hop (n|whole xs) (if xs (region-hop (- n 2) (bel/cdr xs)) nil))
     (eif msg (region-hop 1 '(a)) msg nil))
 => mistype
 
@@ -23,8 +23,8 @@ The traversal also checks arity and reports an improper input tail.
 (dyn - (fn (a b) 0) (bel/first 2 '(a b)))
 => (a)
 
-(let original cons
-  (dyn cons (fn args (if (id (car args) 'region-row) 'changed (apply original args)))
+(let original bel/cons
+  (dyn bel/cons (fn args (if (id (bel/car args) 'region-row) 'changed (apply original args)))
     (bel/first 1 '(region-row))))
 => changed
 
@@ -41,17 +41,17 @@ Membership returns the original suffix. The comparison visits only the
 first two rows, recording each visit at the front of the list.
 
 ```rbel example=captured-binary-callback-preserves-suffix-and-dynamic-effect-order
-(let rows '((a) (b) (c)) (id (mem 'b rows caris) (cdr rows)))
+(let rows '((a) (b) (c)) (id (mem 'b rows caris) (bel/cdr rows)))
 => t
 
 (do (set region-mem-events (join nil nil))
     (dyn caris (fn (row key)
-                 (do (xdr region-mem-events (join (car row) (cdr region-mem-events)))
-                     (id (car row) key)))
+                 (do (xdr region-mem-events (join (bel/car row) (bel/cdr region-mem-events)))
+                     (id (bel/car row) key)))
       (mem 'b '((a) (b) (c)) caris)))
 => ((b) (c))
 
-(cdr region-mem-events)
+(bel/cdr region-mem-events)
 => (b a)
 ```
 
@@ -62,9 +62,9 @@ A callback that raises an error invokes the dynamically bound handler once.
     (let f (fn (x) (err 'failure))
       (dyn lock t
         (dyn err (fn (message)
-                   (do (xdr region-error-events (join message (cdr region-error-events)))
+                   (do (xdr region-error-events (join message (bel/cdr region-error-events)))
                        nil))
-          (keep (fn (x) (f x)) '(a)))))
+          (bel/keep (fn (x) (f x)) '(a)))))
     region-error-events)
 => (nil failure)
 ```

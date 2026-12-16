@@ -131,19 +131,19 @@ Results have fresh numerators while sharing the expected unit tails and zero com
 ```rbel example=floor-and-mod-sharing
 (let x 7
   (let y (floor x)
-    (list (id (cadr (numr y)) (cadr (numr x)))
-          (id (caddr (numr y)) i1)
+    (list (id (bel/cadr (numr y)) (bel/cadr (numr x)))
+          (id (bel/caddr (numr y)) i1)
           (id (numi y) srzero))))
 => (nil t t)
 
-(let y (floor -7/2) (id (cdr (cdr (cdr (cadr (numr y))))) i1))
+(let y (floor -7/2) (id (bel/cdr (bel/cdr (bel/cdr (bel/cadr (numr y))))) i1))
 => t
 
 (let x 7
   (let y (mod x 20)
-    (list (id (cadr (numr y)) (cadr (numr x)))
-          (id (cdr (cdr (cdr (cdr (cdr (cdr (cadr (numr y)))))))) i1)
-          (id (caddr (numr y)) i1)
+    (list (id (bel/cadr (numr y)) (bel/cadr (numr x)))
+          (id (bel/cdr (bel/cdr (bel/cdr (bel/cdr (bel/cdr (bel/cdr (bel/cadr (numr y)))))))) i1)
+          (id (bel/caddr (numr y)) i1)
           (id (numi y) srzero))))
 => (nil t t nil)
 ```
@@ -152,11 +152,11 @@ Each binary parse and random draw allocates a fresh imaginary component.
 
 ```rbel example=fresh-imaginary-parts
 (let parse (fn () (parsenum "0" '(t t)))
-  (id (cadr (cddr (parse))) (cadr (cddr (parse)))))
+  (id (bel/cadr (cddr (parse))) (bel/cadr (cddr (parse)))))
 => nil
 
 (let draw (fn () (rand (lit num (+ (t) (t)) (+ nil (t)))))
-  (id (cadr (cddr (draw))) (cadr (cddr (draw)))))
+  (id (bel/cadr (cddr (draw))) (bel/cadr (cddr (draw)))))
 => nil
 ```
 
@@ -174,7 +174,7 @@ The same comparison reads the new comparison table on its next call.
 (let compare (fn () (> (lit num (+ (t t t) (t t t t)) (+ nil (t)))
                        (lit num (+ (t t) (t t t)) (+ nil (t)))))
   (list (compare)
-        (do (set comfns (list (cons real (fn (left right) nil))))
+        (do (set comfns (list (bel/cons real (fn (left right) nil))))
             (compare))))
 => (t nil)
 ```

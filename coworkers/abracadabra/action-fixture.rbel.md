@@ -22,8 +22,8 @@ Abracadabra's conversation response behavior.
 (set abracadabra/setup
   (put 'grants
     (list (map (record/get abracadabra/setup 'grants) (fn (grant)
-      (if (id (car grant) 'caller-invoke)
-          (list (car grant) (cadr grant) (append (caddr grant) '(propose--work)))
+      (if (id (first grant) 'caller-invoke)
+          (list (first grant) (second grant) (append (third grant) '(propose--work)))
           grant))))
     abracadabra/setup))
 ```

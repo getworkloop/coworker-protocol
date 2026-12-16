@@ -21,21 +21,22 @@ The validator checks each supplied value against its field rules. It rejects
 unknown or repeated keys, and accepts an omitted optional field.
 
 ```rbel code=validate-integer-record
-(namespace nil)
-(def json-schema/integer-record-valid (fields input)
+(namespace json-schema)
+(def integer-record-valid (fields input)
   (and (proper input)
        (all (fn (entry)
-              (and (proper entry) (= 2 (len entry))
-                   (get (car entry) fields)))
+              (and (proper entry) (= 2 (length entry))
+                   (get (first entry) fields)))
             input)
        (no (dups (map input first)))
        (all (fn ((name . rules))
               (let entry (get name input)
                 (if entry
-                    (let value (cadr entry)
+                    (let value (second entry)
                       (and (get 'integer rules) (int value) (<= (record/get rules 'minimum) value)))
                     (no (get 'required rules)))))
             fields)))
+(export integer-record-valid)
 ```
 
 A d6 request can omit its seed. Zero sides fails the minimum.
@@ -60,9 +61,10 @@ and the result to that function. Only the field rules describe the JSON
 Schema shape.
 
 ```rbel code=validate-integer-record-output
-(def json-schema/integer-record-output-valid (output input result)
+(def integer-record-output-valid (output input result)
   (and (json-schema/integer-record-valid (record/get output 'fields) result)
        ((record/get output 'check) input result)))
+(export integer-record-output-valid)
 ```
 
 A result can have the right shape and still exceed the request’s limit.
@@ -82,25 +84,26 @@ The JSON Schema uses the same names, minima, and required fields as the
 validator.
 
 ```rbel code=integer-record-schema
-(def json-schema/integer-record-schema (fields)
+(def integer-record-schema (fields)
   (list 'object
     '("type" "object")
     '("additionalProperties" false)
     (list "properties"
-      (cons 'object
-        (map fields
+      (prepend (map fields
              (fn ((name . rules))
                (if (no (get 'integer rules)) (err 'unsupported-schema-field))
                (list (nom name)
                  (list 'object '("type" "integer")
-                   (list "minimum" (record/get rules 'minimum))))))))
+                   (list "minimum" (record/get rules 'minimum))))))
+        'object))
     (list "required"
-      (cons 'array
-        (map (keep (fn (field) (get 'required (cdr field))) fields) (fn (field) (nom (car field))))))))
+      (prepend (map (filter fields (fn (field) (get 'required (rest field)))) (fn (field) (nom (first field))))
+        'array))))
+(export integer-record-schema)
 ```
 
 ```rbel example=integer-record-schema
-(record/get (cdr (json-schema/integer-record-schema
+(record/get (rest (json-schema/integer-record-schema
   '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0)))))
   "required")
 => (array "sides")

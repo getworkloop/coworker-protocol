@@ -24,7 +24,7 @@ The test also checks that opening the file with a different revision fails.
 (load "~@/areas/cwr/adapters/graph-log.rbel.md")
 (def fresh ()
   (cwr/create--graph hello/pack 'you hello/setup
-    (cons (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
+    (bel/cons (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
       (cwr/create--local-assistant-adapters 'codex-response
         (fn (key prompt instructions)
           (rbel/write-text "model " rbel/stdout)
@@ -32,7 +32,7 @@ The test also checks that opening the file with a different revision fails.
         'demo "Reply to the question."))))
 (set graph (graph-log/open (fresh) "log" "demo-v1"))
 (set session (cwr/open--session graph 'you))
-(def checkpoint () (car (cwr/get--graph-state graph)))
+(def checkpoint () (first (cwr/get--graph-state graph)))
 (set before (checkpoint))
 ```
 
@@ -49,7 +49,7 @@ position to check that a stale append fails before changing its graph.
   (let other (graph-log/open (fresh) "log" "demo-v1")
     (unless (= thread (create-thread graph)) (err 'wrong-thread))
     (when (safe (create-thread other)) (err 'stale-write-accepted))
-    (unless (= 0 (car (cwr/get--graph-state other))) (err 'stale-state-changed))))
+    (unless (= 0 (first (cwr/get--graph-state other))) (err 'stale-state-changed))))
 ```
 
 Repeat the first send and request in every process using the same IDs.
@@ -79,5 +79,5 @@ The second process adds a follow-up. The third only verifies the history.
   (set refs (append refs (turn "two" "second"))))
 (unless (= refs (record/get (cwr/read--resource session thread) 'message_refs))
   (err 'unexpected-history))
-(rbel/write-text (prs (len refs)) rbel/stdout)
+(rbel/write-text (prs (length refs)) rbel/stdout)
 ```

@@ -9,7 +9,7 @@ Only one graph gives Chief booking permission.
 (def check--conversation (reserve expected)
   (withs (labels '("tuesday-10" "wait" "book")
           office (scenarios/office/open--chat (fn (key prompt instructions) (pop labels)) reserve)
-          graph (cadr (cwr/resolve--session (car office)))
+          graph (second (cwr/resolve--session (first office)))
           question "Find a time with Dan and Alice."
           confirmation "Go ahead and book it."
           suggestion (scenarios/office/send--message office question)
@@ -17,13 +17,13 @@ Only one graph gives Chief booking permission.
           pause (scenarios/office/send--message office "Wait, don’t book yet.")
           second-review (scenarios/office/review--chat office)
           reply (scenarios/office/send--message office confirmation)
-          checkpoint (car (cwr/get--graph-state graph))
+          checkpoint (first (cwr/get--graph-state graph))
           calls (scenarios/office/review--chat office)
           booking (first (rev calls))
-          randall-session (car office)
-          thread (cwr/read--resource randall-session (cadr office))
+          randall-session (first office)
+          thread (cwr/read--resource randall-session (second office))
           refs (record/get thread 'message_refs)
-          last-reply (cwr/read--resource randall-session (car (rev refs))))
+          last-reply (cwr/read--resource randall-session (first (rev refs))))
     (scenarios/office/check--result 'chief-waits-for-confirmation
       (list suggestion (map first-review (fn (row) (record/get row 'target)))
             pause (= first-review second-review)
@@ -31,8 +31,8 @@ Only one graph gives Chief booking permission.
             (record/get booking 'caller) (record/get booking 'grants)
             (record/get booking 'result) reply
             (record/get last-reply 'author_ref)
-            (= (record/get last-reply 'reply_to_message_ref) (cadr (rev refs)))
-            (= checkpoint (car (cwr/get--graph-state graph))))
+            (= (record/get last-reply 'reply_to_message_ref) (second (rev refs)))
+            (= checkpoint (first (cwr/get--graph-state graph))))
       (list "Tuesday at 10 works for both. Shall I book 30 minutes?" '(dan alice)
             "I’ll leave the time open." t
             (list question question confirmation confirmation confirmation) 'chief '(reserve)
@@ -64,10 +64,10 @@ calendar call and fail the check.
           suggestion (scenarios/office/send--message office question)
           answer (scenarios/office/send--message office instruction)
           calls (scenarios/office/review--chat office)
-          last-call (car (rev calls))
+          last-call (first (rev calls))
           grant (record/get last-call 'grant))
     (scenarios/office/check--result 'scheduler-uses-its-own-lookup-grant
-      (map (list (first calls) (cadr calls))
+      (map (list (first calls) (second calls))
         (fn (row) (list (record/get row 'caller) (record/get row 'grants))))
       '((scheduler (lookup)) (scheduler (lookup))))
     (scenarios/office/check--result 'booking-links-to-randalls-instruction (record/get last-call 'message) instruction)

@@ -24,7 +24,7 @@ Try `codex` on PATH first. If the process cannot start, try the CLI bundled with
 
 (def start ()
   (if (and codex-app-server/server
-           (id (quote running) (subprocess/status (car codex-app-server/server))))
+           (id (quote running) (subprocess/status (first codex-app-server/server))))
       codex-app-server/server
       (do (codex-app-server/stop)
           (set codex-app-server/server (launch)))))
@@ -46,7 +46,7 @@ Here's a quick example of how to use it... here we're going to start the server,
 
 ```rbel example=start-stop-server
 (let server (codex-app-server/start)
-  (let process (car server)
+  (let process (first server)
     (let status (subprocess/status process)
       (codex-app-server/stop)
       (list status (subprocess/status process) codex-app-server/server))))
@@ -88,11 +88,11 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
   (list (std/json/schema/types/object)))
 
 (def send (message)
-  (rbel/write-text (std/json/encode message message-schema) (caddr codex-app-server/server))
-  (rbel/write-text (list \lf) (caddr codex-app-server/server)))
+  (rbel/write-text (std/json/encode message message-schema) (third codex-app-server/server))
+  (rbel/write-text (list \lf) (third codex-app-server/server)))
 
 (def receive (deadline)
-  (let line (subprocess/read-line (cadr codex-app-server/server) deadline)
+  (let line (subprocess/read-line (second codex-app-server/server) deadline)
     (if (id line 'timeout) (err 'codex-app-server-timed-out)
         (no line) (err 'codex-app-server-closed)
         (std/json/decode line response-schema))))
@@ -101,7 +101,7 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
 (def initialize ((o experimental))
   (codex-app-server/send
     (list '("id" "initialize") '("method" "initialize")
-      (list "params" (cons '("clientInfo" (("name" "rbel") ("version" "0.1.0")))
+      (list "params" (bel/cons '("clientInfo" (("name" "rbel") ("version" "0.1.0")))
                            (if experimental '(("capabilities" (("experimentalApi" t)))))))))
   (let response (codex-app-server/receive (rbel/deadline 30))
     (if (or (no (= (record/get response "id") "initialize"))
@@ -221,10 +221,10 @@ Now that we started our thread, it's time to get some completions! This lets us 
               (and (= method "turn/completed")
                    (= (record/get params "threadId") thread-id))
                 (set completions
-                     (cons (record/get params "turn") completions)))))
+                     (prepend completions (record/get params "turn"))))))
       (if turn-id
           (set completed
-               (car (some (fn (turn)
+               (first (some (fn (turn)
                             (= (record/get turn "id") turn-id))
                           completions)))))
     completed))
@@ -276,7 +276,7 @@ can read until that event arrives.
     (if (record/get event "error")
         (err 'codex-turn-start-failed)))
   (set codex-app-server/example-state
-    (cons (list 'started event) codex-app-server/example-state))
+    (prepend codex-app-server/example-state (list 'started event)))
   (= (record/get event "method") "turn/started"))
 => t
 ```
@@ -289,7 +289,7 @@ The event contains a turn object with the ID we'll use in the request.
         turn (record/get params "turn")
         turn-id (record/get turn "id"))
   (set codex-app-server/example-state
-    (cons (list 'turn-id turn-id) codex-app-server/example-state))
+    (prepend codex-app-server/example-state (list 'turn-id turn-id)))
   (no (no turn-id)))
 => t
 ```
@@ -318,8 +318,8 @@ us the outcome. They can arrive in either order, so we collect both.
       (if (= (record/get message "method") "turn/completed")
           (set completion message))))
   (set codex-app-server/example-state
-    (cons (list 'response response)
-      (cons (list 'completion completion) codex-app-server/example-state)))
+    (prepend (prepend codex-app-server/example-state (list 'completion completion))
+      (list 'response response)))
   (no (no response)))
 => t
 ```

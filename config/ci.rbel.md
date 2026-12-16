@@ -54,12 +54,12 @@ stay the same across runs so that GitHub can match it to the merge rule.
 
 ```rbel code=validate
 (def ci/contains-expression? (text)
-  (and text (or (begins text "${{") (ci/contains-expression? (cdr text)))))
+  (and text (or (begins text "${{") (ci/contains-expression? (rest text)))))
 
 (def ci/check--name (name field)
   (unless (string name) (err (append "Invalid " field ": expected one string")))
   (unless (and (rbel/printable? name)
-               (some (fn (ch) (no (id ch (car " ")))) name)
+               (some (fn (ch) (no (id ch (first " ")))) name)
                (no (ci/contains-expression? name)))
     (err (append "Invalid " field ": '" name "'. Use printable, nonblank literal text."))))
 ```
@@ -69,21 +69,21 @@ one entry and a repeated label would make two checks indistinguishable.
 
 ```rbel code=job-names
 (def ci/check--job (job seen)
-  (unless (and (pair job) (string (car job)))
+  (unless (and (pair job) (string (first job)))
     (err (list "Invalid job ID" job)))
-  (let key (car job)
+  (let key (first job)
     (when (record/get seen key) (err (append "Duplicate job ID: " key)))
-    (unless (and (proper job) (= (len job) 2) (string (cadr job)))
+    (unless (and (proper job) (= (length job) 2) (string (second job)))
       (err (append "Invalid job name for " key ": expected one string")))
-    (ci/check--name (cadr job) (append "job name for " key))
+    (ci/check--name (second job) (append "job name for " key))
     (map seen (fn ((other previous))
-      (when (= (cadr job) previous)
+      (when (= (second job) previous)
         (err (append "Duplicate job name '" previous "' for " other ", " key)))))))
 
 (def ci/check--jobs (jobs seen)
   (when jobs
-    (ci/check--job (car jobs) seen)
-    (ci/check--jobs (cdr jobs) (join (car jobs) seen))))
+    (ci/check--job (first jobs) seen)
+    (ci/check--jobs (rest jobs) (join (first jobs) seen))))
 ```
 
 ### Share names with Terraform and the performance runner
@@ -93,7 +93,7 @@ looks like a boolean. Build its properties from the validated job IDs.
 
 ```rbel code=encode
 (def ci/job-property (job)
-  (std/json/schema/property (car job) (std/json/schema/types/string)))
+  (std/json/schema/property (first job) (std/json/schema/types/string)))
 
 (def ci/schema ()
   (list (std/json/schema/types/object)
@@ -255,15 +255,15 @@ without a name. Report both in the same run.
 ```rbel code=job-ids
 (def ci/check--ids (entries expected problem)
   (if (no entries) nil
-      (let key (car (car entries))
+      (let key (first (first entries))
         (append (unless (mem key expected) (append problem " job ID '" key "'" (list \lf)))
-                (ci/check--ids (cdr entries) expected problem)))))
+                (ci/check--ids (rest entries) expected problem)))))
 
 (def ci/validate ()
   (ci/check--name ci/title "workflow name")
   (ci/check--jobs ci/jobs nil)
-  (let errors (append (ci/check--ids ci/jobs (map ci/specs car) "Invalid")
-                      (ci/check--ids ci/specs (map ci/jobs car) "Missing"))
+  (let errors (append (ci/check--ids ci/jobs (map ci/specs first) "Invalid")
+                      (ci/check--ids ci/specs (map ci/jobs first) "Missing"))
     (when errors (err errors)))
   (unless (record/get ci/jobs "native-tests")
     (err "Missing job ID 'native-tests' required by infra/github/rulesets.tf.json")))
@@ -286,7 +286,7 @@ Preserve job-specific options such as permissions and dependencies.
     (list "name" ci/title)
     '("on" (object ("pull_request" null) ("push" (object ("branches" (array "main"))))))
     '("permissions" (object ("contents" "read")))
-    (list "jobs" (cons 'object (map ci/specs ci/create--job)))))
+    (list "jobs" (prepend (map ci/specs ci/create--job) 'object))))
 ```
 
 ## Jev test selection
@@ -422,7 +422,7 @@ a run or start a benchmark.
 
 ```rbel code=jev-replay
 (set ci/jev-steps
-  (cons 'array (append ci/jev-prepare ci/jev-score ci/jev-report)))
+  (prepend (append ci/jev-prepare ci/jev-score ci/jev-report) 'array))
 
 (set ci/jev-replay
   (list "replay" (list 'object

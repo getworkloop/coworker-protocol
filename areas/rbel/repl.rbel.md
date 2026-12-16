@@ -952,18 +952,18 @@ fence to the host. This example only inspects the request; it writes no file.
 ```rbel example=complete-session
 (let initial (rbel/repl-init "```rbel example
 ")
-  (let pasted (car (rbel/repl-event initial 'paste "'ready"))
-    (let submitted (car (rbel/repl-event pasted 'enter nil))
-      (let command (car (rbel/repl-event submitted 'escape nil))
+  (let pasted (bel/car (rbel/repl-event initial 'paste "'ready"))
+    (let submitted (bel/car (rbel/repl-event pasted 'enter nil))
+      (let command (bel/car (rbel/repl-event submitted 'escape nil))
         (let typed
              (repl-fold
-               (fn (state byte) (car (rbel/repl-event state 'text byte)))
+               (fn (state byte) (bel/car (rbel/repl-event state 'text byte)))
                command ":w session.rbel.md")
           (let request (rbel/repl-event typed 'enter nil)
             (list (rbel/repl-view submitted)
-                  (cadr request)
-                  (car (caddr request))
-                  (rbel/repl-flatten (repl-reverse (cadr submitted))))))))))
+                  (second request)
+                  (bel/car (third request))
+                  (rbel/repl-flatten (repl-reverse (second submitted))))))))))
 => (("rbel example> " nil) write "session.rbel.md" "```rbel example
 'ready
 => ready

@@ -12,30 +12,30 @@ the caller supplies flags in a different order.
 (def parse-value (kind text)
   (if (= kind '(string)) text
       (= kind '(integer))
-        (let digits (if (id (car text) \-) (cdr text) text)
+        (let digits (if (id (first text) \-) (rest text) text)
           (unless (and digits (all digit digits)) (err 'expected-integer))
           (let value (read (list digits))
             (unless (int value) (err 'expected-integer))
-            (if (id (car text) \-) (- 0 value) value)))
+            (if (id (first text) \-) (- 0 value) value)))
       (err 'unsupported-terminal-type)))
 
 (def options (fields args seen)
   (if (no args) seen
-      (no (cdr args)) (err (append "missing-flag-value: " (car args)))
+      (no (rest args)) (err (append "missing-flag-value: " (first args)))
       (let (flag value . rest) args
-        (let field (find (fn (f) (= flag (append "--" (nom (car f))))) fields)
+        (let field (find (fn (f) (= flag (append "--" (nom (first f))))) fields)
           (unless field (err (append "unknown-flag: " flag)))
-          (when (get (car field) seen) (err (append "duplicate-flag: " flag)))
+          (when (get (first field) seen) (err (append "duplicate-flag: " flag)))
           (options fields rest
-            (cons (list (car field) (parse-value (cadr field) value)) seen))))))
+            (prepend seen (list (first field) (parse-value (second field) value))))))))
 
 (def input (fields args)
   (let values (options fields args nil)
-    (map (keep (fn (field)
-                 (or (get (car field) values)
-                     (and (mem '(required) (cddr field)) (err (append "missing-required-flag: --" (nom (car field)))))))
-               fields)
-         (fn (field) (get (car field) values)))))
+    (map (filter fields
+               (fn (field)
+                 (or (get (first field) values)
+                     (and (mem '(required) (cddr field)) (err (append "missing-required-flag: --" (nom (first field))))))))
+         (fn (field) (get (first field) values)))))
 ```
 
 Each process submits one request to a fresh graph. Only pending work
@@ -49,7 +49,7 @@ reaches the selected executor. CWR records denied and invalid requests too.
           state (record/get (cwr/read--resource session work) 'state))
     (when (id state 'pending)
       (let (actor graph) (cwr/resolve--session session)
-        (withs (fixture (car graph)
+        (withs (fixture (first graph)
                 route (record/get (record/get fixture 'bindings) target)
                 grants (record/get (record/get fixture 'execution_grants) (list target route)))
           (cwr/run--invocation (cwr/open--session graph target route) work grants))))
@@ -66,23 +66,23 @@ read access to retrieve the outcome. Help never submits a request.
   (let (actor graph) (cwr/resolve--session session)
     (let grants (cwr/get--session-grants session)
       (and (cwr/action-permitted? graph actor 'read-resource grants)
-           (keep (fn (((target action) contract))
+           (filter (record/get (first graph) 'actions)
+                 (fn (((target action) contract))
                    (and (cwr/action-permitted? graph actor (record/get contract 'capability) grants)
-                        (let route (cwr/select--action-integration (car graph) target action nil)
-                          (record/get (record/get (car graph) 'action_handlers)
-                                      (list target route action)))))
-                 (record/get (car graph) 'actions))))))
+                        (let route (cwr/select--action-integration (first graph) target action nil)
+                          (record/get (record/get (first graph) 'action_handlers)
+                                      (list target route action))))))))))
 
 (def matches (path entry)
   (let ((target action) contract) entry
-    (and (or (no path) (= (nom target) (car path)))
-         (or (no (cdr path)) (= (nom action) (cadr path))))))
+    (and (or (no path) (= (nom target) (first path)))
+         (or (no (rest path)) (= (nom action) (second path))))))
 
 (def required (field)
   (if (mem '(required) (cddr field)) t nil))
 
 (def flag (field)
-  (let flag (append "--" (nom (car field)) " <" (nom (car (cadr field))) ">")
+  (let flag (append "--" (nom (first field)) " <" (nom (first (second field))) ">")
     (if (required field) flag (append "[" flag "]"))))
 
 (def line (text)
@@ -93,7 +93,7 @@ read access to retrieve the outcome. Help never submits a request.
   (if (and text (all (fn (c) (mem c "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-")) text))
       text
       (append "'" (apply append (map text (fn (c)
-        (if (id c (car "'")) "'\\''" (list c))))) "'")))
+        (if (id c (first "'")) "'\\''" (list c))))) "'")))
 
 (def show (((target action) contract) detail)
   (withs (name (append "cwr " (nom target) " " (nom action))
@@ -106,27 +106,27 @@ read access to retrieve the outcome. Help never submits a request.
       (line
         (append "Example: " name
           (apply append (map fields (fn (f)
-            (append " --" (nom (car f)) " " (quote-text (record/get (cddr f) 'example)))))))))))
+            (append " --" (nom (first f)) " " (quote-text (record/get (cddr f) 'example)))))))))))
 
 (def json-field (field)
-  (list 'object (list "name" (nom (car field)))
-                (list "type" (nom (car (cadr field))))
+  (list 'object (list "name" (nom (first field)))
+                (list "type" (nom (first (second field))))
                 (list "required" (or (required field) 'false))
                 (list "example" (or (record/get (cddr field) 'example) 'null))))
 
 (def json-action (((target action) contract))
   (list 'object (list "coworker" (nom target)) (list "action" (nom action))
         (list "description" (or (record/get contract 'description) 'null))
-        (list "input" (cons 'array (map (record/get contract 'input) json-field)))))
+        (list "input" (prepend (map (record/get contract 'input) json-field) 'array))))
 
 (def show-help (entries path json)
   (when (and path (no entries)) (err "unknown-coworker-or-action: try cwr --help"))
   (if json
-      (line (rbel/json (list 'encode (cons 'array (map entries json-action)))))
+      (line (rbel/json (list 'encode (prepend (map entries json-action) 'array))))
       (do (line "Usage: cwr [--json] COWORKER ACTION [--field value ...]")
           (unless entries (line "No actions available."))
-          (map entries (fn (entry) (show entry (cdr path))))
-          (unless (cdr path) (line "Use cwr COWORKER [ACTION] --help for details."))))
+          (map entries (fn (entry) (show entry (rest path))))
+          (unless (rest path) (line "Use cwr COWORKER [ACTION] --help for details."))))
   "ok")
 ```
 
@@ -139,13 +139,13 @@ so an unavailable action cannot reveal its fields through errors.
 ```rbel code=command
 (def json-result (result)
   (rbel/json (list 'encode
-    (cons 'object (map result (fn ((key value))
-      (list (nom key) (if (int value) (std/json/writer/integer value) value))))))))
+    (prepend (map result (fn ((key value))
+      (list (nom key) (if (int value) (std/json/writer/integer value) value)))) 'object))))
 
 (def run (session entries args json)
-  (unless (cdr args) (err "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))
+  (unless (rest args) (err "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))
   (unless entries (err "unknown-coworker-or-action or permission-denied: try cwr --help"))
-  (let ((target action) contract) (car entries)
+  (let ((target action) contract) (first entries)
     (withs (input (input (record/get contract 'input) (cddr args))
             outcome (invoke session target action input)
             result (record/get outcome 'result))
@@ -156,11 +156,11 @@ so an unavailable action cannot reveal its fields through errors.
       (if (= 0 (record/get result 'exit_code 0)) "ok" "failed"))))
 
 (def main (session argv)
-  (withs (json (= (car argv) "--json")
-          args (if json (cdr argv) argv)
-          help (and (<= (len args) 3) (= (car (rev args)) "--help"))
-          path (if help (rev (cdr (rev args))) args)
-          entries (keep (fn (entry) (matches path entry)) (actions session)))
+  (withs (json (= (first argv) "--json")
+          args (if json (rest argv) argv)
+          help (and (<= (length args) 3) (= (first (rev args)) "--help"))
+          path (if help (rev (rest (rev args))) args)
+          entries (filter (actions session) (fn (entry) (matches path entry))))
     (if help (show-help entries path json)
         (run session entries args json))))
 (export main)
