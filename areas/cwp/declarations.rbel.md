@@ -11,11 +11,11 @@ check record structure, distinct names, and executable function values.
 (namespace cwp)
 
 (def names? (value)
-  (and (proper value) (all? value (fn (name) (and name (symbol? name))))
+  (and (list? value) (all? value (fn (name) (and name (symbol? name))))
        (no (duplicates value))))
 
 (def function? (value)
-  (and (pair value) (id 'lit (first value)) (pair (rest value)) (bel/mem (second value) '(clo prim))))
+  (and (pair? value) (id 'lit (first value)) (pair? (rest value)) (bel/mem (second value) '(clo prim))))
 (export names?)
 (export function?)
 ```
@@ -50,10 +50,10 @@ integrations chooses one of them as its default.
 
 ```rbel code=integration-list
 (def integrations-valid? (integrations default)
-  (and (proper integrations)
+  (and (list? integrations)
        (all? integrations
              (fn (entry)
-               (and (proper entry) (= 3 (length entry))
+               (and (list? entry) (= 3 (length entry))
                     (all? entry (fn (name) (and name (symbol? name))))
                     (contains? '(session response action provider) (third entry)))))
        (no (duplicates (map integrations first)))
@@ -75,10 +75,10 @@ Two handlers for the same pair would leave the choice ambiguous.
 
 ```rbel code=action-bindings
 (def bindings-valid? (bindings integrations actions)
-  (and (proper bindings)
+  (and (list? bindings)
        (all? bindings
              (fn (entry)
-               (and (proper entry) (contains? '(2 3) (length entry))
+               (and (list? entry) (contains? '(2 3) (length entry))
                     (let integration (get (first entry) integrations)
                       (and integration (contains? '(action response) (third integration))))
                     (get (second entry) actions)
@@ -95,7 +95,7 @@ Each field occurs at most once. An instruction override must be a string.
 ```rbel code=provider-fields
 (def provider-fields-valid? (fields)
   (and (get 'adapter fields)
-       (all? fields (fn (field) (and (pair field) (contains? '(adapter config instructions) (first field)))))
+       (all? fields (fn (field) (and (pair? field) (contains? '(adapter config instructions) (first field)))))
        (no (duplicates (map fields first)))
        (let override (get 'instructions fields)
          (if override (and (= 2 (length override)) (string? (second override))) t))))
@@ -107,7 +107,7 @@ This gives every integration the same three fields for routing.
 ```rbel code=normalize-providers
 (def normalize--coworker (declaration)
   (withs (original (record/get declaration 'integrations)
-          named (filter original (fn (entry) (and (pair (rest entry)) (pair (second entry))))))
+          named (filter original (fn (entry) (and (pair? (rest entry)) (pair? (second entry))))))
     (if (no named) declaration
         (no (all? named (fn (entry) (provider-fields-valid? (rest entry)))))
           (err 'invalid-integration-declaration)

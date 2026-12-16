@@ -18,7 +18,7 @@ looks like a program stays data when read back.
       (id (type x) 'char) (list 'array "char" (list x))
       (string? x) x
       (int x) (list 'array "integer" (rbel/integer/to-text x))
-      (proper x) (prepend (prepend (map x pack) "list") 'array)
+      (list? x) (prepend (prepend (map x pack) "list") 'array)
       (err 'unsupported-log-value)))
 
 (def unpack (x)

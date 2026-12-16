@@ -170,6 +170,15 @@ checks = {
     'iteration': "(let xs nil (repeat 2 (push 'a xs)) (= xs '(a a)))",
     'address-atoms': """(= (bel/map nom '(cwp://example.org/path ~@/grants/foo ~runtime/example))
                          '("cwp://example.org/path" "~@/grants/foo" "~runtime/example"))""",
+    'list-shapes': r"""(and (id character? bel/char) (id pair? bel/pair) (id list? bel/proper)
+             (= (map '(nil (a b) (a . b) \a "hi" a)
+                     (fn (x) (list (character? x) (pair? x) (list? x))))
+                '((nil nil t) (nil t t) (nil t nil) (t nil nil) (nil t t) (nil nil nil)))
+             (id (apply list? (list '(a . b))) nil)
+             (id (let pair? (fn (x) x) (pair? 'local)) 'local)
+             (id (let list? (fn (x) x) (list? 'local)) 'local)
+             (id (let character? (fn (x) x) (character? 'local)) 'local)
+             (id (first '(pair proper char)) 'pair))""",
     'text-predicates': """(and (id string? bel/string) (id symbol? bel/symbol)
      (id (string? nil) t) (id (symbol? nil) t)
      (id (string? 'name) nil) (id (symbol? "name") nil)
@@ -196,11 +205,11 @@ checks = {
                (= (best > '(1 3 2)) 3)))))))""",
     'find-item': """(let hit (list 'b)
         (let xs (list 'a hit 'skipped)
-          (and (id (find xs (fn (x) (if (id x 'skipped) (err 'late) (pair x)))) hit)
+          (and (id (find xs (fn (x) (if (id x 'skipped) (err 'late) (pair? x)))) hit)
                (id (find nil (fn (x) (err 'empty))) nil)
-               (id (find '(a b) pair) nil)
-               (id (apply find (list xs pair)) hit)
-               (id (apply bel/find (list pair xs)) hit)
+               (id (find '(a b) pair?) nil)
+               (id (apply find (list xs pair?)) hit)
+               (id (apply bel/find (list bel/pair xs)) hit)
                (id (let find (fn (x) x) (find 'local)) 'local)
                (= (let find (fn args 'shadow) (get 'b '((b . ok)))) '(b . ok)))))""",
     'dynamic-and-live-definitions': """(let dyn-result (dyn x nil (no t))

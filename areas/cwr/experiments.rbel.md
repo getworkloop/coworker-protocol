@@ -17,7 +17,7 @@ symbols and lists to distinguish a room name from a person's words.
       (string? x) x
       (id (type x) 'symbol) (list 'array "s" (nom x))
       (int x) x
-      (proper x) (prepend (prepend (map x pack) "l") 'array)
+      (list? x) (prepend (prepend (map x pack) "l") 'array)
       (err 'unsupported-experiment-data)))
 (def unpack (x)
   (if (or (no x) (string? x) (int x)) x
@@ -26,7 +26,7 @@ symbols and lists to distinguish a room name from a person's words.
       (err 'invalid-experiment-data)))
 (def encode (x) (rbel/json (list 'encode (pack x))))
 (def arrays (value)
-  (if (and (pair value) (id (first value) 'array)) (map (rest value) arrays) value))
+  (if (and (pair? value) (id (first value) 'array)) (map (rest value) arrays) value))
 (def parse (text) (arrays (rbel/json (list 'decode text))))
 (def decode (text) (if text (unpack (parse text))))
 (def store (path command args)
@@ -38,7 +38,7 @@ symbols and lists to distinguish a room name from a person's words.
       (subprocess/wait (first server))
       (if (no line) (err 'experiment-store-failed))
       (let result (parse line)
-        (if (and (pair result) (= (first result) "error")) (err (second result)) result)))))
+        (if (and (pair? result) (= (first result) "error")) (err (second result)) result)))))
 ```
 
 ## Run each condition with the same inputs

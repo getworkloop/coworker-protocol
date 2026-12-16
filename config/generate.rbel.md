@@ -13,7 +13,7 @@ Reject malformed outputs and repeated paths before comparing or publishing.
 (def config/validate (outputs seen)
   (when outputs
     (let entry (first outputs)
-      (unless (and (proper entry) (= (length entry) 2)
+      (unless (and (list? entry) (= (length entry) 2)
                    (first entry) (string? (first entry)) (string? (second entry)))
         (err "Expected a nonempty output path and text"))
       (when (contains? seen (first entry))
@@ -50,7 +50,7 @@ individual replacements. Both modes reject non-regular files and symlinks.
   (unless (or (no rbel/args) (= rbel/args '("--check")))
     (err (append "Usage: rbel " document " [--check]")))
   (let outputs (render)
-    (unless (and outputs (proper outputs)) (err "Expected a list of output files"))
+    (unless (and outputs (list? outputs)) (err "Expected a list of output files"))
     (config/validate outputs nil)
     (if (no rbel/args) (rbel/replace-files outputs)
         (let stale (config/stale outputs)

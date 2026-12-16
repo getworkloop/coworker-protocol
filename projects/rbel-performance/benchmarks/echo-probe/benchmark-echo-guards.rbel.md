@@ -32,7 +32,7 @@ authorization costs.
 (def probe/check (actor integration)
   (let seen nil
     (let hit (bel/find (fn ((ref version readers data))
-                (and (pair ref) (id 'response (cadr ref))
+                (and (pair? ref) (id 'response (cadr ref))
                      (id 'pending (record/get data 'state))
                      (id 'answer (record/get data 'action))
                      (id actor (record/get data 'executor_ref))

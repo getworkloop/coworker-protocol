@@ -760,9 +760,9 @@ constraints rather than silently ignoring them, including in nested schemas.
 
 ```rbel code=json-reader-check-schema
 (def json/reader/check-properties (properties)
-  (if (no (proper properties)) (err 'invalid-json-schema-properties))
+  (if (no (list? properties)) (err 'invalid-json-schema-properties))
   (each property properties
-    (if (no (and (proper property)
+    (if (no (and (list? property)
                  (= (bel/len property) 2)
                  (string? (bel/car property))))
         (err 'invalid-json-schema-property))
@@ -770,15 +770,15 @@ constraints rather than silently ignoring them, including in nested schemas.
 (export json/reader/check-properties)
 
 (def json/reader/check-required-names (names)
-  (if (no (and (proper names) (all? names string?) (no (duplicates names))))
+  (if (no (and (list? names) (all? names string?) (no (duplicates names))))
       (err 'invalid-json-schema-required)))
 (export json/reader/check-required-names)
 
 (def json/reader/check-schema (schema)
   (if (in schema t 'false) (set schema nil))
-  (if (no (proper schema)) (err 'invalid-json-schema))
+  (if (no (list? schema)) (err 'invalid-json-schema))
   (each entry schema
-    (if (no (and (proper entry) (= (bel/len entry) 2)))
+    (if (no (and (list? entry) (= (bel/len entry) 2)))
         (err 'invalid-json-schema-entry))
     (let (key value) entry
       (if (= key "type")
@@ -1309,7 +1309,7 @@ Encode each item using the array's `items` schema.
 
 ```rbel code=json-encode-array
 (def json/writer/array (value items)
-  (if (no (proper value)) (err 'json-schema-mismatch))
+  (if (no (list? value)) (err 'json-schema-mismatch))
   (if (and value (no items)) (err 'missing-json-item-schema))
   (bel/cons 'array (map value (fn (item) (std/json/writer/value item items)))))
 (export json/writer/array)
@@ -1321,12 +1321,12 @@ Encode each property using its schema, rejecting duplicate or undescribed names.
 
 ```rbel code=json-encode-object
 (def json/writer/object (value schema)
-  (if (no (proper value)) (err 'json-schema-mismatch))
+  (if (no (list? value)) (err 'json-schema-mismatch))
   (withs (seen nil
           properties (record/get schema "properties")
           fields (map value
                       (fn (entry)
-                        (if (no (and (proper entry) (= (bel/len entry) 2) (string? (bel/car entry))))
+                        (if (no (and (list? entry) (= (bel/len entry) 2) (string? (bel/car entry))))
                             (err 'json-schema-mismatch))
                         (let key (bel/car entry)
                           (if (get key seen) (err 'duplicate-json-property))

@@ -20,7 +20,7 @@ are JSON lines. The caller supplies instructions and prompt text.
   nil)
 
 (def apple/field (object key)
-  (if (and (pair object) (id (first object) 'object))
+  (if (and (pair? object) (id (first object) 'object))
       (record/get (rest object) key)))
 
 (def apple/turn (key prompt instructions)
