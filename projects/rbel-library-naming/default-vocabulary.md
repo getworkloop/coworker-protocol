@@ -2,7 +2,7 @@
 
 Keep 45 shared names, give 30 operations an RBel spelling or calling convention,
 and require `bel/` for the other 251. This is a proposal. The original proposal covered 326 shared names. The
-[global inventory](global-inventory.md) now has 324.
+[global inventory](global-inventory.md) now has 323.
 
 The proposal would leave **91 unqualified globals**. That includes 45
 shared names, the 16 original RBel definitions, `fn`,
@@ -122,7 +122,9 @@ Migrate callers explicitly before changing the argument order of `find` or `sort
   in proper lists. For dotted pairs, keep explicit Bel operations.
 - Use `(drop xs 2)` for proper lists and `(reverse xs)` to reverse them.
   Use `bel/drop` for count-first callbacks. Keep `nth` one-based.
-- For `find`, `sort`, `remove`, and `starts-with?`, put the collection first.
+- Use `(find items predicate)` for the first matching item or `nil`.
+  Keep `bel/find` for predicate-first callbacks.
+- For `sort`, `remove`, and `starts-with?`, put the collection first.
   Preserve comparison behavior, evaluation order for expressions with effects,
   and the order of results. `duplicates` should report each repeated item once.
 

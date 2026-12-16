@@ -31,7 +31,7 @@ authorization costs.
      probe/rows (probe/history probe/latest))
 (def probe/check (actor integration)
   (let seen nil
-    (let hit (find (fn ((ref version readers data))
+    (let hit (bel/find (fn ((ref version readers data))
                 (and (pair ref) (id 'response (cadr ref))
                      (id 'pending (record/get data 'state))
                      (id 'answer (record/get data 'action))

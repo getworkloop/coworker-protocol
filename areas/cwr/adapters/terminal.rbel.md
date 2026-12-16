@@ -23,7 +23,7 @@ the caller supplies flags in a different order.
   (if (no args) seen
       (no (rest args)) (err (append "missing-flag-value: " (first args)))
       (let (flag value . rest) args
-        (let field (find (fn (f) (= flag (append "--" (nom (first f))))) fields)
+        (let field (find fields (fn (f) (= flag (append "--" (nom (first f))))))
           (unless field (err (append "unknown-flag: " flag)))
           (when (get (first field) seen) (err (append "duplicate-flag: " flag)))
           (options fields rest

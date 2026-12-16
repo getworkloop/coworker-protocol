@@ -48,7 +48,7 @@ The predicate changes the search key after the first match. Only reached values 
 
 ```rbel example=find-live-key
 (with (key 'b seen nil rows '((a x) (b y) (a x) (c z) (c w)))
-  (let match (find (fn ((k v)) (and (= key k)
+  (let match (bel/find (fn ((k v)) (and (= key k)
                     (do (push v seen) (set key 'c) (id v 'z)))) rows)
     (list match seen)))
 => ((c z) (z y))
@@ -58,7 +58,7 @@ The first candidate edits a later row. The search returns that same row with its
 
 ```rbel example=find-live-row
 (with (seen nil rows '(((a x) skip) ((b y) first) ((c x) skip) ((d y) second)))
-  (let hit (find (fn ((r value))
+  (let hit (bel/find (fn ((r value))
              (and (pair r) (id 'y (bel/cadr r))
                   (do (push value seen)
                       (if (id value 'first)

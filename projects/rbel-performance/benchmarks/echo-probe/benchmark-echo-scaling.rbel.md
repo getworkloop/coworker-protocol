@@ -15,7 +15,7 @@ The duplicate check distinguishes equal keys by row identity.
     rows))
 (def bench/lookup (rows n)
   (let key (list 'graph 'response n)
-    (find (fn (row) (= (car row) key)) rows)))
+    (bel/find (fn (row) (= (car row) key)) rows)))
 (set bench/one 1 bench/zero 0)
 (set bench/n8 8 bench/r8 (bench/build 8 nil) bench/end8 (car (reverse bench/r8))
      bench/f8 (bench/build 8 bench/one))
@@ -42,9 +42,9 @@ The duplicate check distinguishes equal keys by row identity.
      bench/symbols (bench/build 256 'present)
      bench/global '(graph response 0))
 (def bench/captured (rows key)
-  (find (fn (row) (= (car row) key)) rows))
+  (bel/find (fn (row) (= (car row) key)) rows))
 (def bench/uncaptured (rows key)
-  (find (fn (row) (= (car row) bench/global)) rows))
+  (bel/find (fn (row) (= (car row) bench/global)) rows))
 ```
 
 ```rbel id=echo-scale-first-8 example calls=5
@@ -203,7 +203,7 @@ The duplicate check distinguishes equal keys by row identity.
 ```
 
 ```rbel id=echo-false-miss-256 example calls=1
-(find (fn (row) nil) bench/r256)
+(bel/find (fn (row) nil) bench/r256)
 => nil
 ```
 

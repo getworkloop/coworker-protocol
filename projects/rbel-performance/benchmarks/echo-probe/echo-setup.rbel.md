@@ -12,7 +12,7 @@
      bench/long (bench/rows 256))
 (def bench/lookup (rows n)
   (let key (list 'graph 'response n)
-    (find (fn (row) (= (car row) key)) rows)))
+    (bel/find (fn (row) (= (car row) key)) rows)))
 (set bench/zero 0 bench/one 1 bench/small 32 bench/large 256)
 (set bench/last-short (car (reverse bench/short))
      bench/last-long (car (reverse bench/long)))

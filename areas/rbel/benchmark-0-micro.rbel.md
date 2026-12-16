@@ -334,7 +334,7 @@ These [Bel reference examples](bel.rbel.md) exercise a two-list map, a captured 
 ```
 
 ```rbel id=bel-find-closure-predicate example
-(find [= (bel/car _) \a] '("pear" "apple" "grape"))
+(bel/find [= (bel/car _) \a] '("pear" "apple" "grape"))
 => "apple"
 ```
 

@@ -169,13 +169,22 @@ checks = {
     'iteration': "(let xs nil (repeat 2 (push 'a xs)) (= xs '(a a)))",
     'address-atoms': """(= (bel/map nom '(cwp://example.org/path ~@/grants/foo ~runtime/example))
                          '("cwp://example.org/path" "~@/grants/foo" "~runtime/example"))""",
+    'find-item': """(let hit (list 'b)
+        (let xs (list 'a hit 'skipped)
+          (and (id (find xs (fn (x) (if (id x 'skipped) (err 'late) (pair x)))) hit)
+               (id (find nil (fn (x) (err 'empty))) nil)
+               (id (find '(a b) pair) nil)
+               (id (apply find (list xs pair)) hit)
+               (id (apply bel/find (list pair xs)) hit)
+               (id (let find (fn (x) x) (find 'local)) 'local)
+               (= (let find (fn args 'shadow) (get 'b '((b . ok)))) '(b . ok)))))""",
     'dynamic-and-live-definitions': """(let dyn-result (dyn x nil (no t))
         (let tested (let keys nil
                       (list (get 'b '((a . one) (b . two))
                                  (fn (x y) (set keys (bel/cons x keys)) (id x y)))
                             keys))
           (let original get
-            (set find (fn args 'changed))
+            (set bel/find (fn args 'changed))
             (and dyn-result (= tested '((b . two) (b a)))
                  (id (original 'a '((a . original))) 'changed)))))""",
     'mutable-function-body': """(let original get

@@ -43,9 +43,9 @@ becomes visible. A failed append leaves the old state in place.
     (xar cell after)))
 
 (def find--record (instance ref checkpoint)
-  (find (fn ((record-ref version readers data))
-          (and (= ref record-ref) (<= version checkpoint)))
-        (second (get--graph-state instance))))
+  (find (second (get--graph-state instance))
+        (fn ((record-ref version readers data))
+          (and (= ref record-ref) (<= version checkpoint)))))
 
 (def read--record (instance actor ref checkpoint)
   (let record (find--record instance ref checkpoint)
@@ -95,7 +95,7 @@ returns data with the checkpoint and version for a historical or latest read.
         (err 'invalid-session-binding))))
 
 (def get--session-binding (session)
-  (or (rest (find (fn (entry) (id session (first entry))) cwr/demo-sessions))
+  (or (rest (find cwr/demo-sessions (fn (entry) (id session (first entry)))))
       (err 'invalid-session)))
 
 (def resolve--session (session)
@@ -176,9 +176,10 @@ Other grades remain available for context.
 
 (def review--resource (session subject rule (o at 'latest))
   (withs (grades (list--grades session subject at)
-          grade (find (fn (item)
+          grade (find grades
+                      (fn (item)
                         (and (= (record/get item 'grader_ref) (record/get rule 'reviewer_ref))
-                             (= (record/get item 'rubric_ref) (record/get rule 'rubric_ref)))) grades)
+                             (= (record/get item 'rubric_ref) (record/get rule 'rubric_ref)))))
           score (if grade (record/get grade 'score)))
     (record/create 'requirement rule 'grade grade
       'status (if (no grade) 'missing (= score 0) 'ungradable
@@ -368,7 +369,7 @@ item in the same commit. The inbox record stays visible to its owner.
     (let inbox (record/get (record/get thread 'inboxes) actor)
       (let (ref version readers data) (read--record instance actor inbox latest)
         (let items (record/get data 'items)
-          (let item (find (fn (entry) (= item-ref (record/get entry 'item_ref))) items)
+          (let item (find items (fn (entry) (= item-ref (record/get entry 'item_ref))))
             (if (and item (= source (record/get item 'source_message_ref))
                      (id 'pending (record/get item 'state)))
                 (list inbox checkpoint readers
@@ -431,10 +432,10 @@ completes the response and the reply action together.
 
 ```rbel code=demo-reply
 (def find--reply-conflict (instance actor latest dependencies)
-  (find (fn ((ref expected))
+  (find dependencies
+        (fn ((ref expected))
           (let (ref version readers data) (read--record instance actor ref latest)
-            (no (= expected version))))
-        dependencies))
+            (no (= expected version))))))
 
 (def finish--response (instance actor integration conversation request key)
   (let (latest records requests) (get--graph-state instance)
@@ -542,14 +543,14 @@ Inline handlers still run to completion during dispatch.
     (let integration (third (get--session-binding session))
       (unless (session-response? (first instance) actor integration)
         (err 'unsupported-response-integration))
-      (let row (find (fn ((ref version readers data))
+      (let row (find (reverse (second (get--graph-state instance)))
+                     (fn ((ref version readers data))
                        (and (pair ref) (id 'response (second ref))
                             (id 'pending (record/get data 'state))
                             (id 'respond_to--message (record/get data 'action))
                             (id actor (record/get data 'executor_ref))
                             (id integration (record/get data 'execution_integration_ref))
-                            (id 'pending (record/get (read--resource session ref grants) 'state))))
-                     (reverse (second (get--graph-state instance))))
+                            (id 'pending (record/get (read--resource session ref grants) 'state)))))
         (when row (first row))))))
 (export next--response)
 

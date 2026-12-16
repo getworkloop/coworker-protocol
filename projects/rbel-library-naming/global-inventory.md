@@ -1,13 +1,13 @@
 # What a fresh RBel REPL knows
 
 A fresh RBel session exposes 927 names, 350 unqualified and 577 qualified.
-Of the unqualified names, 324 initially refer to the same values as their
+Of the unqualified names, 323 initially refer to the same values as their
 `bel/` counterparts, including `list`, `def`, and `let`.
 
-The [default vocabulary proposal](default-vocabulary.md) reviews all 324 shared names.
+The [default vocabulary proposal](default-vocabulary.md) reviews all 323 shared names.
 
-This snapshot uses the namespace changes in the `rbel-vocab-05-nth`
-worktree based on `bf22977a`. It counts the keys of `globe`. Syntax and
+This snapshot uses the namespace changes in the `rbel-vocab-06-find`
+worktree based on `882898b6`. It counts the keys of `globe`. Syntax and
 contextual names such as `if`, `quote`, `nil`, `scope`, and `globe` itself
 can be used without a row in that list. The arithmetic operators `/`,
 `i/`, `r/`, and `sr/` are unqualified.
@@ -35,25 +35,26 @@ For a yes-or-no question, use `(contains? items item)` or
 ## Unqualified names
 
 The [language entry point](../../areas/rbel/rbel.rbel.md#default-vocabulary)
-defines these 25 names.
+defines these 26 names.
 
 ```text
-all? any? contains? difference drop duplicates filter first intersection length map nth pipeline prepend record? remove rest reverse second
+all? any? contains? difference drop duplicates filter find first intersection length map nth pipeline prepend record? remove rest reverse second
 starts-with? subset? take third union unique
 ```
 
-Five short names and their qualified counterparts have different values.
+Six short names and their qualified counterparts have different values.
 `first` returns an item and `bel/first` takes a count and a list. `map`
 takes a list and a transform and `bel/map` takes a function followed by
 one or more lists. `fn` is Bel's function form and `bel/fn` forwards to it.
 `drop` takes the list first and `bel/drop` takes the count first.
+`find` takes the list first and `bel/find` takes the predicate first.
 `nth` takes the list first and `bel/nth` takes the one-based index first.
 
 ### Application usage before the list migration
 
 Before the migration, a scan of 135 RBel Markdown files found 91 of the 334 shared names
 immediately after an opening parenthesis in code fences. The table shows
-the 82 that still share bindings. The scan excludes
+the 81 that still share bindings. The scan excludes
 the RBel implementation, bootstrap, performance project, planner paths,
 results directories, pending blocks and examples. It can count quoted data
 and parameters, and misses higher-order and generated uses. Treat these
@@ -108,7 +109,6 @@ for removal.
 | `join` | 5 | 6 |
 | `nom` | 5 | 22 |
 | `-` | 4 | 8 |
-| `find` | 4 | 10 |
 | `pop` | 4 | 6 |
 | `sym` | 4 | 4 |
 | `array` | 3 | 13 |

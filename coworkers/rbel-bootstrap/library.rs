@@ -530,7 +530,7 @@ impl Library {
             // Bare spelling depends on the canonical reader and printer.
             // The public apply plan also depends on the installed or and reduce.
             let roots = ["prs", "print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read",
-                "syntax", "i10", "or", "reduce", "let", "list", "set", "do", "bel/cadr", "locfns", "find", "some", "bel/map", "="];
+                "syntax", "i10", "or", "reduce", "let", "list", "set", "do", "bel/cadr", "locfns", "bel/find", "some", "bel/map", "="];
             pending.extend(reachable_bindings(&bindings, roots.into_iter()).into_values());
         }
         let mut seen = HashSet::new();
@@ -1170,7 +1170,7 @@ impl Evaluator {
             || !matches!(base::aot::live_association(and, forms.clone())?, Value::Nil)
             || !matches!(base::aot::live_association(&symbol("="), forms.clone())?, Value::Nil)
         { return None; }
-        if identical(source, self.library.all.expected.get("find")?) {
+        if identical(source, self.library.all.expected.get("bel/find")?) {
             // Only a complete, read-only predicate can answer find here.
             // Unlike some, find returns the first matching row, not its suffix.
             let [bound] = rest else { return None };
@@ -1919,7 +1919,7 @@ mod tests {
     fn bounded_find_preserves_aliases_short_circuit_and_live_captures() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let op = evaluate(&mut e, "find");
+        let op = evaluate(&mut e, "bel/find");
         let globe = e.globals["globe"].clone();
         let body = "(fn ((k v)) (and (= key k) (<= v limit)))";
         let pred = evaluate(&mut e, &format!("(let key 'b (let limit (litnum (list '+ i2 i1) srzero) {body}))"));
@@ -2039,7 +2039,7 @@ mod tests {
     fn projected_identity_preserves_aliases_and_reads_the_live_key() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let op = evaluate(&mut e, "find");
+        let op = evaluate(&mut e, "bel/find");
         let globe = e.globals["globe"].clone();
         let callback = evaluate(&mut e, "(let key (list 'token) (fn (row) (id key (bel/car row))))");
         let [_, _, env, _, _] = base::fields(&callback).unwrap();
@@ -2075,7 +2075,7 @@ mod tests {
     fn projected_search_rechecks_live_keys_rows_and_operators() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let op = evaluate(&mut e, "find");
+        let op = evaluate(&mut e, "bel/find");
         let globe = e.globals["globe"].clone();
         let first = list([symbol("a")]);
         let second = list([symbol("b")]);
@@ -2383,7 +2383,7 @@ mod tests {
     #[cfg(rbel_startup_images)]
     fn opaque_binary_lookup_requires_live_public_and_private_definitions() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
-        for helper in ["=", "find", "some", "rbel/plain-key", "rbel/short-key-rows"] {
+        for helper in ["=", "bel/find", "some", "rbel/plain-key", "rbel/short-key-rows"] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             let mut other = Evaluator::for_stdin_document().unwrap();
             let row = list([symbol("a"), text_value(&"x".repeat(600))]);
