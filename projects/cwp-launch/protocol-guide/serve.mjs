@@ -1,7 +1,7 @@
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {prepare} from './brief.mjs'
-import {chat} from './chat.mjs'
+import {chat} from '../../../infra/cloudflare/chat.mjs'
 
 export function localServer(brief, env, generate) {
   const site = name => readFileSync(new URL('../../../site/'+name, import.meta.url))
