@@ -50,12 +50,35 @@ for await (
     ) continue;
     Deno.writeTextFileSync(root + "/calls", "done\n", { append: true });
     send({ id, result: { turn: { id: String(id) } } });
+    const body = JSON.parse(input[0].text).text;
+    if (body.startsWith("@assistant\n")) {
+      send({
+        method: "item/completed",
+        params: {
+          threadId,
+          turnId: String(id),
+          item: {
+            type: "agentMessage",
+            phase: "commentary",
+            text: "Checking…",
+          },
+        },
+      });
+      while (
+        !await Deno.stat(root + "/release").then(() => true, () => false)
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, 25));
+      }
+    }
     send({
       method: "item/completed",
       params: {
         threadId,
         turnId: String(id),
-        item: { type: "agentMessage", text: "Reviewed the launch." },
+        item: {
+          type: "agentMessage",
+          text: body.startsWith("@assistant\n") ? body : "Reviewed the launch.",
+        },
       },
     });
     send({

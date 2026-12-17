@@ -97,7 +97,16 @@ export async function connectRoom(
     ) throw disconnected;
     return [value[0], value[1], value[2]];
   }
+  const updates = new Map<number, (source: number, text: string) => void>();
   function append(frame: unknown[]) {
+    if (frame[0] === "progress") {
+      const [, room, source, text] = frame;
+      if (
+        typeof room === "number" && typeof source === "number" &&
+        typeof text === "string"
+      ) updates.get(room)?.(source, text);
+      return;
+    }
     const [kind, id, author, text, source, request] = frame;
     if (kind === "conversation" && Array.isArray(id)) {
       const [n, title, parent, sourceId, status, announcementId] = id;
@@ -180,6 +189,9 @@ export async function connectRoom(
       archive(request: string = crypto.randomUUID()) {
         return edit(request, "archive", n, "archive");
       },
+      onProgress(fn: (source: number, text: string) => void) {
+        updates.set(n, fn);
+      },
       readMessages() {
         if (closed) return Promise.reject(disconnected);
         return Promise.resolve(
@@ -208,22 +220,21 @@ export async function connectRoom(
       async sendMessage(text: string, request: string = crypto.randomUUID()) {
         if (closed) throw disconnected;
         if (
-          !text.trim() || [...text].length > 1000 ||
-          /[\p{C}\p{Zl}\p{Zp}\p{Zs}]/u.test(text.replaceAll(" ", ""))
-        ) {
-          throw Error("Send one printable line of up to 1000 characters.");
-        }
+          !text.trim() || /[\p{Cc}\p{Cs}]/u.test(text.replace(/[\t\n\r]/g, ""))
+        ) throw Error("Enter text without control characters.");
         if (
           !/^[ -~]{1,64}$/.test(request) || edits.has(request) ||
           waiting.has(request)
         ) {
           throw Error("Invalid or pending request ID");
         }
+        const frame = JSON.stringify([request, text, n]);
+        if (frame.length > 16 * 1024 * 1024) {
+          throw Error("Message exceeds the room frame size.");
+        }
         const pending = Promise.withResolvers<Message>();
         waiting.set(request, pending);
-        void write(JSON.stringify([request, text, n])).catch(() =>
-          close(disconnected)
-        );
+        void write(frame).catch(() => close(disconnected));
         const message = await pending.promise;
         let completion = Promise.resolve(message);
         if (/^\s*@assistant(?:\s|$)/u.test(text)) {
@@ -252,7 +263,8 @@ export async function connectRoom(
   const timeout = setTimeout(() => close(disconnected), 30000);
   try {
     await write("desktop-v2 " + token);
-    const [version, self, people, enabled] = await receive();
+    const [version, self, people, enabled, capability] = await receive();
+    if (capability === "progress") await write("subscribe-progress");
     if (version !== "desktop-v2" || !enabled || !people.includes(self)) {
       throw disconnected;
     }

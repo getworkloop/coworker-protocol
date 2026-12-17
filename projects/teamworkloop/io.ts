@@ -30,6 +30,7 @@ const app = spawn(bin, [":memory:", here + "/" + prog + ".rbel.md"], {
 });
 const temps = new Set<string>();
 const locks: Deno.FsFile[] = [];
+const subscribed = new Set<number>();
 const sockets = new Map<number, TLSSocket>();
 const readers = new Map<number, AsyncIterator<string>>();
 const children = new Map<number, ChildProcessWithoutNullStreams>();
@@ -63,7 +64,10 @@ function lines(socket: TLSSocket, live: boolean) {
   const id = ++serial;
   sockets.set(id, socket);
   socket.on("error", () => socket.destroy());
-  socket.on("close", () => sockets.delete(id));
+  socket.on("close", () => {
+    sockets.delete(id);
+    subscribed.delete(id);
+  });
   if (!live) {
     readers.set(id, createInterface({ input: socket })[Symbol.asyncIterator]());
     return id;
@@ -75,7 +79,7 @@ function lines(socket: TLSSocket, live: boolean) {
     buffer += part;
     let end;
     while ((end = buffer.indexOf("\n")) >= 0) {
-      if (end > 8192) {
+      if (end > 16 * 1024 * 1024) {
         socket.destroy();
         return;
       }
@@ -84,7 +88,7 @@ function lines(socket: TLSSocket, live: boolean) {
       emit("line", id, buffer.slice(0, end).replace(/\r$/, ""));
       buffer = buffer.slice(end + 1);
     }
-    if (buffer.length > 8192) socket.destroy();
+    if (buffer.length > 16 * 1024 * 1024) socket.destroy();
   });
   socket.on("close", () => emit("closed", id));
   socket.on("consumed", () => {
@@ -92,7 +96,7 @@ function lines(socket: TLSSocket, live: boolean) {
   });
   return id;
 }
-async function read(id: number, ms = 30000) {
+async function read(id: number, ms = 300000) {
   let timer;
   try {
     return await Promise.race([
@@ -145,10 +149,20 @@ async function stop(id: number) {
   sockets.get(id)?.destroy();
   readers.delete(id);
 }
-let server: { id: number; client: Codex } | undefined;
+// Keep at most four warm processes. Never share a session across conversations.
+const servers = new Map<number, { id: number; client: Codex; busy: boolean }>();
 async function respond(delivery: Delivery) {
+  const thread = delivery[1];
+  let server = servers.get(thread);
   try {
     if (!server) {
+      if (servers.size >= 4) {
+        const idle = [...servers.entries()].find(([, v]) => !v.busy);
+        if (idle) {
+          servers.delete(idle[0]);
+          void stop(idle[1].id);
+        }
+      }
       const home = codexHome;
       if (!home?.startsWith("/")) throw Error("Set TEAMWORKLOOP_CODEX_HOME");
       const args = ["codex", "app-server"];
@@ -178,14 +192,13 @@ async function respond(delivery: Delivery) {
         if (temps.delete(scratch)) {
           Deno.removeSync(scratch, { recursive: true });
         }
-        if (server?.id === id) {
-          server = undefined;
-          readers.delete(id);
-          children.delete(id);
-        }
+        if (servers.get(thread)?.id === id) servers.delete(thread);
+        readers.delete(id);
+        children.delete(id);
       });
       server = {
         id,
+        busy: true,
         client: new Codex(
           scratch,
           Boolean(workspace),
@@ -193,17 +206,23 @@ async function respond(delivery: Delivery) {
           (ms) => read(id, ms),
         ),
       };
+      servers.set(thread, server);
     }
-    const answer = await server.client.deliver(delivery);
-    emit("result", 0, answer);
+    server.busy = true;
+    const answer = await server.client.deliver(
+      delivery,
+      (text) => emit("progress", thread, text),
+    );
+    server.busy = false;
+    emit("result", thread, answer);
   } catch (error) {
     console.error(
       "Assistant unavailable",
       error instanceof Error ? error.name : "error",
     );
     if (server) await stop(server.id);
-    server = undefined;
-    emit("result", 0, null);
+    servers.delete(thread);
+    emit("result", thread, null);
   }
 }
 // Arguments are JSON values supplied by the local RBel program.
@@ -280,9 +299,19 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     }
     case "random":
       return crypto.getRandomValues(new Uint8Array(a)).toHex();
+    case "mention":
+      return /^\s*@assistant(?:\s|$)/u.test(a);
+    case "subscribe":
+      subscribed.add(a);
+      return;
+    case "progress":
+      if (subscribed.has(a)) {
+        await call("write", a, JSON.stringify(["progress", b, c, d]));
+      }
+      return;
     case "printable":
       return typeof a === "string" && a.length > 0 &&
-        !/[\p{C}\p{Zl}\p{Zp}\p{Zs}]/u.test(a.replaceAll(" ", ""));
+        !/[\p{Cc}\p{Cs}]/u.test(a.replace(/[\t\n\r]/g, ""));
     case "join":
       return a.join("");
     case "limit":
@@ -319,12 +348,30 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       });
       return lines(s, e === true);
     }
-    case "stdin":
+    case "terminalText":
+      if (!a.startsWith("\x1e")) return a;
+      try {
+        const text = JSON.parse(a.slice(1));
+        return typeof text === "string" ? text : "";
+      } catch {
+        return "";
+      }
+    case "stdin": {
+      let paste: string[] | undefined;
       createInterface({ input: process.stdin }).on(
         "line",
-        (x) => emit("input", 0, x),
+        (x) => {
+          if (!paste && x === "/paste") paste = [];
+          else if (!paste) emit("input", 0, x);
+          else if (x === "/send") {
+            emit("input", 0, paste.join("\n"));
+            paste = undefined;
+          } else if (x === "/cancel") paste = undefined;
+          else paste.push(x);
+        },
       ).on("close", () => emit("eof", 0));
       return;
+    }
     case "event": {
       if (!queue.length) await new Promise<void>((ok) => wake = ok);
       const row = queue.shift()!;
@@ -357,8 +404,13 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       if (p) p.stdin.write(b + "\n");
       else {
         const s = sockets.get(a);
-        if (s && s.writableLength > 65536) s.destroy();
-        else s?.write(b + "\n");
+        if (s && s.writableLength > 64 * 1024 * 1024) s.destroy();
+        else if (s) {
+          const line = b.includes("\n") || b.includes("\r")
+            ? "\x1e" + JSON.stringify(b)
+            : b;
+          s.write(line + "\n");
+        }
       }
       return;
     }

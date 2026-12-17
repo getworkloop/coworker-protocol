@@ -54,11 +54,14 @@ deno run -A projects/teamworkloop/io.ts chat join 192.168.1.20 "$HOME/dan.invite
 ```
 
 Type a line and press Return. A line with your name appears after the
-host commits your message. Use up to 1,000 printable characters per line.
+host commits your message. For a multiline message, enter `/paste`, type or paste the
+text, then enter `/send` on its own line. Use `/cancel` to discard it.
+Desktop sends multiline text directly. The host accepts JSON frames up to
+16 Mi UTF-16 code units and preserves the complete reply.
 Press Ctrl-C to leave. Send another message from the other terminal, then
 rejoin to see it. Restart the host with the same directory to reopen
 the log. If disconnected during a send, check history before resending.
-Each new line counts as a separate request.
+Outside paste mode each line starts a separate request.
 
 ## Check the demo
 
@@ -117,7 +120,12 @@ the account is safe for every participant, including files outside the
 working directory. A separate Codex home alone does not isolate files.
 TEAMWORKLOOP_CODEX_MODEL optionally selects a model.
 
-CWR commits the question and response request together. The worker checks
+CWR commits the question and response request together. Up to four conversations
+can run concurrently. Within a conversation, requests run in order.
+Each provider event resets a 30-minute inactivity timer. Live commentary
+appears in the terminal and on subscribed Desktop connections through
+`onProgress`. Only final answers enter the conversation history.
+The worker checks
 pending work on startup and after each mention. An interrupted inference
 can run again. A committed reply closes the request and links to its
 source. A failed Codex command produces a visible failure reply, so retry

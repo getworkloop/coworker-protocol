@@ -207,6 +207,44 @@ try {
   } finally {
     await pair.close();
   }
+  pair = await start();
+  try {
+    const [slow, fast] = pair.a.conversations;
+    const body = "@assistant\n" + "  text\t🌏\n".repeat(1200) + "end";
+    const update = Promise.withResolvers<number>();
+    slow.onProgress((source, text) => {
+      if (text === "Checking…") update.resolve(source);
+    });
+    const first = await slow.sendMessage(body);
+    check(first.message.text === body, "long multiline input");
+    check(await update.promise === first.message.ref[2], "linked progress");
+    const queued = await slow.sendMessage("@assistant next");
+    const independent = await fast.sendMessage("@assistant other");
+    const winner = await Promise.race([
+      independent.completion,
+      queued.completion,
+    ]);
+    check(
+      winner.replyToMessageRef?.[2] === independent.message.ref[2],
+      "parallel across threads only",
+    );
+    Deno.writeTextFileSync(root + "/release", "");
+    check(
+      (await first.completion).text === body,
+      "untruncated multiline output",
+    );
+    check(
+      (await queued.completion).replyToMessageRef?.[2] ===
+        queued.message.ref[2],
+      "queued reply",
+    );
+    check(
+      !(await slow.readMessages()).some((m) => m.text === "Checking…"),
+      "progress is transient",
+    );
+  } finally {
+    await pair.close();
+  }
   const migration = await new Deno.Command(Deno.execPath(), {
     args: [
       "run",
