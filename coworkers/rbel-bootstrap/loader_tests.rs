@@ -93,7 +93,7 @@ fn named_writes_keep_their_first_source_and_only_suppress_requested_assignments(
 (owner-setter 'quiet)
 (let feature/value 'local (set feature/value 'quiet-lexical))
 (set feature/value 'external)
-(set-unsafe feature/value (set feature/secondary 'inner) feature/secondary 'safe)
+(rbel/set-unsafe feature/value (set feature/secondary 'inner) feature/secondary 'safe)
 (def reporter () 'updated)
 (mac show-value () 'feature/secondary)
 (generate 'expanded)
@@ -312,7 +312,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
         "bel/if", "bel/quote", "bel/fn", "bel/where", "bel/dyn", "bel/after", "bel/ccc", "bel/thread",
         "first", "rest", "second", "third", "prepend", "length", "take", "drop", "nth", "find", "sort", "reverse", "contains?", "any?", "all?", "remove", "duplicates", "starts-with?", "filter", "map", "unique", "union",
         "intersection", "difference", "subset?", "string?", "symbol?", "character?", "pair?", "list?",
-        "define-function", "define-macro", "function", "with", "error", "identical?", "optional", "try", "to-text", "text-to-symbol", "symbol-to-text", "function?", "even?", "odd?",
+        "define-function", "define-macro", "function", "reduce", "with", "error", "identical?", "optional", "try", "to-text", "text-to-symbol", "symbol-to-text", "function?", "even?", "odd?",
         "not", "number?", "real?", "integer?", "nonnegative-integer?", "record?", "pipeline",
     ].into_iter().map(String::from).collect());
 }
@@ -749,7 +749,7 @@ fn exports_are_live_in_both_directions_even_after_reload() {
 (export patch)"#);
     let path = files.shared_document("main.rbel.md", r#"(bel/load "palette.bel")
 (set old-reader palette/read-color)
-(set-unsafe palette/current (fn () 'patched))"#);
+(rbel/set-unsafe palette/current (fn () 'patched))"#);
     let mut e = run(&path);
     super::assert_value(&value(&mut e, "(old-reader)").unwrap(), "patched");
     value(&mut e, "(palette/patch 'red)").unwrap();
@@ -805,7 +805,7 @@ fn invalid_namespace_and_export_forms_fail() {
 fn grouped_local_assignments_see_only_previous_targets() {
     let files = Files::new();
     let mut e = run(&files.shared_document("main.rbel.md", "(set color 'red)"));
-    for op in ["set", "set-unsafe"] {
+    for op in ["set", "rbel/set-unsafe"] {
         let file = files.write("colors.bel", &format!(
             "(namespace palette) ({op} saved color color 'blue last color) (export saved) (export last)"));
         e.evaluate_source(super::source::Source::File(file)).unwrap();

@@ -691,7 +691,7 @@
 (def public-plan-library-functions (names globe runtime fuel)
   (if names
       (let name (car names)
-        (let actual (public-plan-cell (if (id name 'cons) 'bel/cons (id name 'find) 'bel/find name) globe fuel)
+        (let actual (public-plan-cell (if (id name 'cons) 'bel/cons (id name 'find) 'bel/find (id name 'reduce) 'bel/reduce name) globe fuel)
           (let expected (public-plan-cell name runtime fuel)
             (if (and actual expected (public-plan-same-syntax (cadr expected) (cdr actual)))
                 (public-plan-library-functions (cdr names) globe runtime fuel)

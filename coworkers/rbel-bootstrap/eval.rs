@@ -716,7 +716,7 @@ impl Evaluator {
             return self.evaluate_bel(form);
         }
         let multiple = match op.as_deref() {
-            Some("set" | "set-unsafe") => true,
+            Some("set" | "rbel/set-unsafe") => true,
             Some("def" | "mac" | "define-function" | "define-macro") => false,
             _ => return self.evaluate_bel(form),
         };
