@@ -91,12 +91,12 @@
            (let callback (cons rbel/do-fn-form (cdr (cadr body)))
              (list 'lit 'mac
                    (list 'lit 'clo (caddr closure) (cadr (cddr closure))
-                         (cons (car body) (cons callback (cddr body)))))))))
+                         (cons 'bel/reduce (cons callback (cddr body)))))))))
 
 (def rbel/do-ordinary-forms (global)
   (let registry (cdr (rbel/fast-library 'find-binding 'forms global))
     (no (some (fn (name) (rbel/fast-library 'find-binding name registry))
-              '(reduce fn list uvar no id car cdr bquote append cons join apply spa spd f if quote)))))
+              '(bel/reduce fn list uvar no id bel/car bel/cdr bquote append bel/cons join apply spa spd f if quote)))))
 
 (def rbel/do-evaluates-callback (stack global)
   (let reducer (cdr (or (binding 'bel/reduce stack)

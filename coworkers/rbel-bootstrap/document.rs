@@ -414,6 +414,7 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     // The expansion guards captured bootstrap spellings before the public
     // names were installed. Match the final transformer and dependencies.
     read_forms("(set rbel/source-fn-shape (rbel/copy-syntax rbel/source-fn)
+                     rbel/source-do-shape (rbel/copy-syntax rbel/source-do)
                      rbel/fn-dependencies
                        (map rbel/expansion-dependency '(no id bel/car bel/cdr bquote list append bel/cons bel/reduce join apply spa spd))
                      rbel/do-dependencies
