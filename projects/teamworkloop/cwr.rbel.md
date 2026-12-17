@@ -110,6 +110,10 @@ rename. Archive and restore preserve both titles.
           root (get parent rows))
     (if prior (when (and (= title (launch/original-title prior)) (= parent (third prior))
                         (or (= source -1) (= source (third (rest prior))))) prior)
+        ; Channel creation is serialized with branch creation and replay.
+        (= parent 0)
+        (unless (find rows (function (row) (and (= (third row) 0) (= (second row) title))))
+          (launch/insert name key title 0 0))
         (and root (= 0 (third root)))
         (let refs (launch/visible name (cwr/create--ref launch/instance 'conversation parent))
           (when (or (= source 0) (= source -1)
@@ -271,6 +275,7 @@ Desktop to keep every post visible. The request key stays on the host.
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog") (launch/catalog)
+        (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))
         (or (= op "create") (= op "ensure-branch"))
         (launch/public (launch/create name key text n (second rest) (= op "ensure-branch")))
         (= op "rename") (launch/public (launch/update-branch n text nil))

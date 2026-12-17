@@ -53,7 +53,7 @@ reference and a receipt only on the connection that posted the message.
         (io "authenticated" peer)
         (if (identical? desktop 'v2)
           (do
-            (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false) "progress" "stop"))
+            (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false) "progress" "stop" "create-channel"))
             (map (rest (query store (arr "catalog"))) (function (row)
               (send-line peer (arr "conversation" row 'null))
               (map (history-for name (second row))

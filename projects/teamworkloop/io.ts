@@ -313,10 +313,17 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       if (r.length === 3) return r;
       if (
         r.length !== 5 ||
-        !["create", "archive", "restore", "rename", "stop"].includes(r[3]) ||
+        !["create", "archive", "restore", "rename", "stop", "create-channel"]
+          .includes(r[3]) ||
         !Number.isSafeInteger(r[4]) || r[4] < -1 ||
         !r[1].trim() || r[1].length > 100 || /[\p{C}\p{Zl}\p{Zp}]/u.test(r[1])
       ) return [];
+      if (
+        r[3] === "create-channel" &&
+        (r[2] !== 1 || r[4] !== 0 || !/^#[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r[1]))
+      ) {
+        return [];
+      }
       // Desktop's default branch action is shared per source. Explicit
       // creations and older clients keep their independent request semantics.
       if (r[3] === "create" && r[4] > 0 && r[0].startsWith("branch:")) {
