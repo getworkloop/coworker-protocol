@@ -1,3 +1,4 @@
+import {prepare as guideBrief} from '../projects/cwp-launch/protocol-guide/brief.mjs'
 import {buildSync} from 'esbuild'
 import {pageTools, example as runner} from './tools/components.mjs'
 import {snapshot} from './directory.mjs'
@@ -136,6 +137,7 @@ const attempts = limits.split('\n').map(line => line.trim())
 assert.equal(attempts.length,3)
 page('',home.title,source(home.file).replace('<!-- guide -->',source('site/guide.html').replace('/blob/main/', '/blob/'+revision+'/')))
 for (const name of ['guide.js','guide.css']) write(reserve(name),read(name))
+write(reserve('_rbel/guide.txt'), await guideBrief())
 write(reserve('refund.js'),read('refund.js'))
 write(reserve('refund.css'),read('refund.css'))
 page('booking','On delegation',source('site/booking.html')

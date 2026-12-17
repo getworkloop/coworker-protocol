@@ -32,3 +32,24 @@ run "apex" {
     error_message = "Serve the public build on the apex of the managed zone."
   }
 }
+
+run "guide" {
+  command = plan
+  variables {
+    account_id = "0123456789abcdef0123456789abcdef"
+  }
+  assert {
+    condition = (
+      cloudflare_workers_route.guide.pattern == "coworkerprotocol.org/api/guide" &&
+      cloudflare_workers_route.guide.script == "coworker-protocol-guide" &&
+      cloudflare_workers_kv_namespace.guide_chats.title == "coworker-protocol-guide-chats" &&
+      cloudflare_workers_script.guide.files["brief.txt"].content_type == "text/plain" &&
+      contains(cloudflare_workers_script.guide.keep_bindings, "secret_text") &&
+      alltrue([for b in cloudflare_workers_script.guide.bindings :
+        b.name == "LIMIT" ? b.type == "ratelimit" && b.simple.limit == 30 && b.simple.period == 60 :
+        b.name == "CHATS" && b.type == "kv_namespace"
+      ])
+    )
+    error_message = "Guide needs an isolated route, private chat storage, preserved secrets and throttling."
+  }
+}

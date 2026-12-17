@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
 import {prepare} from './brief.mjs'
-import {chat} from './chat.mjs'
+import {chat} from '../../../infra/cloudflare/chat.mjs'
 import {localServer} from './serve.mjs'
 
 const env = {GEMINI_API_KEY:'fake-for-test'}
