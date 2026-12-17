@@ -1142,8 +1142,8 @@ mod tests {
         assert_eq!(CHAINED.get(), 1);
 
         for program in [
-            r#"(onerr 'failed (window-relay window-data "other"))"#,
-            r#"(onerr 'failed (window-relay window-data "abcdefghijklmnopq"))"#,
+            r#"(bel/onerr 'failed (window-relay window-data "other"))"#,
+            r#"(bel/onerr 'failed (window-relay window-data "abcdefghijklmnopq"))"#,
             "(bel/catch (dyn bel/drop (fn (n xs) (throw 'failed)) (window-relay window-data window-token)))",
             "(bel/catch (dyn bel/len (fn (xs) (throw 'failed)) (window-relay window-data window-token)))",
         ] {

@@ -77,7 +77,7 @@ impl Compiler<'_> {
                 self.recursive = true;
                 Op::Map
             }
-            ("id", [a, b]) => {
+            ("bel/id", [a, b]) => {
                 let [ty, x] = fields(a)?;
                 let [q, k] = fields(b)?;
                 if !named(&ty, "type")
@@ -89,7 +89,7 @@ impl Compiler<'_> {
                 }
                 Op::Test(Test::Is(k))
             }
-            ("err", _) => Op::Decline,
+            ("bel/err", _) => Op::Decline,
             (name, [a, b]) if planner::enabled() && supplied::ordinary(name) => {
                 // A captured recursive name shadows its global binding.
                 if self.lexical_self.as_ref().is_some_and(|k| identical(k, operator)) {
@@ -100,14 +100,14 @@ impl Compiler<'_> {
                 Op::Pair(order, Box::new(self.lower(a, depth)?), Box::new(self.lower(b, depth)?))
             }
             (name, [x]) if identical(&self.param, x) => match name {
-                "no" => Op::Test(Test::Nil),
+                "bel/no" => Op::Test(Test::Nil),
                 "symbol?" | "string?" | "list?" | "integer?" | "not" => {
                     let (original, test) = match name {
-                        "symbol?" => ("symbol", Test::Symbol),
-                        "string?" => ("string", Test::Text),
-                        "not" => ("no", Test::Nil),
-                        "integer?" => ("int", Test::Integer),
-                        _ => ("proper", Test::Proper),
+                        "symbol?" => ("bel/symbol", Test::Symbol),
+                        "string?" => ("bel/string", Test::Text),
+                        "not" => ("bel/no", Test::Nil),
+                        "integer?" => ("bel/int", Test::Integer),
+                        _ => ("bel/proper", Test::Proper),
                     };
                     let original = symbol(original);
                     if !identical(&value_for(operator, self.globe.clone())?,
@@ -116,19 +116,19 @@ impl Compiler<'_> {
                     }
                     Op::Test(test)
                 }
-                "symbol" => Op::Test(Test::Symbol),
-                "string" => Op::Test(Test::Text),
-                "proper" => Op::Test(Test::Proper),
-                "int" => Op::Test(Test::Integer),
+                "bel/symbol" => Op::Test(Test::Symbol),
+                "bel/string" => Op::Test(Test::Text),
+                "bel/proper" => Op::Test(Test::Proper),
+                "bel/int" => Op::Test(Test::Integer),
                 "rbel/integer/to-text" => Op::IntegerText,
                 "symbol-to-text" => {
                     if !identical(&value_for(operator, self.globe.clone())?,
-                                  &value_for(&symbol("nom"), self.globe.clone())?) {
+                                  &value_for(&symbol("bel/nom"), self.globe.clone())?) {
                         return None;
                     }
                     Op::Name
                 }
-                "nom" => Op::Name,
+                "bel/nom" => Op::Name,
                 _ => return None,
             },
             _ => return None,
@@ -253,8 +253,8 @@ impl Evaluator {
                 || closure_regions::dynamic_flag(key) != 0
                 || matches!(key.as_ref(),
                     "nil" | "t" | "o" | "apply" | "lit" | "quote" | "if" | "map" |
-                    "list" | "bel/cons" | "id" | "type" | "no" | "symbol" | "string" | "symbol?" | "string?" |
-                    "not" | "integer?" | "list?" | "proper" | "int" | "nom" | "symbol-to-text" | "rbel/integer/to-text")
+                    "list" | "bel/cons" | "bel/id" | "type" | "bel/no" | "bel/symbol" | "bel/string" | "symbol?" | "string?" |
+                    "not" | "integer?" | "list?" | "bel/proper" | "bel/int" | "bel/nom" | "symbol-to-text" | "rbel/integer/to-text")
             {
                 return None;
             }
@@ -360,13 +360,13 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let op = eval(&mut e, r#"(let pack nil
             (set pack (fn (x)
-              (if (no x) 'null
+              (if (bel/no x) 'null
                   (symbol x) (list 'array "symbol" (nom x))
-                  (id (type x) 'char) (list 'array "char" (list x))
+                  (bel/id (type x) 'char) (list 'array "char" (list x))
                   (string x) x
                   (int x) (list 'array "integer" (rbel/integer/to-text x))
                   (proper x) (bel/cons 'array (bel/cons "list" (map x pack)))
-                  (err 'unsupported-log-value))))
+                  (bel/err 'unsupported-log-value))))
             pack)"#);
         let [_, _, env, _, _] = fields(&op).unwrap();
         let [Value::Pair(cell)] = fields(&env).unwrap() else { panic!() };
@@ -385,7 +385,7 @@ mod tests {
             return;
         }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(def walk (node) (if (not node) 'null (symbol? node) (symbol-to-text node) (string? node) node (integer? node) (rbel/integer/to-text node) (list? node) (map node walk) (err 'bad)))");
+        eval(&mut e, "(def walk (node) (if (not node) 'null (symbol? node) (symbol-to-text node) (string? node) node (integer? node) (rbel/integer/to-text node) (list? node) (map node walk) (bel/err 'bad)))");
         let op = eval(&mut e, "walk");
         let globe = e.globals["globe"].clone();
         let invoke = |e: &mut Evaluator, input: Value| {
@@ -409,18 +409,18 @@ mod tests {
         for name in [
             "map",
             "walk",
-            "int",
-            "nom",
+            "bel/int",
+            "bel/nom",
             "symbol-to-text",
             "rbel/integer/to-text",
             "bel/map",
-            "string",
+            "bel/string",
             "string?",
             "symbol?",
             "list?",
             "integer?",
             "not",
-            "proper",
+            "bel/proper",
         ] {
             let Value::Pair(cell) = association(&symbol(name), globe.clone()).unwrap() else {
                 unreachable!()

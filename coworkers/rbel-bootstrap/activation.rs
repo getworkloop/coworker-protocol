@@ -1101,7 +1101,7 @@ mod tests {
                 Some(e.expansion_revision), "{owner}/{path}");
         }
         // A plain mem call must not introduce a private cursor proof.
-        let source = read("(lit clo nil (x) (do (set x x) (bel/mem (bel/car x) x id)))");
+        let source = read("(lit clo nil (x) (do (set x x) (bel/mem (bel/car x) x bel/id)))");
         assert!(attempt(&mut e, source, args).is_none());
         assert_eq!(e.expansion_revision, before + 1);
         let site = private_site(&e, "rbel/assignment-write", "dddadddadddadddadda");
@@ -1413,12 +1413,12 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         eval(&mut e, "(def walk-pair (xs (o limit))
-            (if (id xs limit) (bel/err 'overrun) (list (bel/car xs) (bel/cdr xs))))");
+            (if (bel/id xs limit) (bel/err 'overrun) (list (bel/car xs) (bel/cdr xs))))");
         eval(&mut e, "(def walk-prefix (xs stop)
             (let prefix nil
-              (while (and xs (no (id xs stop)))
+              (while (and xs (bel/no (bel/id xs stop)))
                 (let (item rest) (walk-pair xs stop)
-                  (set prefix (join (join item (bel/car prefix)) prefix))
+                  (set prefix (bel/join (bel/join item (bel/car prefix)) prefix))
                   (set xs rest)))
               (list prefix xs)))");
         let source = eval(&mut e, "walk-prefix");
@@ -1444,8 +1444,8 @@ mod tests {
     fn activation_propagates_assignment_lock_to_typed_helpers() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(def typed-lock (n|whole lock) lock)");
-        eval(&mut e, "(def typed-count (lock|whole xs) lock)");
+        eval(&mut e, "(def typed-lock (n|bel/whole lock) lock)");
+        eval(&mut e, "(def typed-count (lock|bel/whole xs) lock)");
         eval(&mut e, "(def typed-indirect (x) (typed-lock 1 x))");
         eval(&mut e, "(def assign-lock (x) (set x (typed-lock 1 x)) x)");
         eval(&mut e, "(def assign-count (x) (set x (typed-count 1 x)) x)");
@@ -1581,8 +1581,8 @@ mod tests {
         assert_eq!(counts(), (5, 4, 4, 4));
         eval(&mut e, "(def slot-step (xs (o stop))
             (let item (bel/car xs)
-              (if (id item stop)
-                (do (xdr slot-log (join item (bel/cdr slot-log))) (list item (bel/cdr xs)))
+              (if (bel/id item stop)
+                (do (bel/xdr slot-log (bel/join item (bel/cdr slot-log))) (list item (bel/cdr xs)))
                 (list item (bel/cdr xs)))))");
         eval(&mut e, "(def slot-loop (xs stop)
             (set xs xs)
@@ -1590,7 +1590,7 @@ mod tests {
               (while xs
                 (let (item rest) (slot-step xs stop)
                   (set out (list item out))
-                  (set xs (if (id (bel/car out) item) rest nil))))
+                  (set xs (if (bel/id (bel/car out) item) rest nil))))
               (list out xs)))");
         eval(&mut e, "(set slot-log (list nil))");
         let source = eval(&mut e, "slot-loop");
@@ -2020,14 +2020,14 @@ mod projection_tests {
         eval(&mut e, "(def live-inner (rows key (o d)) (let r (get key rows) (if r (bel/cadr r) d)))");
         eval(&mut e, "(def live-value (x (o option)) (if (bel/id x 'unused) (bel/xar x t) x))");
         eval(&mut e, "(def live-second (one two (o three)) (if (bel/id one 'unused) (bel/xar one t) two))");
-        eval(&mut e, r#"(def live-warm (v (o tag) (o rev))
+        eval(&mut e, r#"(def live-warm (v (o tag) (o bel/rev))
             (if (bel/id tag 'invalid) (bel/err 'invalid))
             (if (bel/id tag t) (set tag nil))
             (bel/withs (kind v expected (live-inner tag "type"))
               (if (and expected (= expected kind)) (bel/err 'unexpected))
               (let item (if (= kind "tree") (list kind) kind)
                 (if (= kind "tree") (bel/err 'tree))
-                (let callback (live-inner rev 'read) (if callback (callback item) item)))))"#);
+                (let callback (live-inner bel/rev 'read) (if callback (callback item) item)))))"#);
         eval(&mut e, r#"(set live-row (let state nil (fn ((k v))
             (list k (live-warm v (live-inner (live-inner state "properties") k)
                                  (live-inner (live-inner state 'props) k))))))"#);

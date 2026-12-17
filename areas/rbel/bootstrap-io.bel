@@ -125,7 +125,7 @@
 ; Register the guide's program-defined form handler with the running
 ; evaluator. The handler itself belongs to the caller's public globe.
 (def rbel/public-form (name global)
-  (let registry (or (rbel/fast-library 'find-binding 'bel/forms global) (rbel/fast-library 'find-binding 'forms global))
+  (let registry (rbel/fast-library 'find-binding 'bel/forms global)
     (rbel/fast-library 'find-binding name (cdr registry))))
 
 (set rbel/source-evcall evcall)

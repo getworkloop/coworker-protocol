@@ -1226,7 +1226,7 @@ mod tests {
         let Value::Pair(pattern) = predicate else { unreachable!() };
         let Value::Pair(tail) = pattern.borrow().1.clone() else { unreachable!() };
         let slot = tail.borrow().1.clone();
-        e.runtime_call("xar", vec![slot, symbol("pint")]).unwrap();
+        e.runtime_call("xar", vec![slot, symbol("bel/pint")]).unwrap();
         crate::assert_value(&evaluate(&mut e, "(bel/eif msg (take-check 0 '(a)) msg nil)"), "mistype");
     }
 
@@ -1325,7 +1325,7 @@ mod tests {
         run(&mut e, "(set region-copy-original region-copy)");
         run(&mut e, "(set region-copy (fn (xs) 'replacement))");
         crate::assert_value(&run(&mut e, "(region-copy-original '(a b))"), "(a . replacement)");
-        crate::assert_value(&run(&mut e, "(onerr 'caught (region-copy-original 'not-a-list))"), "caught");
+        crate::assert_value(&run(&mut e, "(bel/onerr 'caught (region-copy-original 'not-a-list))"), "caught");
     }
     #[test]
     fn tail_recursion_under_let_keeps_live_binding_and_scope() {
@@ -1349,7 +1349,7 @@ mod tests {
             let actual = run(&mut e, source);
             crate::assert_value(&actual, expected);
         }
-        let shadow = crate::Reader::new("(let x 'outer (let fn (fn args 'shadowed) (let y x y)))").read_one().unwrap();
+        let shadow = crate::Reader::new("(let x 'outer (let bel/fn (fn args 'shadowed) (let y x y)))").read_one().unwrap();
         assert!(e.evaluate_bel(shadow).is_err());
     }
     #[test]
@@ -1444,13 +1444,13 @@ mod tests {
             e.evaluate_bel(form).unwrap()
         };
         eval(&mut e, "(def slot-equal (xs ys)
-            (if (no xs) (no ys)
-                (no ys) nil
-                (id (bel/car xs) (bel/car ys)) (slot-equal (bel/cdr xs) (bel/cdr ys))
+            (if (bel/no xs) (bel/no ys)
+                (bel/no ys) nil
+                (bel/id (bel/car xs) (bel/car ys)) (slot-equal (bel/cdr xs) (bel/cdr ys))
                 nil))");
         eval(&mut e, "(def slot-walk (items first second count)
             (if (slot-equal items first) count
-                (no items) (err 'missing)
+                (bel/no items) (bel/err 'missing)
                 (slot-walk (bel/cdr items) second first (+ count 1))))");
         let source = eval(&mut e, "slot-walk");
         let globe = e.globals["globe"].clone();
@@ -1868,7 +1868,7 @@ mod tests {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
         let mut evaluate = |text| e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap();
-        let predicate = evaluate("(let f caris (let x 'drop (fn (_) (bel/no (f _ x)))))");
+        let predicate = evaluate("(let f bel/caris (let x 'drop (fn (_) (bel/no (f _ x)))))");
         let callback = evaluate("(fn (x) (bel/xdr region-optional-callback-events (bel/join x (bel/cdr region-optional-callback-events))))");
         evaluate("(set region-optional-callback-events (bel/join nil nil))");
         let keep = value_for(&symbol("bel/keep"), globe.clone()).unwrap();
@@ -1924,7 +1924,7 @@ mod tests {
         e.runtime_call("xdr", vec![key, list([symbol("b")])]).unwrap();
         let target = e.pure_public_closure(&source, &globe).unwrap();
         crate::assert_value(&invoke(&mut e, &target, list([list([symbol("b")])])).unwrap(), "t");
-        e.runtime_call("xdr", vec![function, value_for(&symbol("begins"), globe.clone()).unwrap()]).unwrap();
+        e.runtime_call("xdr", vec![function, value_for(&symbol("bel/begins"), globe.clone()).unwrap()]).unwrap();
         let target = e.pure_public_closure(&source, &globe).unwrap();
         crate::assert_value(&invoke(&mut e, &target, row).unwrap(), "t");
     }
@@ -1934,7 +1934,7 @@ mod tests {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
         for name in ["t", "o", "apply"] {
-            let text = format!("(list 'lit 'clo (list (bel/join '{name} caris) (bel/join 'k 'a)) '(x) '({name} x k))");
+            let text = format!("(list 'lit 'clo (list (bel/join '{name} bel/caris) (bel/join 'k 'a)) '(x) '({name} x k))");
             let source = error_test_eval(&mut e, &text);
             assert!(e.pure_public_closure(&source, &globe).is_none(), "{name}");
             if name != "apply" {
@@ -1943,7 +1943,7 @@ mod tests {
             }
         }
         let result = error_test_eval(&mut e,
-            "((list 'lit 'clo (list (bel/join 'apply caris) (bel/join 'k '(a a))) '(x) '(apply x k)) bel/id)");
+            "((list 'lit 'clo (list (bel/join 'apply bel/caris) (bel/join 'k '(a a))) '(x) '(apply x k)) bel/id)");
         crate::assert_value(&result, "t");
     }
 
@@ -2251,7 +2251,7 @@ mod tests {
         let mut e = evaluator();
         let globe = e.globals["globe"].clone();
         let bindings = symbol_bindings(globe.clone()).unwrap();
-        assert!(canonical_public_error(&e, &bindings["err"]));
+        assert!(canonical_public_error(&e, &bindings["bel/err"]));
         let binding = |_: &Evaluator, name: &str| bindings.get(name).cloned();
         e.public_cell(&symbol("bel/err"), &globe).unwrap();
         assert!(e.has_region_binding_index(&globe));
@@ -2264,9 +2264,9 @@ mod tests {
             ("(bel/id 'a err)", 1),
             ("(bel/id err err)", 1),
             ("(let err 'bound (bel/err 'failure))", 1),
-            ("(let (bel/err x) '(a b) (bel/err 'failure))", 1),
+            ("(let (err x) '(a b) (bel/err 'failure))", 1),
             ("(find (fn (err) (bel/err 'failure)) xs)", 1),
-            ("(with (bel/err t) (bel/err 'failure))", 1),
+            ("(with (err t) (bel/err 'failure))", 1),
             ("'(bel/err (bel/err err))", 0),
             ("(find (fn (quote err) (bel/err 'failure)) xs)", 1),
             ("(let (quote err) '(a b) (bel/err 'failure))", 1),
@@ -2286,9 +2286,9 @@ mod tests {
         for text in [
             "(fn () err)",
             "(fn (err) (bel/err 'failure))",
-            "(let err err (fn () (bel/err 'failure)))",
+            "(let err bel/err (fn () (bel/err 'failure)))",
             "(fn () (let err 'bound (bel/err 'failure)))",
-            "(fn () (let (bel/err x) '(a b) (bel/err 'failure)))",
+            "(fn () (let (err x) '(a b) (bel/err 'failure)))",
         ] {
             let source = error_test_eval(&mut e, text);
             assert!(e.pure_public_closure_with_shadows(&source, &globe, dynamic_flag("err")).is_none(), "{text}");
@@ -2444,8 +2444,8 @@ mod typed_countdown_tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = evaluator();
         evaluate(&mut e, "(def copied-rows (amount|bel/whole input)
-            (if (or (= amount 0) (no input)) nil
-                (join (bel/car input) (copied-rows (- amount 2) (bel/cdr input)))))");
+            (if (or (= amount 0) (bel/no input)) nil
+                (bel/join (bel/car input) (copied-rows (- amount 2) (bel/cdr input)))))");
         let shared = list([symbol("row")]);
         let rows = Value::list(std::iter::repeat_n(shared.clone(), 4), symbol("unread"));
         for (name, count) in [("bel/first", "4"), ("copied-rows", "8")] {

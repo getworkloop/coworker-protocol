@@ -50,7 +50,7 @@ impl Visit {
                 ("if", 1..=12) => "if",
                 ("fn", 2) => "fn",
                 ("quote", 1) => "quote",
-                ("or", 2) if matches!(name,"rbel/load-operator" | "oktoparm" | "rbel/public-form") => "or",
+                ("or", 2) if matches!(name,"rbel/load-operator" | "oktoparm") => "or",
                 ("case", 10) if name == "rbel/builtin-applylit" => "case",
                 _ => return None,
             };
@@ -147,7 +147,7 @@ impl TestPlan {
         for (route, name, paths) in [
             // Lookup, operator evaluation and construction of the two
             // operand futures of the selected call.
-            (Call, "rbel/public-form", &["dda", "ddadada", "ddadadda", "dddada"][..]),
+            (Call, "rbel/public-form", &["ddada", "ddadda", "dddada"][..]),
             (Call, "evcall", &["dddaddda"]),
             (Call, "evcall2", &["ddda", "dddadaada"]),
             (Call, "isa", &[""]),

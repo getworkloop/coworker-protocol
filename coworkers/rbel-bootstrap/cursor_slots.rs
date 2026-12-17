@@ -247,9 +247,9 @@ impl Compiler<'_> {
         let primitive = match (name.as_ref(), args.len()) {
             ("bel/car", 1) => Some(Primitive::Car),
             ("bel/cdr", 1) => Some(Primitive::Cdr),
-            ("id", 2) => Some(Primitive::Id),
-            ("join", 2) => Some(Primitive::Join),
-            ("bel/car" | "bel/cdr" | "id" | "join", _) => return None,
+            ("bel/id", 2) => Some(Primitive::Id),
+            ("bel/join", 2) => Some(Primitive::Join),
+            ("bel/car" | "bel/cdr" | "bel/id" | "bel/join", _) => return None,
             _ => None,
         };
         if let Some(primitive) = primitive {
@@ -261,8 +261,8 @@ impl Compiler<'_> {
             return Some(());
         }
         if !ordinary(name) { return None; }
-        let expected = &self.evaluator.library.all.expected;
-        for forms in [self.evaluator.globals.get("forms")?, expected.get("forms")?] {
+        let expected = self.evaluator.library.all.public_bindings();
+        for forms in [self.evaluator.globals.get("forms")?, expected.get("bel/forms")?] {
             if !matches!(base::aot::live_association(&operator, forms.clone())?, Value::Nil) {
                 return None;
             }
@@ -273,7 +273,8 @@ impl Compiler<'_> {
             {
                 let key = self.operand(key, names, depth)?;
                 let items = self.operand(items, names, depth)?;
-                self.ops.push(Op::Callback(to, operator, key, items, predicate.clone()));
+                self.ops.push(Op::Callback(to, symbol(name.strip_prefix("bel/")?), key,
+                    items, symbol(callback.strip_prefix("bel/")?)));
                 self.store(out, to);
                 return Some(());
             }

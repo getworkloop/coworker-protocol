@@ -498,7 +498,7 @@ mod tests {
         let mut other = Evaluator::for_stdin_document().unwrap();
         let map = run(&mut e, "bel/map");
         let callback = run(&mut e, "(let out nil (fn (item)
-            (if (no (get (bel/car item) out)) (set out (join item out)))))");
+            (if (bel/no (get (bel/car item) out)) (set out (bel/join item out)))))");
         let [_, _, _, _, source] = fields(&callback).unwrap();
         let [operator, _, _] = fields(&source).unwrap();
         let rows = run(&mut e, "'((a) (b))");
@@ -534,7 +534,7 @@ mod tests {
             assert_eq!(PROOFS.get(), 1);
             assert_eq!(REUSES.get(), 0);
         }
-        let result = run(&mut e, r#"(onerr 'caught (std/json/reader/string
+        let result = run(&mut e, r#"(bel/onerr 'caught (std/json/reader/string
             (list (bel/car "\"") \a \b \lf (bel/car "\""))))"#);
         crate::assert_value(&result, "caught");
         assert_eq!(ITERATIONS.get(), 0);
@@ -547,7 +547,7 @@ mod tests {
         run(&mut e, "(def cursor-collect (keys rows)
             (let out nil
               (while keys
-                (let (item rest) (list (list (bel/mem (bel/car keys) rows caris)) (bel/cdr keys))
+                (let (item rest) (list (list (bel/mem (bel/car keys) rows bel/caris)) (bel/cdr keys))
                   (set out (bel/join item out)) (set keys rest)))
               out))");
         let call = r#"(let out (cursor-collect "ababa" cursor-rows)
@@ -737,7 +737,7 @@ mod tests {
             out)");
         crate::assert_value(&result, "(c b a)");
         assert_eq!(ITERATIONS.get(), 0);
-        let result = run(&mut e, "(bel/withs (xs '(a b) out nil loop (bel/macro args ''shadowed))
+        let result = run(&mut e, "(bel/withs (xs '(a b) out nil bel/loop (bel/macro args ''shadowed))
             (while xs (let (x rest) (list (bel/car xs) (bel/cdr xs))
                         (set out (bel/join x out)) (set xs rest))))");
         crate::assert_value(&result, "shadowed");
