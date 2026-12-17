@@ -163,7 +163,7 @@
 
 (def public-plan-public-form (name environment)
   (let fuel (cadr (cddr environment))
-    (let forms-cell (public-plan-cell 'forms (car environment) fuel)
+    (let forms-cell (public-plan-cell 'bel/forms (car environment) fuel)
       (if forms-cell (public-plan-cell name (cdr forms-cell) fuel)))))
 
 (def public-plan-form-entry (name environment)
@@ -515,8 +515,8 @@
 
 (def public-plan-find (operands parameters owners environment fuel)
   (if (and (pair operands) (pair (cdr operands)) (no (cddr operands))
-           (public-plan-current-library-binding 'some environment)
-           (no (public-plan-form-entry 'some environment)))
+           (public-plan-current-library-binding 'bel/some environment)
+           (no (public-plan-form-entry 'bel/some environment)))
       (let predicate (public-plan-callback (car operands) (list t) parameters owners environment fuel)
         (if predicate
             (let items (public-plan-form (cadr operands) parameters owners environment (cdr predicate) nil)
@@ -538,8 +538,8 @@
 
 (def public-plan-map (operands parameters owners environment fuel)
   (if (and (pair operands) (pair (cdr operands))
-           (public-plan-current-library-binding 'some environment)
-           (no (public-plan-form-entry 'some environment)))
+           (public-plan-current-library-binding 'bel/some environment)
+           (no (public-plan-form-entry 'bel/some environment)))
       (let function (car operands)
         (let lists (cdr operands)
           (let callback (or (public-plan-callback function lists parameters owners environment fuel)
@@ -691,7 +691,7 @@
 (def public-plan-library-functions (names globe runtime fuel)
   (if names
       (let name (car names)
-        (let actual (public-plan-cell (if (id name 'cons) 'bel/cons (id name 'find) 'bel/find (id name 'reduce) 'bel/reduce name) globe fuel)
+        (let actual (public-plan-cell (if (id name 'cons) 'bel/cons (id name 'find) 'bel/find (id name 'reduce) 'bel/reduce (id name 'no) 'bel/no (id name 'some) 'bel/some name) globe fuel)
           (let expected (public-plan-cell name runtime fuel)
             (if (and actual expected (public-plan-same-syntax (cadr expected) (cdr actual)))
                 (public-plan-library-functions (cdr names) globe runtime fuel)
@@ -701,7 +701,7 @@
 (def public-plan-library-primitives (names globe fuel)
   (if names
       (let name (car names)
-        (let actual (public-plan-cell (if (id name 'car) 'bel/car (id name 'cdr) 'bel/cdr name) globe fuel)
+        (let actual (public-plan-cell (if (id name 'car) 'bel/car (id name 'cdr) 'bel/cdr (id name 'join) 'bel/join (id name 'id) 'bel/id name) globe fuel)
           (if (and actual (public-plan-same-syntax (list 'lit 'prim name) (cdr actual)))
               (public-plan-library-primitives (cdr names) globe fuel)
               nil)))

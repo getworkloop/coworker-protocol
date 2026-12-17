@@ -1201,7 +1201,7 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
         let Value::Closure(closure) = evaluator.globals.get(*name)? else { return None };
         let syntax = list([
             super::symbol("lit"), super::symbol("clo"), Value::Nil,
-            closure.parameters.clone(), crate::document::qualify_bel_calls(&closure.body),
+            closure.parameters.clone(), crate::document::library_body(&closure.body, &evaluator.library.reference_names),
         ]);
         Some(list([super::symbol(name), syntax, Value::Closure(closure.clone())]))
     }));

@@ -213,33 +213,66 @@ fn bel_override(name: &Value) -> Option<Value> {
     }
 }
 
-// Only trim the initial library. A program can still define its own globals.
-pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String> {
-    const DEFAULT: &str = include_str!("../../areas/rbel/default-names.txt");
-    // Reader syntax and the three migration aliases are separate from the
-    // ordinary default operations. The evaluator also emits fn in expansions.
-    let keep: std::collections::HashSet<_> = DEFAULT.split_whitespace().chain([
+const DEFAULT: &str = include_str!("../../areas/rbel/default-names.txt");
+// Reader syntax and the three migration aliases are separate from the
+// ordinary default operations. The evaluator also emits fn in expansions.
+fn kept_names() -> std::collections::HashSet<&'static str> {
+    DEFAULT.split_whitespace().chain([
         "def", "mac", "fn", "if", "quote", "bquote", "comma", "comma-at",
         "where", "dyn", "after", "ccc", "thread", "o",
-    ]).collect();
+    ]).collect()
+}
+
+fn rewrite_library_names(v: &Value, op: bool, names: &std::collections::HashSet<Rc<str>>,
+    keep: &std::collections::HashSet<&str>) -> Value {
+    let Value::Pair(cell) = v else { return v.clone() };
+    let (head, tail) = cell.borrow().clone();
+    if op && (is_status(&head, "quote") || is_status(&head, "lit")) {
+        return v.clone();
+    }
+    let left = match &head {
+        Value::Symbol(key) if names.contains(key) && !keep.contains(key.as_ref())
+            && names.contains(format!("bel/{key}").as_str()) => symbol(&format!("bel/{key}")),
+        _ => rewrite_library_names(&head, true, names, keep),
+    };
+    // The evaluator looks up the dynamic error handler by the key err.
+    // Qualifying that binding would let primitive errors escape the handler.
+    let right = match &tail {
+        Value::Pair(args) if op && is_status(&head, "dyn") && is_status(&args.borrow().0, "err") => {
+            let (key, rest) = args.borrow().clone();
+            Value::pair_at(key, rewrite_library_names(&rest, false, names, keep), args.source.get().cloned())
+        }
+        _ => rewrite_library_names(&tail, false, names, keep),
+    };
+    if super::eval::identical(&left, &head) && super::eval::identical(&right, &tail) { v.clone() }
+    else { Value::pair_at(left, right, cell.source.get().cloned()) }
+}
+
+pub(super) fn library_body(body: &Value, bindings: &std::collections::HashSet<Rc<str>>) -> Value {
+    rewrite_library_names(&qualify_bel_calls(body), true, bindings, &kept_names())
+}
+
+// Only trim the initial library. A program can still define its own globals.
+pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String> {
+    let keep = kept_names();
     let globe = evaluator.runtime_form(symbol("globe"))?;
     let rows = proper_list(globe.clone())?;
     let mut visible = Vec::new();
     let mut seen = std::collections::HashSet::new();
-    let mut available = std::collections::HashMap::new();
+    let mut available = std::collections::HashSet::new();
     for row in &rows {
         if let Value::Pair(cell) = row {
-            if let Value::Symbol(name) = &cell.borrow().0 { available.insert(name.clone(), row.clone()); }
+            if let Value::Symbol(name) = &cell.borrow().0 { available.insert(name.clone()); }
         }
     }
     for name in DEFAULT.split_whitespace() {
-        if !available.contains_key(name) { return Err(format!("missing default name {name}")); }
+        if !available.contains(name) { return Err(format!("missing default name {name}")); }
     }
     for row in rows {
         if let Value::Pair(cell) = &row {
             let (key, value) = cell.borrow().clone();
             if let Value::Symbol(name) = &key {
-                if !keep.contains(name.as_ref()) && available.contains_key(format!("bel/{name}").as_str()) {
+                if !keep.contains(name.as_ref()) && available.contains(format!("bel/{name}").as_str()) {
                     continue;
                 }
                 qualify_library_calls(&value, &available, &keep, &mut seen)?;
@@ -256,7 +289,7 @@ pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String>
 
 // Bind private library references in the stored code, keeping quoted data,
 // variables and the names chosen by application code intact.
-fn qualify_library_calls(value: &Value, available: &std::collections::HashMap<Rc<str>, Value>,
+fn qualify_library_calls(value: &Value, available: &std::collections::HashSet<Rc<str>>,
     keep: &std::collections::HashSet<&str>, seen: &mut std::collections::HashSet<*const crate::Pair>) -> Result<(), String> {
     let Value::Pair(literal) = value else { return Ok(()) };
     if !is_status(&literal.borrow().0, "lit") || !seen.insert(Rc::as_ptr(literal)) { return Ok(()); }
@@ -272,22 +305,6 @@ fn qualify_library_calls(value: &Value, available: &std::collections::HashMap<Rc
             }
             // Rewrite calls in library expressions and macro templates only.
             // Preserve literal symbols and parameter lists.
-            fn rewrite(v: &Value, op: bool, names: &std::collections::HashMap<Rc<str>, Value>,
-                keep: &std::collections::HashSet<&str>) -> Value {
-                let Value::Pair(cell) = v else { return v.clone() };
-                let (head, tail) = cell.borrow().clone();
-                if op && (is_status(&head, "quote") || is_status(&head, "lit")) {
-                    return v.clone();
-                }
-                let left = match &head {
-                    Value::Symbol(key) if names.contains_key(key) && !keep.contains(key.as_ref())
-                        && names.contains_key(format!("bel/{key}").as_str()) => symbol(&format!("bel/{key}")),
-                    _ => rewrite(&head, true, names, keep),
-                };
-                let right = rewrite(&tail, false, names, keep);
-                if super::eval::identical(&left, &head) && super::eval::identical(&right, &tail) { v.clone() }
-                else { Value::pair_at(left, right, cell.source.get().cloned()) }
-            }
             let mut cursor = value.clone();
             for _ in 0..3 {
                 let Value::Pair(link) = cursor else { unreachable!() };
@@ -316,7 +333,7 @@ fn qualify_library_calls(value: &Value, available: &std::collections::HashMap<Rc
             keep.extend(bound.iter().map(|s| s.as_ref()));
             for (field, op) in [(parameters, false), (body, true)] {
                 let Value::Pair(link) = cursor else { unreachable!() };
-                link.borrow_mut().0 = rewrite(field, op, available, &keep);
+                link.borrow_mut().0 = rewrite_library_names(field, op, available, &keep);
                 cursor = link.borrow().1.clone();
             }
         }
@@ -1016,6 +1033,20 @@ mod tests {
     #[test]
     fn active_reference_examples_run_in_source_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        // Give the original examples the guide's own bindings, including
+        // helpers now available to applications only under bel/.
+        let globe = evaluator.runtime_form(symbol("globe")).unwrap();
+        let kept = kept_names();
+        for binding in proper_list(evaluator.runtime_form(symbol("rbel/printer-globe")).unwrap()).unwrap() {
+            if let Value::Pair(pair) = binding {
+                let (key, value) = pair.borrow().clone();
+                if let Value::Symbol(name) = &key {
+                    if !name.contains('/') && !kept.contains(name.as_ref()) {
+                        evaluator.runtime_call("bootstrap-bind-global", vec![globe.clone(), key, value]).unwrap();
+                    }
+                }
+            }
+        }
         // Run the frozen examples with the names they were written for.
         for name in ["--", "^w", "awhen", "nchar", "pushnew", "readall", "readas", "tabrem", "tem", "whilet", "wipe",
                      "reduce", "with", "map", "first", "function", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {

@@ -97,7 +97,7 @@ application, and binding.
 Build a fresh list of singleton lists on each call and discard the result.
 
 ```rbel id=bel-list-allocation example calls=5
-(join (join 'a nil) (join (join 'b nil) nil))
+(bel/join (bel/join 'a nil) (bel/join (bel/join 'b nil) nil))
 => ((a) (b))
 ```
 
@@ -133,7 +133,7 @@ The first row matches by identity. The rest of the 16-entry list is outside the 
 (get 'first '((first . first-value) (key1 . key1-value) (key2 . key2-value) (key3 . key3-value)
         (key4 . key4-value) (key5 . key5-value) (key6 . key6-value) (key7 . key7-value)
         (key8 . key8-value) (key9 . key9-value) (key10 . key10-value) (key11 . key11-value)
-        (key12 . key12-value) (key13 . key13-value) (key14 . key14-value) (last . last-value)) id)
+        (key12 . key12-value) (key13 . key13-value) (key14 . key14-value) (last . last-value)) identical?)
 => (first . first-value)
 ```
 
@@ -150,12 +150,12 @@ The first row matches by identity. The rest of the 16-entry list is outside the 
 (ccc (fn (c)
        (dyn abort c
          (do (abort 'a)
-             (car 'b)))))
+             (bel/car 'b)))))
 => a
 ```
 
 ```rbel id=bel-catch-throw example
-(catch
+(bel/catch
   (throw 'a)
   (/ 1 0))
 => a

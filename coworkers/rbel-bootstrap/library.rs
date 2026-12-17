@@ -115,6 +115,7 @@ pub(super) struct Library {
     public_mem: Option<Value>,
     local_edit: Option<LocalEdit>,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
+    pub(super) reference_names: HashSet<Rc<str>>,
     all: LibraryGuard,
     characters: LibraryGuard,
     drain_text: LibraryGuard,
@@ -431,6 +432,7 @@ impl Library {
         library.regions.host_if = closure_regions::trusted_host_if(globals);
         let Some(reference) = globals.get("rbel/printer-globe") else { return library };
         let Some(bindings) = symbol_bindings(reference.clone()) else { return library };
+        library.reference_names.extend(bindings.keys().cloned());
         library.comparison_registry_initialized = true;
         library.comparison_registry = bindings.get("comfns").and_then(comparison_registry)
             .filter(|entries| bindings.get("real").is_some_and(|real|
@@ -459,7 +461,7 @@ impl Library {
                     let Ok(parts) = proper_list(Value::Pair(callable.clone())) else { return Self::default() };
                     let [tag, kind, Value::Nil, parameters, body] = parts.as_slice() else { continue };
                     // Compare the private evaluator body in public spelling.
-                    let expected_body = crate::document::qualify_bel_calls(&host.body);
+                    let expected_body = crate::document::library_body(&host.body, &library.reference_names);
                     if identical(tag, &symbol("lit")) && identical(kind, &symbol("clo"))
                         && base::aot::same_syntax(parameters, &host.parameters)
                         && base::aot::same_syntax(body, &expected_body)
@@ -485,6 +487,20 @@ impl Library {
         // For instance rebinding uvar changes how or expands, even though
         // none of the arithmetic bodies calls uvar directly.
         library.all.expected = reachable_bindings(&bindings, roots.copied().map(public_name).chain(["bel/rev"]));
+        // The printer snapshot keeps the original Bel spellings. Guard the
+        // actual qualified cells used by public code after startup.
+        if let Some(public) = globals.get("globe").and_then(|g| symbol_bindings(g.clone())) {
+            let mut qualified = HashMap::new();
+            for (name, value) in library.all.expected.drain() {
+                let key: Rc<str> = Rc::from(format!("bel/{name}"));
+                if !public.contains_key(&name) && bindings.get(&key).is_some_and(|v| identical(v, &value)) {
+                    qualified.insert(key, value);
+                } else {
+                    qualified.insert(name, value);
+                }
+            }
+            library.all.expected = qualified;
+        }
         // The public optional predicate differs from the private rest
         // parameter. Recognize only the exact default-taking public wrapper.
         #[cfg(rbel_startup_images)]
@@ -2704,7 +2720,7 @@ mod tests {
                 ("(let or (list 'lit 'mac (fn args ''lexical)) (or nil 'ignored))", "lexical"),
                 ("(dyn macro-value 'dynamic (let macro-value 'lexical (and t (or nil macro-value))))", "dynamic"),
                 ("(let seen nil (list (do (set seen (bel/cons 'first seen)) (set seen (bel/cons 'second seen)) 'last) seen))", "(last (second first))"),
-                ("(let seen nil (list (dyn uvar (fn () (let recorded (set seen (bel/cons 'expanded seen)) (list vmark))) (or nil 'last)) seen))", "(last (expanded expanded))"),
+                ("(let seen nil (list (dyn bel/uvar (fn () (let recorded (set seen (bel/cons 'expanded seen)) (list bel/vmark))) (or nil 'last)) seen))", "(last (expanded expanded))"),
             ] {
                 let actual = evaluate(&mut evaluator, source);
                 crate::assert_value(&actual, expected);
@@ -2715,19 +2731,19 @@ mod tests {
     #[test]
     fn canonical_macro_guard_declines_rebound_helpers_and_mutated_transformers() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
-        for name in ["bel/with", "withs", "hug", "uvar", "vmark", "bel/reduce", "rev", "list", "fn", "forms"] {
+        for name in ["bel/with", "bel/withs", "bel/hug", "bel/uvar", "bel/vmark", "bel/reduce", "bel/rev", "list", "fn", "bel/forms"] {
             let mut evaluator = Evaluator::for_stdin_document().unwrap();
             let globe = evaluator.globals["globe"].clone();
             let guard = vec![symbol("canonical-expansion"), Value::Nil, globe.clone()];
             crate::assert_value(&evaluator.fast_library(&guard).unwrap(), "t");
             // Replace the public dictionary value after the lookup, so the
             // assignment itself does not depend on the changed helper.
-            evaluate(&mut evaluator, &format!("(xdr (get '{name} globe id) nil)"));
+            evaluate(&mut evaluator, &format!("(bel/xdr (get '{name} globe identical?) nil)"));
             crate::assert_value(&evaluator.fast_library(&guard).unwrap(), "nil");
         }
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let globe = evaluator.globals["globe"].clone();
-        evaluate(&mut evaluator, "(xdr or nil)");
+        evaluate(&mut evaluator, "(bel/xdr or nil)");
         crate::assert_value(&evaluator.fast_library(&[symbol("canonical-expansion"), Value::Nil, globe]).unwrap(), "nil");
     }
 
@@ -2900,7 +2916,7 @@ mod len_bridge_trial_tests {
         let Value::Closure(host) = target else { panic!("replayed closure") };
         let parts = proper_list(public).unwrap();
         assert!(base::aot::same_syntax(&parts[3], &host.parameters));
-        assert!(base::aot::same_syntax(&parts[4], &crate::document::qualify_bel_calls(&host.body)));
+        assert!(base::aot::same_syntax(&parts[4], &crate::document::library_body(&host.body, &e.library.reference_names)));
         // No generated native plan: execute the replayed PG body in the VM.
         assert!(host.aot.get().is_none());
     }
