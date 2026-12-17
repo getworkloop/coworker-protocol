@@ -7369,7 +7369,7 @@ fn constructor_roots(e: &Evaluator, args: &[Value], binding: bool, twice: bool, 
             let [_, _, environment, _, reducer] = fixed_fields(&helper("cor")?)?;
             let [reduce, callback, _] = fixed_fields(&reducer)?;
             let [operator, parameters, form] = fixed_fields(&callback)?;
-            if !named(&reduce, "reduce") || !named(&operator, "fn") { return None; }
+            if !named(&reduce, "bel/reduce") || !named(&operator, "fn") { return None; }
             let fs = list([variable.clone(), helper("atom")?]);
             let mut calls = vec![closure(capture("fs", fs, environment), parameters, form), variable];
             if single { calls.push(helper("literal")?); }

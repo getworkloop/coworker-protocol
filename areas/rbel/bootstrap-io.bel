@@ -99,8 +99,8 @@
               '(reduce fn list uvar no id car cdr bquote append cons join apply spa spd f if quote)))))
 
 (def rbel/do-evaluates-callback (stack global)
-  (let reducer (cdr (or (binding 'reduce stack)
-                        (rbel/fast-library 'find-binding 'reduce global)))
+  (let reducer (cdr (or (binding 'bel/reduce stack)
+                        (rbel/fast-library 'find-binding 'bel/reduce global)))
     (and (caris reducer 'lit id) (in (cadr reducer) 'prim 'clo))))
 
 (def applym (mac args a stack r m)

@@ -530,7 +530,7 @@ impl Library {
             // Bare spelling depends on the canonical reader and printer.
             // The public apply plan also depends on the installed or and reduce.
             let roots = ["prs", "print", "prsymbol", "rbel/reference-prsymbol", "saferead", "read",
-                "syntax", "i10", "or", "reduce", "let", "list", "set", "do", "bel/cadr", "locfns", "bel/find", "some", "bel/map", "="];
+                "syntax", "i10", "or", "bel/reduce", "let", "list", "set", "do", "bel/cadr", "locfns", "bel/find", "some", "bel/map", "="];
             pending.extend(reachable_bindings(&bindings, roots.into_iter()).into_values());
         }
         let mut seen = HashSet::new();
@@ -2681,7 +2681,7 @@ mod tests {
     #[test]
     fn canonical_macro_guard_declines_rebound_helpers_and_mutated_transformers() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
-        for name in ["bel/with", "withs", "hug", "uvar", "vmark", "reduce", "rev", "list", "fn", "forms"] {
+        for name in ["bel/with", "withs", "hug", "uvar", "vmark", "bel/reduce", "rev", "list", "fn", "forms"] {
             let mut evaluator = Evaluator::for_stdin_document().unwrap();
             let globe = evaluator.globals["globe"].clone();
             let guard = vec![symbol("canonical-expansion"), Value::Nil, globe.clone()];
@@ -2897,7 +2897,7 @@ mod len_bridge_trial_tests {
     #[test]
     fn len_bridge_declines_rebound_transitive_helpers() {
         if !enabled() { return }
-        for helper in ["bel/len", "no", "bel/cdr", "compose", "reduce", "inc", "+", "apply", "or", "list", "idfn"] {
+        for helper in ["bel/len", "no", "bel/cdr", "compose", "bel/reduce", "inc", "+", "apply", "or", "list", "idfn"] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             let public = source(&e);
             let globe = e.globals["globe"].clone();

@@ -11,14 +11,14 @@ it even if the exchange fails.
 ```rbel code=check
 (require "codex-model.rbel.md")
 (def start-fixture ()
-  (set-unsafe codex-app-server/server
+  (rbel/set-unsafe codex-app-server/server
     (subprocess/start nil nil 'inherit "python3" "areas/cwr/adapters/mocks/codex-json-server.py")))
 
 (let original codex-app-server/start
-  (set-unsafe codex-app-server/start start-fixture)
+  (rbel/set-unsafe codex-app-server/start start-fixture)
   (try result (codex-app-server/model-turn nil "prompt" "instructions")
-    (do (set-unsafe codex-app-server/start original) (error result))
-    (do (set-unsafe codex-app-server/start original)
+    (do (rbel/set-unsafe codex-app-server/start original) (error result))
+    (do (rbel/set-unsafe codex-app-server/start original)
         (if (not (= result "Fixture response")) (error 'wrong-transport-reply))
         (if codex-app-server/server (error 'transport-server-not-stopped)))))
 (rbel/write-text (append "codex-json-transport-passed" (list \lf)) rbel/stdout)

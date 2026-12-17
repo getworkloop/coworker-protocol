@@ -147,7 +147,7 @@
   (let binding (rbel/source 'remember (join name value) site)
     (xdr globe (join binding (cdr globe)))))
 
-(rbel/publish 'set-unsafe '(lit mac (lit prim rbel/expand-set-unsafe)) '(set-unsafe))
+(rbel/publish 'rbel/set-unsafe '(lit mac (lit prim rbel/expand-set-unsafe)) '(rbel/set-unsafe))
 
 ; Copy binding cells so the evaluator's printer remains usable after a
 ; program rebinds a public name. The original Bel values remain shared.
@@ -416,5 +416,5 @@
 (def document-output-p (form)
   (and (no (caris form 'namespace))
        (no (caris form 'export))
-       (no (caris form 'set-unsafe))
+       (no (caris form 'rbel/set-unsafe))
        (rbel/reference-document-output-p form)))

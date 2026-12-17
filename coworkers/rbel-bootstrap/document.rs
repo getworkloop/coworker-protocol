@@ -198,6 +198,7 @@ pub(super) fn list_override(name: &str) -> Option<&'static str> {
         "sort" => Some("bel/sort"),
         "find" => Some("bel/find"),
         "nth" => Some("bel/nth"),
+        "reduce" => Some("bel/reduce"),
         _ => None,
     }
 }
@@ -414,9 +415,9 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
     // names were installed. Match the final transformer and dependencies.
     read_forms("(set rbel/source-fn-shape (rbel/copy-syntax rbel/source-fn)
                      rbel/fn-dependencies
-                       (map rbel/expansion-dependency '(no id bel/car bel/cdr bquote list append bel/cons reduce join apply spa spd))
+                       (map rbel/expansion-dependency '(no id bel/car bel/cdr bquote list append bel/cons bel/reduce join apply spa spd))
                      rbel/do-dependencies
-                       (map rbel/expansion-dependency '(reduce fn list uvar vmark no id bel/car bel/cdr bquote append bel/cons join apply spa spd))
+                       (map rbel/expansion-dependency '(bel/reduce fn list uvar vmark no id bel/car bel/cdr bquote append bel/cons join apply spa spd))
                      rbel/do-fn-dependencies
                        (map rbel/expansion-dependency '(fn no id bel/car bel/cdr bquote list)))",
                None, |form| evaluator.runtime_form(form).map(Some))?;
@@ -902,7 +903,7 @@ mod tests {
     fn active_reference_examples_run_in_source_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         // Run the frozen examples with the names they were written for.
-        for name in ["with", "map", "first", "function", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {
+        for name in ["reduce", "with", "map", "first", "function", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {
             let original = evaluator.evaluate_bel(symbol(&format!("bel/{name}"))).unwrap();
             let globe = evaluator.runtime_form(symbol("globe")).unwrap();
             evaluator.runtime_call("bootstrap-bind-global", vec![globe, symbol(name), original]).unwrap();
