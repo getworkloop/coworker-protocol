@@ -48,8 +48,9 @@ reference and a receipt only on the connection that posted the message.
   (with (desktop (if (starts-with? line "desktop-v2 ") 'v2 (starts-with? line "desktop-v1 "))
           token (io "trim" (if desktop (bel/cut line 12) line))
           name (second (get token members)))
-    (if (not name) (io "stop" peer)
+    (if (not name) (do (io "rejected" peer) (io "stop" peer))
       (do
+        (io "authenticated" peer)
         (if (identical? desktop 'v2)
           (do
             (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false) "progress"))
@@ -63,6 +64,7 @@ reference and a receipt only on the connection that posted the message.
               (arr "desktop-v1" name (bel/cons 'array people) (if enabled t 'false) (length history))
               (arr "joined" name)))
             (map history (function (row) (send-line peer (frame row desktop 'null))))))
+        (io "ready" peer)
         (set clients (bel/cons (list peer name desktop) clients))))))
 (define-function change-room (peer name request)
   (let (_ receipt title n op source) request

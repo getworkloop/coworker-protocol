@@ -60,8 +60,44 @@ function emit(...row: unknown[]) {
   wake?.();
   wake = undefined;
 }
-function lines(socket: TLSSocket, live: boolean) {
+// Host only. Never pass socket errors, peer addresses or wire data to stderr.
+type Stage = "invitation" | "history" | "ready" | "rejected";
+const connections = new Map<number, { stage: Stage; since: number }>();
+function diagnostic(
+  connection: number,
+  event:
+    | "tls_failed"
+    | "tls_timeout"
+    | "invitation_timeout"
+    | "rejected"
+    | "authenticated"
+    | "ready"
+    | "disconnected"
+    | "socket_error",
+  stage?: Stage,
+  historyMs?: number,
+) {
+  console.error(JSON.stringify({
+    time: new Date().toISOString(),
+    connection,
+    event,
+    stage,
+    historyMs,
+  }));
+}
+
+// Deno can complete a handshake after reporting a timeout on the same socket.
+const socketIds = new WeakMap<TLSSocket, number>();
+function socketId(socket: TLSSocket) {
+  const existing = socketIds.get(socket);
+  if (existing !== undefined) return existing;
   const id = ++serial;
+  socketIds.set(socket, id);
+  return id;
+}
+
+function lines(socket: TLSSocket, live: boolean) {
+  const id = socketId(socket);
   sockets.set(id, socket);
   socket.on("error", () => socket.destroy());
   socket.on("close", () => {
@@ -329,13 +365,48 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return a.trim();
     case "replace":
       return a.replaceAll(b, c);
+    case "rejected":
+    case "authenticated":
+    case "ready": {
+      const state = connections.get(a);
+      if (!state) return; // Disconnected during admission or replay.
+      const now = performance.now();
+      const historyMs = op === "ready"
+        ? Math.round(now - state.since)
+        : undefined;
+      state.stage = op === "authenticated" ? "history" : op;
+      state.since = now;
+      diagnostic(a, op, undefined, historyMs);
+      return;
+    }
     case "listen": {
       const server = createServer({
         cert: Deno.readTextFileSync(c),
         key: Deno.readTextFileSync(d),
         handshakeTimeout: 10000,
       }, (s) => {
-        lines(s, true);
+        const id = lines(s, true);
+        const state = {
+          stage: "invitation" as Stage,
+          since: performance.now(),
+        };
+        connections.set(id, state);
+        s.once("timeout", () => diagnostic(id, "invitation_timeout"));
+        s.once("error", () => diagnostic(id, "socket_error", state.stage));
+        s.once("close", () => {
+          diagnostic(id, "disconnected", state.stage);
+          connections.delete(id);
+        });
+      });
+      server.on("tlsClientError", (error: NodeJS.ErrnoException, socket) => {
+        diagnostic(
+          socketId(socket),
+          // Deno 2.9 can omit the Node error code.
+          error.code === "ERR_TLS_HANDSHAKE_TIMEOUT" ||
+            error.message === "TLS handshake timeout"
+            ? "tls_timeout"
+            : "tls_failed",
+        );
       });
       await new Promise<void>((ok, fail) => {
         server.once("error", fail);
