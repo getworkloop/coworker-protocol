@@ -150,14 +150,14 @@ checks = {
           (swap (a 1) (a 2))
           (and (id row (a 2)) (id (a 2 2) 'marked) (id (a 1 2) 'empty))))""",
     'template-defaults-and-readas': """(do
-        (tem point x 'default y (join 'fresh))
+        (bel/tem point x 'default y (join 'fresh))
         (bel/with (p (make point x 'set) q (make point))
-          (let restored (readas 'point (list "(lit tab (x . saved))"))
+          (let restored (bel/readas 'point (list "(lit tab (x . saved))"))
             (and (id (p 'x) 'set) (id (q 'x) 'default)
                  (no (id (p 'y) (q 'y))) (id (restored 'x) 'saved)
                  (id (bel/car (restored 'y)) 'fresh)))))""",
     'withfile-and-readall': """(do (to "items.bel" (pr "a nil (b . c)"))
-        (= (from "items.bel" (readall)) '(a nil (b . c))))""",
+        (= (from "items.bel" (bel/readall)) '(a nil (b . c))))""",
     'constructors-and-markers': """(and (id (bel/car (uvar)) vmark)
         (id (bel/car (bel/car forms)) smark)
         (= (parameters '(x . rest)) '(x rest))
@@ -336,11 +336,11 @@ checks = {
           (and (id (deq alias) 'a) (= (bel/car q) '(b))
                (id (deq q) 'b) (no (bel/car alias)))))""",
     'generalized-place-updates': """(let xs (list 'a 'b 'a)
-        (pushnew 'b xs)
-        (pushnew 'c xs)
+        (bel/pushnew 'b xs)
+        (bel/pushnew 'c xs)
         (pull 'a xs)
         (let first (pop xs)
-          (wipe (bel/car xs))
+          (bel/wipe (bel/car xs))
           (and (id first 'c) (= xs '(nil)))))""",
     'rounding-boundaries': """(and (= (floor -3/2) -2) (= (ceil -3/2) -1)
         (= (round 1/2) 0) (= (round 3/2) 2)
@@ -409,7 +409,7 @@ checks = {
                  (unless nil (set counter (+ counter 1)))
                  (do1 counter (set counter (+ counter 1)))
                  (whenlet x (+ counter 1) (set counter x))
-                 (awhen (+ counter 1) it) counter)
+                 (bel/awhen (+ counter 1) it) counter)
            '(nil 1 1 3 4 3)))""",
     'custom-reader-syntax': """(do
         (syn \\@ (s base share) (list 'custom-syntax share))
@@ -455,12 +455,12 @@ checks = {
           (let result (rdtarget (list "(a . #1)") i10 "1" cell nil)
             (and (id (bel/car result) cell) (id (bel/cdr cell) cell)))))""",
     'random-bounds': """(and (= (clog2 9) 4)
-        (= (^w 7 0) 1) (= (^w 2 4) 16)
-        (id (eif problem (^w 2 -1) problem nil) 'mistype)
+        (= (bel/^w 7 0) 1) (= (bel/^w 2 4) 16)
+        (id (eif problem (bel/^w 2 -1) problem nil) 'mistype)
         (all [and (int _) (<= 0 _) (< _ 8)] (nof 10 (rand 8)))
         (all [and (int _) (<= 0 _) (< _ 16)] (nof 10 (randlen 4))))""",
     'table-removal-and-prn': """(let tbl (table '((a . 1) (b . 2)))
-        (tabrem tbl 'a)
+        (bel/tabrem tbl 'a)
         (let q (newq)
           (let result (bind outs q (prn 'a 'b))
             (and (no (tbl 'a)) (= (tbl 'b) 2)
@@ -470,7 +470,7 @@ checks = {
         (let a (array '(2) 'x) (id (aref a 2) 'x))
         (= ((yc (fn (recur) (fn (xs) (if xs (bel/cons (bel/car xs) (recur (bel/cdr xs))))))) '(a b))
            '(a b))
-        (do (tem audit-item a 1 b 2)
+        (do (bel/tem audit-item a 1 b 2)
             (let value (inst 'audit-item '((b . 7)))
               (= (list (value 'a) (value 'b)) '(1 7)))))""",
 }
