@@ -906,7 +906,7 @@ mod fresh_checks {
                 (do (set xs xs)
                     (let result nil
                       (while xs (let (item more) (list (bel/car xs) (bel/cdr xs))
-                        (set result (join (mem item {table} id) result))
+                        (set result (bel/join (bel/mem item {table} bel/id) result))
                         (set xs more)))
                       (list result xs))))"));
             let items = read("(before match after)");

@@ -361,11 +361,11 @@ mod tests {
         let op = eval(&mut e, r#"(let pack nil
             (set pack (fn (x)
               (if (bel/no x) 'null
-                  (symbol x) (list 'array "symbol" (nom x))
+                  (bel/symbol x) (list 'array "symbol" (bel/nom x))
                   (bel/id (type x) 'char) (list 'array "char" (list x))
-                  (string x) x
-                  (int x) (list 'array "integer" (rbel/integer/to-text x))
-                  (proper x) (bel/cons 'array (bel/cons "list" (map x pack)))
+                  (bel/string x) x
+                  (bel/int x) (list 'array "integer" (rbel/integer/to-text x))
+                  (bel/proper x) (bel/cons 'array (bel/cons "list" (map x pack)))
                   (bel/err 'unsupported-log-value))))
             pack)"#);
         let [_, _, env, _, _] = fields(&op).unwrap();

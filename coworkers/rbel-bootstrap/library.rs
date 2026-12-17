@@ -3024,7 +3024,7 @@ mod len_bridge_trial_tests {
         let form = crate::Reader::new(concat!(
             "(let args (list '(before)) ",
             " (let worker (fu (s r m) ",
-            "   (let changed (bel/xar args '(after after)) (mev s r m))) ",
+            "   (let changed (xar args '(after after)) (mev s r m))) ",
             "  (let other (list (list (list worker) nil)) ",
             "   (= (applylit (cdr (get 'bel/len globe id)) args nil nil nil (list other globe)) ",
             "      (len '(after after))))))",
@@ -3056,10 +3056,10 @@ mod len_bridge_trial_tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let form = crate::Reader::new(concat!(
             "(let xs (list 'item) ",
-            " (let made-cycle (bel/xdr xs xs) ",
+            " (let made-cycle (xdr xs xs) ",
             "  (let args (list xs) ",
             "   (let worker (fu (s r m) ",
-            "     (let changed (bel/xdr xs nil) (mev s r m))) ",
+            "     (let changed (xdr xs nil) (mev s r m))) ",
             "    (let other (list (list (list worker) nil)) ",
             "     (= (applylit (cdr (get 'bel/len globe id)) args nil nil nil (list other globe)) ",
             "        (len '(item))))))))",
