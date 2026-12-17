@@ -1,0 +1,85 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {once} from 'node:events'
+import {prepare} from './brief.mjs'
+import {chat} from './chat.mjs'
+import {localServer} from './serve.mjs'
+
+const env = {GEMINI_API_KEY:'fake-for-test'}
+const id = crypto.randomUUID()
+const headers = {'content-type':'application/json',origin:'https://coworkerprotocol.org'}
+function request(messages, extra = {}) {
+  const body = JSON.stringify({messages,id})
+  return new Request(headers.origin+'/api/guide',{method:'POST',body,
+    headers:{...headers,'content-length':String(Buffer.byteLength(body)),...extra}})
+}
+function model(text) {
+  return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'omit'}, {text}]}}]})
+}
+
+test('CWR reads the public source list, honors edits and denies missing grants', async () => {
+  const source = readFileSync(new URL('guide.rbel.md',import.meta.url),'utf8')
+  const brief = await prepare(source.replace('You are Guide','Test the bike shop'))
+  assert.match(brief,/^Test the bike shop/)
+  for (const name of ['introduction','framework','rbel','cwp','cwr','guide']) assert.ok(brief.includes('\n['+name+']\n'))
+  await assert.rejects(prepare(source.replace('((consult guide (read-resource)))','nil')),/permission-denied|invalid-graph|could not read/)
+})
+
+test('local host serves chat without storage and passes only the current thread',async t=>{
+  const calls=[]
+  const server=localServer('instructions',env,async (url,opts)=>{
+    calls.push(JSON.parse(opts.body))
+    return model('An example [guide]')
+  })
+  server.listen(0,'127.0.0.1')
+  await once(server,'listening')
+  t.after(()=>server.close())
+  const origin='http://127.0.0.1:'+server.address().port
+  assert.match(await (await fetch(origin)).text(),/See how I’m built/)
+  const api=origin+'/api/guide'
+  assert.deepEqual(await (await fetch(api)).json(),{stored:false})
+  for (const messages of [['Hi'],['Hi','An example [guide]','Why?'],['New conversation']]) {
+    const response=await fetch(api,{method:'POST',headers:{...headers,origin},body:JSON.stringify({id,messages})})
+    assert.deepEqual(await response.json(),{answer:'An example [guide]'})
+  }
+  assert.deepEqual(calls[1].contents.map(m=>m.role),['user','model','user'])
+  assert.equal(calls[2].contents.length,1)
+  assert.equal(calls[0].systemInstruction.parts[0].text,'instructions')
+})
+
+test('public host saves only new exchanges with a 30 day expiry',async ()=>{
+  const saved=[]
+  const config={...env,CHATS:{put:(...args)=>saved.push(args)}}
+  const response=await chat(request(['Earlier','Old answer','Follow up']),config,'brief',async()=>model('Answer'))
+  assert.equal(response.status,200)
+  const [key,value,options]=saved[0]
+  assert.ok(key.startsWith(id+'/'))
+  assert.equal(options.expirationTtl,2592000)
+  assert.equal(JSON.parse(value).question,'Follow up')
+  assert.equal(JSON.parse(value).answer,'Answer')
+  assert.doesNotMatch(value,/Earlier|fake-for-test|brief/)
+})
+
+test('bad requests and throttled visitors never reach Gemini',async()=>{
+  let calls=0
+  const config={...env,LIMIT:{limit:async ({key})=>({success:key!=='busy'})}}
+  const send=req=>chat(req,config,'brief',async()=>{calls++;return model('OK')})
+  for (const messages of [[],[''],['x','y'],['x'.repeat(2001)],[{}]])
+    assert.equal((await send(request(messages))).status,400)
+  assert.equal((await send(request(['X'],{origin:'https://example.org'}))).status,403)
+  assert.equal((await send(request(['X'],{'cf-connecting-ip':'busy'}))).status,429)
+  assert.equal(calls,0)
+  assert.equal((await send(request(['X'],{'cf-connecting-ip':'other'}))).status,200)
+  assert.equal(calls,1)
+})
+
+test('blocked or unfinished replies stay out of the transcript',async()=>{
+  let writes=0
+  const config={...env,CHATS:{put:()=>writes++}}
+  const result=await chat(request(['hello']),config,'brief',async()=>Response.json({
+    candidates:[{finishReason:'SAFETY',content:{parts:[{text:'incomplete'}]}}],
+  }))
+  assert.equal(result.status,502)
+  assert.equal(writes,0)
+})
