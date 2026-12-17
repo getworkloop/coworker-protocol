@@ -148,7 +148,7 @@ Earlier databases remain snapshots and do not receive subsequent writes.
 ## Workloop Desktop
 
 Start the host with `--assistant`. The first Desktop v2 connection adds
-**#customer-success** and **#engineering** beside the original **#general**.
+**#customer-success**, **#engineering** and **#performance** beside the original **#general**.
 Terminal and desktop-v1 clients stay in #general. All channels share the
 room roster. Thread names are visible to everyone who joins the room.
 

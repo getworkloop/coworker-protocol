@@ -170,6 +170,9 @@ Desktop to keep every post visible. The request key stays on the host.
     (launch/insert "" "success" "#customer-success" 0 0))
   (when (= 2 (length (launch/directory)))
     (launch/insert "" "engineering" "#engineering" 0 0))
+  (unless (any? (launch/directory)
+                (function (row) (and (= 0 (third row)) (= "#performance" (second row)))))
+    (launch/insert "" "performance" "#performance" 0 0))
   (bel/cons 'array (map (launch/directory) launch/public)))
 
 (define-function launch/post (name key text ask target)
