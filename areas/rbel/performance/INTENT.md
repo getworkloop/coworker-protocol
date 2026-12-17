@@ -74,7 +74,7 @@ strategy stops helping.
 ## Measures
 
 - Run unchanged programs on successive RBel versions. Show end-to-end
-  latency and memory as inputs grow. For the [Echo experiment](../../../projects/rbel-performance/echo-performance.md),
+  latency and memory as inputs grow. For the [Echo experiment](../../../areas/performance/projects/rbel-performance/echo-performance.md),
   compare turns 1, 10, 100 and 1,000, including the cost of checking an
   empty inbox. Report where a run stopped if it could not finish.
 - Compare results and effects with ordinary evaluation, including cases
@@ -88,7 +88,7 @@ strategy stops helping.
 ## Activation
 
 This intent guides ongoing performance work under RBel. The
-[performance project](../../../projects/rbel-performance/INTENT.md) sets
+[performance project](../../../areas/performance/projects/rbel-performance/INTENT.md) sets
 current targets and experiment rules. Revisit the measures when meeting
 those targets leaves real programs slow or makes regressions hard to see.
 

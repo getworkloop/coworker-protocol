@@ -9,7 +9,7 @@ seconds from the native benchmark driver otherwise.
 (namespace nil)
 (set modes '("baseline" "pgo" "planner" "combined"))
 (set project "areas/rbel/performance/projects/execution-planner")
-(set echo-base "projects/rbel-performance/benchmarks/echo-probe/benchmark-echo")
+(set echo-base "areas/performance/projects/rbel-performance/benchmarks/echo-probe/benchmark-echo")
 
 (set workloads
   (list

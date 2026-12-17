@@ -43,7 +43,7 @@ from small differences.
 
 ```sh
 RBEL_PLANNER_STATS=1 RBEL_BUILD_MODE=combined coworkers/bin/rbel --benchmark \
-  projects/rbel-performance/benchmarks/echo-probe/benchmark-echo-conjunction.rbel.md
+  areas/performance/projects/rbel-performance/benchmarks/echo-probe/benchmark-echo-conjunction.rbel.md
 ```
 
 One stderr line covers the whole process, including setup and checks.

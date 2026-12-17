@@ -204,7 +204,7 @@ python3 -B -m unittest test_launcher_modes test_cache_images")
     (ci/step "Check compiler fingerprint"
       "python3 -m unittest discover -s coworkers/rbel-bootstrap -p test_compile_bel.py")
     (ci/step "Check performance experiment runner"
-      "python3 -B -m unittest discover -s projects/rbel-performance -p 'test_*.py'")
+      "python3 -B -m unittest discover -s areas/performance/projects/rbel-performance -p 'test_*.py'")
     (ci/step "Check published Bel source"
       "python3 projects/bel-source-completion/check-source.py
 python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'

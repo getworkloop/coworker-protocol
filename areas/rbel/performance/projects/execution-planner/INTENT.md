@@ -122,7 +122,7 @@ to ordinary evaluation before behavior can diverge.
   wins and when indexing pays. Explain each choice with predicted and
   measured costs, including planning time, records visited, memory and
   index maintenance.
-- Test how far the approach carries over to [Echo’s inbox search](../../../../../projects/rbel-performance/echo-performance.md)
+- Test how far the approach carries over to [Echo’s inbox search](../../../../../areas/performance/projects/rbel-performance/echo-performance.md)
   with Echo and CWR unchanged. Check whether the planner can avoid
   revisiting completed requests while still returning the oldest eligible
   request as completions and access change.

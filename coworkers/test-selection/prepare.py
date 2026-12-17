@@ -125,7 +125,9 @@ def main():
     diff = subprocess.check_output(["git", "diff", "--no-ext-diff", "--no-textconv",
                                     "-U1", base, merge, "--", ".",
                                     ":!projects/rbel-performance/results/**",
-                                    ":!projects/rbel-performance/experiment-log.md"])
+                                    ":!projects/rbel-performance/experiment-log.md",
+                                    ":!areas/performance/projects/rbel-performance/results/**",
+                                    ":!areas/performance/projects/rbel-performance/experiment-log.md"])
     (args.directory / "change.diff").write_bytes(diff)
     print(f"PR run {args.run}: {base}..{merge}")
 

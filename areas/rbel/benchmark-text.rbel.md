@@ -3,7 +3,7 @@
 These prepared, provider-free cases cover `to-text` on strings, a recording's
 thread key, and conversation records containing transcript and JSON text.
 They reproduce the shapes missing from the short printer benchmarks after
-the [Abracadabra latency investigation](../../projects/rbel-performance/results/proposal-printing/README.md).
+the [Abracadabra latency investigation](../../areas/performance/projects/rbel-performance/results/proposal-printing/README.md).
 Every case targets 1 ms, with the tier's existing 1 ms reporting buffer.
 A slow result retains this target; its observed duration does not select its bucket.
 
