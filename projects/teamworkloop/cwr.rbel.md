@@ -225,15 +225,17 @@ Desktop to keep every post visible. The request key stays on the host.
             (third (record/get message 'conversation_ref)) (third source)))))
 
 (define-function launch/stops ()
-  (let rows nil
-    (map (second (cwr/get--graph-state launch/instance))
-      (function ((ref version readers data))
+  ; Walk once without constructing a mapped result for every graph record.
+  (with (rows nil remaining (second (cwr/get--graph-state launch/instance)))
+    (while remaining
+      (let (ref version readers data) (first remaining)
         (when (and (pair? ref) (identical? 'response (second ref))
                    (identical? 'stopped (record/get data 'state)))
           (set rows (bel/cons (list 'array (third (record/get data 'conversation_ref))
                             (third (record/get data 'source_message_ref))
                             (symbol-to-text (record/get data 'caller_ref))
-                            (or (record/get data 'stop_request_id) "")) rows)))))
+                            (or (record/get data 'stop_request_id) "")) rows))))
+      (set remaining (rest remaining)))
     rows))
 
 (define-function launch/stop (name target source receipt)

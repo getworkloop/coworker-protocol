@@ -102,10 +102,14 @@ returns data with the checkpoint and version for a historical or latest read.
   (let (actor instance integration) (get--session-binding session)
     (list actor instance)))
 
+; Keep the graph out of the filter closure. Its numeric guard scans captured values.
+(define-function grants-for-actor (actor grants)
+  (map (filter grants
+         (function ((ref grantee operations)) (identical? actor grantee))) first))
+
 (define-function get--session-grants (session)
   (let (actor instance) (resolve--session session)
-    (map (filter (record/get (first instance) 'grants)
-                   (function ((ref grantee operations)) (identical? actor grantee))) first)))
+    (grants-for-actor actor (record/get (first instance) 'grants))))
 
 ; Keep the some/id/mem pattern for indexed grant lookup.
 (define-function authorize--operation (session operation grants)
