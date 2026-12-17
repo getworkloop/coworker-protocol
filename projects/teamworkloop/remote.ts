@@ -39,6 +39,14 @@ export async function connectRoom(
     string,
     ReturnType<typeof Promise.withResolvers<Message>>
   >();
+  const pendingSources = new Map<number, number>();
+  const stopped = new Map<number, number>();
+  const stopListeners = new Map<number, (source: number) => void>();
+  const stops = new Map<
+    string,
+    ReturnType<typeof Promise.withResolvers<boolean>>
+  >();
+  let supportsStop = false;
   const replies = new Map<
     number,
     ReturnType<typeof Promise.withResolvers<Message>>
@@ -82,6 +90,8 @@ export async function connectRoom(
     ) {
       p.reject(error ?? disconnected);
     }
+    for (const p of stops.values()) p.reject(error ?? disconnected);
+    stops.clear();
     listeners.clear();
     waiting.clear();
     edits.clear();
@@ -99,6 +109,33 @@ export async function connectRoom(
   }
   const updates = new Map<number, (source: number, text: string) => void>();
   function append(frame: unknown[]) {
+    if (supportsStop && frame[0] === "pending") {
+      const [, room, source] = frame;
+      if (typeof room !== "number" || typeof source !== "number") {
+        throw disconnected;
+      }
+      pendingSources.set(source, room);
+      return;
+    }
+    if (supportsStop && frame[0] === "stopped") {
+      const [, room, source] = frame;
+      if (typeof room !== "number" || typeof source !== "number") {
+        throw disconnected;
+      }
+      pendingSources.delete(source);
+      stopped.set(source, room);
+      stopListeners.get(room)?.(source);
+      replies.get(source)?.reject(Error("Response stopped"));
+      replies.delete(source);
+      return;
+    }
+    if (supportsStop && frame[0] === "stop-result") {
+      const [, key, result] = frame;
+      if (typeof key !== "string" || !stops.has(key)) throw disconnected;
+      stops.get(key)!.resolve(result === "stopped");
+      stops.delete(key);
+      return;
+    }
     if (frame[0] === "progress") {
       const [, room, source, text] = frame;
       if (
@@ -167,6 +204,7 @@ export async function connectRoom(
     }
     if (message.replyToMessageRef) {
       const key = message.replyToMessageRef[2];
+      pendingSources.delete(key);
       replies.get(key)?.resolve(message);
       replies.delete(key);
     }
@@ -188,6 +226,27 @@ export async function connectRoom(
       },
       archive(request: string = crypto.randomUUID()) {
         return edit(request, "archive", n, "archive");
+      },
+      stopResponse: supportsStop
+        ? (source: number, request: string) => {
+          if (
+            closed || stops.has(request) || !/^[ -~]{1,64}$/.test(request)
+          ) throw Error("Invalid stop request");
+          const result = Promise.withResolvers<boolean>();
+          stops.set(request, result);
+          void write(JSON.stringify([request, "stop", n, "stop", source]))
+            .catch(() => close(disconnected));
+          return result.promise;
+        }
+        : undefined,
+      pendingSources() {
+        return [...pendingSources].filter(([, room]) => room === n).map((
+          [source],
+        ) => source);
+      },
+      onStopped(fn: (source: number) => void) {
+        stopListeners.set(n, fn);
+        for (const [source, room] of stopped) if (room === n) fn(source);
       },
       onProgress(fn: (source: number, text: string) => void) {
         updates.set(n, fn);
@@ -243,7 +302,9 @@ export async function connectRoom(
           const answered = history.find((m) =>
             m.replyToMessageRef?.[2] === key
           );
-          if (answered) {
+          if (stopped.has(key)) {
+            completion = Promise.reject(Error("Response stopped"));
+          } else if (answered) {
             completion = Promise.resolve(answered);
           } else {
             const reply = replies.get(key) ?? Promise.withResolvers<Message>();
@@ -263,14 +324,20 @@ export async function connectRoom(
   const timeout = setTimeout(() => close(disconnected), 30000);
   try {
     await write("desktop-v2 " + token);
-    const [version, self, people, enabled, capability] = await receive();
+    const [version, self, people, enabled, capability, stop] = await receive();
+    supportsStop = stop === "stop";
+    if (supportsStop) await write("subscribe-stop");
     if (capability === "progress") await write("subscribe-progress");
     if (version !== "desktop-v2" || !enabled || !people.includes(self)) {
       throw disconnected;
     }
     while (true) {
       const frame = await receive();
-      if (frame[0] === "ready") break;
+      if (frame[0] === "ready") {
+        if (!supportsStop) break;
+        continue;
+      }
+      if (supportsStop && frame[0] === "stops-ready") break;
       append(frame);
     }
     const watch = async () => {

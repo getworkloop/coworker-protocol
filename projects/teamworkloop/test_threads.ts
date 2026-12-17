@@ -260,6 +260,85 @@ try {
   } finally {
     await pair.close();
   }
+  let cancelled = 0;
+  pair = await start();
+  try {
+    const [room, other] = pair.a.conversations;
+    const observer = pair.b.conversations[0];
+    const working = Promise.withResolvers<number>();
+    room.onProgress((id, text) => {
+      if (text === "Holding") working.resolve(id);
+    });
+    const seen = new Set<number>();
+    observer.onStopped((id) => seen.add(id));
+    const held = await room.sendMessage("@assistant hold");
+    const ended = held.completion.catch(() => null);
+    cancelled = await working.promise;
+    const reconnect = await pair.open("randall");
+    try {
+      check(
+        reconnect.conversations[0].pendingSources().includes(cancelled),
+        "pending after reconnect",
+      );
+    } finally {
+      await reconnect.close();
+    }
+    const queued = await room.sendMessage("@assistant never run");
+    const removed = queued.completion.catch(() => null);
+    check(
+      !await observer.stopResponse!(cancelled, "forbidden"),
+      "only requester may stop",
+    );
+    check(
+      !await other.stopResponse!(cancelled, "wrong-room"),
+      "conversation scoped",
+    );
+    check(
+      await room.stopResponse!(queued.message.ref[2], "queue"),
+      "stop queued",
+    );
+    check(await removed === null, "queue rejected");
+    check(await room.stopResponse!(cancelled, "stop"), "stop active");
+    check(await ended === null, "stopped response");
+    check(await room.stopResponse!(cancelled, "stop"), "retry stop");
+    const next = await room.sendMessage("@assistant continue");
+    await next.completion;
+    check(
+      !JSON.parse(Deno.readTextFileSync(root + "/last")).seen.includes(
+        "never run",
+      ),
+      "cancelled prompt was injected",
+    );
+    check(
+      !await room.stopResponse!(next.message.ref[2], "late"),
+      "completed reply wins",
+    );
+    check(
+      seen.has(cancelled) && seen.has(queued.message.ref[2]),
+      "observer saw both stops",
+    );
+    check(
+      Deno.readTextFileSync(root + "/interrupt").length,
+      "worker interrupted",
+    );
+  } finally {
+    await pair.close();
+  }
+  pair = await start();
+  try {
+    const room = pair.a.conversations[0];
+    const seen = new Set<number>();
+    room.onStopped((id) => seen.add(id));
+    check(seen.has(cancelled), "stop survived restart");
+    check(
+      !(await room.readMessages()).some((m) =>
+        m.replyToMessageRef?.[2] === cancelled
+      ),
+      "no late reply",
+    );
+  } finally {
+    await pair.close();
+  }
   const migration = await new Deno.Command(Deno.execPath(), {
     args: [
       "run",
@@ -279,6 +358,9 @@ try {
     try {
       for (const chat of newcomer.conversations) {
         check(!(await chat.readMessages()).length, "newcomer history");
+        chat.onStopped(() => {
+          throw Error("Newcomer saw a prior stop");
+        });
       }
       const original = (await pair.a.conversations[1].readMessages())[0];
       check(

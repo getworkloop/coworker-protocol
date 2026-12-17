@@ -554,6 +554,26 @@ Inline handlers still run to completion during dispatch.
         (when row (first row))))))
 (export next--response)
 
+; Only the original caller can withdraw its pending response. Completion
+; and withdrawal compete for the same pending state in the graph log.
+(define-function stop--response (session invocation)
+  (let (actor graph) (authorize--operation session 'respond_to--message (get--session-grants session))
+    (let (latest records requests) (get--graph-state graph)
+      (let (ref version readers data) (read--record graph actor invocation latest)
+        (unless (and (identical? 'response (second ref))
+                     (identical? 'respond_to--message (record/get data 'action))
+                     (identical? actor (record/get data 'caller_ref)))
+          (error 'unauthorized-stop))
+        (when (identical? 'pending (record/get data 'state))
+          (with (checkpoint (+ latest 1) outcome (create--ref graph 'response-outcome checkpoint))
+            (commit--checkpoint graph checkpoint
+              (list (list invocation checkpoint readers
+                      (put 'final_outcome_ref (list outcome) (put 'state '(stopped) data)))
+                    (list outcome checkpoint readers
+                      (create--outcome 409 invocation checkpoint '((reason stopped-by-caller)))))
+              requests)))))))
+(export stop--response)
+
 ; Stage a local provider request without running the provider during an edit.
 (define-function queue--response (session target request)
   (let (actor graph) (authorize--operation session 'respond_to--message (get--session-grants session))

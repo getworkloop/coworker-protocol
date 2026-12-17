@@ -31,6 +31,17 @@ for await (
     }
     send({ id, result: {} });
   }
+  if (method === "turn/interrupt") {
+    Deno.writeTextFileSync(root + "/interrupt", params.turnId);
+    send({ id, result: {} });
+    send({
+      method: "turn/completed",
+      params: {
+        threadId: params.threadId,
+        turn: { id: params.turnId, status: "interrupted" },
+      },
+    });
+  }
   if (method === "turn/start") {
     const { threadId, input } = params;
     if (JSON.parse(input[0].text).text === "@assistant fail") {
@@ -51,6 +62,17 @@ for await (
     Deno.writeTextFileSync(root + "/calls", "done\n", { append: true });
     send({ id, result: { turn: { id: String(id) } } });
     const body = JSON.parse(input[0].text).text;
+    if (body === "@assistant hold") {
+      send({
+        method: "item/completed",
+        params: {
+          threadId,
+          turnId: String(id),
+          item: { type: "agentMessage", phase: "commentary", text: "Holding" },
+        },
+      });
+      continue;
+    }
     if (body.startsWith("@assistant\n")) {
       send({
         method: "item/completed",
