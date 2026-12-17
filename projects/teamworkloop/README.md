@@ -158,6 +158,19 @@ source. A failed Codex command produces a visible failure reply, so retry
 with a new mention. Run `deno run -A projects/teamworkloop/io.ts test_assistant`
 to test interruption, offline completion and restart with a local fixture.
 
+## Stop a response in Desktop
+
+The desktop-v2 welcome advertises `stop` after `progress`. Clients opt in
+with `subscribe-stop` and receive visible stopped and pending source IDs
+followed by `stops-ready`. Existing clients can keep using the same host.
+
+Only the original requester can withdraw a pending response. CWR commits
+the stopped outcome before the host interrupts the matching turn and sends
+the stopped event. A queued request never starts. A running turn may take
+time to exit and any effects already performed remain. Desktop can retry
+the same stop after losing a receipt. A committed answer wins over a later
+stop. Restarting the host leaves stopped work out of the queue.
+
 ## Add Justin and Jose to an assistant room
 
 Stop the host when there is no pending turn. From the repository root run

@@ -37,6 +37,18 @@ export class Codex {
     private send: (line: string) => void,
     private read: (ms: number) => Promise<string | null>,
   ) {}
+  private turn?: { threadId: string; turnId: string };
+  interrupt() {
+    if (!this.turn) return false;
+    this.send(
+      JSON.stringify({
+        id: ++this.serial,
+        method: "turn/interrupt",
+        params: this.turn,
+      }),
+    );
+    return true;
+  }
   async deliver(
     [folder, room, source, author, question, instructions, messages]: Delivery,
     progress: (text: string) => void = () => {},
@@ -119,6 +131,7 @@ export class Codex {
       threadId,
       input: [{ type: "text", text }],
     });
+    this.turn = { threadId, turnId: turn.id };
     let answer = "";
     while (true) {
       const { method, params } = await next();
@@ -131,6 +144,7 @@ export class Codex {
         else answer = params.item.text;
       }
       if (method === "turn/completed" && params.turn.id === turn.id) {
+        this.turn = undefined;
         if (params.turn.status !== "completed" || !answer.trim()) {
           throw Error("No Codex reply");
         }

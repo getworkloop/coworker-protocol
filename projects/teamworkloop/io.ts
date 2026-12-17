@@ -186,7 +186,10 @@ async function stop(id: number) {
   readers.delete(id);
 }
 // Keep at most four warm processes. Never share a session across conversations.
-const servers = new Map<number, { id: number; client: Codex; busy: boolean }>();
+const servers = new Map<
+  number,
+  { id: number; client: Codex; busy: boolean; cancelled?: symbol }
+>();
 async function respond(delivery: Delivery) {
   const thread = delivery[1];
   let server = servers.get(thread);
@@ -244,6 +247,7 @@ async function respond(delivery: Delivery) {
       };
       servers.set(thread, server);
     }
+    server.cancelled = undefined;
     server.busy = true;
     const answer = await server.client.deliver(
       delivery,
@@ -252,10 +256,12 @@ async function respond(delivery: Delivery) {
     server.busy = false;
     emit("result", thread, answer);
   } catch (error) {
-    console.error(
-      "Assistant unavailable",
-      error instanceof Error ? error.name : "error",
-    );
+    if (!server?.cancelled) {
+      console.error(
+        "Assistant unavailable",
+        error instanceof Error ? error.name : "error",
+      );
+    }
     if (server) await stop(server.id);
     servers.delete(thread);
     emit("result", thread, null);
@@ -267,6 +273,28 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
   switch (op) {
     case "through":
       return checkpoint(a, b)?.through ?? 0;
+    case "interrupt": {
+      const server = servers.get(a);
+      if (server?.busy) {
+        // A separate process owns each conversation. Bound a hung interrupt.
+        const cancellation = server.cancelled = Symbol();
+        const force = () => {
+          if (
+            servers.get(a) === server && server.busy &&
+            server.cancelled === cancellation
+          ) {
+            void stop(server.id);
+          }
+        };
+        try {
+          if (server.client.interrupt()) setTimeout(force, 2000);
+          else force();
+        } catch {
+          force();
+        }
+      }
+      return;
+    }
     case "codex":
       void respond(a);
       return;
@@ -285,7 +313,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       if (r.length === 3) return r;
       if (
         r.length !== 5 ||
-        !["create", "archive", "restore", "rename"].includes(r[3]) ||
+        !["create", "archive", "restore", "rename", "stop"].includes(r[3]) ||
         !Number.isSafeInteger(r[4]) || r[4] < -1 ||
         !r[1].trim() || r[1].length > 100 || /[\p{C}\p{Zl}\p{Zp}]/u.test(r[1])
       ) return [];

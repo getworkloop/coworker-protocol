@@ -62,6 +62,17 @@ Completed
   (check-work))
 (export check-work)
 (export posted)
+
+; Keep the slot until its result drains. Never publish a late answer or
+; let it complete a subsequent job on the same conversation.
+(define-function interrupt (thread source)
+  (let job (get thread active)
+    (when (and (second job) (= source (third job)))
+      (set active (map active (function (row)
+        (if (= thread (first row)) (list thread nil source) row))))
+      (io "interrupt" thread)))
+  (check-work))
+(export interrupt)
 ```
 
 ## Commit the reply
