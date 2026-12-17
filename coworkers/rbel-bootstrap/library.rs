@@ -2790,7 +2790,7 @@ mod tests {
                 } else {
                     crate::assert_value(&fields[1], "operand");
                     let function = proper_list(fields[0].clone()).unwrap();
-                    crate::assert_value(&function[0], "fn");
+                    crate::assert_value(&function[0], "bel/fn");
                     function[2].clone()
                 };
             }
