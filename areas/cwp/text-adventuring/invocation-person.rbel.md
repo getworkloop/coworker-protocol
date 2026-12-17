@@ -53,7 +53,7 @@ caller a completion capability alone must not let it impersonate Roller.
   (cwr/open--session person-example/graph 'you 'repl))
 (set person-example/executor
   (cwr/open--session person-example/graph 'roller/coworker 'roller/coworker/integration/person))
-(def person-example/read (ref)
+(define-function person-example/read (ref)
   (cwr/read--resource person-example/caller ref '(you-read)))
 ```
 

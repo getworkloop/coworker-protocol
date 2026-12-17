@@ -70,22 +70,22 @@ wording. CWR checks authority independently. The walkthrough supplies the wordin
 of Chief’s replies from the selected time and the actual calendar outcome.
 
 ```rbel code=chat-provider
-(def format--time (meeting)
+(define-function format--time (meeting)
   (let slot (record/get meeting 'start)
     (if (identical? slot 'tuesday-10) "Tuesday at 10"
         (identical? slot 'friday-3) "Friday at 3" (to-text slot))))
 
-(def create--provider (turn)
+(define-function create--provider (turn)
   (bel/with (proposal nil booked nil)
-    (fn (session parent action input contract)
+    (function (session parent action input contract)
       (let answer
-        (fn (key prompt instructions)
+        (function (key prompt instructions)
           (if booked (append "Already booked for " (format--time proposal) " with Dan and Alice.")
               (not proposal)
               (with (slots (scenarios/office/find--time session parent)
                       label (turn key (append prompt " Scheduler found these shared openings: " (to-text slots))
                               "Use no tools. For a request to find a time with Dan and Alice, return just the shared slot label. Otherwise return wait.")
-                      slot (first (bel/some (fn (time) (= label (to-text time))) slots)))
+                      slot (first (bel/some (function (time) (= label (to-text time))) slots)))
                 (if slot
                     (do (set proposal (record/with scenarios/office/availability-query 'start slot 'guests '(dan alice)))
                         (append (format--time proposal) " works for both. Shall I book 30 minutes?"))
@@ -118,7 +118,7 @@ of Chief’s replies from the selected time and the actual calendar outcome.
                           "The calendar didn’t confirm the booking."))))))
         (cwr/generate--model-response answer 'chief session parent
           (record/get input 'source_message_ref) (record/get input 'conversation_ref)
-          nil '(respond) '(reply) (fn (stage) nil))))))
+          nil '(respond) '(reply) (function (stage) nil))))))
 ```
 
 ## Open the conversation
@@ -127,14 +127,14 @@ Randall and Chief share a conversation. Each fresh graph gets its own
 handler and grants. The calendars keep their original software integrations.
 
 ```rbel code=chat-open
-(def office/open--chat (turn (optional reserve t) (optional delegate nil) (optional base scenarios/office/scheduler-pack))
+(define-function office/open--chat (turn (optional reserve t) (optional delegate nil) (optional base scenarios/office/scheduler-pack))
   (with (assistant (cwp/define--coworker
             (record/create 'ref 'chief 'actions (record/create 'respond_to--message cwp/respond-to-message-action)
               'integrations '((chief-ai model provider)) 'default_integration 'chief-ai))
           pack (cwp/define--pack
             (record/with base
               'coworkers (map (record/get base 'coworkers)
-                           (fn (who) (if (identical? 'chief (record/get who 'ref)) assistant who)))
+                           (function (who) (if (identical? 'chief (record/get who 'ref)) assistant who)))
               'capabilities (append (record/get base 'capabilities)
                               '(create--conversation send-message respond_to--message reply_to--message))
               'resources '((conversations
@@ -148,7 +148,7 @@ handler and grants. The calendars keep their original software integrations.
                   'grants (append '((talk randall (create--conversation send-message respond_to--message))
                                     (reply chief (reply_to--message)))
                             (filter (record/get week 'grants)
-                                  (fn (grant) (or reserve (not (identical? (first grant) 'reserve))))))
+                                  (function (grant) (or reserve (not (identical? (first grant) 'reserve))))))
                   'execution_grants (prepend (record/get week 'execution_grants) '((chief chief-ai) (respond))))
           graph (cwr/create--graph pack 'randall setup
                   (list '(rbel-session session nil)
@@ -158,11 +158,11 @@ handler and grants. The calendars keep their original software integrations.
           thread (cwr/create--conversation randall-session (cwr/get--graph-resource-ref graph 'conversations)))
     (list randall-session thread)))
 (export office/open--chat)
-(def office/start--chat (model (optional reserve t) (optional delegate nil))
-  (scenarios/office/open--chat (fn (key prompt instructions)
+(define-function office/start--chat (model (optional reserve t) (optional delegate nil))
+  (scenarios/office/open--chat (function (key prompt instructions)
                (codex-app-server/model-turn key prompt instructions model)) reserve delegate))
 (export office/start--chat)
-(def office/send--message ((randall-session thread) text) (cwr/send--prompt randall-session thread text))
+(define-function office/send--message ((randall-session thread) text) (cwr/send--prompt randall-session thread text))
 (export office/send--message)
 ```
 
@@ -175,7 +175,7 @@ the conversation and issued grant but has no extra permission to read
 the guest calendar exchanges.
 
 ```rbel code=chat-review
-(def describe--call (chief-session scheduler-session entry)
+(define-function describe--call (chief-session scheduler-session entry)
   (with (action (first (first entry))
           ref (third entry)
           caller-session (if (identical? (second (first entry)) 'scheduler) scheduler-session chief-session)
@@ -195,15 +195,15 @@ the guest calendar exchanges.
         (record/with row 'invocation ref 'grant (cwr/read--resource chief-session (first grants)))
         row)))
 
-(def office/review--chat ((randall-session thread))
+(define-function office/review--chat ((randall-session thread))
   (with (graph (second (cwr/resolve--session randall-session))
           chief-session (cwr/open--session graph 'chief)
           scheduler-session (scenarios/office/open--scheduler-session chief-session)
           requests (third (cwr/get--graph-state graph))
           calls (filter requests
-                      (fn (entry)
+                      (function (entry)
                         (contains? '(check--availability arrange--booking book--meeting) (first (first entry))))))
-    (map (reverse calls) (fn (entry) (describe--call chief-session scheduler-session entry)))))
+    (map (reverse calls) (function (entry) (describe--call chief-session scheduler-session entry)))))
 (export office/review--chat)
 ```
 

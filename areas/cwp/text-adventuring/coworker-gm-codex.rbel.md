@@ -30,25 +30,25 @@ adapter opens a new thread, the game master sends the opening context and
 replays the recorded conversation, including replies from other game masters.
 
 ```rbel code=gm-prompt
-(if (not (get 'text-adventuring/gm-seen globe id))
+(if (not (get 'text-adventuring/gm-seen globe identical?))
     (set text-adventuring/gm-seen nil))
 
-(def gm-opening (session graph grants)
+(define-function gm-opening (session graph grants)
   (let state (cwr/read--resource session (cwr/get--graph-resource-ref graph 'game-state) grants)
     (append "Scenario: " (record/get (text-adventuring/scenario session grants) 'text)
             (list \lf) "Opening game state: " (to-text state) (list \lf))))
 
-(def gm-events (session refs previous-response grants)
+(define-function gm-events (session refs previous-response grants)
   (apply append
     (map refs
-         (fn (ref)
+         (function (ref)
            (let message (cwr/read--resource session ref grants)
              (if (or (not previous-response)
                      (not (= previous-response (record/get message 'fulfilled_invocation_ref))))
                  (append "@" (to-text (record/get message 'author_ref)) ": "
                          (record/get message 'text) (list \lf))))))))
 
-(def gm-live-reply (live session invocation conversation grants)
+(define-function gm-live-reply (live session invocation conversation grants)
   (let (actor graph) (cwr/resolve--session session)
     (with (key (to-text (list (record/get (first graph) 'runtime_ref) conversation))
             record (cwr/read--resource session conversation grants)
@@ -56,7 +56,7 @@ replays the recorded conversation, including replies from other game masters.
             seen (record/get text-adventuring/gm-seen key)
             used-thread nil
             reply (live key
-                    (fn (thread fresh)
+                    (function (thread fresh)
                       (set used-thread thread)
                       (let known (and (not fresh) (= thread (first seen))
                                       (contains? refs (second seen)))
@@ -79,9 +79,9 @@ hook is installed, the responder builds its input for the active Codex thread. I
 prepared reply. Each path must return nonempty text before CWR submits it.
 
 ```rbel code=gm-codex-respond
-(def gm-codex-respond (session invocation source conversation read-grant reply-grant)
-  (bel/with (live (bel/cdr (get 'text-adventuring/codex-live-text globe id))
-         tool-turn (bel/cdr (get 'text-adventuring/codex-tool-turn globe id)))
+(define-function gm-codex-respond (session invocation source conversation read-grant reply-grant)
+  (bel/with (live (bel/cdr (get 'text-adventuring/codex-live-text globe identical?))
+         tool-turn (bel/cdr (get 'text-adventuring/codex-tool-turn globe identical?)))
     (let text (if tool-turn
                   (tool-turn session invocation source conversation)
                   live

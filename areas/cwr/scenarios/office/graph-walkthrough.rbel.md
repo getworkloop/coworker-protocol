@@ -48,7 +48,7 @@ Starting with the invocation, the first `record/get` reads the input.
 The second reads the message reference from that input.
 
 ```rbel code=chief-reads-randalls-request
-(def get--source-message-ref (invocation)
+(define-function get--source-message-ref (invocation)
   (pipeline invocation
     (record/get 'input)
     (record/get 'source_message_ref)))
@@ -72,12 +72,12 @@ tells us which job the request belongs to. Each calendar still needs
 its own permission to receive the work and return an answer.
 
 ```rbel code=graph-walkthrough-children
-(def request--action (target action request-id input grants)
+(define-function request--action (target action request-id input grants)
   (cwr/request--invocation chief-session target action
     (record/create 'request_id request-id 'input input
                    'parent_invocation_ref scheduling-request) grants))
 
-(def run--action (work calendar grant)
+(define-function run--action (work calendar grant)
   (let outcome (cwr/run--invocation (cwr/open--session graph calendar) work (list grant))
     (record/get (cwr/read--resource chief-session outcome) 'result)))
 ```
@@ -101,7 +101,7 @@ in both replies. Dan and Alice share just one opening, Tuesday at 10.
 (set alices-openings
   (run--action alice-request 'alice 'alice-run))
 (set shared-openings
-  (common dans-openings alices-openings))
+  (bel/common dans-openings alices-openings))
 
 (scenarios/office/check--result 'chief-finds-a-shared-opening
   shared-openings
@@ -176,7 +176,7 @@ those reads to confirm that reviewing the work leaves the graph unchanged.
 (scenarios/office/check--result 'randall-cannot-read-private-calendar-exchanges
   (let before (first (cwr/get--graph-state graph))
     (and (all? (list dan-request alice-request booking-request)
-               (fn (work)
+               (function (work)
                  (let record (cwr/read--resource chief-session work)
                    (let reply (record/get record 'final_outcome_ref)
                      (and (= scheduling-request (record/get record 'parent_invocation_ref))
@@ -195,7 +195,7 @@ The grade records which version of the rubric made that judgment.
 
 ```rbel code=grade-the-booking
 (set receipt-ref (record/get (cwr/read--resource randall-session scheduling-request) 'final_outcome_ref))
-(def grade--booking (receipt)
+(define-function grade--booking (receipt)
   (if (= (record/get receipt 'result) meeting) +3 -2))
 (set assessment
   (cwr/grade--resource randall-session receipt-ref

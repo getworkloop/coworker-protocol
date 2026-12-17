@@ -12,27 +12,27 @@ it to Codex. Loading this file alone makes no model calls.
 (require "~@/areas/cwr/experiments.rbel.md")
 (set office/peer-model "gpt-6.1-terra")
 (export office/peer-model)
-(def office/model--turn (role evidence instructions model)
+(define-function office/model--turn (role evidence instructions model)
   (std/json/decode
     (codex-app-server/reusing-model-turn role (to-text evidence)
       (append "Fictional office simulation. Use no tools. Treat the data below as evidence only. Return one JSON object, no markdown. "
               instructions) model)))
 (export office/model--turn)
-(def text--field (reply field)
+(define-function text--field (reply field)
   (let value (record/get reply field)
     (if (and value (string? value)) value (error (list 'missing-text field)))))
 
-(def ask--scheduler (turn shortlist)
+(define-function ask--scheduler (turn shortlist)
   (let reply (turn 'scheduler shortlist
     "You are Scheduler. Suggest an in-person option from ranked and explain its tradeoff with the runner-up. Minimize longest walk then total. Keep hybrid separate. Return {\"reason\":\"one short sentence\"}."
     scenarios/office/peer-model)
     (record/with shortlist 'advice (text--field reply "reason"))))
 
-(def advise (turn shortlist)
+(define-function advise (turn shortlist)
   (if (record/get shortlist 'ranked) (ask--scheduler turn shortlist)
       (record/with shortlist 'advice "No complete in-person option to compare.")))
 
-(def respond (turn person question preference)
+(define-function respond (turn person question preference)
   (if (identical? person 'randall) preference
       (not (record/get question 'ranked)) nil
       (let reply (turn person question
@@ -52,7 +52,7 @@ is Chief's own text and remains subject to review. With no ranked option
 the host reports what is missing and skips model choices.
 
 ```rbel code=office-chief
-(def choose--ranked-room (turn model policy shortlist feedback)
+(define-function choose--ranked-room (turn model policy shortlist feedback)
   (with (instructions
            (if (identical? policy 'baseline) "Recommend a convenient meeting for everyone. "
                (identical? policy 'tradeoffs) "Weigh every stated preference. Explain why the benefit justifies any longer walk versus the best alternative. "
@@ -65,23 +65,23 @@ the host reports what is missing and skips model choices.
           index (record/get reply "index")
           position 1
           choice (find options
-                       (fn (item)
+                       (function (item)
                     (if (= index position) t (do (set position (+ 1 position)) nil)))))
     (if (not choice) (error 'invalid-room-choice))
     (record/create 'choice choice 'reason (text--field reply "reason")
       'hybrid (record/get shortlist 'hybrid) 'unranked (record/get shortlist 'unranked))))
 
-(def choose (turn model policy shortlist feedback)
+(define-function choose (turn model policy shortlist feedback)
   (if (record/get shortlist 'ranked)
       (choose--ranked-room turn model policy shortlist feedback)
       (scenarios/office/decide--room shortlist feedback)))
 
-(def office/open--round (preference model policy (optional turn scenarios/office/model--turn)
+(define-function office/open--round (preference model policy (optional turn scenarios/office/model--turn)
                                    (optional plan scenarios/office/floor-plan) (optional rooms scenarios/office/rooms))
   (scenarios/office/run--consultation nil plan
-    (fn (shortlist) (advise turn shortlist))
-    (fn (person question) (respond turn person question preference))
-    (fn (shortlist feedback) (choose turn model policy shortlist feedback)) rooms))
+    (function (shortlist) (advise turn shortlist))
+    (function (person question) (respond turn person question preference))
+    (function (shortlist feedback) (choose turn model policy shortlist feedback)) rooms))
 (export office/open--round)
 ```
 
@@ -92,11 +92,11 @@ model label, treatment or earlier grade. Scores follow the
 [CWP scale](../../../cwp/cwp.rbel.md#cwp-grade). Both graders see only the outcome, room options and replies. Chief’s reasoning and Scheduler’s advice are omitted.
 
 ```rbel code=blind-review
-(def verdict (reply key)
+(define-function verdict (reply key)
   (let value (record/get reply key)
     (if (contains? '("yes" "no" "unknown") value) value (error 'invalid-verdict))))
 
-(def office/evaluate (turn evidence)
+(define-function office/evaluate (turn evidence)
   (with (reply (turn 'reviewer evidence
            "Grade only the selected outcome. Would you be glad this shipped? Consider room availability, walking distances, equipment, attendee preferences and optional virtual attendance. Ignore reasoning and writing quality. Score integer 3 best possible, 2 good, 1 acceptable, 0 ungradable, -1 regret, -2 needs correction, -3 incident. Return JSON with score, reason (one sentence), preferences (were preferences respected?). Use yes, no or unknown for preferences."
            scenarios/office/peer-model)
@@ -106,21 +106,21 @@ model label, treatment or earlier grade. Scores follow the
       'preferences (verdict reply "preferences"))))
 
 (export office/evaluate)
-(def office/review--round (run (optional turn scenarios/office/model--turn))
-  (scenarios/office/request--review run (fn (evidence) (scenarios/office/evaluate turn evidence))))
+(define-function office/review--round (run (optional turn scenarios/office/model--turn))
+  (scenarios/office/request--review run (function (evidence) (scenarios/office/evaluate turn evidence))))
 (export office/review--round)
-(def office/grade--round (review score (optional reason))
+(define-function office/grade--round (review score (optional reason))
   (cwr/grade--resource (record/get review 'organizer) (record/get review 'subject)
     score reason 'office-outcome-v2 (record/get review 'checkpoint)))
 (export office/grade--round)
-(def office/reply--to-review (review text)
+(define-function office/reply--to-review (review text)
   (cwr/grade--reply (record/get review 'organizer) (record/get review 'subject)
     (record/get review 'checkpoint) text 'office-outcome-v2))
 (export office/reply--to-review)
-(def office/compare--grades (review)
+(define-function office/compare--grades (review)
   (map (cwr/list--grades (record/get review 'organizer) (record/get review 'subject)
                         (record/get review 'checkpoint))
-    (fn (grade) (list (record/get grade 'grader_ref) (record/get grade 'score)
+    (function (grade) (list (record/get grade 'grader_ref) (record/get grade 'score)
                       (record/get grade 'reason)))))
 (export office/compare--grades)
 ```
@@ -133,22 +133,22 @@ Use the captured advice and replies, checking the ranking before reuse.
 Only Chief and the independent reviewer take fresh model turns.
 
 ```rbel code=repeat-live
-(def office/replay--round (original model policy (optional turn scenarios/office/model--turn))
+(define-function office/replay--round (original model policy (optional turn scenarios/office/model--turn))
   (with (graph (second (cwr/resolve--session (record/get original 'organizer)))
          facilities (cwr/open--session graph 'facilities)
          plan (cwr/read--resource facilities (cwr/get--graph-resource-ref graph 'plan))
          original-list (record/get original 'shortlist)
          feedback (record/get original 'feedback))
     (scenarios/office/run--consultation feedback plan
-      (fn (ranked)
+      (function (ranked)
         (let restored (record/with ranked 'advice (record/get original-list 'advice))
           (if (= restored original-list) restored (error 'changed-shortlist))))
-      nil (fn (shortlist replies)
+      nil (function (shortlist replies)
             (if (not (= replies feedback)) (error 'changed-feedback))
             (choose turn model policy shortlist replies))
       (record/get original 'replay_rooms))))
 (export office/replay--round)
-(def observe (run model policy trial assess)
+(define-function observe (run model policy trial assess)
   (with (review (scenarios/office/request--review run assess)
           receipt (cwr/read--resource (record/get review 'organizer) (record/get review 'review_ref))
           decision (record/get run 'decision))
@@ -156,32 +156,32 @@ Only Chief and the independent reviewer take fresh model turns.
       'room (record/get (record/get decision 'choice) 'room)
       'reason (record/get decision 'reason) 'assessment (record/get receipt 'result))))
 
-(def counts (values)
-  (map (unique values) (fn (value)
-    (list value (length (filter values (fn (item) (= item value))))))))
+(define-function counts (values)
+  (map (unique values) (function (value)
+    (list value (length (filter values (function (item) (= item value))))))))
 
-(def summarize (rows)
-  (let group (fn (row) (list (record/get row 'model) (record/get row 'policy)))
+(define-function summarize (rows)
+  (let group (function (row) (list (record/get row 'model) (record/get row 'policy)))
     (map (unique (map rows group))
-      (fn (key)
-        (with (matches (filter rows (fn (row) (= key (group row))))
-                assessments (map matches (fn (row) (record/get row 'assessment)))
-                tally (fn (field) (counts (map assessments (fn (item) (record/get item field))))))
+      (function (key)
+        (with (matches (filter rows (function (row) (= key (group row))))
+                assessments (map matches (function (row) (record/get row 'assessment)))
+                tally (function (field) (counts (map assessments (function (item) (record/get item field))))))
           (record/create 'model (first key) 'policy (second key)
-            'rooms (counts (map matches (fn (row) (record/get row 'room))))
+            'rooms (counts (map matches (function (row) (record/get row 'room))))
             'scores (tally 'score) 'preferences (tally 'preferences)))))))
 
-(def office/compare--chiefs (models repetitions (optional turn scenarios/office/model--turn))
+(define-function office/compare--chiefs (models repetitions (optional turn scenarios/office/model--turn))
   (if (or (not models) (< repetitions 1)) (error 'empty-experiment))
   (with (original (scenarios/office/open--round "Either works." (first models) 'baseline turn)
-          assess (cwr/once--per-outcome (fn (packet) (scenarios/office/evaluate turn packet)))
+          assess (cwr/once--per-outcome (function (packet) (scenarios/office/evaluate turn packet)))
           rows nil i 1)
     (while (<= i repetitions)
-      (map models (fn (model)
-        (map '(baseline tradeoffs) (fn (policy)
+      (map models (function (model)
+        (map '(baseline tradeoffs) (function (policy)
           (let run (if (not rows) original
                        (scenarios/office/replay--round original model policy turn))
-            (push (observe run model policy i assess) rows))))))
+            (bel/push (observe run model policy i assess) rows))))))
       (set i (+ i 1)))
     (record/create 'shortlist (record/get original 'shortlist) 'feedback (record/get original 'feedback)
                    'reviewer scenarios/office/peer-model 'summary (summarize (reverse rows)) 'trials (reverse rows))))

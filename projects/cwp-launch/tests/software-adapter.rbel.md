@@ -11,13 +11,13 @@ bound to its coworker, integration, and action.
 (require "~@/areas/cwp/roller/pack.rbel.md")
 (set software-check/first-calls 0)
 (set software-check/second-calls 0)
-(def software-check/first (session invocation input)
+(define-function software-check/first (session invocation input)
   (set software-check/first-calls (+ 1 software-check/first-calls))
   (roller/roll-action session invocation input))
-(def software-check/second (session invocation input)
+(define-function software-check/second (session invocation input)
   (set software-check/second-calls (+ 1 software-check/second-calls))
   (roller/roll-action session invocation input))
-(def software-check/coworker (ref integration handler)
+(define-function software-check/coworker (ref integration handler)
   (cwp/define--coworker
     (list (list 'ref ref)
           (list 'actions (list (list 'roll--die roller/roll-contract)))
@@ -48,7 +48,7 @@ bound to its coworker, integration, and action.
     (error 'assembly-called-software))
 (set software-check/caller
   (cwr/open--session software-check/graph 'one 'one/software))
-(def software-check/roll (actor integration grant seed expected)
+(define-function software-check/roll (actor integration grant seed expected)
   (with (invocation (cwr/request--invocation software-check/caller actor 'roll--die
                        (list (list 'request_id (to-text actor))
                              (list 'required_execution_integration_ref integration)
@@ -95,7 +95,7 @@ call twice and checks that CWR returns the original invocation and outcome.
 
 (set scripted-roller/parent nil)
 
-(def scripted-roller/call (session parent name call-id)
+(define-function scripted-roller/call (session parent name call-id)
   (cwr/run--model-tool session parent name call-id '(object ("sides" 6))
     '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)))
 ```
@@ -105,7 +105,7 @@ admission. Then compare the two deliveries and verify that the second leaves
 the runtime checkpoint unchanged.
 
 ```rbel code=scripted-roller-turn
-(def codex-tool-turn (session parent source conversation)
+(define-function codex-tool-turn (session parent source conversation)
   (set scripted-roller/parent parent)
   (with (tool (cwr/resolve--tool session)
           name (append "cwp." (record/get tool 'name))

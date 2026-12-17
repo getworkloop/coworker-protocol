@@ -32,24 +32,24 @@ calendars from the first column to the second while Chief waits.
 (namespace scenarios)
 (require "chief-chat.rbel.md")
 
-(def update--calendar (who changed?)
+(define-function update--calendar (who changed?)
   (let guest (record/get who 'ref)
     (if (not (contains? '(dan alice) guest)) who
         (let (route action original) (first (record/get who 'action_bindings))
           (record/with who 'action_bindings
             (list (list route action
-              (fn (session work query)
+              (function (session work query)
                 (if (not (changed?)) (original session work query)
                     (identical? guest 'dan) '(monday-9 tuesday-10 friday-3)
                     '(friday-3))))))))))
 
-(def office/open--changing-office (turn)
+(define-function office/open--changing-office (turn)
   (with (changed nil
           team (record/with scenarios/office/scheduler-pack 'coworkers
                  (map (record/get scenarios/office/scheduler-pack 'coworkers)
-                      (fn (who) (update--calendar who (fn () changed)))))
+                      (function (who) (update--calendar who (function () changed)))))
           office (scenarios/office/open--chat turn t t team))
-    (list office (fn () (set changed t)))))
+    (list office (function () (set changed t)))))
 (export office/open--changing-office)
 ```
 
@@ -61,7 +61,7 @@ a new recommendation. No booking request has reached Randall’s calendar.
 
 ```rbel code=stale-opening
 (set choices '("tuesday-10" "scheduler" "wait" "book"))
-(set run (scenarios/office/open--changing-office (fn (key prompt instructions) (pop choices))))
+(set run (scenarios/office/open--changing-office (function (key prompt instructions) (bel/pop choices))))
 (set office (first run))
 (set change--calendars (second run))
 
@@ -77,7 +77,7 @@ a new recommendation. No booking request has reached Randall’s calendar.
 
 (set before (scenarios/office/review--chat office))
 (scenarios/office/check--result 'scheduler-rechecks-both-guests-without-booking
-  (map before (fn (row) (record/get row 'target)))
+  (map before (function (row) (record/get row 'target)))
   '(dan alice scheduler dan alice))
 
 (scenarios/office/send--message office "Wait, don’t book yet.")
@@ -169,12 +169,12 @@ disappeared, Randall gets to decide whether Friday works.
 
 ```rbel code=direct-recheck
 (let labels '("tuesday-10" "book")
-  (let (conversation change) (scenarios/office/open--changing-office (fn (key prompt instructions) (pop labels)))
+  (let (conversation change) (scenarios/office/open--changing-office (function (key prompt instructions) (bel/pop labels)))
     (scenarios/office/send--message conversation "Find a time with Dan and Alice.")
     (change)
     (scenarios/office/check--result 'direct-booking-needs-fresh-confirmation
       (list (scenarios/office/send--message conversation "Book it.")
-            (map (scenarios/office/review--chat conversation) (fn (row) (record/get row 'target))))
+            (map (scenarios/office/review--chat conversation) (function (row) (record/get row 'target))))
       '("That time is no longer available. Friday at 3 now works for both. Should I book it?"
         (dan alice dan alice)))))
 ```

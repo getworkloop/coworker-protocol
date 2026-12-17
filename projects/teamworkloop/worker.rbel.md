@@ -12,7 +12,7 @@ delivery through the latest post.
 
 ```rbel code=delivery
 (namespace worker)
-(def deliver (thread message author question)
+(define-function deliver (thread message author question)
   (let through (io "through" folder thread)
     (let (_ instructions messages)
          (query store (arr "undelivered" through message "" thread))
@@ -37,26 +37,26 @@ Completed
 ```rbel code=queue
 (set active nil waiting nil)
 
-(def start-job (thread key message author question)
+(define-function start-job (thread key message author question)
   (set active (bel/cons (list thread key message) active))
   (when key (say (io "trim" started-label) " " key))
   (deliver thread message author question))
 
-(def available (thread)
+(define-function available (thread)
   (and (< (length active) 4) (not (get thread active))))
 
-(def check-work ()
+(define-function check-work ()
   (when enabled
     (map (rest (query store '(array "jobs")))
-      (fn ((_ key question author thread message))
+      (function ((_ key question author thread message))
         (when (available thread)
           (start-job thread key message author question))))
-    (map waiting (fn (thread)
+    (map waiting (function (thread)
       (when (available thread)
-        (set waiting (filter waiting (fn (n) (not (= n thread)))))
+        (set waiting (filter waiting (function (n) (not (= n thread)))))
         (start-job thread nil 0 "" ""))))))
 
-(def posted (thread ask)
+(define-function posted (thread ask)
   (unless (or ask (contains? waiting thread))
     (set waiting (append waiting (list thread))))
   (check-work))
@@ -69,10 +69,10 @@ Completed
 Progress is live only. Only a final answer closes the durable request.
 
 ```rbel code=reply
-(def progress (thread text)
+(define-function progress (thread text)
   (let job (get thread active)
     (when (and (second job) (identical? t (io "printable" text)))
-      (map clients (fn ((peer name desktop))
+      (map clients (function ((peer name desktop))
         (if (identical? desktop 'v2) (io "progress" peer thread (third job) text)
             (and (not desktop) (= thread 1)) (send-line peer (arr "assistant (working)" text))))))))
 (export progress)
@@ -87,14 +87,14 @@ I couldn't finish this request. Please mention me again to retry.
 ```
 
 ```rbel code=finish
-(def finish (thread raw)
+(define-function finish (thread raw)
   (let key (second (get thread active))
     (when key
       (let answer (if (and (string? raw) (io "trim" raw) (identical? t (io "printable" raw)))
                       raw (io "trim" retry-message))
         (broadcast (query store (arr "reply" key answer)) nil nil thread)
         (say (io "trim" completed-label) " " key))))
-  (set active (filter active (fn (job) (not (= thread (first job))))))
+  (set active (filter active (function (job) (not (= thread (first job))))))
   (check-work))
 (export finish)
 ```

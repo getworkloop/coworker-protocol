@@ -2,5 +2,5 @@
 
 ```rbel code=mirror
 (namespace nil)
-(def mirror-transform (text) (reverse text))
+(define-function mirror-transform (text) (reverse text))
 ```

@@ -84,7 +84,7 @@ application, and binding.
 
 ```rbel code
 (namespace nil)
-(def benchmark-second (first second) second)
+(define-function benchmark-second (first second) second)
 ```
 
 ```rbel id=bel-two-parameter-call example calls=10

@@ -99,7 +99,7 @@ The host timestamps them without including transcript contents.
 ```rbel code=trace-stage
 (export prompt)
 (set trace nil)
-(def trace-stage (name)
+(define-function trace-stage (name)
   (if trace
       (rbel/write-text (append "CWR_TRACE " name (list \lf)) rbel/stderr)))
 (export trace)
@@ -122,7 +122,7 @@ the turn.
 
 ```rbel code=respond-to-transcript
 (require "~@/areas/cwr/adapters/model-response.rbel.md")
-(def respond (model-turn session-id session invocation source conversation)
+(define-function respond (model-turn session-id session invocation source conversation)
   (cwr/generate--model-response model-turn session-id session invocation source conversation
     prompt '(proposal-read) '(proposal-reply) trace-stage))
 (export respond)
@@ -138,9 +138,9 @@ at the action boundary.
 (set response-action cwp/respond-to-message-action)
 (set propose-action
   (list '(capability propose--work)
-        (list 'input_valid (fn (input) (string? (record/get input 'text))))
-        (list 'output_valid (fn (input output) (string? (record/get output 'text))))))
-(def run-custom (model-turn session-id session invocation input)
+        (list 'input_valid (function (input) (string? (record/get input 'text))))
+        (list 'output_valid (function (input output) (string? (record/get output 'text))))))
+(define-function run-custom (model-turn session-id session invocation input)
   (let context (cwr/read--resource session invocation '(proposal-read))
     (list (list 'text
       (model-turn (to-text (list 'abracadabra session-id invocation))

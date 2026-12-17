@@ -7,7 +7,7 @@ ask another worker to help with the original message.
 ```rbel code=declarations
 (namespace nil)
 (require "~cwr")
-(def runner/participant (name)
+(define-function runner/participant (name)
   (cwp/define--coworker
     (record/create 'ref name
       'actions (unless (identical? name 'console)
@@ -15,7 +15,7 @@ ask another worker to help with the original message.
       'integrations (list (list name 'rbel-session 'session))
       'default_integration name)))
 
-(def runner/pack (name workers)
+(define-function runner/pack (name workers)
   (let actors (prepend workers 'console)
     (cwp/define--pack
       (record/create 'ref name
@@ -24,17 +24,17 @@ ask another worker to help with the original message.
         'resources (list (list 'threads
           (record/create 'readers '(console)
             'data (record/create 'action 'create--conversation
-                    'participants (map actors (fn (actor) (list 'cwp/ref actor)))))))
+                    'participants (map actors (function (actor) (list 'cwp/ref actor)))))))
         'capabilities '(create--conversation send-message read-resource respond_to--message
                         reply_to--message execute--invocation complete--invocation)))))
 
-(def runner/setup (name workers (optional delegates nil))
+(define-function runner/setup (name workers (optional delegates nil))
   (record/create 'ref name 'runtime_ref 'local 'owner_ref 'console 'parameters nil
-    'grants (prepend (map workers (fn (actor)
+    'grants (prepend (map workers (function (actor)
                 (list actor actor (append (when (contains? delegates actor) '(respond_to--message))
                   '(read-resource reply_to--message execute--invocation complete--invocation)))))
               '(console console (create--conversation send-message read-resource respond_to--message)))
-    'execution_grants (map workers (fn (actor) (list (list actor actor) (list actor))))))
+    'execution_grants (map workers (function (actor) (list (list actor actor) (list actor))))))
 ```
 
 ## Submit a message
@@ -44,27 +44,27 @@ Only a successful append makes either visible. A competing writer can change
 the next checkpoint, so choose the ID inside the retry.
 
 ```rbel code=submit
-(def coworkers () runner/names)
-(def runner/admit (name key post)
+(define-function coworkers () runner/names)
+(define-function runner/admit (name key post)
   (cwr/request--invocation runner/sender name 'respond_to--message
     (record/create 'request_id key 'source_message_ref (record/get post 'message_ref))
     '(console)))
 
-(def submit (name text)
+(define-function submit (name text)
   (unless (contains? (coworkers) name) (error 'unknown-coworker))
-  (runner/edit (fn ()
+  (runner/edit (function ()
     (with (key (cwr/create--message-id runner/draft 'console
                   (first (cwr/get--graph-state runner/draft)))
             post (cwr/send--message runner/sender runner/thread
                    (record/create 'send_id key 'text text) '(console)))
       (runner/admit name key post)))))
 
-(def runner/result (session work)
+(define-function runner/result (session work)
   (let outcome (cwr/read--resource session (cwr/await--outcome session work))
     (record/get (cwr/read--resource session
       (record/get (record/get outcome 'result) 'reply_message_ref)) 'text)))
 
-(def runner/wait-for (session work)
+(define-function runner/wait-for (session work)
   (while (identical? 'pending (record/get (cwr/read--resource session work) 'state))
     (runner/wait))
   (runner/result session work))
@@ -79,12 +79,12 @@ With pass-source enabled the handler also receives the reference shared by
 the parent and child. Two submissions of identical text have distinct refs.
 
 ```rbel code=dispatch
-(def runner/delegate (session writer work source instruction)
+(define-function runner/delegate (session writer work source instruction)
   (let (tag target combine) instruction
     (unless (and (identical? tag 'delegate) (contains? runner/names target)
                  (not (identical? target (first (cwr/resolve--session session)))))
       (error 'invalid-delegation))
-    (let child (runner/edit (fn ()
+    (let child (runner/edit (function ()
                  (cwr/request--invocation writer target 'respond_to--message
                    (record/create 'request_id (append "delegate-" (to-text (third work)))
                                   'source_message_ref source)
@@ -92,10 +92,10 @@ the parent and child. Two submissions of identical text have distinct refs.
       (unless runner/role (runner/serve (get target runner/workers)))
       (combine (runner/wait-for session child)))))
 
-(def runner/serve (entry)
+(define-function runner/serve (entry)
   (let (name session handler writer) entry
     (let grants (cwr/get--session-grants session)
-      (whilet work (cwr/next--response session grants)
+      (bel/whilet work (cwr/next--response session grants)
         (with (data (cwr/read--resource session work grants)
                 source (record/get data 'source_message_ref)
                 question (record/get (cwr/read--resource session source grants) 'text)
@@ -103,14 +103,14 @@ the parent and child. Two submissions of identical text have distinct refs.
                 text (if (string? answer) answer
                        (runner/delegate session writer work source answer)))
           (unless (and text (string? text)) (error 'expected-reply-text))
-          (runner/edit (fn ()
+          (runner/edit (function ()
             (when (identical? 'pending (record/get (cwr/read--resource writer work grants) 'state))
               (cwr/request--invocation writer runner/thread 'reply_to--message
                 (record/create 'request_id (append "reply-" (to-text (third work)))
                                'fulfills_invocation_ref work 'reply (record/create 'text text))
                 grants)))))))))
 
-(def resume-work ()
+(define-function resume-work ()
   (runner/sync)
   (each entry runner/workers (runner/serve entry))
   nil)
@@ -123,7 +123,7 @@ only submits and reads. With no role the interactive example serves all
 workers locally, including outstanding requests from an earlier session.
 
 ```rbel code=open
-(def runner/open (pack setup revision handlers (optional role nil) (optional pass-source nil))
+(define-function runner/open (pack setup revision handlers (optional role nil) (optional pass-source nil))
   (set runner/names (map handlers first) runner/role role runner/pass-source pass-source)
   (unless (= runner/names (rest (record/get (cwp/compose--pack pack) 'coworkers)))
     (error 'expected-worker-handlers))
@@ -136,12 +136,12 @@ workers locally, including outstanding requests from an earlier session.
   (when (or (not role) (identical? role 'console))
     (set runner/owner (cwr/open--session runner/graph 'console)
          runner/sender (cwr/open--session runner/draft 'console))
-    (runner/edit (fn ()
+    (runner/edit (function ()
       (when (= 0 (first (cwr/get--graph-state runner/draft)))
         (cwr/create--conversation runner/sender (cwr/get--graph-resource-ref runner/draft 'threads))))))
   (set runner/workers
-    (map (filter handlers (fn (entry) (or (not role) (identical? role (first entry)))))
-      (fn ((name handler))
+    (map (filter handlers (function (entry) (or (not role) (identical? role (first entry)))))
+      (function ((name handler))
         (list name (cwr/open--session runner/graph name) handler
                    (cwr/open--session runner/draft name)))))
   (if (contains? runner/names role)
@@ -149,13 +149,13 @@ workers locally, including outstanding requests from an earlier session.
           (while t (resume-work) (runner/wait)))
       (resume-work)))
 
-(def history ()
+(define-function history ()
   (runner/sync)
   (map (record/get (cwr/read--resource runner/owner runner/thread) 'message_refs)
-    (fn (ref)
+    (function (ref)
       (let msg (cwr/read--resource runner/owner ref)
         (list (record/get msg 'author_ref) (record/get msg 'text))))))
-(def ask (name text)
+(define-function ask (name text)
   (let work (submit name text)
     (unless runner/role (resume-work))
     (runner/wait-for runner/owner work)))

@@ -13,7 +13,7 @@ contains 32 freshly constructed pairs.
             (= memory/mode (append "acyclic" (list \lf)))
             (= memory/mode (append "bounded" (list \lf)))))
     (error 'unknown-memory-mode))
-(def memory/batch ()
+(define-function memory/batch ()
   (repeat 16
     (if (= memory/mode (append "retained" (list \lf)))
         (set memory/history
@@ -23,7 +23,7 @@ contains 32 freshly constructed pairs.
                       'a 'b 'c 'd 'e 'f 'g 'h
                       'a 'b 'c 'd 'e 'f 'g 'h)))
         (= memory/mode (append "cycle" (list \lf)))
-        (let cell (prepend nil 'cycle) (xdr cell cell) nil)
+        (let cell (prepend nil 'cycle) (bel/xdr cell cell) nil)
         (= memory/mode (append "acyclic" (list \lf)))
         (let cell (prepend nil 'cycle) nil)
         (list 'a 'b 'c 'd 'e 'f 'g 'h

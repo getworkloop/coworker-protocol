@@ -10,7 +10,7 @@ Loading this definition does not change any graph or run an adapter.
 (require "runtime-demo.rbel.md")
 (require "coworker-gm-software.rbel.md")
 
-(def software-response (session invocation source conversation)
+(define-function software-response (session invocation source conversation)
   (text-adventuring/rule-response session invocation source conversation
     '(software-gm-read-grant) '(software-gm-reply-grant) '(software-gm-roll-grant)))
 
@@ -22,7 +22,7 @@ Loading this definition does not change any graph or run an adapter.
           '(integrations ((software-gm-integration monster-software response)))
           '(default_integration software-gm-integration))))
 
-(def add-coworkers (owner)
+(define-function add-coworkers (owner)
   (let (actor graph) (cwr/resolve--session owner)
     (let resources (record/get (first (record/get (first graph) 'assembly_inputs)) 'resources)
       (cwr/extend--graph owner

@@ -10,7 +10,7 @@ function remains available for callers that need only the prepared value.
 ```
 
 ```rbel code=roller-fixture-roll
-(def roller-fixture-roll (sides seed)
+(define-function roller-fixture-roll (sides seed)
   (if (= (list sides seed) '(20 7))
       8
       (error 'unsupported-fixture-roll)))

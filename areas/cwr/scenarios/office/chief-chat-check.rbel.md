@@ -6,9 +6,9 @@ Only one graph gives Chief booking permission.
 ```rbel code=chat-check
 (require "chief-chat.rbel.md")
 
-(def check--conversation (reserve expected)
+(define-function check--conversation (reserve expected)
   (with (labels '("tuesday-10" "wait" "book")
-          office (scenarios/office/open--chat (fn (key prompt instructions) (pop labels)) reserve)
+          office (scenarios/office/open--chat (function (key prompt instructions) (bel/pop labels)) reserve)
           graph (second (cwr/resolve--session (first office)))
           question "Find a time with Dan and Alice."
           confirmation "Go ahead and book it."
@@ -25,9 +25,9 @@ Only one graph gives Chief booking permission.
           refs (record/get thread 'message_refs)
           last-reply (cwr/read--resource randall-session (first (reverse refs))))
     (scenarios/office/check--result 'chief-waits-for-confirmation
-      (list suggestion (map first-review (fn (row) (record/get row 'target)))
+      (list suggestion (map first-review (function (row) (record/get row 'target)))
             pause (= first-review second-review)
-            (map calls (fn (row) (record/get row 'message)))
+            (map calls (function (row) (record/get row 'message)))
             (record/get booking 'caller) (record/get booking 'grants)
             (record/get booking 'result) reply
             (record/get last-reply 'author_ref)
@@ -56,9 +56,9 @@ the final row records the failed task. A direct booking would add a
 calendar call and fail the check.
 
 ```rbel code=chat-delegation
-(def check--delegation (delegate)
+(define-function check--delegation (delegate)
   (with (labels '("tuesday-10" "scheduler")
-          office (scenarios/office/open--chat (fn (key prompt instructions) (pop labels)) (not delegate) delegate)
+          office (scenarios/office/open--chat (function (key prompt instructions) (bel/pop labels)) (not delegate) delegate)
           question "Find a time with Dan and Alice."
           instruction "Have Scheduler book it."
           suggestion (scenarios/office/send--message office question)
@@ -68,7 +68,7 @@ calendar call and fail the check.
           grant (record/get last-call 'grant))
     (scenarios/office/check--result 'scheduler-uses-its-own-lookup-grant
       (map (list (first calls) (second calls))
-        (fn (row) (list (record/get row 'caller) (record/get row 'grants))))
+        (function (row) (list (record/get row 'caller) (record/get row 'grants))))
       '((scheduler (lookup)) (scheduler (lookup))))
     (scenarios/office/check--result 'booking-links-to-randalls-instruction (record/get last-call 'message) instruction)
     (if delegate
@@ -79,7 +79,7 @@ calendar call and fail the check.
           (list "Scheduler booked Tuesday at 10 with Dan and Alice for 30 minutes."
                 'scheduler scenarios/office/tuesday-meeting 'chief 'share t))
         (scenarios/office/check--result 'chief-does-not-substitute-a-direct-booking
-          (list answer (map calls (fn (row) (record/get row 'action))) (record/get last-call 'result))
+          (list answer (map calls (function (row) (record/get row 'action))) (record/get last-call 'result))
           '("I couldn’t authorize Scheduler to book this meeting. Nothing was booked."
             (check--availability check--availability arrange--booking) ((reason delegation-denied)))))))
 

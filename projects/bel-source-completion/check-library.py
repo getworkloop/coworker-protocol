@@ -22,19 +22,19 @@ checks = {
         (set x 'fallback)
         (let slot (cddr (cddr (bel/caddr saved)))
           (let original (bel/car slot)
-            (with (probe (fn () (dyn x 'changed (saved)))
+            (bel/with (probe (fn () (dyn x 'changed (saved)))
                    restore (fn (value)
                              ((fn (ignored) (id value 'changed)) (xar slot original))))
               ((fn (ignored) (restore (probe))) (xar slot '(list 'quote x)))))))""",
     'replaced-do-helper-observes-dynamic-bindings': """(let saved do
         (set x 'global)
-        (set-unsafe reduce (fn args (list 'quote x)))
+        (rbel/set-unsafe bel/reduce (fn args (list 'quote x)))
         (id (dyn x 'dynamic (saved 'a 'b)) 'dynamic))""",
     'mutated-do-helper-observes-dynamic-bindings': """(let saved do
         (set x 'global)
-        (let slot (cddr (cddr reduce))
+        (let slot (cddr (cddr bel/reduce))
           (let original (bel/car slot)
-            (with (probe (fn () (dyn x 'dynamic (saved 'a 'b)))
+            (bel/with (probe (fn () (dyn x 'dynamic (saved 'a 'b)))
                    check (fn (ignored value) (id value 'dynamic)))
               (let restore (fn (value) (check (xar slot original) value))
                 (let invoke (fn (ignored) (restore (probe)))
@@ -43,7 +43,7 @@ checks = {
         (set y 'global)
         (let saved do
           (id (dyn f callback (dyn y 'dynamic (saved 'a 'b))) 'dynamic)))""",
-    'do-observes-a-registered-fn-form': """(with
+    'do-observes-a-registered-fn-form': """(bel/with
         (saved do registry (get 'forms globe id)
          reducer (fn args (list 'quote (bel/car args)))
          handler (fn (operands env stack results machine)
@@ -51,14 +51,14 @@ checks = {
         (let original (bel/cdr registry)
           (let check (fn (value ignored) (id value 'dynamic))
             (let probe (fn (ignored)
-                         (check (dyn reduce reducer (dyn y 'dynamic (saved 'a 'b)))
+                         (check (dyn bel/reduce reducer (dyn y 'dynamic (saved 'a 'b)))
                                 (xdr registry original)))
               (probe (xdr registry (bel/cons (bel/cons 'fn handler) original)))))))""",
     'fn-captures-caller-and-observes-helpers': """(and
         (let scope 'captured (id ((fn () scope)) 'captured))
         (let list 'captured (id ((fn () list)) 'captured))
         (let maker fn
-          (set-unsafe bquote (macro ignored (list 'quote (list 'quote 'changed))))
+          (rbel/set-unsafe bquote (macro ignored (list 'quote (list 'quote 'changed))))
           (id (maker () 'original) 'changed)))""",
     'fn-observes-mutated-transformer-helper': """(let maker fn
         (let helper (fn ignored (list 'quote (list 'quote 'mutated)))
@@ -70,7 +70,7 @@ checks = {
           (let s (list (list (list smark 'bind (bel/cons 'err handler)) nil))
             (= (sigerr 'payload s nil (list nil globe)) '(handled payload))))
         (let original aif
-          (set-unsafe iflet (macro args (list 'quote 'changed)))
+          (rbel/set-unsafe iflet (macro args (list 'quote 'changed)))
           (id (original nil nil) 'changed)))""",
     'all-and-remove': """(and
         (id (all? nil (fn (x) (err 'empty))) t)
@@ -114,7 +114,7 @@ checks = {
              (= (let drop (fn (x) x) (drop 'reverse)) 'reverse)
              (= (let reverse (fn (x) x) (reverse 'drop)) 'drop)
              (= (cut xs 2) '(b c))))""",
-    'one-based-indexing': """(with (xs (list (list 'a) (list 'b)) replacement (list 'new))
+    'one-based-indexing': """(bel/with (xs (list (list 'a) (list 'b)) replacement (list 'new))
         (and (id (nth xs 1) (first xs))
              (id (apply nth (list xs 2)) (bel/nth 2 xs))
              (id (2 xs) (bel/cadr xs))
@@ -130,7 +130,7 @@ checks = {
     'comparison-registration': """(and (id (< 0 1 2) t) (id (> 2 1 0) t)
         (<= 0 1 1 2) (>= 2 2 0) (no (< 2 1)) (int 3) (no (pint 0))
         (do (com real (fn args nil)) (no (< 1 2))))""",
-    'document-shared-labels': """(with (xs '(#1=(a) #1) cyc '#1=(a . #1))
+    'document-shared-labels': """(bel/with (xs '(#1=(a) #1) cyc '#1=(a . #1))
         (and (id (bel/car xs) (bel/cadr xs)) (id cyc (bel/cdr cyc)) (id (bel/car cyc) 'a)
              (id '¦hello world¦ (sym "hello world"))))""",
     'numeric-aliases-and-guards': """(let n (list t t t)
@@ -150,14 +150,14 @@ checks = {
           (swap (a 1) (a 2))
           (and (id row (a 2)) (id (a 2 2) 'marked) (id (a 1 2) 'empty))))""",
     'template-defaults-and-readas': """(do
-        (tem point x 'default y (join 'fresh))
-        (with (p (make point x 'set) q (make point))
-          (let restored (readas 'point (list "(lit tab (x . saved))"))
+        (bel/tem point x 'default y (join 'fresh))
+        (bel/with (p (make point x 'set) q (make point))
+          (let restored (bel/readas 'point (list "(lit tab (x . saved))"))
             (and (id (p 'x) 'set) (id (q 'x) 'default)
                  (no (id (p 'y) (q 'y))) (id (restored 'x) 'saved)
                  (id (bel/car (restored 'y)) 'fresh)))))""",
     'withfile-and-readall': """(do (to "items.bel" (pr "a nil (b . c)"))
-        (= (from "items.bel" (readall)) '(a nil (b . c))))""",
+        (= (from "items.bel" (bel/readall)) '(a nil (b . c))))""",
     'constructors-and-markers': """(and (id (bel/car (uvar)) vmark)
         (id (bel/car (bel/car forms)) smark)
         (= (parameters '(x . rest)) '(x rest))
@@ -282,7 +282,7 @@ checks = {
                  (id (original 'a '((a . original))) 'changed)))))""",
     'mutable-function-body': """(let original get
         (let body (cddr (cddr original))
-          (with (saved (bel/car body) before (original 'a '((a . found))))
+          (bel/with (saved (bel/car body) before (original 'a '((a . found))))
             (xar body '(quote changed))
             (let after (original 'a '((a . found)))
               (xar body saved)
@@ -336,17 +336,17 @@ checks = {
           (and (id (deq alias) 'a) (= (bel/car q) '(b))
                (id (deq q) 'b) (no (bel/car alias)))))""",
     'generalized-place-updates': """(let xs (list 'a 'b 'a)
-        (pushnew 'b xs)
-        (pushnew 'c xs)
+        (bel/pushnew 'b xs)
+        (bel/pushnew 'c xs)
         (pull 'a xs)
         (let first (pop xs)
-          (wipe (bel/car xs))
+          (bel/wipe (bel/car xs))
           (and (id first 'c) (= xs '(nil)))))""",
     'rounding-boundaries': """(and (= (floor -3/2) -2) (= (ceil -3/2) -1)
         (= (round 1/2) 0) (= (round 3/2) 2)
         (= (round -1/2) 0) (= (round -3/2) -2)
         (= (mod 7 3) 1) (= (mod -7 3) 2))""",
-    'unary-arithmetic': """(with (two '(t t) three '(t t t) four '(t t t t))
+    'unary-arithmetic': """(bel/with (two '(t t) three '(t t t) four '(t t t t))
         (and (= (i+ two three) '(t t t t t))
              (= (i- two three) '(- (t)))
              (= (i- three two) '(+ (t)))
@@ -354,7 +354,7 @@ checks = {
              (= (i/ '(t t t t t) two) '((t t) (t)))
              (= (i^ two three) '(t t t t t t t t))
              (= (i/ four two) '((t t) nil))))""",
-    'rational-parts': """(with (half '((t) (t t)) third '((t) (t t t)))
+    'rational-parts': """(bel/with (half '((t) (t t)) third '((t) (t t t)))
         (and (= (r+ half third) '((t t t t t) (t t t t t t)))
              (= (r- half third) '(+ (t) (t t t t t t)))
              (= (r- third half) '(- (t) (t t t t t t)))
@@ -409,7 +409,7 @@ checks = {
                  (unless nil (set counter (+ counter 1)))
                  (do1 counter (set counter (+ counter 1)))
                  (whenlet x (+ counter 1) (set counter x))
-                 (awhen (+ counter 1) it) counter)
+                 (bel/awhen (+ counter 1) it) counter)
            '(nil 1 1 3 4 3)))""",
     'custom-reader-syntax': """(do
         (syn \\@ (s base share) (list 'custom-syntax share))
@@ -436,7 +436,7 @@ checks = {
         (= (srrecip '(+ (t) (t t))) '(+ (t t) (t)))
         (id (eif problem (srrecip srzero) problem nil) 'mistype)
         (= (buildnum (sr- '(+ (t) (t t)) '(- (t) (t t)))) 1))""",
-    'raw-complex-operations': """(with (zero srzero one srone)
+    'raw-complex-operations': """(bel/with (zero srzero one srone)
         (and (= (c+ (list one zero) (list zero one)) (list one one))
              (= (c* (list one zero) (list zero one)) (list zero one))))""",
     'function-composition-and-wait': """(and
@@ -455,12 +455,12 @@ checks = {
           (let result (rdtarget (list "(a . #1)") i10 "1" cell nil)
             (and (id (bel/car result) cell) (id (bel/cdr cell) cell)))))""",
     'random-bounds': """(and (= (clog2 9) 4)
-        (= (^w 7 0) 1) (= (^w 2 4) 16)
-        (id (eif problem (^w 2 -1) problem nil) 'mistype)
+        (= (bel/^w 7 0) 1) (= (bel/^w 2 4) 16)
+        (id (eif problem (bel/^w 2 -1) problem nil) 'mistype)
         (all [and (int _) (<= 0 _) (< _ 8)] (nof 10 (rand 8)))
         (all [and (int _) (<= 0 _) (< _ 16)] (nof 10 (randlen 4))))""",
     'table-removal-and-prn': """(let tbl (table '((a . 1) (b . 2)))
-        (tabrem tbl 'a)
+        (bel/tabrem tbl 'a)
         (let q (newq)
           (let result (bind outs q (prn 'a 'b))
             (and (no (tbl 'a)) (= (tbl 'b) 2)
@@ -470,7 +470,7 @@ checks = {
         (let a (array '(2) 'x) (id (aref a 2) 'x))
         (= ((yc (fn (recur) (fn (xs) (if xs (bel/cons (bel/car xs) (recur (bel/cdr xs))))))) '(a b))
            '(a b))
-        (do (tem audit-item a 1 b 2)
+        (do (bel/tem audit-item a 1 b 2)
             (let value (inst 'audit-item '((b . 7)))
               (= (list (value 'a) (value 'b)) '(1 7)))))""",
 }
@@ -490,7 +490,7 @@ for name, expression, printed in [
     ('decimal', '0.5', '1/2'),
     ('complex', '-2+3i', '-2+3i'),
 ]:
-    checks['queue-' + name] = f"""(with (value {expression} q (newq))
+    checks['queue-' + name] = f"""(bel/with (value {expression} q (newq))
         (print value q)
         (and (= (bel/car q) {bel_string(printed)})
              (= (read q) value)))"""

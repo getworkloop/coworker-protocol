@@ -25,13 +25,13 @@ Friday stays unranked. Nobody has reserved anything.
 (set decision (record/get run 'decision))
 (set chief (record/get run 'chief))
 (set graph (second (cwr/resolve--session chief)))
-(def compare--walks (list-of-rooms)
-  (map list-of-rooms (fn (x) (list (record/get x 'room) (record/get x 'longest) (record/get x 'total)))))
+(define-function compare--walks (list-of-rooms)
+  (map list-of-rooms (function (x) (list (record/get x 'room) (record/get x 'longest) (record/get x 'total)))))
 (set ordered (compare--walks (record/get shortlist 'ranked)))
 (scenarios/office/check--result 'maple-wins-and-cedar-breaks-the-tie
   ordered '((maple 4 12) (cedar 8 10) (oak 8 21)))
 (scenarios/office/check--result 'friday-stays-unranked
-  (map (record/get shortlist 'unranked) (fn (x) (record/get x 'slot))) '(friday-3))
+  (map (record/get shortlist 'unranked) (function (x) (record/get x 'slot))) '(friday-3))
 (scenarios/office/check--result 'cedar-wins-after-feedback
   (list (record/get (record/get decision 'choice) 'room)
         (record/get (record/get decision 'runner_up) 'room)
@@ -42,13 +42,13 @@ Friday stays unranked. Nobody has reserved anything.
         (scenarios/office/offer--virtual 6 '(nil 5))
         (scenarios/office/offer--virtual nil '(t 5))) '(nil nil nil))
 (scenarios/office/check--result 'only-facilities-can-read-starts
-  (map '(chief scheduler randall) (fn (person)
+  (map '(chief scheduler randall) (function (person)
     (safe (cwr/read--resource (cwr/open--session graph person) (cwr/get--graph-resource-ref graph 'plan)))))
   '(nil nil nil))
-(def inspect--requests (office)
+(define-function inspect--requests (office)
   (let requests (third (cwr/get--graph-state office))
-    (list (length (filter requests (fn (item) (identical? (first (first item)) 'share--preference))))
-          (filter requests (fn (item) (contains? '(book--meeting reserve--room) (first (first item))))))))
+    (list (length (filter requests (function (item) (identical? (first (first item)) 'share--preference))))
+          (filter requests (function (item) (contains? '(book--meeting reserve--room) (first (first item))))))))
 (scenarios/office/check--result 'ask-once-and-never-book (inspect--requests graph) '(3 nil))
 ```
 
@@ -64,7 +64,7 @@ own judgment on the recommendation without seeing private locations.
   (record/get run 'recommendation) +2 "The whiteboard makes the longer walk worthwhile."))
 (scenarios/office/check--result 'separate-grades
   (map (list ranking-grade choice-grade)
-    (fn (ref) (record/get (cwr/read--resource chief ref) 'score))) '(3 2))
+    (function (ref) (record/get (cwr/read--resource chief ref) 'score))) '(3 2))
 ```
 
 ## If Alice stays silent

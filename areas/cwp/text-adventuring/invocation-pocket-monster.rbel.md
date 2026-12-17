@@ -247,7 +247,7 @@ pocket-monster/@gm/opening-responding-receipt
 ```
 
 ```rbel code=derive-responding-indicator
-(def text-adventuring/responding? (state published-activity)
+(define-function text-adventuring/responding? (state published-activity)
   (and (identical? state 'pending)
        (identical? published-activity 'responding)))
 ```
@@ -273,7 +273,7 @@ pocket-monster/@gm/opening-responding-receipt
           read (cwr/read--resource-version session pocket-monster/conversation-ref 'latest grants)
           checkpoint (record/get read 'checkpoint_ref)
           thread (record/get read 'data)
-          activity (fn (field)
+          activity (function (field)
                      (record/get (cwr/read--resource-version session
                                   (first (record/get thread field)) checkpoint grants)
                        'data))
@@ -720,7 +720,7 @@ pocket-monster/@gm/opening-reply-invocation-ref
 => t
 
 (let text (record/get pocket-monster/@you/trail-reply 'text)
-  (if (get 'text-adventuring/codex-live-text globe id)
+  (if (get 'text-adventuring/codex-live-text globe identical?)
       (and text (string? text))
       (= text (record/get text-adventuring/pocket-monsters/scenario 'prepared_reply))))
 => t
@@ -745,7 +745,7 @@ send a message.
 (def send-next-message (text)
   (if (and text (string? text))
       (do
-        (if (not (get 'text-adventuring/codex-live-text globe id))
+        (if (not (get 'text-adventuring/codex-live-text globe identical?))
             (require "private-gm-notes.rbel.md"))
         (let number
              (set pocket-monster/next-turn-number

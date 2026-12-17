@@ -10,7 +10,7 @@ Reject malformed outputs and repeated paths before comparing or publishing.
 ```rbel code=validate
 (namespace nil)
 
-(def config/validate (outputs seen)
+(define-function config/validate (outputs seen)
   (when outputs
     (let entry (first outputs)
       (unless (and (list? entry) (= (length entry) 2)
@@ -18,7 +18,7 @@ Reject malformed outputs and repeated paths before comparing or publishing.
         (error "Expected a nonempty output path and text"))
       (when (contains? seen (first entry))
         (error (append "Duplicate output path: " (first entry))))
-      (config/validate (rest outputs) (join (first entry) seen)))))
+      (config/validate (rest outputs) (bel/join (first entry) seen)))))
 ```
 
 Compare bytes and report all stale or missing files together. Quote both
@@ -26,12 +26,12 @@ paths in the regeneration command for shells that interpret apostrophes
 and spaces.
 
 ```rbel code=compare
-(def config/escape (path)
+(define-function config/escape (path)
   (if (not path) nil
       (identical? (first path) (first "'")) (append "'\"'\"'" (config/escape (rest path)))
-      (join (first path) (config/escape (rest path)))))
+      (bel/join (first path) (config/escape (rest path)))))
 
-(def config/stale (outputs)
+(define-function config/stale (outputs)
   (when outputs
     (let (path content) (first outputs)
       (let stale (config/stale (rest outputs))
@@ -46,7 +46,7 @@ requires hard link support and a single writer. Readers can observe
 individual replacements. Both modes reject non-regular files and symlinks.
 
 ```rbel code=run
-(def config/run (document render (optional recovery))
+(define-function config/run (document render (optional recovery))
   (unless (or (not rbel/args) (= rbel/args '("--check")))
     (error (append "Usage: rbel " document " [--check]")))
   (let outputs (render)
@@ -67,6 +67,6 @@ When [all.rbel.md](all.rbel.md) loads a document, defer its output until
 all renderers are ready. Standalone commands run immediately.
 
 ```rbel code=document
-(def config/document (path render)
+(define-function config/document (path render)
   (unless (safe config/collect) (config/run path render)))
 ```
