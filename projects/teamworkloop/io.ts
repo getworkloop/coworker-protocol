@@ -253,6 +253,11 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         !Number.isSafeInteger(r[4]) || r[4] < -1 ||
         !r[1].trim() || r[1].length > 100 || /[\p{C}\p{Zl}\p{Zp}]/u.test(r[1])
       ) return [];
+      // Desktop's default branch action is shared per source. Explicit
+      // creations and older clients keep their independent request semantics.
+      if (r[3] === "create" && r[4] > 0 && r[0].startsWith("branch:")) {
+        r[3] = "ensure-branch";
+      }
       return r;
     }
     case "args":
