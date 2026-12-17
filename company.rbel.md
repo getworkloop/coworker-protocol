@@ -136,7 +136,7 @@ The [$100 rule](README.md#whats-with-all-the-parentheses) answers
 a narrow question. Does the founder need to get involved?
 
 ```rbel code=policy
-(def refund-needs-approval? (amount) (> amount 100))
+(define-function refund-needs-approval? (amount) (> amount 100))
 (export refund-needs-approval?)
 ```
 
@@ -152,12 +152,12 @@ Keeping that rule in billing means the limit still applies if support
 misunderstands it. A routine refund has to fit within the limit.
 
 ```rbel code=requests
-(def refund? (request)
+(define-function refund? (request)
   (and (record? request)
        (record/get request 'payment)
        (> (record/get request 'amount) 0)))
 
-(def routine? (request)
+(define-function routine? (request)
   (and (refund? request)
        (not (refund-needs-approval? (record/get request 'amount)))))
 ```
@@ -177,11 +177,11 @@ and another with an unexpected credit. Billing's answer has to agree
 with the request.
 
 ```rbel code=receipt-test
-(def issue--refund (session invocation request)
+(define-function issue--refund (session invocation request)
   (set ledger (prepend ledger request))
   (record/create 'status 'paid 'refund request))
 
-(def receipt? (request result)
+(define-function receipt? (request result)
   (= result (record/create 'status 'paid 'refund request)))
 ```
 
@@ -198,7 +198,7 @@ That distinction matters to the customer. A recommendation means
 the company still owes them a decision.
 
 ```rbel code=answer
-(def answer? (request result)
+(define-function answer? (request result)
   (and (= request (record/get result 'refund))
        (bel/mem (record/get result 'status) '(recommended paid))))
 ```
@@ -366,7 +366,7 @@ What work has the founder actually handed off? For the $100 refund,
 the founder can pass along the complaint and expect a receipt.
 
 ```rbel code=assign
-(def assign--refund (request key)
+(define-function assign--refund (request key)
   (let job (record/create 'request_id key 'input request)
     (cwr/request--invocation founder-session 'support 'handle--refund job '(manage))))
 
@@ -378,7 +378,7 @@ Support takes responsibility for getting the money back to the
 customer. Its request to billing belongs to the same job.
 
 ```rbel code=ask
-(def ask--billing (request task action grants key)
+(define-function ask--billing (request task action grants key)
   (let job (record/create 'request_id key 'parent_invocation_ref task 'input request)
     (cwr/request--invocation support-session 'billing action job grants)))
 
@@ -392,7 +392,7 @@ runtime has already refused it or billing has already answered,
 support can read that outcome directly.
 
 ```rbel code=outcome
-(def outcome (request)
+(define-function outcome (request)
   (with (job (cwr/read--resource support-session request)
           existing (record/get job 'final_outcome_ref)
           result (or existing (cwr/run--invocation billing-session request '(process))))
@@ -412,7 +412,7 @@ ledger
 The founder gets the receipt without having to approve the payment.
 
 ```rbel code=report
-(def report (task result)
+(define-function report (task result)
   (with (answer (record/create 'submission_id (to-text task) 'result result)
           submission (cwr/submit--result support-session task answer '(serve)))
     (record/get submission 'outcome_ref)))
@@ -483,7 +483,7 @@ the wrong customer's case. How much of the founder's approval
 carries over?
 
 ```rbel code=scope
-(def request--approved-refund (request key)
+(define-function request--approved-refund (request key)
   (let job (ask--billing request task 'issue--approved (list permission) key)
     (outcome job)))
 

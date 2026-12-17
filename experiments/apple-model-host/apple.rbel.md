@@ -9,31 +9,31 @@ are JSON lines. The caller supplies instructions and prompt text.
 (set apple/request-number nil)
 (set apple/timeout-seconds 120)
 
-(def apple/shutdown ()
+(define-function apple/shutdown ()
   (if apple/server
       (let (process output input errors) apple/server
         (set apple/server nil)
         (subprocess/kill process t)
-        (cls input)
+        (bel/cls input)
         (subprocess/wait process)
-        (cls output)))
+        (bel/cls output)))
   nil)
 
-(def apple/field (object key)
+(define-function apple/field (object key)
   (if (and (pair? object) (identical? (first object) 'object))
       (record/get (rest object) key)))
 
-(def apple/turn (key prompt instructions)
+(define-function apple/turn (key prompt instructions)
   (try result (apple/run-turn key prompt instructions)
     (do (apple/shutdown) (error result))
     result))
 
-(def apple/next-id (digits)
+(define-function apple/next-id (digits)
   (if (not digits) "1"
       (identical? (first digits) \9) (prepend (apple/next-id (rest digits)) \0)
       (prepend (rest digits) (second (bel/mem (first digits) "0123456789")))))
 
-(def apple/run-turn (key prompt instructions)
+(define-function apple/run-turn (key prompt instructions)
   (if (not apple/server)
       (set apple/server (subprocess/start nil nil 'inherit
                           (or (rbel/getenv "RBEL_APPLE_HOST") (error 'missing-apple-host)))))

@@ -10,7 +10,7 @@ it even if the exchange fails.
 
 ```rbel code=check
 (require "codex-model.rbel.md")
-(def start-fixture ()
+(define-function start-fixture ()
   (rbel/set-unsafe codex-app-server/server
     (subprocess/start nil nil 'inherit "python3" "areas/cwr/adapters/mocks/codex-json-server.py")))
 

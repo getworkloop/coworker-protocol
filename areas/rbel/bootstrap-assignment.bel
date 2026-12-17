@@ -416,5 +416,7 @@
 (def document-output-p (form)
   (and (no (caris form 'namespace))
        (no (caris form 'export))
+       (no (caris form 'define-function))
+       (no (caris form 'define-macro))
        (no (caris form 'rbel/set-unsafe))
        (rbel/reference-document-output-p form)))

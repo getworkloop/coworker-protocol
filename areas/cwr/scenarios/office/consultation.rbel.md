@@ -10,26 +10,26 @@ a separate reviewer after the round closes.
 ```rbel code=consultation-team
 (namespace scenarios)
 (require "facilities.rbel.md")
-(def add--action (person action)
+(define-function add--action (person action)
   (cwp/define--coworker
     (record/with person 'actions
       (record/with (record/get person 'actions) action
         (cwp/define--action-contract 'consult record?
-          (fn (input result) (record? result)))))))
+          (function (input result) (record? result)))))))
 
-(def invite (name route action)
+(define-function invite (name route action)
   (add--action
     (record/create 'ref name 'integrations (list (list route 'rbel-session 'session))
                    'default_integration route) action))
 
-(def extend--role (person)
+(define-function extend--role (person)
   (let role (record/get person 'ref)
     (if (identical? role 'chief) (add--action person 'recommend--room)
         (identical? role 'scheduler) (add--action person 'rank--rooms)
         (identical? role 'randall) (add--action person 'share--preference)
         person)))
 
-(def create--office (plan)
+(define-function create--office (plan)
   (with (base scenarios/office/scheduler-pack
           team (append (map (record/get base 'coworkers) extend--role)
                  (list (invite 'dan-person 'dan-repl 'share--preference)
@@ -50,20 +50,20 @@ a separate reviewer after the round closes.
                          (record/get week 'grants)))
     (cwr/create--graph pack 'randall (record/with week 'grants grants) scenarios/office/adapters)))
 
-(def ask (caller target action input key (optional parent))
+(define-function ask (caller target action input key (optional parent))
   (cwr/request--invocation caller target action
     (record/create 'request_id key 'input input 'parent_invocation_ref parent)
     (cwr/get--session-grants caller)))
 
-(def receive (session work)
+(define-function receive (session work)
   (record/get (cwr/receive--invocation session work (cwr/get--session-grants session)) 'input))
 
-(def answer (session work result)
+(define-function answer (session work result)
   (record/get (cwr/submit--result session work
     (record/create 'submission_id (to-text work) 'result result)
     (cwr/get--session-grants session)) 'outcome_ref))
 
-(def result (session ref)
+(define-function result (session ref)
   (record/get (cwr/read--resource session ref) 'result))
 ```
 
@@ -74,7 +74,7 @@ private plan and responds with aggregate walks and permitted suggestions.
 Scheduler can rank those options without knowing anybody’s starting point.
 
 ```rbel code=consult-facilities
-(def compare--rooms (graph chief parent advise rooms)
+(define-function compare--rooms (graph chief parent advise rooms)
   (with (scheduler (cwr/open--session graph 'scheduler)
           facilities (cwr/open--session graph 'facilities)
           work (ask chief 'scheduler 'rank--rooms
@@ -98,7 +98,7 @@ and otherwise keeps the walking order. A suggestion to join virtually
 stays separate even when somebody requests it.
 
 ```rbel code=consult-attendees
-(def consult (graph chief parent shortlist person replies respond)
+(define-function consult (graph chief parent shortlist person replies respond)
   (with (work (ask chief person 'share--preference shortlist (to-text person) parent)
           session (cwr/open--session graph person)
           question (receive session work)
@@ -106,23 +106,23 @@ stays separate even when somebody requests it.
     (list person (if preference
       (record/get (result chief (answer session work (record/create 'choice preference))) 'choice)))))
 
-(def office/decide--room (shortlist feedback)
+(define-function office/decide--room (shortlist feedback)
   (with (ranked (record/get shortlist 'ranked)
           best (first ranked)
           board (and (contains? (map feedback second) 'whiteboard)
-                  (find ranked (fn (item) (identical? (record/get item 'equipment) 'whiteboard))))
+                  (find ranked (function (item) (identical? (record/get item 'equipment) 'whiteboard))))
           choice (or board best))
-    (record/create 'choice choice 'walking_favorite best 'runner_up (find ranked (fn (option) (not (= option choice))))
+    (record/create 'choice choice 'walking_favorite best 'runner_up (find ranked (function (option) (not (= option choice))))
       'reason (if (not best) (if (record/get shortlist 'unranked)
                                "Walking information is missing." "No suitable room is free.")
                   (and board (not (= board best)))
                     "The requested whiteboard outweighs the longer walk."
                   "Shortest maximum walk, with total walking time breaking ties.")
       'hybrid (record/get shortlist 'hybrid) 'unranked (record/get shortlist 'unranked)
-      'missing_replies (map (filter feedback (fn (reply) (not (second reply)))) first)
-      'virtual_requests (map (filter feedback (fn (reply) (identical? (second reply) 'virtual))) first))))
+      'missing_replies (map (filter feedback (function (reply) (not (second reply)))) first)
+      'virtual_requests (map (filter feedback (function (reply) (identical? (second reply) 'virtual))) first))))
 (export office/decide--room)
-(def office/run--consultation (replies (optional plan scenarios/office/floor-plan)
+(define-function office/run--consultation (replies (optional plan scenarios/office/floor-plan)
                                         (optional advise) (optional respond) (optional decide scenarios/office/decide--room)
                                         (optional rooms scenarios/office/rooms))
   (with (graph (create--office plan)
@@ -133,7 +133,7 @@ stays separate even when somebody requests it.
           ranking (compare--rooms graph chief parent advise rooms)
           shortlist (result chief ranking)
           feedback (map (map scenarios/office/calendars first)
-                     (fn (person) (consult graph chief parent shortlist person replies respond)))
+                     (function (person) (consult graph chief parent shortlist person replies respond)))
           decision (decide shortlist feedback)
           recommendation (answer chief parent decision))
     (record/create 'organizer organizer 'chief chief 'replay_rooms rooms 'ranking ranking 'shortlist shortlist
@@ -149,11 +149,11 @@ input links to Chief's original outcome. The reviewer receives no access
 to the original private exchanges.
 
 ```rbel code=office-review
-(def office/outcome--evidence (run decision)
+(define-function office/outcome--evidence (run decision)
   (record/create 'shortlist (record/without (record/get run 'shortlist) 'advice)
     'replies (record/get run 'feedback) 'decision (record/without decision 'reason)))
 (export office/outcome--evidence)
-(def office/request--review (run evaluate)
+(define-function office/request--review (run evaluate)
   (with (organizer (record/get run 'organizer)
           graph (second (cwr/resolve--session organizer))
           reviewer (cwr/open--session graph 'reviewer)

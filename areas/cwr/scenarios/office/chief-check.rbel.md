@@ -6,17 +6,17 @@ to distinguish a rejected choice from a booking followed by an error.
 ```rbel code=chief-check
 (require "chief.rbel.md")
 
-(def check--choices (name choices expected targets (optional week scenarios/office/setup))
-  (with (graph (scenarios/office/create--chief-graph (fn (key prompt instructions) (pop choices)) week)
+(define-function check--choices (name choices expected targets (optional week scenarios/office/setup))
+  (with (graph (scenarios/office/create--chief-graph (function (key prompt instructions) (bel/pop choices)) week)
           result (scenarios/office/run--scheduling-request graph)
           requests (third (cwr/get--graph-state graph))
           chief-session (cwr/open--session graph 'chief 'chief-ai)
           parent (third (get '(schedule--meeting randall "sync") requests))
-          children (filter requests (fn (entry) (contains? '(check--availability book--meeting) (first (first entry))))))
+          children (filter requests (function (entry) (contains? '(check--availability book--meeting) (first (first entry))))))
     (scenarios/office/check--result name
       (list result
         (map (reverse children)
-          (fn (entry)
+          (function (entry)
             (let data (cwr/read--resource chief-session (third entry))
               (if (= parent (record/get data 'parent_invocation_ref))
                   (record/get data 'target_ref))))))
@@ -39,7 +39,7 @@ the right time, Chief can only ask for availability.
 (let week
      (record/with scenarios/office/setup 'grants
        (filter (record/get scenarios/office/setup 'grants)
-             (fn (grant) (not (identical? (first grant) 'reserve)))))
+             (function (grant) (not (identical? (first grant) 'reserve)))))
   (check--choices 'chief-cannot-book-without-permission '("check-dan" "check-alice" "book-tuesday-10")
     '((reason executor-failed)) '(dan alice) week))
 ```

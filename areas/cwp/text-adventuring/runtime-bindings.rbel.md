@@ -11,12 +11,12 @@ assembly does not start Codex or inspect account credentials.
 (require "coworker-gm-codex.rbel.md")
 (require "coworker-roller-software.rbel.md")
 
-(if (not (get 'text-adventuring/local-adapters globe id))
+(if (not (get 'text-adventuring/local-adapters globe identical?))
   (set text-adventuring/local-adapters
   (list '(rbel-session session nil)
         (list 'gm-software 'response text-adventuring/gm-software-respond)
         (list 'gm-codex 'response
-          (fn (session invocation source conversation)
+          (function (session invocation source conversation)
             (text-adventuring/gm-codex-respond session invocation source conversation
               'gm-read-grant 'gm-fulfill-grant)))
         (list 'cwr/adapters/software 'action cwr/adapters/software/run--action))))

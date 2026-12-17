@@ -15,7 +15,7 @@ handling without starting Codex or decoding JSON.
      ("params" (("threadId" "t1") ("turn" (("id" "u1") ("status" "completed"))))))
     (("id" "turn/start") ("result" (("turn" (("id" "u1"))))))))
 (dyn codex-app-server/receive
-  (fn (deadline)
+  (function (deadline)
     (if (not manual/events) (error 'manual-events-exhausted))
     (let event (first manual/events)
       (set manual/events (rest manual/events))

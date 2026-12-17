@@ -12,7 +12,7 @@ delivery through the latest post.
 
 ```rbel code=delivery
 (namespace worker)
-(def deliver (thread message author question)
+(define-function deliver (thread message author question)
   (let through (io "through" folder thread)
     (let (_ instructions messages)
          (query store (arr "undelivered" through message "" thread))
@@ -37,7 +37,7 @@ Completed
 ```rbel code=queue
 (set active nil conversation nil waiting nil)
 
-(def check-work ()
+(define-function check-work ()
   (when (and enabled (not active))
     (let pending (rest (query store '(array "next")))
       (if pending
@@ -50,7 +50,7 @@ Completed
           (set waiting (rest waiting) active 'silent)
           (deliver thread 0 "" ""))))))
 
-(def posted (thread ask)
+(define-function posted (thread ask)
   (unless (or ask (contains? waiting thread))
     (set waiting (append waiting (list thread))))
   (check-work))
@@ -63,10 +63,10 @@ Completed
 Keep the visible reply within the chat transport limit.
 
 ```rbel code=reply
-(def read-answer (raw)
+(define-function read-answer (raw)
   (when (string? raw) (io "spaces" raw)))
 
-(def limit-reply (answer)
+(define-function limit-reply (answer)
   (if (identical? t (io "limit" answer 1600)) answer
       (cat (io "prefix" answer 1599) "…")))
 ```
@@ -80,14 +80,14 @@ I couldn't finish this request. Please mention me again to retry.
 ```
 
 ```rbel code=finish
-(def publish (raw)
+(define-function publish (raw)
   (let answer (read-answer raw)
     (unless (and answer (identical? t (io "printable" answer)))
       (set answer (io "trim" retry-message)))
     (broadcast (query store (arr "reply" active (limit-reply answer))) nil nil conversation)
     (say (io "trim" completed-label) " " active)))
 
-(def finish (raw)
+(define-function finish (raw)
   (unless (identical? active 'silent) (publish raw))
   (set active nil)
   (check-work))
