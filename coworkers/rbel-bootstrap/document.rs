@@ -216,7 +216,12 @@ fn bel_override(name: &Value) -> Option<Value> {
 // Only trim the initial library. A program can still define its own globals.
 pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String> {
     const DEFAULT: &str = include_str!("../../areas/rbel/default-names.txt");
-    let keep: std::collections::HashSet<_> = DEFAULT.split_whitespace().collect();
+    // Reader syntax and the three migration aliases are separate from the
+    // ordinary default operations. The evaluator also emits fn in expansions.
+    let keep: std::collections::HashSet<_> = DEFAULT.split_whitespace().chain([
+        "def", "mac", "fn", "if", "quote", "bquote", "comma", "comma-at",
+        "where", "dyn", "after", "ccc", "thread", "o",
+    ]).collect();
     let globe = evaluator.runtime_form(symbol("globe"))?;
     let rows = proper_list(globe.clone())?;
     let mut visible = Vec::new();
@@ -227,8 +232,8 @@ pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String>
             if let Value::Symbol(name) = &cell.borrow().0 { available.insert(name.clone(), row.clone()); }
         }
     }
-    for name in keep.iter() {
-        if !available.contains_key(*name) { return Err(format!("missing default name {name}")); }
+    for name in DEFAULT.split_whitespace() {
+        if !available.contains_key(name) { return Err(format!("missing default name {name}")); }
     }
     for row in rows {
         if let Value::Pair(cell) = &row {
@@ -275,8 +280,7 @@ fn qualify_library_calls(value: &Value, available: &std::collections::HashMap<Rc
                     return v.clone();
                 }
                 let left = match &head {
-                    Value::Symbol(key) if (op || matches!(key.as_ref(), "id" | "join" | "no" | "digit" | "atom" | "pair" | "sym" | "nom" | "prn" | "pr" | "ins" | "outs" | "i10"))
-                        && names.contains_key(key) && !keep.contains(key.as_ref())
+                    Value::Symbol(key) if names.contains_key(key) && !keep.contains(key.as_ref())
                         && names.contains_key(format!("bel/{key}").as_str()) => symbol(&format!("bel/{key}")),
                     _ => rewrite(&head, true, names, keep),
                 };
@@ -289,9 +293,30 @@ fn qualify_library_calls(value: &Value, available: &std::collections::HashMap<Rc
                 let Value::Pair(link) = cursor else { unreachable!() };
                 cursor = link.borrow().1.clone();
             }
+            fn locals(v: &Value, names: &mut std::collections::HashSet<Rc<str>>) {
+                match v {
+                    Value::Symbol(s) => { names.insert(s.clone()); }
+                    Value::Pair(p) => {
+                        let fields = p.borrow();
+                        if is_status(&fields.0, "o") {
+                            if let Value::Pair(args) = &fields.1 {
+                                locals(&args.borrow().0, names);
+                            }
+                        } else {
+                            locals(&fields.0, names);
+                            locals(&fields.1, names);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            let mut bound = std::collections::HashSet::new();
+            locals(parameters, &mut bound);
+            let mut keep = keep.clone();
+            keep.extend(bound.iter().map(|s| s.as_ref()));
             for (field, op) in [(parameters, false), (body, true)] {
                 let Value::Pair(link) = cursor else { unreachable!() };
-                link.borrow_mut().0 = rewrite(field, op, available, keep);
+                link.borrow_mut().0 = rewrite(field, op, available, &keep);
                 cursor = link.borrow().1.clone();
             }
         }
@@ -374,7 +399,7 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
         match value {
             Value::Symbol(name) => match name.as_ref() {
                 "bqex" | "bqexpair" | "bqthru" => symbol(&format!("rbel/public-{name}")),
-                "cons" => symbol("bel/cons"),
+                "cons" | "spa" | "spd" => symbol(&format!("bel/{name}")),
                 _ => value.clone(),
             },
             Value::Pair(pair) => {

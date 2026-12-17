@@ -529,6 +529,7 @@ impl Evaluator {
             EmbeddedImage::Repl => (include_bytes!(concat!(env!("RBEL_STARTUP_IMAGES"), "/repl.rbs")), true),
         };
         let (mut evaluator, state) = Self::decode_startup(document, bytes)?;
+        super::document::finish_vocabulary(&mut evaluator)?;
         evaluator.activate_bundled_compiler(repl);
         evaluator.seal_trusted_bundled_dependencies();
         // Source certification fails closed when a bundled printer-image input changes.

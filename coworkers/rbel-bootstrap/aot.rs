@@ -8190,13 +8190,18 @@ fn expand_with_constructor(
     if !left_changed && !right_changed {
         return Some((quote_syntax(value.clone()), false));
     }
+    let (spa, spd) = if constructor == "bel/cons" {
+        ("bel/spa", "bel/spd")
+    } else {
+        ("spa", "spd")
+    };
     let expansion = match (splice_operand(&left)?, splice_operand(&right)?) {
         (None, None) => list([symbol(constructor), left, right]),
-        (Some(left), None) => list([symbol("append"), list([symbol("spa"), left]), right]),
-        (None, Some(right)) => list([symbol("apply"), symbol(constructor), left, list([symbol("spd"), right])]),
+        (Some(left), None) => list([symbol("append"), list([symbol(spa), left]), right]),
+        (None, Some(right)) => list([symbol("apply"), symbol(constructor), left, list([symbol(spd), right])]),
         (Some(left), Some(right)) => list([
             symbol("apply"), symbol("append"),
-            list([symbol("spa"), left]), list([symbol("spd"), right]),
+            list([symbol(spa), left]), list([symbol(spd), right]),
         ]),
     };
     Some((expansion, true))

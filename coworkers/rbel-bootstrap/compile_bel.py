@@ -2047,7 +2047,7 @@ def render_definitions(definitions):
                 return [rename(item) for item in form]
             if form in ("bqex", "bqthru", "bqexpair"):
                 return "rbel/public-" + form
-            return "bel/cons" if form == "cons" else form
+            return "bel/" + form if form in ("cons", "spa", "spd") else form
         guard = "canonical_public_quasiquote_family" if public else "canonical_quasiquote_family"
         handler = "try_public_quasiquote" if public else "try_full_quasiquote"
         out.extend([
