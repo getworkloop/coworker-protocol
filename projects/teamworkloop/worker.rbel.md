@@ -2,7 +2,7 @@
 
 The [chat host](chat.rbel.md) calls `worker/check-work` at startup and
 after a post. It calls `worker/finish` when Codex answers. The room
-keeps accepting messages while Codex works on one request at a time.
+keeps accepting messages while Codex works on one request per conversation at a time.
 
 ## Deliver new messages
 
@@ -35,20 +35,26 @@ Completed
 ```
 
 ```rbel code=queue
-(set active nil conversation nil waiting nil)
+(set active nil waiting nil)
+
+(define-function start-job (thread key message author question)
+  (set active (bel/cons (list thread key message) active))
+  (when key (say (io "trim" started-label) " " key))
+  (deliver thread message author question))
+
+(define-function available (thread)
+  (and (< (length active) 4) (not (get thread active))))
 
 (define-function check-work ()
-  (when (and enabled (not active))
-    (let pending (rest (query store '(array "next")))
-      (if pending
-        (let (key question author thread message) pending
-          (set active key conversation thread)
-          (say (io "trim" started-label) " " active)
-          (deliver thread message author question))
-        waiting
-        (let thread (first waiting)
-          (set waiting (rest waiting) active 'silent)
-          (deliver thread 0 "" ""))))))
+  (when enabled
+    (map (rest (query store '(array "jobs")))
+      (function ((_ key question author thread message))
+        (when (available thread)
+          (start-job thread key message author question))))
+    (map waiting (function (thread)
+      (when (available thread)
+        (set waiting (filter waiting (function (n) (not (= n thread)))))
+        (start-job thread nil 0 "" ""))))))
 
 (define-function posted (thread ask)
   (unless (or ask (contains? waiting thread))
@@ -60,15 +66,16 @@ Completed
 
 ## Commit the reply
 
-Keep the visible reply within the chat transport limit.
+Progress is live only. Only a final answer closes the durable request.
 
 ```rbel code=reply
-(define-function read-answer (raw)
-  (when (string? raw) (io "spaces" raw)))
-
-(define-function limit-reply (answer)
-  (if (identical? t (io "limit" answer 1600)) answer
-      (cat (io "prefix" answer 1599) "…")))
+(define-function progress (thread text)
+  (let job (get thread active)
+    (when (and (second job) (identical? t (io "printable" text)))
+      (map clients (function ((peer name desktop))
+        (if (identical? desktop 'v2) (io "progress" peer thread (third job) text)
+            (and (not desktop) (= thread 1)) (send-line peer (arr "assistant (working)" text))))))))
+(export progress)
 ```
 
 If Codex returns no usable text, give the sender
@@ -80,16 +87,14 @@ I couldn't finish this request. Please mention me again to retry.
 ```
 
 ```rbel code=finish
-(define-function publish (raw)
-  (let answer (read-answer raw)
-    (unless (and answer (identical? t (io "printable" answer)))
-      (set answer (io "trim" retry-message)))
-    (broadcast (query store (arr "reply" active (limit-reply answer))) nil nil conversation)
-    (say (io "trim" completed-label) " " active)))
-
-(define-function finish (raw)
-  (unless (identical? active 'silent) (publish raw))
-  (set active nil)
+(define-function finish (thread raw)
+  (let key (second (get thread active))
+    (when key
+      (let answer (if (and (string? raw) (io "trim" raw) (identical? t (io "printable" raw)))
+                      raw (io "trim" retry-message))
+        (broadcast (query store (arr "reply" key answer)) nil nil thread)
+        (say (io "trim" completed-label) " " key))))
+  (set active (filter active (function (job) (not (= thread (first job))))))
   (check-work))
 (export finish)
 ```

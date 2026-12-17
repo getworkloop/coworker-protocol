@@ -179,10 +179,9 @@ Desktop to keep every post visible. The request key stays on the host.
               post (cwr/send--message writer target
                      (record/create 'send_id key 'text text) grants)
               source (record/get post 'message_ref))
-        (when ask
+        (list source (when ask
           (cwr/request--invocation writer 'assistant 'respond_to--message
-            (record/create 'request_id key 'source_message_ref source) grants))
-        source)))))
+            (record/create 'request_id key 'source_message_ref source) grants))))))))
 
 (define-function launch/send (name key text ask target)
   (with (session (launch/session name launch/sessions)
@@ -194,26 +193,41 @@ Desktop to keep every post visible. The request key stays on the host.
           (if (and (= thread target) (= original text))
               (list 'array "replay" (launch/ref (record/get receipt 'message_ref)))
               '(array "conflict")))
-        (launch/deliver (launch/post name key text ask target)))))
+        (let (source work) (launch/post name key text ask target)
+          (when work (set launch/queue (append launch/queue (list work))))
+          (launch/deliver source)))))
 
-(define-function launch/next ()
-  (cwr/next--response launch/assistant (cwr/get--session-grants launch/assistant)))
+; CWR owns recovery. Cache only outstanding work after admission, so a
+; normal post never has to walk the entire graph. If the host stopped with
+; requests in flight, recover the tail beginning at the oldest pending ref.
+(define-function launch/recover ()
+  (let oldest (cwr/next--response launch/assistant (cwr/get--session-grants launch/assistant))
+    (when oldest
+      (let rows (second (cwr/get--graph-state launch/instance))
+        (while (and rows (> (second (first rows)) (third oldest)))
+          (let (ref version readers data) (first rows)
+            (when (and (pair? ref) (identical? (second ref) 'response)
+                       (= version (third ref))
+                       (identical? 'pending (record/get (cwr/read--resource launch/assistant ref) 'state)))
+              (set launch/queue (bel/cons ref launch/queue))))
+          (set rows (rest rows)))
+        (set launch/queue (bel/cons oldest launch/queue))))))
 
-(define-function launch/pending ()
-  (let work (launch/next)
-    (if work
-        (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
-          (let message (cwr/read--resource launch/assistant source)
-            (list 'array (to-text work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)) (third (record/get message 'conversation_ref)) (third source))))
-        '(array))))
+(define-function launch/job (work)
+  (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
+    (let message (cwr/read--resource launch/assistant source)
+      (list 'array (to-text work) (record/get message 'text)
+            (symbol-to-text (record/get message 'author_ref))
+            (third (record/get message 'conversation_ref)) (third source)))))
 
 (define-function launch/reply (key text)
-  (let work (launch/next)
-    (unless (and work (= key (to-text work))) (error 'wrong-response))
+  (let work (find launch/queue (function (ref) (= key (to-text ref))))
+    (unless work (error 'wrong-response))
     (launch/edit (function ()
       (cwr/request--invocation launch/responder (record/get (cwr/read--resource launch/assistant work) 'conversation_ref) 'reply_to--message
         (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
         (cwr/get--session-grants launch/responder))))
+    (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
 
@@ -240,7 +254,8 @@ Desktop to keep every post visible. The request key stays on the host.
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))
             (launch/send name key text (= op "ask") target) '(array "conflict")))
-        (and enabled (= op "next")) (launch/pending)
+        (and enabled (= op "next")) (if launch/queue '(array t) '(array))
+        (and enabled (= op "jobs")) (bel/cons 'array (map launch/queue launch/job))
         (and enabled (= op "reply")) (launch/reply name key)
         (error 'invalid-command)))))
 
@@ -253,6 +268,8 @@ Desktop to keep every post visible. The request key stays on the host.
                          (identical? role 'team) '(randall dan justin) '(randall dan)))
   (let enabled (contains? '(assistant team launch) role)
     (launch/open enabled)
+    (set launch/queue nil)
+    (when enabled (launch/recover))
     (launch/write '(array "ready"))
     (bel/whilet line (rbel/read-line rbel/stdin)
       (launch/write (launch/request (rbel/json (list 'decode line)) enabled)))))

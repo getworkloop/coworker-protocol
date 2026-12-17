@@ -24,8 +24,8 @@ refer to that operator's working directory.
     (when (identical? line 'null) (error 'disconnected))
     (decode line)))
 (define-function exists (path) (identical? t (io "exists" path)))
-(define-function valid-text (text limit)
-  (and (string? text) text (identical? t (io "limit" text limit))
+(define-function valid-text (text)
+  (and (string? text) text
        (identical? t (io "printable" text)) (io "trim" text)))
 (set project (io "root")
      binary (append project "/../rbel-log/target/debug/rbel-log")

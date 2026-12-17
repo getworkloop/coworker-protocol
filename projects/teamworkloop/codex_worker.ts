@@ -1,4 +1,4 @@
-// The room serializes requests. Only one RPC or turn is outstanding.
+// Each worker handles one conversation at a time. Only one RPC or turn is outstanding.
 type Message = [string, string, string, [string, string, number]];
 export type Delivery = [
   string,
@@ -39,13 +39,12 @@ export class Codex {
   ) {}
   async deliver(
     [folder, room, source, author, question, instructions, messages]: Delivery,
+    progress: (text: string) => void = () => {},
   ) {
-    const deadline = Date.now() + 300000;
     const write = (value: unknown) => this.send(JSON.stringify(value));
     const next = async () => {
-      const remaining = deadline - Date.now();
-      if (remaining <= 0) throw Error("Codex timeout");
-      const line = await this.read(remaining);
+      // Active turns have no wall-clock limit. Recover a silent provider.
+      const line = await this.read(30 * 60 * 1000);
       if (!line) throw Error("Codex disconnected");
       const event = JSON.parse(line);
       if (event.method && event.id != null) {
@@ -126,9 +125,11 @@ export class Codex {
       if (params?.threadId !== threadId) continue;
       if (
         method === "item/completed" && params.turnId === turn.id &&
-        params.item.type === "agentMessage" &&
-        params.item.phase !== "commentary"
-      ) answer = params.item.text;
+        params.item.type === "agentMessage"
+      ) {
+        if (params.item.phase === "commentary") progress(params.item.text);
+        else answer = params.item.text;
+      }
       if (method === "turn/completed" && params.turn.id === turn.id) {
         if (params.turn.status !== "completed" || !answer.trim()) {
           throw Error("No Codex reply");

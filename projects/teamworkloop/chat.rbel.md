@@ -52,7 +52,7 @@ reference and a receipt only on the connection that posted the message.
       (do
         (if (identical? desktop 'v2)
           (do
-            (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false)))
+            (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false) "progress"))
             (map (rest (query store (arr "catalog"))) (function (row)
               (send-line peer (arr "conversation" row 'null))
               (map (history-for name (second row))
@@ -73,7 +73,7 @@ reference and a receipt only on the connection that posted the message.
             (send-line socket (arr "conversation" row (if (= socket peer) receipt 'null))))))
         (send-line peer (arr "conflict" receipt))))))
 (define-function post ((peer name desktop) line)
-  (with (request (if (identical? desktop 'v2) (io "request" line) desktop (safe (decode line)) (arr (io "random" 16) line))
+  (with (request (if (identical? desktop 'v2) (io "request" line) desktop (safe (decode line)) (arr (io "random" 16) (io "terminalText" line)))
           receipt (when (and (pair? request) (identical? 'array (first request)) (or (= 3 (length request)) (identical? desktop 'v2)))
                     (second request))
           text (when receipt (third request))
@@ -81,9 +81,9 @@ reference and a receipt only on the connection that posted the message.
     (if (and receipt (identical? desktop 'v2) (= 6 (length request)))
         (change-room peer name request)
         (and (string? receipt) receipt (identical? t (io "limit" receipt 64))
-             (identical? t (io "printable" receipt)) (valid-text text 1000))
+             (identical? t (io "printable" receipt)) (valid-text text))
       (with (trimmed (io "trim" text)
-              ask (and enabled (or (= trimmed "@assistant") (starts-with? trimmed "@assistant ")))
+              ask (and enabled (identical? t (io "mention" trimmed)))
               key (if desktop (cat "desktop:" receipt) receipt)
               result (query store (arr (if ask "ask" "send") name key text n)))
         (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))
@@ -113,10 +113,12 @@ processing the first client event.
   (while t
     (let (_ kind peer line . extra) (append (io "event") (list nil nil))
       (if (= kind "closed") (set clients (filter clients (function (c) (not (= peer (first c))))))
-          (= kind "result") (worker/finish line)
+          (= kind "result") (worker/finish peer line)
+          (= kind "progress") (worker/progress peer line)
           (= kind "exit") (error 'log-stopped)
           (let client (get peer clients)
-            (if client (post client line) (accept-peer peer line)))))))
+            (if (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)
+                client (post client line) (accept-peer peer line)))))))
 ```
 
 ## Terminal client
@@ -136,8 +138,8 @@ Wait for admission before accepting keyboard input.
         (let (_ kind socket line . extra) (append (io "event") (list nil nil))
           (if (= kind "input")
               (when (io "trim" line)
-                (if (valid-text line 1000) (io "write" peer line)
-                    (io "warn" "Use up to 1000 printable characters.")))
+                (if (valid-text line) (io "write" peer line)
+                    (io "warn" "Use printable text.")))
               (= kind "line")
               (let (_ author text quote . extra) (append (decode line) (list nil))
                 (when quote (say "  ↳ " quote))
