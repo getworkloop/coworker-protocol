@@ -12,20 +12,20 @@ the caller supplies flags in a different order.
 (def parse-value (kind text)
   (if (= kind '(string)) text
       (= kind '(integer))
-        (let digits (if (id (first text) \-) (rest text) text)
-          (unless (and digits (all? digits digit)) (err 'expected-integer))
+        (let digits (if (identical? (first text) \-) (rest text) text)
+          (unless (and digits (all? digits digit)) (error 'expected-integer))
           (let value (read (list digits))
-            (unless (integer? value) (err 'expected-integer))
-            (if (id (first text) \-) (- 0 value) value)))
-      (err 'unsupported-terminal-type)))
+            (unless (integer? value) (error 'expected-integer))
+            (if (identical? (first text) \-) (- 0 value) value)))
+      (error 'unsupported-terminal-type)))
 
 (def options (fields args seen)
   (if (not args) seen
-      (not (rest args)) (err (append "missing-flag-value: " (first args)))
+      (not (rest args)) (error (append "missing-flag-value: " (first args)))
       (let (flag value . rest) args
         (let field (find fields (fn (f) (= flag (append "--" (symbol-to-text (first f))))))
-          (unless field (err (append "unknown-flag: " flag)))
-          (when (get (first field) seen) (err (append "duplicate-flag: " flag)))
+          (unless field (error (append "unknown-flag: " flag)))
+          (when (get (first field) seen) (error (append "duplicate-flag: " flag)))
           (options fields rest
             (prepend seen (list (first field) (parse-value (second field) value))))))))
 
@@ -34,7 +34,7 @@ the caller supplies flags in a different order.
     (map (filter fields
                (fn (field)
                  (or (get (first field) values)
-                     (and (contains? (drop field 2) '(required)) (err (append "missing-required-flag: --" (symbol-to-text (first field))))))))
+                     (and (contains? (drop field 2) '(required)) (error (append "missing-required-flag: --" (symbol-to-text (first field))))))))
          (fn (field) (get (first field) values)))))
 ```
 
@@ -47,7 +47,7 @@ reaches the selected executor. CWR records denied and invalid requests too.
                  (record/create 'request_id "terminal-1" 'input input)
                  (cwr/get--session-grants session))
           state (record/get (cwr/read--resource session work) 'state))
-    (when (id state 'pending)
+    (when (identical? state 'pending)
       (let (actor graph) (cwr/resolve--session session)
         (withs (fixture (first graph)
                 route (record/get (record/get fixture 'bindings) target)
@@ -93,7 +93,7 @@ read access to retrieve the outcome. Help never submits a request.
   (if (and text (all? text (fn (c) (contains? "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-" c))))
       text
       (append "'" (apply append (map text (fn (c)
-        (if (id c (first "'")) "'\\''" (list c))))) "'")))
+        (if (identical? c (first "'")) "'\\''" (list c))))) "'")))
 
 (def show (((target action) contract) detail)
   (withs (name (append "cwr " (symbol-to-text target) " " (symbol-to-text action))
@@ -120,7 +120,7 @@ read access to retrieve the outcome. Help never submits a request.
         (list "input" (prepend (map (record/get contract 'input) json-field) 'array))))
 
 (def show-help (entries path json)
-  (when (and path (not entries)) (err "unknown-coworker-or-action: try cwr --help"))
+  (when (and path (not entries)) (error "unknown-coworker-or-action: try cwr --help"))
   (if json
       (line (rbel/json (list 'encode (prepend (map entries json-action) 'array))))
       (do (line "Usage: cwr [--json] COWORKER ACTION [--field value ...]")
@@ -143,14 +143,14 @@ so an unavailable action cannot reveal its fields through errors.
       (list (symbol-to-text key) (if (integer? value) (std/json/writer/integer value) value)))) 'object))))
 
 (def run (session entries args json)
-  (unless (rest args) (err "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))
-  (unless entries (err "unknown-coworker-or-action or permission-denied: try cwr --help"))
+  (unless (rest args) (error "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))
+  (unless entries (error "unknown-coworker-or-action or permission-denied: try cwr --help"))
   (let ((target action) contract) (first entries)
     (withs (input (input (record/get contract 'input) (drop args 2))
             outcome (invoke session target action input)
             result (record/get outcome 'result))
       (unless (= 200 (record/get outcome 'status_code))
-        (err (append (symbol-to-text (record/get result 'reason)) ": try cwr "
+        (error (append (symbol-to-text (record/get result 'reason)) ": try cwr "
                      (symbol-to-text target) " " (symbol-to-text action) " --help")))
       (line (if json (json-result result) (to-text result)))
       (if (= 0 (record/get result 'exit_code 0)) "ok" "failed"))))

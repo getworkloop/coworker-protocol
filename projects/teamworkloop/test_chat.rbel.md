@@ -11,7 +11,7 @@ compare the order of concurrent sends, disconnect and read the log again.
   (encode (list 'object (list "cert" (io "file" (path "host.pem"))) '("token" "not-a-member"))))
 (set rejected (client "invalid"))
 (assert-equal (io "read" rejected) 'null)
-(when (= 0 (io "wait" rejected)) (err 'accepted-invalid-invite))
+(when (= 0 (io "wait" rejected)) (error 'accepted-invalid-invite))
 (set randall (join-person "randall") dan (join-person "dan")
      greeting "Launch “today” 🐈 (err 'never-evaluate)"
      first-line (append "randall> " greeting))
@@ -22,7 +22,7 @@ compare the order of concurrent sends, disconnect and read the log again.
 (io "write" randall "yes")
 (set replies (list (io "read" dan) (io "read" dan)))
 (expect-lines randall replies)
-(unless (and (contains? replies "dan> yes") (contains? replies "randall> yes")) (err 'missing-reply))
+(unless (and (contains? replies "dan> yes") (contains? replies "randall> yes")) (error 'missing-reply))
 (stop dan)
 (io "write" randall "offline")
 (assert-equal (io "read" randall) "randall> offline")

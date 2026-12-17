@@ -30,9 +30,9 @@ before the response to `turn/start`.
                         '("turn" (("id" "mock-turn") ("status" "completed"))))))
                 (list (list "id" id) '("result" (("turn" (("id" "mock-turn")))))))))
         (= method "initialized") nil
-        (err 'unexpected-codex-request))))
+        (error 'unexpected-codex-request))))
 (def codex-receive (deadline)
-  (if (not codex-queue) (err 'mock-codex-queue-empty))
+  (if (not codex-queue) (error 'mock-codex-queue-empty))
   (let message (first codex-queue)
     (set codex-queue (rest codex-queue))
     message))

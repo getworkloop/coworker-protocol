@@ -15,21 +15,21 @@ looks like a program stays data when read back.
 (def pack (x)
   (if (not x) 'null
       (symbol? x) (list 'array "symbol" (symbol-to-text x))
-      (id (type x) 'char) (list 'array "char" (list x))
+      (identical? (type x) 'char) (list 'array "char" (list x))
       (string? x) x
       (integer? x) (list 'array "integer" (rbel/integer/to-text x))
       (list? x) (prepend (prepend (map x pack) "list") 'array)
-      (err 'unsupported-log-value)))
+      (error 'unsupported-log-value)))
 
 (def unpack (x)
-  (if (id x 'null) nil
+  (if (identical? x 'null) nil
       (string? x) x
-      (not (id (first x) 'array)) (err 'invalid-log-record)
+      (not (identical? (first x) 'array)) (error 'invalid-log-record)
       (= (second x) "symbol") (text-to-symbol (third x))
       (= (second x) "char") (first (third x))
       (= (second x) "integer") (rbel/integer/from-text (third x))
       (= (second x) "list") (map (drop x 2) unpack)
-      (err 'invalid-log-record)))
+      (error 'invalid-log-record)))
 ```
 
 ## Append
@@ -56,7 +56,7 @@ pass the returned position to the next call.
 ```rbel code=observe
 (def next (cap op after)
   (let row (rbel/capability cap (list 'array op (rbel/integer/to-text after)))
-    (unless (id row 'null)
+    (unless (identical? row 'null)
       (list (rbel/integer/from-text (second row))
             (unpack (rbel/json (list 'decode (third row))))))))
 (def read (cap after) (next cap "read" after))

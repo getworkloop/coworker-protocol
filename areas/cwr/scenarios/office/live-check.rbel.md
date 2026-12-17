@@ -5,15 +5,15 @@
 (set calls nil)
 (def pretend (role evidence instructions model)
   (set calls (prepend calls role))
-  (if (id role 'scheduler) '(("reason" "Maple minimizes walking."))
-      (id role 'dan-person) '(("preference" "Whiteboard"))
-      (id role 'alice-person) '(("preference" "Virtual if possible"))
-      (id role 'chief) '(("index" 2) ("reason" "Cedar has the whiteboard despite the walk."))
-      (id role 'reviewer)
+  (if (identical? role 'scheduler) '(("reason" "Maple minimizes walking."))
+      (identical? role 'dan-person) '(("preference" "Whiteboard"))
+      (identical? role 'alice-person) '(("preference" "Virtual if possible"))
+      (identical? role 'chief) '(("index" 2) ("reason" "Cedar has the whiteboard despite the walk."))
+      (identical? role 'reviewer)
         (do (if (or (record/get evidence 'model) (record/get evidence 'policy)
-                    (record/get evidence 'plan)) (err 'unexpected-evidence))
+                    (record/get evidence 'plan)) (error 'unexpected-evidence))
             '(("score" 2) ("reason" "Valid tradeoff.") ("preferences" "yes") ("explanation" "yes")))
-      (err 'unknown-role)))
+      (error 'unknown-role)))
 (set run (scenarios/office/open--round "Either" "test" 'baseline pretend))
 (set review (scenarios/office/review--round run pretend))
 (scenarios/office/check--result 'one-turn-each (reverse calls)
@@ -34,7 +34,7 @@
 ```
 
 ```rbel code=changes-check
-(set remaining (filter scenarios/office/rooms (fn (room) (not (id (second room) 'cedar)))))
+(set remaining (filter scenarios/office/rooms (fn (room) (not (identical? (second room) 'cedar)))))
 (set changed (scenarios/office/open--round "Screen" "test" 'tradeoffs pretend
                     scenarios/office/floor-plan remaining))
 (scenarios/office/check--result 'closed-room-cannot-be-selected

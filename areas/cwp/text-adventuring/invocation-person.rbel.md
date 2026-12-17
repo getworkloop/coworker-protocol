@@ -71,10 +71,10 @@ outcome. Reading pending work does not start it.
 (set person-example/invocation
   (cwr/request--invocation person-example/caller 'roller/coworker 'roll--die
     person-example/request '(you-roll)))
-(if (not (id 'pending (record/get (person-example/read person-example/invocation) 'state)))
-    (err 'request-did-not-remain-pending))
+(if (not (identical? 'pending (record/get (person-example/read person-example/invocation) 'state)))
+    (error 'request-did-not-remain-pending))
 (if (safe (cwr/await--outcome person-example/caller person-example/invocation))
-    (err 'pending-work-has-final-outcome))
+    (error 'pending-work-has-final-outcome))
 ```
 
 ```rbel example=pending-person-roll
@@ -95,9 +95,9 @@ receives of running work only read its context.
 (set person-example/context
   (cwr/receive--invocation person-example/executor person-example/invocation '(roller-work)))
 (if (not (= '((sides 20) (seed 7)) (record/get person-example/context 'input)))
-    (err 'wrong-executor-input))
+    (error 'wrong-executor-input))
 (if (not (= person-example/invocation (record/get person-example/context 'invocation_ref)))
-    (err 'wrong-executor-invocation))
+    (error 'wrong-executor-invocation))
 ```
 
 ## Submit and correct a result
@@ -110,12 +110,12 @@ runtime accepts the valid result and records final completion.
 (set person-example/invalid
   (cwr/submit--result person-example/executor person-example/invocation
     '((submission_id "answer-1") (result ((value 9)))) '(roller-work)))
-(if (record/get person-example/invalid 'complete) (err 'invalid-result-completed-work))
+(if (record/get person-example/invalid 'complete) (error 'invalid-result-completed-work))
 (if (record/get (person-example/read person-example/invocation) 'final_outcome_ref)
-    (err 'rejection-closed-invocation))
+    (error 'rejection-closed-invocation))
 (if (not (= 400 (record/get (person-example/read (record/get person-example/invalid 'outcome_ref))
                         'status_code)))
-    (err 'missing-rejection-outcome))
+    (error 'missing-rejection-outcome))
 (set person-example/result
   '((submission_id "answer-2") (result ((value 8)))))
 (set person-example/completed
@@ -127,7 +127,7 @@ runtime accepts the valid result and records final completion.
              (= person-example/outcome (record/get person-example/completed 'outcome_ref))
              (= 8 (record/get (record/get (person-example/read person-example/outcome) 'result) 'value))
              (= 2 (length (record/get (person-example/read person-example/invocation) 'outcome_refs)))))
-    (err 'incorrect-person-completion))
+    (error 'incorrect-person-completion))
 ```
 
 ```rbel example=completed-person-roll
@@ -150,18 +150,18 @@ attempts must leave the graph checkpoint unchanged.
 (if (not (= person-example/completed
   (cwr/submit--result person-example/executor person-example/invocation
     person-example/result '(roller-work))))
-    (err 'completion-replayed))
+    (error 'completion-replayed))
 (if (safe (list (cwr/submit--result person-example/executor person-example/invocation
   '((submission_id "answer-2") (result ((value 9)))) '(roller-work))))
-    (err 'changed-submission-accepted))
+    (error 'changed-submission-accepted))
 (if (safe (list (cwr/submit--result person-example/executor person-example/invocation
   '((submission_id "answer-3") (result ((value 9)))) '(roller-work))))
-    (err 'completed-work-reopened))
+    (error 'completed-work-reopened))
 (if (safe (list (cwr/submit--result person-example/caller person-example/invocation
   '((submission_id "forged-answer") (result ((value 8)))) '(you-complete))))
-    (err 'wrong-executor-accepted))
+    (error 'wrong-executor-accepted))
 (if (not (= person-example/checkpoint (first (cwr/get--graph-state person-example/graph))))
-    (err 'repeated-or-rejected-submit-changed-graph))
+    (error 'repeated-or-rejected-submit-changed-graph))
 'person-lifecycle-passed
 ```
 

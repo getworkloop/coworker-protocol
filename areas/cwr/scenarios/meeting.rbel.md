@@ -41,7 +41,7 @@ as it would for a person.
 ```rbel code=calendar-provider
 (def schedule/provider (turn)
   (fn (session invocation action input contract)
-    (if (not (id action 'find--time)) (err 'unexpected-calendar-action))
+    (if (not (identical? action 'find--time)) (error 'unexpected-calendar-action))
     (withs (minutes (record/get input 'minutes)
             choice (turn (to-text invocation)
                      (append "Find a meeting time for " (to-text minutes)
@@ -52,7 +52,7 @@ as it would for a person.
                       (and (= minutes 30)
                            (contains? '("Tuesday" "Tuesday." "Tuesday 10 am" "Tuesday at 10 am" "Tuesday at 10 am.") choice))
                         "Tuesday 10 am"
-                      (err 'invalid-calendar-choice)))
+                      (error 'invalid-calendar-choice)))
       (list (list 'start start) (list 'minutes minutes)))))
 ```
 
@@ -142,8 +142,8 @@ the result in exactly the same way.
 ```rbel code=run-calendar
 (def schedule/run (graph caller route request-id)
   (let work (schedule/ask caller route request-id)
-    (if (not (id route (record/get (cwr/read--resource caller work) 'execution_integration_ref)))
-        (err 'unexpected-calendar-route))
+    (if (not (identical? route (record/get (cwr/read--resource caller work) 'execution_integration_ref)))
+        (error 'unexpected-calendar-route))
     (cwr/run--invocation (cwr/open--session graph 'calendar route) work '(search))
     (schedule/result caller work)))
 ```

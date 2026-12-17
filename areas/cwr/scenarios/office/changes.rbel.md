@@ -40,7 +40,7 @@ calendars from the first column to the second while Chief waits.
             (list (list route action
               (fn (session work query)
                 (if (not (changed?)) (original session work query)
-                    (id guest 'dan) '(monday-9 tuesday-10 friday-3)
+                    (identical? guest 'dan) '(monday-9 tuesday-10 friday-3)
                     '(friday-3))))))))))
 
 (def office/open--changing-office (turn)

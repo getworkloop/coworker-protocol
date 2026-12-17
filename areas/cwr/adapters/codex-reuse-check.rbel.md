@@ -18,7 +18,7 @@ next turn initializes a fresh server. The mock does not start Codex.
     (list (codex-app-server/reusing-model-turn nil "first" "test")
           (codex-app-server/reusing-model-turn nil "second" "test")
           (try problem
-            (mocks/with ((codex-app-server/receive (fn (deadline) (err 'simulated))))
+            (mocks/with ((codex-app-server/receive (fn (deadline) (error 'simulated))))
               (codex-app-server/reusing-model-turn nil "failure" "test"))
             problem 'unexpected-success)
           (codex-app-server/reusing-model-turn nil "after failure" "test"))
@@ -26,11 +26,11 @@ next turn initializes a fresh server. The mock does not start Codex.
                          "Fictional finding: benchmark improvement example."
                          simulated
                          "Fictional finding: benchmark improvement example.")))
-        (err 'codex-reuse-results-failed)))
+        (error 'codex-reuse-results-failed)))
   (codex-app-server/stop-model))
-(if (not (= check/reuse-stops 2)) (err 'codex-reuse-stop-failed))
+(if (not (= check/reuse-stops 2)) (error 'codex-reuse-stop-failed))
 (if (not (= (length (filter mocks/codex-requests
                        (fn (request) (= (record/get request "method") "initialize")))) 2))
-    (err 'codex-reuse-initialization-failed))
+    (error 'codex-reuse-initialization-failed))
 (rbel/write-text (append "codex-reuse-passed" (list \lf)) rbel/stdout)
 ```

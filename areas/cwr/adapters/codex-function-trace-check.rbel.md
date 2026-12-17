@@ -13,7 +13,7 @@ and checks its identifier and result. It does not run the Codex app server.
                      (list (std/json/schema/types/object)))
     (if (or (not (= (record/get response "id") "initialize"))
             (not (record/get response "result")))
-        (err 'trace-check-invalid-response))
+        (error 'trace-check-invalid-response))
     'trace-check-ok))
 
 ```

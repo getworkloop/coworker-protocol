@@ -20,7 +20,7 @@ lines while RBel handles a single event.
     (arr "openssl" "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "30"
          "-subj" "/CN=launch.local" "-config" (path "openssl.cnf") "-extensions" "server"
          "-keyout" (path "host.key") "-out" (path "host.pem")))))
-    (err 'certificate-failed))
+    (error 'certificate-failed))
   (map '("randall" "dan") issue))
 ```
 
@@ -36,12 +36,12 @@ reference and a receipt only on the connection that posted the message.
         (rest source) (arr author text quote)
         (arr author text))))
 (def routed (row desktop receipt n)
-  (append (frame row desktop receipt) (when (id desktop 'v2) (list n))))
+  (append (frame row desktop receipt) (when (identical? desktop 'v2) (list n))))
 (def broadcast (deliveries sender receipt n)
   (map clients
     (fn ((peer person desktop))
       (let delivery (find (rest deliveries) (fn (item) (= person (second item))))
-        (when (and delivery (or (= n 1) (id desktop 'v2)))
+        (when (and delivery (or (= n 1) (identical? desktop 'v2)))
           (send-line peer (routed (third delivery) desktop (if (= peer sender) receipt 'null) n)))))))
 (def history-for (name n) (rest (query store (arr "history" name "" "" n))))
 (def accept-peer (peer line)
@@ -50,7 +50,7 @@ reference and a receipt only on the connection that posted the message.
           name (second (get token members)))
     (if (not name) (io "stop" peer)
       (do
-        (if (id desktop 'v2)
+        (if (identical? desktop 'v2)
           (do
             (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false)))
             (map (rest (query store (arr "catalog"))) (fn (row)
@@ -69,19 +69,19 @@ reference and a receipt only on the connection that posted the message.
     (let row (query store (arr op name receipt title n source))
       (if (rest row)
         (map clients (fn ((socket person mode))
-          (when (id mode 'v2)
+          (when (identical? mode 'v2)
             (send-line socket (arr "conversation" row (if (= socket peer) receipt 'null))))))
         (send-line peer (arr "conflict" receipt))))))
 (def post ((peer name desktop) line)
-  (withs (request (if (id desktop 'v2) (io "request" line) desktop (safe (decode line)) (arr (io "random" 16) line))
-          receipt (when (and (pair? request) (id 'array (first request)) (or (= 3 (length request)) (id desktop 'v2)))
+  (withs (request (if (identical? desktop 'v2) (io "request" line) desktop (safe (decode line)) (arr (io "random" 16) line))
+          receipt (when (and (pair? request) (identical? 'array (first request)) (or (= 3 (length request)) (identical? desktop 'v2)))
                     (second request))
           text (when receipt (third request))
-          n (if (and receipt (id desktop 'v2)) (fourth request) 1))
-    (if (and receipt (id desktop 'v2) (= 6 (length request)))
+          n (if (and receipt (identical? desktop 'v2)) (fourth request) 1))
+    (if (and receipt (identical? desktop 'v2) (= 6 (length request)))
         (change-room peer name request)
-        (and (string? receipt) receipt (id t (io "limit" receipt 64))
-             (id t (io "printable" receipt)) (valid-text text 1000))
+        (and (string? receipt) receipt (identical? t (io "limit" receipt 64))
+             (identical? t (io "printable" receipt)) (valid-text text 1000))
       (withs (trimmed (io "trim" text)
               ask (and enabled (or (= trimmed "@assistant") (starts-with? trimmed "@assistant ")))
               key (if desktop (cat "desktop:" receipt) receipt)
@@ -102,7 +102,7 @@ processing the first client event.
   (unless (exists folder) (initialize))
   (io "lock" (path "host.lock"))
   (let room (or (find (reverse rooms) (fn (r) (exists (path (third r))))) (first rooms))
-    (when (and (not enabled) (not (= room (first rooms)))) (err 'assistant-required))
+    (when (and (not enabled) (not (= room (first rooms)))) (error 'assistant-required))
     (set people (fourth room)
          members (map people (fn (name)
            (list (field (decode (io "file" (invite name))) "token") name)))
@@ -114,7 +114,7 @@ processing the first client event.
     (let (_ kind peer line . extra) (append (io "event") (list nil nil))
       (if (= kind "closed") (set clients (filter clients (fn (c) (not (= peer (first c))))))
           (= kind "result") (worker/finish line)
-          (= kind "exit") (err 'log-stopped)
+          (= kind "exit") (error 'log-stopped)
           (let client (get peer clients)
             (if client (post client line) (accept-peer peer line)))))))
 ```
@@ -128,7 +128,7 @@ Wait for admission before accepting keyboard input.
   (let (peer token) (dial host port file t)
     (io "write" peer token)
     (let welcome (io "event")
-      (unless (= (second welcome) "line") (err 'invitation-declined))
+      (unless (= (second welcome) "line") (error 'invitation-declined))
       (say "Joined as " (third (decode (fourth welcome)))))
     (io "stdin")
     (let running t
@@ -151,5 +151,5 @@ Wait for admission before accepting keyboard input.
           (serve (option "--bind" "127.0.0.1") port))
       (and (= (first arguments) "join") (third arguments))
       (join-room (second arguments) port (third arguments))
-      (err 'expected-host-or-join)))
+      (error 'expected-host-or-join)))
 ```

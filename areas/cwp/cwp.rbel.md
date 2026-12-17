@@ -97,7 +97,7 @@ The constructor checks that the actions, integrations and bindings fit together.
 (def define--coworker (declaration)
   (let normalized (cwp/normalize--coworker declaration)
     (if (coworker-valid? normalized) normalized
-        (err 'invalid-coworker-declaration))))
+        (error 'invalid-coworker-declaration))))
 (export coworker-valid?)
 (export define--coworker)
 ```
@@ -304,13 +304,13 @@ remain distinguishable. Passing a review confers no authority to act.
 (def score? (score)
   (contains? '(-3 -2 -1 0 1 2 3) score))
 
-(def define--grade (subject version grader score (o reason) (o rubric))
-  (if (not (score? score)) (err 'invalid-score))
+(def define--grade (subject version grader score (optional reason) (optional rubric))
+  (if (not (score? score)) (error 'invalid-score))
   (record/create 'subject_ref subject 'version_ref version 'grader_ref grader
                  'score score 'reason reason 'rubric_ref rubric))
 
-(def define--review (reviewer minimum (o rubric))
-  (if (not (contains? '(1 2 3) minimum)) (err 'invalid-review-threshold))
+(def define--review (reviewer minimum (optional rubric))
+  (if (not (contains? '(1 2 3) minimum)) (error 'invalid-review-threshold))
   (record/create 'reviewer_ref reviewer 'minimum minimum 'rubric_ref rubric))
 (export score?)
 (export define--grade)
@@ -349,7 +349,7 @@ The constructor checks the combined declarations and returns the original pack.
     (if (not (and (cwp/pack-authoring-valid? declaration)
                  (cwp/compiled-pack-valid? combined)
                  (cwp/unique-grants-and-bindings? combined)))
-        (err 'invalid-pack-declaration))
+        (error 'invalid-pack-declaration))
     declaration))
 (export define--pack)
 ```
@@ -436,13 +436,13 @@ that same case again. Changing the inputs creates a new case.
 ```rbel code=experiment
 (def define--experiment (scenario conditions repetitions reviewer rubric)
   (if (not (and scenario conditions (integer? repetitions) (> repetitions 0) reviewer rubric))
-      (err 'invalid-experiment))
+      (error 'invalid-experiment))
   (record/create 'scenario scenario 'conditions conditions 'repetitions repetitions
                  'reviewer reviewer 'rubric rubric))
 
 (def define--case (condition repetition origin evidence)
   (if (not (and condition (integer? repetition) (> repetition 0)
-               (contains? '(ordinary flawed) origin) evidence)) (err 'invalid-case))
+               (contains? '(ordinary flawed) origin) evidence)) (error 'invalid-case))
   (record/create 'condition condition 'repetition repetition 'origin origin 'evidence evidence))
 (export define--experiment)
 (export define--case)

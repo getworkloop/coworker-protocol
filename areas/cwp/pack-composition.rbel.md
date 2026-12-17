@@ -74,9 +74,9 @@ requirements. The compiler derives dispatch tables from those coworker edges.
         (append
           (map (record/get coworker field)
                (fn (entry)
-                 (if (id field 'actions)
+                 (if (identical? field 'actions)
                      (list (list (record/get coworker 'ref) (first entry)) (second entry))
-                     (id field 'integrations)
+                     (identical? field 'integrations)
                        (prepend (prepend (rest entry) (record/get coworker 'ref)) (first entry))
                      (prepend entry (record/get coworker 'ref)))))
           (get--coworker-field-values field (rest coworkers))))))
@@ -85,7 +85,7 @@ requirements. The compiler derives dispatch tables from those coworker edges.
   (let coworkers (record/get pack 'coworkers)
     (if (not (any? coworkers pair?)) pack
         (do
-          (if (not (all? coworkers cwp/coworker-valid?)) (err 'invalid-coworker-declaration))
+          (if (not (all? coworkers cwp/coworker-valid?)) (error 'invalid-coworker-declaration))
           (append
             (filter pack (fn ((field value))
                     (not (contains? '(coworkers actions integrations bindings action_bindings coworker_resources capabilities) field))))
@@ -128,25 +128,25 @@ unchanged.
 
 (def scope--pack-data (value namespace names parameters resources)
   (if (or (atom value) (cwp/function? value)) value
-      (id (bel/car value) 'cwp/ref)
+      (identical? (bel/car value) 'cwp/ref)
         (if (and (list? value) (= 2 (length value)))
             (list 'cwp/ref (create--pack-reference namespace names (second value)))
-            (err 'invalid-pack-reference))
-      (id (bel/car value) 'cwr/resource)
+            (error 'invalid-pack-reference))
+      (identical? (bel/car value) 'cwr/resource)
         (if (and (list? value) (= 2 (length value)))
             (list 'cwr/resource (create--pack-reference namespace resources (second value)))
-            (err 'invalid-pack-reference))
-      (id (bel/car value) 'cwr/parameter)
+            (error 'invalid-pack-reference))
+      (identical? (bel/car value) 'cwr/parameter)
         (if (and (list? value) (bel/cdr value))
             (prepend (prepend (drop value 2) (create--pack-reference namespace parameters (second value)))
               'cwr/parameter)
-            (err 'invalid-pack-reference))
+            (error 'invalid-pack-reference))
       (bel/cons (scope--pack-data (bel/car value) namespace names parameters resources)
             (scope--pack-data (bel/cdr value) namespace names parameters resources))))
 
 (def resolve--pack-data (value)
   (if (or (atom value) (cwp/function? value)) value
-      (id (bel/car value) 'cwp/ref) (second value)
+      (identical? (bel/car value) 'cwp/ref) (second value)
       (bel/cons (resolve--pack-data (bel/car value)) (resolve--pack-data (bel/cdr value)))))
 (export create--pack-reference)
 ```
@@ -204,7 +204,7 @@ lexical bindings.
         (map (record/get pack 'resources)
              (fn ((name template))
                (if (not (and (record? template) (get 'data template)))
-                   (err 'invalid-pack-declaration))
+                   (error 'invalid-pack-declaration))
                (list (get--pack-name namespace name)
                  (put 'readers
                    (list (map (record/get template 'readers) (fn (actor) (create--pack-reference namespace names actor))))
@@ -244,8 +244,8 @@ different namespaces is allowed; recursive inclusion is an error.
                (record/get declaration 'ref) (symbol? (record/get declaration 'ref))
                (record? (record/get declaration 'includes))
                (all? (record/get declaration 'includes) (fn ((namespace pack)) (and namespace (symbol? namespace))))))
-      (err 'invalid-pack-declaration))
-  (if (bel/mem declaration ancestors id) (err 'recursive-pack-inclusion))
+      (error 'invalid-pack-declaration))
+  (if (bel/mem declaration ancestors id) (error 'recursive-pack-inclusion))
   (withs (local (compile--coworkers declaration)
           parts
            (prepend (map (record/get declaration 'includes)
@@ -260,7 +260,7 @@ different namespaces is allowed; recursive inclusion is an error.
            (let values (get--pack-field-values field parts)
              (set combined
                (append combined (list (list field
-                 (if (id field 'capabilities) (unique values) values))))))))
+                 (if (identical? field 'capabilities) (unique values) values))))))))
     combined))
 ```
 
@@ -273,7 +273,7 @@ Resolve resource references after all included packs have their final names.
       (list (map (record/get combined 'resources)
                  (fn ((name template))
                    (if (not (and (record? template) (get 'data template)))
-                       (err 'invalid-pack-declaration))
+                       (error 'invalid-pack-declaration))
                    (list name (put 'data (list (resolve--pack-data (record/get template 'data))) template)))))
       combined)))
 (export compose--pack)

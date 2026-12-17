@@ -248,8 +248,8 @@ pocket-monster/@gm/opening-responding-receipt
 
 ```rbel code=derive-responding-indicator
 (def text-adventuring/responding? (state published-activity)
-  (and (id state 'pending)
-       (id published-activity 'responding)))
+  (and (identical? state 'pending)
+       (identical? published-activity 'responding)))
 ```
 
 ```rbel example=derive-responding-indicator

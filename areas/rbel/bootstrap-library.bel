@@ -7,12 +7,31 @@
      (cons (cons 'bquote (caddr bquote)) bootstrap-primitives))
 (bootstrap-bind-global globe 'bquote '(lit mac (lit prim bquote)))
 
+; Lower optional markers in parameter positions only. Keep the original
+; spine if it did not change and leave defaults and type predicates alone.
+(def rbel/parameter-pattern (p)
+  (if (atom p) p
+      (id (car p) vmark) p
+      (in (car p) 'optional 'o 't)
+        (if (pair (cdr p))
+            (let name (rbel/parameter-pattern (cadr p))
+              (if (and (no (id (car p) 'optional)) (id name (cadr p))) p
+                  (join (if (id (car p) 'optional) 'o (car p)) (join name (cddr p)))))
+            p)
+      (rbel/parameter-list p)))
+
+(def rbel/parameter-list (ps)
+  (if (atom ps) ps
+      (let head (rbel/parameter-pattern (car ps))
+        (let tail (rbel/parameter-list (cdr ps))
+          (if (and (id head (car ps)) (id tail (cdr ps))) ps (join head tail))))))
+
 ; fn is a special form in the bootstrap evaluator. Sequence additional
 ; expressions using Bel's public do macro, capturing the caller's environment.
 (form fn (operands env s r m)
   (if operands
       (let body (if (cddr operands) (cons 'do (cdr operands)) (cadr operands))
-        (mev s (cons (list 'lit 'clo env (car operands) body) r) m))
+        (mev s (cons (list 'lit 'clo env (rbel/parameter-list (car operands)) body) r) m))
       (sigerr 'underargs s r m)))
 
 ; Pure-region calls select their actual public callable before operands.

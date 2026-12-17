@@ -18,7 +18,7 @@ and preserve the error, so a later exchange can start cleanly.
     (list (codex-app-server/model-turn nil "first" "test")
           (codex-app-server/model-turn nil "second" "test")
           (try problem
-            (mocks/with ((codex-app-server/receive (fn (deadline) (err 'simulated))))
+            (mocks/with ((codex-app-server/receive (fn (deadline) (error 'simulated))))
               (codex-app-server/model-turn nil "failure" "test"))
             problem 'unexpected-success)
           (codex-app-server/model-turn nil "after failure" "test")))
@@ -26,7 +26,7 @@ and preserve the error, so a later exchange can start cleanly.
                         "Fictional finding: benchmark improvement example."
                         simulated
                         "Fictional finding: benchmark improvement example.")))
-      (err 'codex-lifecycle-result-failed)))
-(if (not (= check/codex-stops 4)) (err 'codex-lifecycle-cleanup-failed))
+      (error 'codex-lifecycle-result-failed)))
+(if (not (= check/codex-stops 4)) (error 'codex-lifecycle-cleanup-failed))
 (rbel/write-text (append "codex-lifecycle-passed" (list \lf)) rbel/stdout)
 ```

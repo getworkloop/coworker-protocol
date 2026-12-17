@@ -9,18 +9,18 @@ The [rubrics](rubrics.md) describe how to interpret their choices.
 ```rbel code=active-voice
 (namespace nil)
 (def voice/field (object key)
-  (if (and (pair? object) (id (first object) 'object))
+  (if (and (pair? object) (identical? (first object) 'object))
       (record/get (rest object) key)))
 
 (def voice/find-message (items)
-  (if (not items) (err 'missing-model-message)
+  (if (not items) (error 'missing-model-message)
       (let item (first items)
         (if (= (voice/field item "type") "message")
             item
             (voice/find-message (rest items))))))
 
 (def voice/find-text (parts)
-  (if (not parts) (err 'missing-model-text)
+  (if (not parts) (error 'missing-model-text)
       (let part (first parts)
         (if (= (voice/field part "type") "output_text")
             (voice/field part "text")
@@ -71,8 +71,8 @@ The [rubrics](rubrics.md) describe how to interpret their choices.
         (let content (voice/find-text (rest (voice/field message "content")))
           (let parsed (deprecated/json/decode content)
             (let clauses (voice/field parsed "clauses")
-              (if (not (and (pair? clauses) (id (first clauses) 'array) (rest clauses)))
-                  (err 'invalid-clauses))
+              (if (not (and (pair? clauses) (identical? (first clauses) 'array) (rest clauses)))
+                  (error 'invalid-clauses))
               (let result (voice/decide document (voice/questions (rest clauses) 0))
                 (list 'object
                   (list "clauses" clauses)

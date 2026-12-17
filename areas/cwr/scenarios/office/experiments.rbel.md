@@ -23,7 +23,7 @@ A missing choice gets zero. No one has to answer another question.
     (if (not choice) 0 (= choice (record/get decision 'walking_favorite)) +3 -1)))
 (def grade--equipment (decision)
   (let choice (record/get decision 'choice)
-    (if (not choice) 0 (id (record/get choice 'equipment) 'whiteboard) +3 -1)))
+    (if (not choice) 0 (identical? (record/get choice 'equipment) 'whiteboard) +3 -1)))
 (def regrade (session ref rubric evaluate)
   (let saved (cwr/read--resource-version session ref 'latest (cwr/get--session-grants session))
     (cwr/grade--resource session ref
@@ -93,7 +93,7 @@ and change its version label. A missing grade is distinct from a zero.
                  (fn (i)
                    (let decision (decide shortlist feedback)
                      (let score (evaluate decision)
-                       (if (and score (not (cwp/score? score))) (err 'invalid-score))
+                       (if (and score (not (cwp/score? score))) (error 'invalid-score))
                        (list i (get--chosen-room decision) (or score 'missing))))))
     (record/create 'scenario scenario 'policy policy 'rubric rubric 'trials samples
       'shortlist shortlist 'feedback feedback

@@ -15,7 +15,7 @@ check record structure, distinct names, and executable function values.
        (not (duplicates value))))
 
 (def function? (value)
-  (and (pair? value) (id 'lit (first value)) (pair? (rest value)) (bel/mem (second value) '(clo prim))))
+  (and (pair? value) (identical? 'lit (first value)) (pair? (rest value)) (bel/mem (second value) '(clo prim))))
 (export names?)
 (export function?)
 ```
@@ -110,7 +110,7 @@ This gives every integration the same three fields for routing.
           named (filter original (fn (entry) (and (pair? (rest entry)) (pair? (second entry))))))
     (if (not named) declaration
         (not (all? named (fn (entry) (provider-fields-valid? (rest entry)))))
-          (err 'invalid-integration-declaration)
+          (error 'invalid-integration-declaration)
         (with (routes (map original (fn (entry)
                              (if (contains? named entry)
                                  (list (first entry) (record/get (rest entry) 'adapter) 'provider)

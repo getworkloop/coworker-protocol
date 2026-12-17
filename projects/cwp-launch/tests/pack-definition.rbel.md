@@ -6,10 +6,10 @@ without executing validators or requiring installed adapters.
 
 ```rbel code=pack-definition-checks
 (require "~@/areas/cwp/roller/pack.rbel.md")
-(if (not (id roller/pack (cwp/define--pack roller/pack)))
-    (err 'pack-constructor-replaced-value))
+(if (not (identical? roller/pack (cwp/define--pack roller/pack)))
+    (error 'pack-constructor-replaced-value))
 (def pack-definition-check/reject (declaration)
-  (if (safe (list (cwp/define--pack declaration))) (err 'invalid-pack-accepted)))
+  (if (safe (list (cwp/define--pack declaration))) (error 'invalid-pack-accepted)))
 (pack-definition-check/reject nil)
 (pack-definition-check/reject '((ref broken) . malformed))
 (pack-definition-check/reject (join '(ref duplicate) roller/pack))
@@ -24,16 +24,16 @@ without executing validators or requiring installed adapters.
 (pack-definition-check/reject (put 'required_grants '(((grant coworker))) roller/pack))
 (set pack-definition-check/contract
   (list '(capability roll--die)
-        (list 'input_valid (fn (input) (err 'constructor-called-input-validator)))
-        (list 'output_valid (fn (input output) (err 'constructor-called-output-validator)))))
+        (list 'input_valid (fn (input) (error 'constructor-called-input-validator)))
+        (list 'output_valid (fn (input output) (error 'constructor-called-output-validator)))))
 (set pack-definition-check/coworker
   (cwp/define--coworker
     (put 'actions (list (list (list 'roll--die pack-definition-check/contract)))
       (put 'integrations '(((coworker/integration/software uninstalled-adapter action))) roller/coworker))))
 (set pack-definition-check/declaration
   (put 'coworkers (list (list pack-definition-check/coworker)) roller/pack))
-(if (not (id pack-definition-check/declaration
+(if (not (identical? pack-definition-check/declaration
              (cwp/define--pack pack-definition-check/declaration)))
-    (err 'pack-constructor-required-execution))
+    (error 'pack-constructor-required-execution))
 'pack-definition-checks-passed
 ```

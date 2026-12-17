@@ -45,7 +45,7 @@ bound to its coworker, integration, and action.
 (set software-check/graph
   (cwr/create--graph software-check/pack (record/get software-check/setup 'owner_ref) software-check/setup software-check/adapters))
 (if (not (= '(0 0) (list software-check/first-calls software-check/second-calls)))
-    (err 'assembly-called-software))
+    (error 'assembly-called-software))
 (set software-check/caller
   (cwr/open--session software-check/graph 'one 'one/software))
 (def software-check/roll (actor integration grant seed expected)
@@ -58,13 +58,13 @@ bound to its coworker, integration, and action.
           data (cwr/read--resource software-check/caller outcome '(read)))
     (if (not (and (= 200 (record/get data 'status_code))
                  (= expected (record/get (record/get data 'result) 'value))))
-        (err 'wrong-software-result))
+        (error 'wrong-software-result))
     (if (not (= outcome (cwr/run--invocation executor invocation (list grant))))
-        (err 'completed-software-repeated))))
+        (error 'completed-software-repeated))))
 (software-check/roll 'one 'one/software 'first-work 7 8)
 (software-check/roll 'two 'two/software 'second-work 11 12)
 (if (not (= '(1 1) (list software-check/first-calls software-check/second-calls)))
-    (err 'wrong-software-handler-selected))
+    (error 'wrong-software-handler-selected))
 ```
 
 A malformed handler is rejected before graph creation can execute any work.
@@ -75,11 +75,11 @@ A malformed handler is rejected before graph creation can execute any work.
     (list (list (put 'action_bindings '(((one/software roll--die invalid)))
                     (first (record/get software-check/pack 'coworkers))))) software-check/pack))
 (if (safe (list (cwp/define--pack software-check/invalid)))
-    (err 'invalid-software-handler-defined))
+    (error 'invalid-software-handler-defined))
 (if (safe (list (cwr/create--graph software-check/invalid (record/get software-check/setup 'owner_ref) software-check/setup software-check/adapters)))
-    (err 'invalid-software-handler-assembled))
+    (error 'invalid-software-handler-assembled))
 (if (not (= '(1 1) (list software-check/first-calls software-check/second-calls)))
-    (err 'rejected-assembly-called-software))
+    (error 'rejected-assembly-called-software))
 ```
 
 ## Declared Roller tool calls
@@ -112,7 +112,7 @@ the runtime checkpoint unchanged.
           before (first (cwr/get--graph-state pocket-monster/graph)))
     (if (or (safe (scripted-roller/call session parent "cwp.undeclared--roll--die" "unknown"))
             (not (= before (first (cwr/get--graph-state pocket-monster/graph)))))
-        (err 'undeclared-tool-admitted))
+        (error 'undeclared-tool-admitted))
     (withs (initial (scripted-roller/call session parent name "1")
             checkpoint (first (cwr/get--graph-state pocket-monster/graph))
             repeated (scripted-roller/call session parent name "1")
@@ -120,12 +120,12 @@ the runtime checkpoint unchanged.
                          (record/get initial 'invocation_ref) '(gm-read-grant)))
       (if (and (= initial repeated)
                (= checkpoint (first (cwr/get--graph-state pocket-monster/graph)))
-               (id 'gm (record/get invocation 'caller_ref))
+               (identical? 'gm (record/get invocation 'caller_ref))
                (= parent (record/get invocation 'parent_invocation_ref))
                (= 200 (record/get initial 'status_code))
                (<= 1 (record/get (record/get initial 'result) 'value) 6))
           "Verified one @gm Roller invocation and one recorded unseeded result"
-          (err 'unexpected-scripted-tool-outcome)))))
+          (error 'unexpected-scripted-tool-outcome)))))
 (export codex-tool-turn)
 ```
 
@@ -136,7 +136,7 @@ walkthrough.
 (if (= (text-adventuring/move (text-adventuring/open-play pocket-monster/graph) "Roll a d6.")
        "Verified one @gm Roller invocation and one recorded unseeded result")
     "Verified duplicate tool delivery"
-    (err 'scripted-roll-reply-mismatch))
+    (error 'scripted-roll-reply-mismatch))
 ```
 
 After the response completes, the same session cannot use it to start another
@@ -148,7 +148,7 @@ roll.
   (let before (first (cwr/get--graph-state pocket-monster/graph))
     (if (or (safe (scripted-roller/call session scripted-roller/parent "cwp.roller--roll--die" "late"))
             (not (= before (first (cwr/get--graph-state pocket-monster/graph)))))
-        (err 'closed-tool-parent-admitted)
+        (error 'closed-tool-parent-admitted)
         "Verified completed responses cannot start tool calls")))
 'shared-software-adapter-checks-passed
 ```

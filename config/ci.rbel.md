@@ -58,11 +58,11 @@ stay the same across runs so that GitHub can match it to the merge rule.
   (and text (or (starts-with? text "${{") (ci/contains-expression? (rest text)))))
 
 (def ci/check--name (name field)
-  (unless (string? name) (err (append "Invalid " field ": expected one string")))
+  (unless (string? name) (error (append "Invalid " field ": expected one string")))
   (unless (and (rbel/printable? name)
-               (any? name (fn (ch) (not (id ch (first " ")))))
+               (any? name (fn (ch) (not (identical? ch (first " ")))))
                (not (ci/contains-expression? name)))
-    (err (append "Invalid " field ": '" name "'. Use printable, nonblank literal text."))))
+    (error (append "Invalid " field ": '" name "'. Use printable, nonblank literal text."))))
 ```
 
 Check each entry before looking up its label. A repeated ID would hide
@@ -71,15 +71,15 @@ one entry and a repeated label would make two checks indistinguishable.
 ```rbel code=job-names
 (def ci/check--job (job seen)
   (unless (and (pair? job) (string? (first job)))
-    (err (list "Invalid job ID" job)))
+    (error (list "Invalid job ID" job)))
   (let key (first job)
-    (when (record/get seen key) (err (append "Duplicate job ID: " key)))
+    (when (record/get seen key) (error (append "Duplicate job ID: " key)))
     (unless (and (list? job) (= (length job) 2) (string? (second job)))
-      (err (append "Invalid job name for " key ": expected one string")))
+      (error (append "Invalid job name for " key ": expected one string")))
     (ci/check--name (second job) (append "job name for " key))
     (map seen (fn ((other previous))
       (when (= (second job) previous)
-        (err (append "Duplicate job name '" previous "' for " other ", " key)))))))
+        (error (append "Duplicate job name '" previous "' for " other ", " key)))))))
 
 (def ci/check--jobs (jobs seen)
   (when jobs
@@ -317,9 +317,9 @@ without a name. Report both in the same run.
   (ci/check--jobs ci/jobs nil)
   (let errors (append (ci/check--ids ci/jobs (map ci/specs first) "Invalid")
                       (ci/check--ids ci/specs (map ci/jobs first) "Missing"))
-    (when errors (err errors)))
+    (when errors (error errors)))
   (unless (record/get ci/jobs "native-tests")
-    (err "Missing job ID 'native-tests' required by infra/github/rulesets.tf.json")))
+    (error "Missing job ID 'native-tests' required by infra/github/rulesets.tf.json")))
 ```
 
 Each job inherits the runner and gets its name from the shared list.

@@ -17,9 +17,9 @@ it even if the exchange fails.
 (let original codex-app-server/start
   (set-unsafe codex-app-server/start start-fixture)
   (try result (codex-app-server/model-turn nil "prompt" "instructions")
-    (do (set-unsafe codex-app-server/start original) (err result))
+    (do (set-unsafe codex-app-server/start original) (error result))
     (do (set-unsafe codex-app-server/start original)
-        (if (not (= result "Fixture response")) (err 'wrong-transport-reply))
-        (if codex-app-server/server (err 'transport-server-not-stopped)))))
+        (if (not (= result "Fixture response")) (error 'wrong-transport-reply))
+        (if codex-app-server/server (error 'transport-server-not-stopped)))))
 (rbel/write-text (append "codex-json-transport-passed" (list \lf)) rbel/stdout)
 ```
