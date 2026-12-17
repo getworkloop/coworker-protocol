@@ -64,6 +64,35 @@ try {
   try {
     const { a, b } = pair;
     const channel = a.conversations[1];
+    if (!a.createChannel || !b.createChannel) {
+      throw Error("missing channel support");
+    }
+    const created = await a.createChannel("#incident-response", "channel-1");
+    check(
+      !created.parent && created.title === "#incident-response",
+      "top-level channel",
+    );
+    check(
+      (await a.createChannel("#incident-response", "channel-1")).ref[2] ===
+        created.ref[2],
+      "channel replay",
+    );
+    for (const title of ["#incident-response", "#general", "#bad name"]) {
+      await b.createChannel(title, crypto.randomUUID()).then(
+        () => {
+          throw Error("accepted duplicate or invalid name");
+        },
+        () => {},
+      );
+    }
+    check(
+      b.conversations.some((c) =>
+        c.ref[2] === created.ref[2] && c.title === created.title
+      ),
+      "channel visible to peer",
+    );
+    const child = await b.createConversation("Plan", created.ref[2]);
+    check(child.parent === created.ref[2], "new channel accepts branches");
     const report = await channel.sendMessage("Motherboard outage");
     // Wait for the silent delivery before sending any mention.
     const deadline = Date.now() + 10000;
@@ -195,6 +224,12 @@ try {
   }
   pair = await start();
   try {
+    check(
+      pair.b.conversations.filter((c) =>
+        c.title === "#incident-response" && !c.parent
+      ).length === 1,
+      "channel persisted",
+    );
     const chats = pair.b.conversations.filter((c) => c.title === "Follow-up");
     check(chats.length === 1 && chats[0].archived, "recovery");
     const channel = pair.b.conversations[2];

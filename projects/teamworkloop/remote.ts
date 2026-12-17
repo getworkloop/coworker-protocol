@@ -324,7 +324,8 @@ export async function connectRoom(
   const timeout = setTimeout(() => close(disconnected), 30000);
   try {
     await write("desktop-v2 " + token);
-    const [version, self, people, enabled, capability, stop] = await receive();
+    const [version, self, people, enabled, capability, stop, channels] =
+      await receive();
     supportsStop = stop === "stop";
     if (supportsStop) await write("subscribe-stop");
     if (capability === "progress") await write("subscribe-progress");
@@ -359,6 +360,12 @@ export async function connectRoom(
       loadPack() {
         return Promise.resolve(chats.get(1)!);
       },
+      createChannel: channels === "create-channel"
+        ? (title: string, request: string) =>
+          /^#[a-z0-9]+(?:-[a-z0-9]+)*$/.test(title)
+            ? edit(request, title, 1, "create-channel")
+            : Promise.reject(Error("Invalid channel name"))
+        : undefined,
       createConversation(
         title = "New thread",
         parent = 1,
