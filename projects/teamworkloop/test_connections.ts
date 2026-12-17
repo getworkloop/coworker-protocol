@@ -45,8 +45,8 @@ try {
   const dial = () => Deno.connect({ hostname: "127.0.0.1", port });
   const send = (s: Deno.Conn, text: string) =>
     s.write(new TextEncoder().encode(text + "\n"));
-  const tls = async () =>
-    await Deno.startTls(await dial(), {
+  const tls = (socket: Deno.TcpConn) =>
+    Deno.startTls(socket, {
       hostname: "launch.local",
       caCerts: [cert],
     });
@@ -55,23 +55,28 @@ try {
   bad.close();
   await expect("tls_failed");
   const stalled = await dial();
-  await expect("tls_timeout");
-  stalled.close();
-  const idle = await tls();
+  const stalledId = await expect("tls_timeout");
+  const delayed = await tls(stalled);
+  await send(delayed, "desktop-v2 " + token);
+  await expect("authenticated", undefined, stalledId);
+  await expect("ready", undefined, stalledId);
+  delayed.close();
+  await expect("disconnected", "ready", stalledId);
+  const idle = await tls(await dial());
   await idle.handshake();
   const idleId = await expect("invitation_timeout");
   await expect("disconnected", "invitation", idleId);
   idle.close();
-  const early = await tls();
+  const early = await tls(await dial());
   await early.handshake();
   early.close();
   await expect("disconnected", "invitation");
-  const rejected = await tls();
+  const rejected = await tls(await dial());
   await send(rejected, "desktop-v2 private-invalid-token");
   const rejectedId = await expect("rejected");
   await expect("disconnected", "rejected", rejectedId);
   rejected.close();
-  const client = await tls();
+  const client = await tls(await dial());
   await send(client, "desktop-v2 " + token);
   const id = await expect("authenticated");
   assert.notEqual(id, rejectedId);

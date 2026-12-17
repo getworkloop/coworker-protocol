@@ -50,7 +50,9 @@ a successful connection might produce these events.
 {"time":"2026-12-17T15:04:00.000Z","connection":4,"event":"disconnected","stage":"ready"}
 ```
 
-- `tls_failed` or `tls_timeout` means TLS failed before admission.
+- `tls_failed` means the TLS handshake failed. `tls_timeout` means the
+  handshake took longer than 10 seconds. It can still succeed. Look for
+  `authenticated` under the same connection ID.
 - `invitation_timeout` means the host waited too long for the first line.
   `rejected` means the invitation did not match a member.
 - `historyMs` measures time from authentication until the host queued

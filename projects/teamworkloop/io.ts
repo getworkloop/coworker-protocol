@@ -86,8 +86,18 @@ function diagnostic(
   }));
 }
 
-function lines(socket: TLSSocket, live: boolean) {
+// Deno can complete a handshake after reporting a timeout on the same socket.
+const socketIds = new WeakMap<TLSSocket, number>();
+function socketId(socket: TLSSocket) {
+  const existing = socketIds.get(socket);
+  if (existing !== undefined) return existing;
   const id = ++serial;
+  socketIds.set(socket, id);
+  return id;
+}
+
+function lines(socket: TLSSocket, live: boolean) {
+  const id = socketId(socket);
   sockets.set(id, socket);
   socket.on("error", () => socket.destroy());
   socket.on("close", () => {
@@ -388,9 +398,9 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
           connections.delete(id);
         });
       });
-      server.on("tlsClientError", (error: NodeJS.ErrnoException) => {
+      server.on("tlsClientError", (error: NodeJS.ErrnoException, socket) => {
         diagnostic(
-          ++serial,
+          socketId(socket),
           // Deno 2.9 can omit the Node error code.
           error.code === "ERR_TLS_HANDSHAKE_TIMEOUT" ||
             error.message === "TLS handshake timeout"
