@@ -39,30 +39,30 @@ nonempty lines. Leave the final line feed to the enclosing node.
 (export yaml/excluded-characters)
 
 (def check-text (text excluded)
-  (if (any? text (fn (ch) (bel/mem ch excluded id)))
-      (err 'unsupported-yaml-character)))
+  (if (any? text (fn (ch) (bel/mem ch excluded identical?)))
+      (error 'unsupported-yaml-character)))
 
 (def quote-text (value)
   (rbel/json (list 'encode value)))
 
 (def block? (text)
   (and (contains? text \lf)
-       (let controls (bel/first 32 chars)
+       (let controls (bel/first 32 bel/chars)
          (not (any? text
                    (fn (ch)
-                     (and (not (id ch \lf))
+                     (and (not (identical? ch \lf))
                           (std/json/reader/control-character? ch controls))))))))
 
 (def literal-lines (text indent start result)
   (if (not text) (reverse result)
-      (and (not (bel/cdr text)) (id (bel/car text) \lf)) (reverse result)
-      (id (bel/car text) \lf)
+      (and (not (bel/cdr text)) (identical? (bel/car text) \lf)) (reverse result)
+      (identical? (bel/car text) \lf)
       (literal-lines (bel/cdr text) indent t (bel/cons \lf result))
       (literal-lines (bel/cdr text) indent nil
         (bel/cons (bel/car text) (if start (append indent result) result)))))
 
 (def literal (text indent)
-  (let keep (id (last text) \lf)
+  (let keep (identical? (last text) \lf)
     (append (if keep "|2+" "|2-") (list \lf)
             (literal-lines text indent t nil))))
 ```
@@ -90,18 +90,18 @@ a long prefix through the recursive fallback for `append`.
 ; A collection can contain another collection.
 (set yaml/node nil)
 (def children (value indent excluded)
-  (withs (object (caris value 'object)
+  (bel/withs (object (bel/caris value 'object)
           seen nil)
     (join-children
       (map (bel/cdr value)
         (fn (item)
           (if object
               (do (if (not (and (list? item) (= (bel/len item) 2) (string? (bel/car item))))
-                      (err 'invalid-yaml-field))
+                      (error 'invalid-yaml-field))
                   (check-text (bel/car item) excluded)
                   (if (> (bel/len (quote-text (bel/car item))) 1024)
-                      (err 'yaml-key-too-long))
-                  (if (contains? seen (bel/car item)) (err 'duplicate-yaml-key))
+                      (error 'yaml-key-too-long))
+                  (if (contains? seen (bel/car item)) (error 'duplicate-yaml-key))
                   (set seen (bel/cons (bel/car item) seen))
                   (yaml/node (second item) indent
                     (append (quote-text (bel/car item)) ":") excluded))
@@ -109,11 +109,11 @@ a long prefix through the recursive fallback for `append`.
       nil)))
 
 (def yaml/node (value indent prefix excluded)
-  (withs (object (caris value 'object)
-          collection (or object (caris value 'array))
+  (bel/withs (object (bel/caris value 'object)
+          collection (or object (bel/caris value 'array))
           child (if prefix (append indent "  ") indent)
           line (list \lf))
-    (if (and collection (not (list? value))) (err 'invalid-yaml-collection))
+    (if (and collection (not (list? value))) (error 'invalid-yaml-collection))
     (if (and collection (bel/cdr value))
         (append indent prefix (if prefix line)
                 (children value child excluded))
@@ -125,9 +125,9 @@ a long prefix through the recursive fallback for `append`.
                       (if (block? value)
                           (literal value (append indent "  "))
                           quoted))
-                    (in value t 'false 'null) (quote-text value)
+                    (bel/in value t 'false 'null) (quote-text value)
                     (integer? value) (quote-text (std/json/writer/integer value))
-                    (err 'unsupported-yaml-value))
+                    (error 'unsupported-yaml-value))
                 line))))
 (export yaml/node)
 ```

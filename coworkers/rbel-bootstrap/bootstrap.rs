@@ -806,7 +806,7 @@ mod tests {
     fn host_printing_uses_the_initialized_bel_printer() {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         let rebind = document_repl::read_one(&mut evaluator,
-            "(set print (fn args (err 'unexpected-printer)))").unwrap();
+            "(set print (fn args (bel/err 'unexpected-printer)))").unwrap();
         evaluator.evaluate_bel(rebind).unwrap();
         let text = "a \"quoted\" word and a \\ path";
         let expected = r#""a \"quoted\" word and a \\ path""#;
@@ -816,7 +816,7 @@ mod tests {
             assert_eq!(evaluator.format_value(value).unwrap(), expected);
         }
 
-        let expression = r#"(eif payload (err '(rbel/problem "message")) payload 'unexpected)"#;
+        let expression = r#"(bel/eif payload (bel/err '(rbel/problem "message")) payload 'unexpected)"#;
         let form = document_repl::read_one(&mut evaluator, expression).unwrap();
         assert_value(&evaluator.evaluate_bel(form).unwrap(), r#"(rbel/problem "message")"#);
     }
@@ -833,9 +833,9 @@ mod tests {
         if let Value::Pair(pair) = shared { pair.borrow_mut().1 = Value::Nil; }
         assert_eq!(evaluator.format_value(Value::pair(Value::Character('a'), eval::symbol("tail"))).unwrap(), "(\\a . tail)");
         for (source, expected) in [
-            ("(record (pr 'before) (prs '(a b)) (pr 'after))", r#""beforeafter""#),
-            ("(let n nil (list (prs (do (set n (bel/cons 'once n)) '(a b))) n))", r#"("(a b)" (once))"#),
-            ("(do (set prsymbol (fn (x s) (prc \\X s))) (prs '(old)))", r#""(X)""#),
+            ("(bel/record (bel/pr 'before) (bel/prs '(a b)) (bel/pr 'after))", r#""beforeafter""#),
+            ("(let n nil (list (bel/prs (do (set n (bel/cons 'once n)) '(a b))) n))", r#"("(a b)" (once))"#),
+            ("(do (set bel/prsymbol (fn (x s) (bel/prc \\X s))) (bel/prs '(old)))", r#""(X)""#),
         ] {
             let form = document_repl::read_one(&mut evaluator, source).unwrap();
             let value = evaluator.evaluate_bel(form).unwrap();
@@ -894,22 +894,22 @@ mod tests {
     fn prs_tree_matches_reference_for_nested_text_and_shared_values() {
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         for source in [
-            r#"(let v '("a\"b\\c" "café") (= (prs v) (record (pr v))))"#,
-            r#"(let s "shared" (let v (list s s) (= (prs v) (record (pr v)))))"#,
-            r#"(let s "tail" (let v (list (bel/cons \x s) (bel/cons \y s)) (= (prs v) (record (pr v)))))"#,
-            r#"(let v (list (bel/cons 'head "tail") (bel/cons \x 'tail)) (= (prs v) (record (pr v))))"#,
-            r#"(let v (bel/map sym '("a_b" "a__" "a_1" "a_b-c" "a_b/c")) (= (prs v) (record (pr v))))"#,
-            r#"(let s "abc" (let text (prs (list s)) (do (xar (bel/cdr text) \Z) (= s "abc"))))"#,
-            r#"(record (pr 'before) (prs (list "abc")) (pr 'after))"#,
+            r#"(let v '("a\"b\\c" "café") (= (bel/prs v) (bel/record (bel/pr v))))"#,
+            r#"(let s "shared" (let v (list s s) (= (bel/prs v) (bel/record (bel/pr v)))))"#,
+            r#"(let s "tail" (let v (list (bel/cons \x s) (bel/cons \y s)) (= (bel/prs v) (bel/record (bel/pr v)))))"#,
+            r#"(let v (list (bel/cons 'head "tail") (bel/cons \x 'tail)) (= (bel/prs v) (bel/record (bel/pr v))))"#,
+            r#"(let v (bel/map bel/sym '("a_b" "a__" "a_1" "a_b-c" "a_b/c")) (= (bel/prs v) (bel/record (bel/pr v))))"#,
+            r#"(let s "abc" (let text (bel/prs (list s)) (do (bel/xar (bel/cdr text) \Z) (= s "abc"))))"#,
+            r#"(bel/record (bel/pr 'before) (bel/prs (list "abc")) (bel/pr 'after))"#,
         ] {
             let form = document_repl::read_one(&mut evaluator, source).unwrap();
             let value = evaluator.evaluate_bel(form).unwrap();
-            let expected = if source.starts_with("(record ") { r#""beforeafter""# } else { "t" };
+            let expected = if source.starts_with("(bel/record ") { r#""beforeafter""# } else { "t" };
             assert_value(&value, expected);
         }
         for source in [
-            r#"(do (set prsymbol (fn (x s) (prc \X s))) (prs (list 'hello_world "abc")))"#,
-            r#"(do (set presc (fn (cs esc s) (prc \X s))) (prs (list "abc")))"#,
+            r#"(do (set bel/prsymbol (fn (x s) (bel/prc \X s))) (bel/prs (list 'hello_world "abc")))"#,
+            r#"(do (set bel/presc (fn (cs esc s) (bel/prc \X s))) (bel/prs (list "abc")))"#,
         ] {
             // Each redefinition must be observed, so compare with the ordinary printer.
             let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
@@ -938,7 +938,7 @@ mod tests {
                     eval::list([eval::symbol("quote"), value])]);
                 evaluator.evaluate_bel(define).unwrap();
                 let compare = document_repl::read_one(&mut evaluator,
-                    "(= (prs formatter-boundary-value) (record (pr formatter-boundary-value)))").unwrap();
+                    "(= (bel/prs formatter-boundary-value) (bel/record (bel/pr formatter-boundary-value)))").unwrap();
                 assert_value(&evaluator.evaluate_bel(compare).unwrap(), "t");
             } else {
                 assert_eq!(document_repl::bel_text(text).unwrap(), count.to_string());
@@ -981,7 +981,7 @@ mod tests {
     fn prs_tree_respects_alternate_initial_printer() {
         let mut seed = eval::Evaluator::for_stdin_document().unwrap();
         let form = document_repl::read_one(&mut seed,
-            r#"(set presc (fn (cs esc s) (prc \X s)))"#).unwrap();
+            r#"(set bel/presc (fn (cs esc s) (bel/prc \X s)))"#).unwrap();
         seed.evaluate_bel(form).unwrap();
         seed.runtime_call("rbel/install-printer-bindings", vec![]).unwrap();
         let image = seed.encode_startup(&Value::Nil).unwrap();
@@ -993,7 +993,7 @@ mod tests {
             vec![value.clone(), eval::symbol("t")]).unwrap(), Value::Nil));
         assert_eq!(alternate.format_value(value).unwrap(), r#"("X")"#);
         let form = document_repl::read_one(&mut alternate,
-            r#"(let v (list "abc") (= (prs v) (record (pr v))))"#).unwrap();
+            r#"(let v (list "abc") (= (bel/prs v) (bel/record (bel/pr v))))"#).unwrap();
         let result = alternate.evaluate_bel(form).unwrap();
         assert_value(&result, "t");
     }
@@ -1041,7 +1041,7 @@ mod tests {
         }
 
         let form = document_repl::read_one(&mut evaluator,
-            "(set parsenum (fn (word base) 'custom-number))").unwrap();
+            "(set bel/parsenum (fn (word base) 'custom-number))").unwrap();
         evaluator.evaluate_bel(form).unwrap();
         let value = document_repl::read_one(&mut evaluator, "1.5").unwrap();
         assert_value(&value, "custom-number");
@@ -1053,11 +1053,11 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut evaluator = eval::Evaluator::for_stdin_document().unwrap();
         for (source, expected) in [
-            (r"(xdr (get nil cbuf id) \a)", r"\a"),
-            ("(peek)", r"\a"),
-            ("(peek rbel/stdin)", r"\a"),
-            ("(rdc)", r"\a"),
-            ("(bel/cdr (get nil cbuf id))", "nil"),
+            (r"(bel/xdr (get nil bel/cbuf identical?) \a)", r"\a"),
+            ("(bel/peek)", r"\a"),
+            ("(bel/peek rbel/stdin)", r"\a"),
+            ("(bel/rdc)", r"\a"),
+            ("(bel/cdr (get nil bel/cbuf identical?))", "nil"),
         ] {
             let form = Reader::new(source).read_one().unwrap();
             assert_value(&evaluator.evaluate_bel(form).unwrap(), expected);
@@ -1121,7 +1121,7 @@ mod tests {
         ] {
             for (source, expected) in [
                 ("(unknown nil)", "(unboundb unknown)"),
-                ("(no)", "underargs"),
+                ("(bel/no)", "underargs"),
                 ("(quote a b)", "bad-form"),
             ] {
                 let form = Reader::new(source).read_one().unwrap();

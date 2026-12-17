@@ -227,14 +227,52 @@ fn rewrite_library_names(v: &Value, op: bool, names: &std::collections::HashSet<
     keep: &std::collections::HashSet<&str>) -> Value {
     let Value::Pair(cell) = v else { return v.clone() };
     let (head, tail) = cell.borrow().clone();
-    if op && (is_status(&head, "quote") || is_status(&head, "lit")) {
-        return v.clone();
+    // The letu transformer emits a call to uvar, and drain's default
+    // predicate is inserted into the generated call as code.
+    if op && is_status(&head, "quote") {
+        if let Value::Pair(arg) = &tail {
+            let quoted = arg.borrow().0.clone();
+            if is_status(&quoted, "no") || matches!(&quoted, Value::Pair(p) if is_status(&p.borrow().0, "uvar")) {
+                return Value::pair_at(head, rewrite_library_names(&tail, false, names, keep), cell.source.get().cloned());
+            }
+        }
+    }
+    if op && is_status(&head, "quote") { return v.clone(); }
+    if op && is_status(&head, "lit") {
+        // Array literals can splice executable code inside a backquote.
+        fn splice(v: &Value, names: &std::collections::HashSet<Rc<str>>,
+                  keep: &std::collections::HashSet<&str>) -> Value {
+            let Value::Pair(p) = v else { return v.clone() };
+            let (head, tail) = p.borrow().clone();
+            if is_status(&head, "comma") || is_status(&head, "comma-at") {
+                return rewrite_library_names(v, true, names, keep);
+            }
+            let left = splice(&head, names, keep);
+            let right = splice(&tail, names, keep);
+            if super::eval::identical(&head, &left) && super::eval::identical(&tail, &right) {
+                v.clone()
+            } else { Value::pair_at(left, right, p.source.get().cloned()) }
+        }
+        return splice(v, names, keep);
     }
     let left = match &head {
-        Value::Symbol(key) if names.contains(key) && !keep.contains(key.as_ref())
+        Value::Symbol(key) if !key.starts_with("bel/") && !keep.contains(key.as_ref())
             && names.contains(format!("bel/{key}").as_str()) => symbol(&format!("bel/{key}")),
         _ => rewrite_library_names(&head, true, names, keep),
     };
+    // Case keys are literal symbols, even when a primitive shares the name.
+    if op && is_status(&head, "case") {
+        if let Ok(mut args) = proper_list(tail.clone()) {
+            let len = args.len();
+            for (i, arg) in args.iter_mut().enumerate() {
+                if i % 2 == 1 && i + 1 < len { continue; }
+                let single = Value::pair(arg.clone(), Value::Nil);
+                let Value::Pair(row) = rewrite_library_names(&single, false, names, keep) else { unreachable!() };
+                *arg = row.borrow().0.clone();
+            }
+            return Value::pair_at(left, super::eval::list(args), cell.source.get().cloned());
+        }
+    }
     // The evaluator looks up the dynamic error handler by the key err.
     // Qualifying that binding would let primitive errors escape the handler.
     let right = match &tail {
@@ -275,6 +313,24 @@ pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String>
                 if !keep.contains(name.as_ref()) && available.contains(format!("bel/{name}").as_str()) {
                     continue;
                 }
+                // These handlers live in tables rather than named closures.
+                // In particular, where uses locfns to recognize car and cdr.
+                if name.as_ref() == "bel/locfns" {
+                    for entry in proper_list(value.clone())? {
+                        for handler in proper_list(entry)? {
+                            qualify_library_calls(&handler, &available, &keep, &mut seen)?;
+                        }
+                    }
+                }
+                if matches!(name.as_ref(), "bel/comfns" | "bel/virfns" | "bel/forms" | "bel/syntax") {
+                    for entry in proper_list(value.clone())? {
+                        if let Value::Pair(pair) = entry {
+                            let (key, handler) = pair.borrow().clone();
+                            qualify_library_calls(&key, &available, &keep, &mut seen)?;
+                            qualify_library_calls(&handler, &available, &keep, &mut seen)?;
+                        }
+                    }
+                }
                 qualify_library_calls(&value, &available, &keep, &mut seen)?;
             }
         }
@@ -284,6 +340,19 @@ pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String>
     let Value::Pair(root) = globe else { return Err("missing library globe".into()) };
     root.borrow_mut().0 = visible.remove(0);
     root.borrow_mut().1 = super::eval::list(visible);
+    // Rebind expansion guards only at startup. A reload must not certify
+    // application replacements as trusted transformers.
+    if available.contains("id") {
+        read_forms("(set rbel/source-fn-shape (rbel/copy-syntax rbel/source-fn)
+                         rbel/source-do-shape (rbel/copy-syntax rbel/source-do)
+                         rbel/fn-dependencies
+                           (map rbel/expansion-dependency '(bel/no bel/id bel/car bel/cdr bquote list append bel/cons bel/reduce bel/join apply bel/spa bel/spd))
+                         rbel/do-dependencies
+                           (map rbel/expansion-dependency '(bel/reduce fn list bel/uvar bel/vmark bel/no bel/id bel/car bel/cdr bquote append bel/cons bel/join apply bel/spa bel/spd))
+                         rbel/do-fn-dependencies
+                           (map rbel/expansion-dependency '(fn bel/no bel/id bel/car bel/cdr bquote list)))",
+                   None, |form| evaluator.runtime_form(form).map(Some))?;
+    }
     Ok(())
 }
 
@@ -298,8 +367,10 @@ fn qualify_library_calls(value: &Value, available: &std::collections::HashSet<Rc
         [_, kind, transformer] if is_status(kind, "mac") =>
             qualify_library_calls(transformer, available, keep, seen)?,
         [_, kind, environment, parameters, body] if is_status(kind, "clo") => {
+            let mut bound = std::collections::HashSet::new();
             for binding in proper_list(environment.clone())? {
                 if let Value::Pair(cell) = binding {
+                    if let Value::Symbol(name) = &cell.borrow().0 { bound.insert(name.clone()); }
                     qualify_library_calls(&cell.borrow().1, available, keep, seen)?;
                 }
             }
@@ -315,7 +386,7 @@ fn qualify_library_calls(value: &Value, available: &std::collections::HashSet<Rc
                     Value::Symbol(s) => { names.insert(s.clone()); }
                     Value::Pair(p) => {
                         let fields = p.borrow();
-                        if is_status(&fields.0, "o") {
+                        if is_status(&fields.0, "o") || is_status(&fields.0, "t") {
                             if let Value::Pair(args) = &fields.1 {
                                 locals(&args.borrow().0, names);
                             }
@@ -327,7 +398,6 @@ fn qualify_library_calls(value: &Value, available: &std::collections::HashSet<Rc
                     _ => {}
                 }
             }
-            let mut bound = std::collections::HashSet::new();
             locals(parameters, &mut bound);
             let mut keep = keep.clone();
             keep.extend(bound.iter().map(|s| s.as_ref()));
@@ -992,7 +1062,7 @@ mod tests {
 (bel/def double (x) (bel/+ x x))
 ```
 ```rbel example
-(pipeline '(1 2 3 4 5) (filter odd) (take 2) (map double))
+(pipeline '(1 2 3 4 5) (filter odd?) (take 2) (map double))
 => (2 6)
 
 (list (first '(a b)) (bel/first 1 '(a b)) (rest '(a b)) (length '(a b)))
@@ -1008,7 +1078,7 @@ mod tests {
 (bel/map bel/cons '(a b) '(1 2))
 => ((a . 1) (b . 2))
 
-(list (read (list "hello") 10) (cut "hello" 2))
+(list (bel/read (list "hello") 10) (bel/cut "hello" 2))
 => (hello "ello")
 
 (let cons 'local `(cons ,cons))
@@ -1017,13 +1087,13 @@ mod tests {
 (each x '(a b) (list x))
 => ((a) (b))
 
-(bel/if t 'ready (err 'unused))
+(bel/if t 'ready (error 'unused))
 => ready
 
-(let tab (table) (set (tab 'x) 'saved) (tab 'x))
+(let tab (bel/table) (set (tab 'x) 'saved) (tab 'x))
 => saved
 
-(if (list< "ab" "ac") 'ordered 'wrong)
+(if (bel/list< "ab" "ac") 'ordered 'wrong)
 => ordered
 ```
 "#;

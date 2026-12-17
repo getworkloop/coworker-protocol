@@ -12,7 +12,7 @@ from itertools import chain
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
-DISPATCH_SOURCE_SHA256 = "6dc26a1e6f709655ffddfdb264ba046991dd43fe5629fef5d813fab6b35c545f"
+DISPATCH_SOURCE_SHA256 = "7f82087401ca3f7fe81ef8b19bf3608b54de901910d8c7f472d197805a5a4a38"
 
 
 def canonical_dispatch_source():
@@ -1499,9 +1499,9 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-assignment.bel': '7c35cd80050159d5f12d8e0e200a02960de2e1a8352ddad664e5d645f0c1da92',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
     'areas/rbel/bootstrap-core.bel': '952ff1683f85051bf0d95f95826c3d1fd59b8b8deffadeb28922f2affb129e41',
-    'areas/rbel/bootstrap-dispatch.bel': '6dc26a1e6f709655ffddfdb264ba046991dd43fe5629fef5d813fab6b35c545f',
+    'areas/rbel/bootstrap-dispatch.bel': '7f82087401ca3f7fe81ef8b19bf3608b54de901910d8c7f472d197805a5a4a38',
     'areas/rbel/bootstrap-fences.bel': 'bd5985d3c2ee8459793930339e14e460f145d871c902f61b41dfc3027a29aa61',
-    'areas/rbel/bootstrap-io.bel': '1c7da5d3b20e677c6e4afff3306633a86e4c2dd6c88346655126504d7d31868a',
+    'areas/rbel/bootstrap-io.bel': '22921cf4a83920c562b93fafe2bf581ccc39d5a4392d9d19f66bffb9e66a497b',
     'areas/rbel/bootstrap-library.bel': '5969a7624a33623d1a00d58052c5b9905860204387c36d69e40e4fef58b34c02',
     'areas/rbel/bootstrap-numeric.bel': 'fef2f62324da153ce042ba06ebf1406cdbf8fb38a6f652d0e8d3486ccb1b6eab',
     'areas/rbel/bootstrap-optimizer.bel': '6bd8790638c367d138c52351858840468c49817574edffe551319595f32ea7b8',
@@ -1511,8 +1511,8 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bootstrap-sort.bel': '49698bb8c64124912e2759f893d136cd2ad85d35a9cc185f6cae91ca23e9719b',
     'areas/rbel/bootstrap-words.bel': '4a57d569d4ba880fa2301a0c46722bcb559e83f797b5dc3240ebbcba6f4cd77e',
     'areas/rbel/cli.rbel.md': '1a0cb0cfdabbea3249d87c6ad813f19eaea2606a4a6483dac82ce8f928446ab7',
-    'areas/rbel/public-optimizer.bel': 'd72179409171e601df3a9c9ea72a49f7fb6cb76879f8f4b9019c8227f78ddd25',
-    'areas/rbel/public-regions.bel': '6a0d1946febd5ca731c59e08290e13a449fb68499a73f8ca82c5756a800c890f',
+    'areas/rbel/public-optimizer.bel': 'a5211166a0d2cc8c8858377eb53a7941a9bba94d45d34e0f8ea550a2d9120045',
+    'areas/rbel/public-regions.bel': 'a8088d8c0ed296b1698509c2e02b8e295bb37c086d8893f1ed7facc877965a80',
     'areas/rbel/rbel.rbel.md': 'bdd75f5fefb30f9ee40e1694f66e8c523a6064b6b41f4681ac4cb0ee605cd650',
     'areas/rbel/repl-reader.rbel.md': '27d39f8973c28d2e55e4290299ecddb9c574faf95ec5ce6862a565530141db92',
     'areas/rbel/repl-start.rbel.md': '59d02dd514832ac5bfe97d651cc5acf1a011bd3396475b0bab80ca8488e1e8f0',
@@ -1522,14 +1522,14 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/stdlib/record.rbel.md': 'e4aabb315d7596517993f9f1780e9ae31b168874d42df7f8c1662f58bfaf67c3',
     'areas/rbel/stdlib/deprecated-json.rbel.md': '37725f4d543c32096d14801a0c132ae119a4d2c374df4878515b9f48a13c84e5',
     'areas/rbel/stdlib/json-aliases.rbel.md': 'ab03c2102305ccf1a82845811abaa4b30d2f12ca67e8680cf2e62a2cf2b65c41',
-    'areas/rbel/stdlib/json/json.rbel.md': 'c92277eea008192fc4855e5d4d13c0839a7ced0aeab9facf87f6d901c2313f92',
-    'areas/rbel/stdlib/json/schema.rbel.md': '56951c16284588a00d22354132d9490cf2dcb1f3bb5f5fca984f37d2ef6574ee',
-    'areas/rbel/stdlib/toml.rbel.md': '9dbffb96cff1eb602a9179a9d1b3777038c6b41703676ad538cbf93b5c405d16',
-    'areas/rbel/stdlib/yaml.rbel.md': '5c3f9f74bb82ca64772b655efa03c5527452d147757dfebdc919edb520f8514c',
+    'areas/rbel/stdlib/json/json.rbel.md': 'fb69c62b835c8977b814cd681efc628dfb1fc1c3fbeae575454941c97d734ecb',
+    'areas/rbel/stdlib/json/schema.rbel.md': 'b799fce4a67ca6402330c842a20ba5b8104a207fc62447281d614784d37cae3a',
+    'areas/rbel/stdlib/toml.rbel.md': '3268f684e152321c4821e61230123eff95f1427f23875a1122bdd42ec8739e7c',
+    'areas/rbel/stdlib/yaml.rbel.md': '71ebfcca4e31a2413e5c25f4496d5d83a316d55e2864d6d3da17239cb992e67e',
     'areas/rbel/subprocess.rbel.md': '34acc54f7f86264f7cee36361ec1c2fba5e0f902ad677d4efb7462df603f9ee8',
     'areas/cwp/cwp.rbel.md': 'c842a101c21f7438b5ab777b760b96a7f5041013a508515805e58261357076a8',
     'areas/cwp/declarations.rbel.md': '6c2bc2f27ed88c416f852fca629ec1973ac25a8d1caada1bc70523c4841eeee9',
-    'areas/cwp/pack-composition.rbel.md': 'c1711cf13b74930986815ed81c599ebf4849189b49b5f407ff0045993d384a45',
+    'areas/cwp/pack-composition.rbel.md': 'e507962e18332e76035429e350881e46e5b2e8ece3f820d982d39c99c750dce1',
     'areas/cwr/runtime.rbel.md': 'b6b8463a8099739b9a18e1ee64f1a22cae9764ed17c28cb1161decdc53142eca',
     'areas/cwr/builtin.rbel.md': '0d4b33c8d2e5a268d4697bfcbab123914a956924324d76ae5ea4e0091a084d7a',
     'areas/cwr/adapters/software.rbel.md': 'b955b637cd4be2ecce0494b8e3227c7b4b78b403322f30453e3ae80f72abf9a3',

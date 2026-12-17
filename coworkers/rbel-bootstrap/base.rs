@@ -571,7 +571,7 @@ impl Primitive {
                     let Some(guard) = evaluator.character_guard.as_ref() else { return Ok(Value::Nil) };
                     let Some(virtual_match) = guard.has_matching_virtual_bits(bits) else { return Ok(Value::Nil) };
                     if !virtual_match && super::character_guard::complete_scalar_bits(bits.clone()).is_none() { return Ok(Value::Nil); }
-                    let Some(gets) = guard.binding("gets") else { return Ok(Value::Nil) };
+                    let Some(gets) = guard.binding("bel/gets") else { return Ok(Value::Nil) };
                     let call = [gets, list([bits.clone(), table.clone()]), stack, globe];
                     return Ok(try_character_lookup(evaluator, &call, true).unwrap_or(Value::Nil));
                 }
@@ -5265,16 +5265,16 @@ mod cursor_peer_order {
         ] {
             // An equivalent two-operand if keeps the control on the public path.
             let eval = |expr: &str| observe(&format!(
-                "(withs (xs '{items} out nil)
+                "(bel/withs (xs '{items} out nil)
                    (while xs
                      (let (x rest) (list (bel/car xs) (bel/cdr xs))
                        (set out {expr})
                        (set xs rest)))
                    out)"
             ), expected, peer);
-            let reference = eval("(if t (join x out))");
+            let reference = eval("(if t (bel/join x out))");
             assert_eq!(reference.0, writes);
-            assert_eq!(eval("(join x out)"), reference, "items={items} peer={peer}");
+            assert_eq!(eval("(bel/join x out)"), reference, "items={items} peer={peer}");
         }
     }
 }

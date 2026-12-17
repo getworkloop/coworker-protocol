@@ -45,7 +45,7 @@ impl Caller<'_> {
         let step = if returned.is_some() {
             let [Value::Nil, globe] = fixed_fields(self.machine)? else { return None };
             let name = pair_field(&state.form, true).ok()?;
-            let forms = pair_field(&public_binding(e, &symbol("forms"), &globe), false).ok()?;
+            let forms = pair_field(&public_binding(e, &symbol("bel/forms"), &globe), false).ok()?;
             if !matches!(public_binding(e, &name, &forms), Value::Nil)
                 || !matches!(live_association(&name, e.globals.get("forms")?.clone())?, Value::Nil) {
                 return None;

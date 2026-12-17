@@ -52,7 +52,7 @@ of 42 and the ordinary number constructed by the public API.
 
 ```rbel example=compact-membership
 (let needle (rbel/integer/from-text "128512")
-  (not (not (mem needle (list (rbel/integer/from-text "128512"))))))
+  (not (not (bel/mem needle (list (rbel/integer/from-text "128512"))))))
 => t
 ```
 

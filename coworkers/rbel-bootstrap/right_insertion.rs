@@ -216,7 +216,7 @@ mod tests {
     fn right_insertion_public_reverses_one_fresh_spine_across_limits() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let public = e.evaluate_bel(symbol("rev")).unwrap();
+        let public = e.evaluate_bel(symbol("bel/rev")).unwrap();
         let globe = e.globals["globe"].clone();
         let root = private(&e, "rev");
         let Value::Pair(site) = &root.body else { panic!() };
@@ -239,10 +239,10 @@ mod tests {
             }
             assert!(matches!((original, out), (Value::Nil, Value::Nil)));
         }
-        e.evaluate_bel(read("(set snoc (fn (xs x) (list x x)))")).unwrap();
+        e.evaluate_bel(read("(set bel/snoc (fn (xs x) (list x x)))")).unwrap();
         let call = [public, list([read("(a b c)")]), Value::Nil, globe];
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
-        crate::assert_value(&e.evaluate_bel(read("(rev '(a b c))")).unwrap(), "(a a)");
+        crate::assert_value(&e.evaluate_bel(read("(bel/rev '(a b c))")).unwrap(), "(a a)");
     }
 
     #[test]
@@ -388,7 +388,7 @@ mod tests {
             assert_eq!(counts(), (0, 0));
         }
         let value = e.runtime_call("bootstrap-evaluator", vec![read(
-            "(dyn snoc (fn (xs x) (list x x)) (rev '(a b c)))")]).unwrap();
+            "(dyn bel/snoc (fn (xs x) (list x x)) (bel/rev '(a b c)))")]).unwrap();
         crate::assert_value(&value, "(a a)");
     }
 
@@ -461,7 +461,7 @@ mod tests {
         assert_eq!(counts(), (0,0));
         let mut clean = Evaluator::for_stdin_document().unwrap();
         let value = clean.runtime_call("bootstrap-evaluator", vec![read(
-            "(let calls nil (list (dyn snoc (fn (xs x) (do (set calls (join x calls)) (join x xs))) (rev '(a b c))) calls))")]).unwrap();
+            "(let calls nil (list (dyn bel/snoc (fn (xs x) (do (set calls (bel/join x calls)) (bel/join x xs))) (bel/rev '(a b c))) calls))")]).unwrap();
         crate::assert_value(&value, "((a b c) (a b c))");
     }
 }

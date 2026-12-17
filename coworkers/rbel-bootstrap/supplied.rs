@@ -37,7 +37,7 @@ impl Evaluator {
             return None;
         }
         region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
-        let Value::Pair(cell) = self.public_cell(&symbol("vmark"), globe)? else { return None };
+        let Value::Pair(cell) = self.public_cell(&symbol("bel/vmark"), globe)? else { return None };
         if !identical(&cell.borrow().1, self.globals.get("vmark")?) { return None; }
         Fold {
             evaluator: self, globe, fuel: 64,
@@ -114,7 +114,7 @@ impl Fold<'_> {
             for forms in [self.evaluator.globals.get("forms")?, self.evaluator.library.all.expected.get("forms")?] {
                 if !matches!(base::aot::live_association(&operator, forms.clone())?, Value::Nil) { return None; }
             }
-            let Value::Pair(public) = self.evaluator.library.all.expected.get(name)? else { return None };
+            let Value::Pair(public) = self.evaluator.library.all.public_bindings().get(name)? else { return None };
             let (resolved, target) = self.evaluator.library.targets.get(&Rc::as_ptr(public))?;
             if resolved != name { return None; }
             let target = target.clone();
@@ -346,7 +346,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let (mut e, mut call) = fixture();
         let opaque = read("(lit num foreign integer (foreign-integer nil))");
-        let tail = list([opaque, eval(&mut e, "get"), eval(&mut e, "chars")]);
+        let tail = list([opaque, eval(&mut e, "get"), eval(&mut e, "bel/chars")]);
         call[1] = list([Value::pair(Value::Character('x'), tail.clone()), read(r"((\a) (\b))")]);
         let [first] = fields(&e.fast_library(&call).unwrap()).expect("supplied branch declined");
         let [second] = fields(&e.fast_library(&call).unwrap()).unwrap();
@@ -356,7 +356,7 @@ mod tests {
         crate::assert_value(&eval(&mut e, "supplied-events"), "(nil)");
 
         // The original suffix, including mutable rows, must be returned.
-        call[0] = eval(&mut e, "(fn (k (o rows)) (mem k rows caris))");
+        call[0] = eval(&mut e, "(fn (k (o rows)) (bel/mem k rows caris))");
         let row = list([Value::Character('b')]);
         let suffix = list([row.clone()]);
         call[1] = list([Value::Character('b'), Value::pair(read(r"(\a)"), suffix.clone())]);
@@ -379,7 +379,7 @@ mod tests {
         crate::assert_value(&eval(&mut e, r#"(supplied-step "ax" '((\a)))"#), "match");
         crate::assert_value(&eval(&mut e, r#"(dyn supplied-member (fn (k rows) t) (supplied-step "x" '((\a))))"#), "match");
         crate::assert_value(&eval(&mut e, r#"(dyn caris (fn (row key) t) (supplied-step "x" '((\a))))"#), "match");
-        eval(&mut e, "(set supplied-member (fn (k (o rows)) (xdr supplied-events (join k (bel/cdr supplied-events)))))");
+        eval(&mut e, "(set supplied-member (fn (k (o rows)) (bel/xdr supplied-events (bel/join k (bel/cdr supplied-events)))))");
         call[1] = read(r#"("x" ((\a)))"#);
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
         crate::assert_value(&eval(&mut e, "(bel/cdr supplied-events)"), "nil");
@@ -392,12 +392,12 @@ mod tests {
         let (mut e, mut call) = fixture();
         for source in [
             "(lit clo nil (x (t y pair)) x)",
-            "(lit clo nil (x (o y (xar supplied-events 'default))) x)",
+            "(lit clo nil (x (o y (bel/xar supplied-events 'default))) x)",
             "(lit clo nil (bel/car (o y)) (bel/car y))",
-            "(lit clo nil (x (o caris)) (mem x x caris))",
+            "(lit clo nil (x (o caris)) (bel/mem x x caris))",
             "(lit clo nil (x (o y) . rest) y)",
             "(lit clo ((x . captured)) (x (o y)) x)",
-            "(lit clo nil (x (o y)) (rbel/source-body site (xar supplied-events y)))",
+            "(lit clo nil (x (o y)) (rbel/source-body site (bel/xar supplied-events y)))",
             "(lit clo nil (x (o y)) (get x y))",
         ] {
             call[0] = read(source);

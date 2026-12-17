@@ -15,7 +15,7 @@
 
 (def applylit (f args a s r m)
   (let g (cadr m)
-    (let loc (if (inwhere s) (rbel/find-location f (cdr (get 'locfns g id)) g))
+    (let loc (if (inwhere s) (rbel/find-location f (cdr (or (get 'bel/locfns g id) (get 'locfns g id))) g))
       (if loc
           (rbel/call-library (cadr loc) (list f args a s r m) g)
           (and (id (cadr f) 'clo) (car m) (no (inwhere s)))
@@ -38,7 +38,7 @@
                 (sigerr (cadr result) s r m)))
           (in (cadr f) 'prim 'clo 'mac 'cont)
           (rbel/builtin-applylit f args a s r m)
-          (let virtual (get (cadr f) (cdr (get 'virfns g id)))
+          (let virtual (get (cadr f) (cdr (or (get 'bel/virfns g id) (get 'virfns g id))))
             (if virtual
                 (let e (rbel/call-library (cdr virtual) (list f (map [list 'quote _] args)) g)
                   (mev (cons (list e a) s) r m))

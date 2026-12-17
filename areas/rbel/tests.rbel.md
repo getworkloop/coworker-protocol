@@ -20,16 +20,16 @@ nil
 Function calls evaluate their arguments before calling the function. The nested call passes the result of `no` to `atom`.
 
 ```rbel example=function-calls
-(no nil)
+(bel/no nil)
 => t
 
-(no 'a)
+(bel/no 'a)
 => nil
 
-(atom '(a))
+(bel/atom '(a))
 => nil
 
-(atom (no nil))
+(bel/atom (bel/no nil))
 => t
 ```
 
@@ -45,7 +45,7 @@ Function calls evaluate their arguments before calling the function. The nested 
 (apply (fn args args) nil)
 => nil
 
-(let call apply (call join 'a '(b)))
+(let call apply (call bel/join 'a '(b)))
 => (a . b)
 ```
 
@@ -55,8 +55,8 @@ Mutating that tail changes the caller's list.
 ```rbel example=apply-rest-identity
 (let args (list 'head 'middle 'last)
   (let tail (apply (fn (head . rest) rest) args)
-    (let changed (xdr tail nil)
-      (list (id tail (bel/cdr args)) args))))
+    (let changed (bel/xdr tail nil)
+      (list (bel/id tail (bel/cdr args)) args))))
 => (t (head middle))
 ```
 
@@ -79,7 +79,7 @@ An omitted optional parameter uses its default. An explicit `nil` supplies a val
 ((fn ((x . y) (o z x)) (list x y z)) '(a . b))
 => (a b a)
 
-((fn ((x . y) (o z (err 'unexpected))) (list x y z)) '(a . b) nil)
+((fn ((x . y) (o z (bel/err 'unexpected))) (list x y z)) '(a . b) nil)
 => (a b nil)
 ```
 
@@ -179,10 +179,10 @@ another thread is queued. That handler observes the queued thread's mutation.
 `if` evaluates the selected branch. The skipped branches here would raise errors.
 
 ```rbel example=lazy-branches
-(if nil (err 'unexpected) t 'selected (err 'unexpected))
+(if nil (bel/err 'unexpected) t 'selected (bel/err 'unexpected))
 => selected
 
-(if nil (err 'unexpected) 'fallback)
+(if nil (bel/err 'unexpected) 'fallback)
 => fallback
 ```
 
@@ -196,16 +196,16 @@ A function can refer to a binding in its enclosing scope.
 `aif` binds `it` to the successful test value in its branch. A fallback can still see an enclosing binding of `it`.
 
 ```rbel example=anaphoric-if
-(aif)
+(bel/aif)
 => nil
 
-(aif 'fallback)
+(bel/aif 'fallback)
 => fallback
 
-(aif nil (err 'wrong) '(answer) (bel/car it) (err 'wrong))
+(bel/aif nil (bel/err 'wrong) '(answer) (bel/car it) (bel/err 'wrong))
 => answer
 
-((fn (it) (aif nil (err 'wrong) it)) 'outer)
+((fn (it) (bel/aif nil (bel/err 'wrong) it)) 'outer)
 => outer
 ```
 
@@ -229,7 +229,7 @@ A function can refer to a binding in its enclosing scope.
 The `quote-form` macro expands to a quoted form, so its argument can contain an error expression without raising it.
 
 ```rbel code
-(mac quote-form (form) (join 'quote (join form nil)))
+(mac quote-form (form) (bel/join 'quote (bel/join form nil)))
 ```
 
 ```rbel example=macro-expansion
@@ -259,18 +259,18 @@ same operation in the bootstrap runtime and the public evaluator.
 ```
 
 ```rbel code
-(let element (join 'shared nil)
+(let element (bel/join 'shared nil)
   (let left (list element 'second)
     (let right (list 'last)
       (let copied (append left right)
-        (let changed (xdr (rest left) (list 'changed))
-          (if (and (no (id left copied))
-                   (no (id (rest left) (rest copied)))
-                   (id (first copied) element)
-                   (id (rest (rest copied)) right)
-                   (id (append nil right) right)
+        (let changed (bel/xdr (rest left) (list 'changed))
+          (if (and (bel/no (bel/id left copied))
+                   (bel/no (bel/id (rest left) (rest copied)))
+                   (bel/id (first copied) element)
+                   (bel/id (rest (rest copied)) right)
+                   (bel/id (append nil right) right)
                    (= (append nil '(a) nil '(b) 'tail) '(a b . tail)))
-              t (err 'append-spine)))))))
+              t (bel/err 'append-spine)))))))
 ```
 
 The public definition of `append` observes a replacement for `bel/cons`. Create
@@ -279,9 +279,9 @@ the checking closure first, since macros can themselves use `bel/cons`.
 ```rbel code
 (let saved bel/cons
   ((fn (observed)
-     (bel/cdr (join (set bel/cons saved)
-                (if (id observed 'custom-cons) t (err 'append-cons-redefinition)))))
-   (bel/cdr (join (set bel/cons (fn args 'custom-cons))
+     (bel/cdr (bel/join (set bel/cons saved)
+                (if (bel/id observed 'custom-cons) t (bel/err 'append-cons-redefinition)))))
+   (bel/cdr (bel/join (set bel/cons (fn args 'custom-cons))
               (append '(a) 'tail)))))
 ```
 
@@ -408,7 +408,7 @@ still passes through as the same value.
 ```rbel code
 (def lookup-field (key fields)
   (if fields
-      (if (id key (bel/car (bel/car fields)))
+      (if (bel/id key (bel/car (bel/car fields)))
           (bel/cdr (bel/car fields))
           (lookup-field key (bel/cdr fields)))))
 ```
@@ -418,12 +418,12 @@ Both calls look up `status` in a six-entry record. The first finds it immediatel
 ```rbel example=recursive-field-lookup
 (lookup-field 'status
   '((status . succeeded) (output (face . 4)) (invocation . roll)
-    (type . outcome) (ref . result) (id . roll-result)))
+    (type . outcome) (ref . result) (bel/id . roll-result)))
 => succeeded
 
 (lookup-field 'status
   '((output (face . 4)) (invocation . roll) (type . outcome)
-    (ref . result) (id . roll-result) (status . succeeded)))
+    (ref . result) (bel/id . roll-result) (status . succeeded)))
 => succeeded
 ```
 
@@ -487,9 +487,9 @@ Control forms preserve lexical shadowing and laziness.
 (get '(state) '(((state) . completed)))
 => ((state) . completed)
 
-(get '(state) '(((state) . completed)) id)
+(get '(state) '(((state) . completed)) bel/id)
 => nil
 
-(get 'state '((state . completed)) id)
+(get 'state '((state . completed)) bel/id)
 => (state . completed)
 ```

@@ -182,9 +182,9 @@ mod selector_tests {
     fn read(source: &str) -> Value { crate::Reader::new(source).read_one().unwrap() }
     fn warm(e: &mut Evaluator) {
         let run = |e: &mut Evaluator, expr: &str| e.runtime_call("bootstrap-evaluator", vec![read(expr)]).unwrap();
-        crate::assert_value(&run(e, "(no nil)"), "t");
+        crate::assert_value(&run(e, "(bel/no nil)"), "t");
         for _ in 0..3 {
-            crate::assert_value(&run(e, r#"(id (bel/car "ab") \a)"#), "t");
+            crate::assert_value(&run(e, r#"(bel/id (bel/car "ab") \a)"#), "t");
         }
         SELECTED.set([0; 2]);
     }
@@ -256,7 +256,7 @@ mod selector_tests {
         assert!(identical(&car(&a).unwrap(), &item) && identical(&cdr(&a).unwrap(), &item));
         assert!(!identical(&a, &car(&b).unwrap()));
         DIRECT_RESULTS.set(0);
-        let answer = e.runtime_call("bootstrap-evaluator", vec![read("(id (bel/car '(yes)) 'yes)")]).unwrap();
+        let answer = e.runtime_call("bootstrap-evaluator", vec![read("(bel/id (bel/car '(yes)) 'yes)")]).unwrap();
         crate::assert_value(&answer, "t");
         assert!(DIRECT_RESULTS.get() > 0);
         let mut peer = Evaluator::for_stdin_document().unwrap();
@@ -271,7 +271,7 @@ mod selector_tests {
         let Some(mut e) = ready() else { return };
         use crate::source::{Source, SourceSite};
         let file = Rc::new(Source::Bundled("bootstrap-dispatch.bel"));
-        let stack = list([list([read("(id a b)"), Value::Nil])]);
+        let stack = list([list([read("(bel/id a b)"), Value::Nil])]);
         let mut step = result_step(&e, "cdr", read("((item . suffix))"), stack.clone(), Value::Nil);
         let Step::AtSource { source, .. } = &mut step else { unreachable!() };
         *source = source.clone().with_source(Rc::new(SourceSite { file: Some(file.clone()), line: Some(51) }));
@@ -342,8 +342,8 @@ mod selector_tests {
         let tail = read("(later)");
         let item = Value::pair(symbol("first"), tail.clone());
         let input = list([item.clone()]);
-        let left = state("(id (bel/car xs) expected)", input.clone(), item.clone());
-        let right = state("(join expected (bel/cdr (bel/car xs)))", input, item.clone());
+        let left = state("(bel/id (bel/car xs) expected)", input.clone(), item.clone());
+        let right = state("(bel/join expected (bel/cdr (bel/car xs)))", input, item.clone());
         let actual = entered(&mut e, &left, 0).expect("pending selector");
         let [a, b] = fixed_fields(&actual[1]).unwrap();
         assert!(identical(&a, &item) && identical(&a, &b));
@@ -364,12 +364,12 @@ mod selector_tests {
     #[test]
     fn selector_handoff_keeps_errors_dynamic_shadows_observers_and_raw_futures_in_bel() {
         let Some(mut e) = ready() else { return };
-        let left = state("(id (bel/car xs) expected)", read("(a)"), symbol("a"));
+        let left = state("(bel/id (bel/car xs) expected)", read("(a)"), symbol("a"));
         assert!(entered(&mut e, &left, 0).is_some());
         assert!(entered(&mut e, &left, 1700).is_none());
-        for args in [state("(id (bel/car xs) expected)", symbol("bad"), symbol("a")),
-                     state("(id (bel/car xs) (effect))", read("(a)"), symbol("a")),
-                     state("(id missing (bel/cdr xs))", read("(a)"), symbol("a"))] {
+        for args in [state("(bel/id (bel/car xs) expected)", symbol("bad"), symbol("a")),
+                     state("(bel/id (bel/car xs) (effect))", read("(a)"), symbol("a")),
+                     state("(bel/id missing (bel/cdr xs))", read("(a)"), symbol("a"))] {
             assert!(entered(&mut e, &args, 0).is_none());
         }
         for (kind, payload) in [("fut", read("(lit mac m)")), ("loc", symbol("where")),
@@ -395,8 +395,8 @@ mod selector_tests {
     #[test]
     fn selector_handoff_leaves_displaced_caches_and_cold_primitive_sites_alone() {
         let Some(mut e) = ready() else { return };
-        let left = state("(id (bel/car xs) expected)", read("(a)"), symbol("a"));
-        let right = state("(id expected (bel/car xs))", read("(a)"), symbol("a"));
+        let left = state("(bel/id (bel/car xs) expected)", read("(a)"), symbol("a"));
+        let right = state("(bel/id expected (bel/car xs))", read("(a)"), symbol("a"));
         for (name, path) in [("applyprim", "ddda"), ("applyprim", "dddaddaddda"),
                              ("some", ""), ("mem", "dddada"), ("applylit", "dddadddadddddddadda")] {
             let Value::Closure(owner) = &e.globals[name] else { unreachable!() };

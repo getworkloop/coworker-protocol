@@ -29,7 +29,7 @@ pub(super) fn note_region_write(pair: &Pair) {
 // These are mutable program data, not definitions of get/gets. The character
 // table is checked separately by the materializer before any change.
 fn live_data(name: &str) -> bool {
-    matches!(name, "chars" | "bbuf" | "cbuf" | "ins" | "outs" | "err" | "lock")
+    matches!(name, "bel/chars" | "bel/bbuf" | "bel/cbuf" | "ins" | "outs" | "err" | "lock")
 }
 
 fn collect_bindings(mut globe: Value, watch: bool) -> Option<HashMap<Rc<str>, Value>> {
@@ -98,7 +98,7 @@ impl CharacterGuard {
         let mut nodes = Vec::new();
         let mut seen = HashSet::new();
         let mut closures = HashSet::new();
-        let mut pending: Vec<Value> = ["get", "gets", "forms", "locfns", "virfns"]
+        let mut pending: Vec<Value> = ["get", "bel/gets", "bel/forms", "bel/locfns", "bel/virfns"]
             .into_iter().map(symbol).collect();
         while let Some(value) = pending.pop() {
             if nodes.len() + expected.len() >= LIMIT { return None; }
@@ -129,8 +129,8 @@ impl CharacterGuard {
                 _ => {}
             }
         }
-        if !expected.contains_key("get") || !expected.contains_key("gets") { return None; }
-        let table = all.get("chars")?.clone();
+        if !expected.contains_key("get") || !expected.contains_key("bel/gets") { return None; }
+        let table = all.get("bel/chars")?.clone();
         if !super::super::streams::standard_characters_intact(table.clone()) { return None; }
         let mut table_nodes = Vec::new();
         let mut table_seen = HashSet::new();
@@ -147,7 +147,7 @@ impl CharacterGuard {
             let (cell, tail) = link.borrow().clone();
             let Value::Pair(cell) = cell else { return None };
             let key = cell.borrow().0.clone();
-            let relevant = matches!(&key, Value::Symbol(name) if name.as_ref() == "chars" || expected.contains_key(name) || absent.contains(name));
+            let relevant = matches!(&key, Value::Symbol(name) if name.as_ref() == "bel/chars" || expected.contains_key(name) || absent.contains(name));
             cell.character_watch.set(cell.character_watch.get() | if relevant { 3 } else { 1 });
             watched.insert(Rc::as_ptr(&cell), cell.clone());
             cursor = tail;
@@ -179,7 +179,7 @@ impl CharacterGuard {
             let (entry, rest) = link.borrow().clone();
             let Value::Pair(cell) = entry else { return };
             let relevant = matches!(&cell.borrow().0, Value::Symbol(name)
-                if name.as_ref() == "chars" || self.expected.contains_key(name) || self.absent.contains(name));
+                if name.as_ref() == "bel/chars" || self.expected.contains_key(name) || self.absent.contains(name));
             cell.character_watch.set(cell.character_watch.get() | if relevant { 3 } else { 1 });
             cursor = rest;
         }
@@ -205,7 +205,7 @@ impl CharacterGuard {
     fn pending_admit(&self, call: &[Value]) -> Option<()> {
         let [callable, arguments, stack, globe] = call else { return None };
         let get = self.callable("get", callable);
-        if !get && !self.callable("gets", callable) { return None; }
+        if !get && !self.callable("bel/gets", callable) { return None; }
         let args = proper_list(arguments.clone()).ok()?;
         let [key, table] = args.as_slice() else { return None };
         if !identical(table, &self.table) || (get && !matches!(key, Value::Character(_))) { return None; }
@@ -269,7 +269,7 @@ impl CharacterGuard {
     fn lookup_inner(&mut self, call: &[Value], finite_bits: bool) -> Option<(Value, Option<Rc<Pair>>)> {
         let [callable, arguments, stack, globe] = call else { return None };
         let get = self.callable("get", callable);
-        if !get && !self.callable("gets", callable) { return None; }
+        if !get && !self.callable("bel/gets", callable) { return None; }
         let args = proper_list(arguments.clone()).ok()?;
         let [key, table] = args.as_slice() else { return None };
         if !identical(table, &self.table) { return None; }
@@ -403,7 +403,7 @@ impl CharacterGuard {
         let Some(bel_globals) = self.scan_bindings() else { return false };
         // Both binding maps are immutable for this inspection. Keep the
         // current entries for this walk only, never for the next call.
-        let watched = [self.expected.get("get"), self.expected.get("gets"),
+        let watched = [self.expected.get("get"), self.expected.get("bel/gets"),
             globals.get("get"), globals.get("gets")];
         let blocked = |value: &Value| matches!(value, Value::Primitive(super::Primitive::FastLibrary))
             || identical(value, &self.table)
@@ -423,7 +423,7 @@ impl CharacterGuard {
             if blocked(&value) { return false; }
             match value {
                 Value::Symbol(name) if expression && !bound.contains(&name) => {
-                    if matches!(name.as_ref(), "get" | "gets" | "chars" | "apply" | "bel" | "eval") { return false; }
+                    if matches!(name.as_ref(), "get" | "gets" | "chars" | "bel/gets" | "bel/chars" | "apply" | "bel" | "eval") { return false; }
                     if global_seen.insert(name.clone()) {
                         if let Some(value) = bel_globals.get(&name) { pending.push((value.clone(), false, bound)); }
                     }
@@ -545,7 +545,7 @@ impl CharacterGuard {
             let revision = WATCHED_REVISION.with(Cell::get);
             if self.bindings_valid_revision.get() == Some(revision) { return true; }
             let Some(current) = self.scan_bindings() else { return false };
-            let valid = current.get("chars").is_some_and(|value| identical(value, &self.table))
+            let valid = current.get("bel/chars").is_some_and(|value| identical(value, &self.table))
                 && self.absent.iter().all(|name| !current.contains_key(name))
                 && self.expected.iter().all(|(name, value)| current.get(name).is_some_and(|v| identical(v, value)));
             if valid {
@@ -557,7 +557,7 @@ impl CharacterGuard {
         #[cfg(not(any(rbel_startup_images, rbel_compile_builder)))]
         {
             let Some(current) = bindings(globe.clone()) else { return false };
-            current.get("chars").is_some_and(|value| identical(value, &self.table))
+            current.get("bel/chars").is_some_and(|value| identical(value, &self.table))
                 && self.absent.iter().all(|name| !current.contains_key(name))
                 && self.expected.iter().all(|(name, value)| current.get(name).is_some_and(|v| identical(v, value)))
         }
@@ -680,7 +680,7 @@ mod tests {
         assert!(first.matches(&globe, &Value::Nil));
         assert!(second.matches(&globe, &Value::Nil));
         CharacterGuard::note_write(cell, true);
-        cell.borrow_mut().0 = symbol("forms");
+        cell.borrow_mut().0 = symbol("bel/forms");
         assert!(!first.matches(&globe, &Value::Nil));
         assert!(!second.matches(&globe, &Value::Nil));
         CharacterGuard::note_write(link, false);
@@ -773,7 +773,7 @@ mod tests {
         CharacterGuard::note_write(&row, false);
         row.borrow_mut().1 = text_value("11111111");
         assert!(guard.pending_finish(&token, &call), "cached row edits should be observed at completion");
-        let reverse = [guard.binding("gets").unwrap(), list([text_value("11111111"), guard.table.clone()]), Value::Nil, guard.globe.clone()];
+        let reverse = [guard.binding("bel/gets").unwrap(), list([text_value("11111111"), guard.table.clone()]), Value::Nil, guard.globe.clone()];
         let (result, _) = guard.lookup(&reverse).unwrap();
         let Value::Pair(envelope) = result else { unreachable!() };
         assert!(identical(&envelope.borrow().0, &Value::Pair(row)));
@@ -948,9 +948,9 @@ mod tests {
         let some = Value::pair(symbol("some"), dependency.clone());
         let globe = list([
             Value::pair(symbol("get"), get),
-            Value::pair(symbol("gets"), gets),
+            Value::pair(symbol("bel/gets"), gets),
             some,
-            Value::pair(symbol("chars"), super::super::super::streams::characters()),
+            Value::pair(symbol("bel/chars"), super::super::super::streams::characters()),
         ]);
         let marker = Value::pair(Value::Nil, Value::Nil);
         let guard = CharacterGuard::capture(globe.clone(), marker.clone(), None).unwrap();
@@ -970,7 +970,7 @@ mod tests {
 
     #[test]
     fn mutated_public_lookup_closures_disable_character_materialization() {
-        for name in ["get", "gets"] {
+        for name in ["get", "bel/gets"] {
             let mut evaluator = super::super::Evaluator::for_stdin_document().unwrap();
             let guard = evaluator.character_guard.as_ref().unwrap();
             let callable = guard.binding(name).unwrap();
@@ -1012,7 +1012,7 @@ mod tests {
     fn materialized_lookup_returns_stable_real_row_and_reflects_mutation() {
         let (mut guard, globe, _, _) = fixture();
         let get = guard.expected.get("get").unwrap().clone();
-        let gets = guard.expected.get("gets").unwrap().clone();
+        let gets = guard.expected.get("bel/gets").unwrap().clone();
         let table = guard.table.clone();
         let key = Value::Character('😀');
         let call = |f: Value, key: Value| vec![f, list([key, table.clone()]), Value::Nil, globe.clone()];
@@ -1027,7 +1027,7 @@ mod tests {
         let (reverse, _) = guard.lookup(&call(gets, bits)).unwrap();
         assert!(identical(&first, &proper_list(reverse).unwrap()[0]));
         row.borrow_mut().1 = text_value("11111111");
-        let gets = guard.expected.get("gets").unwrap().clone();
+        let gets = guard.expected.get("bel/gets").unwrap().clone();
         let (edited, _) = guard.lookup(&call(gets, text_value("11111111"))).unwrap();
         assert!(identical(&first, &proper_list(edited).unwrap()[0]));
         row.borrow_mut().0 = Value::Character('😃');

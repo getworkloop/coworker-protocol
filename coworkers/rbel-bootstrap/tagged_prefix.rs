@@ -162,11 +162,11 @@ mod tests {
     fn tagged_prefix_rechecks_inputs_and_operator_shadowing() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let some = eval(&mut e, "some");
+        let some = eval(&mut e, "bel/some");
         let globe = e.globals["globe"].clone();
         let rows = eval(&mut e, "'((atom ()) ((a z) ()) ((b ok) ((status done))) ((c ok) ((status open))))");
-        let predicate = "(fn ((ref data)) (and (pair ref) (id 'ok (bel/cadr ref))
-                          (id wanted (record/get data 'status)) (check ref)))";
+        let predicate = "(fn ((ref data)) (and (pair ref) (bel/id 'ok (bel/cadr ref))
+                          (bel/id wanted (record/get data 'status)) (check ref)))";
         let callback = eval(&mut e, &format!("(let wanted 'open {predicate})"));
         eval(&mut e, "(record/get '((status done)) 'status)");
         let scan = |e: &mut Evaluator, pred: Value| {
@@ -196,7 +196,7 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         eval(&mut e, "(set is-pair pair take-head (fn (x) (bel/car x)) take-tail (fn (x) (bel/cdr x))
                       tag-of (fn (x) (take-head (take-tail x))))");
-        let some = eval(&mut e, "some");
+        let some = eval(&mut e, "bel/some");
         let globe = e.globals["globe"].clone();
         let code = "(fn ((ref data)) (and (is-pair ref) (id 'ok (tag-of ref)) (check data)))";
         let pred = eval(&mut e, code);

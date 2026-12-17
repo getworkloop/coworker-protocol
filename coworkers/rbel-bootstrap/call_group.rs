@@ -184,8 +184,8 @@ impl Evaluator {
             let [_, _, body] = fields(body)?;
             Some(body)
         }
-        let user = |name: &Rc<str>| ordinary(name) && !self.library.all.expected.contains_key(name)
-            && !self.library.cursor.expected.contains_key(name);
+        let user = |name: &Rc<str>| ordinary(name) && !self.library.all.public_bindings().contains_key(name)
+            && !self.library.cursor.public_bindings().contains_key(name);
         let Value::Pair(call) = init else { return false };
         let call = call.borrow();
         if !matches!(&call.0, Value::Symbol(name) if user(name)) { return false; }
@@ -197,14 +197,14 @@ impl Evaluator {
                 else { return false };
             let Some([_, _, Value::Nil, _, callee]) = fields(&cell.borrow().1) else { return false };
             let Some(callee) = unwrap_body(&callee) else { return false };
-            if !head(&callee, &["withs"]) {
+            if !head(&callee, &["bel/withs"]) {
                 if !head(&callee, &["let"]) && candidate(&callee).is_none() { return false; }
                 if nested {
                     let Value::Pair(site) = body else { return false };
                     if !matches!(&site.borrow().1, Value::Pair(p) if matches!(p.borrow().0, Value::Pair(_))) {
                         return false;
                     }
-                } else if !head(&body, &["let", "withs"]) { return false; }
+                } else if !head(&body, &["let", "bel/withs"]) { return false; }
             }
         }
         // Multiple suspended calls cost more than a short text traversal.
@@ -428,8 +428,8 @@ impl Activation<'_> {
         if op.as_ref() != "let" || !head(&assignment, &["set"]) { return false; }
         let call = call.borrow();
         matches!(&call.0, Value::Symbol(name) if ordinary(name)
-            && !self.e.library.all.expected.contains_key(name)
-            && !self.e.library.cursor.expected.contains_key(name))
+            && !self.e.library.all.public_bindings().contains_key(name)
+            && !self.e.library.cursor.public_bindings().contains_key(name))
     }
 
     // A call-only let/if wrapper can normally go straight to its writer.
@@ -443,8 +443,8 @@ impl Activation<'_> {
         for arm in [yes, no] {
             let Some([op, _]) = fields(&arm) else { continue };
             let Value::Symbol(name) = &op else { continue };
-            if !ordinary(name) || self.e.library.all.expected.contains_key(name)
-                || self.e.library.cursor.expected.contains_key(name) { continue; }
+            if !ordinary(name) || self.e.library.all.public_bindings().contains_key(name)
+                || self.e.library.cursor.public_bindings().contains_key(name) { continue; }
             writer = true;
             let Some(Value::Pair(cell)) = self.e.compiler_public_cell(&op, self.globe, usize::MAX)
                 else { continue };
@@ -480,7 +480,7 @@ impl Activation<'_> {
             return Some(Endpoint::Returned(Value::Nil));
         }
         let saved = (group.bindings.len(), regs.slots.len());
-        let result = if head(form, &["let", "withs", "do"]) {
+        let result = if head(form, &["let", "bel/withs", "do"]) {
             if form.source_site().is_some() { group.origin = Some(form.clone()); }
             self.select_bindings(group, regs, base, form, depth)?
         } else {
@@ -545,14 +545,14 @@ impl Activation<'_> {
     ) -> Option<Endpoint> {
         let forms = parts(form.clone())?;
         let [op @ Value::Symbol(name), args @ ..] = forms.as_slice() else { return None };
-        if !self.e.library.all.expected.contains_key(name)
+        if !self.e.library.all.public_bindings().contains_key(name)
             || !matches!(base::aot::live_association(op, self.e.globals.get("forms")?.clone())?, Value::Nil)
             || !matches!(base::aot::live_association(op, self.e.library.all.expected.get("forms")?.clone())?, Value::Nil)
         { return None; }
         let nested;
         let (mut pending, body) = match (name.as_ref(), args) {
             ("let", [_, _, _, ..]) => (&args[..2], &args[2..]),
-            ("withs", [pairs, body @ ..]) => {
+            ("bel/withs", [pairs, body @ ..]) => {
                 nested = parts(pairs.clone())?;
                 (nested.as_slice(), body)
             }
@@ -571,7 +571,7 @@ impl Activation<'_> {
             pending = rest;
         }
         if !pending.is_empty() { return None; }
-        if name.as_ref() == "withs" {
+        if name.as_ref() == "bel/withs" {
             // The final expansion produces a real do form, possibly with
             // just one body expression. Its source frame is observable.
             group.bindings.push(Binding::Expand(site.take()));
@@ -633,7 +633,7 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         run(&mut e, "(set saved-segment nil)");
         run(&mut e, "(def segment-read (xs)
-            (if (no xs) (err 'empty))
+            (if (bel/no xs) (bel/err 'empty))
             (if (bel/cdr xs) (set xs (bel/cdr xs)) (set xs xs))
             (let tag (ccc (fn (resume) (set saved-segment resume) 'first)) (list tag xs)))");
         run(&mut e, "(def segment-wrap (xs) (let answer (segment-read xs) (let result answer result)))");
@@ -677,11 +677,11 @@ mod tests {
         let mut e = segment_sample();
         run(&mut e, "(set saved-reader nil)");
         run(&mut e, "(def segment-read (xs)
-            (if (no xs) (err 'empty))
+            (if (bel/no xs) (bel/err 'empty))
             (set xs (bel/cdr xs))
             (set saved-reader (fn () xs))
             (let tag (ccc (fn (resume) (set saved-segment resume) 'first))
-              (if (id tag 'again) (set xs (bel/cdr xs)))
+              (if (bel/id tag 'again) (set xs (bel/cdr xs)))
               (list tag xs)))");
         let suffix = run(&mut e, "(bel/cdr segment-input)");
         let later = run(&mut e, "(bel/cdr (bel/cdr segment-input))");
@@ -722,7 +722,7 @@ mod tests {
         assert!(identical(&run(&mut e, "(segment-wrap segment-input)"), &suffix));
         run(&mut e, "(set segment-events (list nil))");
         run(&mut e, "(def segment-step (xs)
-            (xdr segment-events (join 'once (bel/cdr segment-events))) (bel/cdr xs))");
+            (bel/xdr segment-events (bel/join 'once (bel/cdr segment-events))) (bel/cdr xs))");
         PARTIAL.set(0);
         let start = e.expansion_revision;
         assert!(identical(&run(&mut e, "(segment-wrap segment-input)"), &suffix));
@@ -761,7 +761,7 @@ mod tests {
             "(def wrapper-consumer (xs)
                (let (before rest) (wrapper-producer xs)
                  (set rest (bel/cdr rest))
-                 (let tag (ccc (fn (resume) (xar wrapper-saved resume) 'first))
+                 (let tag (ccc (fn (resume) (bel/xar wrapper-saved resume) 'first))
                    (list tag before rest))))",
             "(def wrapper-select (xs) (let tail (bel/cdr xs) (if tail (wrapper-consumer tail) nil)))",
             "(def wrapper-run (xs) (let result (wrapper-select xs) (let saved result saved)))",
@@ -823,7 +823,7 @@ mod tests {
             (wrapper-run wrapper-data))"), "(first shadow (c d))");
         run(&mut e, "(set wrapper-events (list nil))");
         run(&mut e, "(def wrapper-producer (xs) (set xs (bel/cdr xs))
-            (xdr wrapper-events (join xs (bel/cdr wrapper-events))) (list 'edited xs))");
+            (bel/xdr wrapper-events (bel/join xs (bel/cdr wrapper-events))) (list 'edited xs))");
         crate::assert_value(&run(&mut e, "(wrapper-run wrapper-data)"), "(first edited (d))");
         crate::assert_value(&run(&mut e, "wrapper-events"), "(nil (c d))");
         assert_eq!(INITIALIZERS.get(), 0);
@@ -834,10 +834,10 @@ mod tests {
         for def in [
             "(def split-group (xs) (list (bel/car xs) (bel/cdr xs)))",
             "(def finish-group (x) (set x x) (list x))",
-            "(def group-a (xs) (withs ((v rest) (split-group xs))
+            "(def group-a (xs) (bel/withs ((v rest) (split-group xs))
                 (if rest (group-b rest) (finish-group v))))",
             "(def group-b (xs) (let (v rest) (split-group xs)
-                (if rest (let answer (group-a rest) (join v answer)) (finish-group v))))",
+                (if rest (let answer (group-a rest) (bel/join v answer)) (finish-group v))))",
             "(def group-wrap (xs) (let tail (group-a xs) (list (bel/cdr xs) tail)))",
         ] { run(&mut e, def); }
         e
@@ -887,7 +887,7 @@ mod tests {
         }
         assert_eq!(before, e.expansion_revision);
         run(&mut e, "(set group-events (list nil))");
-        run(&mut e, "(def group-effect (x) (set x x) (xdr group-events (join x (bel/cdr group-events))) (list x))");
+        run(&mut e, "(def group-effect (x) (set x x) (bel/xdr group-events (bel/join x (bel/cdr group-events))) (list x))");
         run(&mut e, "(def group-two (x) (let a (finish-group x) (let b (group-effect (bel/car a)) b)))");
         run(&mut e, "(group-two 'warm)");
         COMMITTED.set(0); CHAINED.set(0);
@@ -916,8 +916,8 @@ mod tests {
         assert!(ENTERED.get() >= 9 && RETURNED.get() >= 5 && RECURSIVE.get() >= 3);
         for (expr, expected) in [
             ("(let group-a (fn (xs) (list 'local)) (let a (group-a group-data) a))", "(local)"),
-            ("(catch (dyn split-group (fn (xs) (throw (bel/car xs))) (group-wrap group-data)))", "a"),
-            ("(onerr 'failed (group-wrap 'bad))", "failed"),
+            ("(bel/catch (dyn split-group (fn (xs) (throw (bel/car xs))) (group-wrap group-data)))", "a"),
+            ("(bel/onerr 'failed (group-wrap 'bad))", "failed"),
         ] { crate::assert_value(&run(&mut e, expr), expected); }
     }
 
@@ -939,10 +939,10 @@ mod tests {
         assert_eq!(e.expansion_revision, revision);
         run(&mut e, "(set group-data '(x y z))");
         run(&mut e, "(set group-read (let answer (group-a group-data) (fn () (list answer group-data))))");
-        run(&mut e, "(xar group-data 'changed)");
+        run(&mut e, "(bel/xar group-data 'changed)");
         crate::assert_value(&run(&mut e, "(group-read)"), "((y z) (changed y z))");
         run(&mut e, "(set group-log (list nil))");
-        run(&mut e, "(set finish-group (fn (x) (set x x) (xdr group-log (join x (bel/cdr group-log))) (list x)))");
+        run(&mut e, "(set finish-group (fn (x) (set x x) (bel/xdr group-log (bel/join x (bel/cdr group-log))) (list x)))");
         crate::assert_value(&run(&mut e, "(group-wrap '(a b c))"), "((b c) (b c))");
         crate::assert_value(&run(&mut e, "group-log"), "(nil c)");
     }
@@ -993,9 +993,9 @@ mod tests {
         run(&mut e, "(def end-of (xs) (if (bel/cdr xs) (end-of (bel/cdr xs)) (bel/car xs)))");
         run(&mut e, "(def sink (x) (set x x) (list x))");
         run(&mut e, "(def tail-call (xs) (let item (end-of xs)
-            (if item (sink (list item (end-of xs))) (err 'missing))))");
-        run(&mut e, "(def middle (xs) (withs (x (tail-call xs) y (sink (bel/car x)))
-            (if (bel/car y) (list y xs) (err 'unselected))))");
+            (if item (sink (list item (end-of xs))) (bel/err 'missing))))");
+        run(&mut e, "(def middle (xs) (bel/withs (x (tail-call xs) y (sink (bel/car x)))
+            (if (bel/car y) (list y xs) (bel/err 'unselected))))");
         run(&mut e, "(set slot-rows '((a) (b) (c)))");
         let last = run(&mut e, "(bel/car (bel/cdr (bel/cdr slot-rows)))");
         run(&mut e, "(middle slot-rows)");
@@ -1009,8 +1009,8 @@ mod tests {
         let [x, y] = fields(&row).unwrap();
         assert!(identical(&x, &last) && identical(&x, &y));
         assert!(COMMITTED.get() > 0);
-        crate::assert_value(&run(&mut e, "(onerr 'missing (middle nil))"), "missing");
-        crate::assert_value(&run(&mut e, "(catch (dyn end-of (fn (_) (throw 'changed)) (middle slot-rows)))"), "changed");
+        crate::assert_value(&run(&mut e, "(bel/onerr 'missing (middle nil))"), "missing");
+        crate::assert_value(&run(&mut e, "(bel/catch (dyn end-of (fn (_) (throw 'changed)) (middle slot-rows)))"), "changed");
     }
 
     #[test]
@@ -1019,7 +1019,7 @@ mod tests {
         let mut e = sample();
         for definition in [
             "(def touch-slot (v) (set v v) (list v))",
-            "(def visit-slot (v) (withs (first (touch-slot v) second (touch-slot (bel/car first)))
+            "(def visit-slot (v) (bel/withs (first (touch-slot v) second (touch-slot (bel/car first)))
                 (let now (ccc (fn (k) (set slot-resume k) 'initial))
                   (fn () (list now (bel/car first) (bel/car second) (bel/car v))))))",
             "(set slot-live '(original))",
@@ -1028,7 +1028,7 @@ mod tests {
         CHAINED.set(0);
         let original = run(&mut e, "(visit-slot slot-live)");
         assert!(CHAINED.get() > 0);
-        run(&mut e, "(xar slot-live 'changed)");
+        run(&mut e, "(bel/xar slot-live 'changed)");
         let observed = e.runtime_call("bootstrap-evaluator", vec![list([original])]).unwrap();
         crate::assert_value(&observed, "(initial (changed) (changed) changed)");
         for tag in ["again", "last"] {
@@ -1044,7 +1044,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = sample();
         run(&mut e, "(def forward (xs)
-            (withs (first (finish-group xs) next (finish-group (bel/car first))) next))");
+            (bel/withs (first (finish-group xs) next (finish-group (bel/car first))) next))");
         for (data, expected, links) in [
             (r#""abc""#, r#"("abc")"#, 0),
             (r#""abcdefghijklmnop""#, r#"("abcdefghijklmnop")"#, 0),
@@ -1069,7 +1069,7 @@ mod tests {
             "(def window-split (xs key)
                 (if (= (bel/first (bel/len key) xs) key)
                     (list (bel/drop (bel/len key) xs) key)
-                    (err 'wrong-prefix)))",
+                    (bel/err 'wrong-prefix)))",
             "(def window-relay (xs token)
                 (let a (finish-group xs)
                   (let (after key) (window-split (bel/car a) token)
@@ -1144,8 +1144,8 @@ mod tests {
         for program in [
             r#"(onerr 'failed (window-relay window-data "other"))"#,
             r#"(onerr 'failed (window-relay window-data "abcdefghijklmnopq"))"#,
-            "(catch (dyn bel/drop (fn (n xs) (throw 'failed)) (window-relay window-data window-token)))",
-            "(catch (dyn bel/len (fn (xs) (throw 'failed)) (window-relay window-data window-token)))",
+            "(bel/catch (dyn bel/drop (fn (n xs) (throw 'failed)) (window-relay window-data window-token)))",
+            "(bel/catch (dyn bel/len (fn (xs) (throw 'failed)) (window-relay window-data window-token)))",
         ] {
             CHAINED.set(0);
             crate::assert_value(&run(&mut e, program), "failed");

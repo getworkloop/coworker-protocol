@@ -23,10 +23,11 @@
   (if (and (or (mem (car cs) "0123456789+-." id))
            (or (mem \. cs id) (mem \/ cs id) (mem \i cs id)))
       (let base '(t t t t t t t t t t)
-        (let parser (cdr (rbel/fast-library 'find-binding 'parseword globe))
+        (let parser (cdr (or (rbel/fast-library 'find-binding 'bel/parseword globe)
+                             (rbel/fast-library 'find-binding 'parseword globe)))
           (let result (rbel/fast-library parser (list cs base) nil globe)
             (if result (car result)
-                (bel (list 'parseword (list 'quote cs) (list 'quote base)))))))
+                (bel (list (list 'quote parser) (list 'quote cs) (list 'quote base)))))))
       (rbel/bootstrap-word-expression cs)))
 
 (set bootstrap-primitives (cons (cons 'bel bel) bootstrap-primitives))
@@ -94,7 +95,7 @@
                          (cons 'bel/reduce (cons callback (cddr body)))))))))
 
 (def rbel/do-ordinary-forms (global)
-  (let registry (cdr (rbel/fast-library 'find-binding 'forms global))
+  (let registry (cdr (or (rbel/fast-library 'find-binding 'bel/forms global) (rbel/fast-library 'find-binding 'forms global)))
     (no (some (fn (name) (rbel/fast-library 'find-binding name registry))
               '(bel/reduce fn list uvar no id bel/car bel/cdr bquote append bel/cons join apply spa spd f if quote)))))
 
@@ -124,7 +125,7 @@
 ; Register the guide's program-defined form handler with the running
 ; evaluator. The handler itself belongs to the caller's public globe.
 (def rbel/public-form (name global)
-  (let registry (rbel/fast-library 'find-binding 'forms global)
+  (let registry (or (rbel/fast-library 'find-binding 'bel/forms global) (rbel/fast-library 'find-binding 'forms global))
     (rbel/fast-library 'find-binding name (cdr registry))))
 
 (set rbel/source-evcall evcall)
@@ -152,7 +153,7 @@
   (bel '(let reference (caddr form)
           (list 'lit 'mac
                 (fn (name . spec)
-                  (list 'do1 (apply reference name spec)
+                  (list 'bel/do1 (apply reference name spec)
                         (list '(lit prim rbel/register-form) (list 'quote name))))))))
 
 ; The initial fn form is needed to assemble the library. Once its public
@@ -263,7 +264,7 @@
 ; Other shapes, including multiple streams with partial bytes, take the
 ; ordinary reader. Shared compiler syntax must remain on its mutation path.
 (def rbel/stream-bit-buffer (stream global)
-  (let buffer (get 'bbuf global id)
+  (let buffer (get 'bel/bbuf global id)
     (let entries (cdr buffer)
       (if (and (rbel/fast-library 'data-cell buffer)
                (or (no entries)
@@ -307,7 +308,7 @@
     (let parsed (rbel/read-ordinary-atom text (rbel/repl-host 'reader-budget))
       (if (and parsed (id (car parsed) 'ok) (no (caddr parsed)))
           (list (cadr parsed))
-          (list (cdr (get 'parseword global id)) (list text (cdr (get 'i10 global id))))))))
+          (list (cdr (get 'bel/parseword global id)) (list text (cdr (get 'bel/i10 global id))))))))
 
 (def rbel/stream-word-tail (stream cell buffer chars global syntax letters)
   (let next (rbel/wait-stream-character 'peek stream cell buffer chars)
@@ -323,7 +324,7 @@
     (if (cdr peeked) peeked
         (rbel/alphabetic-character (car peeked))
         (let first (car peeked)
-          (let syntax (cdr (get 'syntax global id))
+          (let syntax (cdr (get 'bel/syntax global id))
             (if (no (get first syntax id))
                 (let taken (xdr cell nil)
                   (rbel/stream-word-tail stream cell buffer chars global syntax (list first)))))))))
@@ -331,9 +332,9 @@
 (def rbel/try-stream (name stream global)
   (let buffer (rbel/stream-bit-buffer stream global)
     (if buffer
-        (let chars (cdr (get 'chars global id))
+        (let chars (cdr (get 'bel/chars global id))
           (if (id name 'bitc) (rbel/decode-stream-bits stream buffer (car (cdr buffer)) chars)
-              (let ports (cdr (get 'cbuf global id))
+              (let ports (cdr (get 'bel/cbuf global id))
                 (if (rbel/finite-spine ports ports)
                     (let cell (rbel/stream-lookahead stream ports)
                       (if cell
@@ -346,7 +347,7 @@
           (let answer (rbel/primitive-result rbel/read-simple-queue args)
             (if (car answer) (cdr answer)))
           (and (id global globe) (no (binding 'err stack)))
-          (let s (if args (car args) (cdr (or (binding 'ins stack) (get 'ins global id))))
+          (let s (if args (car args) (cdr (or (binding 'bel/ins stack) (get 'bel/ins global id))))
             (if (or (no s) (id (type s) 'stream))
                 (rbel/try-stream name
                   (if (and (no (id name 'bitc)) (id s (cdr (get 'rbel/stdin global id)))) nil s)

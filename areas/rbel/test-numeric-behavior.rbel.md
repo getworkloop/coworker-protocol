@@ -15,7 +15,7 @@ Installing a comparison changes the next result.
 (let x (rbel/decimal/from-text "0.25")
   (let y (rbel/decimal/from-text "0.5")
     (< x y)
-    (com (fn (v) (number v)) (fn (a b) nil))
+    (bel/com (fn (v) (bel/number v)) (fn (a b) nil))
     (< x y)))
 => nil
 ```
@@ -26,7 +26,7 @@ A global replacement of bin< changes decimal order.
 (let x (rbel/decimal/from-text "0.25")
   (let y (rbel/decimal/from-text "0.5")
     (< x y)
-    (set bin< (fn args nil))
+    (set bel/bin< (fn args nil))
     (< x y)))
 => nil
 ```
@@ -37,21 +37,21 @@ A dynamic replacement of bin< changes decimal order.
 (let x (rbel/decimal/from-text "0.25")
   (let y (rbel/decimal/from-text "0.5")
     (< x y)
-    (dyn bin< (fn args nil) (< x y))))
+    (dyn bel/bin< (fn args nil) (< x y))))
 => nil
 ```
 
 Comparison reports an exponent beyond the supported range.
 
 ```rbel example=decimal-order-limit
-(onerr 'limited (< (rbel/decimal/from-text "1e100001") (rbel/decimal/from-text "0.5")))
+(bel/onerr 'limited (< (rbel/decimal/from-text "1e100001") (rbel/decimal/from-text "0.5")))
 => limited
 ```
 
 A nonzero imaginary part makes a product complex.
 
 ```rbel example=real-components
-(let x (* (rbel/decimal/from-text "0.5") (litnum srone srone)) (list (real (rbel/decimal/from-text "0.5")) (real x)))
+(let x (* (rbel/decimal/from-text "0.5") (bel/litnum bel/srone bel/srone)) (list (bel/real (rbel/decimal/from-text "0.5")) (bel/real x)))
 => (t nil)
 ```
 
@@ -59,8 +59,8 @@ The real predicate reads the new imaginary component accessor.
 
 ```rbel example=real-global-imaginary
 (let x (rbel/decimal/from-text "0.5")
-  (real x)
-  (set numi (fn (n) srone)) (real x))
+  (bel/real x)
+  (set bel/numi (fn (n) bel/srone)) (bel/real x))
 => nil
 ```
 
@@ -68,8 +68,8 @@ Replacing equality changes the zero check.
 
 ```rbel example=real-equality
 (let x (rbel/decimal/from-text "0.5")
-  (real x)
-  (set = (fn args nil)) (onerr 'failed (real x)))
+  (bel/real x)
+  (set = (fn args nil)) (bel/onerr 'failed (bel/real x)))
 => nil
 ```
 
@@ -77,8 +77,8 @@ Replacing the shared zero changes the comparison.
 
 ```rbel example=real-zero
 (let x (rbel/decimal/from-text "0.5")
-  (real x)
-  (set srzero (list '- (list t) (list t))) (real x))
+  (bel/real x)
+  (set bel/srzero (list '- (list t) (list t))) (bel/real x))
 => nil
 ```
 
@@ -86,8 +86,8 @@ The imaginary component accessor can be dynamically scoped.
 
 ```rbel example=real-dynamic-imaginary
 (let x (rbel/decimal/from-text "0.5")
-  (real x)
-  (dyn numi (fn (n) srone) (real x)))
+  (bel/real x)
+  (dyn bel/numi (fn (n) bel/srone) (bel/real x)))
 => nil
 ```
 
@@ -95,8 +95,8 @@ The second call uses the replacement predicate.
 
 ```rbel example=real-replacement
 (let x (rbel/decimal/from-text "0.5")
-  (real x)
-  (set real (fn (n) nil)) (real x))
+  (bel/real x)
+  (set bel/real (fn (n) nil)) (bel/real x))
 => nil
 ```
 
@@ -104,15 +104,15 @@ Changing the real sign leaves the imaginary part zero.
 
 ```rbel example=real-mutated-sign
 (let x (rbel/decimal/from-text "0.5")
-  (real x)
-  (xar (numr x) '-) (real x))
+  (bel/real x)
+  (bel/xar (bel/numr x) '-) (bel/real x))
 => t
 ```
 
 The real predicate reports an excessive exponent.
 
 ```rbel example=real-limit
-(onerr 'limited (real (rbel/decimal/from-text "1e100001")))
+(bel/onerr 'limited (bel/real (rbel/decimal/from-text "1e100001")))
 => limited
 ```
 
@@ -131,40 +131,40 @@ Results have fresh numerators while sharing the expected unit tails and zero com
 ```rbel example=floor-and-mod-sharing
 (let x 7
   (let y (floor x)
-    (list (id (bel/cadr (numr y)) (bel/cadr (numr x)))
-          (id (bel/caddr (numr y)) i1)
-          (id (numi y) srzero))))
+    (list (bel/id (bel/cadr (bel/numr y)) (bel/cadr (bel/numr x)))
+          (bel/id (bel/caddr (bel/numr y)) bel/i1)
+          (bel/id (bel/numi y) bel/srzero))))
 => (nil t t)
 
-(let y (floor -7/2) (id (bel/cdr (bel/cdr (bel/cdr (bel/cadr (numr y))))) i1))
+(let y (floor -7/2) (bel/id (bel/cdr (bel/cdr (bel/cdr (bel/cadr (bel/numr y))))) bel/i1))
 => t
 
 (let x 7
   (let y (mod x 20)
-    (list (id (bel/cadr (numr y)) (bel/cadr (numr x)))
-          (id (bel/cdr (bel/cdr (bel/cdr (bel/cdr (bel/cdr (bel/cdr (bel/cadr (numr y)))))))) i1)
-          (id (bel/caddr (numr y)) i1)
-          (id (numi y) srzero))))
+    (list (bel/id (bel/cadr (bel/numr y)) (bel/cadr (bel/numr x)))
+          (bel/id (bel/cdr (bel/cdr (bel/cdr (bel/cdr (bel/cdr (bel/cdr (bel/cadr (bel/numr y)))))))) bel/i1)
+          (bel/id (bel/caddr (bel/numr y)) bel/i1)
+          (bel/id (bel/numi y) bel/srzero))))
 => (nil t t nil)
 ```
 
 Each binary parse and random draw allocates a fresh imaginary component.
 
 ```rbel example=fresh-imaginary-parts
-(let parse (fn () (parsenum "0" '(t t)))
-  (id (bel/cadr (bel/cddr (parse))) (bel/cadr (bel/cddr (parse)))))
+(let parse (fn () (bel/parsenum "0" '(t t)))
+  (bel/id (bel/cadr (bel/cddr (parse))) (bel/cadr (bel/cddr (parse)))))
 => nil
 
-(let draw (fn () (rand (lit num (+ (t) (t)) (+ nil (t)))))
-  (id (bel/cadr (bel/cddr (draw))) (bel/cadr (bel/cddr (draw)))))
+(let draw (fn () (bel/rand (lit num (+ (t) (t)) (+ nil (t)))))
+  (bel/id (bel/cadr (bel/cddr (draw))) (bel/cadr (bel/cddr (draw)))))
 => nil
 ```
 
 A second parse at the same call site uses the replacement constructor.
 
 ```rbel example=binary-parser-rebinding
-(let parse (fn () (parsenum "0010" '(t t)))
-  (list (parse) (do (def buildnum args 'replacement) (parse))))
+(let parse (fn () (bel/parsenum "0010" '(t t)))
+  (list (parse) (do (def bel/buildnum args 'replacement) (parse))))
 => ((lit num (+ (t t) (t)) (+ nil (t))) replacement)
 ```
 
@@ -174,7 +174,7 @@ The same comparison reads the new comparison table on its next call.
 (let compare (fn () (> (lit num (+ (t t t) (t t t t)) (+ nil (t)))
                        (lit num (+ (t t) (t t t)) (+ nil (t)))))
   (list (compare)
-        (do (set comfns (list (bel/cons real (fn (left right) nil))))
+        (do (set bel/comfns (list (bel/cons bel/real (fn (left right) nil))))
             (compare))))
 => (t nil)
 ```

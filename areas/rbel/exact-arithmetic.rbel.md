@@ -40,8 +40,8 @@ materializes them; changing a component changes the number.
 
 ```rbel example=exact-arithmetic-live-components
 (let value (rbel/decimal/from-text "0.50")
-  (let real (numr value)
-    (xar real '-)
+  (let real (bel/numr value)
+    (bel/xar real '-)
     (list (= value (rbel/decimal/from-text "-0.5"))
           (rbel/decimal/to-text value))))
 => (t "-0.5")
@@ -50,6 +50,6 @@ materializes them; changing a component changes the number.
 Zero division remains an error.
 
 ```rbel example=exact-arithmetic-division-by-zero
-(onerr 'division-error (/ (rbel/integer/from-text "1000") 0))
+(bel/onerr 'division-error (/ (rbel/integer/from-text "1000") 0))
 => division-error
 ```
