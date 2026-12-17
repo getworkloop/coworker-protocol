@@ -556,7 +556,7 @@ Inline handlers still run to completion during dispatch.
 
 ; Only the original caller can withdraw its pending response. Completion
 ; and withdrawal compete for the same pending state in the graph log.
-(define-function stop--response (session invocation)
+(define-function stop--response (session invocation request-id)
   (let (actor graph) (authorize--operation session 'respond_to--message (get--session-grants session))
     (let (latest records requests) (get--graph-state graph)
       (let (ref version readers data) (read--record graph actor invocation latest)
@@ -568,7 +568,8 @@ Inline handlers still run to completion during dispatch.
           (with (checkpoint (+ latest 1) outcome (create--ref graph 'response-outcome checkpoint))
             (commit--checkpoint graph checkpoint
               (list (list invocation checkpoint readers
-                      (put 'final_outcome_ref (list outcome) (put 'state '(stopped) data)))
+                      (put 'stop_request_id (list request-id)
+                        (put 'final_outcome_ref (list outcome) (put 'state '(stopped) data))))
                     (list outcome checkpoint readers
                       (create--outcome 409 invocation checkpoint '((reason stopped-by-caller)))))
               requests)))))))

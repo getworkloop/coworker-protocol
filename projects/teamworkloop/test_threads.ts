@@ -274,6 +274,7 @@ try {
     const held = await room.sendMessage("@assistant hold");
     const ended = held.completion.catch(() => null);
     cancelled = await working.promise;
+    check(room.pendingSources().includes(cancelled), "live pending source");
     const reconnect = await pair.open("randall");
     try {
       check(
@@ -298,6 +299,10 @@ try {
       "stop queued",
     );
     check(await removed === null, "queue rejected");
+    check(
+      !await room.stopResponse!(cancelled, "queue"),
+      "cannot reuse a stop receipt on another source",
+    );
     check(await room.stopResponse!(cancelled, "stop"), "stop active");
     check(await ended === null, "stopped response");
     check(await room.stopResponse!(cancelled, "stop"), "retry stop");
@@ -331,6 +336,10 @@ try {
     room.onStopped((id) => seen.add(id));
     check(seen.has(cancelled), "stop survived restart");
     check(
+      !await room.stopResponse!(cancelled, "queue"),
+      "stop receipt survives restart",
+    );
+    check(
       !(await room.readMessages()).some((m) =>
         m.replyToMessageRef?.[2] === cancelled
       ),
@@ -362,6 +371,10 @@ try {
           throw Error("Newcomer saw a prior stop");
         });
       }
+      check(
+        await pair.a.conversations[0].stopResponse!(cancelled, "stop"),
+        "retry after membership change",
+      );
       const original = (await pair.a.conversations[1].readMessages())[0];
       check(
         await newcomer.createConversation(

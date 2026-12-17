@@ -74,18 +74,19 @@ reference and a receipt only on the connection that posted the message.
         (send-line peer (arr "conflict" receipt))))))
 (define-function subscribe-stop (peer name)
   (set stop-peers (bel/cons peer stop-peers))
-  (map (rest (query store (arr "stops" name))) (function ((_ n source who))
+  (map (rest (query store (arr "stops" name))) (function ((_ n source who receipt))
     (send-line peer (arr "stopped" n source))))
   (map (rest (query store (arr "pending" name))) (function ((_ n source))
     (send-line peer (arr "pending" n source))))
   (send-line peer (arr "stops-ready")))
 
 (define-function stop-response (peer name receipt n source)
-  (let result (query store (arr "stop" name source "" n))
+  (let result (query store (arr "stop" name source receipt n))
     (if (= "stopped" (second result))
         (do (worker/interrupt n source)
             (map stop-peers (function (socket) (send-line socket (arr "stopped" n source))))
             (send-line peer (arr "stop-result" receipt "stopped")))
+        (= "replay" (second result)) (send-line peer (arr "stop-result" receipt "stopped"))
         (send-line peer (arr "stop-result" receipt "denied")))))
 
 (define-function post ((peer name desktop) line)
@@ -107,7 +108,15 @@ reference and a receipt only on the connection that posted the message.
               result (query store (arr (if ask "ask" "send") name key text n)))
         (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))
             (= (second result) "conflict") (send-line peer (arr "conflict" receipt))
-            (do (broadcast result peer receipt n) (when enabled (worker/posted n ask)))))
+            (do
+              ; Mark new work before delivery so a view attaching on the
+              ; message can take the same pending snapshot as a reconnect.
+              (when ask
+                (let (_ author body quote ref source) (third (second result))
+                  (map stop-peers (function (socket)
+                    (send-line socket (arr "pending" n (fourth ref)))))))
+              (broadcast result peer receipt n)
+              (when enabled (worker/posted n ask)))))
       (io "stop" peer))))
 ```
 
