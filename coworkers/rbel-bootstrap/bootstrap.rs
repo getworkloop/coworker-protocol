@@ -674,11 +674,11 @@ fn load_document(path: &str, args: &[String], report: impl FnMut(&mut eval::Eval
     let mut evaluator = eval::Evaluator::for_document(std::path::Path::new(path))?;
     // Set invocation-specific values after loading the startup image.
     if let Some(executable) = std::env::args().next() {
-        let cell = evaluator.evaluate_bel(Reader::new("(get 'rbel/executable globe id)").read_one()?)?;
+        let cell = evaluator.evaluate_bel(Reader::new("(get 'rbel/executable globe identical?)").read_one()?)?;
         evaluator.runtime_call("xdr", vec![cell, eval::text_value(&executable)])?;
     }
     if !args.is_empty() {
-        let cell = evaluator.evaluate_bel(Reader::new("(get 'rbel/args globe id)").read_one()?)?;
+        let cell = evaluator.evaluate_bel(Reader::new("(get 'rbel/args globe identical?)").read_one()?)?;
         let values = eval::list(args.iter().map(|arg| eval::text_value(arg)));
         evaluator.runtime_call("xdr", vec![cell, values])?;
     }
