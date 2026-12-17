@@ -11,17 +11,17 @@ as Bel integers so the action validator can check it.
 
 ```rbel code=model-tools
 (namespace cwr)
-(def decode--model-tool-number (value)
+(define-function decode--model-tool-number (value)
   (if (and (pair? value) (identical? 'number (first value)))
       (let text (second value)
         (let digits (if (identical? \- (first text)) (rest text) text)
-          (if (and digits (all? digits digit)) (read (list text)) value)))
+          (if (and digits (all? digits bel/digit)) (bel/read (list text)) value)))
       value))
 
-(def decode--model-tool-input (arguments)
+(define-function decode--model-tool-input (arguments)
   (if (not (and (pair? arguments) (identical? 'object (first arguments))))
       (error 'expected-tool-argument-object))
-  (map (rest arguments) (fn ((name value)) (list (text-to-symbol name) (decode--model-tool-number value)))))
+  (map (rest arguments) (function ((name value)) (list (text-to-symbol name) (decode--model-tool-number value)))))
 
 (export decode--model-tool-input)
 ```
@@ -38,7 +38,7 @@ the action. CWR checks the recorded caller and parent before execution.
 An optional trace reports the admission and outcome with both invocation IDs.
 
 ```rbel code=run-model-tool
-(def run--model-tool (session parent name call-id arguments
+(define-function run--model-tool (session parent name call-id arguments
                          request-grants execution-grants read-grants (optional trace))
   (with (tool (cwr/resolve--tool session)
           input (decode--model-tool-input arguments)

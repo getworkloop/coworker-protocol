@@ -41,7 +41,7 @@ Here’s the definition this page loads.
 
 ```rbel code=square
 (namespace tour)
-(def square (x) (* x x))
+(define-function square (x) (* x x))
 (export square)
 ```
 

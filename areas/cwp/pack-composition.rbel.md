@@ -10,11 +10,11 @@ The checks below validate that compiled view before a runtime uses it.
 
 ```rbel code=compiled-pack-validation
 (namespace cwp)
-(def compiled-pack-valid? (declaration)
+(define-function compiled-pack-valid? (declaration)
   (and (record? declaration)
-       (all? declaration (fn ((key value)) (and key (symbol? key))))
+       (all? declaration (function ((key value)) (and key (symbol? key))))
        (all? '(ref coworkers integrations bindings parameters resources actions
-              action_bindings capabilities) (fn (key) (get key declaration)))
+              action_bindings capabilities) (function (key) (get key declaration)))
        (bel/with (actors (record/get declaration 'coworkers)
               integrations (record/get declaration 'integrations)
               bindings (record/get declaration 'bindings)
@@ -23,41 +23,41 @@ The checks below validate that compiled view before a runtime uses it.
               actors (cwp/names? actors)
               (list? integrations)
               (all? integrations
-                    (fn (entry)
+                    (function (entry)
                       (and (list? entry) (= 4 (length entry))
-                           (all? entry (fn (name) (and name (symbol? name))))
+                           (all? entry (function (name) (and name (symbol? name))))
                            (contains? '(session response action provider) (second (drop entry 2))))))
               (not (duplicates (map integrations first)))
               (record? bindings)
               (all? bindings
-                    (fn ((actor integration))
+                    (function ((actor integration))
                       (and actor (symbol? actor) (or (not integration) (symbol? integration)))))
               (record? (record/get declaration 'parameters))
               (record? (record/get declaration 'resources))
               (all? (record/get declaration 'resources)
-                    (fn ((name template))
+                    (function ((name template))
                       (and name (symbol? name) (record? template)
                            (get 'data template)
                            (cwp/names? (record/get template 'readers)))))
               (cwp/names? (record/get declaration 'capabilities))
               (record? actions)
               (all? actions
-                    (fn ((key contract))
+                    (function ((key contract))
                       (and (list? key) (= 2 (length key))
-                           (all? key (fn (name) (and name (symbol? name))))
+                           (all? key (function (name) (and name (symbol? name))))
                            (cwp/contract-valid? contract))))
               (list? (record/get declaration 'required_grants))
               (all? (record/get declaration 'required_grants)
-                    (fn (entry)
+                    (function (entry)
                       (and (list? entry) (= 3 (length entry))
                            (first entry) (symbol? (first entry))
                            (second entry) (symbol? (second entry))
                            (cwp/names? (third entry)))))
               (list? (record/get declaration 'action_bindings))
               (all? (record/get declaration 'action_bindings)
-                    (fn (entry)
+                    (function (entry)
                       (and (list? entry) (contains? '(3 4) (length entry))
-                           (all? (list (first entry) (second entry) (third entry)) (fn (name) (and name (symbol? name))))
+                           (all? (list (first entry) (second entry) (third entry)) (function (name) (and name (symbol? name))))
                            (if (= 4 (length entry))
                                (cwp/function? (second (drop entry 2))) t))))))))
 (export compiled-pack-valid?)
@@ -68,12 +68,12 @@ resources, included packs, resource templates, setup parameters, and authority
 requirements. The compiler derives dispatch tables from those coworker edges.
 
 ```rbel code=compile-coworker-edges
-(def get--coworker-field-values (field coworkers)
+(define-function get--coworker-field-values (field coworkers)
   (if (not coworkers) nil
       (let coworker (first coworkers)
         (append
           (map (record/get coworker field)
-               (fn (entry)
+               (function (entry)
                  (if (identical? field 'actions)
                      (list (list (record/get coworker 'ref) (first entry)) (second entry))
                      (identical? field 'integrations)
@@ -81,27 +81,27 @@ requirements. The compiler derives dispatch tables from those coworker edges.
                      (prepend entry (record/get coworker 'ref)))))
           (get--coworker-field-values field (rest coworkers))))))
 
-(def compile--coworkers (pack)
+(define-function compile--coworkers (pack)
   (let coworkers (record/get pack 'coworkers)
     (if (not (any? coworkers pair?)) pack
         (do
           (if (not (all? coworkers cwp/coworker-valid?)) (error 'invalid-coworker-declaration))
           (append
-            (filter pack (fn ((field value))
+            (filter pack (function ((field value))
                     (not (contains? '(coworkers actions integrations bindings action_bindings coworker_resources capabilities) field))))
             (list
-              (list 'coworkers (map coworkers (fn (coworker) (record/get coworker 'ref))))
+              (list 'coworkers (map coworkers (function (coworker) (record/get coworker 'ref))))
               (list 'coworker_resources
-                (map coworkers (fn (coworker) (list (record/get coworker 'ref) coworker))))
+                (map coworkers (function (coworker) (list (record/get coworker 'ref) coworker))))
               (list 'capabilities
                 (union (record/get pack 'capabilities)
                        (map (get--coworker-field-values 'actions coworkers)
-                            (fn ((key contract)) (record/get contract 'capability)))))
+                            (function ((key contract)) (record/get contract 'capability)))))
               (list 'actions (get--coworker-field-values 'actions coworkers))
               (list 'integrations (get--coworker-field-values 'integrations coworkers))
               (list 'action_bindings (get--coworker-field-values 'action_bindings coworkers))
               (list 'bindings
-                (map coworkers (fn (coworker) (list (record/get coworker 'ref)
+                (map coworkers (function (coworker) (list (record/get coworker 'ref)
                                          (record/get coworker 'default_integration)))))))))))
 (export compile--coworkers)
 ```
@@ -120,14 +120,14 @@ their declarations too. A reference outside the included declarations stays
 unchanged.
 
 ```rbel code=pack-local-names
-(def get--pack-name (namespace name)
+(define-function get--pack-name (namespace name)
   (if namespace (text-to-symbol (append (symbol-to-text namespace) "/" (symbol-to-text name))) name))
 
-(def create--pack-reference (namespace names name)
+(define-function create--pack-reference (namespace names name)
   (if (contains? names name) (get--pack-name namespace name) name))
 
-(def scope--pack-data (value namespace names parameters resources)
-  (if (or (atom value) (cwp/function? value)) value
+(define-function scope--pack-data (value namespace names parameters resources)
+  (if (or (bel/atom value) (cwp/function? value)) value
       (identical? (bel/car value) 'cwp/ref)
         (if (and (list? value) (= 2 (length value)))
             (list 'cwp/ref (create--pack-reference namespace names (second value)))
@@ -144,8 +144,8 @@ unchanged.
       (bel/cons (scope--pack-data (bel/car value) namespace names parameters resources)
             (scope--pack-data (bel/cdr value) namespace names parameters resources))))
 
-(def resolve--pack-data (value)
-  (if (or (atom value) (cwp/function? value)) value
+(define-function resolve--pack-data (value)
+  (if (or (bel/atom value) (cwp/function? value)) value
       (identical? (bel/car value) 'cwp/ref) (second value)
       (bel/cons (resolve--pack-data (bel/car value)) (resolve--pack-data (bel/cdr value)))))
 (export create--pack-reference)
@@ -167,63 +167,63 @@ are passed through as function values, so inclusion preserves their code and
 lexical bindings.
 
 ```rbel code=scope-pack-declarations
-(def scope--coworker (coworker namespace names)
+(define-function scope--coworker (coworker namespace names)
   (put 'ref (list (get--pack-name namespace (record/get coworker 'ref)))
     (put 'integrations
-      (list (map (record/get coworker 'integrations) (fn (entry) (prepend (rest entry) (get--pack-name namespace (first entry))))))
+      (list (map (record/get coworker 'integrations) (function (entry) (prepend (rest entry) (get--pack-name namespace (first entry))))))
       (put 'default_integration
         (list (create--pack-reference namespace names (record/get coworker 'default_integration)))
         (put 'action_bindings
-          (list (map (record/get coworker 'action_bindings) (fn (entry) (prepend (rest entry) (create--pack-reference namespace names (first entry)))))) coworker)))))
+          (list (map (record/get coworker 'action_bindings) (function (entry) (prepend (rest entry) (create--pack-reference namespace names (first entry)))))) coworker)))))
 
-(def scope--pack (pack namespace)
+(define-function scope--pack (pack namespace)
   (with (actors (record/get pack 'coworkers)
           integrations (map (record/get pack 'integrations) first)
           resources (map (record/get pack 'resources) first)
           parameters (map (record/get pack 'parameters) first)
           names (append actors integrations resources))
     (list
-      (list 'coworkers (map actors (fn (name) (get--pack-name namespace name))))
+      (list 'coworkers (map actors (function (name) (get--pack-name namespace name))))
       (list 'coworker_resources
         (map (record/get pack 'coworker_resources)
-             (fn ((name coworker))
+             (function ((name coworker))
                (list (get--pack-name namespace name) (scope--coworker coworker namespace names)))))
       (list 'integrations
         (map (record/get pack 'integrations)
-             (fn ((ref actor adapter mode))
+             (function ((ref actor adapter mode))
                (list (get--pack-name namespace ref)
                      (create--pack-reference namespace names actor) adapter mode))))
       (list 'bindings
         (map (record/get pack 'bindings)
-             (fn ((actor integration))
+             (function ((actor integration))
                (list (create--pack-reference namespace names actor)
                      (create--pack-reference namespace names integration)))))
       (list 'parameters
-        (map (record/get pack 'parameters) (fn ((name schema)) (list (get--pack-name namespace name) schema))))
+        (map (record/get pack 'parameters) (function ((name schema)) (list (get--pack-name namespace name) schema))))
       (list 'resources
         (map (record/get pack 'resources)
-             (fn ((name template))
+             (function ((name template))
                (if (not (and (record? template) (get 'data template)))
                    (error 'invalid-pack-declaration))
                (list (get--pack-name namespace name)
                  (put 'readers
-                   (list (map (record/get template 'readers) (fn (actor) (create--pack-reference namespace names actor))))
+                   (list (map (record/get template 'readers) (function (actor) (create--pack-reference namespace names actor))))
                    (put 'data
                      (list (scope--pack-data (record/get template 'data)
                                          namespace names parameters resources)) template))))))
       (list 'actions
         (map (record/get pack 'actions)
-             (fn ((key contract))
+             (function ((key contract))
                (list (list (create--pack-reference namespace names (first key)) (second key)) contract))))
       (list 'action_bindings
         (map (record/get pack 'action_bindings)
-             (fn (entry)
+             (function (entry)
                (prepend (prepend (drop entry 2) (create--pack-reference namespace names (second entry)))
                  (create--pack-reference namespace names (first entry))))))
       (list 'capabilities (record/get pack 'capabilities))
       (list 'required_grants
         (map (record/get pack 'required_grants)
-             (fn ((ref actor operations))
+             (function ((ref actor operations))
                (list (get--pack-name namespace ref)
                      (create--pack-reference namespace names actor) operations)))))))
 ```
@@ -234,29 +234,29 @@ including pack. Conflicting declarations fail validation. Reusing a pack under
 different namespaces is allowed; recursive inclusion is an error.
 
 ```rbel code=pack-inclusion
-(def get--pack-field-values (field declarations)
+(define-function get--pack-field-values (field declarations)
   (if (not declarations) nil
       (append (record/get (first declarations) field)
               (get--pack-field-values field (rest declarations)))))
 
-(def compose--pack-tree (declaration ancestors)
+(define-function compose--pack-tree (declaration ancestors)
   (if (not (and (record? declaration)
                (record/get declaration 'ref) (symbol? (record/get declaration 'ref))
                (record? (record/get declaration 'includes))
-               (all? (record/get declaration 'includes) (fn ((namespace pack)) (and namespace (symbol? namespace))))))
+               (all? (record/get declaration 'includes) (function ((namespace pack)) (and namespace (symbol? namespace))))))
       (error 'invalid-pack-declaration))
   (if (bel/mem declaration ancestors id) (error 'recursive-pack-inclusion))
   (with (local (compile--coworkers declaration)
           parts
            (prepend (map (record/get declaration 'includes)
-                  (fn ((namespace pack))
+                  (function ((namespace pack))
                     (scope--pack
                       (compose--pack-tree pack (prepend ancestors declaration)) namespace)))
              local)
           fields '(coworkers coworker_resources integrations bindings parameters resources actions
                    action_bindings capabilities required_grants)
-          combined (filter local (fn ((key value)) (not (contains? (join 'includes fields) key)))))
-    (map fields (fn (field)
+          combined (filter local (function ((key value)) (not (contains? (bel/join 'includes fields) key)))))
+    (map fields (function (field)
            (let values (get--pack-field-values field parts)
              (set combined
                (append combined (list (list field
@@ -267,11 +267,11 @@ different namespaces is allowed; recursive inclusion is an error.
 Resolve resource references after all included packs have their final names.
 
 ```rbel code=resolve-pack
-(def compose--pack (declaration)
+(define-function compose--pack (declaration)
   (let combined (compose--pack-tree declaration nil)
     (put 'resources
       (list (map (record/get combined 'resources)
-                 (fn ((name template))
+                 (function ((name template))
                    (if (not (and (record? template) (get 'data template)))
                        (error 'invalid-pack-declaration))
                    (list name (put 'data (list (resolve--pack-data (record/get template 'data))) template)))))
@@ -283,13 +283,13 @@ Authors declare actions on coworkers. Only the compiler may supply the
 combined action and integration tables.
 
 ```rbel code=pack-authoring
-(def pack-authoring-valid? (declaration)
+(define-function pack-authoring-valid? (declaration)
   (and (record? declaration)
        (not (any? '(actions integrations bindings action_bindings coworker_resources)
-                 (fn (field) (get field declaration))))
+                 (function (field) (get field declaration))))
        (list? (record/get declaration 'coworkers))
        (all? (record/get declaration 'coworkers) cwp/coworker-valid?)
-       (all? (record/get declaration 'includes) (fn ((namespace pack)) (pack-authoring-valid? pack)))))
+       (all? (record/get declaration 'includes) (function ((namespace pack)) (pack-authoring-valid? pack)))))
 (export pack-authoring-valid?)
 ```
 
@@ -297,8 +297,8 @@ Grant names must be unique across the combined pack. Each combination of
 coworker, integration and action can select only one handler.
 
 ```rbel code=unique-grants-and-bindings
-(def unique-grants-and-bindings? (pack)
+(define-function unique-grants-and-bindings? (pack)
   (and (not (duplicates (map (record/get pack 'required_grants) first)))
-       (not (duplicates (map (record/get pack 'action_bindings) (fn (entry) (list (first entry) (second entry) (third entry))))))))
+       (not (duplicates (map (record/get pack 'action_bindings) (function (entry) (list (first entry) (second entry) (third entry))))))))
 (export unique-grants-and-bindings?)
 ```

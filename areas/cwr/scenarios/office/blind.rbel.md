@@ -10,17 +10,17 @@ One planted case selects Cedar at a time outside the available options. It lives
 ```rbel code=office-batch
 (namespace scenarios)
 (require "live.rbel.md")
-(def office/save--comparison (path models repetitions (optional turn scenarios/office/model--turn))
-  (with (conditions (append (map models (fn (m) (list m 'baseline)))
-                             (map models (fn (m) (list m 'tradeoffs))))
+(define-function office/save--comparison (path models repetitions (optional turn scenarios/office/model--turn))
+  (with (conditions (append (map models (function (m) (list m 'baseline)))
+                             (map models (function (m) (list m 'tradeoffs))))
           reviewer (list 'reviewer scenarios/office/peer-model)
           rubric 'office-outcome-v2
           experiment (cwp/define--experiment 'office-v2 conditions repetitions reviewer rubric)
           original nil
           first-packet nil
-          evaluate (fn (packet) (scenarios/office/evaluate turn packet)))
+          evaluate (function (packet) (scenarios/office/evaluate turn packet)))
     (cwr/run--experiment path experiment
-      (fn ((model policy) i)
+      (function ((model policy) i)
         (with (run (if original (scenarios/office/replay--round original model policy turn)
                      (scenarios/office/open--round "Either works." model policy turn))
                 packet (scenarios/office/outcome--evidence run (record/get run 'decision)))

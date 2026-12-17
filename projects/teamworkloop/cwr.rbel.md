@@ -10,7 +10,7 @@ drive the assistant session. The worker may restart between turns.
 
 ; The host polls CWR for pending work. Keep the session name recorded in
 ; existing logs and pass the selected provider's instructions to the worker.
-(def launch/queued (coworker)
+(define-function launch/queued (coworker)
   (with (route (record/get coworker 'default_integration)
           integration (get route (record/get coworker 'integrations)))
     (unless (identical? (second integration) 'codex-response) (error 'unsupported-assistant-adapter))
@@ -21,12 +21,12 @@ drive the assistant session. The worker may restart between turns.
       (record/with (record/with session 'integrations '((assistant rbel-session session)))
                    'default_integration 'assistant))))
 
-(def launch/graph (enabled)
+(define-function launch/graph (enabled)
   (with (declared (teamworkloop/pack launch/people enabled)
           pack (if enabled
                  (record/with declared 'coworkers
                    (map (record/get declared 'coworkers)
-                     (fn (w) (if (identical? 'assistant (record/get w 'ref)) (launch/queued w) w))))
+                     (function (w) (if (identical? 'assistant (record/get w 'ref)) (launch/queued w) w))))
                  declared)
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
@@ -39,7 +39,7 @@ drive the assistant session. The worker may restart between turns.
                   'execution_grants (when enabled '(((assistant assistant) (worker))))))
     (cwr/create--graph pack 'randall setup '((rbel-session session nil)))))
 
-(def launch/open (enabled)
+(define-function launch/open (enabled)
   (with (graph (launch/graph enabled)
           draft (list (first graph) (list (cwr/get--graph-state graph)))
           revision (if (contains? launch/people 'jose) "launch-v4"
@@ -49,48 +49,48 @@ drive the assistant session. The worker may restart between turns.
     (set launch/draft draft launch/instance graph
          launch/edit (third shared)
          launch/thread (cwr/create--ref graph 'conversation 1)
-         launch/sessions (map launch/people (fn (name) (cwr/open--session graph name)))
-         launch/writers (map launch/people (fn (name) (cwr/open--session draft name))))
+         launch/sessions (map launch/people (function (name) (cwr/open--session graph name)))
+         launch/writers (map launch/people (function (name) (cwr/open--session draft name))))
     (when enabled
       (set launch/assistant (cwr/open--session graph 'assistant)
            launch/responder (cwr/open--session draft 'assistant)))
-    (launch/edit (fn ()
+    (launch/edit (function ()
       (when (= 0 (first (cwr/get--graph-state draft)))
         (cwr/create--conversation (first launch/writers)
           (cwr/get--graph-resource-ref draft 'threads)))))))
 
-(def launch/ref (ref)
+(define-function launch/ref (ref)
   (list 'array (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
 
-(def launch/read (session ref)
+(define-function launch/read (session ref)
   (with (message (cwr/read--resource session ref)
           source (record/get message 'reply_to_message_ref)
           row (list 'array (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (cwr/read--resource session source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) '(array))))))
 
-(def launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
-(def launch/session (name sessions)
-  (or (find sessions (fn (s) (= name (launch/name s)))) (error 'unknown-person)))
+(define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
+(define-function launch/session (name sessions)
+  (or (find sessions (function (s) (= name (launch/name s)))) (error 'unknown-person)))
 
-(def launch/deliver (ref)
+(define-function launch/deliver (ref)
   (bel/cons 'array (map launch/sessions
-    (fn (reader) (list 'array (launch/name reader) (launch/read reader ref))))))
+    (function (reader) (list 'array (launch/name reader) (launch/read reader ref))))))
 
 (require "~@/directory.rbel.md")
 
 ; All launch channels share the same roster. Directory and child creation
 ; commit together inside the graph log batch.
-(def launch/directory ()
+(define-function launch/directory ()
   (or (record/get (cwr/read--resource (first launch/sessions) launch/thread) 'directory)
       '((1 "#general" 0 0 "open" "" ""))))
-(def launch/visible (name target)
+(define-function launch/visible (name target)
   (with (session (launch/session name launch/sessions)
           thread (cwr/read--resource session target)
           refs (record/get thread 'message_refs)
           since (if (= name "justin") (record/get thread 'justin-joined)
                     (= name "jose") (record/get thread 'jose-joined)))
-    (if since (filter refs (fn (ref) (> (third ref) since))) refs)))
+    (if since (filter refs (function (ref) (> (third ref) since))) refs)))
 ```
 
 ## Rename a branch
@@ -101,12 +101,12 @@ already carry their original title. Save it separately on the first
 rename. Archive and restore preserve both titles.
 
 ```rbel code=branches
-(def launch/original-title (row)
+(define-function launch/original-title (row)
   (or (first (drop row 7)) (second row)))
 
-(def launch/create (name key title parent source)
+(define-function launch/create (name key title parent source)
   (with (rows (launch/directory)
-          prior (find rows (fn (r) (= (take (drop r 5) 2) (list name key))))
+          prior (find rows (function (r) (= (take (drop r 5) 2) (list name key))))
           root (get parent rows))
     (if prior (when (and (= title (launch/original-title prior)) (= parent (third prior))
                         (or (= source -1) (= source (third (rest prior))))) prior)
@@ -116,15 +116,15 @@ rename. Archive and restore preserve both titles.
                     (contains? refs (cwr/create--ref launch/instance 'message source)))
             (launch/insert name key title parent
               (if (= source -1) (if refs (third (first (reverse refs))) 0) source)))))))
-(def launch/insert (name key title parent source)
+(define-function launch/insert (name key title parent source)
   (let rows (launch/directory)
-    (launch/edit (fn ()
+    (launch/edit (function ()
       (with (ref (cwr/create--conversation (first launch/writers)
                     (cwr/get--graph-resource-ref launch/draft 'threads))
               row (list (third ref) title parent source "open" name key))
         (launch-store/save--directory launch/draft launch/thread (append rows (list row)))
         row)))))
-(def launch/update-branch (n title status)
+(define-function launch/update-branch (n title status)
   (with (rows (launch/directory) old (get n rows))
     (when (and old (> (third old) 0))
       (let (id current parent source state creator key . original) old
@@ -132,9 +132,9 @@ rename. Archive and restore preserve both titles.
                          (if (and title (not (= title current)) (not original))
                              (list current) original))
           (unless (= row old)
-            (launch/edit (fn ()
+            (launch/edit (function ()
               (launch-store/save--directory launch/draft launch/thread
-                (map rows (fn (r) (if (= r old) row r)))))))
+                (map rows (function (r) (if (= r old) row r)))))))
           row)))))
 ```
 
@@ -146,7 +146,7 @@ and exact announcement before returning the message number. Zero tells
 Desktop to keep every post visible. The request key stays on the host.
 
 ```rbel code=announcement
-(def launch/announcement ((n title parent source status name key . original))
+(define-function launch/announcement ((n title parent source status name key . original))
   (if (and (> parent 0) (> source 0))
     (with (actor (first (cwr/resolve--session (launch/session name launch/sessions)))
             sends (third (cwr/get--graph-state launch/instance))
@@ -154,7 +154,7 @@ Desktop to keep every post visible. The request key stays on the host.
       (if (and send
                (= (second send) (cwr/create--ref launch/instance 'conversation parent))
                (any? '("thread" "sub-conversation" "branched-conversation")
-                 (fn (kind)
+                 (function (kind)
                    (= (third send)
                       (append "Started " kind " " (or (first original) title)
                               " (conversation/" (to-text n) ")")))))
@@ -162,19 +162,19 @@ Desktop to keep every post visible. The request key stays on the host.
           0))
     0))
 
-(def launch/public (row)
+(define-function launch/public (row)
   (if row (append '(array) (take row 5) (list (launch/announcement row))) '(array)))
 
-(def launch/catalog ()
+(define-function launch/catalog ()
   (when (= 1 (length (launch/directory)))
     (launch/insert "" "success" "#customer-success" 0 0))
   (when (= 2 (length (launch/directory)))
     (launch/insert "" "engineering" "#engineering" 0 0))
   (bel/cons 'array (map (launch/directory) launch/public)))
 
-(def launch/post (name key text ask target)
+(define-function launch/post (name key text ask target)
   (let writer (launch/session name launch/writers)
-    (launch/edit (fn ()
+    (launch/edit (function ()
       (with (grants (cwr/get--session-grants writer)
               post (cwr/send--message writer target
                      (record/create 'send_id key 'text text) grants)
@@ -184,7 +184,7 @@ Desktop to keep every post visible. The request key stays on the host.
             (record/create 'request_id key 'source_message_ref source) grants))
         source)))))
 
-(def launch/send (name key text ask target)
+(define-function launch/send (name key text ask target)
   (with (session (launch/session name launch/sessions)
           actor (first (cwr/resolve--session session))
           sends (third (cwr/get--graph-state launch/instance))
@@ -196,10 +196,10 @@ Desktop to keep every post visible. The request key stays on the host.
               '(array "conflict")))
         (launch/deliver (launch/post name key text ask target)))))
 
-(def launch/next ()
+(define-function launch/next ()
   (cwr/next--response launch/assistant (cwr/get--session-grants launch/assistant)))
 
-(def launch/pending ()
+(define-function launch/pending ()
   (let work (launch/next)
     (if work
         (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
@@ -207,17 +207,17 @@ Desktop to keep every post visible. The request key stays on the host.
             (list 'array (to-text work) (record/get message 'text) (symbol-to-text (record/get message 'author_ref)) (third (record/get message 'conversation_ref)) (third source))))
         '(array))))
 
-(def launch/reply (key text)
+(define-function launch/reply (key text)
   (let work (launch/next)
     (unless (and work (= key (to-text work))) (error 'wrong-response))
-    (launch/edit (fn ()
+    (launch/edit (function ()
       (cwr/request--invocation launch/responder (record/get (cwr/read--resource launch/assistant work) 'conversation_ref) 'reply_to--message
         (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
         (cwr/get--session-grants launch/responder))))
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
 
-(def launch/request (args enabled)
+(define-function launch/request (args enabled)
   (let (op name key text . rest) (append (rest args) '(nil nil nil nil))
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
@@ -228,14 +228,14 @@ Desktop to keep every post visible. The request key stays on the host.
         (= op "restore") (launch/public (launch/update-branch n nil "open"))
         (and enabled (= op "undelivered"))
         (let refs (record/get (cwr/read--resource launch/assistant target) 'message_refs)
-          (let fresh (filter refs (fn (ref)
+          (let fresh (filter refs (function (ref)
                          (and (> (third ref) name) (or (= key 0) (< (third ref) key)))))
             (list 'array launch/instructions
-              (bel/cons 'array (map fresh (fn (ref) (launch/read launch/assistant ref)))))))
+              (bel/cons 'array (map fresh (function (ref) (launch/read launch/assistant ref)))))))
         (= op "history")
         (let session (launch/session name launch/sessions)
           (bel/cons 'array (map (launch/visible name target)
-            (fn (ref) (launch/read session ref)))))
+            (function (ref) (launch/read session ref)))))
         (or (= op "send") (and enabled (= op "ask")))
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))
@@ -244,16 +244,16 @@ Desktop to keep every post visible. The request key stays on the host.
         (and enabled (= op "reply")) (launch/reply name key)
         (error 'invalid-command)))))
 
-(def launch/write (value)
+(define-function launch/write (value)
   (rbel/write-text (rbel/json (list 'encode value)) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
-(def project/open ((optional role nil))
+(define-function project/open ((optional role nil))
   (set launch/people (if (identical? role 'launch) '(randall dan justin jose)
                          (identical? role 'team) '(randall dan justin) '(randall dan)))
   (let enabled (contains? '(assistant team launch) role)
     (launch/open enabled)
     (launch/write '(array "ready"))
-    (whilet line (rbel/read-line rbel/stdin)
+    (bel/whilet line (rbel/read-line rbel/stdin)
       (launch/write (launch/request (rbel/json (list 'decode line)) enabled)))))
 ```

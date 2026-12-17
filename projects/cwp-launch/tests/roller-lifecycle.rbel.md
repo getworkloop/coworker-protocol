@@ -6,7 +6,7 @@ These checks use disposable in-memory state and no provider.
 ```rbel code=action-check-setup
 (require "~@/areas/cwp/text-adventuring/invocation-roller.rbel.md")
 
-(def roller-check/status (request grants)
+(define-function roller-check/status (request grants)
   (let invocation (cwr/request--invocation roller-example/session 'roller/coworker 'roll--die request grants)
     (if (identical? 'pending (record/get (roller-example/read invocation) 'state))
         (cwr/run--invocation roller-example/executor-session invocation '(roller-execute)))
@@ -34,19 +34,19 @@ outcomes. They must never be recorded as successful dice actions.
 
 ```rbel code=action-check-executors
 (set roller-check/fixture
-  (xar roller-example/graph
+  (bel/xar roller-example/graph
   (put 'action_handlers
     (list (list (list '(roller/coworker roller/coworker/integration/software roll--die)
-      (fn (session invocation input) '((value 0))))))
+      (function (session invocation input) '((value 0))))))
     (first roller-example/graph))))
 (if (not (= 500 (roller-check/status
   '((request_id "invalid-output") (input ((sides 20) (seed 7)))) '(you-roll))))
     (error 'invalid-output-accepted))
 (set roller-check/fixture
-  (xar roller-example/graph
+  (bel/xar roller-example/graph
   (put 'action_handlers
     (list (list (list '(roller/coworker roller/coworker/integration/software roll--die)
-      (fn (session invocation input) (error 'executor-crashed)))))
+      (function (session invocation input) (error 'executor-crashed)))))
     (first roller-example/graph))))
 (if (not (= 500 (roller-check/status
   '((request_id "failed-executor") (input ((sides 20) (seed 7)))) '(you-roll))))
@@ -55,7 +55,7 @@ outcomes. They must never be recorded as successful dice actions.
 (set roller-check/other (cwr/create--graph roller-example/pack (record/get roller-example/setup 'owner_ref) roller-example/setup roller-example/adapters))
 (if (not (= 0 (first (cwr/get--graph-state roller-check/other)))) (error 'graph-state-shared))
 (if (any? (second (cwr/get--graph-state roller-check/other))
-          (fn ((ref version readers data)) (record/get data 'state)))
+          (function ((ref version readers data)) (record/get data 'state)))
     (error 'graph-records-shared))
 'roller-failure-checks-passed
 ```

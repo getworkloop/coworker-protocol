@@ -7,7 +7,7 @@ configuration. Codex receives the previous notes and returns updated notes
 alongside its reply. CWR receives only the player-facing reply.
 
 ```rbel code=codex-live-hook pending
-(if (not (get 'text-adventuring/private-gm-notes globe id))
+(if (not (get 'text-adventuring/private-gm-notes globe identical?))
     (set text-adventuring/private-gm-notes nil))
 
 ```

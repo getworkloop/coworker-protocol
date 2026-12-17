@@ -6,7 +6,7 @@ host supplies authorization and returns the complete response.
 
 ```rbel code=openrouter-decisions
 (namespace cwr)
-(def adapters/openrouter/request--decisions (endpoint request)
+(define-function adapters/openrouter/request--decisions (endpoint request)
   (rbel/capability "http"
     (list 'object
       (list "endpoint" endpoint)

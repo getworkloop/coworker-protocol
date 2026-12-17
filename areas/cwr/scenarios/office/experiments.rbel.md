@@ -18,18 +18,18 @@ A missing choice gets zero. No one has to answer another question.
 (set baseline (scenarios/office/run--consultation replies))
 (set reviewer (record/get baseline 'organizer))
 (set subject (record/get baseline 'recommendation))
-(def grade--walk (decision)
+(define-function grade--walk (decision)
   (let choice (record/get decision 'choice)
     (if (not choice) 0 (= choice (record/get decision 'walking_favorite)) +3 -1)))
-(def grade--equipment (decision)
+(define-function grade--equipment (decision)
   (let choice (record/get decision 'choice)
     (if (not choice) 0 (identical? (record/get choice 'equipment) 'whiteboard) +3 -1)))
-(def regrade (session ref rubric evaluate)
+(define-function regrade (session ref rubric evaluate)
   (let saved (cwr/read--resource-version session ref 'latest (cwr/get--session-grants session))
     (cwr/grade--resource session ref
       (evaluate (record/get (record/get saved 'data) 'result)) nil rubric
       (record/get saved 'checkpoint_ref))))
-(def requests (session)
+(define-function requests (session)
   (third (cwr/get--graph-state (second (cwr/resolve--session session)))))
 (set before (requests reviewer))
 (regrade reviewer subject 'walk-v1 grade--walk)
@@ -37,7 +37,7 @@ A missing choice gets zero. No one has to answer another question.
 (set history (cwr/list--grades reviewer subject))
 (scenarios/office/check--result 'new-rubric-same-work
   (list (= before (requests reviewer))
-    (map history (fn (item) (list (record/get item 'rubric_ref) (record/get item 'score)))))
+    (map history (function (item) (list (record/get item 'rubric_ref) (record/get item 'score)))))
   '(t ((whiteboard-v1 3) (walk-v1 -1))))
 ```
 
@@ -46,8 +46,8 @@ disagree because they answer different questions. Chief can use both
 to explain the tradeoff next time without changing anybody's preferences.
 
 ```rbel code=feedback-context
-(def explain--tradeoff (grades)
-  (let scores (map grades (fn (grade)
+(define-function explain--tradeoff (grades)
+  (let scores (map grades (function (grade)
                 (list (record/get grade 'rubric_ref) (record/get grade 'score))))
     (if (and (< (record/get scores 'walk-v1) 0)
              (> (record/get scores 'whiteboard-v1) 0))
@@ -65,7 +65,7 @@ a new graph so that the original proposal and grades remain available.
 
 ```rbel code=vary-one-preference
 (set variant (scenarios/office/run--consultation (record/with replies 'dan-person 'pass)))
-(def get--chosen-room (decision)
+(define-function get--chosen-room (decision)
   (record/get (record/get decision 'choice) 'room))
 (scenarios/office/check--result 'dans-preference-changes-the-decision
   (list (= (record/get baseline 'shortlist) (record/get variant 'shortlist))
@@ -84,13 +84,13 @@ a different decision maker, supply another function of the same inputs
 and change its version label. A missing grade is distinct from a zero.
 
 ```rbel code=repeat-decisions
-(def numbers (n) (if (> n 0) (prepend (numbers (- n 1)) n)))
-(def distribution (values)
-  (map (unique values) (fn (value)
-    (list value (length (filter values (fn (v) (= v value))))))))
-(def office/repeat--decision (n scenario decide policy evaluate rubric shortlist feedback)
+(define-function numbers (n) (if (> n 0) (prepend (numbers (- n 1)) n)))
+(define-function distribution (values)
+  (map (unique values) (function (value)
+    (list value (length (filter values (function (v) (= v value))))))))
+(define-function office/repeat--decision (n scenario decide policy evaluate rubric shortlist feedback)
   (let samples (map (reverse (numbers n))
-                 (fn (i)
+                 (function (i)
                    (let decision (decide shortlist feedback)
                      (let score (evaluate decision)
                        (if (and score (not (cwp/score? score))) (error 'invalid-score))

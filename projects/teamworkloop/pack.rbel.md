@@ -9,13 +9,13 @@ runs the durable reply queue.
 (namespace teamworkloop)
 (require "assistant.rbel.md")
 
-(def person (name)
+(define-function person (name)
   (cwp/define--coworker
     (record/create 'ref name
       'integrations (list (list name 'rbel-session 'session))
       'default_integration name)))
 
-(def pack (roster enabled)
+(define-function pack (roster enabled)
   (let people (map roster person)
     (let workers (if enabled
                    (append people (list teamworkloop/coworkers/assistant/coworker))
@@ -25,7 +25,7 @@ runs the durable reply queue.
           'resources (list (list 'threads
             (record/create 'readers '(randall)
               'data (record/create 'action 'create--conversation
-                'participants (map workers (fn (w) (list 'cwp/ref (record/get w 'ref))))))))
+                'participants (map workers (function (w) (list 'cwp/ref (record/get w 'ref))))))))
           'capabilities (append '(create--conversation send-message read-resource)
             (when enabled '(respond_to--message reply_to--message
                             execute--invocation complete--invocation))))))))

@@ -20,7 +20,7 @@ the next call starts and initializes another one.
 ```rbel code=codex-model
 (namespace codex-app-server)
 (require "codex-app-server.rbel.md")
-(def await-text (thread-id request-id)
+(define-function await-text (thread-id request-id)
   (bel/with (turn-id nil completions nil messages nil completed nil
          deadline (rbel/deadline 300))
     (while (not completed)
@@ -40,9 +40,9 @@ the next call starts and initializes another one.
                    (= method "turn/completed"))
                 (set completions (prepend completions (record/get params "turn"))))))
       (if turn-id
-          (set completed (first (bel/some (fn (turn) (= (record/get turn "id") turn-id)) completions)))))
+          (set completed (first (bel/some (function (turn) (= (record/get turn "id") turn-id)) completions)))))
     (if (not (= (record/get completed "status") "completed")) (error 'codex-turn-failed))
-    (let entry (first (bel/some (fn (entry)
+    (let entry (first (bel/some (function (entry)
                        (let item (second entry)
                          (and (= (first entry) turn-id)
                               (= (record/get item "type") "agentMessage")
@@ -51,7 +51,7 @@ the next call starts and initializes another one.
       (if (not entry) (error 'codex-missing-assistant-message))
       (record/get (second entry) "text"))))
 
-(def model-turn (key prompt instructions (optional model))
+(define-function model-turn (key prompt instructions (optional model))
   (try result
     (do (codex-app-server/start)
         (codex-app-server/initialize)
@@ -63,14 +63,14 @@ the next call starts and initializes another one.
     (do (safe (codex-app-server/stop)) (error result))
     (do (codex-app-server/stop) result)))
 
-(if (not (get 'codex-app-server/initialized-model-server globe id))
+(if (not (get 'codex-app-server/initialized-model-server globe identical?))
     (set codex-app-server/initialized-model-server nil))
 
-(def stop-model ()
+(define-function stop-model ()
   (set codex-app-server/initialized-model-server nil)
   (codex-app-server/stop))
 
-(def reusing-model-turn (key prompt instructions (optional model))
+(define-function reusing-model-turn (key prompt instructions (optional model))
   (try result
     (let server (codex-app-server/start)
       (if (not (identical? server codex-app-server/initialized-model-server))
@@ -98,8 +98,8 @@ Codex may supply its own environment context. Only real, correlated calls
 can reach the CWR callback.
 
 ```rbel code=operation-wire
-(def wire-object fields (list '("type" "object") (list "properties" fields)))
-(def wire-array (items) (list '("type" "array") (list "items" items)))
+(define-function wire-object fields (list '("type" "object") (list "properties" fields)))
+(define-function wire-array (items) (list '("type" "array") (list "items" items)))
 (set wire-text '(("type" "string")))
 (set wire-bool '(("type" "boolean")))
 (set wire-empty '(("type" "array")))
@@ -128,15 +128,15 @@ can reach the CWR callback.
                        (list "output" wire-text))))
         (list "input" wire-empty)))))
 
-(def operation-send (message schema)
+(define-function operation-send (message schema)
   (rbel/write-text (std/json/encode message schema) (third codex-app-server/server))
   (rbel/write-text (list \lf) (third codex-app-server/server)))
 
-(def operation-request (method params)
+(define-function operation-request (method params)
   (operation-send (list (list "id" method) (list "method" method)
                         (list "params" params)) operation-schema))
 
-(def operation-result (method)
+(define-function operation-result (method)
   (with (deadline (rbel/deadline 300) message (codex-app-server/receive deadline))
     (while (and (record/get message "method") (not (record/get message "id")))
       (set message (codex-app-server/receive deadline)))
@@ -144,7 +144,7 @@ can reach the CWR callback.
             (record/get message "error")) (error 'codex-operation-request-failed))
     (record/get message "result")))
 
-(def open-working-thread (instructions)
+(define-function open-working-thread (instructions)
   (operation-request "thread/start"
     (bel/cons (list "baseInstructions" instructions)
       '(("approvalPolicy" "never") ("sandbox" "read-only")
@@ -167,7 +167,7 @@ can reach the CWR callback.
   (or (record/get (record/get (operation-result "thread/start") "thread") "id")
       (error 'codex-missing-thread-id)))
 
-(def deliver (thread context)
+(define-function deliver (thread context)
   (let call (append "delivery-" (to-text (record/get context 'invocation_ref)))
     (operation-request "thread/inject_items"
       (list (list "threadId" thread)
@@ -181,7 +181,7 @@ can reach the CWR callback.
 ```
 
 ```rbel code=operation-loop
-(def acknowledge (rpc outcome)
+(define-function acknowledge (rpc outcome)
   (let ok (= 200 (record/get outcome 'status_code))
     (operation-send
       (list (list "id" rpc)
@@ -193,7 +193,7 @@ can reach the CWR callback.
           (list "contentItems" (wire-array
             (wire-object (list "type" wire-text) (list "text" wire-text))))))))))
 
-(def await-operation (thread perform)
+(define-function await-operation (thread perform)
   (bel/with (deadline (rbel/deadline 300) turn nil completed nil accepted nil)
     (while (not (and turn completed))
       (with (message (codex-app-server/receive deadline)
@@ -228,9 +228,9 @@ can reach the CWR callback.
     (if (not accepted) (error 'missing-cwr-reply))
     accepted))
 
-(def operation-runner ()
+(define-function operation-runner ()
   (bel/with (owner nil threads nil)
-    (fn (conversation context instructions perform)
+    (function (conversation context instructions perform)
       (try result
         (let server (codex-app-server/start)
           (if (not (identical? owner server))

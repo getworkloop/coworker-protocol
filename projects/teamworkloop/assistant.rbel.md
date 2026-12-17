@@ -15,7 +15,7 @@ private lets us revise them without changing how the pack loads the assistant.
 
 ```rbel code
 (namespace teamworkloop/coworkers/assistant)
-(unless (get 'cwp/define--coworker globe id) (require "~cwp"))
+(unless (get 'cwp/define--coworker globe identical?) (require "~cwp"))
 ```
 
 ## Instructions

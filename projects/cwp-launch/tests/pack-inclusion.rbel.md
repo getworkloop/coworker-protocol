@@ -35,8 +35,8 @@ Both use the host's shared software adapter and the unchanged dice handler.
              (= '(read-resource roll--die execute--invocation complete--invocation)
                 (record/get inclusion-check/combined 'capabilities))
              (= 2 (length (record/get inclusion-check/combined 'actions)))
-             (all? (rest (record/get inclusion-check/combined 'integrations)) (fn (entry) (identical? 'cwr/adapters/software (third entry))))
-             (all? (record/get inclusion-check/combined 'action_bindings) (fn (entry) (identical? roller/roll-action (second (drop entry 2)))))
+             (all? (rest (record/get inclusion-check/combined 'integrations)) (function (entry) (identical? 'cwr/adapters/software (third entry))))
+             (all? (record/get inclusion-check/combined 'action_bindings) (function (entry) (identical? roller/roll-action (second (drop entry 2)))))
              (identical? roller/coworker (first (record/get roller/pack 'coworkers)))))
     (error 'named-inclusion-changed-shared-values))
 ```
@@ -58,7 +58,7 @@ symbol `coworker`, the shared external edge, and field names keep their values.
       (((combat/coworker combat/coworker/integration/software) (combat/work))
        ((loot/coworker loot/coworker/integration/software) (loot/work))))))
 (set inclusion-check/calls 0)
-(def inclusion-check/adapter (handler session invocation input)
+(define-function inclusion-check/adapter (handler session invocation input)
   (set inclusion-check/calls (+ 1 inclusion-check/calls))
   (cwr/adapters/software/run--action handler session invocation input))
 (set inclusion-check/graph
@@ -67,7 +67,7 @@ symbol `coworker`, the shared external edge, and field names keep their values.
           (list 'cwr/adapters/software 'action inclusion-check/adapter))))
 (if (not (= 0 inclusion-check/calls)) (error 'inclusion-executed-software))
 (set inclusion-check/caller (cwr/open--session inclusion-check/graph 'you 'repl))
-(def inclusion-check/play (actor integration work read-grant state-slot title seed expected)
+(define-function inclusion-check/play (actor integration work read-grant state-slot title seed expected)
   (with (executor (cwr/open--session inclusion-check/graph actor integration)
           state-ref (cwr/get--graph-resource-ref inclusion-check/graph state-slot)
           state (cwr/read--resource executor state-ref (list read-grant))
@@ -122,7 +122,7 @@ declared identities at the same path fail; distinct namespaces remain separate.
              (= '(cwr/resource rules/combat/state) (record/get inclusion-check/nested-data 'self))
              (= '(cwr/parameter rules/combat/title) (record/get inclusion-check/nested-data 'title))))
     (error 'nested-inclusion-rewrote-data-incorrectly))
-(def inclusion-check/reject (declaration)
+(define-function inclusion-check/reject (declaration)
   (if (safe (list (cwp/define--pack declaration))) (error 'pack-conflict-accepted)))
 (inclusion-check/reject
   (list '(ref duplicate-namespace)
@@ -143,7 +143,7 @@ declared identities at the same path fail; distinct namespaces remain separate.
 (inclusion-check/reject '((ref malformed-includes) (includes invalid)))
 (inclusion-check/reject (list '(ref unnamed-include) (list 'includes (list roller/pack))))
 (set inclusion-check/cycle (list '(ref cycle) '(includes nil)))
-(xar (rest (get 'includes inclusion-check/cycle)) (list (list 'again inclusion-check/cycle)))
+(bel/xar (rest (get 'includes inclusion-check/cycle)) (list (list 'again inclusion-check/cycle)))
 (inclusion-check/reject inclusion-check/cycle)
 'pack-inclusion-checks-passed
 ```

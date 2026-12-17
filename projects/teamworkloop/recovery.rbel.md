@@ -22,17 +22,17 @@ The test also checks that opening the file with a different revision fails.
 (namespace nil)
 (require "~@/areas/cwr/scenarios/hello-assistant.rbel.md")
 (require "~@/areas/cwr/adapters/graph-log.rbel.md")
-(def fresh ()
+(define-function fresh ()
   (cwr/create--graph hello/pack 'you hello/setup
     (bel/cons (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)
       (cwr/create--local-assistant-adapters 'codex-response
-        (fn (key prompt instructions)
+        (function (key prompt instructions)
           (rbel/write-text "model " rbel/stdout)
           "hello back")
         'demo "Reply to the question."))))
 (set graph (graph-log/open (fresh) "log" "demo-v1"))
 (set session (cwr/open--session graph 'you))
-(def checkpoint () (first (cwr/get--graph-state graph)))
+(define-function checkpoint () (first (cwr/get--graph-state graph)))
 (set before (checkpoint))
 ```
 
@@ -42,7 +42,7 @@ position to check that a stale append fails before changing its graph.
 
 ```rbel code=conversation
 (set thread '(hello-graph conversation 1))
-(def create-thread (g)
+(define-function create-thread (g)
   (cwr/create--conversation (cwr/open--session g 'you)
                             (cwr/get--graph-resource-ref g 'conversations)))
 (when (= before 0)
@@ -56,7 +56,7 @@ Repeat the first send and request in every process using the same IDs.
 The second process adds a follow-up. The third only verifies the history.
 
 ```rbel code=turns
-(def turn (key text)
+(define-function turn (key text)
   (with (post (cwr/send--message session thread
                  (list (list 'send_id key) (list 'text text)) '(coworker-access))
           source (record/get post 'message_ref)

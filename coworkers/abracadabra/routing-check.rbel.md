@@ -20,10 +20,10 @@
   (record/get (record/get abracadabra/proposer 'integration_instructions) 'proposer-apple))
 (if (or (not probe/apple-instructions) (= probe/apple-instructions abracadabra/instructions))
     (error 'missing-apple-override))
-(def probe/codex (key prompt instructions)
+(define-function probe/codex (key prompt instructions)
   (if (not (= instructions abracadabra/instructions)) (error 'wrong-codex-instructions))
   "codex-route")
-(def probe/apple (key prompt instructions)
+(define-function probe/apple (key prompt instructions)
   (if (not (= instructions probe/apple-instructions)) (error 'wrong-apple-instructions))
   "apple-route")
 (set probe/codex-graph (abracadabra/open probe/codex "codex" 'proposer-codex probe/apple))
@@ -31,7 +31,7 @@
 (if (not (= (abracadabra/propose probe/codex-graph "first") "codex-route")) (error 'wrong-codex-route))
 (if (not (= (abracadabra/propose probe/apple-graph "first") "apple-route")) (error 'wrong-apple-route))
 (if (not (= (abracadabra/propose probe/codex-graph "second") "codex-route")) (error 'route-changed))
-(def probe/custom (conversation integration expected)
+(define-function probe/custom (conversation integration expected)
   (let (session thread counter) conversation
     (with (graph (second (cwr/resolve--session session))
             invocation (cwr/request--invocation session 'proposer 'propose--work
@@ -48,7 +48,7 @@
           outcome (cwr/await--outcome session bad)
           result (cwr/read--resource session outcome '(caller-invoke)))
     (if (not (= 400 (record/get result 'status_code))) (error 'invalid-input-accepted))))
-(def probe/bad-output (key prompt instructions) 7)
+(define-function probe/bad-output (key prompt instructions) 7)
 (set probe/bad-graph (abracadabra/open probe/bad-output "bad-output"))
 (let (session thread counter) probe/bad-graph
   (with (graph (second (cwr/resolve--session session))

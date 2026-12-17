@@ -3,7 +3,7 @@
 ```rbel code=check-live
 (require "live.rbel.md")
 (set calls nil)
-(def pretend (role evidence instructions model)
+(define-function pretend (role evidence instructions model)
   (set calls (prepend calls role))
   (if (identical? role 'scheduler) '(("reason" "Maple minimizes walking."))
       (identical? role 'dan-person) '(("preference" "Whiteboard"))
@@ -34,7 +34,7 @@
 ```
 
 ```rbel code=changes-check
-(set remaining (filter scenarios/office/rooms (fn (room) (not (identical? (second room) 'cedar)))))
+(set remaining (filter scenarios/office/rooms (function (room) (not (identical? (second room) 'cedar)))))
 (set changed (scenarios/office/open--round "Screen" "test" 'tradeoffs pretend
                     scenarios/office/floor-plan remaining))
 (scenarios/office/check--result 'closed-room-cannot-be-selected
@@ -42,12 +42,12 @@
         (record/get (record/get changed 'feedback) 'randall)) '(oak "Screen"))
 (scenarios/office/check--result 'invalid-index-stops-the-round
   (safe (scenarios/office/replay--round run "test" 'baseline
-          (fn (role evidence instructions model) '(("index" 9) ("reason" "Unlisted"))))) nil)
+          (function (role evidence instructions model) '(("index" 9) ("reason" "Unlisted"))))) nil)
 ```
 
 ```rbel code=summary-check
 (scenarios/office/check--result 'four-conditions-two-trials-each
-  (map (record/get report 'summary) (fn (row) (record/get row 'scores)))
+  (map (record/get report 'summary) (function (row) (record/get row 'scores)))
   '(((2 2)) ((2 2)) ((2 2)) ((2 2))))
 ```
 

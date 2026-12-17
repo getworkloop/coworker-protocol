@@ -85,7 +85,7 @@ The constructor checks that the actions, integrations and bindings fit together.
 ```rbel code=coworker-declaration
 (require "declarations.rbel.md")
 
-(def coworker-valid? (declaration)
+(define-function coworker-valid? (declaration)
   (and (record? declaration)
        (let ref (record/get declaration 'ref) (and ref (symbol? ref)))
        (bel/with (actions (record/get declaration 'actions)
@@ -94,7 +94,7 @@ The constructor checks that the actions, integrations and bindings fit together.
               (cwp/integrations-valid? integrations (record/get declaration 'default_integration))
               (cwp/bindings-valid? (record/get declaration 'action_bindings) integrations actions)))))
 
-(def define--coworker (declaration)
+(define-function define--coworker (declaration)
   (let normalized (cwp/normalize--coworker declaration)
     (if (coworker-valid? normalized) normalized
         (error 'invalid-coworker-declaration))))
@@ -123,7 +123,7 @@ two predicates. The first checks the input. The second receives both
 the input and the proposed answer so it can check that they agree.
 
 ```rbel code=define-action-contract
-(def define--action-contract (capability accepts answers)
+(define-function define--action-contract (capability accepts answers)
   (record/create 'capability capability
                  'input_valid accepts
                  'output_valid answers))
@@ -167,8 +167,8 @@ The same contract applies whichever integration responds.
 ```rbel code=respond-to-message-contract
 (set respond-to-message-action
   (define--action-contract 'respond_to--message
-    (fn (input) (record/get input 'source_message_ref))
-    (fn (input output) (record/get output 'reply_message_ref))))
+    (function (input) (record/get input 'source_message_ref))
+    (function (input output) (record/get output 'reply_message_ref))))
 (export respond-to-message-action)
 ```
 
@@ -301,15 +301,15 @@ and minimum score before proceeding. Missing and ungradable reviews
 remain distinguishable. Passing a review confers no authority to act.
 
 ```rbel code=grades
-(def score? (score)
+(define-function score? (score)
   (contains? '(-3 -2 -1 0 1 2 3) score))
 
-(def define--grade (subject version grader score (optional reason) (optional rubric))
+(define-function define--grade (subject version grader score (optional reason) (optional rubric))
   (if (not (score? score)) (error 'invalid-score))
   (record/create 'subject_ref subject 'version_ref version 'grader_ref grader
                  'score score 'reason reason 'rubric_ref rubric))
 
-(def define--review (reviewer minimum (optional rubric))
+(define-function define--review (reviewer minimum (optional rubric))
   (if (not (contains? '(1 2 3) minimum)) (error 'invalid-review-threshold))
   (record/create 'reviewer_ref reviewer 'minimum minimum 'rubric_ref rubric))
 (export score?)
@@ -344,7 +344,7 @@ The constructor checks the combined declarations and returns the original pack.
 ```rbel code=pack-constructor
 (require "pack-composition.rbel.md")
 
-(def define--pack (declaration)
+(define-function define--pack (declaration)
   (let combined (cwp/compose--pack declaration)
     (if (not (and (cwp/pack-authoring-valid? declaration)
                  (cwp/compiled-pack-valid? combined)
@@ -434,13 +434,13 @@ the evidence available at decision time. A changed rubric can assess
 that same case again. Changing the inputs creates a new case.
 
 ```rbel code=experiment
-(def define--experiment (scenario conditions repetitions reviewer rubric)
+(define-function define--experiment (scenario conditions repetitions reviewer rubric)
   (if (not (and scenario conditions (integer? repetitions) (> repetitions 0) reviewer rubric))
       (error 'invalid-experiment))
   (record/create 'scenario scenario 'conditions conditions 'repetitions repetitions
                  'reviewer reviewer 'rubric rubric))
 
-(def define--case (condition repetition origin evidence)
+(define-function define--case (condition repetition origin evidence)
   (if (not (and condition (integer? repetition) (> repetition 0)
                (contains? '(ordinary flawed) origin) evidence)) (error 'invalid-case))
   (record/create 'condition condition 'repetition repetition 'origin origin 'evidence evidence))

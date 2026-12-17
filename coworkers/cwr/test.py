@@ -165,8 +165,10 @@ class Terminal(unittest.TestCase):
         self.assertEqual(shlex.split(line), ["Example:", "cwr", *CI[:-1], example])
 
     def test_no_handler(self):
-        self.project.write_text(self.project.read_text().replace(
-            "(map actions (fn ((name contract handler)) (list route name handler)))", "nil"))
+        source = self.project.read_text()
+        bindings = "(map actions (function ((name contract handler)) (list route name handler)))"
+        self.assertEqual(source.count(bindings), 1)
+        self.project.write_text(source.replace(bindings, "nil"))
         self.assertEqual(json.loads(self.call("--json", "--help")), [])
 
     def test_json(self):

@@ -6,7 +6,7 @@ Reject a malformed suffix without exposing any partially refreshed state.
 ```rbel code=incremental
 (set view (fresh))
 (set refresh (graph-log/reader view "log" "demo-v1"))
-(def snapshot () (cwr/get--graph-state view))
+(define-function snapshot () (cwr/get--graph-state view))
 (set initial (snapshot) start (refresh))
 (unless (identical? initial (snapshot)) (error 'replayed-history))
 (unless (identical? (try problem (create-thread view) problem nil) 'read-only-graph)

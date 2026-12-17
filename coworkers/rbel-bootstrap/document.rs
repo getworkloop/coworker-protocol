@@ -925,6 +925,8 @@ mod tests {
 ```rbel code=answer
 (set answer 'first)
 (def read-answer () answer)
+(define-function read-long-answer () answer)
+(define-macro answer-form () (quote answer))
 'last
 ```
 ```rbel pending-code=answer

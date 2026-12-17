@@ -8,18 +8,18 @@ and Codex thread. Loading the functions performs no game turns.
 (namespace text-adventuring)
 (require "runtime-demo.rbel.md")
 
-(def open-play (graph)
+(define-function open-play (graph)
   (with (session (cwr/open--session graph 'you 'you-rbel-session)
           creation (cwr/invoke--action session (cwr/get--graph-resource-ref graph 'conversations)
                               'create--conversation nil '(you-invocation-grant))
           outcome (cwr/read--resource session (cwr/await--outcome session creation) '(you-read-grant)))
     (list session (record/get (record/get outcome 'result) 'conversation_ref) (list 0))))
 
-(def move (play text)
+(define-function move (play text)
   (if (not (and text (string? text))) (error 'expected-player-move))
-  (pr "I am working through what happens next." (list \lf))
+  (bel/pr "I am working through what happens next." (list \lf))
   (let (session conversation counter) play
-    (let number (xar counter (+ 1 (first counter)))
+    (let number (bel/xar counter (+ 1 (first counter)))
       (with (post (cwr/send--message session conversation
                      (list (list 'send_id (append "play-move-" (to-text (first counter)))) (list 'text text))
                      '(you-invocation-grant))

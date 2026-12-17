@@ -25,7 +25,7 @@ also checks that it receives a running invocation under Roller's session.
 (require "coworker-roller-software.rbel.md")
 
 (set roller-example/executions 0)
-(def roller-example/execute (session invocation input)
+(define-function roller-example/execute (session invocation input)
   (let (actor graph) (cwr/resolve--session session)
     (let data (cwr/read--resource session invocation '(roller-read))
       (if (not (and (identical? actor 'roller/coworker) (identical? 'running (record/get data 'state))))
@@ -64,7 +64,7 @@ also checks that it receives a running invocation under Roller's session.
 (set roller-example/session
   (cwr/open--session roller-example/graph 'you 'repl))
 
-(def roller-example/read (ref)
+(define-function roller-example/read (ref)
   (cwr/read--resource roller-example/session ref '(you-read)))
 ```
 
