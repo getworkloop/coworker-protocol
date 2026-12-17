@@ -8553,3 +8553,20 @@ On eb00a23e, compare the old fallback, a direct check for the canonical prepend 
 Median turn 60 fell from 757 to 326 ms. The direct check took 1.44 s for 20 replies. Its 1.92% paired difference from the general plan fell below the 8.04% calibration floor. All 45 retained sessions verified recovery. Two interrupted comparisons were replaced.
 
 Treat these as historical measurements. Power state was unverified for the comparison. The operator reported Low Power Mode during follow-up work on the MacBook. A separate short Echo history check showed a 9.5% slowdown over seven pairs that varied with run order. That result is inconclusive. Repeat the [power checks and calibration](experiment-protocol.md#schedule-the-machines) on current main before drawing conclusions about merged performance. The 1,000-turn goal remains open.
+
+## Guarded tag filtering across long histories
+
+Echo's response search uses a pair alias and a composed second-field
+accessor. Check their live definitions before rejecting rows. Leave possible
+hits to the callback, including all current resource and permission checks.
+At the 512-row limit resume at the first unchecked row. Restarting the search
+instead raised turn 60 from 335 to 492 ms in the initial trial.
+
+On 16637810 with the experimental selector, the Studio ran five alternating
+pairs of 60-reply Echo conversations in combined mode on the same PGO binary.
+With direct filtering and continuation, median total time fell from 10.274 s
+to 7.430 s and median turn 60 from 340 to 244 ms. Paired savings in order
+were 27.36%, 27.63%, 27.79%, 27.31%, and 27.76%. All ten histories recovered
+after restart. The separate tag index added only 0.01% in the 20-reply
+screen. Keep direct filtering and continuation alone. These timings describe
+the prototype before removing instrumentation and rebasing.

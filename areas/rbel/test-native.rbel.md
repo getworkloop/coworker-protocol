@@ -4594,6 +4594,13 @@ Symbol membership returns live tails and declines uncertain inputs.
 => t
 ```
 
+Tagged alias resumes at unchecked row and rechecks helpers.
+
+```rbel example=native-tagged-alias-resumes-at-unchecked-row-and-rechecks-helpers
+(rust/test "eval::library::tagged_prefix::tests::tagged_alias_resumes_at_unchecked_row_and_rechecks_helpers")
+=> t
+```
+
 Tagged prefix rechecks inputs and operator shadowing.
 
 ```rbel example=native-tagged-prefix-rechecks-inputs-and-operator-shadowing

@@ -15,7 +15,50 @@ fn quoted(expr: &Value) -> Option<Value> {
     identical(&quote, &symbol("quote")).then_some(value)
 }
 
+// Accept only a closed unary helper with a single application as its body.
+fn unary_helper(value: &Value) -> Option<(Rc<str>, Rc<str>, Value)> {
+    let [tag, kind, Value::Nil, params, body] = fields(value)? else { return None };
+    if !identical(&tag, &symbol("lit")) || !identical(&kind, &symbol("clo")) { return None; }
+    let [Value::Symbol(param)] = fields(&params)? else { return None };
+    let [Value::Symbol(op), arg] = fields(&body)? else { return None };
+    if param == op || !supplied::ordinary(&param) || closure_regions::dynamic_flag(&param) != 0 {
+        return None;
+    }
+    Some((param, op, arg))
+}
+
 impl Evaluator {
+    // Recognize an alias of pair and a composition of two closed wrappers
+    // around car and cdr. Resolve every operator anew for this scan.
+    fn projection_aliases(
+        &mut self, pair: &Value, projection: &Value, forms: &Value, globe: &Value,
+        local: impl Fn(&str) -> bool,
+    ) -> Option<()> {
+        let (Value::Symbol(test), Value::Symbol(access)) = (pair, projection) else { return None };
+        let expected = self.library.all.expected.get("pair")?.clone();
+        let mut live = |name: &str| -> Option<Value> {
+            if local(name) || !supplied::ordinary(name) || closure_regions::dynamic_flag(name) != 0 {
+                return None;
+            }
+            let key = symbol(name);
+            if !matches!(base::aot::live_association(&key, forms.clone())?, Value::Nil) { return None; }
+            let Value::Pair(cell) = self.public_cell(&key, globe)? else { return None };
+            let value = cell.borrow().1.clone();
+            Some(value)
+        };
+        if !identical(&live(test)?, &expected) { return None; }
+        let (param, outer, nested) = unary_helper(&live(access)?)?;
+        let [Value::Symbol(inner), Value::Symbol(arg)] = fields(&nested)? else { return None };
+        if param != arg || param == inner { return None; }
+        for (name, primitive) in [(outer, "bel/car"), (inner, "bel/cdr")] {
+            let (param, op, arg) = unary_helper(&live(&name)?)?;
+            if op.as_ref() != primitive || !identical(&arg, &Value::Symbol(param))
+                || !matches!(base::aot::live_association(&symbol(primitive), forms.clone())?, Value::Nil)
+            { return None; }
+        }
+        Some(())
+    }
+
     // (and (pair x) (id 'tag (bel/cadr x)) ...). Only extend the prefix
     // through a closed projection certified by the VM. If any
     // guard declines, leave that comparison and all later tests in Bel.
@@ -27,12 +70,15 @@ impl Evaluator {
         let [pair, field] = fields(pair_test)?;
         let [id, expected, access] = fields(tag_test)?;
         let [cadr, arg] = fields(&access)?;
-        if !identical(&pair, &symbol("pair")) || !identical(&id, &symbol("id"))
-            || !identical(&cadr, &symbol("bel/cadr")) || !identical(&arg, &field)
+        if !identical(&id, &symbol("id")) || !identical(&arg, &field)
             || !self.public_leaf_quote || !self.direct_scope { return None; }
         let forms = self.library.all.expected.get("forms")?.clone();
         let local = |name: &str| captures.contains_key(name)
             || names.iter().any(|x| matches!(x, Value::Symbol(v) if v.as_ref() == name));
+        if !identical(&pair, &symbol("pair")) || !identical(&cadr, &symbol("bel/cadr")) {
+            if !planner::enabled() { return None; }
+            self.projection_aliases(&pair, &cadr, &forms, globe, &local)?;
+        }
         if local("quote") { return None; }
         for name in ["pair", "id", "bel/cadr"] {
             if local(name) || !self.library.all.expected.contains_key(name)
@@ -144,4 +190,32 @@ mod tests {
         crate::assert_value(&suffix, "(((b ok) ((status done))) ((c ok) ((status open))))");
     }
 
+    #[test]
+    fn tagged_alias_resumes_at_unchecked_row_and_rechecks_helpers() {
+        if !planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        eval(&mut e, "(set is-pair pair take-head (fn (x) (bel/car x)) take-tail (fn (x) (bel/cdr x))
+                      tag-of (fn (x) (take-head (take-tail x))))");
+        let some = eval(&mut e, "some");
+        let globe = e.globals["globe"].clone();
+        let code = "(fn ((ref data)) (and (is-pair ref) (id 'ok (tag-of ref)) (check data)))";
+        let pred = eval(&mut e, code);
+        let skip = eval(&mut e, "'((a no) ())");
+        let hit = eval(&mut e, "'(((b ok) ()))");
+        let tail = Value::pair(skip.clone(), hit.clone());
+        let rows = (0..512).fold(tail.clone(), |xs, _| Value::pair(skip.clone(), xs));
+        let scan = |e: &mut Evaluator, callback: Value, xs: Value| {
+            e.skip_mismatches(&some, &list([callback, xs]), &Value::Nil, &globe)
+        };
+        for (xs, expected) in [(rows.clone(), tail.clone()), (tail, hit)] {
+            let [callee, args] = fields(&scan(&mut e, pred.clone(), xs).unwrap()).unwrap();
+            let [callback, suffix] = fields(&args).unwrap();
+            assert!(identical(&callee, &some) && identical(&callback, &pred));
+            assert!(identical(&suffix, &expected));
+        }
+        let shadow = eval(&mut e, &format!("(let tag-of (fn args 'ok) {code})"));
+        assert!(scan(&mut e, shadow, rows.clone()).is_none());
+        eval(&mut e, "(set take-tail (fn args '(ok)))");
+        assert!(scan(&mut e, pred, rows).is_none());
+    }
 }
