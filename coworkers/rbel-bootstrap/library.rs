@@ -21,7 +21,7 @@ thread_local! { static INDEX_BUILDS: std::cell::Cell<usize> = const { std::cell:
 
 // The evaluator retains its own function-first map.
 fn public_name(name: &str) -> &str {
-    if name == "map" { "bel/map" } else { crate::document::list_override(name).unwrap_or(name) }
+    if name == "with" { "bel/with" } else if name == "map" { "bel/map" } else { crate::document::list_override(name).unwrap_or(name) }
 }
 
 const FUNCTIONS: &[&str] = &[
@@ -2660,10 +2660,10 @@ mod tests {
                 ).read_one().unwrap()).unwrap();
             }
             for (source, expected) in [
-                ("(let x 'outer (with (x 'inner y x) (list x y)))", "(inner outer)"),
+                ("(let x 'outer (bel/with (x 'inner y x) (list x y)))", "(inner outer)"),
                 ("(let (x . y) '(a b c) (list x y))", "(a (b c))"),
-                ("(with (x) x)", "nil"),
-                ("(with nil 'first 'last)", "last"),
+                ("(bel/with (x) x)", "nil"),
+                ("(bel/with nil 'first 'last)", "last"),
                 ("(and)", "t"), ("(or)", "nil"), ("(do)", "nil"),
                 ("(and 'first nil (err 'eager))", "nil"),
                 ("(or nil 'first (err 'eager))", "first"),
@@ -2681,7 +2681,7 @@ mod tests {
     #[test]
     fn canonical_macro_guard_declines_rebound_helpers_and_mutated_transformers() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
-        for name in ["with", "withs", "hug", "uvar", "vmark", "reduce", "rev", "list", "fn", "forms"] {
+        for name in ["bel/with", "withs", "hug", "uvar", "vmark", "reduce", "rev", "list", "fn", "forms"] {
             let mut evaluator = Evaluator::for_stdin_document().unwrap();
             let globe = evaluator.globals["globe"].clone();
             let guard = vec![symbol("canonical-expansion"), Value::Nil, globe.clone()];
@@ -2796,7 +2796,7 @@ mod tests {
         // Mutating that result must not mutate the invocation's body cells.
         let observer = evaluate(&mut evaluator,
             "(list 'lit 'mac (fn args (list 'quote (list 'lit 'clo nil 'unused (list 'quote (bel/cdr args))))))");
-        for source in ["(let x 'value 'first 'last)", "(with (x 'value) 'first 'last)"] {
+        for source in ["(let x 'value 'first 'last)", "(bel/with (x 'value) 'first 'last)"] {
             let invocation = crate::Reader::new(source).read_one().unwrap();
             let mut original = invocation.clone();
             let skip = if source.starts_with("(let") { 3 } else { 2 };
