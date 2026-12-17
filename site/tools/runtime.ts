@@ -1,6 +1,7 @@
 /** Minimal, synchronous host for an immutable directory of RBel sources. */
 export class RbelRuntime {
-  private constructor(private readonly instance: WebAssembly.Instance) {}
+  private readonly instance: WebAssembly.Instance;
+  private constructor(instance: WebAssembly.Instance) { this.instance = instance; }
 
   static async create(bytes: BufferSource, files: ReadonlyMap<string,string>): Promise<RbelRuntime> {
     let memory: WebAssembly.Memory;
