@@ -98,6 +98,21 @@ try {
       `Started thread Motherboard SEV (conversation/${thread.ref[2]})`,
       "retry",
     );
+    const race = await channel.sendMessage("Concurrent start");
+    const join = (client: typeof a, name: string) =>
+      client.createConversation(
+        name,
+        channel.ref[2],
+        race.messageRef[2],
+        "branch:" + name,
+      );
+    const [left, right] = await Promise.all([
+      join(a, "Left"),
+      join(b, "Right"),
+    ]);
+    check(left.ref[2] === right.ref[2], "one default branch per source");
+    check((await join(b, "Right")) === right, "shared branch replay");
+
     await channel.sendMessage(
       `Started thread Other (conversation/${thread.ref[2]})`,
     );

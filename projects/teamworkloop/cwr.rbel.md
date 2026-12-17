@@ -104,7 +104,7 @@ rename. Archive and restore preserve both titles.
 (define-function launch/original-title (row)
   (or (first (drop row 7)) (second row)))
 
-(define-function launch/create (name key title parent source)
+(define-function launch/create (name key title parent source shared)
   (with (rows (launch/directory)
           prior (find rows (function (r) (= (take (drop r 5) 2) (list name key))))
           root (get parent rows))
@@ -114,8 +114,12 @@ rename. Archive and restore preserve both titles.
         (let refs (launch/visible name (cwr/create--ref launch/instance 'conversation parent))
           (when (or (= source 0) (= source -1)
                     (contains? refs (cwr/create--ref launch/instance 'message source)))
-            (launch/insert name key title parent
-              (if (= source -1) (if refs (third (first (reverse refs))) 0) source)))))))
+            ; The graph writer serializes this lookup and insert. Check source
+            ; visibility first. Never combine independent title-only starts.
+            (or (and shared (> source 0)
+                     (find rows (function (r) (and (= parent (third r)) (= source (third (rest r)))))))
+                (launch/insert name key title parent
+                  (if (= source -1) (if refs (third (first (reverse refs))) 0) source))))))))
 (define-function launch/insert (name key title parent source)
   (let rows (launch/directory)
     (launch/edit (function ()
@@ -236,7 +240,8 @@ Desktop to keep every post visible. The request key stays on the host.
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog") (launch/catalog)
-        (= op "create") (launch/public (launch/create name key text n (second rest)))
+        (or (= op "create") (= op "ensure-branch"))
+        (launch/public (launch/create name key text n (second rest) (= op "ensure-branch")))
         (= op "rename") (launch/public (launch/update-branch n text nil))
         (= op "archive") (launch/public (launch/update-branch n nil "archived"))
         (= op "restore") (launch/public (launch/update-branch n nil "open"))
