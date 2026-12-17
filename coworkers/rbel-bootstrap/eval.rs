@@ -1330,7 +1330,7 @@ fn evaluator_helpers_are_reached_with_checked_results() {
         ("applycont", "(ccc (fn (k) (k 'hit)))", "hit"),
         ("applycont", "(bel/eif problem (ccc (fn (k) (k))) problem nil)", "wrong-no-args"),
         ("okstack", "(ccc (fn (k) (k 'hit)))", "hit"),
-        ("protected", "(bel/catch (after (bel/throw 'hit) 'cleanup))", "hit"),
+        ("protected", "(bel/catch (after (throw 'hit) 'cleanup))", "hit"),
         ("sigerr", "(bel/eif e ((fn (x) x)) e nil)", "underargs"),
         ("applym", "((bel/macro (x) x) 'hit)", "hit"),
         ("mev", "(bel/id 'a 'a)", "t"),

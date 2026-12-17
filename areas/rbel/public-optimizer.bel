@@ -196,7 +196,7 @@
 
 (def public-plan-immediate-catch (body environment fuel)
   (if (and (pair body) (public-plan-proper-list body fuel))
-      (public-plan-continuation-exit (car body) 'bel/throw environment fuel)))
+      (public-plan-continuation-exit (car body) 'throw environment fuel)))
 
 (def public-plan-ccc-body (body name environment fuel)
   (if (and (pair body) (id (car body) 'dyn) (public-plan-builtin-form 'dyn environment))
