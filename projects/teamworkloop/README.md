@@ -38,6 +38,30 @@ key and plaintext SQLite log on the host. Each invitation includes the
 TLS certificate for this room, valid for 30 days. This demo has no
 certificate renewal or individual invitation revocation.
 
+## Diagnose a connection
+
+The host writes one JSON line per connection event to stderr. Group events
+by `connection` within one host run. Each line has a UTC `time`. For example,
+a successful connection might produce these events.
+
+```jsonl
+{"time":"2026-12-17T15:00:00.000Z","connection":4,"event":"authenticated"}
+{"time":"2026-12-17T15:00:00.032Z","connection":4,"event":"ready","historyMs":32}
+{"time":"2026-12-17T15:04:00.000Z","connection":4,"event":"disconnected","stage":"ready"}
+```
+
+- `tls_failed` or `tls_timeout` means TLS failed before admission.
+- `invitation_timeout` means the host waited too long for the first line.
+  `rejected` means the invitation did not match a member.
+- `historyMs` measures time from authentication until the host queued
+  initial history. The client may still be receiving it.
+- On `socket_error` or `disconnected`, check `stage` for the last host
+  state (`invitation`, `rejected`, `history`, or `ready`).
+
+These events omit addresses, identities, tokens, and message contents.
+Run `deno run -A projects/teamworkloop/test_connections.ts` after building
+the host to exercise the diagnostics with a temporary room.
+
 ## Join
 
 Use the built checkout and your own invitation.

@@ -1,0 +1,95 @@
+import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
+import { strict as assert } from "node:assert";
+
+const root = await Deno.makeTempDir();
+const folder = root + "/room";
+const host = new Deno.Command(Deno.execPath(), {
+  args: [
+    "run",
+    "-A",
+    import.meta.dirname + "/io.ts",
+    "chat",
+    "host",
+    folder,
+    "--port",
+    "0",
+  ],
+  stdout: "piped",
+  stderr: "piped",
+}).spawn();
+const reader = (stream: ReadableStream<Uint8Array>) =>
+  stream.pipeThrough(new TextDecoderStream()).pipeThrough(new TextLineStream())
+    .getReader();
+const output = reader(host.stdout);
+const logs = reader(host.stderr);
+async function expect(event: string, stage?: string, id?: number) {
+  const line = (await logs.read()).value;
+  assert(line, "missing " + event);
+  const { connection, time, historyMs, ...fields } = JSON.parse(line);
+  assert(Number.isSafeInteger(connection));
+  if (id !== undefined) assert.equal(connection, id);
+  assert.equal(new Date(time).toISOString(), time);
+  if (event === "ready") {
+    assert(Number.isInteger(historyMs) && historyMs >= 0);
+  } else assert.equal(historyMs, undefined);
+  assert.deepEqual(fields, stage ? { event, stage } : { event });
+  return connection;
+}
+const deadline = setTimeout(() => host.kill(), 45000);
+try {
+  const port = Number((await output.read()).value?.split(" ").at(-1));
+  assert(port > 0);
+  const { token, cert } = JSON.parse(
+    await Deno.readTextFile(folder + "/randall.invite"),
+  );
+  const dial = () => Deno.connect({ hostname: "127.0.0.1", port });
+  const send = (s: Deno.Conn, text: string) =>
+    s.write(new TextEncoder().encode(text + "\n"));
+  const tls = async () =>
+    await Deno.startTls(await dial(), {
+      hostname: "launch.local",
+      caCerts: [cert],
+    });
+  const bad = await dial();
+  await send(bad, "not TLS");
+  bad.close();
+  await expect("tls_failed");
+  const stalled = await dial();
+  await expect("tls_timeout");
+  stalled.close();
+  const idle = await tls();
+  await idle.handshake();
+  const idleId = await expect("invitation_timeout");
+  await expect("disconnected", "invitation", idleId);
+  idle.close();
+  const early = await tls();
+  await early.handshake();
+  early.close();
+  await expect("disconnected", "invitation");
+  const rejected = await tls();
+  await send(rejected, "desktop-v2 private-invalid-token");
+  const rejectedId = await expect("rejected");
+  await expect("disconnected", "rejected", rejectedId);
+  rejected.close();
+  const client = await tls();
+  await send(client, "desktop-v2 " + token);
+  const id = await expect("authenticated");
+  assert.notEqual(id, rejectedId);
+  await expect("ready", undefined, id);
+  const frames = reader(client.readable);
+  while (true) {
+    const frame = (await frames.read()).value;
+    assert(frame);
+    if (JSON.parse(frame)[0] === "ready") break;
+  }
+  client.close();
+  await expect("disconnected", "ready", id);
+  console.log("Connection diagnostics passed");
+} finally {
+  clearTimeout(deadline);
+  try {
+    host.kill();
+  } catch { /* host exited */ }
+  await host.status;
+  await Deno.remove(root, { recursive: true });
+}
