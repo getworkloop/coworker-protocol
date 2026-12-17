@@ -51,7 +51,7 @@ impl Evaluator {
 // where a dynamic binding would take precedence over a local variable.
 // Also exclude literals and implicit dependencies of let / or expansion.
 pub(super) fn ordinary(name: &str) -> bool {
-    !matches!(name, "t" | "nil" | "lit" | "o" | "apply" | "err" | "lock" | "ins" | "outs"
+    !matches!(name, "t" | "nil" | "lit" | "o" | "apply" | "err" | "lock" | "ins" | "outs" | "bel/ins" | "bel/outs"
         | "scope" | "fn" | "list" | "let" | "or" | "if" | "quote" | "rbel/source-body")
 }
 

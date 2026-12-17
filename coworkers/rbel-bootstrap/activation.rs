@@ -935,7 +935,7 @@ mod fresh_checks {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let globe = e.globals["globe"].clone();
         let args = read("(v)");
-        for name in ["err", "lock", "ins", "outs", "custom"] {
+        for name in ["err", "lock", "ins", "outs", "bel/ins", "bel/outs", "custom"] {
             let binding = Value::pair(symbol(name), symbol("shadow"));
             let bind = list([e.globals["smark"].clone(), symbol("bind"), binding]);
             let stack = list([list([bind, Value::Nil])]);

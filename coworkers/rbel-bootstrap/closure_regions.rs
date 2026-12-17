@@ -273,8 +273,8 @@ pub(super) fn dynamic_flag(name: &str) -> u8 {
     match name {
         "err" => 1,
         "lock" => 2,
-        "ins" => 4,
-        "outs" => 8,
+        "ins" | "bel/ins" => 4,
+        "outs" | "bel/outs" => 8,
         _ => 0,
     }
 }
