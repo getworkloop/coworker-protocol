@@ -1,0 +1,21 @@
+<section id="guide" aria-label="Ask Guide" hidden>
+  <header>
+    <label for="question">Ask Guide <span>· AI coworker</span></label>
+    <a href="https://github.com/getworkloop/coworker-protocol/blob/main/projects/cwp-launch/protocol-guide/guide.rbel.md">See how I’m built ↗</a>
+  </header>
+  <div role="log" aria-label="Conversation with Guide" tabindex="0"></div>
+  <form>
+    <input id="question" required maxlength="2000" autocomplete="off" placeholder="Ask about Coworker Protocol…">
+    <button>Ask ↑</button>
+  </form>
+  <small hidden>Chats are stored for 30 days</small>
+  <div role="status"></div>
+  <div class="suggestions">
+    <button>What’s an intent?</button>
+    <button>Why use RBel?</button>
+    <button>How do you work?</button>
+  </div>
+  <button class="restart" hidden>Start a new chat</button>
+</section>
+<link rel="stylesheet" href="/guide.css">
+<script type="module" src="/guide.js"></script>
