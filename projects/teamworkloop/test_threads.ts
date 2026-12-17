@@ -63,6 +63,10 @@ try {
   let pair = await start();
   try {
     const { a, b } = pair;
+    check(
+      a.conversations.some((c) => c.title === "#performance" && c.parent === 0),
+      "performance channel",
+    );
     const channel = a.conversations[1];
     const report = await channel.sendMessage("Motherboard outage");
     // Wait for the silent delivery before sending any mention.
@@ -180,6 +184,11 @@ try {
   }
   pair = await start();
   try {
+    check(
+      pair.b.conversations.filter((c) => c.title === "#performance").length ===
+        1,
+      "one performance channel after restart",
+    );
     const chats = pair.b.conversations.filter((c) => c.title === "Follow-up");
     check(chats.length === 1 && chats[0].archived, "recovery");
     const channel = pair.b.conversations[2];
