@@ -1027,12 +1027,12 @@ impl Evaluator {
         if !self.library_definitions_current()
             || !identical(globe, &self.globals["globe"])
             || !StackWalk::guard_except(stack.clone(), marker, 512, Some(&self.globals["rbel/source-mark"]),
-                |key| matches!(key, Value::Symbol(name) if name.as_ref() == "ins"))
+                |key| matches!(key, Value::Symbol(name) if name.as_ref() == "bel/ins"))
             || !self.library.drain_text.matches(globe)
             || !self.character_guard.as_ref().is_some_and(|guard| guard.permits_utf8(stack, globe))
             || !matches!(value_for(&symbol("bel/bbuf"), globe.clone()), Some(Value::Nil))
         { return Ok(None); }
-        let Some(Value::Pair(cell)) = StackWalk::first_cell(&symbol("ins"), stack.clone(), marker, 512)
+        let Some(Value::Pair(cell)) = StackWalk::first_cell(&symbol("bel/ins"), stack.clone(), marker, 512)
             else { return Ok(None) };
         if !identical(&cell.borrow().1, stream) { return Ok(None); }
         let Some(Value::Pair(ports)) = value_for(&symbol("bel/cbuf"), globe.clone()) else { return Ok(None) };

@@ -9763,15 +9763,16 @@ fn try_canonical_macro_dispatch(e: &mut Evaluator, args: &[Value]) -> Result<Opt
     }
     let [mac, operands, lexical, stack, results, machine] = args else { return Ok(None) };
     // Inside std/io/read-text, from has already installed a fresh stream,
-    // dynamic ins and after cleanup. Only these two lexical bindings are
+    // dynamic bel/ins and after cleanup. Only these three lexical bindings are
     // allowed, so no local name can change the expansion of (drain (rdc)).
     if e.is_drain(mac) && !super::function_observer::active() {
-        if let (Some([call]), Some([Value::Pair(port), Value::Pair(path)]), Some([Value::Nil, globe])) =
+        if let (Some([call]), Some([Value::Pair(port), Value::Pair(path), Value::Pair(reader)]), Some([Value::Nil, globe])) =
             (fixed_fields(operands), fixed_fields(lexical), fixed_fields(machine))
         {
             let (key, stream) = port.borrow().clone();
             if matches!(key, Value::Pair(_)) && named(&path.borrow().0, "path")
-                && fixed_fields(&call).is_some_and(|[op]| named(&op, "rdc"))
+                && named(&reader.borrow().0, "io/read-text")
+                && fixed_fields(&call).is_some_and(|[op]| named(&op, "bel/rdc"))
                 && no_location(stack, &e.globals["smark"]) == Some(true)
             {
                 if let Some(text) = e.try_drain_text(&stream, stack, &globe)? {
