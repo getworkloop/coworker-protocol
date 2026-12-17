@@ -37,36 +37,36 @@ A missing starting point or an unreachable room leaves the option unranked.
                 (friday-3 ((randall south-lobby) (dan-person south-lobby)))))
     (virtual ((alice-person (t 5))))))
 (export office/floor-plan)
-(def walk (routes start room (optional seen))
+(define-function walk (routes start room (optional seen))
   (if (not start) nil (contains? seen start) nil (identical? start room) 0
       (let costs (map (record/get routes start)
-                   (fn ((next minutes))
+                   (function ((next minutes))
                      (let rest (walk routes next room (prepend seen start))
                        (if rest (+ minutes rest)))))
-        (first (sort (filter costs (fn (cost) cost)) <)))))
+        (first (sort (filter costs (function (cost) cost)) <)))))
 
-(def office/offer--virtual (minutes preference)
+(define-function office/offer--virtual (minutes preference)
   (and minutes (first preference) (> minutes (second preference))))
 (export office/offer--virtual)
-(def assess--room (plan people slot office room equipment)
+(define-function assess--room (plan people slot office room equipment)
   (with (starts (record/get (record/get plan 'locations) slot)
-          walks (map people (fn (person)
+          walks (map people (function (person)
                   (list person (walk (record/get plan 'routes) (record/get starts person) room))))
           times (map walks second)
           option (record/create 'office office 'room room 'slot slot 'equipment equipment))
-    (if (all? times (fn (time) time))
+    (if (all? times (function (time) time))
         (record/with option 'longest (first (sort times >)) 'total (apply + times)
-          'virtual (map (filter walks (fn ((person minutes))
+          'virtual (map (filter walks (function ((person minutes))
                                 (scenarios/office/offer--virtual minutes
                                   (record/get (record/get plan 'virtual) person)))) first))
         (record/with option 'missing 'walking-information))))
 
-(def office/assess--rooms (plan calendars rooms)
+(define-function office/assess--rooms (plan calendars rooms)
   (apply append
-    (map rooms (fn ((office room seats slots equipment))
+    (map rooms (function ((office room seats slots equipment))
       (if (>= seats (length calendars))
-          (map (filter slots (fn (slot) (all? calendars (fn ((person free)) (contains? free slot)))))
-            (fn (slot) (assess--room plan (map calendars first) slot office room equipment))))))))
+          (map (filter slots (function (slot) (all? calendars (function ((person free)) (contains? free slot)))))
+            (function (slot) (assess--room plan (map calendars first) slot office room equipment))))))))
 (export office/assess--rooms)
 ```
 
@@ -77,21 +77,21 @@ time. Keep virtual suggestions in a separate list. An opt-in permits
 a suggestion and leaves the decision to the attendee.
 
 ```rbel code=rank-rooms
-(def closer? (a b)
+(define-function closer? (a b)
   (bel/with (x (record/get a 'longest) y (record/get b 'longest))
     (if (= x y) (< (record/get a 'total) (record/get b 'total)) (< x y))))
 
-(def office/rank--rooms (options)
-  (let ranked (sort (filter options (fn (x) (record/get x 'longest))) closer?)
+(define-function office/rank--rooms (options)
+  (let ranked (sort (filter options (function (x) (record/get x 'longest))) closer?)
     (record/create
-      'ranked (map ranked (fn (x)
+      'ranked (map ranked (function (x)
                 (record/create 'office (record/get x 'office) 'room (record/get x 'room)
                   'slot (record/get x 'slot) 'longest (record/get x 'longest)
                   'total (record/get x 'total) 'equipment (record/get x 'equipment))))
-      'hybrid (map (filter ranked (fn (x) (record/get x 'virtual)))
-                (fn (x) (record/create 'office (record/get x 'office) 'room (record/get x 'room)
+      'hybrid (map (filter ranked (function (x) (record/get x 'virtual)))
+                (function (x) (record/create 'office (record/get x 'office) 'room (record/get x 'room)
                           'slot (record/get x 'slot) 'may_join_virtually (record/get x 'virtual))))
-      'unranked (filter options (fn (x) (record/get x 'missing))))))
+      'unranked (filter options (function (x) (record/get x 'missing))))))
 (export office/rank--rooms)
 ```
 

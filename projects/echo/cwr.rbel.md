@@ -10,11 +10,11 @@ whole message and Echo uppercases the result.
 (require "cwp.rbel.md")
 (require "echo.rbel.md")
 (require "mirror.rbel.md")
-(def project/open ((optional role nil))
+(define-function project/open ((optional role nil))
   (runner/open project/pack (runner/setup 'echo-graph project/names '(echo)) "echo-v2"
-    (record/create 'echo (fn (text)
+    (record/create 'echo (function (text)
                      (if (identical? (first text) \?)
                          (list 'delegate 'mirror echo-transform)
                          (echo-transform text)))
-                   'mirror (fn (text) (mirror-transform text))) role))
+                   'mirror (function (text) (mirror-transform text))) role))
 ```

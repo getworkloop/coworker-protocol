@@ -8,16 +8,16 @@ that reading a line and decoding it are distinguishable.
 (namespace nil)
 (require "codex.rbel.md")
 (require "codex-model.rbel.md")
-(def codex-probe/trace (stage)
+(define-function codex-probe/trace (stage)
   (rbel/write-text (append "CODEX_PROBE " stage (list \lf)) rbel/stderr))
 (let real-send codex-app-server/send
   (dyn codex-app-server/send
-       (fn (message)
+       (function (message)
          (codex-probe/trace (append "send " (record/get message "method")))
          (real-send message)
          (codex-probe/trace "sent"))
     (dyn codex-app-server/receive
-         (fn (deadline)
+         (function (deadline)
            (codex-probe/trace "read-start")
            (let line (subprocess/read-line (second codex-app-server/server) deadline)
              (codex-probe/trace "read-done")

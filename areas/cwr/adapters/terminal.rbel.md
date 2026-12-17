@@ -9,40 +9,40 @@ the caller supplies flags in a different order.
 (require "~cwr")
 (require "~adapters/software.rbel.md")
 
-(def parse-value (kind text)
+(define-function parse-value (kind text)
   (if (= kind '(string)) text
       (= kind '(integer))
         (let digits (if (identical? (first text) \-) (rest text) text)
-          (unless (and digits (all? digits digit)) (error 'expected-integer))
-          (let value (read (list digits))
+          (unless (and digits (all? digits bel/digit)) (error 'expected-integer))
+          (let value (bel/read (list digits))
             (unless (integer? value) (error 'expected-integer))
             (if (identical? (first text) \-) (- 0 value) value)))
       (error 'unsupported-terminal-type)))
 
-(def options (fields args seen)
+(define-function options (fields args seen)
   (if (not args) seen
       (not (rest args)) (error (append "missing-flag-value: " (first args)))
       (let (flag value . rest) args
-        (let field (find fields (fn (f) (= flag (append "--" (symbol-to-text (first f))))))
+        (let field (find fields (function (f) (= flag (append "--" (symbol-to-text (first f))))))
           (unless field (error (append "unknown-flag: " flag)))
           (when (get (first field) seen) (error (append "duplicate-flag: " flag)))
           (options fields rest
             (prepend seen (list (first field) (parse-value (second field) value))))))))
 
-(def input (fields args)
+(define-function input (fields args)
   (let values (options fields args nil)
     (map (filter fields
-               (fn (field)
+               (function (field)
                  (or (get (first field) values)
                      (and (contains? (drop field 2) '(required)) (error (append "missing-required-flag: --" (symbol-to-text (first field))))))))
-         (fn (field) (get (first field) values)))))
+         (function (field) (get (first field) values)))))
 ```
 
 Each process submits one request to a fresh graph. Only pending work
 reaches the selected executor. CWR records denied and invalid requests too.
 
 ```rbel code=dispatch
-(def invoke (session target action input)
+(define-function invoke (session target action input)
   (with (work (cwr/request--invocation session target action
                  (record/create 'request_id "terminal-1" 'input input)
                  (cwr/get--session-grants session))
@@ -62,70 +62,70 @@ Use the same capability test as action admission. The terminal needs
 read access to retrieve the outcome. Help never submits a request.
 
 ```rbel code=discovery
-(def actions (session)
+(define-function actions (session)
   (let (actor graph) (cwr/resolve--session session)
     (let grants (cwr/get--session-grants session)
       (and (cwr/action-permitted? graph actor 'read-resource grants)
            (filter (record/get (first graph) 'actions)
-                 (fn (((target action) contract))
+                 (function (((target action) contract))
                    (and (cwr/action-permitted? graph actor (record/get contract 'capability) grants)
                         (let route (cwr/select--action-integration (first graph) target action nil)
                           (record/get (record/get (first graph) 'action_handlers)
                                       (list target route action))))))))))
 
-(def matches (path entry)
+(define-function matches (path entry)
   (let ((target action) contract) entry
     (and (or (not path) (= (symbol-to-text target) (first path)))
          (or (not (rest path)) (= (symbol-to-text action) (second path))))))
 
-(def required (field)
+(define-function required (field)
   (contains? (drop field 2) '(required)))
 
-(def flag (field)
+(define-function flag (field)
   (let flag (append "--" (symbol-to-text (first field)) " <" (symbol-to-text (first (second field))) ">")
     (if (required field) flag (append "[" flag "]"))))
 
-(def line (text)
+(define-function line (text)
   (rbel/write-text text rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
-(def quote-text (text)
-  (if (and text (all? text (fn (c) (contains? "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-" c))))
+(define-function quote-text (text)
+  (if (and text (all? text (function (c) (contains? "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-" c))))
       text
-      (append "'" (apply append (map text (fn (c)
+      (append "'" (apply append (map text (function (c)
         (if (identical? c (first "'")) "'\\''" (list c))))) "'")))
 
-(def show (((target action) contract) detail)
+(define-function show (((target action) contract) detail)
   (with (name (append "cwr " (symbol-to-text target) " " (symbol-to-text action))
           fields (record/get contract 'input))
     (line
-      (append name (apply append (map fields (fn (f) (append " " (flag f)))))))
+      (append name (apply append (map fields (function (f) (append " " (flag f)))))))
     (when (record/get contract 'description)
       (line (append "  " (record/get contract 'description))))
-    (when (and detail (all? fields (fn (f) (record/get (drop f 2) 'example))))
+    (when (and detail (all? fields (function (f) (record/get (drop f 2) 'example))))
       (line
         (append "Example: " name
-          (apply append (map fields (fn (f)
+          (apply append (map fields (function (f)
             (append " --" (symbol-to-text (first f)) " " (quote-text (record/get (drop f 2) 'example)))))))))))
 
-(def json-field (field)
+(define-function json-field (field)
   (list 'object (list "name" (symbol-to-text (first field)))
                 (list "type" (symbol-to-text (first (second field))))
                 (list "required" (or (required field) 'false))
                 (list "example" (or (record/get (drop field 2) 'example) 'null))))
 
-(def json-action (((target action) contract))
+(define-function json-action (((target action) contract))
   (list 'object (list "coworker" (symbol-to-text target)) (list "action" (symbol-to-text action))
         (list "description" (or (record/get contract 'description) 'null))
         (list "input" (prepend (map (record/get contract 'input) json-field) 'array))))
 
-(def show-help (entries path json)
+(define-function show-help (entries path json)
   (when (and path (not entries)) (error "unknown-coworker-or-action: try cwr --help"))
   (if json
       (line (rbel/json (list 'encode (prepend (map entries json-action) 'array))))
       (do (line "Usage: cwr [--json] COWORKER ACTION [--field value ...]")
           (unless entries (line "No actions available."))
-          (map entries (fn (entry) (show entry (rest path))))
+          (map entries (function (entry) (show entry (rest path))))
           (unless (rest path) (line "Use cwr COWORKER [ACTION] --help for details."))))
   "ok")
 ```
@@ -137,12 +137,12 @@ after an input flag is still data. Keep permission checks ahead of parsing
 so an unavailable action cannot reveal its fields through errors.
 
 ```rbel code=command
-(def json-result (result)
+(define-function json-result (result)
   (rbel/json (list 'encode
-    (prepend (map result (fn ((key value))
+    (prepend (map result (function ((key value))
       (list (symbol-to-text key) (if (integer? value) (std/json/writer/integer value) value)))) 'object))))
 
-(def run (session entries args json)
+(define-function run (session entries args json)
   (unless (rest args) (error "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))
   (unless entries (error "unknown-coworker-or-action or permission-denied: try cwr --help"))
   (let ((target action) contract) (first entries)
@@ -155,12 +155,12 @@ so an unavailable action cannot reveal its fields through errors.
       (line (if json (json-result result) (to-text result)))
       (if (= 0 (record/get result 'exit_code 0)) "ok" "failed"))))
 
-(def main (session argv)
+(define-function main (session argv)
   (with (json (= (first argv) "--json")
           args (if json (rest argv) argv)
           help (and (<= (length args) 3) (= (first (reverse args)) "--help"))
           path (if help (reverse (rest (reverse args))) args)
-          entries (filter (actions session) (fn (entry) (matches path entry))))
+          entries (filter (actions session) (function (entry) (matches path entry))))
     (if help (show-help entries path json)
         (run session entries args json))))
 (export main)

@@ -10,7 +10,7 @@ adapter. It validates and records the returned result through `cwr/submit--resul
 
 ```rbel code=software-adapter
 (namespace cwr)
-(def adapters/software/run--action (handler session invocation input)
+(define-function adapters/software/run--action (handler session invocation input)
   (handler session invocation input))
 (export adapters/software/run--action)
 ```

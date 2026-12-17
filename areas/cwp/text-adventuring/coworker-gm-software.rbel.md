@@ -6,7 +6,7 @@ explanation without rolling again.
 
 ```rbel code=software-gm-response
 (namespace text-adventuring)
-(def submit-reply (session invocation conversation text evidence grants)
+(define-function submit-reply (session invocation conversation text evidence grants)
   (cwr/request--invocation session conversation 'reply_to--message
     (list (list 'request_id (to-text invocation))
           (list 'fulfills_invocation_ref invocation)
@@ -14,15 +14,15 @@ explanation without rolling again.
           (list 'evidence_refs evidence))
     grants))
 
-(def scenario (session grants)
+(define-function scenario (session grants)
   (let (actor graph) (cwr/resolve--session session)
     (cwr/read--resource session (cwr/get--graph-resource-ref graph 'scenario) grants)))
 
-(def gm-software-respond (session invocation source conversation)
+(define-function gm-software-respond (session invocation source conversation)
   (text-adventuring/rule-response session invocation source conversation
     '(gm-read-grant) '(gm-fulfill-grant) '(gm-roll-grant)))
 
-(def rule-response (session invocation source conversation read-grants reply-grants roll-grants)
+(define-function rule-response (session invocation source conversation read-grants reply-grants roll-grants)
   (with (scenario (scenario session read-grants)
           rule (record/get scenario 'software_rule)
           message (cwr/read--resource session source read-grants))

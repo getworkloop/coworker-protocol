@@ -12,7 +12,7 @@ keeps its final line feed. Only the test harness consumes this workflow.
 python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*.py'
 ")
 
-(def source-job ((key runner label))
+(define-function source-job ((key runner label))
   (list key
     (list 'object
       (list "name" label)

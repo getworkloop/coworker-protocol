@@ -11,7 +11,7 @@ lines while RBel handles a single event.
 (require "~@/projects/teamworkloop/common.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil)
-(def initialize ()
+(define-function initialize ()
   (io "mkdir" folder)
   (io "create" (path "openssl.cnf")
     (append "[req]" nl "distinguished_name=dn" nl "[dn]" nl "[server]" nl
@@ -30,49 +30,49 @@ Terminal readers see the quoted text. Desktop receives the original
 reference and a receipt only on the connection that posted the message.
 
 ```rbel code
-(def frame (row desktop receipt)
+(define-function frame (row desktop receipt)
   (let (_ author text quote ref source) row
     (if desktop (arr "message" ref author text (if (rest source) source 'null) receipt)
         (rest source) (arr author text quote)
         (arr author text))))
-(def routed (row desktop receipt n)
+(define-function routed (row desktop receipt n)
   (append (frame row desktop receipt) (when (identical? desktop 'v2) (list n))))
-(def broadcast (deliveries sender receipt n)
+(define-function broadcast (deliveries sender receipt n)
   (map clients
-    (fn ((peer person desktop))
-      (let delivery (find (rest deliveries) (fn (item) (= person (second item))))
+    (function ((peer person desktop))
+      (let delivery (find (rest deliveries) (function (item) (= person (second item))))
         (when (and delivery (or (= n 1) (identical? desktop 'v2)))
           (send-line peer (routed (third delivery) desktop (if (= peer sender) receipt 'null) n)))))))
-(def history-for (name n) (rest (query store (arr "history" name "" "" n))))
-(def accept-peer (peer line)
+(define-function history-for (name n) (rest (query store (arr "history" name "" "" n))))
+(define-function accept-peer (peer line)
   (with (desktop (if (starts-with? line "desktop-v2 ") 'v2 (starts-with? line "desktop-v1 "))
-          token (io "trim" (if desktop (cut line 12) line))
+          token (io "trim" (if desktop (bel/cut line 12) line))
           name (second (get token members)))
     (if (not name) (io "stop" peer)
       (do
         (if (identical? desktop 'v2)
           (do
             (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false)))
-            (map (rest (query store (arr "catalog"))) (fn (row)
+            (map (rest (query store (arr "catalog"))) (function (row)
               (send-line peer (arr "conversation" row 'null))
               (map (history-for name (second row))
-                (fn (msg) (send-line peer (routed msg desktop 'null (second row)))))))
+                (function (msg) (send-line peer (routed msg desktop 'null (second row)))))))
             (send-line peer (arr "ready")))
           (let history (history-for name 1)
             (send-line peer (if desktop
               (arr "desktop-v1" name (bel/cons 'array people) (if enabled t 'false) (length history))
               (arr "joined" name)))
-            (map history (fn (row) (send-line peer (frame row desktop 'null))))))
+            (map history (function (row) (send-line peer (frame row desktop 'null))))))
         (set clients (bel/cons (list peer name desktop) clients))))))
-(def change-room (peer name request)
+(define-function change-room (peer name request)
   (let (_ receipt title n op source) request
     (let row (query store (arr op name receipt title n source))
       (if (rest row)
-        (map clients (fn ((socket person mode))
+        (map clients (function ((socket person mode))
           (when (identical? mode 'v2)
             (send-line socket (arr "conversation" row (if (= socket peer) receipt 'null))))))
         (send-line peer (arr "conflict" receipt))))))
-(def post ((peer name desktop) line)
+(define-function post ((peer name desktop) line)
   (with (request (if (identical? desktop 'v2) (io "request" line) desktop (safe (decode line)) (arr (io "random" 16) line))
           receipt (when (and (pair? request) (identical? 'array (first request)) (or (= 3 (length request)) (identical? desktop 'v2)))
                     (second request))
@@ -98,13 +98,13 @@ Open the latest revision and recover any unanswered request before
 processing the first client event.
 
 ```rbel code
-(def serve (bind port)
+(define-function serve (bind port)
   (unless (exists folder) (initialize))
   (io "lock" (path "host.lock"))
-  (let room (or (find (reverse rooms) (fn (r) (exists (path (third r))))) (first rooms))
+  (let room (or (find (reverse rooms) (function (r) (exists (path (third r))))) (first rooms))
     (when (and (not enabled) (not (= room (first rooms)))) (error 'assistant-required))
     (set people (fourth room)
-         members (map people (fn (name)
+         members (map people (function (name)
            (list (field (decode (io "file" (invite name))) "token") name)))
          store (open-log (path (third room)) (when enabled (first room)))))
   (io "watch" store)
@@ -112,7 +112,7 @@ processing the first client event.
   (worker/check-work)
   (while t
     (let (_ kind peer line . extra) (append (io "event") (list nil nil))
-      (if (= kind "closed") (set clients (filter clients (fn (c) (not (= peer (first c))))))
+      (if (= kind "closed") (set clients (filter clients (function (c) (not (= peer (first c))))))
           (= kind "result") (worker/finish line)
           (= kind "exit") (error 'log-stopped)
           (let client (get peer clients)
@@ -124,7 +124,7 @@ processing the first client event.
 Wait for admission before accepting keyboard input.
 
 ```rbel code
-(def join-room (host port file)
+(define-function join-room (host port file)
   (let (peer token) (dial host port file t)
     (io "write" peer token)
     (let welcome (io "event")
@@ -144,7 +144,7 @@ Wait for admission before accepting keyboard input.
                 (say author "> " text))
               (do (when (= kind "closed") (io "warn" "Host disconnected. Rejoin to read saved messages."))
                   (set running nil))))))))
-(def option (flag default) (or (second (bel/mem flag arguments)) default))
+(define-function option (flag default) (or (second (bel/mem flag arguments)) default))
 (let port (option "--port" "8142")
   (if (and (= (first arguments) "host") (second arguments))
       (do (set folder (io "resolve" (second arguments)) enabled (contains? arguments "--assistant"))

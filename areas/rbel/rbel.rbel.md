@@ -272,7 +272,7 @@ private. Try these expressions in the REPL.
 => nil
 (palette/read-color)
 => blue
-(set-unsafe palette/current (fn () 'green))
+(rbel/set-unsafe palette/current (fn () 'green))
 (palette/read-color)
 => green
 ```
@@ -287,7 +287,7 @@ global environment. This file uses it for the [default vocabulary](#default-voca
 Libraries use a named namespace and export the names they share. The REPL starts in global scope
 so definitions remain available across submissions.
 
-The local rule applies to direct top-level `set`, `set-unsafe`, `define-function`,
+The local rule applies to direct top-level `set`, `rbel/set-unsafe`, `define-function`,
 `define-macro`, `def`, `mac` and named block bindings. Functions capture earlier locals and can
 refer to themselves recursively. Nested assignments use Bel's usual
 lookup rules. Use `let` for a binding within one expression.
@@ -302,7 +302,7 @@ Interactive submissions and code without a file site have an unknown source. An 
 
 A relative load in anonymous code starts from the active document, or from the working directory in an interactive session or command with no active document. A generated load uses its macro invocation's site when the site is available.
 
-Use `set-unsafe` for a deliberate override. It accepts the same assignments as `set` and suppresses the warnings from its own writes. Assignments performed while evaluating its values still follow the ordinary rules. Direct pair mutations, including reference helpers such as `zap` and `push`, can bypass named assignment diagnostics.
+Use `rbel/set-unsafe` for a deliberate override. It accepts the same assignments as `set` and suppresses the warnings from its own writes. Assignments performed while evaluating its values still follow the ordinary rules. Direct pair mutations, including reference helpers such as `zap` and `push`, can bypass named assignment diagnostics.
 
 `rbel/warn` renders a message as Bel's `prnice` would, then writes the characters and a newline to stderr as UTF-8. Bel's bit-stream printing operations use the installed `chars` table.
 
@@ -409,6 +409,30 @@ call site. The short forms `def`, `fn` and `mac` remain available.
 
 Code that previously called `(function value)` to test a value should use
 `(function? value)` for a boolean or `(bel/function value)` for the Bel tag.
+
+### Reduce a list
+
+`(reduce items combine)` combines items from the right, preserving
+the behavior of `(bel/reduce combine items)`. A singleton returns its item.
+An empty list returns `nil`.
+
+```rbel code
+(define-function reduce (items combine) (bel/reduce combine items))
+```
+
+```rbel example=reduce-items
+(reduce '(1 2 3) -)
+=> 2
+
+(reduce '(7) +)
+=> 7
+
+(reduce nil +)
+=> nil
+
+(bel/reduce - '(1 2 3))
+=> 2
+```
 
 ### Bind several names
 
@@ -931,3 +955,16 @@ keep those available, then remove those already invited.
 
 Some tools use `MAIN.rbel.md` as a conventional filename. A load names
 the document explicitly, as in `(require "office/MAIN.rbel.md")`.
+
+### Explicit Bel operations
+
+Use the `bel/` prefix for specialized operations, including `bel/whilet`.
+These names remain accessible through the Bel namespace.
+
+```rbel example=qualified-loop
+(let items '(a b) (let result nil (do (bel/whilet item (bel/pop items) (set result (prepend result item))) result)))
+=> (b a)
+
+(get 'whilet globe identical?)
+=> nil
+```

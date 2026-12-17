@@ -18,7 +18,7 @@ same declaration.
   '((sides (integer) (required) (minimum 1))
     (seed  (integer)            (minimum 0))))
 
-(def roll-input-valid (input)
+(define-function roll-input-valid (input)
   (json-schema/integer-record-valid roll-input input))
 (export roll-input-valid)
 ```
@@ -46,7 +46,7 @@ The result must fit the original request. Its value must be at most
 `sides` and, with a seed, equal `1 + (seed modulo sides)`.
 
 ```rbel code=roller-result-check
-(def valid-roll-for-request (input result)
+(define-function valid-roll-for-request (input result)
   (bel/with (value (record/get result 'value)
          sides (record/get input 'sides)
          seed (record/get input 'seed))
@@ -63,7 +63,7 @@ after validating the fields.
   (list '(fields ((value (integer) (required) (minimum 1))))
         (list 'check valid-roll-for-request)))
 
-(def roll-output-valid (input result)
+(define-function roll-output-valid (input result)
   (json-schema/integer-record-output-valid roll-output input result))
 (export roll-output-valid)
 ```
@@ -105,9 +105,9 @@ Otherwise, Bel's `rand` draws uniformly below the number of sides, and
 Roller adds 1 to put the result in the die's range.
 
 ```rbel code=roller-action
-(def roll-action (session invocation input)
+(define-function roll-action (session invocation input)
   (bel/with (sides (record/get input 'sides) seed (record/get input 'seed))
-    (list (list 'value (+ 1 (if seed (mod seed sides) (rand sides)))))))
+    (list (list 'value (+ 1 (if seed (mod seed sides) (bel/rand sides)))))))
 (export roll-action)
 ```
 

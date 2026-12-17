@@ -36,9 +36,9 @@ its session is valid, but it is not this invocation's selected executor route.
 
 ```rbel code=wrong-integration
 (set pending-check/configuration
-  (xar person-example/graph
+  (bel/xar person-example/graph
     (put 'software_responses
-      (list (list (list '(roller/coworker other-repl) (fn args nil))))
+      (list (list (list '(roller/coworker other-repl) (function args nil))))
       (first person-example/graph))))
 (set pending-check/other-session
   (cwr/open--session person-example/graph 'roller/coworker 'other-repl))

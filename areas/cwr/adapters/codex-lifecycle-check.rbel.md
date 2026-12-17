@@ -12,13 +12,13 @@ and preserve the error, so a later exchange can start cleanly.
 (set check/codex-stops 0)
 (let results
   (mocks/with ((codex-app-server/start mocks/codex-start)
-               (codex-app-server/stop (fn () (set check/codex-stops (+ check/codex-stops 1))))
+               (codex-app-server/stop (function () (set check/codex-stops (+ check/codex-stops 1))))
                (codex-app-server/send mocks/codex-send)
                (codex-app-server/receive mocks/codex-receive))
     (list (codex-app-server/model-turn nil "first" "test")
           (codex-app-server/model-turn nil "second" "test")
           (try problem
-            (mocks/with ((codex-app-server/receive (fn (deadline) (error 'simulated))))
+            (mocks/with ((codex-app-server/receive (function (deadline) (error 'simulated))))
               (codex-app-server/model-turn nil "failure" "test"))
             problem 'unexpected-success)
           (codex-app-server/model-turn nil "after failure" "test")))

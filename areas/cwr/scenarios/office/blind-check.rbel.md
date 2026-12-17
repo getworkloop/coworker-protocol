@@ -6,7 +6,7 @@ fixtures. They carry a test identity, never Randall's.
 ```rbel code=blind-check
 (namespace scenarios)
 (require "blind.rbel.md")
-(def pretend (role evidence instructions model)
+(define-function pretend (role evidence instructions model)
   (if (identical? role 'scheduler) '(("reason" "Maple minimizes walking."))
       (identical? role 'dan-person) '(("preference" "Whiteboard"))
       (identical? role 'alice-person) '(("preference" "Virtual"))
@@ -19,7 +19,7 @@ fixtures. They carry a test identity, never Randall's.
                 (error 'unexpected-evidence))
             '(("score" 2) ("reason" "Good choice.") ("preferences" "yes") ("explanation" "yes")))
       (error 'unknown-role)))
-(def office/test--batch (path)
+(define-function office/test--batch (path)
   (scenarios/office/save--comparison path '("test") 1 pretend)
   (let item (cwr/next--case path t)
     (scenarios/office/check--result 'blind-until-finished
@@ -32,15 +32,15 @@ fixtures. They carry a test identity, never Randall's.
   (cwr/answer--case path (cwr/next--case path) 'test-human 0)
   (scenarios/office/check--result 'two-distinct-outcomes (cwr/next--case path) nil)
   (cwr/regrade--experiment path 'test-grader 'second-v1
-    (fn (packet) (record/create 'score (if (record/get packet 'decision) -1 0))))
+    (function (packet) (record/create 'score (if (record/get packet 'decision) -1 0))))
   (with (archive (cwr/read--experiment path)
           cases (record/get archive 'cases)
           report (cwr/compare--reviews archive)
-          total (fn (key) (length (append (record/get (record/get report 'ordinary) key)
+          total (function (key) (length (append (record/get (record/get report 'ordinary) key)
                                         (record/get (record/get report 'flawed) key)))))
     (scenarios/office/check--result 'preserve-review-rubrics
-      (map cases (fn (item)
-        (prepend (map (record/get item 'reviews) (fn (g) (record/get g 'rubric_ref)))
+      (map cases (function (item)
+        (prepend (map (record/get item 'reviews) (function (g) (record/get g 'rubric_ref)))
           (record/get (record/get item 'human) 'rubric_ref))))
       '((office-outcome-v2 office-outcome-v2 second-v1)
         (office-outcome-v2 office-outcome-v2 second-v1)
@@ -50,7 +50,7 @@ fixtures. They carry a test identity, never Randall's.
         (length (record/get (record/get report 'ordinary) 'scores))
         (length (record/get (record/get report 'flawed) 'scores))
         (total 'missed) (total 'severe) (total 'ungradable) (total 'missing)
-        (map cases (fn (item) (map (record/get item 'reviews) (fn (g) (record/get g 'score))))))
+        (map cases (function (item) (map (record/get item 'reviews) (function (g) (record/get g 'score))))))
       '(nil 1 1 1 1 1 0 ((2 -1) (2 -1) (2 -1))))))
 (export office/test--batch)
 ```
@@ -67,7 +67,7 @@ A human regret with no AI assessment still belongs in the denominator.
 The missing assessment cannot count as a positive AI judgment.
 
 ```rbel code=disagreements
-(def example (key human ai)
+(define-function example (key human ai)
   (record/create 'id key 'evidence key 'origin 'ordinary 'human (record/create 'score human)
     'reviews (list (if ai (record/create 'score ai)))))
 (let ordinary (record/get (cwr/compare--reviews
@@ -75,6 +75,6 @@ The missing assessment cannot count as a positive AI judgment.
                                   (example 3 -3 2) (example 4 -2 0)))) 'ordinary)
   (scenarios/office/check--result 'compare-every-regret
     (map '(missed-regrets regrets missed severe reverse ungradable missing)
-      (fn (key) (record/get ordinary key)))
+      (function (key) (record/get ordinary key)))
     '(1 3 (3) (3) (1) (4) (2))))
 ```

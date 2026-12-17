@@ -38,7 +38,7 @@ conversation collection adds both coworkers and subscribes @gm's inbox.
 (set dungeon-crawler/gm
   (cwr/open--session dungeon-crawler/graph 'gm 'gm-person-integration))
 
-(def dungeon-crawler/read (session ref grants)
+(define-function dungeon-crawler/read (session ref grants)
   (cwr/read--resource session ref grants))
 
 ```
@@ -189,7 +189,7 @@ initial scene.
 
 ```rbel code=continue-dungeon
 (set dungeon-crawler/next-turn 0)
-(def dungeon-crawler/person-turn (move narration)
+(define-function dungeon-crawler/person-turn (move narration)
   (if (not (and move (string? move) narration (string? narration)))
       (error 'expected-player-move-and-gm-narration))
   (let number (set dungeon-crawler/next-turn (+ 1 dungeon-crawler/next-turn))
