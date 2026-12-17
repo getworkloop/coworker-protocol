@@ -44,7 +44,7 @@ calendars from the first column to the second while Chief waits.
                     '(friday-3))))))))))
 
 (def office/open--changing-office (turn)
-  (withs (changed nil
+  (with (changed nil
           team (record/with scenarios/office/scheduler-pack 'coworkers
                  (map (record/get scenarios/office/scheduler-pack 'coworkers)
                       (fn (who) (update--calendar who (fn () changed)))))
@@ -112,7 +112,7 @@ withdrew permission and see that the grant was never spent.
 ```rbel code=withdraw-booking
 (scenarios/office/check--result 'randall-revokes-the-unused-grant
   (let (randall-session chief-session parent meeting) (scenarios/office/start--scheduling-request t)
-    (withs (scheduler-session (scenarios/office/open--scheduler-session chief-session)
+    (with (scheduler-session (scenarios/office/open--scheduler-session chief-session)
             task (scenarios/office/assign--scheduler-task chief-session parent 'arrange--booking meeting)
             grant (cwr/issue--grant chief-session 'share task)
             unauthorized (safe (cwr/revoke--grant scheduler-session grant))

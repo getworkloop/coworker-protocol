@@ -49,7 +49,7 @@ bound to its coworker, integration, and action.
 (set software-check/caller
   (cwr/open--session software-check/graph 'one 'one/software))
 (def software-check/roll (actor integration grant seed expected)
-  (withs (invocation (cwr/request--invocation software-check/caller actor 'roll--die
+  (with (invocation (cwr/request--invocation software-check/caller actor 'roll--die
                        (list (list 'request_id (to-text actor))
                              (list 'required_execution_integration_ref integration)
                              (list 'input (list '(sides 20) (list 'seed seed)))) '(roll))
@@ -107,13 +107,13 @@ the runtime checkpoint unchanged.
 ```rbel code=scripted-roller-turn
 (def codex-tool-turn (session parent source conversation)
   (set scripted-roller/parent parent)
-  (withs (tool (cwr/resolve--tool session)
+  (with (tool (cwr/resolve--tool session)
           name (append "cwp." (record/get tool 'name))
           before (first (cwr/get--graph-state pocket-monster/graph)))
     (if (or (safe (scripted-roller/call session parent "cwp.undeclared--roll--die" "unknown"))
             (not (= before (first (cwr/get--graph-state pocket-monster/graph)))))
         (error 'undeclared-tool-admitted))
-    (withs (initial (scripted-roller/call session parent name "1")
+    (with (initial (scripted-roller/call session parent name "1")
             checkpoint (first (cwr/get--graph-state pocket-monster/graph))
             repeated (scripted-roller/call session parent name "1")
             invocation (cwr/read--resource session

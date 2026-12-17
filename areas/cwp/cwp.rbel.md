@@ -88,7 +88,7 @@ The constructor checks that the actions, integrations and bindings fit together.
 (def coworker-valid? (declaration)
   (and (record? declaration)
        (let ref (record/get declaration 'ref) (and ref (symbol? ref)))
-       (with (actions (record/get declaration 'actions)
+       (bel/with (actions (record/get declaration 'actions)
               integrations (record/get declaration 'integrations))
          (and (cwp/actions-valid? actions)
               (cwp/integrations-valid? integrations (record/get declaration 'default_integration))

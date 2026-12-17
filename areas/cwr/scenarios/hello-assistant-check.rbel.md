@@ -10,7 +10,7 @@ support a conversation while CWR still requires the appropriate grants.
 (if (not (= (list (hello/say "first") (hello/say "second"))
            '("hello back" "hello back")))
     (error 'unexpected-replies))
-(withs (thread (cwr/read--resource hello/session hello/conversation '(coworker-access))
+(with (thread (cwr/read--resource hello/session hello/conversation '(coworker-access))
         refs (record/get thread 'message_refs)
         first-message (cwr/read--resource hello/session (first refs) '(coworker-access))
         first-reply (cwr/read--resource hello/session (second refs) '(coworker-access)))

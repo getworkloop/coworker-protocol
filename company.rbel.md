@@ -393,7 +393,7 @@ support can read that outcome directly.
 
 ```rbel code=outcome
 (def outcome (request)
-  (withs (job (cwr/read--resource support-session request)
+  (with (job (cwr/read--resource support-session request)
           existing (record/get job 'final_outcome_ref)
           result (or existing (cwr/run--invocation billing-session request '(process))))
     (cwr/read--resource support-session result)))
@@ -413,7 +413,7 @@ The founder gets the receipt without having to approve the payment.
 
 ```rbel code=report
 (def report (task result)
-  (withs (answer (record/create 'submission_id (to-text task) 'result result)
+  (with (answer (record/create 'submission_id (to-text task) 'result result)
           submission (cwr/submit--result support-session task answer '(serve)))
     (record/get submission 'outcome_ref)))
 

@@ -6,7 +6,7 @@
 (set probe/choice (if (= (rbel/getenv "ABRACADABRA_PROVIDER") "apple") 'proposer-apple 'proposer-codex))
 (set probe/conversation (abracadabra/open nil "custom-probe" probe/choice))
 (let (session thread counter) probe/conversation
-  (withs (graph (second (cwr/resolve--session session))
+  (with (graph (second (cwr/resolve--session session))
           invocation (cwr/request--invocation session 'proposer 'propose--work
             '((request_id "custom-live") (input ((text "Please change the heading to Abracadabra Live.")))) '(caller-invoke))
           executor (cwr/open--session graph 'proposer probe/choice)

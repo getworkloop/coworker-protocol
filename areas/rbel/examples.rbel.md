@@ -88,7 +88,7 @@ treats the quoted `80` as a symbol.
 `with` binds several names for the same body.
 
 ```rbel example=bind-several-names pending
-(with (width 3 height 5)
+(bel/with (width 3 height 5)
   (+ width height))
 => 8
 ```

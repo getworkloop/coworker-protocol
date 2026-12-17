@@ -204,7 +204,7 @@ pub(super) fn list_override(name: &str) -> Option<&'static str> {
 
 fn bel_override(name: &Value) -> Option<Value> {
     match name {
-        Value::Symbol(key) if matches!(key.as_ref(), "map" | "first" | "function") =>
+        Value::Symbol(key) if matches!(key.as_ref(), "map" | "first" | "function" | "with") =>
             Some(symbol(&format!("bel/{key}"))),
         Value::Symbol(key) => list_override(key).map(symbol),
         _ => None,
@@ -902,7 +902,7 @@ mod tests {
     fn active_reference_examples_run_in_source_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
         // Run the frozen examples with the names they were written for.
-        for name in ["map", "first", "function", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {
+        for name in ["with", "map", "first", "function", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {
             let original = evaluator.evaluate_bel(symbol(&format!("bel/{name}"))).unwrap();
             let globe = evaluator.runtime_form(symbol("globe")).unwrap();
             evaluator.runtime_call("bootstrap-bind-global", vec![globe, symbol(name), original]).unwrap();

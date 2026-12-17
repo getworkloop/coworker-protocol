@@ -106,12 +106,12 @@ This gives every integration the same three fields for routing.
 
 ```rbel code=normalize-providers
 (def normalize--coworker (declaration)
-  (withs (original (record/get declaration 'integrations)
+  (with (original (record/get declaration 'integrations)
           named (filter original (fn (entry) (and (pair? (rest entry)) (pair? (second entry))))))
     (if (not named) declaration
         (not (all? named (fn (entry) (provider-fields-valid? (rest entry)))))
           (error 'invalid-integration-declaration)
-        (with (routes (map original (fn (entry)
+        (bel/with (routes (map original (fn (entry)
                              (if (contains? named entry)
                                  (list (first entry) (record/get (rest entry) 'adapter) 'provider)
                                  entry)))

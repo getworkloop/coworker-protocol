@@ -8547,7 +8547,7 @@ impl BindingTemplate {
         let expected = crate::Reader::new(
             "(lit clo nil (v . body) (if ((cor variable atom) v)
               (bquote (let (comma v) (uvar) (comma-at body)))
-              (bquote (with (comma (fuse (fn (_) (list _ (quote (uvar)))) v)) (comma-at body)))))"
+              (bquote (bel/with (comma (fuse (fn (_) (list _ (quote (uvar)))) v)) (comma-at body)))))"
         ).read_one().ok()?;
         if !same_syntax(&target, &expected) { return None; }
         let [_, _, _, _, body] = fixed_fields(&target)?;
@@ -8574,7 +8574,7 @@ impl BindingTemplate {
         let zap = QuotedMacro::certify(&globe, "zap",
             "(lit clo nil (op place . args)
               (letu (vo vc vl va)
-                (bquote (atomic (with ((comma vo) (comma op) ((comma vc) (comma vl))
+                (bquote (atomic (bel/with ((comma vo) (comma op) ((comma vc) (comma vl))
                                        (where (comma place)) (comma va) (list (comma-at args)))
                                   (case (comma vl)
                                     a (xar (comma vc) (apply (comma vo) (bel/car (comma vc)) (comma va)))
@@ -8624,7 +8624,7 @@ impl BindingTemplate {
         }
         if !matches!(tail, Value::Nil) || variables.is_empty() { return None; }
         let sequence = list(variables.into_iter().flat_map(|name| [name, self.parallel_init.clone()]));
-        Some(list([symbol("with"), sequence].into_iter().chain(forms)))
+        Some(list([symbol("bel/with"), sequence].into_iter().chain(forms)))
     }
 }
 

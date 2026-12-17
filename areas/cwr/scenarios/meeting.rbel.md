@@ -42,7 +42,7 @@ as it would for a person.
 (def schedule/provider (turn)
   (fn (session invocation action input contract)
     (if (not (identical? action 'find--time)) (error 'unexpected-calendar-action))
-    (withs (minutes (record/get input 'minutes)
+    (with (minutes (record/get input 'minutes)
             choice (turn (to-text invocation)
                      (append "Find a meeting time for " (to-text minutes)
                              " minutes. Monday at 6 pm has 60 free minutes. Tuesday at 10 am has 30. Prefer daytime.")

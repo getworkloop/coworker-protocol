@@ -159,7 +159,7 @@ read Chief’s separate request to the calendar.
 ```rbel code=randall-reviews-the-booking
 (scenarios/office/check--result 'randall-reviews-the-booking
   (let record (cwr/read--resource randall-session scheduling-request)
-    (with (message (cwr/read--resource randall-session (get--source-message-ref record))
+    (bel/with (message (cwr/read--resource randall-session (get--source-message-ref record))
            outcome (cwr/read--resource randall-session (record/get record 'final_outcome_ref)))
       (list (record/get message 'author)
             (record/get record 'requested_grant_refs)

@@ -23,11 +23,11 @@ explanation without rolling again.
     '(gm-read-grant) '(gm-fulfill-grant) '(gm-roll-grant)))
 
 (def rule-response (session invocation source conversation read-grants reply-grants roll-grants)
-  (withs (scenario (scenario session read-grants)
+  (with (scenario (scenario session read-grants)
           rule (record/get scenario 'software_rule)
           message (cwr/read--resource session source read-grants))
     (if (= (record/get message 'text) (record/get rule 'move))
-        (withs (outcome-ref (cwr/request--roll session 'roller/coworker invocation
+        (with (outcome-ref (cwr/request--roll session 'roller/coworker invocation
                              (record/get rule 'sides) (record/get rule 'seed) roll-grants)
                 outcome (cwr/read--resource session outcome-ref read-grants)
                 value (record/get (record/get outcome 'result) 'value))

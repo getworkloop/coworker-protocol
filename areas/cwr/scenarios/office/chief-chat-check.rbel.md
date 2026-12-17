@@ -7,7 +7,7 @@ Only one graph gives Chief booking permission.
 (require "chief-chat.rbel.md")
 
 (def check--conversation (reserve expected)
-  (withs (labels '("tuesday-10" "wait" "book")
+  (with (labels '("tuesday-10" "wait" "book")
           office (scenarios/office/open--chat (fn (key prompt instructions) (pop labels)) reserve)
           graph (second (cwr/resolve--session (first office)))
           question "Find a time with Dan and Alice."
@@ -57,7 +57,7 @@ calendar call and fail the check.
 
 ```rbel code=chat-delegation
 (def check--delegation (delegate)
-  (withs (labels '("tuesday-10" "scheduler")
+  (with (labels '("tuesday-10" "scheduler")
           office (scenarios/office/open--chat (fn (key prompt instructions) (pop labels)) (not delegate) delegate)
           question "Find a time with Dan and Alice."
           instruction "Have Scheduler book it."

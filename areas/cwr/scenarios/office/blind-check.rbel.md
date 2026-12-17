@@ -33,7 +33,7 @@ fixtures. They carry a test identity, never Randall's.
   (scenarios/office/check--result 'two-distinct-outcomes (cwr/next--case path) nil)
   (cwr/regrade--experiment path 'test-grader 'second-v1
     (fn (packet) (record/create 'score (if (record/get packet 'decision) -1 0))))
-  (withs (archive (cwr/read--experiment path)
+  (with (archive (cwr/read--experiment path)
           cases (record/get archive 'cases)
           report (cwr/compare--reviews archive)
           total (fn (key) (length (append (record/get (record/get report 'ordinary) key)

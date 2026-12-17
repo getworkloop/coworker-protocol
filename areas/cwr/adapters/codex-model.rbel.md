@@ -21,11 +21,11 @@ the next call starts and initializes another one.
 (namespace codex-app-server)
 (require "codex-app-server.rbel.md")
 (def await-text (thread-id request-id)
-  (with (turn-id nil completions nil messages nil completed nil
+  (bel/with (turn-id nil completions nil messages nil completed nil
          deadline (rbel/deadline 300))
     (while (not completed)
       (let message (codex-app-server/receive deadline)
-        (with (method (record/get message "method")
+        (bel/with (method (record/get message "method")
                id (record/get message "id")
                params (record/get message "params"))
           (if (and method id) (error 'codex-server-request-unhandled)
@@ -55,7 +55,7 @@ the next call starts and initializes another one.
   (try result
     (do (codex-app-server/start)
         (codex-app-server/initialize)
-        (withs (thread (codex-app-server/start-thread model)
+        (with (thread (codex-app-server/start-thread model)
                 thread-id (record/get (record/get thread "thread") "id"))
           (if (not thread-id) (error 'codex-missing-thread-id))
           (await-text thread-id
@@ -76,7 +76,7 @@ the next call starts and initializes another one.
       (if (not (identical? server codex-app-server/initialized-model-server))
           (do (codex-app-server/initialize)
               (set codex-app-server/initialized-model-server server)))
-      (withs (thread (codex-app-server/start-thread model)
+      (with (thread (codex-app-server/start-thread model)
               thread-id (record/get (record/get thread "thread") "id"))
         (if (not thread-id) (error 'codex-missing-thread-id))
         (await-text thread-id
@@ -137,7 +137,7 @@ can reach the CWR callback.
                         (list "params" params)) operation-schema))
 
 (def operation-result (method)
-  (withs (deadline (rbel/deadline 300) message (codex-app-server/receive deadline))
+  (with (deadline (rbel/deadline 300) message (codex-app-server/receive deadline))
     (while (and (record/get message "method") (not (record/get message "id")))
       (set message (codex-app-server/receive deadline)))
     (if (or (record/get message "method") (not (= (record/get message "id") method))
@@ -194,9 +194,9 @@ can reach the CWR callback.
             (wire-object (list "type" wire-text) (list "text" wire-text))))))))))
 
 (def await-operation (thread perform)
-  (with (deadline (rbel/deadline 300) turn nil completed nil accepted nil)
+  (bel/with (deadline (rbel/deadline 300) turn nil completed nil accepted nil)
     (while (not (and turn completed))
-      (withs (message (codex-app-server/receive deadline)
+      (with (message (codex-app-server/receive deadline)
               method (record/get message "method")
               rpc (record/get message "id")
               params (record/get message "params")
@@ -206,7 +206,7 @@ can reach the CWR callback.
                        (= turn (record/get params "turnId"))
                        (not (record/get params "namespace"))
                        (record/get params "callId"))
-                  (withs (name (record/get params "tool")
+                  (with (name (record/get params "tool")
                           outcome (and (not accepted)
                             (safe (perform (record/get params "callId") name
                                            (record/get params "arguments")))))
@@ -229,7 +229,7 @@ can reach the CWR callback.
     accepted))
 
 (def operation-runner ()
-  (with (owner nil threads nil)
+  (bel/with (owner nil threads nil)
     (fn (conversation context instructions perform)
       (try result
         (let server (codex-app-server/start)

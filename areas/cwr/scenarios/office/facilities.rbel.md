@@ -49,7 +49,7 @@ A missing starting point or an unreachable room leaves the option unranked.
   (and minutes (first preference) (> minutes (second preference))))
 (export office/offer--virtual)
 (def assess--room (plan people slot office room equipment)
-  (withs (starts (record/get (record/get plan 'locations) slot)
+  (with (starts (record/get (record/get plan 'locations) slot)
           walks (map people (fn (person)
                   (list person (walk (record/get plan 'routes) (record/get starts person) room))))
           times (map walks second)
@@ -78,7 +78,7 @@ a suggestion and leaves the decision to the attendee.
 
 ```rbel code=rank-rooms
 (def closer? (a b)
-  (with (x (record/get a 'longest) y (record/get b 'longest))
+  (bel/with (x (record/get a 'longest) y (record/get b 'longest))
     (if (= x y) (< (record/get a 'total) (record/get b 'total)) (< x y))))
 
 (def office/rank--rooms (options)

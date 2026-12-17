@@ -30,7 +30,7 @@ symbols and lists to distinguish a room name from a person's words.
 (def parse (text) (arrays (rbel/json (list 'decode text))))
 (def decode (text) (if text (unpack (parse text))))
 (def store (path command args)
-  (withs (request (rbel/json (list 'encode (prepend (prepend (prepend args path) command) 'array)))
+  (with (request (rbel/json (list 'encode (prepend (prepend (prepend args path) command) 'array)))
           server (subprocess/start nil nil 'inherit "python3" "areas/cwr/adapters/review_store.py"))
     (rbel/write-text request (third server))
     (rbel/write-text (list \lf) (third server))
@@ -58,7 +58,7 @@ leaves the completed cases available for inspection.
             assessment))))))
 (export once--per-outcome)
 (def save--case (path item grader rubric evaluate)
-  (withs (evidence (record/get item 'evidence)
+  (with (evidence (record/get item 'evidence)
           metadata (record/with item 'evidence nil)
           assessment (evaluate evidence))
     (if (and assessment (not (cwp/score? (record/get assessment 'score)))) (error 'invalid-score))
@@ -67,7 +67,7 @@ leaves the completed cases available for inspection.
 (export save--case)
 (def run--experiment (path experiment decide evaluate)
   (store path "create" (list (encode experiment)))
-  (with (i 1 assess (once--per-outcome evaluate))
+  (bel/with (i 1 assess (once--per-outcome evaluate))
     (while (<= i (record/get experiment 'repetitions))
       (map (record/get experiment 'conditions)
         (fn (condition)
@@ -83,7 +83,7 @@ leaves the completed cases available for inspection.
       (record/with (cwp/define--grade key 1 grader (record/get assessment 'score)
                      (record/get assessment 'reason) (or experiment-rubric rubric)) 'assessment assessment))))
 (def read--experiment (path)
-  (withs ((definition rows) (store path "archive" nil)
+  (with ((definition rows) (store path "archive" nil)
           experiment (decode definition))
     (record/create 'definition experiment
       'cases (map rows (fn ((key evidence metadata answer reviews))
@@ -131,7 +131,7 @@ counts as agreement. Keep original work and planted mistakes separate.
 
 ```rbel code=compare-reviewers
 (def classify (item)
-  (withs (human (record/get (record/get item 'human) 'score)
+  (with (human (record/get (record/get item 'human) 'score)
           ai (record/get (first (record/get item 'reviews)) 'score)
           comparable (and human ai (not (= human 0)) (not (= ai 0))))
     (record/create 'id (record/get item 'id) 'human human 'ai ai
@@ -143,7 +143,7 @@ counts as agreement. Keep original work and planted mistakes separate.
       'ungradable (or (= human 0) (= ai 0))
       'gap (if comparable (abs (- human ai))))))
 (def compare--group (items origin)
-  (withs (rows (map (filter items (fn (item) (identical? origin (record/get item 'origin)))) classify)
+  (with (rows (map (filter items (fn (item) (identical? origin (record/get item 'origin)))) classify)
           ids (fn (key) (map (filter rows (fn (row) (record/get row key)))
                             (fn (row) (record/get row 'id)))))
     (record/create 'missed-regrets (length (ids 'missed)) 'regrets (length (ids 'regret))

@@ -80,12 +80,12 @@ answer. The individual guests’ calendar replies stay with Scheduler.
     (record/get (cwr/read--resource chief-session (record/get receipt 'outcome_ref)) 'result)))
 
 (def check--openings (scheduler-session task query)
-  (withs (dan (scenarios/office/invoke--calendar-action scheduler-session task 'dan 'check--availability query '(lookup))
+  (with (dan (scenarios/office/invoke--calendar-action scheduler-session task 'dan 'check--availability query '(lookup))
           alice (scenarios/office/invoke--calendar-action scheduler-session task 'alice 'check--availability query '(lookup)))
     (common dan alice)))
 
 (def office/find--time (chief-session parent)
-  (withs (scheduler-session (scenarios/office/open--scheduler-session chief-session)
+  (with (scheduler-session (scenarios/office/open--scheduler-session chief-session)
           task (scenarios/office/assign--scheduler-task chief-session parent 'find--time scenarios/office/availability-query)
           work (cwr/receive--invocation scheduler-session task '(assist))
           slots (check--openings scheduler-session task (record/get work 'input)))
@@ -101,7 +101,7 @@ Randall and leaves the calendar alone.
 
 ```rbel code=scheduler-book
 (def office/book--meeting (booking-session parent meeting grants request-id)
-  (withs (graph (second (cwr/resolve--session booking-session))
+  (with (graph (second (cwr/resolve--session booking-session))
           work (cwr/request--invocation booking-session 'randall-calendar 'book--meeting
                  (record/create 'request_id request-id 'input meeting
                                 'parent_invocation_ref parent) grants)
@@ -120,7 +120,7 @@ Randall and leaves the calendar alone.
         (record/create 'reason 'unavailable 'openings slots))))
 
 (def office/delegate--booking (chief-session parent meeting)
-  (withs (scheduler-session (scenarios/office/open--scheduler-session chief-session)
+  (with (scheduler-session (scenarios/office/open--scheduler-session chief-session)
           task (scenarios/office/assign--scheduler-task chief-session parent 'arrange--booking meeting)
           grant (safe (cwr/issue--grant chief-session 'share task))
           work (cwr/receive--invocation scheduler-session task '(assist))
@@ -138,7 +138,7 @@ shared opening before Randall decides who books.
 
 ```rbel code=scheduler-start
 (def office/start--scheduling-request (delegate)
-  (withs (graph (cwr/create--graph scenarios/office/scheduler-pack 'randall (scenarios/office/configure--scheduler delegate)
+  (with (graph (cwr/create--graph scenarios/office/scheduler-pack 'randall (scenarios/office/configure--scheduler delegate)
                  (list '(rbel-session session nil)
                        (list 'cwr/adapters/software 'action cwr/adapters/software/run--action)))
           randall-session (cwr/open--session graph 'randall)

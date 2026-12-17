@@ -35,7 +35,7 @@ pending. Supply a model function or select Apple.
 (def open ((optional model-turn nil) (optional session-id abracadabra/session-id)
                        (optional selected-integration (record/get abracadabra/proposer 'default_integration))
                        (optional apple-turn apple/turn))
-  (withs (all-preferences (record/get abracadabra/proposer 'integration_preferences)
+  (with (all-preferences (record/get abracadabra/proposer 'integration_preferences)
           overrides (record/get abracadabra/proposer 'integration_instructions)
           factories
             (list
@@ -80,7 +80,7 @@ pending. Supply a model function or select Apple.
   (cwr/trace--event "propose_start")
   (let (session ref counter) conversation
     (let number (xar counter (+ 1 (first counter)))
-      (withs (post (cwr/send--message session ref
+      (with (post (cwr/send--message session ref
                      (list (list 'send_id (append "transcript-" (to-text (first counter))))
                            (list 'text text)) '(caller-invoke))
               sent (cwr/trace--event "transcript_saved")

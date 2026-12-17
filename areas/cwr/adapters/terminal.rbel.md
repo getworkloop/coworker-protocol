@@ -43,13 +43,13 @@ reaches the selected executor. CWR records denied and invalid requests too.
 
 ```rbel code=dispatch
 (def invoke (session target action input)
-  (withs (work (cwr/request--invocation session target action
+  (with (work (cwr/request--invocation session target action
                  (record/create 'request_id "terminal-1" 'input input)
                  (cwr/get--session-grants session))
           state (record/get (cwr/read--resource session work) 'state))
     (when (identical? state 'pending)
       (let (actor graph) (cwr/resolve--session session)
-        (withs (fixture (first graph)
+        (with (fixture (first graph)
                 route (record/get (record/get fixture 'bindings) target)
                 grants (record/get (record/get fixture 'execution_grants) (list target route)))
           (cwr/run--invocation (cwr/open--session graph target route) work grants))))
@@ -96,7 +96,7 @@ read access to retrieve the outcome. Help never submits a request.
         (if (identical? c (first "'")) "'\\''" (list c))))) "'")))
 
 (def show (((target action) contract) detail)
-  (withs (name (append "cwr " (symbol-to-text target) " " (symbol-to-text action))
+  (with (name (append "cwr " (symbol-to-text target) " " (symbol-to-text action))
           fields (record/get contract 'input))
     (line
       (append name (apply append (map fields (fn (f) (append " " (flag f)))))))
@@ -146,7 +146,7 @@ so an unavailable action cannot reveal its fields through errors.
   (unless (rest args) (error "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))
   (unless entries (error "unknown-coworker-or-action or permission-denied: try cwr --help"))
   (let ((target action) contract) (first entries)
-    (withs (input (input (record/get contract 'input) (drop args 2))
+    (with (input (input (record/get contract 'input) (drop args 2))
             outcome (invoke session target action input)
             result (record/get outcome 'result))
       (unless (= 200 (record/get outcome 'status_code))
@@ -156,7 +156,7 @@ so an unavailable action cannot reveal its fields through errors.
       (if (= 0 (record/get result 'exit_code 0)) "ok" "failed"))))
 
 (def main (session argv)
-  (withs (json (= (first argv) "--json")
+  (with (json (= (first argv) "--json")
           args (if json (rest argv) argv)
           help (and (<= (length args) 3) (= (first (reverse args)) "--help"))
           path (if help (reverse (rest (reverse args))) args)

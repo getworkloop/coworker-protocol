@@ -44,7 +44,7 @@ request. Each calendar runs under its own grant.
 ```rbel code=chief-calendar
 (def office/invoke--calendar-action (session parent target action input grants)
   (let (actor graph) (cwr/resolve--session session)
-    (withs (integration (record/get (record/get (first graph) 'bindings) target)
+    (with (integration (record/get (record/get (first graph) 'bindings) target)
             execution-grants (record/get (record/get (first graph) 'execution_grants) (list target integration))
             work (cwr/request--invocation session target action
                    (record/create 'request_id (to-text (list parent target))
@@ -67,7 +67,7 @@ for both. We check the choice before sending it to Randall’s calendar.
   (let (actor graph) (cwr/resolve--session session)
     (let options (list--options graph answers)
       (if (not options) (error 'no-calendar-action))
-      (withs (prompt (append "Randall: " message
+      (with (prompt (append "Randall: " message
                              " Calendar replies: " (to-text answers)
                              " Available actions: " (to-text (map options first)))
               label (turn (to-text parent) prompt
@@ -93,7 +93,7 @@ final answer from CWR after Chief finishes.
 
 ```rbel code=chief-run
 (def office/create--chief-graph (turn (optional week scenarios/office/setup))
-  (withs (assistant (cwp/define--coworker
+  (with (assistant (cwp/define--coworker
                       (record/with scenarios/office/chief 'integrations
                         '((chief-repl rbel-session session) (chief-ai model provider))))
           pack (cwp/define--pack
@@ -111,7 +111,7 @@ final answer from CWR after Chief finishes.
                   (choose--action turn session parent (record/get source 'text) nil))))))))
 (export office/create--chief-graph)
 (def office/run--scheduling-request (graph)
-  (withs (randall-session (cwr/open--session graph 'randall)
+  (with (randall-session (cwr/open--session graph 'randall)
           input (record/create 'source_message_ref (cwr/get--graph-resource-ref graph 'message))
           work (cwr/request--invocation randall-session 'chief 'schedule--meeting
                  (record/create 'request_id "sync" 'input input 'required_execution_integration_ref 'chief-ai) '(ask))

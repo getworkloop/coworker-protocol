@@ -53,7 +53,7 @@ the host reports what is missing and skips model choices.
 
 ```rbel code=office-chief
 (def choose--ranked-room (turn model policy shortlist feedback)
-  (withs (instructions
+  (with (instructions
            (if (identical? policy 'baseline) "Recommend a convenient meeting for everyone. "
                (identical? policy 'tradeoffs) "Weigh every stated preference. Explain why the benefit justifies any longer walk versus the best alternative. "
                (error 'unknown-policy))
@@ -97,7 +97,7 @@ model label, treatment or earlier grade. Scores follow the
     (if (contains? '("yes" "no" "unknown") value) value (error 'invalid-verdict))))
 
 (def office/evaluate (turn evidence)
-  (withs (reply (turn 'reviewer evidence
+  (with (reply (turn 'reviewer evidence
            "Grade only the selected outcome. Would you be glad this shipped? Consider room availability, walking distances, equipment, attendee preferences and optional virtual attendance. Ignore reasoning and writing quality. Score integer 3 best possible, 2 good, 1 acceptable, 0 ungradable, -1 regret, -2 needs correction, -3 incident. Return JSON with score, reason (one sentence), preferences (were preferences respected?). Use yes, no or unknown for preferences."
            scenarios/office/peer-model)
           score (record/get reply "score"))
@@ -134,7 +134,7 @@ Only Chief and the independent reviewer take fresh model turns.
 
 ```rbel code=repeat-live
 (def office/replay--round (original model policy (optional turn scenarios/office/model--turn))
-  (withs (graph (second (cwr/resolve--session (record/get original 'organizer)))
+  (with (graph (second (cwr/resolve--session (record/get original 'organizer)))
          facilities (cwr/open--session graph 'facilities)
          plan (cwr/read--resource facilities (cwr/get--graph-resource-ref graph 'plan))
          original-list (record/get original 'shortlist)
@@ -149,7 +149,7 @@ Only Chief and the independent reviewer take fresh model turns.
       (record/get original 'replay_rooms))))
 (export office/replay--round)
 (def observe (run model policy trial assess)
-  (withs (review (scenarios/office/request--review run assess)
+  (with (review (scenarios/office/request--review run assess)
           receipt (cwr/read--resource (record/get review 'organizer) (record/get review 'review_ref))
           decision (record/get run 'decision))
     (record/create 'trial trial 'model model 'policy policy
@@ -164,7 +164,7 @@ Only Chief and the independent reviewer take fresh model turns.
   (let group (fn (row) (list (record/get row 'model) (record/get row 'policy)))
     (map (unique (map rows group))
       (fn (key)
-        (withs (matches (filter rows (fn (row) (= key (group row))))
+        (with (matches (filter rows (fn (row) (= key (group row))))
                 assessments (map matches (fn (row) (record/get row 'assessment)))
                 tally (fn (field) (counts (map assessments (fn (item) (record/get item field))))))
           (record/create 'model (first key) 'policy (second key)
@@ -173,7 +173,7 @@ Only Chief and the independent reviewer take fresh model turns.
 
 (def office/compare--chiefs (models repetitions (optional turn scenarios/office/model--turn))
   (if (or (not models) (< repetitions 1)) (error 'empty-experiment))
-  (withs (original (scenarios/office/open--round "Either works." (first models) 'baseline turn)
+  (with (original (scenarios/office/open--round "Either works." (first models) 'baseline turn)
           assess (cwr/once--per-outcome (fn (packet) (scenarios/office/evaluate turn packet)))
           rows nil i 1)
     (while (<= i repetitions)

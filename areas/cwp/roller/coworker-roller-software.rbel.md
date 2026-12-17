@@ -47,7 +47,7 @@ The result must fit the original request. Its value must be at most
 
 ```rbel code=roller-result-check
 (def valid-roll-for-request (input result)
-  (with (value (record/get result 'value)
+  (bel/with (value (record/get result 'value)
          sides (record/get input 'sides)
          seed (record/get input 'seed))
     (and (<= value sides)
@@ -106,7 +106,7 @@ Roller adds 1 to put the result in the die's range.
 
 ```rbel code=roller-action
 (def roll-action (session invocation input)
-  (with (sides (record/get input 'sides) seed (record/get input 'seed))
+  (bel/with (sides (record/get input 'sides) seed (record/get input 'seed))
     (list (list 'value (+ 1 (if seed (mod seed sides) (rand sides)))))))
 (export roll-action)
 ```

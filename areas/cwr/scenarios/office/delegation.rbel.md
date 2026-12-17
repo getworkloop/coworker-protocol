@@ -84,7 +84,7 @@ the grant to find that request and check its outcome.
 
 (scenarios/office/check--result 'grant-covers-only-one-exact-booking
   (let (randall-session chief-session parent meeting) (scenarios/office/start--scheduling-request t)
-    (withs (scheduler-session (scenarios/office/open--scheduler-session chief-session)
+    (with (scheduler-session (scenarios/office/open--scheduler-session chief-session)
             task (scenarios/office/assign--scheduler-task chief-session parent 'arrange--booking meeting)
             grant (cwr/issue--grant chief-session 'share task)
             onward (safe (cwr/issue--grant scheduler-session grant task))

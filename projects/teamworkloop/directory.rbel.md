@@ -3,7 +3,7 @@
 ```rbel code
 (namespace launch-store)
 (def commit--checkpoint (instance checkpoint records sends)
-  (withs (cell (second instance)
+  (with (cell (second instance)
           before (bel/car cell)
           after (list checkpoint (append records (second before)) sends))
     (when (bel/cdr cell) ((second cell) checkpoint records sends (third before)))
@@ -11,7 +11,7 @@
 
 
 (def save--directory (instance ref directory)
-  (withs (state (cwr/get--graph-state instance)
+  (with (state (cwr/get--graph-state instance)
           row (cwr/find--record instance ref (first state))
           next (+ 1 (first state)))
     (commit--checkpoint instance next

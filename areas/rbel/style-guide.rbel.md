@@ -155,7 +155,7 @@ For example, `bel/car` and `bel/cdr` read the two parts of a pair, and
 `bel/map` can map over several lists at once.
 
 ```rbel example=upcoming-meetings
-(with (upcoming? (fn (meeting) (record/get meeting 'upcoming))
+(bel/with (upcoming? (fn (meeting) (record/get meeting 'upcoming))
        duration (fn (meeting) (record/get meeting 'minutes)))
   (pipeline (list (record/create 'upcoming nil 'minutes 15)
                   (record/create 'upcoming t 'minutes 30)

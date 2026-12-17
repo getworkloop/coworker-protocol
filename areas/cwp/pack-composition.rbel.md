@@ -15,7 +15,7 @@ The checks below validate that compiled view before a runtime uses it.
        (all? declaration (fn ((key value)) (and key (symbol? key))))
        (all? '(ref coworkers integrations bindings parameters resources actions
               action_bindings capabilities) (fn (key) (get key declaration)))
-       (with (actors (record/get declaration 'coworkers)
+       (bel/with (actors (record/get declaration 'coworkers)
               integrations (record/get declaration 'integrations)
               bindings (record/get declaration 'bindings)
               actions (record/get declaration 'actions))
@@ -177,7 +177,7 @@ lexical bindings.
           (list (map (record/get coworker 'action_bindings) (fn (entry) (prepend (rest entry) (create--pack-reference namespace names (first entry)))))) coworker)))))
 
 (def scope--pack (pack namespace)
-  (withs (actors (record/get pack 'coworkers)
+  (with (actors (record/get pack 'coworkers)
           integrations (map (record/get pack 'integrations) first)
           resources (map (record/get pack 'resources) first)
           parameters (map (record/get pack 'parameters) first)
@@ -246,7 +246,7 @@ different namespaces is allowed; recursive inclusion is an error.
                (all? (record/get declaration 'includes) (fn ((namespace pack)) (and namespace (symbol? namespace))))))
       (error 'invalid-pack-declaration))
   (if (bel/mem declaration ancestors id) (error 'recursive-pack-inclusion))
-  (withs (local (compile--coworkers declaration)
+  (with (local (compile--coworkers declaration)
           parts
            (prepend (map (record/get declaration 'includes)
                   (fn ((namespace pack))

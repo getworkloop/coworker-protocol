@@ -11,7 +11,7 @@ drive the assistant session. The worker may restart between turns.
 ; The host polls CWR for pending work. Keep the session name recorded in
 ; existing logs and pass the selected provider's instructions to the worker.
 (def launch/queued (coworker)
-  (withs (route (record/get coworker 'default_integration)
+  (with (route (record/get coworker 'default_integration)
           integration (get route (record/get coworker 'integrations)))
     (unless (identical? (second integration) 'codex-response) (error 'unsupported-assistant-adapter))
     (set launch/instructions (or (record/get (record/get coworker 'integration_instructions) route)
@@ -22,7 +22,7 @@ drive the assistant session. The worker may restart between turns.
                    'default_integration 'assistant))))
 
 (def launch/graph (enabled)
-  (withs (declared (teamworkloop/pack launch/people enabled)
+  (with (declared (teamworkloop/pack launch/people enabled)
           pack (if enabled
                  (record/with declared 'coworkers
                    (map (record/get declared 'coworkers)
@@ -40,7 +40,7 @@ drive the assistant session. The worker may restart between turns.
     (cwr/create--graph pack 'randall setup '((rbel-session session nil)))))
 
 (def launch/open (enabled)
-  (withs (graph (launch/graph enabled)
+  (with (graph (launch/graph enabled)
           draft (list (first graph) (list (cwr/get--graph-state graph)))
           revision (if (contains? launch/people 'jose) "launch-v4"
                        (contains? launch/people 'justin) "launch-v3"
@@ -63,7 +63,7 @@ drive the assistant session. The worker may restart between turns.
   (list 'array (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
 
 (def launch/read (session ref)
-  (withs (message (cwr/read--resource session ref)
+  (with (message (cwr/read--resource session ref)
           source (record/get message 'reply_to_message_ref)
           row (list 'array (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (cwr/read--resource session source) 'text) "")
@@ -85,7 +85,7 @@ drive the assistant session. The worker may restart between turns.
   (or (record/get (cwr/read--resource (first launch/sessions) launch/thread) 'directory)
       '((1 "#general" 0 0 "open" "" ""))))
 (def launch/visible (name target)
-  (withs (session (launch/session name launch/sessions)
+  (with (session (launch/session name launch/sessions)
           thread (cwr/read--resource session target)
           refs (record/get thread 'message_refs)
           since (if (= name "justin") (record/get thread 'justin-joined)
@@ -105,7 +105,7 @@ rename. Archive and restore preserve both titles.
   (or (first (drop row 7)) (second row)))
 
 (def launch/create (name key title parent source)
-  (withs (rows (launch/directory)
+  (with (rows (launch/directory)
           prior (find rows (fn (r) (= (take (drop r 5) 2) (list name key))))
           root (get parent rows))
     (if prior (when (and (= title (launch/original-title prior)) (= parent (third prior))
@@ -119,13 +119,13 @@ rename. Archive and restore preserve both titles.
 (def launch/insert (name key title parent source)
   (let rows (launch/directory)
     (launch/edit (fn ()
-      (withs (ref (cwr/create--conversation (first launch/writers)
+      (with (ref (cwr/create--conversation (first launch/writers)
                     (cwr/get--graph-resource-ref launch/draft 'threads))
               row (list (third ref) title parent source "open" name key))
         (launch-store/save--directory launch/draft launch/thread (append rows (list row)))
         row)))))
 (def launch/update-branch (n title status)
-  (withs (rows (launch/directory) old (get n rows))
+  (with (rows (launch/directory) old (get n rows))
     (when (and old (> (third old) 0))
       (let (id current parent source state creator key . original) old
         (let row (append (list id (or title current) parent source (or status state) creator key)
@@ -148,7 +148,7 @@ Desktop to keep every post visible. The request key stays on the host.
 ```rbel code=announcement
 (def launch/announcement ((n title parent source status name key . original))
   (if (and (> parent 0) (> source 0))
-    (withs (actor (first (cwr/resolve--session (launch/session name launch/sessions)))
+    (with (actor (first (cwr/resolve--session (launch/session name launch/sessions)))
             sends (third (cwr/get--graph-state launch/instance))
             send (get (list actor (append "desktop:" key)) sends))
       (if (and send
@@ -175,7 +175,7 @@ Desktop to keep every post visible. The request key stays on the host.
 (def launch/post (name key text ask target)
   (let writer (launch/session name launch/writers)
     (launch/edit (fn ()
-      (withs (grants (cwr/get--session-grants writer)
+      (with (grants (cwr/get--session-grants writer)
               post (cwr/send--message writer target
                      (record/create 'send_id key 'text text) grants)
               source (record/get post 'message_ref))
@@ -185,7 +185,7 @@ Desktop to keep every post visible. The request key stays on the host.
         source)))))
 
 (def launch/send (name key text ask target)
-  (withs (session (launch/session name launch/sessions)
+  (with (session (launch/session name launch/sessions)
           actor (first (cwr/resolve--session session))
           sends (third (cwr/get--graph-state launch/instance))
           previous (get (list actor key) sends))
@@ -219,7 +219,7 @@ Desktop to keep every post visible. The request key stays on the host.
 
 (def launch/request (args enabled)
   (let (op name key text . rest) (append (rest args) '(nil nil nil nil))
-    (withs (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
+    (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog") (launch/catalog)
         (= op "create") (launch/public (launch/create name key text n (second rest)))
