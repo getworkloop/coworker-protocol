@@ -513,7 +513,7 @@ mod tests {
         let mut second = Evaluator::for_stdin_document().unwrap();
         let lookup = Reader::new("(record/get '((state ready)) 'state)").read_one().unwrap();
         crate::assert_value(&first.evaluate_bel(lookup.clone()).unwrap(), "ready");
-        let replace = Reader::new("(set-unsafe record/get (fn args 'changed))").read_one().unwrap();
+        let replace = Reader::new("(rbel/set-unsafe record/get (fn args 'changed))").read_one().unwrap();
         first.evaluate_bel(replace).unwrap();
         crate::assert_value(&first.evaluate_bel(lookup.clone()).unwrap(), "changed");
         crate::assert_value(&second.evaluate_bel(lookup).unwrap(), "ready");
