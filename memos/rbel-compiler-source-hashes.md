@@ -13,7 +13,7 @@ The commit that exposed `get` and `find` changed two fence directives in
 `bel.rbel.md` from `runtime` to `bootstrap`. Their function bodies stayed
 the same. The whole-file pin still changed, and the checked 256-example
 REPL benchmark took 233 ms in a smoke run with the interpreter fallback.
-[Checked REPL benchmark](../projects/rbel-performance/results/repl-latency/runtime/README.md)
+[Checked REPL benchmark](../areas/performance/projects/rbel-performance/results/repl-latency/runtime/README.md)
 
 ## When a pinned file changes
 

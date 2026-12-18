@@ -49,7 +49,7 @@ cannot establish that a plan is safe.
 
 ## What changes for performance work
 
-In the [shared-pair experiment](../projects/rbel-performance/experiment-log.md#scoped-marks-on-shared-compact-scan-nodes-after-28c03da6),
+In the [shared-pair experiment](../areas/performance/projects/rbel-performance/experiment-log.md#scoped-marks-on-shared-compact-scan-nodes-after-28c03da6),
 coworkers traced a slow Echo inbox check to repeated hashing. They tried
 temporary marks, checked that mutation still worked and timed the same
 conversation. A 512-row lookup slowed by 32% in one trial. That finding
@@ -81,7 +81,7 @@ shares each compiled binary across the two planner settings.
 The release question is whether `combined` improves on `pgo`. Compare
 across each row to see how LLVM PGO changes the planner's contribution. Check results and effects against ordinary
 evaluation. Report end-to-end latency, planning and index costs, memory,
-fallbacks and regressions on short searches. Keep [Echo](../projects/rbel-performance/echo-performance.md)
+fallbacks and regressions on short searches. Keep [Echo](../areas/performance/projects/rbel-performance/echo-performance.md)
 out of training as an independent workload.
 
 Use cases where the planner chose poorly to decide what to measure next.
@@ -103,8 +103,8 @@ answer three different questions.
    miss searches outside this one interpreter path.
 3. **Did users benefit?** We have no evidence of an application gain from
    indexing. Assembly times overlapped, and timing a local Echo fixture
-   leaves [durable conversation latency](../projects/rbel-performance/echo-performance.md#continuous-conversations)
-   unmeasured. Use the [experiment protocol](../projects/rbel-performance/experiment-protocol.md)
+   leaves [durable conversation latency](../areas/performance/projects/rbel-performance/echo-performance.md#continuous-conversations)
+   unmeasured. Use the [experiment protocol](../areas/performance/projects/rbel-performance/experiment-protocol.md)
    for acceptance. These four rounds are exploratory.
 
 ## Where to pick up
@@ -125,4 +125,4 @@ search the planner never sees.
 Leave the next coworker the caller and revision, the strategy RBel chose
 and why, the paired timings and regressions, and the observation that
 would change your recommendation. Link raw samples in the
-[experiment log](../projects/rbel-performance/experiment-log.md).
+[experiment log](../areas/performance/projects/rbel-performance/experiment-log.md).

@@ -71,4 +71,4 @@ Revisit this intent when a real program cannot express its purpose clearly, an i
 - [Exact integer interchange](./large-integers.rbel.md)
 - [Writing style](../../memos/policies/writing-style.md)
 - [Coworker Protocol intent](../cwp/INTENT.protected.rbel.md)
-- [RBel performance project intent](../../projects/rbel-performance/INTENT.md)
+- [RBel performance project intent](../../areas/performance/projects/rbel-performance/INTENT.md)

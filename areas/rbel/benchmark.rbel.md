@@ -6,7 +6,7 @@ Each workload keeps its assigned bucket across runs. Report the median and range
 | --- | --- | --- |
 | `0-nano` | Below 1 ms | [Tiny fixed-work cases](benchmark-0-nano.rbel.md) |
 | `0-micro` | Below 1 ms | [Short evaluator, reader, and printer cases](benchmark-0-micro.rbel.md), [prepared graph lookups](benchmark-graph-micro.rbel.md), and [small JSON decoding](benchmark-json-decode-micro.rbel.md) |
-| `1ms` | 1 ms (+1 ms buffer) | [REPL submissions and large pastes](benchmark-1ms.rbel.md), [graph authorization and resource reads](benchmark-graph.rbel.md), [Echo last and missing searches](../../projects/rbel-performance/benchmarks/echo-probe/benchmark-echo-search.rbel.md), [public text serialization](benchmark-text.rbel.md), [JSON decoding](benchmark-json-decode.rbel.md), [ordered source matching](benchmark-source-match.rbel.md), [616-byte file reads](benchmark-read-text-1ms.rbel.md), and [one-byte file reads](benchmark-read-text-one.rbel.md) |
+| `1ms` | 1 ms (+1 ms buffer) | [REPL submissions and large pastes](benchmark-1ms.rbel.md), [graph authorization and resource reads](benchmark-graph.rbel.md), [Echo last and missing searches](../../areas/performance/projects/rbel-performance/benchmarks/echo-probe/benchmark-echo-search.rbel.md), [public text serialization](benchmark-text.rbel.md), [JSON decoding](benchmark-json-decode.rbel.md), [ordered source matching](benchmark-source-match.rbel.md), [616-byte file reads](benchmark-read-text-1ms.rbel.md), and [one-byte file reads](benchmark-read-text-one.rbel.md) |
 | `10ms` | 10 ms | [10 ms cases](benchmark-10ms.rbel.md) and [2 KiB file reads](benchmark-read-text-10ms.rbel.md) |
 | `20ms` | 20 ms (+5 ms buffer) | [Fresh CLI invocations and complete Dungeon moves](benchmark-slow.rbel.md) |
 | `100ms` | 100 ms | [100 ms cases](benchmark-100ms.rbel.md) |
@@ -17,7 +17,7 @@ Each workload keeps its assigned bucket across runs. Report the median and range
 
 Run a bucket with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh <bucket>` or pass `all` to report every bucket, including empty ones. The `over-20ms` selector still runs the two original workflow phases. Running with no argument also builds and times the optimized correctness suite five times.
 
-The [experiment runner](../../projects/rbel-performance/pipeline/README.md) calls `bench.sh --prebuilt TESTS NATIVE` with the optimized test and profile-guided executables it just built for the same checkout. This runs the complete correctness suite once. Both modes take five samples of every performance workload. Both use the suite executable for the Dungeon replay through the real Nix and RBel launcher, including the normal source fingerprint. The launcher leaves its shared cache alone.
+The [experiment runner](../../areas/performance/projects/rbel-performance/pipeline/README.md) calls `bench.sh --prebuilt TESTS NATIVE` with the optimized test and profile-guided executables it just built for the same checkout. This runs the complete correctness suite once. Both modes take five samples of every performance workload. Both use the suite executable for the Dungeon replay through the real Nix and RBel launcher, including the normal source fingerprint. The launcher leaves its shared cache alone.
 
 Run only the checked [616-byte](benchmark-read-text-1ms.rbel.md) and [2 KiB](benchmark-read-text-10ms.rbel.md) file reads with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh read-text`. They also run in their assigned buckets and the full suite.
 
@@ -31,7 +31,7 @@ The opt-in [large integer benchmarks](benchmark-large-integers.rbel.md) measure 
 
 ## Sampling
 
-Choose a warm benchmark bucket by the expected work inside its timer. Keep larger guardrails such as authorized reads and complete Dungeon moves alongside isolated VM cases. For examples of workload selection, exact PTY comparison and profiling, see the [performance experiment protocol](../../projects/rbel-performance/experiment-protocol.md).
+Choose a warm benchmark bucket by the expected work inside its timer. Keep larger guardrails such as authorized reads and complete Dungeon moves alongside isolated VM cases. For examples of workload selection, exact PTY comparison and profiling, see the [performance experiment protocol](../../areas/performance/projects/rbel-performance/experiment-protocol.md).
 
 When comparing revisions, use the same machine, optimized build profile, inputs, and iteration counts. Take five samples and report the median and range for each ID. Build before timing. Check the expected result outside the timed region for the batched workloads. Keep the full test-suite timing as an end-to-end check alongside these examples. The suite runs the language correctness cases in [tests.rbel.md](tests.rbel.md) as well as the Rust tests.
 
@@ -121,7 +121,7 @@ buckets = {
     "0-nano": Bucket("0.001", "ns", 10**9, ("benchmark-0-nano.rbel.md",), exclusive=True),
     "0-micro": Bucket("0.001", "µs", 10**6,
                       ("benchmark-0-micro.rbel.md", "benchmark-graph-micro.rbel.md", "benchmark-json-decode-micro.rbel.md"), exclusive=True),
-    "1ms": Bucket("0.001", "ms", 1000, ("benchmark-1ms.rbel.md", "benchmark-graph.rbel.md", "../../projects/rbel-performance/benchmarks/echo-probe/benchmark-echo-search.rbel.md", "benchmark-text.rbel.md", "benchmark-json-decode.rbel.md", "benchmark-source-match.rbel.md", "benchmark-read-text-1ms.rbel.md", "benchmark-read-text-one.rbel.md"), buffer="0.001"),
+    "1ms": Bucket("0.001", "ms", 1000, ("benchmark-1ms.rbel.md", "benchmark-graph.rbel.md", "../../areas/performance/projects/rbel-performance/benchmarks/echo-probe/benchmark-echo-search.rbel.md", "benchmark-text.rbel.md", "benchmark-json-decode.rbel.md", "benchmark-source-match.rbel.md", "benchmark-read-text-1ms.rbel.md", "benchmark-read-text-one.rbel.md"), buffer="0.001"),
     "10ms": Bucket("0.010", "ms", 1000, ("benchmark-10ms.rbel.md", "benchmark-read-text-10ms.rbel.md")),
     "20ms": Bucket("0.020", "ms", 1000, ("benchmark-slow.rbel.md",),
                    ("examine_bell", "leave_crypt"), buffer="0.005"),
