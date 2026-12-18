@@ -37,6 +37,17 @@ Completed
 ```rbel code=queue
 (set active nil waiting nil)
 
+; A running mention is also a durable job. An interrupted slot has
+; lost its key but retains its nonzero source until its result arrives.
+(define-function counts ()
+  (arr (if enabled (second (query store '(array "job-count"))) 0)
+       (length active)
+       (length (filter active (function (job) (second job))))
+       (length (filter active (function (job)
+         (and (not (second job)) (not (= 0 (third job)))))))
+       (length waiting)))
+(export counts)
+
 (define-function start-job (thread key message author question)
   (set active (bel/cons (list thread key message) active))
   (when key (say (io "trim" started-label) " " key))

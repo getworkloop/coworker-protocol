@@ -38,6 +38,44 @@ key and plaintext SQLite log on the host. Each invitation includes the
 TLS certificate for this room, valid for 30 days. This demo has no
 certificate renewal or individual invitation revocation.
 
+## Inspect a running graph
+
+Add `--status` when starting a host to enable local, read-only inspection.
+For example, from the repository root, start a disposable host in one terminal
+and use its printed room path in another.
+
+```sh
+export ROOM="$(mktemp -d)/room"
+echo "$ROOM"
+deno run -A projects/teamworkloop/io.ts chat host "$ROOM" --port 0 --status
+```
+
+```sh
+deno run -A projects/teamworkloop/status.ts /path/to/room
+```
+
+Keep the room private. Anyone who can connect to its Unix socket can inspect
+counts. The resolved path including `/status.sock` must fit in 103 bytes.
+The operator needs no invitation or assistant turn. Each invocation prints
+one JSON object. The graph is identified by its resolved room path and the
+host instance by a UUID that changes on restart.
+
+- `durableJobs` includes both `activeMentions` and `queuedMentions`.
+- `activeSlots` includes active mentions, ordinary deliveries and
+  `interruptedSlots` still awaiting worker results. `waitingDeliveries`
+  counts conversations with ordinary deliveries waiting to start.
+- `pendingWritesAtConnect` counts potentially mutating store requests awaiting
+  acknowledgement when the operator connects. The host samples the other
+  counts between events, after store replies, so `pendingWrites` is zero
+  at that point. A blocked store can delay the sample.
+
+A running host can accept work immediately after a snapshot. Even all zeros
+do not authorize a restart. An unavailable host or a five-second timeout
+returns a nonzero exit code and leaves the host alone.
+
+Run `deno run -A projects/teamworkloop/test_status.ts` to exercise two
+disposable hosts and a fake assistant.
+
 ## Diagnose a connection
 
 The host writes one JSON line per connection event to stderr. Group events

@@ -1,3 +1,4 @@
+import { serveStatus } from "./status.ts";
 import { checkpoint, Codex, type Delivery } from "./codex_worker.ts";
 // OS services for the RBel documents. Only the local interpreter writes
 // commands. Network lines are data returned by "event" or "read".
@@ -170,6 +171,22 @@ function start(
   return id;
 }
 let watched = -1;
+// Host queries are serialized. Treat unknown store operations as possible
+// writes until the store acknowledges them.
+const readOnly = new Set([
+  "directory",
+  "catalog",
+  "undelivered",
+  "positions",
+  "history",
+  "next",
+  "pending",
+  "stops",
+  "jobs",
+  "job-count",
+]);
+let pendingWrites = 0;
+let reportStatus: ReturnType<typeof serveStatus> | undefined;
 async function stop(id: number) {
   const p = children.get(id);
   if (p) {
@@ -514,14 +531,28 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         clearTimeout(timer);
       }
     }
+    case "listenStatus":
+      reportStatus = serveStatus(
+        a,
+        () => emit("status", 0),
+        () => pendingWrites,
+      );
+      return;
+    case "status":
+      reportStatus!(a);
+      return;
     case "watch":
       watched = a;
       if (children.get(a)?.exitCode !== null) emit("exit", a);
       return;
-    case "read":
-      return await read(a, b);
+    case "read": {
+      const reply = await read(a, b);
+      if (a === watched && reply !== null) pendingWrites = 0;
+      return reply;
+    }
     case "write": {
       const p = children.get(a);
+      if (p && a === watched && !readOnly.has(c)) pendingWrites++;
       if (p) p.stdin.write(b + "\n");
       else {
         const s = sockets.get(a);

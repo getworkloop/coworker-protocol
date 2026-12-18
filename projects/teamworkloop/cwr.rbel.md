@@ -349,6 +349,7 @@ Desktop to keep every post visible. The request key stays on the host.
             (contains? (launch/visible name (cwr/create--ref launch/instance 'conversation thread))
                        (cwr/create--ref launch/instance 'message source)))))
         (and enabled (= op "stop")) (launch/stop name target key text)
+        (and enabled (= op "job-count")) (list 'array (length launch/queue))
         (and enabled (= op "jobs")) (bel/cons 'array (map launch/queue launch/job))
         (and enabled (= op "reply")) (launch/reply name key text)
         (error 'invalid-command)))))

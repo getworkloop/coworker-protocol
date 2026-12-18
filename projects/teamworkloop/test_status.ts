@@ -1,0 +1,114 @@
+import { DatabaseSync } from "node:sqlite";
+import { startTestRoom } from "./test_room.ts";
+
+function check(ok: unknown, reason: string) {
+  if (!ok) throw Error(reason);
+}
+
+const inspect = (root: string) =>
+  new Deno.Command(Deno.execPath(), {
+    args: ["run", "-A", import.meta.dirname + "/status.ts", root + "/room"],
+  }).output();
+async function status(root: string) {
+  const result = await inspect(root);
+  check(result.success, new TextDecoder().decode(result.stderr));
+  const report = JSON.parse(new TextDecoder().decode(result.stdout));
+  check(
+    report.graph === Deno.realPathSync(root + "/room") &&
+      report.state === "running" && report.instance,
+    "identity",
+  );
+  return report;
+}
+
+const root = Deno.makeTempDirSync(), other = Deno.makeTempDirSync();
+try {
+  const first = await startTestRoom(root, true);
+  let instance;
+  try {
+    const idle = await status(root);
+    instance = idle.instance;
+    check(
+      idle.durableJobs === 0 && idle.activeSlots === 0 &&
+        idle.pendingWrites === 0,
+      "idle",
+    );
+    const room = first.a.conversations[0];
+    const working = Promise.withResolvers<number>();
+    room.onProgress((id, text) => {
+      if (text === "Holding") working.resolve(id);
+    });
+    const held = await room.sendMessage("@assistant hold");
+    const stopped = held.completion.catch(() => null);
+    const source = await working.promise;
+    const queued = await room.sendMessage("@assistant secret");
+    await room.sendMessage("ordinary delivery");
+    const busy = await status(root);
+    check(
+      busy.instance === instance && busy.activeSlots === 1 &&
+        busy.activeMentions === 1 &&
+        busy.queuedMentions === 1 && busy.durableJobs === 2 &&
+        busy.waitingDeliveries === 1 &&
+        !JSON.stringify(busy).includes("secret"),
+      JSON.stringify(busy),
+    );
+    // Hold a write on this disposable host across the operator connection.
+    const db = new DatabaseSync(root + "/room/launch.sqlite");
+    db.exec("BEGIN IMMEDIATE");
+    const post = room.sendMessage("blocked");
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const snapshot = status(root);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    db.exec("ROLLBACK");
+    db.close();
+    await post;
+    const after = await snapshot;
+    check(
+      after.pendingWritesAtConnect === 1 && after.pendingWrites === 0,
+      JSON.stringify(after),
+    );
+    const second = await startTestRoom(other, true);
+    try {
+      const separate = await status(other);
+      check(
+        separate.instance !== instance && !separate.durableJobs &&
+          !separate.activeSlots,
+        "separate hosts",
+      );
+    } finally {
+      await second.close();
+    }
+    Deno.writeTextFileSync(root + "/hold-interrupt", "");
+    check(await room.stopResponse!(source, "stop"), "stop");
+    check(await stopped === null, "cancelled");
+    const interrupted = await status(root);
+    check(
+      interrupted.activeSlots === 1 && interrupted.interruptedSlots === 1 &&
+        interrupted.activeMentions === 0 && interrupted.queuedMentions === 1 &&
+        interrupted.durableJobs === 1,
+      JSON.stringify(interrupted),
+    );
+    Deno.removeSync(root + "/hold-interrupt");
+    await queued.completion;
+    let done = await status(root);
+    for (let i = 0; i < 20 && done.activeSlots; i++) done = await status(root);
+    check(
+      done.activeSlots === 0 && done.durableJobs === 0 &&
+        done.waitingDeliveries === 0,
+      "settled",
+    );
+  } finally {
+    await first.close();
+  }
+  check(!(await inspect(root)).success, "dead host");
+  const restart = await startTestRoom(root, true);
+  try {
+    check((await status(root)).instance !== instance, "fresh host");
+  } finally {
+    await restart.close();
+  }
+  console.log("Status passed");
+} finally {
+  Deno.removeSync(root, { recursive: true });
+  Deno.removeSync(other, { recursive: true });
+}

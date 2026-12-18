@@ -1,7 +1,7 @@
 import { connectRoom } from "./remote.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 
-export async function startTestRoom(root: string) {
+export async function startTestRoom(root: string, status = false) {
   const folder = root + "/room";
   Deno.writeTextFileSync(
     root + "/codex",
@@ -22,6 +22,7 @@ exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@"
       "--port",
       "0",
       "--assistant",
+      ...(status ? ["--status"] : []),
     ],
     env: {
       TEAMWORKLOOP_CODEX_HOME: root,

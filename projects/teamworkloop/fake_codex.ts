@@ -33,6 +33,11 @@ for await (
   }
   if (method === "turn/interrupt") {
     Deno.writeTextFileSync(root + "/interrupt", params.turnId);
+    while (
+      await Deno.stat(root + "/hold-interrupt").then(() => true, () => false)
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
     send({ id, result: {} });
     send({
       method: "turn/completed",
