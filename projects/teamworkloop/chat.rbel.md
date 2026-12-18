@@ -152,11 +152,13 @@ processing the first client event.
            (list (record/get (read-invitation (invite name)) "token") name)))
          store (open-log (path (third room)) (when enabled (first room)))))
   (io "watch" store)
+  (when (contains? arguments "--status") (io "listenStatus" folder))
   (say "Listening on " bind " " (io "listen" bind port (path "host.pem") (path "host.key")))
   (worker/check-work)
   (while t
     (let (_ kind peer line . extra) (append (io "event") (list nil nil))
       (if (= kind "closed") (set read-peers (filter read-peers (function (p) (not (= p peer)))) stop-peers (filter stop-peers (function (p) (not (= p peer)))) clients (filter clients (function (c) (not (= peer (first c))))))
+          (= kind "status") (io "status" (worker/counts))
           (= kind "result") (worker/finish peer line)
           (= kind "progress") (worker/progress peer line)
           (= kind "exit") (error 'log-stopped)

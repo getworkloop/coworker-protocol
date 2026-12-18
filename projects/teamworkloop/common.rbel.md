@@ -61,7 +61,7 @@ refer to that operator's working directory.
     (unless (= (receive p) '(array "ready")) (error 'room-not-ready))
     p))
 (define-function query (p request)
-  (send-line p request)
+  (io "write" p (encode request) (second request))
   (receive p))
 (define-function dial (host port file live)
   (let ticket (read-invitation file)
