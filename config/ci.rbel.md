@@ -32,7 +32,8 @@ the names below.
              ("native-suite" "Run native suite and compiler checks")
              ("default-build" "Check default RBel build")
              ("configuration" "Generated repository configuration")
-             ("reference-behavior" "Bel reference behavior")))))
+             ("reference-behavior" "Bel reference behavior")
+             ("release" "Publish tested RBel revision")))))
 ```
 
 The quote before the list keeps its entries as data. A job ID stays
@@ -284,6 +285,30 @@ to GitHub as soon as all three required jobs finish.
     ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.configuration.result }}' = success"))))
 ```
 
+### Publish tested revisions
+
+The macOS publisher polls the latest stable GitHub release hourly. Serialize
+publication and skip revisions already covered by a newer release, including
+late retries. Only this job can write releases. It runs no repository code.
+
+```rbel code=release
+(set ci/release
+  '(array (object
+    ("name" "Publish a stable release if the tested commit advances the latest release")
+    ("env" (object ("GH_TOKEN" "${{ github.token }}")))
+    ("run" "set -euo pipefail
+latest=$(gh api \"repos/$GITHUB_REPOSITORY/releases/latest\" --jq .tag_name)
+status=$(gh api \"repos/$GITHUB_REPOSITORY/compare/$latest...$GITHUB_SHA\" --jq .status)
+case \"$status\" in
+  ahead) ;;
+  identical|behind) echo \"Already covered by $latest\"; exit 0 ;;
+  *) echo \"Unexpected release history: $status\" >&2; exit 1 ;;
+esac
+tag=\"rbel-$(date -u +%Y-%m-%d)-${GITHUB_SHA:0:12}\"
+gh release create \"$tag\" --repo \"$GITHUB_REPOSITORY\" --target \"$GITHUB_SHA\" --latest --title \"RBel ${tag#rbel-}\" --notes \"Tested revision $GITHUB_SHA. The macOS download updates separately after signing and notarization.\"
+"))))
+```
+
 Each entry gives the job ID, timeout in minutes, steps and any extra
 options. A missing timeout leaves the GitHub default in place.
 
@@ -299,7 +324,12 @@ options. A missing timeout leaves the GitHub default in place.
       '("if" "always()"))
     (list "configuration" 20 ci/configuration)
     (list "reference-behavior" 20 ci/reference
-      '("needs" (array "configuration")))))
+      '("needs" (array "configuration")))
+    (list "release" 5 ci/release
+      '("if" "github.event_name == 'push' && github.ref == 'refs/heads/main'")
+      '("needs" (array "native-tests" "terraform" "reference-behavior"))
+      '("concurrency" "rbel-stable-release")
+      '("permissions" (object ("contents" "write"))))))
 ```
 
 Check both directions. A typo can leave one ID without a job and another
