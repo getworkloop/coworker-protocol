@@ -315,7 +315,7 @@ async function respond(delivery: Delivery) {
     server.busy = true;
     const answer = await server.client.deliver(
       delivery,
-      (text) => emit("progress", thread, text),
+      (text, activity) => emit("progress", thread, text, activity ?? null),
     );
     server.busy = false;
     emit("result", thread, answer);
@@ -506,7 +506,17 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return;
     case "progress":
       if (subscribed.has(a)) {
-        await call("write", a, JSON.stringify(["progress", b, c, d]));
+        await call(
+          "write",
+          a,
+          JSON.stringify([
+            "progress",
+            b,
+            c,
+            d,
+            ...(Array.isArray(e) && e.length ? [e] : []),
+          ]),
+        );
       }
       return;
     case "printable":

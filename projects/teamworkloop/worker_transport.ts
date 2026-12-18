@@ -33,7 +33,7 @@ export class WorkerTransport {
   async deliver(
     [folder, room, source, , , instructions, messages, current, parent]:
       Delivery,
-    progress: (text: string) => void,
+    progress: (text: string, activity?: unknown[]) => void,
   ) {
     this.cancellation = undefined;
     const state = checkpoint(folder, room);
@@ -60,7 +60,7 @@ export class WorkerTransport {
     while (true) {
       const line = await this.output();
       if (!line) throw Error("Worker stopped");
-      const [op, value, through, protocol, reply] = JSON.parse(line);
+      const [op, value, ...args] = JSON.parse(line);
       switch (op) {
         case "write": {
           if (!allowed.size) {
@@ -84,7 +84,8 @@ export class WorkerTransport {
           this.input(response);
           break;
         }
-        case "save":
+        case "save": {
+          const [through, protocol, reply] = args;
           if (reply !== undefined && !reply.trim()) throw Error("Empty reply");
           commit(folder, room, {
             id: value,
@@ -93,11 +94,12 @@ export class WorkerTransport {
             reply,
           });
           break;
+        }
         case "interrupt":
           this.cancellation = value;
           break;
         case "progress":
-          progress(value);
+          progress(value, args[0]);
           break;
         case "result":
           this.cancellation = undefined;

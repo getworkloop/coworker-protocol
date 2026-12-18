@@ -91,11 +91,11 @@ Completed
 Progress is live only. Only a final answer closes the durable request.
 
 ```rbel code=reply
-(define-function progress (thread text)
+(define-function progress (thread text activity)
   (let job (get thread active)
     (when (and (second job) (identical? t (io "printable" text)))
       (map clients (function ((peer name desktop))
-        (if (identical? desktop 'v2) (io "progress" peer thread (third job) text)
+        (if (identical? desktop 'v2) (io "progress" peer thread (third job) text activity)
             (and (not desktop) (= thread 1)) (send-line peer (arr "assistant (working)" text))))))))
 (export progress)
 ```

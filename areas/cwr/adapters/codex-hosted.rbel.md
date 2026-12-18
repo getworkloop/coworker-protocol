@@ -69,20 +69,48 @@ as JSON and never treated as a host operation.
         (list (list "threadId" thread) (list "items" (bel/cons 'array items)))))
       (codex-app-server/operation-result "thread/inject_items"))))
 
+; Only public categories and exit codes may leave the worker. Number items
+; locally so provider IDs, arguments, output and paths stay private.
+(define-function activity-reporter ()
+  (bel/with (ids nil)
+    (function (item done)
+      (with (kind (record/get item "type") id (record/get item "id")
+             category (get kind '(("commandExecution" "command" "Command")
+                 ("fileChange" "file" "File change") ("mcpToolCall" "tool" "Tool call")
+                 ("webSearch" "search" "Web search") ("imageView" "image" "Image review")
+                 ("imageGeneration" "generation" "Image generation")
+                 ("collabAgentToolCall" "delegation" "Agent task") ("contextCompaction" "compaction" "Context compaction")))
+             label (third category)
+             status (record/get item "status")
+             code (when (and done (= kind "commandExecution")) (record/get item "exitCode")))
+        (when (and label id (string? id))
+          (unless (get id ids)
+            (set ids (bel/cons (list id (+ 1 (length ids))) ids)))
+          (let state (if (not done) "running"
+                          (contains? '("cancelled" "canceled" "interrupted") status) "stopped"
+                          (or (contains? '("failed" "declined" "error") status)
+                              (and (integer? code) (not (= code 0)))) "failed"
+                          "completed")
+            (emit "progress" (append label " " state)
+              (list 'array (second (get id ids)) (second category) label state
+                    (if (integer? code) code 'null)))))))))
+
 (define-function observe-turn (thread)
-  (bel/with (turn nil)
+  (bel/with (turn nil report (activity-reporter))
     (function (event)
-      (with (params (record/get event "params") item (record/get params "item"))
+      (with (params (record/get event "params") item (record/get params "item")
+             method (record/get event "method") done (= method "item/completed"))
         (if (= (record/get event "id") "turn/start")
             (do (set turn (record/get (record/get (record/get event "result") "turn") "id"))
                 (when turn (emit "interrupt" (rpc-line "turn/interrupt"
                   (list (list "threadId" thread) (list "turnId" turn))))))
             (and turn (= (record/get params "threadId") thread)
                  (= (record/get params "turnId") turn)
-                 (= (record/get event "method") "item/completed")
-                 (= (record/get item "type") "agentMessage")
-                 (= (record/get item "phase") "commentary"))
-            (emit "progress" (record/get item "text")))))))
+                 (or done (= method "item/started")))
+            (if (and done (= (record/get item "type") "agentMessage")
+                     (= (record/get item "phase") "commentary"))
+                (emit "progress" (record/get item "text"))
+                (report item done)))))))
 
 (define-function respond (thread protocol current)
   (outbound (rpc-line "turn/start"
@@ -100,7 +128,7 @@ as JSON and never treated as a host operation.
           (codex-app-server/initialize t)
           (set active-thread (connect-thread saved
             (if (= protocol "text") instructions
-                (append instructions (list \lf) "Publish the final answer exactly once with cwr_reply. Plain text is private."))
+                (append instructions (list \lf) "Publish the final answer exactly once with cwr_reply. Commentary is visible to room members. Keep private information out of updates."))
             cwd (identical? write-mode t) model))
           (unless saved (emit "save" active-thread 0 protocol)))
         (when (and saved (not (= active-thread saved))) (error 'wrong-codex-thread))
