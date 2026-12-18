@@ -1614,6 +1614,15 @@ fn simple_equal(left: &Value, right: &Value) -> Option<bool> {
 // first, as the public definition does. Budget every visit, including
 // shared tails, so cycles decline even when both roots are identical.
 pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) -> Option<bool> {
+    scan_pairs::<false>(left, right, cache)
+}
+
+// Only the guarded version search compares recovered IDs with wire IDs by value.
+pub(super) fn version_key_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) -> Option<bool> {
+    scan_pairs::<true>(left, right, cache)
+}
+
+fn scan_pairs<const VERSION_KEY: bool>(left: &Value, right: &Value, cache: &mut UnaryLengths) -> Option<bool> {
     fn foreign(parts: &(Value, Value)) -> bool {
         if !compact_named(&parts.0, "lit") { return false; }
         let Value::Pair(rest) = &parts.1 else { return false };
@@ -1621,7 +1630,7 @@ pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) 
         compact_named(&rest.0, "num") &&
             matches!(&rest.1, Value::Pair(next) if compact_named(&next.borrow().0, "foreign"))
     }
-    fn walk(a: &Value, b: &Value, fuel: &mut usize, depth: usize, cache: &mut UnaryLengths) -> Option<bool> {
+    fn walk<const VERSION_KEY: bool>(a: &Value, b: &Value, fuel: &mut usize, depth: usize, cache: &mut UnaryLengths) -> Option<bool> {
         let mut owned = None;
         loop {
             let (a, b) = match &owned { Some((x, y)) => (x, y), None => (a, b) };
@@ -1631,7 +1640,7 @@ pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) 
             };
             let (left, right) = (x.borrow(), y.borrow());
             if foreign(&left) || foreign(&right) {
-                // Recovered reference keys can mix compact and unary integers.
+                if !VERSION_KEY { return None; }
                 // Decline decimals, malformed descriptors and cyclic numbers.
                 return Some(comparison_integer_text(a)? == comparison_integer_text(b)?);
             }
@@ -1643,20 +1652,20 @@ pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) 
                 if !identical(&left.0, &right.0) { return Some(false); }
             } else {
                 if depth == 0 { return None; }
-                if !walk(&left.0, &right.0, fuel, depth - 1, cache)? { return Some(false); }
+                if !walk::<VERSION_KEY>(&left.0, &right.0, fuel, depth - 1, cache)? { return Some(false); }
             }
             // Short paths can borrow both tails. Bound the extra frames
             // across the whole comparison using the same monotonically
             // decreasing fuel. Long spines retain the iterative cursor.
             if *fuel > 1024 - 16 {
-                return walk(&left.1, &right.1, fuel, depth, cache);
+                return walk::<VERSION_KEY>(&left.1, &right.1, fuel, depth, cache);
             }
             let next = (left.1.clone(), right.1.clone());
             drop((left, right));
             owned = Some(next);
         }
     }
-    walk(left, right, &mut 1024, 32, cache)
+    walk::<VERSION_KEY>(left, right, &mut 1024, 32, cache)
 }
 
 fn compact_root(value: &Value) -> bool {

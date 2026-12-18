@@ -1343,7 +1343,7 @@ impl Evaluator {
             let Value::Pair(head) = &entry.0 else { return None };
             let first = head.borrow();
             if !Self::exact_tail(&first.1, width.checked_sub(1)?) { return None; }
-            let equal = base::scan_equal(key, &first.0, &mut self.library.unary_lengths.borrow_mut())?;
+            let equal = base::version_key_equal(key, &first.0, &mut self.library.unary_lengths.borrow_mut())?;
             if equal {
                 let Value::Pair(second) = &first.1 else { return None };
                 let args = [second.borrow().0.clone(), limit.clone()];
@@ -2610,8 +2610,13 @@ mod tests {
         let compact = evaluate(&mut e, r#"(rbel/integer/from-text "1000")"#);
         let wire = crate::eval::integer_value(1000);
         let key = |id| list([symbol("message"), id]);
-        assert_eq!(base::scan_equal(&key(compact.clone()), &key(wire.clone()),
-                                    &mut base::UnaryLengths::default()), Some(true));
+        let mut lengths = base::UnaryLengths::default();
+        let saved = key(compact.clone());
+        let received = key(wire.clone());
+        assert_eq!(base::scan_equal(&saved, &received, &mut lengths), None);
+        assert_eq!(base::version_key_equal(&saved, &received, &mut lengths), Some(true));
+        assert_eq!(base::version_key_equal(&received, &saved, &mut lengths), Some(true));
+        assert_eq!(base::version_key_equal(&saved, &key(args[1].clone()), &mut lengths), Some(false));
         for (a, b, expected) in [(compact.clone(), wire, "t"),
                                  (compact, args[1].clone(), "nil")] {
             crate::assert_value(&e.whole_comparison_with_limit(&[a, b], &globe, usize::MAX).unwrap(), expected);
