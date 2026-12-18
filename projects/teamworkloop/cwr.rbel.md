@@ -39,13 +39,13 @@ drive the assistant session. The worker may restart between turns.
                   'execution_grants (when enabled '(((assistant assistant) (worker))))))
     (cwr/create--graph pack 'randall setup '((rbel-session session nil)))))
 
-(define-function launch/open (enabled)
+(define-function launch/open (enabled (optional cache))
   (with (graph (launch/graph enabled)
           draft (list (first graph) (list (cwr/get--graph-state graph)))
           revision (if (contains? launch/people 'jose) "launch-v4"
                        (contains? launch/people 'justin) "launch-v3"
                        enabled "launch-v2" "launch-v1")
-          shared (graph-log/shared graph draft "log" revision))
+          shared (graph-log/shared graph draft "log" revision cache))
     (set launch/draft draft launch/instance graph
          launch/edit (third shared)
          launch/thread (cwr/create--ref graph 'conversation 1)
@@ -357,11 +357,11 @@ Desktop to keep every post visible. The request key stays on the host.
   (rbel/write-text (std/json/encode-tagged value) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
-(define-function project/open ((optional role nil))
+(define-function project/open ((optional role nil) (optional cache))
   (set launch/people (if (identical? role 'launch) '(randall dan justin jose)
                          (identical? role 'team) '(randall dan justin) '(randall dan)))
   (let enabled (contains? '(assistant team launch) role)
-    (launch/open enabled)
+    (launch/open enabled cache)
     (set launch/queue nil)
     (when enabled (launch/recover) (set launch/stopped (launch/stops)))
     (launch/write '(array "ready"))

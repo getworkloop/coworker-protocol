@@ -1,3 +1,4 @@
+mod snapshot;
 use rbel_host::RbelHost;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use serde_json::{json, Value};
@@ -156,6 +157,7 @@ fn initialize(
             records(&store, input).map(|v| v.to_string()).map_err(|e| e.to_string())
         });
     }
+    let cache_db = db.clone();
     host.bind("log", move |input| {
         request(&db, input)
             .map(|v| v.to_string())
@@ -193,6 +195,9 @@ fn initialize(
         });
     }
     host.load_document(Path::new("cwr.rbel.md"))?;
+    let startup = if startup == r#"(project/open (text-to-symbol "launch"))"# {
+        snapshot::install(host, cache_db).unwrap_or(startup)
+    } else { startup };
     host.eval_printed(startup)?;
     Ok(())
 }

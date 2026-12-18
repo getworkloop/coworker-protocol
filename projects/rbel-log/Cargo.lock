@@ -656,6 +656,7 @@ name = "rbel-log"
 version = "0.1.0"
 dependencies = [
  "rbel-host",
+ "ring",
  "rusqlite",
  "serde_json",
 ]
