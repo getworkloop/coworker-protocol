@@ -1289,7 +1289,9 @@ impl Evaluator {
                 observing = false;
             }
         }
-        const SCAN_LIMIT: usize = 512;
+        // A versioned lookup can cross many rows before the first visible
+        // match. Bound the walk independently of the 512-row index blocks.
+        const SCAN_LIMIT: usize = 4096;
         let record = |index: &mut row_index::Index, cells| {
             if observing {
                 index.policy.record_scan(cells);
@@ -1459,7 +1461,7 @@ impl Evaluator {
         let mut last = 0;
         let mut ordered = true;
         for arg in args {
-            let count = base::aot::whole_length(arg, 512)?;
+            let count = base::aot::whole_length(arg, base::UNARY_LIMIT)?;
             ordered &= last <= count;
             last = count;
         }
@@ -2002,6 +2004,15 @@ mod tests {
         binding.borrow_mut().1 = crate::eval::integer_value(10);
         let [answer] = base::fields(&find(&mut e, &pred, &rows).unwrap()).unwrap();
         assert!(identical(&newer, &answer));
+        // Both the checkpoint and the matching row are beyond 512.
+        binding.borrow_mut().1 = crate::eval::integer_value(579);
+        let recent = list([symbol("b"), crate::eval::integer_value(580)]);
+        let visible = list([symbol("b"), crate::eval::integer_value(579)]);
+        let filler = list([symbol("a"), symbol("unused")]);
+        let history = Value::list(std::iter::repeat_n(filler, 2050),
+            list([recent, visible.clone()]));
+        let [answer] = base::fields(&find(&mut e, &pred, &history).unwrap()).unwrap();
+        assert!(identical(&visible, &answer));
         let miss = evaluate(&mut e, &format!("(let key 'x (let limit (litnum (list '+ i2 i1) srzero) {body}))"));
         crate::assert_value(&find(&mut e, &miss, &rows).unwrap(), "(nil)");
         let shadow = evaluate(&mut e, &format!("(let <= (fn args nil) (let key 'b (let limit (litnum (list '+ i2 i1) srzero) {body})))"));
