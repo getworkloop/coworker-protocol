@@ -6,6 +6,7 @@ type Message = {
   ref: Ref<"message">;
   conversationRef: Ref<"conversation">;
   text: string;
+  occurredAt?: number;
   authorRef: string;
   replyToMessageRef: Ref<"message"> | null;
 };
@@ -46,6 +47,13 @@ export async function connectRoom(
     string,
     ReturnType<typeof Promise.withResolvers<boolean>>
   >();
+  const reads = new Map<
+    string,
+    ReturnType<typeof Promise.withResolvers<void>>
+  >();
+  const positions = new Map<number, number>();
+  const positionListeners = new Map<number, () => void>();
+  let supportsReads = false;
   let supportsStop = false;
   const replies = new Map<
     number,
@@ -84,6 +92,8 @@ export async function connectRoom(
   function close(error?: Error) {
     if (closed) return;
     closed = true;
+    for (const read of reads.values()) read.reject(error ?? disconnected);
+    reads.clear();
     for (const c of listeners) error ? c.error(error) : c.close();
     for (
       const p of [...edits.values(), ...waiting.values(), ...replies.values()]
@@ -109,6 +119,22 @@ export async function connectRoom(
   }
   const updates = new Map<number, (source: number, text: string) => void>();
   function append(frame: unknown[]) {
+    if (supportsReads && frame[0] === "read-position") {
+      const [, room, id, receipt] = frame;
+      if (
+        typeof room !== "number" || typeof id !== "number" ||
+        !Number.isSafeInteger(id) || id < 0
+      ) throw disconnected;
+      if (id > (positions.get(room) ?? 0)) {
+        positions.set(room, id);
+        positionListeners.get(room)?.();
+      }
+      if (typeof receipt === "string") {
+        reads.get(receipt)?.resolve();
+        reads.delete(receipt);
+      }
+      return;
+    }
     if (supportsStop && frame[0] === "pending") {
       const [, room, source] = frame;
       if (typeof room !== "number" || typeof source !== "number") {
@@ -193,6 +219,10 @@ export async function connectRoom(
       ref: messageRef(id),
       conversationRef: room.ref,
       authorRef: author,
+      occurredAt: typeof frame[7] === "number" && frame[7] > 0 &&
+          frame[7] <= 8640000000000000
+        ? frame[7]
+        : undefined,
       text,
       replyToMessageRef: source === null ? null : messageRef(source),
     };
@@ -237,6 +267,22 @@ export async function connectRoom(
           void write(JSON.stringify([request, "stop", n, "stop", source]))
             .catch(() => close(disconnected));
           return result.promise;
+        }
+        : undefined,
+      readPosition: supportsReads ? () => positions.get(n) ?? 0 : undefined,
+      onReadPosition(fn: () => void) {
+        positionListeners.set(n, fn);
+      },
+      readThrough: supportsReads
+        ? async (id: number) => {
+          if (closed) throw disconnected;
+          const receipt = crypto.randomUUID();
+          const result = Promise.withResolvers<void>();
+          reads.set(receipt, result);
+          void write(JSON.stringify([receipt, "read", n, "read-through", id]))
+            .catch(() => close(disconnected));
+          await result.promise;
+          if ((positions.get(n) ?? 0) < id) throw Error("Message unavailable");
         }
         : undefined,
       pendingSources() {
@@ -324,8 +370,10 @@ export async function connectRoom(
   const timeout = setTimeout(() => close(disconnected), 30000);
   try {
     await write("desktop-v2 " + token);
-    const [version, self, people, enabled, capability, stop, channels] =
+    const [version, self, people, enabled, capability, stop, channels, reads] =
       await receive();
+    supportsReads = reads === "read-positions";
+    if (supportsReads) await write("subscribe-reads");
     supportsStop = stop === "stop";
     if (supportsStop) await write("subscribe-stop");
     if (capability === "progress") await write("subscribe-progress");

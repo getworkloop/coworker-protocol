@@ -67,7 +67,8 @@ drive the assistant session. The worker may restart between turns.
           source (record/get message 'reply_to_message_ref)
           row (list 'array (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (cwr/read--resource session source) 'text) "")
-                      (launch/ref ref) (if source (launch/ref source) '(array))))))
+                      (launch/ref ref) (if source (launch/ref source) '(array))
+                      (or (record/get message 'posted_ms) 0)))))
 
 (define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
 (define-function launch/session (name sessions)
@@ -91,6 +92,28 @@ drive the assistant session. The worker may restart between turns.
           since (if (= name "justin") (record/get thread 'justin-joined)
                     (= name "jose") (record/get thread 'jose-joined)))
     (if since (filter refs (function (ref) (> (third ref) since))) refs)))
+```
+
+## Private read positions
+
+Each authenticated member advances only through messages visible to them.
+Replayed and out-of-order reads never move their position backwards.
+
+```rbel code=positions
+(define-function launch/position (name n id)
+  (with (session (launch/session name launch/sessions)
+          actor (first (cwr/resolve--session session))
+          cursor (cwr/create--ref launch/instance 'read-position (list actor n))
+          graph launch/instance
+          through (if (cwr/find--record graph cursor (first (cwr/get--graph-state graph)))
+                      (record/get (cwr/read--resource session cursor) 'through) 0))
+    (if (and id (> id through) (get n (launch/directory))
+             (contains? (launch/visible name (cwr/create--ref graph 'conversation n))
+                        (cwr/create--ref graph 'message id)))
+        (do (launch/edit (function ()
+              (launch-store/save--position launch/draft cursor actor id)))
+            id)
+        through)))
 ```
 
 ## Rename a branch
@@ -180,18 +203,19 @@ Desktop to keep every post visible. The request key stays on the host.
     (launch/insert "" "engineering" "#engineering" 0 0))
   (bel/cons 'array (map (launch/directory) launch/public)))
 
-(define-function launch/post (name key text ask target)
+(define-function launch/post (name key text ask target time)
   (let writer (launch/session name launch/writers)
     (launch/edit (function ()
       (with (grants (cwr/get--session-grants writer)
               post (cwr/send--message writer target
                      (record/create 'send_id key 'text text) grants)
               source (record/get post 'message_ref))
+        (launch-store/stamp launch/draft source time)
         (list source (when ask
           (cwr/request--invocation writer 'assistant 'respond_to--message
             (record/create 'request_id key 'source_message_ref source) grants))))))))
 
-(define-function launch/send (name key text ask target)
+(define-function launch/send (name key text ask target time)
   (with (session (launch/session name launch/sessions)
           actor (first (cwr/resolve--session session))
           sends (third (cwr/get--graph-state launch/instance))
@@ -201,7 +225,7 @@ Desktop to keep every post visible. The request key stays on the host.
           (if (and (= thread target) (= original text))
               (list 'array "replay" (launch/ref (record/get receipt 'message_ref)))
               '(array "conflict")))
-        (let (source work) (launch/post name key text ask target)
+        (let (source work) (launch/post name key text ask target time)
           (when work (set launch/queue (append launch/queue (list work))))
           (launch/deliver source)))))
 
@@ -261,13 +285,15 @@ Desktop to keep every post visible. The request key stays on the host.
             '(array "stopped"))
         '(array "denied"))))
 
-(define-function launch/reply (key text)
+(define-function launch/reply (key text time)
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
     (unless work (error 'wrong-response))
     (launch/edit (function ()
       (cwr/request--invocation launch/responder (record/get (cwr/read--resource launch/assistant work) 'conversation_ref) 'reply_to--message
         (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
-        (cwr/get--session-grants launch/responder))))
+        (cwr/get--session-grants launch/responder))
+      (let outcome (cwr/read--resource launch/responder (cwr/await--outcome launch/responder work))
+        (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time))))
     (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
@@ -290,6 +316,10 @@ Desktop to keep every post visible. The request key stays on the host.
                               (not (find launch/stopped (function (row) (= (third row) (third ref))))))))
             (list 'array launch/instructions
               (bel/cons 'array (map fresh (function (ref) (launch/read launch/assistant ref)))))))
+        (= op "positions")
+        (bel/cons 'array (map (launch/directory) (function ((room . metadata))
+          (list 'array room (launch/position name room nil)))))
+        (= op "read-through") (list 'array (launch/position name n key))
         (= op "history")
         (let session (launch/session name launch/sessions)
           (bel/cons 'array (map (launch/visible name target)
@@ -297,7 +327,7 @@ Desktop to keep every post visible. The request key stays on the host.
         (or (= op "send") (and enabled (= op "ask")))
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))
-            (launch/send name key text (= op "ask") target) '(array "conflict")))
+            (launch/send name key text (= op "ask") target (second rest)) '(array "conflict")))
         (and enabled (= op "next")) (if launch/queue '(array t) '(array))
         (and enabled (= op "pending"))
         (bel/cons 'array (map (filter launch/queue (function (ref)
@@ -314,7 +344,7 @@ Desktop to keep every post visible. The request key stays on the host.
                        (cwr/create--ref launch/instance 'message source)))))
         (and enabled (= op "stop")) (launch/stop name target key text)
         (and enabled (= op "jobs")) (bel/cons 'array (map launch/queue launch/job))
-        (and enabled (= op "reply")) (launch/reply name key)
+        (and enabled (= op "reply")) (launch/reply name key text)
         (error 'invalid-command)))))
 
 (define-function launch/write (value)

@@ -103,7 +103,7 @@ I couldn't finish this request. Please mention me again to retry.
     (when key
       (let answer (if (and (string? raw) (io "trim" raw) (identical? t (io "printable" raw)))
                       raw (io "trim" retry-message))
-        (broadcast (query store (arr "reply" key answer)) nil nil thread)
+        (broadcast (query store (arr "reply" key answer (io "now"))) nil nil thread)
         (say (io "trim" completed-label) " " key))))
   (set active (filter active (function (job) (not (= thread (first job))))))
   (check-work))

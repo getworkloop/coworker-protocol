@@ -59,6 +59,7 @@ async function start() {
   }
 }
 try {
+  let read = 0, postedAt = 0;
   let sharedThread = "";
   let pair = await start();
   try {
@@ -94,6 +95,9 @@ try {
     const child = await b.createConversation("Plan", created.ref[2]);
     check(child.parent === created.ref[2], "new channel accepts branches");
     const report = await channel.sendMessage("Motherboard outage");
+    read = report.messageRef[2];
+    postedAt = report.message.occurredAt ?? 0;
+    check(postedAt > 0, "host publication time");
     // Wait for the silent delivery before sending any mention.
     const deadline = Date.now() + 10000;
     while (
@@ -111,6 +115,46 @@ try {
       !Array.from(Deno.readDirSync(root)).some((f) => f.name === "last"),
       "ordinary post started inference",
     );
+    const secondDevice = await pair.open("dan");
+    try {
+      const remote = secondDevice.conversations[1];
+      const changed = Promise.withResolvers<void>();
+      const update = () => {
+        if (
+          remote.readPosition?.() === read &&
+          b.conversations[1].readPosition?.() === read
+        ) changed.resolve();
+      };
+      remote.onReadPosition(update);
+      b.conversations[1].onReadPosition(update);
+      await b.conversations[1].readThrough!(read);
+      const timeout = setTimeout(
+        () => changed.reject(Error("read update timeout")),
+        10000,
+      );
+      try {
+        await changed.promise;
+      } finally {
+        clearTimeout(timeout);
+      }
+      check(
+        remote.readPosition?.() === read &&
+          b.conversations[1].readPosition?.() === read,
+        "read on both devices",
+      );
+      check(
+        channel.readPosition?.() === 0,
+        "sender cannot see reader position",
+      );
+      const denied = await remote.readThrough!(read + 999).then(
+        () => false,
+        () => true,
+      );
+      check(denied, "invalid read position rejected");
+      await remote.readThrough!(read);
+    } finally {
+      await secondDevice.close();
+    }
     const create = () =>
       a.createConversation(
         "Motherboard SEV",
@@ -229,6 +273,16 @@ try {
         c.title === "#incident-response" && !c.parent
       ).length === 1,
       "channel persisted",
+    );
+    check(
+      pair.b.conversations[1].readPosition?.() === read,
+      "restart restores only valid reads",
+    );
+    check(
+      (await pair.b.conversations[1].readMessages()).find((m) =>
+        m.ref[2] === read
+      )?.occurredAt === postedAt,
+      "stable publication time",
     );
     const chats = pair.b.conversations.filter((c) => c.title === "Follow-up");
     check(chats.length === 1 && chats[0].archived, "recovery");
