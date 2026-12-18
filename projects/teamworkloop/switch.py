@@ -177,8 +177,13 @@ def check_download(tls, stream, sample):
 
 def probe(room, endpoint, hold, invitation=None):
     """Exercise the Desktop v2 TLS path for every member, without saving frames."""
-    members = {"launch.sqlite": 2, "launch-v3.sqlite": 3, "launch-v4.sqlite": 4}
-    roster = ["randall", "dan", "justin", "jose"][: members[hold["database"]]]
+    roster = {
+        "launch.sqlite": ["randall", "dan"],
+        "launch-v3.sqlite": ["randall", "dan", "justin"],
+        "launch-v4.sqlite": ["randall", "dan", "justin", "jose"],
+        "protocol-prod.sqlite": ["dan", "jose"],
+        "protocol-eng.sqlite": ["randall", "jose"],
+    }[hold["database"]]
     # The remote client needs only its invitation. The local probe also
     # checks all visible references against the verified SQLite inventory.
     sizes = None

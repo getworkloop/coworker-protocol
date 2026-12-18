@@ -23,7 +23,7 @@ runs the durable reply queue.
       (cwp/define--pack
         (record/create 'ref 'launch-pack 'coworkers workers 'parameters nil
           'resources (list (list 'threads
-            (record/create 'readers '(randall)
+            (record/create 'readers (list (first roster))
               'data (record/create 'action 'create--conversation
                 'participants (map workers (function (w) (list 'cwp/ref (record/get w 'ref))))))))
           'capabilities (append '(create--conversation send-message read-resource)

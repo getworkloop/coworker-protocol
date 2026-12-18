@@ -30,19 +30,21 @@ drive the assistant session. The worker may restart between turns.
                  declared)
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
-                  'grants (append (list (list 'host 'randall (bel/cons 'create--conversation access))
-                                        (list 'guest 'dan access))
+                  'grants (append (list (list 'host (first launch/people) (bel/cons 'create--conversation access))
+                                        (list 'guest (second launch/people) access))
                             (when (contains? launch/people 'justin) (list (list 'design 'justin access)))
-                            (when (contains? launch/people 'jose) (list (list 'jose 'jose access)))
+                            (when (contains? (drop launch/people 2) 'jose) (list (list 'jose 'jose access)))
                             (when enabled '((worker assistant (read-resource reply_to--message
                                                 execute--invocation complete--invocation)))))
                   'execution_grants (when enabled '(((assistant assistant) (worker))))))
-    (cwr/create--graph pack 'randall setup '((rbel-session session nil)))))
+    (cwr/create--graph pack (first launch/people) setup '((rbel-session session nil)))))
 
 (define-function launch/open (enabled (optional cache))
   (with (graph (launch/graph enabled)
           draft (list (first graph) (list (cwr/get--graph-state graph)))
-          revision (if (contains? launch/people 'jose) "launch-v4"
+          revision (if (= launch/people '(dan jose)) "protocol-prod-v1"
+                       (= launch/people '(randall jose)) "protocol-eng-v1"
+                       (contains? launch/people 'jose) "launch-v4"
                        (contains? launch/people 'justin) "launch-v3"
                        enabled "launch-v2" "launch-v1")
           shared (graph-log/shared graph draft "log" revision cache))
@@ -397,9 +399,11 @@ Desktop to keep every post visible. The request key stays on the host.
   (rbel/write-text (list \lf) rbel/stdout))
 
 (define-function project/open ((optional role nil) (optional cache))
-  (set launch/people (if (identical? role 'launch) '(randall dan justin jose)
+  (set launch/people (if (identical? role 'protocol-prod) '(dan jose)
+                         (identical? role 'protocol-eng) '(randall jose)
+                         (identical? role 'launch) '(randall dan justin jose)
                          (identical? role 'team) '(randall dan justin) '(randall dan)))
-  (let enabled (contains? '(assistant team launch) role)
+  (let enabled (contains? '(assistant team launch protocol-prod protocol-eng) role)
     (launch/open enabled cache)
     (set launch/queue nil)
     (when enabled (launch/recover) (set launch/stopped (launch/stops)))
