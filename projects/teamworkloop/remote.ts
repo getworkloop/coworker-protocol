@@ -126,7 +126,10 @@ export async function connectRoom(
     ) throw disconnected;
     return [value[0], value[1], value[2]];
   }
-  const updates = new Map<number, (source: number, text: string) => void>();
+  const updates = new Map<
+    number,
+    (source: number, text: string, activity?: unknown) => void
+  >();
   function append(frame: unknown[]) {
     if (supportsReads && frame[0] === "read-position") {
       const [, room, id, receipt] = frame;
@@ -180,7 +183,7 @@ export async function connectRoom(
       if (
         typeof room === "number" && typeof source === "number" &&
         typeof text === "string"
-      ) updates.get(room)?.(source, text);
+      ) updates.get(room)?.(source, text, frame[4]);
       return;
     }
     const [kind, id, author, text, source, request] = frame;
@@ -329,7 +332,9 @@ export async function connectRoom(
         stopListeners.set(n, fn);
         for (const [source, room] of stopped) if (room === n) fn(source);
       },
-      onProgress(fn: (source: number, text: string) => void) {
+      onProgress(
+        fn: (source: number, text: string, activity?: unknown) => void,
+      ) {
         updates.set(n, fn);
       },
       readMessages() {

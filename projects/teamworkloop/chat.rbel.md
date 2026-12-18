@@ -202,7 +202,7 @@ processing the first client event.
       (if (= kind "closed") (set read-peers (filter read-peers (function (p) (not (= p peer)))) stop-peers (filter stop-peers (function (p) (not (= p peer)))) clients (filter clients (function (c) (not (= peer (first c))))))
           (= kind "operator") (operator peer line)
           (= kind "result") (do (worker/finish peer line) (check-drain))
-          (= kind "progress") (worker/progress peer line)
+          (= kind "progress") (worker/progress peer line (first extra))
           (= kind "exit") (error 'log-stopped)
           (let client (get peer clients)
             (if (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)

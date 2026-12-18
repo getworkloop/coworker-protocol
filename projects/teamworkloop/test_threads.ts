@@ -269,12 +269,34 @@ try {
     const [slow, fast] = pair.a.conversations;
     const body = "@assistant\n" + "  text\t🌏\n".repeat(1200) + "end";
     const update = Promise.withResolvers<number>();
-    slow.onProgress((source, text) => {
+    const activity: unknown[] = [];
+    slow.onProgress((source, text, detail) => {
+      if (detail !== undefined) activity.push([source, text, detail]);
       if (text === "Checking…") update.resolve(source);
     });
     const first = await slow.sendMessage(body);
     check(first.message.text === body, "long multiline input");
     check(await update.promise === first.message.ref[2], "linked progress");
+    check(
+      JSON.stringify(activity) === JSON.stringify([
+        [first.message.ref[2], "Command running", [
+          1,
+          "command",
+          "Command",
+          "running",
+          null,
+        ]],
+        [first.message.ref[2], "Command failed", [
+          1,
+          "command",
+          "Command",
+          "failed",
+          2,
+        ]],
+      ]),
+      "only sanitized activity for the matching turn: " +
+        JSON.stringify(activity),
+    );
     const queued = await slow.sendMessage("@assistant next");
     const independent = await fast.sendMessage("@assistant other");
     const winner = await Promise.race([

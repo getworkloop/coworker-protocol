@@ -82,6 +82,25 @@ for await (
     Deno.writeTextFileSync(root + "/calls", "done\n", { append: true });
     send({ id, result: { turn: { id: String(id) } } });
     const body = JSON.parse(input[0].text).text;
+    if (body === "@assistant hold" || body.startsWith("@assistant\n")) {
+      const item = {
+        type: "commandExecution",
+        id: "private-id",
+        command: "private command",
+        aggregatedOutput: "private output",
+      };
+      for (const turnId of ["unrelated", String(id)]) {
+        send({ method: "item/started", params: { threadId, turnId, item } });
+        send({
+          method: "item/completed",
+          params: {
+            threadId,
+            turnId,
+            item: { ...item, status: "failed", exitCode: 2 },
+          },
+        });
+      }
+    }
     if (body === "@assistant hold") {
       send({
         method: "item/completed",

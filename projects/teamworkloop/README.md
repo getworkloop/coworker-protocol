@@ -348,6 +348,20 @@ source. A failed Codex command produces a visible failure reply, so retry
 with a new mention. Run `deno run -A projects/teamworkloop/io.ts test_assistant`
 to test interruption, offline completion and restart with a local fixture.
 
+## Inspect live work in Desktop
+
+A desktop-v2 client that sends `subscribe-progress` receives
+`["progress", room, source, text]` for public commentary. Operation updates
+append a fifth field, for example
+`["progress", 1, 7, "Command failed", [1, "command", "Command", "failed", 2]]`.
+Clients that only display text can ignore the extra field.
+
+The activity tuple contains a turn-local number, category, public label,
+state and optional command exit code. Start and finish share the number.
+Treat coverage as partial. Reconnecting does not replay past updates.
+The host does not send provider IDs, arguments, paths or output in these
+fields. Commentary is visible to room members.
+
 ## Stop a response in Desktop
 
 The desktop-v2 welcome advertises `stop` after `progress`. Clients opt in
