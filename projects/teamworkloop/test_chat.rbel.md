@@ -6,6 +6,19 @@ compare the order of concurrent sends, disconnect and read the log again.
 ```rbel code
 (namespace nil)
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
+(io "create" (append root "/escaped.invite")
+  "{\"cert\":\"a\\u002bb\",\"token\":\"\\u0061\"}")
+(assert-equal (read-invitation (append root "/escaped.invite")) '(("cert" "a+b") ("token" "a")))
+
+; Older graph hosts can only re-encode timestamps saved as tagged numbers.
+(let db (append root "/timestamp.sqlite")
+  (let process (open-log db nil)
+    (io "write" process "[\"send\",\"randall\",\"key\",\"\\u0061\",1,1797552000123]")
+    (assert-equal (third (third (second (receive process)))) "a")
+    (stop process))
+  (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))
+    (assert-equal (io "sql" db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" (arr packed))
+                  '(array (object ("ok" 1))))))
 (start-room nil)
 (io "create" (invite "invalid")
   (encode (list 'object (list "cert" (io "file" (path "host.pem"))) '("token" "not-a-member"))))

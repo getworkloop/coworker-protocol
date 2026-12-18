@@ -87,8 +87,7 @@ read. Try removing the grant and restarting. Guide cannot load its brief.
 (set session (cwr/open--session graph 'guide))
 (def load-brief ()
   (let data (cwr/read--resource session (cwr/get--graph-resource-ref graph 'brief))
-    (rbel/json (list 'encode
-      (list 'array intent data)))))
+    (std/json/encode-tagged (list 'array intent data))))
 (export load-brief)
 ```
 

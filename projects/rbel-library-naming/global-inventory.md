@@ -307,7 +307,7 @@ rbel/integer/reference-pint rbel/integer/reference-prsimple
 rbel/integer/reference-real rbel/integer/reference-real-compare
 rbel/integer/reference-recip rbel/integer/reference-rpart
 rbel/integer/reference-subtract rbel/integer/reference-whole
-rbel/integer/strip-zeroes rbel/integer/text-valid rbel/integer/to-text rbel/json
+rbel/integer/strip-zeroes rbel/integer/text-valid rbel/integer/to-text
 rbel/loader/loaded? rbel/printable? rbel/read-line rbel/replace-files rbel/stderr rbel/stdin
 rbel/stdout rbel/subprocess rbel/temp-directory rbel/trace rbel/unicode-char-order
 rbel/unicode-stream-entry rbel/warn rbel/write-text

@@ -3,6 +3,7 @@
 mod startup_image;
 #[path = "base.rs"]
 mod base;
+pub(super) use base::compact_integer_text;
 #[path = "report_text.rs"]
 mod report_text;
 #[path = "stack.rs"]
@@ -280,7 +281,7 @@ pub(super) enum Primitive {
     ReplHost,
     Xar, Sym, Nom, Wrb, Rdb, Ops, Cls, Stat, Coin,
     SourceMetadata, PrimitiveResult, WriteText, FastLibrary, Sys, ReadLine,
-    RegionBindPrefix, Subprocess, Json, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs, ExactIs, ExactArithmetic, ExactFormat, ExactPart, ExactCompare, ExactMaterialize, ExactDecimalText,
+    RegionBindPrefix, Subprocess, JsonEncode, JsonDecode, Capability, Trace, CompactEqual, CompactIs, CompactCandidate, CompactMembership, DecimalIs, ExactIs, ExactArithmetic, ExactFormat, ExactPart, ExactCompare, ExactMaterialize, ExactDecimalText,
     CharFromCodepoint, CharCodepoint, UnicodeStreamEntry, UnicodeCharOrder, FileMatches, ReplaceFiles, Printable, Require, Loaded,
 }
 

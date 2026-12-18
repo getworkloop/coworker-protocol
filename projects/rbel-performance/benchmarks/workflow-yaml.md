@@ -1,7 +1,7 @@
 # Workflow key order and YAML encoding
 
 The [workflow round-trip test](../../../experiments/rbel-yaml/check.py)
-passes the workflow through `rbel/json` before calling `std/yaml/encode`.
+passes the workflow through `std/json/decode-tagged` before calling `std/yaml/encode`.
 The decoded objects have sorted keys. Encoding the sorted value is slow
 even when the input is a quoted RBel literal.
 

@@ -44,12 +44,12 @@ fn echo_timings() {
     // Keep the codec intact and delimit packing and the nested JSON encoding.
     let mut codec = include_str!("../log.rbel.md").to_owned();
     if mode == "timed" {
-        let original = "(rbel/json (list 'encode (pack value)))";
+        let original = "(std/json/encode-tagged (pack value))";
         assert!(codec.contains(original));
         codec = codec.replace(original, r#"(do (rbel/capability "mark" 0)
             (let packed (pack value)
               (rbel/capability "mark" 0)
-              (let encoded (rbel/json (list 'encode packed))
+              (let encoded (std/json/encode-tagged packed)
                 (rbel/capability "mark" 0)
                 encoded)))"#);
     }

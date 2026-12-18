@@ -14,7 +14,7 @@ and returns the first value stored for this message, even after a crash.
 
 (define-function guide/saved (key)
   (let saved (rbel/capability "records" (list 'array "get" "routes" key))
-    (unless (identical? saved 'null) (rbel/json (list 'decode saved)))))
+    (unless (identical? saved 'null) (std/json/decode-tagged saved))))
 
 (define-function guide/task-request (choice)
   (and (identical? (first choice) 'array) (= (length choice) 3)
@@ -28,9 +28,9 @@ and returns the first value stored for this message, even after a crash.
 
 ; Another worker may have saved a decision first. Use the value returned by put.
 (define-function guide/save (key choice)
-  (with (encoded (rbel/json (list 'encode choice))
+  (with (encoded (std/json/encode-tagged choice)
           stored (rbel/capability "records" (list 'array "put" "routes" key encoded)))
-    (rbel/json (list 'decode stored))))
+    (std/json/decode-tagged stored)))
 
 (define-function guide/choose (question key)
   (or (guide/saved key) (guide/save key (guide/decide question))))

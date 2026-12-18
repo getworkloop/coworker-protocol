@@ -16,7 +16,7 @@ DEL is invalid in TOML. Reject that character in keys and values.
 (def quote-text (text)
   (if (contains? text (rbel/char-from-codepoint 127))
       (error 'unsupported-toml-character))
-  (rbel/json (list 'encode text)))
+  (std/json/encode-tagged text))
 
 (def format-key (key)
   (let bare "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
@@ -66,7 +66,7 @@ an empty table. Reject unsupported values such as `null`.
       (do (unless (and (<= (rbel/integer/from-text "-9223372036854775808") value)
                        (<= value (rbel/integer/from-text "9223372036854775807")))
             (error 'toml-integer-out-of-range))
-          (rbel/json (list 'encode (std/json/writer/integer value))))
+          (std/json/encode-tagged (std/json/writer/integer value)))
       (and (bel/caris value 'array) (list? value))
       (append "[" (comma-list (map (bel/cdr value) format-value)) "]")
       (bel/caris value 'object)

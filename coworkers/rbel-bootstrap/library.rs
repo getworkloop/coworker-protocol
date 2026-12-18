@@ -1497,7 +1497,13 @@ impl Evaluator {
         let mut last = 0;
         let mut ordered = true;
         for arg in args {
-            let count = base::aot::whole_length(arg, limit)?;
+            // Versioned lookup passes an unlimited bound. Accept compact
+            // checkpoints there without materializing a unary numerator.
+            // Negative or oversized versions still use the public predicate.
+            let count = base::aot::whole_length(arg, limit).or_else(|| {
+                if limit != usize::MAX { return None; }
+                base::compact_integer_text(arg)?.parse::<usize>().ok()
+            })?;
             ordered &= last <= count;
             last = count;
         }
@@ -2601,6 +2607,15 @@ mod tests {
         crate::assert_value(&e.whole_comparison(&args, &globe).unwrap(), "t");
         let call = [op, list(args.clone()), Value::Nil, globe.clone()];
         crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+        let compact = evaluate(&mut e, r#"(rbel/integer/from-text "1000")"#);
+        let wire = crate::eval::integer_value(1000);
+        let key = |id| list([symbol("message"), id]);
+        assert_eq!(base::scan_equal(&key(compact.clone()), &key(wire.clone()),
+                                    &mut base::UnaryLengths::default()), Some(true));
+        for (a, b, expected) in [(compact.clone(), wire, "t"),
+                                 (compact, args[1].clone(), "nil")] {
+            crate::assert_value(&e.whole_comparison_with_limit(&[a, b], &globe, usize::MAX).unwrap(), expected);
+        }
         // A cyclic unary numerator must decline even past a non-cyclic prefix.
         let cyclic = crate::eval::integer_value(3);
         let [_, _, real, _] = base::fields(&cyclic).unwrap();

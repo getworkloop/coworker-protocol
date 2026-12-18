@@ -149,7 +149,7 @@ processing the first client event.
     (when (and (not enabled) (not (= room (first rooms)))) (error 'assistant-required))
     (set people (fourth room)
          members (map people (function (name)
-           (list (field (decode (io "file" (invite name))) "token") name)))
+           (list (record/get (read-invitation (invite name)) "token") name)))
          store (open-log (path (third room)) (when enabled (first room)))))
   (io "watch" store)
   (say "Listening on " bind " " (io "listen" bind port (path "host.pem") (path "host.key")))

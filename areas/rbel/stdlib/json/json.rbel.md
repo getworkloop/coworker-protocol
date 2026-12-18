@@ -823,7 +823,7 @@ Encoding still requires enough type information to choose a JSON representation.
 (export json/schema/external)
 
 (def json/schema/decode (text)
-  (let schema (std/json/schema/external (rbel/json (list 'decode text)))
+  (let schema (std/json/schema/external (std/json/decode-tagged text))
     (std/json/reader/check-schema schema)
     schema))
 (export json/schema/decode)
@@ -1293,7 +1293,7 @@ point in its JSON spelling.
         (if (not (= denominator 1)) (bel/err 'nonterminating-json-number))
         (while (not (integer? scaled))
           (set scaled (* scaled 10) places (+ places 1)))
-        (let digits (rbel/json (list 'encode (abs scaled)))
+        (let digits (std/json/encode-tagged (abs scaled))
           (while (<= (bel/len digits) places) (set digits (bel/join \0 digits)))
           (list 'number
                 (append (if (< value 0) "-" nil)
@@ -1351,7 +1351,7 @@ Check the schema, prepare the value, and write it as JSON.
 ```rbel code=json-encode
 (def json/encode (value schema)
   (std/json/reader/check-schema schema)
-  (rbel/json (list 'encode (std/json/writer/value value schema))))
+  (std/json/encode-tagged (std/json/writer/value value schema)))
 (export json/encode)
 ```
 
@@ -1487,4 +1487,17 @@ when the current representation has enough resources.
 (list (std/json/decode "0e100000000000000000000")
       (bel/len (rbel/integer/to-text (std/json/decode "1e1000"))))
 => (0 1001)
+```
+
+## Tagged interchange
+
+Use `std/json/encode` and `std/json/decode` with a schema for application data.
+Protocols that already distinguish empty arrays, objects, strings, false and null
+with explicit tags can use `std/json/encode-tagged` and `std/json/decode-tagged`.
+These functions preserve the existing wire format. The tagged writer accepts
+ordinary and compact integers, including inside collections.
+
+```rbel example=json-tagged-compact-integer
+(std/json/encode-tagged (list 'array (rbel/integer/from-text "9007199254740993")))
+=> "[9007199254740993]"
 ```
