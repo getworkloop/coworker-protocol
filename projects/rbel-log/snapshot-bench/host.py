@@ -134,7 +134,7 @@ with tempfile.TemporaryDirectory() as d:
 
             barrier = threading.Barrier(2, timeout=10)
 
-            def join(i, token):
+            def join(i, token, post=None, expect=None):
                 if i > 1:
                     barrier.wait()
                 t0 = time.monotonic()
@@ -151,6 +151,8 @@ with tempfile.TemporaryDirectory() as d:
                             kind = frame[0]
                             counts[kind] += 1
                             h.update(line)
+                            if kind == "message" and expect is not None and frame[3] == expect:
+                                counts["matched-post"] += 1
                             if kind == "desktop-v2":
                                 assert frame[4:6] == ["progress", "stop"]
                                 assert frame[7] == "read-positions"
@@ -159,6 +161,11 @@ with tempfile.TemporaryDirectory() as d:
                                 )
                             if kind == "stops-ready":
                                 elapsed = time.monotonic() - t0
+                                if post is not None:
+                                    request = json.dumps([post, post, 1]) + "\n"
+                                    c.sendall(request.encode())
+                                    ack = json.loads(f.readline())
+                                    assert ack[0] == "message" and ack[5] == post
                                 break
                 assert (
                     counts["ready"] == 1
@@ -201,7 +208,22 @@ with tempfile.TemporaryDirectory() as d:
                             counts["message"],
                         )
                     print("proof", name, one[0].hex())
-            assert before == digest(sqlite3.connect(db)) == digest(src)
+            if sys.argv[4] == "post":
+                token = credential("randall")
+                text = secrets.token_hex(16)
+                _, initial, old = join(1, token, post=text)
+                _, elapsed, new = join(1, token, expect=text)
+                print("before and after post", round(initial, 3), round(elapsed, 3))
+                assert new["message"] == old["message"] + 1 and new["matched-post"] == 1
+                with sqlite3.connect(db) as check:
+                    assert check.execute("pragma integrity_check").fetchone() == ("ok",)
+                    rows = "select * from log order by position"
+                    writes = check.execute(rows).fetchall()
+                    assert writes[:-1] == src.execute(rows).fetchall()
+                assert max(initial, elapsed) < 30
+            else:
+                assert before == digest(sqlite3.connect(db))
+            assert before == digest(src)
             print("verified log")
         finally:
             os.killpg(p.pid, signal.SIGTERM) if p.poll() is None else None

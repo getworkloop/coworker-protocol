@@ -47,3 +47,5 @@ The harness times the loopback listener and checks the verified-cache marker. Th
 The history probe runs one complete catalog and one history query per conversation for a single identity over local pipes. This isolates the worker from Desktop delivery. The benchmark adapts the growth experiment’s loopback harness and uses the profiler’s synthetic workloads.
 
 The pairs mode starts two different members together three times on one host. It compares every stream through ready with that member’s digest from the supplied full replay log. Use the control's log to compare builds. Each pair reports two elapsed times in seconds, in input order. Host startup is separate. The join budget is 30 seconds per connection. The diagnostic timeout is longer so that regressions remain measurable.
+
+The post check sends one message on a disposable copy and reconnects to the same host. Both joins must finish in under 30 seconds. It checks the receipt, one additional message and the original log prefix.
