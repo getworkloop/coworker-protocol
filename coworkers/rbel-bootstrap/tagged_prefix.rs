@@ -194,7 +194,7 @@ mod tests {
     fn tagged_alias_resumes_at_unchecked_row_and_rechecks_helpers() {
         if !planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(set is-pair pair take-head (fn (x) (bel/car x)) take-tail (fn (x) (bel/cdr x))
+        eval(&mut e, "(set is-pair bel/pair take-head (fn (x) (bel/car x)) take-tail (fn (x) (bel/cdr x))
                       tag-of (fn (x) (take-head (take-tail x))))");
         let some = eval(&mut e, "bel/some");
         let globe = e.globals["globe"].clone();
