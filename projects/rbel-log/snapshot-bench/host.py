@@ -147,19 +147,27 @@ with tempfile.TemporaryDirectory() as d:
                     c.sendall(("desktop-v2 " + token + "\n").encode())
                     with c.makefile("rb") as f:
                         for line in f:
-                            kind = json.loads(line)[0]
+                            frame = json.loads(line)
+                            kind = frame[0]
                             counts[kind] += 1
                             h.update(line)
                             if kind == "desktop-v2":
-                                c.sendall(b"subscribe-progress\n")
-                            if kind == "ready":
+                                assert frame[4:6] == ["progress", "stop"]
+                                assert frame[7] == "read-positions"
+                                c.sendall(
+                                    b"subscribe-reads\nsubscribe-stop\nsubscribe-progress\n"
+                                )
+                            if kind == "stops-ready":
+                                elapsed = time.monotonic() - t0
                                 break
                 assert (
                     counts["ready"] == 1
+                    and counts["stops-ready"] == 1
+                    and counts["read-position"] == counts["conversation"]
                     and counts["message"]
                     and counts["conversation"]
                 )
-                return h.digest(), time.monotonic() - t0, counts
+                return h.digest(), elapsed, counts
 
             if sys.argv[4] == "pairs":
                 # Check both identities against their own full replay streams.
