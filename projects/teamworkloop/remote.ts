@@ -53,6 +53,17 @@ export async function connectRoom(
   >();
   const positions = new Map<number, number>();
   const positionListeners = new Map<number, () => void>();
+  let viewer = "";
+  let supportsReactions = false;
+  const reactions = new Map<
+    number,
+    Map<number, { code: string; name: string; mine: boolean }[]>
+  >();
+  const reactionListeners = new Map<number, () => void>();
+  const reacting = new Map<
+    string,
+    ReturnType<typeof Promise.withResolvers<void>>
+  >();
   let supportsReads = false;
   let supportsStop = false;
   const replies = new Map<
@@ -94,6 +105,10 @@ export async function connectRoom(
     closed = true;
     for (const read of reads.values()) read.reject(error ?? disconnected);
     reads.clear();
+    for (const pending of reacting.values()) {
+      pending.reject(error ?? disconnected);
+    }
+    reacting.clear();
     for (const c of listeners) error ? c.error(error) : c.close();
     for (
       const p of [...edits.values(), ...waiting.values(), ...replies.values()]
@@ -119,6 +134,35 @@ export async function connectRoom(
   }
   const updates = new Map<number, (source: number, text: string) => void>();
   function append(frame: unknown[]) {
+    if (supportsReactions && frame[0] === "reactions") {
+      const [, room, rows] = frame;
+      if (typeof room !== "number" || !Array.isArray(rows)) throw disconnected;
+      const byMessage = new Map<
+        number,
+        { code: string; name: string; mine: boolean }[]
+      >();
+      for (const [id, name, code] of rows) {
+        if (
+          !Number.isSafeInteger(id) || typeof name !== "string" ||
+          typeof code !== "string"
+        ) throw disconnected;
+        const list = byMessage.get(id) ?? [];
+        list.push({ name, code, mine: name === viewer });
+        byMessage.set(id, list);
+      }
+      reactions.set(room, byMessage);
+      reactionListeners.get(room)?.();
+      return;
+    }
+    if (supportsReactions && frame[0] === "reaction-result") {
+      const [, receipt, ok] = frame;
+      if (typeof receipt !== "string") throw disconnected;
+      const pending = reacting.get(receipt);
+      if (ok === true) pending?.resolve();
+      else pending?.reject(Error("Reaction unavailable"));
+      reacting.delete(receipt);
+      return;
+    }
     if (supportsReads && frame[0] === "read-position") {
       const [, room, id, receipt] = frame;
       if (
@@ -269,6 +313,29 @@ export async function connectRoom(
           return result.promise;
         }
         : undefined,
+      reactions: supportsReactions
+        ? (id: number) => reactions.get(n)?.get(id) ?? []
+        : undefined,
+      onReactions(fn: () => void) {
+        reactionListeners.set(n, fn);
+      },
+      react: supportsReactions
+        ? async (id: number, code: string, add: boolean) => {
+          if (
+            closed || !Number.isSafeInteger(id) || id < 1 ||
+            !["like", "love", "laugh", "celebrate", "eyes", "done"].includes(
+              code,
+            )
+          ) throw Error("Reaction unavailable");
+          const receipt = crypto.randomUUID();
+          const result = Promise.withResolvers<void>();
+          reacting.set(receipt, result);
+          void write(
+            JSON.stringify([receipt, code, n, add ? "react" : "unreact", id]),
+          ).catch(() => close(disconnected));
+          await result.promise;
+        }
+        : undefined,
       readPosition: supportsReads ? () => positions.get(n) ?? 0 : undefined,
       onReadPosition(fn: () => void) {
         positionListeners.set(n, fn);
@@ -370,8 +437,20 @@ export async function connectRoom(
   const timeout = setTimeout(() => close(disconnected), 30000);
   try {
     await write("desktop-v2 " + token);
-    const [version, self, people, enabled, capability, stop, channels, reads] =
-      await receive();
+    const [
+      version,
+      self,
+      people,
+      enabled,
+      capability,
+      stop,
+      channels,
+      reads,
+      reactionCapability,
+    ] = await receive();
+    viewer = self;
+    supportsReactions = reactionCapability === "reactions";
+    if (supportsReactions) await write("subscribe-reactions");
     supportsReads = reads === "read-positions";
     if (supportsReads) await write("subscribe-reads");
     supportsStop = stop === "stop";

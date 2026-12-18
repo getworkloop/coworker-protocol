@@ -235,6 +235,17 @@ Two readers then connect at the same time. Each must finish within Desktop’s
 Run `deno run -A projects/teamworkloop/test_threads.ts` for a disposable
 two-client test with scripted answers, a restart and a membership upgrade.
 
+## React to a message
+
+Hosts advertise `reactions` in the desktop-v2 greeting. Send
+`subscribe-reactions` before subscribing to Stop. Each `reactions` frame
+replaces one conversation's list of visible message IDs, member names and
+reaction codes. For example, `["r1","like",1,"react",42]` adds 👍 to
+message 42 in conversation 1. Use `unreact` to remove it. The host uses the
+authenticated member and acknowledges the request with a `reaction-result`
+frame after sending the updated snapshot. Reactions leave the message
+timeline, assistant queue and read positions unchanged.
+
 ## Sync Desktop read positions
 
 Updated hosts advertise `read-positions` in the desktop-v2 greeting. Clients

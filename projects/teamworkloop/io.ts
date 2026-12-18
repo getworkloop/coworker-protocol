@@ -314,6 +314,13 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       ) return [];
       if (r.length === 3) return r;
       if (
+        (r[3] === "react" || r[3] === "unreact") &&
+        (r[4] < 1 ||
+          !["like", "love", "laugh", "celebrate", "eyes", "done"].includes(
+            r[1],
+          ))
+      ) return [];
+      if (
         r.length !== 5 ||
         ![
           "create",
@@ -322,6 +329,8 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
           "rename",
           "stop",
           "read-through",
+          "react",
+          "unreact",
           "create-channel",
         ]
           .includes(r[3]) ||

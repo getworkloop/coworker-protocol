@@ -61,6 +61,20 @@ try {
       !Array.from(Deno.readDirSync(root)).some((f) => f.name === "last"),
       "ordinary post started inference",
     );
+    await channel.react!(read, "like", true);
+    await channel.react!(read, "like", true);
+    check(channel.reactions!(read).length === 1, "duplicate reaction");
+    await b.conversations[1].react!(read, "like", true);
+    check(b.conversations[1].reactions!(read).length === 2, "shared reaction");
+    await channel.react!(read, "like", false);
+    check(
+      channel.reactions!(read).length === 1 &&
+        !channel.reactions!(read)[0].mine,
+      "remove only mine",
+    );
+    await channel.react!(read + 999, "like", true).then(() => {
+      throw Error("accepted missing message");
+    }, () => {});
     const secondDevice = await pair.open("dan");
     try {
       const remote = secondDevice.conversations[1];
@@ -214,6 +228,10 @@ try {
   }
   pair = await start();
   try {
+    check(
+      pair.b.conversations[1].reactions!(read)[0]?.mine,
+      "reaction restored",
+    );
     check(
       pair.b.conversations.filter((c) =>
         c.title === "#incident-response" && !c.parent
@@ -400,6 +418,16 @@ try {
   try {
     const newcomer = await pair.open("justin");
     try {
+      const room = newcomer.conversations[1];
+      check(room.reactions!(read).length === 0, "hidden reaction history");
+      await room.react!(read, "like", true).then(() => {
+        throw Error("accepted reaction on hidden post");
+      }, () => {});
+      await pair.a.conversations[1].react!(read, "eyes", true);
+      await room.react!(read, "like", true).then(() => {
+        throw Error("accepted reaction on hidden post");
+      }, () => {});
+      check(room.reactions!(read).length === 0, "hidden live reactions");
       for (const chat of newcomer.conversations) {
         check(!(await chat.readMessages()).length, "newcomer history");
         chat.onStopped(() => {

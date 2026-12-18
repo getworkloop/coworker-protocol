@@ -94,6 +94,32 @@ drive the assistant session. The worker may restart between turns.
     (if since (filter refs (function (ref) (> (third ref) since))) refs)))
 ```
 
+## Message reactions
+
+Each member can set or clear their own reactions. Filter both snapshots and
+writes by the same message visibility check as history.
+
+```rbel code=reactions
+(define-function launch/reactions (name n id code add)
+  (when (get n (launch/directory))
+    (with (target (cwr/create--ref launch/instance 'conversation n)
+           session (launch/session name launch/sessions)
+           rows (record/get (cwr/read--resource session target) 'reactions)
+           visible (when (or id rows) (launch/visible name target))
+           allowed (function (key) (contains? visible (cwr/create--ref launch/instance 'message key))))
+      (if id
+        (when (allowed id)
+          (with (entry (list id name code)
+                 updated (if add (bel/cons entry rows)
+                           (filter rows (function (row) (not (= row entry))))))
+            (unless (if add (contains? rows entry) (= rows updated))
+              (launch/edit (function ()
+                (launch-store/save--field launch/draft target 'reactions updated))))
+            t))
+        (bel/cons 'array (map (filter rows (function (row) (allowed (first row))))
+          (function (row) (bel/cons 'array row))))))))
+```
+
 ## Private read positions
 
 Each authenticated member advances only through messages visible to them.
@@ -322,6 +348,9 @@ Desktop to keep every post visible. The request key stays on the host.
                               (not (find launch/stopped (function (row) (= (third row) (third ref))))))))
             (list 'array launch/instructions
               (bel/cons 'array (map fresh (function (ref) (launch/read launch/assistant ref)))))))
+        (= op "reactions") (launch/reactions name n nil nil nil)
+        (or (= op "react") (= op "unreact"))
+        (if (launch/reactions name n key text (= op "react")) '(array t) '(array))
         (= op "positions")
         (bel/cons 'array (map (launch/directory) (function ((room . metadata))
           (list 'array room (launch/position name room nil)))))
