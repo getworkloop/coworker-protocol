@@ -34,6 +34,32 @@ Mac desktop.
   delivery and catch-up. Asking an assistant for help gives the requester no
   additional access to its files, credentials or private working context.
 
+## Graph attachments
+
+Randall agreed to this direction on December 18, 2026. Implementation is
+pending. The first Desktop workflow is pasting or dropping an image into a
+conversation. The protocol should support arbitrary file types from the start.
+
+- The graph host stores and protects sent attachments. They remain available
+  when the sender disconnects and travel with the graph during backup,
+  restore and migration.
+- CWR checks access against the original message for people, AI and software.
+  A later member with access to that history can open the attachment. Losing
+  message access ends future reads through the graph, including by direct link.
+- CWR automatically makes authorized attachments available in an assistant’s
+  conversation context. The model adapter supplies content in a form the
+  model supports.
+- A [branch](channels-and-threads.md) references the original post’s attachments
+  without copying them. Access to the branch alone grants no additional access
+  to the source post or its files.
+
+Start by verifying one screenshot end to end. Randall posts it and closes
+his laptop. Justin opens it on another machine and starts a branch. An
+authorized assistant identifies a detail visible only in the image. Restore
+the graph on another host and verify that the same attachment opens from
+both places. Revoke source access and verify that neither path nor a saved
+direct link can retrieve the file.
+
 ## Measures
 
 - **Live conversation.** Two people on separate machines see each other’s

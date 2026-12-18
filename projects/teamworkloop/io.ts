@@ -1,3 +1,4 @@
+import { Attachments } from "./attachments.ts";
 import { serveStatus } from "./status.ts";
 import { checkpoint, Codex, type Delivery } from "./codex_worker.ts";
 // OS services for the RBel documents. Only the local interpreter writes
@@ -8,6 +9,8 @@ import { connect, createServer, type TLSSocket } from "node:tls";
 import { backup, DatabaseSync } from "node:sqlite";
 import { resolve } from "node:path";
 import process from "node:process";
+let attachments: Attachments;
+let requestLine: string | undefined;
 const here = import.meta.dirname!;
 Deno.umask(0o077);
 const args = Deno.args;
@@ -63,7 +66,10 @@ function emit(...row: unknown[]) {
 }
 // Host only. Never pass socket errors, peer addresses or wire data to stderr.
 type Stage = "invitation" | "history" | "ready" | "rejected";
-const connections = new Map<number, { stage: Stage; since: number }>();
+const connections = new Map<
+  number,
+  { stage: Stage; since: number; desktop?: boolean }
+>();
 function diagnostic(
   connection: number,
   event:
@@ -179,6 +185,7 @@ const readOnly = new Set([
   "undelivered",
   "positions",
   "history",
+  "files",
   "next",
   "pending",
   "stops",
@@ -260,6 +267,7 @@ async function respond(delivery: Delivery) {
           Boolean(workspace),
           (line) => children.get(id)!.stdin.write(line + "\n"),
           (ms) => read(id, ms),
+          (hash) => attachments.read(hash),
         ),
       };
       servers.set(thread, server);
@@ -317,10 +325,20 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return;
     case "now":
       return Date.now();
+    case "attachment-store":
+      attachments = new Attachments(a);
+      return;
+    case "file-response": {
+      let content = null;
+      try {
+        if (d[c]) content = attachments.read(d[c][3]);
+      } catch { /* unavailable */ }
+      return await call("write", a, JSON.stringify(["file", b, content]));
+    }
     case "request": {
       let r;
       try {
-        r = JSON.parse(a);
+        r = JSON.parse(requestLine ?? a);
       } catch {
         return [];
       }
@@ -330,6 +348,17 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         !Number.isSafeInteger(r[2]) || r[2] < 1
       ) return [];
       if (r.length === 3) return r;
+      if (r.length === 4) {
+        try {
+          return [r[0], r[1], r[2], attachments.store(r[3])];
+        } catch {
+          return [];
+        }
+      }
+      if (
+        r.length === 6 && r[3] === "file" && Number.isSafeInteger(r[4]) &&
+        r[4] > 0 && Number.isSafeInteger(r[5]) && r[5] >= 0 && r[5] < 16
+      ) return r;
       if (
         r.length !== 5 ||
         ![
@@ -433,6 +462,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       const state = connections.get(a);
       if (!state) return; // Disconnected during admission or replay.
       const now = performance.now();
+      if (op === "authenticated") state.desktop = b;
       const historyMs = op === "ready"
         ? Math.round(now - state.since)
         : undefined;
@@ -513,7 +543,20 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "event": {
       if (!queue.length) await new Promise<void>((ok) => wake = ok);
       const row = queue.shift()!;
-      if (row[0] === "line") sockets.get(Number(row[1]))?.emit("consumed");
+      // The interpreter dispatches one event at a time. Keep large JSON
+      // messages on this side of the pipe until it requests the parsed row.
+      requestLine = undefined;
+      if (row[0] === "line") {
+        const peer = Number(row[1]);
+        sockets.get(peer)?.emit("consumed");
+        if (
+          connections.get(peer)?.desktop && typeof row[2] === "string" &&
+          row[2].startsWith("[")
+        ) {
+          requestLine = row[2];
+          row[2] = "[]";
+        }
+      }
       return row;
     }
     case "start":

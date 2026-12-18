@@ -14,9 +14,9 @@ delivery through the latest post.
 (namespace worker)
 (define-function deliver (thread message author question)
   (let through (io "through" folder thread)
-    (let (_ instructions messages)
+    (let (_ instructions messages question-row parent-row)
          (query store (arr "undelivered" through message "" thread))
-      (io "codex" (arr folder thread message author question instructions messages)))))
+      (io "codex" (arr folder thread message author question instructions messages question-row parent-row)))))
 ```
 
 ## Take the next request

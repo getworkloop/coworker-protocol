@@ -244,9 +244,9 @@ channel. Zero means the host found no verified announcement.
 Desktop v2 reads a directory and per-conversation history over the same TLS
 connection, then receives live changes. The sender receives a private
 request receipt. Reopening reads authorized history again.
-Retry a lost receipt with the same request ID and text. The host returns
+Retry a lost receipt with the same request ID, text and files. The host returns
 the original message reference to that sender without broadcasting or
-invoking the assistant again. A different text for the same actor and ID
+invoking the assistant again. Different text or files for the same actor and ID
 returns a conflict. Use a fresh ID for each intentional new post.
 Ordinary posts complete at admission. Explicit @assistant requests
 complete when a linked response arrives.
@@ -272,6 +272,33 @@ Two readers then connect at the same time. Each must finish within Desktop’s
 
 Run `deno run -A projects/teamworkloop/test_threads.ts` for a disposable
 two-client test with scripted answers, a restart and a membership upgrade.
+
+## Share a screenshot
+
+Paste a screenshot into a connected channel and send it. A second member
+can open the preview after the sender disconnects. Start a branch on the
+post and ask the assistant to read a detail from the image.
+
+The Desktop v2 greeting advertises `attachments-v1`. A send can append
+an array of `[filename, mediaType, base64]` triples, up to 16 files and
+10 MiB in total. The host accepts arbitrary file types. The Codex adapter
+supplies PNG, JPEG, WebP and GIF images to the model.
+
+A message carries metadata only. Its final field lists filename, media type,
+decimal byte count and SHA-256 for each file. To fetch one, send
+`[requestId, "file", originalConversation, "file", messageNumber, index]`.
+The host returns `["file", requestId, base64]` or null in the last position
+if the source is unavailable. Indices start at zero. CWR checks the original
+message on each read, including reads from branches. A hash grants no access.
+
+Back up the room as usual. The SQLite backup contains the attachments table
+and the message log. Copying only log entries omits the bytes. Blobs are
+written before publication so a failed send can leave unreferenced data.
+The shared assistant retains previously delivered context, like text.
+
+Run `deno run -A projects/teamworkloop/test_attachments.ts` after building
+the host to check delivery, retries, assistant input, migration, restore,
+invitation rotation and history restrictions.
 
 ## Sync Desktop read positions
 

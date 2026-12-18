@@ -23,6 +23,12 @@ for await (
   }
   if (method === "thread/inject_items") {
     for (const item of params.items) {
+      if (item.content.length > 1) {
+        Deno.writeTextFileSync(
+          root + "/injected",
+          JSON.stringify({ thread: params.threadId, items: params.items }),
+        );
+      }
       Deno.writeTextFileSync(
         log(params.threadId),
         item.content[0].text + "\n",
@@ -49,6 +55,9 @@ for await (
   }
   if (method === "turn/start") {
     const { threadId, input } = params;
+    if (input.length > 1) {
+      Deno.writeTextFileSync(root + "/direct", JSON.stringify(input));
+    }
     if (JSON.parse(input[0].text).text === "@assistant fail") {
       Deno.exit(1);
     }
