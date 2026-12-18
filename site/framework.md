@@ -40,6 +40,14 @@ For $60, billing can pay immediately. When the receipt comes back, support can w
 
 At $101, support can still recommend a full refund and explain why. Billing needs the founder’s approval for that specific payment and amount.
 
+## How is this different from Claude Code?
+
+[Claude Code](https://code.claude.com/docs/en/overview) helps you work on software. It can even [coordinate a team of coding agents](https://code.claude.com/docs/en/agent-teams). Coworker Protocol gives developers a way to define who can do what across people, AI agents, and software, and what counts as proof that the work is done.
+
+Suppose you use Claude Code to build a refund service. When a customer asks for money back, who can authorize that service to pay? In the example above, Coworker Runtime checks support’s authority before billing acts. A $60 refund can go through while the founder is away. A $101 refund needs approval. Support checks the receipt against the original payment before telling the customer it’s done.
+
+If you just want help writing or reviewing code, Claude Code may be enough. Consider Coworker Protocol when you want several coworkers to follow the same rules for handing off work without asking you to review every routine decision.
+
 ## How do you put the team together?
 
 A **pack** defines the coworkers, the actions they offer, and the capabilities those actions require. As the developer, you supply the instructions support works from, the software that issues refunds, and the grants for your team.

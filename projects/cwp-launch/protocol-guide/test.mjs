@@ -23,6 +23,8 @@ test('CWR reads the public source list, honors edits and denies missing grants',
   const brief = await prepare(source.replace('You are Guide','Test the bike shop'))
   assert.match(brief,/^Test the bike shop/)
   for (const name of ['introduction','framework','rbel','cwp','cwr','guide']) assert.ok(brief.includes('\n['+name+']\n'))
+  const framework = brief.split('\n[framework]\n')[1].split('\n[rbel]\n')[0]
+  assert.match(framework, /How is this different from Claude Code\?[\s\S]*\$101 refund needs approval/)
   await assert.rejects(prepare(source.replace('((consult guide (read-resource)))','nil')),/permission-denied|invalid-graph|could not read/)
 })
 
@@ -82,4 +84,23 @@ test('blocked or unfinished replies stay out of the transcript',async()=>{
   }))
   assert.equal(result.status,502)
   assert.equal(writes,0)
+})
+
+test('Guide formats Markdown and links only approved citations outside code', async () => {
+  const {renderAnswer} = await import('../../../site/guide-markdown.mjs')
+  const html = renderAnswer([
+    '- **Support** [introduction, framework]', '- *Billing* [guide]', '',
+    '`[cwr]`', '', '~~~js', '<script>example</script>', '~~~', '',
+    '[other](https://example.org) ![image](https://example.org) <img src=x>',
+  ].join('\n'), '/guide.rbel.md')
+  assert.match(html, /<li><strong>Support<\/strong>/)
+  assert.match(html, /<em>Billing<\/em>/)
+  assert.match(html, /<code>\[cwr\]<\/code>/)
+  assert.match(html, /&lt;script&gt;example/)
+  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [
+    'https://coworkerprotocol.org/introduction/', 'https://coworkerprotocol.org/framework/', '/guide.rbel.md',
+  ])
+  assert.match(renderAnswer('[framework]', '/guide.rbel.md', 'http://localhost:8248/framework/'),
+    /href="http:\/\/localhost:8248\/framework\/"/)
+  assert.doesNotMatch(html, /<img|<script|example\.org/)
 })

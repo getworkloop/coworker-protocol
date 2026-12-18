@@ -18,7 +18,18 @@
 #guide button:disabled { opacity: .6; cursor: wait }
 #guide [role=log]:empty { display: none }
 #guide [role=log] { max-height: 42vh; overflow: auto; margin-bottom: .75rem; overflow-wrap: anywhere; white-space: pre-wrap; font: .94rem/1.45 Source,serif }
-#guide [role=log] div + div { margin-top: .6rem }
-#guide strong { display: block; font: var(--ui); font-weight: 650; color: var(--rust) }
-#guide .suggestions, #guide .restart, #guide [role=status]:not(:empty) { margin-top: .6rem }
+#guide [role=log] > div + div { margin-top: .6rem }
+#guide [role=log] > div > strong { display: block; font: var(--ui); font-weight: 650; color: var(--rust) }
+#guide .answer { white-space: normal }
+#guide .answer > * { margin: .6em 0 0 }
+#guide .answer > :first-child { margin-top: .2em }
+#guide .answer :is(h1,h2,h3,h4,h5,h6) { font: 650 1.07em/1.25 Source, serif; letter-spacing: normal }
+#guide .answer :is(ul,ol) { padding-left: 1.35em }
+#guide .answer li + li { margin-top: .25em }
+#guide .answer li > p { margin: .25em 0 }
+#guide .answer blockquote { border-left: 3px solid var(--rule); padding-left: .75em }
+#guide .answer :is(pre,table) { display: block; max-width: 100%; overflow-x: auto }
+#guide .answer pre { white-space: pre; padding: .65em }
+#guide .answer pre code { font-size: inherit }
+#guide .restart, #guide [role=status]:not(:empty) { margin-top: .6rem }
 #guide small:not([hidden]) { display: block; margin-top: .35rem }
