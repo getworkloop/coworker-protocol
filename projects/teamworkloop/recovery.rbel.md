@@ -6,8 +6,8 @@ prints a marker on each model call, including any unexpected call during
 recovery. The pack supplies the declarations. Only the graph opened below
 uses the log.
 
-From the repository root in the development shell, build the host and
-run the check against a temporary log.
+Use Deno 2.9 or newer. From the repository root in the development shell,
+build the host and run the check against temporary logs.
 
 ```sh
 cargo build --locked --manifest-path projects/rbel-log/Cargo.toml --config 'profile.dev.package.rbel-host.opt-level=3'
@@ -17,6 +17,12 @@ deno run -A projects/teamworkloop/io.ts test_recovery
 The expected outputs are `model 2`, `model 4` and `4`. Each number counts
 messages. The last process verifies both exchanges without a model call.
 The test also checks that opening the file with a different revision fails.
+
+A second fixture opens a TeamWorkloop room directly without a worker.
+It compares the queue, stops, catalog and each member’s history across
+two restarts, completing pending work and adding a post between them.
+It checks recorded effects only. An external action interrupted by a crash
+still needs reconciliation with its executor.
 
 ```rbel code=setup
 (namespace nil)
