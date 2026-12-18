@@ -102,7 +102,9 @@ experiments finish and no builds are running.
 
 Set `RBEL_BUILD_MODE` on the native RBel launcher to choose LLVM
 profile-guided optimization (PGO) and the execution planner together.
-An unset or empty value selects **pgo**. Planning is opt-in.
+An unset or empty value selects **combined**. Use **pgo** to disable
+planning while keeping LLVM PGO. Direct host processes also enable the
+planner by default. Set **baseline** or **pgo** to disable it at startup.
 
 | Mode | LLVM PGO | Planner | Example |
 | --- | --- | --- | --- |

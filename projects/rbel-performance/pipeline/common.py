@@ -52,7 +52,7 @@ def toolchain():
     overrides = ("RBEL_AOT_DISABLE", "RBEL_FUNCTION_PROFILE", "RBEL_OBSERVE_DIR", "RBEL_TRACE")
     require(not any(k in os.environ for k in overrides),
             "Remove evaluator overrides for reference measurements")
-    mode = os.environ.get("RBEL_BUILD_MODE") or "pgo"
+    mode = os.environ.get("RBEL_BUILD_MODE") or "combined"
     require(mode in ("combined", "pgo"), "Reference measurements require combined or pgo")
     # Local cache identity separates hosts with identical CPU and compiler strings.
     token = Path.home() / ".cache/coworker-protocol/rbel-reference"

@@ -2,6 +2,10 @@
 
 December 15, 2026
 
+> December 17 update. The [native launcher](../coworkers/rbel-bootstrap/README.md#profile-guided-builds)
+> now defaults to `combined`. Use `pgo` for the original planner-off configuration.
+> The experiment and recommendation below describe the December 15 defaults.
+
 The native launcher defaults to LLVM profile-guided optimization (PGO).
 Use **combined** to opt into planning. Keep planning opt-in until it
 delivers a repeatable gain on an unchanged application.

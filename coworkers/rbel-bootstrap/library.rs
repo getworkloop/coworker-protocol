@@ -824,7 +824,7 @@ impl Evaluator {
     }
 
     // Composite default keys can be compared without touching row values.
-    // Bound both the outer spine and every component. Reject literal tags,
+    // Check the spine for cycles and bound each component. Reject literal tags,
     // unary numbers and virtual tables, even in a shared suffix.
     #[cfg(rbel_startup_images)]
     fn tuple_entry(&self, key: &Value, rows: &Value) -> Option<Value> {
@@ -858,9 +858,11 @@ impl Evaluator {
         let mut entries = rows.clone();
         let mut hit = None;
         let mut lengths = self.library.unary_lengths.borrow_mut();
-        for _ in 0..512 {
+        // Validate the entire spine even after a hit, without a catalog size limit.
+        let mut spine = closure_regions::Spine::default();
+        while let Value::Pair(link) = &entries {
+            spine.advance(link)?;
             if guard.is_table(&entries) { return None; }
-            let Value::Pair(link) = &entries else { break };
             let (row, next) = link.borrow().clone();
             if hit.is_none() {
                 if guard.is_table(&row) { return None; }
@@ -2355,10 +2357,13 @@ mod tests {
         e.runtime_call("xdr", vec![cycle.clone(), cycle.clone()]).unwrap();
         assert!(e.tuple_entry(&key, &cycle).is_none());
         e.runtime_call("xdr", vec![cycle, Value::Nil]).unwrap();
-        let at_limit = list(vec![second.clone(); 512]);
-        let [found] = base::fields(&e.tuple_entry(&key, &at_limit).unwrap()).unwrap();
-        assert!(identical(&found, &second));
-        assert!(e.tuple_entry(&key, &Value::pair(second, at_limit)).is_none());
+        let long = list(vec![first.clone(); 704]);
+        crate::assert_value(&e.tuple_entry(&key, &long).unwrap(), "(nil)");
+        for rows in [Value::pair(second.clone(), long),
+                     Value::list(std::iter::repeat_n(first.clone(), 704), list([second.clone()]))] {
+            let [found] = base::fields(&e.tuple_entry(&key, &rows).unwrap()).unwrap();
+            assert!(identical(&found, &second));
+        }
         assert!(e.tuple_entry(&list([symbol("lit"),symbol("num")]), &rows).is_none());
         assert!(e.tuple_entry(&list([symbol("a"),text_value(&"x".repeat(65))]), &rows).is_none());
     }
