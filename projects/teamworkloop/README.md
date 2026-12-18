@@ -76,6 +76,158 @@ returns a nonzero exit code and leaves the host alone.
 Run `deno run -A projects/teamworkloop/test_status.ts` to exercise two
 disposable hosts and a fake assistant.
 
+## Drain and resume one graph
+
+Start the disposable host above with `--control` to enable both inspection
+and maintenance. The host requires a private room directory (0700). Anyone
+able to connect to its local `control.sock` can drain and resume this graph.
+The resolved socket path must fit in 103 bytes. A chat invitation grants
+no operator access. Hosts started with just `--status` remain read-only.
+
+From a separate process, use the exact room path printed at startup.
+
+```sh
+deno run -A projects/teamworkloop/status.ts "$ROOM" drain
+deno run -A projects/teamworkloop/status.ts "$ROOM" status
+deno run -A projects/teamworkloop/status.ts "$ROOM" wait 30000
+deno run -A projects/teamworkloop/status.ts "$ROOM" resume
+```
+
+1. `drain` closes admission in the host event loop and returns a snapshot
+   without waiting for workers. A coworker on the target graph can request
+   a drain and finish its turn. Run `wait` outside the target graph.
+2. While `draining`, new joins fail. Existing Desktop clients keep receiving
+   results and can stop their own requests. New sends and edits receive a
+   conflict with a maintenance reason. Read positions stay unchanged.
+   Older clients may display a conflict. Terminal sends disconnect the
+   sender. Retry a send with its original receipt and identical files to
+   recover a saved result. Rejected uploads store no new bytes. Authorized
+   clients can still download files from messages they can see.
+3. `wait` takes a timeout in milliseconds. Success requires `drained` on
+   the same host instance and drain. A timeout exits nonzero and prints
+   the last available counts. No deadline cancels a worker or restarts the
+   host. If a control request times out, check status before retrying.
+4. `drained` means all accepted work settled and the host froze writes at
+   `frozenPosition`, the acknowledged log position. Admission stays closed
+   until `resume` or process exit. `resume` also cancels a drain in progress
+   without interrupting work. Repeating either command is safe.
+
+A drain belongs to one host instance. A normal restart loses that drain.
+A [managed release switch](#switch-a-managed-release) records a persistent
+hold before the old host exits. The replacement starts with admission closed.
+
+Run `deno run -A projects/teamworkloop/test_drain.ts` for the two-host test.
+
+## Switch a managed release
+
+Rehearse on a disposable copy first. On macOS with Python 3, Deno and a
+built log host, run `python3 -B projects/teamworkloop/test_switch.py`. It
+registers a temporary user LaunchAgent, uses a private loopback graph and
+unregisters that agent on exit. It exercises recovery with changed history,
+a second writer, an unexpected relaunch and rollback after new writes.
+
+### Prepare the service once
+
+Use an initialized, stopped assistant room (0700), a fixed port and two
+trusted, separately built release directories. Both releases need the
+managed startup guard and a hosted worker that can resume CWR checkpoints.
+Include the matching `areas/cwr/adapters/` directory
+in each release so the host can start assistant turns after recovery.
+Preserve the service account, worker policy, runtime
+environment and credentials. Keep the operator script and Deno outside
+both release directories. The operator has access to every invitation
+and the full database. Keep backups and tickets private.
+
+For a new managed room, link `$ROOM/current` to the absolute path of the
+first release root. Set the LaunchAgent's `KeepAlive` to true and use
+absolute arguments equivalent to this command, with the existing bind
+address and port. Keep only one service for this room.
+
+```sh
+python3 /path/to/switch.py serve "$ROOM" /path/to/deno --bind 127.0.0.1 --port "$PORT"
+```
+
+The launcher resolves `current` once per start. The host takes the room lock
+before opening the store. Existing unmanaged services need a separate first
+installation while stopped. Never point a managed room at a legacy release.
+
+### Prepare a remote check
+
+Use a trusted machine with its own authorized invitation and a route to
+the graph. Install the same `switch.py` on that machine. Set `REMOTE_CHECK`
+on the host to an executable that runs the probe remotely. For example,
+with an existing SSH tunnel from the client to the graph, the executable
+could contain the following. Substitute the client, invitation and tunnel
+port. The invitation filename must match its member name.
+
+```sh
+#!/bin/sh
+exec ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes trusted-client \
+  python3 /path/to/switch.py probe /private/path/randall.invite 127.0.0.1 18142
+```
+
+The operator passes a private recovery nonce, database name and fresh
+challenge as JSON on stdin. The remote client opens a new TLS session,
+reads through `stops-ready` and returns its member name and a challenge-bound
+digest on stdout. Keep the invitation on the client. A failed or mismatched
+check leaves admission closed. For a disposable rehearsal without a remote
+client, explicitly replace `--remote-check "$REMOTE_CHECK"` with `--local-only`.
+
+### Switch one graph
+
+Run the following from a separate process on the host. Set `PROBE_HOST`
+and `PORT` to the graph's reachable TLS endpoint and `NEXT` to the staged
+release root. Use a fresh ticket for every attempt.
+
+```sh
+set -e
+TICKET=$(mktemp "$ROOM/drain.XXXXXXXX")
+deno run -A projects/teamworkloop/status.ts "$ROOM" drain
+deno run -A projects/teamworkloop/status.ts "$ROOM" wait 30000 > "$TICKET"
+python3 /path/to/switch.py switch "$ROOM" "$TICKET" "$NEXT" "$PROBE_HOST" "$PORT" \
+  --remote-check "$REMOTE_CHECK"
+```
+
+Use the same version of `switch.py` for the operator and remote probe.
+Both managed releases must support `attachments-v1`. The operator checks
+for that capability before sealing the drain.
+
+The host matches the graph, instance, drain and frozen log position.
+It enters `restarting` and persists `restart.json`. The operator verifies
+a SQLite backup and hashes the ordered Desktop v2 stream for each member
+through `stops-ready`. A recovery join requires the private probe nonce and
+a valid invitation. It cannot create channels or advance read positions.
+
+Verification reads and hashes every stored attachment, including unreferenced
+bytes, in the graph and backup. Allow time for the full database size.
+The local probe checks every visible file reference and size. Each probe
+also downloads the first visible file per member when available and includes
+its verified digest in the history comparison.
+
+The operator atomically selects the new release before requesting the
+old host's exit. Launchd starts the selected release. Only after the log,
+pending work, per-member streams and remote check match does the operator reopen that
+specific instance. The startup wait defaults to 1,200 seconds. A timeout
+leaves the service under launchd control.
+
+### Recover from a failed switch
+
+Check status and the service logs. Before sealing, a drained graph can
+resume normally. During `restarting`, ordinary resume is refused. Keep
+`restart.json`, the original ticket and the private `switch-*` directory.
+For a failed candidate, use the same ticket to return to the previous
+release and repeat verification.
+
+```sh
+python3 /path/to/switch.py rollback "$ROOM" "$TICKET" "$PROBE_HOST" "$PORT" \
+  --remote-check "$REMOTE_CHECK"
+```
+
+If admission has already reopened, drain again and use **switch** with
+a fresh ticket and the prior release as `NEXT`. Both paths use the current
+log so subsequent writes survive. If integrity checks fail, keep the
+graph closed and investigate the preserved files before authorizing writes.
+
 ## Diagnose a connection
 
 The host writes one JSON line per connection event to stderr. Group events

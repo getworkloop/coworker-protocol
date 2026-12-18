@@ -1,3 +1,4 @@
+import { recovery } from "./restart.ts";
 import { Attachments } from "./attachments.ts";
 import { serveStatus } from "./status.ts";
 import { checkpoint, commit } from "./codex_checkpoint.ts";
@@ -18,6 +19,23 @@ const args = Deno.args;
 const prog = args.shift();
 if (!prog || !/^[a-z_]+$/.test(prog)) {
   throw Error("Expected an RBel document name");
+}
+const hosting = prog === "chat" && args[0] === "host";
+const managedStart = hosting && args.includes("--managed");
+if (
+  managedStart && (!args.includes("--control") || !args.includes("--assistant"))
+) {
+  throw Error("Managed startup requires assistant and control");
+}
+let lockedRoom: string | undefined;
+let checkedStore: string | undefined;
+function checkAdmission(state: string) {
+  if (
+    hosting &&
+    (!checkedStore || state !== (managed?.position ? "restarting" : "running"))
+  ) {
+    throw Error("Missing or inconsistent recovery handshake");
+  }
 }
 const codexHome = Deno.env.get("TEAMWORKLOOP_CODEX_HOME");
 if (
@@ -182,7 +200,9 @@ let watched = -1;
 // writes until the store acknowledges them.
 const readOnly = new Set([
   "directory",
-  "catalog",
+  "lookup-send",
+  "catalog-read",
+  "read-position",
   "undelivered",
   "positions",
   "history",
@@ -192,8 +212,10 @@ const readOnly = new Set([
   "stops",
   "jobs",
   "job-count",
+  "log-position",
 ]);
 let pendingWrites = 0;
+let managed: ReturnType<typeof recovery>;
 let reportStatus: ReturnType<typeof serveStatus> | undefined;
 async function stop(id: number) {
   const p = children.get(id);
@@ -357,6 +379,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return;
     }
     case "codex":
+      checkAdmission("running");
       void respond(a);
       return;
     case "now":
@@ -386,7 +409,10 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       if (r.length === 3) return r;
       if (r.length === 4) {
         try {
-          return [r[0], r[1], r[2], attachments.store(r[3])];
+          // Closed admission still permits an exact receipt replay. Compute
+          // the manifest without creating a table or inserting any bytes.
+          const persist = b === "running" && !managed?.position;
+          return [r[0], r[1], r[2], attachments.manifest(r[3], persist)];
         } catch {
           return [];
         }
@@ -463,6 +489,12 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       const f = Deno.openSync(a, { create: true, append: true });
       if (!f.tryLockSync(true)) throw Error("Room already hosted");
       locks.push(f);
+      if (hosting) {
+        lockedRoom = resolve(args[1]);
+        if (resolve(a) !== resolve(lockedRoom, "host.lock")) {
+          throw Error("Wrong room lock");
+        }
+      }
       return;
     }
     case "random":
@@ -508,6 +540,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return;
     }
     case "listen": {
+      checkAdmission(e);
       const server = createServer({
         cert: Deno.readTextFileSync(c),
         key: Deno.readTextFileSync(d),
@@ -596,6 +629,12 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return row;
     }
     case "start":
+      if (
+        hosting &&
+        (!checkedStore || a[1] !== "--project" || a[3] !== checkedStore)
+      ) {
+        throw Error("Missing recovery handshake before store startup");
+      }
       return start(a, b || Deno.cwd(), c || {});
     case "wait": {
       const p = children.get(a)!;
@@ -610,15 +649,38 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         clearTimeout(timer);
       }
     }
+    case "recovery":
+      if (
+        !lockedRoom || lockedRoom !== resolve(a) ||
+        resolve(b, "..") !== lockedRoom || checkedStore
+      ) {
+        throw Error("Expected one recovery check under the room lock");
+      }
+      managed = recovery(a, b, managedStart);
+      checkedStore = b;
+      return managed?.position ?? 0;
+    case "probe":
+      return managed?.probe(a);
+    case "transition": {
+      const decision = reportStatus!.transition(a, b, c, d);
+      if (decision === "exit") {
+        await reportStatus!.acknowledgeExit(a);
+        cleanup();
+        Deno.exit();
+      }
+      return decision ?? "rejected";
+    }
     case "listenStatus":
       reportStatus = serveStatus(
         a,
-        () => emit("status", 0),
+        (id, action) => emit("operator", id, action),
         () => pendingWrites,
+        b === true,
+        managed,
       );
       return;
     case "status":
-      reportStatus!(a);
+      reportStatus!.report(a, b, c, d);
       return;
     case "watch":
       watched = a;
@@ -631,7 +693,10 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     }
     case "write": {
       const p = children.get(a);
-      if (p && a === watched && !readOnly.has(c)) pendingWrites++;
+      if (p && a === watched && !readOnly.has(c)) {
+        if (managed?.position) throw Error("Write refused during recovery");
+        pendingWrites++;
+      }
       if (p) p.stdin.write(b + "\n");
       else {
         const s = sockets.get(a);

@@ -47,7 +47,7 @@ drive the assistant session. The worker may restart between turns.
                        enabled "launch-v2" "launch-v1")
           shared (graph-log/shared graph draft "log" revision cache))
     (set launch/draft draft launch/instance graph
-         launch/edit (third shared)
+         launch/sync (first shared) launch/edit (third shared)
          launch/thread (cwr/create--ref graph 'conversation 1)
          launch/sessions (map launch/people (function (name) (cwr/open--session graph name)))
          launch/writers (map launch/people (function (name) (cwr/open--session draft name))))
@@ -233,20 +233,23 @@ Desktop to keep every post visible. The request key stays on the host.
           (cwr/request--invocation writer 'assistant 'respond_to--message
             (record/create 'request_id key 'source_message_ref source) grants))))))))
 
-(define-function launch/send (name key text ask target time files)
+(define-function launch/receipt (name key text target files)
   (with (session (launch/session name launch/sessions)
           actor (first (cwr/resolve--session session))
           sends (third (cwr/get--graph-state launch/instance))
           previous (get (list actor key) sends))
-    (if previous
+    (when previous
         (let (id thread original receipt) previous
           (if (and (= thread target) (= original text)
                    (= files (record/get (cwr/read--resource session (record/get receipt 'message_ref)) 'files)))
               (list 'array "replay" (launch/ref (record/get receipt 'message_ref)))
-              '(array "conflict")))
+              '(array "conflict"))))))
+
+(define-function launch/send (name key text ask target time files)
+  (or (launch/receipt name key text target files)
         (let (source work) (launch/post name key text ask target time files)
           (when work (set launch/queue (append launch/queue (list work))))
-          (launch/deliver source)))))
+          (launch/deliver source))))
 
 ; CWR owns recovery. Cache only outstanding work after admission, so a
 ; normal post never has to walk the entire graph. If the host stopped with
@@ -326,7 +329,9 @@ Desktop to keep every post visible. The request key stays on the host.
 (define-function launch/request (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
-    (if (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
+    (if (= op "log-position") (list 'array (launch/sync))
+        (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
+        (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))
         (or (= op "create") (= op "ensure-branch"))
@@ -350,6 +355,10 @@ Desktop to keep every post visible. The request key stays on the host.
         (= op "positions")
         (bel/cons 'array (map (launch/directory) (function ((room . metadata))
           (list 'array room (launch/position name room nil)))))
+        (= op "read-position") (list 'array (launch/position name n nil))
+        (= op "lookup-send")
+        (or (launch/receipt name key text target (when (bel/cdr (third rest)) (third rest)))
+            '(array "maintenance"))
         (= op "read-through") (list 'array (launch/position name n key))
         (= op "files")
         (let ref (cwr/create--ref launch/instance 'message key)
