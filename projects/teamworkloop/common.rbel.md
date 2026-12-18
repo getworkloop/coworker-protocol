@@ -32,7 +32,9 @@ refer to that operator's working directory.
      arguments (rest (io "args"))
      rooms '(("assistant" "launch-v2" "launch.sqlite" ("randall" "dan"))
              ("team" "launch-v3" "launch-v3.sqlite" ("randall" "dan" "justin"))
-             ("launch" "launch-v4" "launch-v4.sqlite" ("randall" "dan" "justin" "jose"))))
+             ("launch" "launch-v4" "launch-v4.sqlite" ("randall" "dan" "justin" "jose"))
+             ("protocol-prod" "protocol-prod-v1" "protocol-prod.sqlite" ("dan" "jose"))
+             ("protocol-eng" "protocol-eng-v1" "protocol-eng.sqlite" ("randall" "jose"))))
 (define-function path (file) (append folder "/" file))
 (define-function invite (name) (path (append name ".invite")))
 (set invitation-schema
