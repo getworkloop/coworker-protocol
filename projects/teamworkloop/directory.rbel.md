@@ -17,5 +17,14 @@
     (commit--checkpoint instance next
       (list (list ref next (third row)
         (record/with (third (rest row)) 'directory directory))) (third state))))
+
+; Only the authenticated reader can read this record. Keep it separate
+; from conversations, whose readers change when a member joins.
+(define-function save--seen (instance ref actor position)
+  (with (state (cwr/get--graph-state instance)
+          next (+ 1 (first state)))
+    (commit--checkpoint instance next
+      (list (list ref next (list actor) (record/create 'through position))) (third state))))
+(export save--seen)
 (export save--directory)
 ```

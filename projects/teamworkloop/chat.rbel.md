@@ -91,6 +91,15 @@ reference and a receipt only on the connection that posted the message.
         (= "replay" (second result)) (send-line peer (arr "stop-result" receipt "stopped"))
         (send-line peer (arr "stop-result" receipt "denied")))))
 
+(define-function attention (peer name line)
+  (if (= line "/attention")
+      (let rows (rest (query store (arr "attention" name)))
+        (if rows
+            (map rows (function ((_ title id text))
+              (send-line peer (arr "attention" (cat title " /seen " id " " text)))))
+            (send-line peer (arr "attention" "Nothing pending."))))
+      (send-line peer (arr "attention" (second (query store (arr "seen" name (io "trim" (bel/cut line 6)))))))))
+
 (define-function post ((peer name desktop) line)
   (with (request (if (identical? desktop 'v2) (io "request" line) desktop (safe (decode line)) (arr (io "random" 16) (io "terminalText" line)))
           receipt (when (and (pair? request) (identical? 'array (first request)) (or (= 3 (length request)) (identical? desktop 'v2)))
@@ -150,6 +159,9 @@ processing the first client event.
             (if (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)
                 (and enabled client (identical? (third client) 'v2) (= line "subscribe-stop")
                      (not (contains? stop-peers peer))) (subscribe-stop peer (second client))
+                (and client (not (third client))
+                     (or (= line "/attention") (starts-with? line "/seen ")))
+                (attention peer (second client) line)
                 client (post client line) (accept-peer peer line)))))))
 ```
 

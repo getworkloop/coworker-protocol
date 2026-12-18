@@ -42,6 +42,22 @@ the host has stopped, then verify that exactly one reply survives restart.
 (io "write" laptop "back")
 (expect-lines laptop (append initial '("dan> still live" "  ↳ @assistant review the launch"
                                       "assistant> Reviewed the launch." "randall> back")))
+; A reply is visible to both readers but belongs to the requester alone.
+(set answer (fourth (third (second (reverse (second (desktop "randall"))))))
+     mark (cat "/seen " answer))
+(io "write" laptop "/attention")
+(assert-equal (io "read" laptop) (cat "attention> #general /seen " answer " Reviewed the launch."))
+(set other (join-person "dan"))
+(io "write" other "/attention")
+(expect-lines other (append initial '("dan> still live" "  ↳ @assistant review the launch"
+    "assistant> Reviewed the launch." "randall> back" "attention> Nothing pending.")))
+(io "write" other mark)
+(assert-equal (io "read" other) "attention> No matching reply.")
+(stop other)
+(io "write" laptop mark)
+(assert-equal (io "read" laptop) "attention> Seen.")
+(io "write" laptop mark)
+(assert-equal (io "read" laptop) "attention> Seen.")
 (assert-equal (io "file" (append root "/calls")) (append "done" nl))
 (stop laptop)
 (stop server)
@@ -67,7 +83,37 @@ after joining. Existing participants retain their own authorized histories.
 (assert-equal (second newcomer) nil)
 (assert-equal (third newcomer) '(array "randall" "dan" "justin" "jose"))
 (assert-equal (length (second (desktop "justin"))) 1)
+(set returning (join-person "randall"))
+(io "write" returning "/attention")
+(expect-lines returning (append initial '("dan> still live" "  ↳ @assistant review the launch"
+    "assistant> Reviewed the launch." "randall> back" "justin> hello" "attention> Nothing pending.")))
+(stop returning)
 (assert-equal (length (second (desktop "randall"))) 6)
 (stop server)
-(say "Passed offline completion, reply links, restart and both membership upgrades")
+(say "Passed offline completion, private attention, restart and both membership upgrades")
+```
+
+Check the read position across conversations without running a provider.
+
+```rbel code
+(set store (open-log (append root "/attention.sqlite") "assistant")
+     channel (second (third (query store (arr "catalog")))))
+(define-function answer-in (n key)
+  (query store (arr "ask" "randall" key "question" n))
+  (query store (arr "reply" (second (second (query store (arr "jobs")))) key)))
+(answer-in 1 "first")
+(answer-in channel "independent")
+(answer-in 1 "second")
+(define-function pending () (rest (query store (arr "attention" "randall"))))
+(define-function seen (row)
+  (assert-equal (query store (arr "seen" "randall" (cat (third row)))) '(array "Seen.")))
+(set replies (pending))
+(assert-equal (map replies fourth) '("first" "second" "independent"))
+(seen (second replies))
+(seen (first replies))
+(assert-equal (pending) (list (third replies)))
+(answer-in 1 "later")
+(assert-equal (map (pending) fourth) '("later" "independent"))
+(stop store)
+(say "Passed conversation scope, stale acknowledgment and later reply checks")
 ```

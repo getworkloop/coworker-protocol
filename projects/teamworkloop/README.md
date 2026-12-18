@@ -38,6 +38,27 @@ key and plaintext SQLite log on the host. Each invitation includes the
 TLS certificate for this room, valid for 30 days. This demo has no
 certificate renewal or individual invitation revocation.
 
+## Check replies while you were away
+
+In a joined terminal on an updated host, type `/attention` to list replies
+to your own messages across conversations. For example, after a reconnect,
+
+```text
+/attention
+attention> #general /seen 6 Reviewed the launch.
+/seen 6
+attention> Seen.
+/attention
+attention> Nothing pending.
+```
+
+Only your connection receives these responses. Reading history leaves the
+list unchanged. Use the displayed `/seen` command to acknowledge that reply
+and earlier replies in the same conversation. The host saves your position
+in the graph across reconnects and restarts. Existing rooms start with all
+visible replies to your posts pending. Ordinary posts and progress updates
+do not count. Older hosts treat these commands as ordinary chat messages.
+
 ## Diagnose a connection
 
 The host writes one JSON line per connection event to stderr. Group events

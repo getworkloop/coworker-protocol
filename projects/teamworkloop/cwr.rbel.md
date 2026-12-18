@@ -93,6 +93,61 @@ drive the assistant session. The worker may restart between turns.
     (if since (filter refs (function (ref) (> (third ref) since))) refs)))
 ```
 
+## Personal attention
+
+Derive replies from the same visible history used for catch-up. Message
+numbers are graph checkpoints, so one reply identifies its conversation.
+Only a successful acknowledgment writes a private record.
+
+```rbel code=attention
+(define-function launch/seen-ref (actor n)
+  (cwr/create--ref launch/instance 'seen (list actor n)))
+
+(define-function launch/through (session ref)
+  (if (cwr/find--record launch/instance ref (first (cwr/get--graph-state launch/instance)))
+      (record/get (cwr/read--resource session ref) 'through)
+      0))
+
+(define-function launch/reply-to-me (session actor refs ref)
+  (with (message (cwr/read--resource session ref)
+          source (record/get message 'reply_to_message_ref))
+    (when (and source (contains? refs source)
+               (not (= actor (record/get message 'author_ref)))
+               (= actor (record/get (cwr/read--resource session source) 'author_ref)))
+      message)))
+
+; With a key, include an already seen reply so retries still succeed.
+(define-function launch/attention-for (name key)
+  (with (session (launch/session name launch/sessions)
+          actor (first (cwr/resolve--session session))
+          result nil)
+    (map (launch/directory) (function ((n title . metadata))
+      (with (target (cwr/create--ref launch/instance 'conversation n)
+              refs (launch/visible name target)
+              cursor (launch/seen-ref actor n)
+              through (launch/through session cursor))
+        (map refs (function (ref)
+          (let id (third ref)
+            (when (if key (= key (rbel/integer/to-text id)) (> id through))
+              (let message (launch/reply-to-me session actor refs ref)
+                (when message
+                  (bel/push (list n title id (record/get message 'text)) result))))))))))
+    (reverse result)))
+
+(define-function launch/seen (name key)
+  (let match (when key (first (launch/attention-for name key)))
+    (if match
+        (with (session (launch/session name launch/sessions)
+                actor (first (cwr/resolve--session session))
+                cursor (launch/seen-ref actor (first match))
+                id (third match))
+          (launch/edit (function ()
+            (when (> id (launch/through session cursor))
+              (launch-store/save--seen launch/draft cursor actor id))))
+          '(array "Seen."))
+        '(array "No matching reply."))))
+```
+
 ## Rename a branch
 
 Keep the title from creation so a retry can find the same branch and
@@ -288,6 +343,10 @@ Desktop to keep every post visible. The request key stays on the host.
                               (not (find launch/stopped (function (row) (= (third row) (third ref))))))))
             (list 'array launch/instructions
               (bel/cons 'array (map fresh (function (ref) (launch/read launch/assistant ref)))))))
+        (= op "attention")
+        (bel/cons 'array (map (launch/attention-for name nil)
+          (function ((n . row)) (bel/cons 'array row))))
+        (= op "seen") (launch/seen name key)
         (= op "history")
         (let session (launch/session name launch/sessions)
           (bel/cons 'array (map (launch/visible name target)
