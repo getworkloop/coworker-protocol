@@ -65,9 +65,10 @@ export function serveStatus(
         }) + "\n",
       );
 
-      void client.writable.getWriter().write(data).catch(() => {}).finally(() =>
-        client.close()
-      );
+      // A timed-out operator may already be gone. A failed stream write
+      // closes the socket, so only close explicitly after a successful write.
+      const writer = client.writable.getWriter();
+      void writer.write(data).then(() => writer.close()).catch(() => {});
     }
     clients = [];
   };

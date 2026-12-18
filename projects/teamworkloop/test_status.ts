@@ -57,6 +57,12 @@ try {
     db.exec("BEGIN IMMEDIATE");
     const post = room.sendMessage("blocked");
     await new Promise((resolve) => setTimeout(resolve, 200));
+    // An operator can time out before a delayed sample is ready.
+    const abandoned = await Deno.connect({
+      transport: "unix",
+      path: root + "/room/status.sock",
+    });
+    abandoned.close();
     const snapshot = status(root);
     await new Promise((resolve) => setTimeout(resolve, 300));
     db.exec("ROLLBACK");
@@ -66,6 +72,11 @@ try {
     check(
       after.pendingWritesAtConnect === 1 && after.pendingWrites === 0,
       JSON.stringify(after),
+    );
+    await room.sendMessage("still accepting work");
+    check(
+      (await status(root)).instance === instance,
+      "survived abandoned sample",
     );
     const second = await startTestRoom(other, true);
     try {
