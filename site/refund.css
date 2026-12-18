@@ -11,7 +11,7 @@
   box-decoration-break: clone;
   padding-inline: .04em;
 }
-.opening p { max-width: 29rem; margin: 1rem auto }
+.opening .intro p { max-width: 29rem; margin: 1rem auto }
 .hero-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(4px, 1vw, 12px); margin: 1.25rem auto 0 }
 .hero-paths > * {
   display: flex;

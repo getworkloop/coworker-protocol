@@ -22,3 +22,20 @@
 #guide strong { display: block; font: var(--ui); font-weight: 650; color: var(--rust) }
 #guide .suggestions, #guide .restart, #guide [role=status]:not(:empty) { margin-top: .6rem }
 #guide small:not([hidden]) { display: block; margin-top: .35rem }
+
+#guide .greeting { margin: 0 0 .75rem; font: .94rem/1.4 Source, serif }
+#guide:has([role=log]:not(:empty)) .greeting { display: none }
+
+/* Keep the centered headline when Guide is offline. */
+@media (min-width: 960px) {
+  .opening:has(#guide:not([hidden])) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5%;
+    align-items: center;
+    margin-inline: calc(50% - min(45vw, 600px));
+    text-align: left;
+  }
+  .opening #guide { margin: 0 }
+  .opening .intro p { margin: 1rem 0 0 }
+}
