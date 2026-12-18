@@ -87,15 +87,23 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
 (set response-schema
   (list (std/json/schema/types/object)))
 
+(set hosted-output nil hosted-input nil)
+(define-function use-transport (output input)
+  (set hosted-output output hosted-input input))
+(export use-transport)
+(define-function write-line (line)
+  (if hosted-output (hosted-output line)
+      (do (rbel/write-text line (third codex-app-server/server))
+          (rbel/write-text (list \lf) (third codex-app-server/server)))))
 (define-function send (message)
-  (rbel/write-text (std/json/encode message message-schema) (third codex-app-server/server))
-  (rbel/write-text (list \lf) (third codex-app-server/server)))
+  (codex-app-server/write-line (std/json/encode message message-schema)))
 
 (define-function receive (deadline)
-  (let line (subprocess/read-line (second codex-app-server/server) deadline)
-    (if (identical? line 'timeout) (error 'codex-app-server-timed-out)
-        (not line) (error 'codex-app-server-closed)
-        (std/json/decode line response-schema))))
+  (if hosted-input (hosted-input deadline)
+    (let line (subprocess/read-line (second codex-app-server/server) deadline)
+      (if (identical? line 'timeout) (error 'codex-app-server-timed-out)
+          (not line) (error 'codex-app-server-closed)
+          (std/json/decode line response-schema)))))
 
 ; Use qualified calls so dynamic transport overrides reach every request.
 (define-function initialize ((optional experimental))
@@ -112,6 +120,7 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
 (export message-schema)
 (export response-schema)
 (export send)
+(export write-line)
 (export receive)
 (export initialize)
 ```

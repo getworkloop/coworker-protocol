@@ -1,7 +1,7 @@
 import { Attachments } from "./attachments.ts";
 import { serveStatus } from "./status.ts";
 import { checkpoint, commit } from "./codex_checkpoint.ts";
-import { Codex, type Delivery } from "./codex_worker.ts";
+import { type Delivery, WorkerTransport } from "./worker_transport.ts";
 // OS services for the RBel documents. Only the local interpreter writes
 // commands. Network lines are data returned by "event" or "read".
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
@@ -210,10 +210,10 @@ async function stop(id: number) {
   sockets.get(id)?.destroy();
   readers.delete(id);
 }
-// Keep at most four warm processes. Never share a session across conversations.
+// Keep at most four warm Codex and RBel pairs. Never share a session across conversations.
 const servers = new Map<
   number,
-  { id: number; client: Codex; busy: boolean; cancelled?: symbol }
+  { id: number; client: WorkerTransport; busy: boolean; cancelled?: symbol }
 >();
 async function respond(delivery: Delivery) {
   const thread = delivery[1];
@@ -252,7 +252,21 @@ async function respond(delivery: Delivery) {
         if (value) env[key] = value;
       }
       const id = start(args, scratch, env, false);
+      const worker = start(
+        [
+          bin,
+          ":memory:",
+          resolve(here, "../../areas/cwr/adapters/codex-hosted.rbel.md"),
+        ],
+        resolve(here, "../.."),
+        {},
+        false,
+      );
+      children.get(worker)!.once("close", () => {
+        void stop(id);
+      });
       children.get(id)!.once("close", () => {
+        void stop(worker);
         if (temps.delete(scratch)) {
           Deno.removeSync(scratch, { recursive: true });
         }
@@ -263,11 +277,13 @@ async function respond(delivery: Delivery) {
       server = {
         id,
         busy: true,
-        client: new Codex(
+        client: new WorkerTransport(
           scratch,
           Boolean(workspace),
           (line) => children.get(id)!.stdin.write(line + "\n"),
-          (ms) => read(id, ms),
+          () => read(id, 30 * 60 * 1000),
+          (line) => children.get(worker)!.stdin.write(line + "\n"),
+          () => read(worker, 30 * 60 * 1000),
           (hash) => attachments.read(hash),
         ),
       };

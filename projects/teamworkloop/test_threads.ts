@@ -1,3 +1,4 @@
+import { checkpoint } from "./codex_checkpoint.ts";
 import { startTestRoom } from "./test_room.ts";
 const root = Deno.makeTempDirSync(), folder = root + "/room";
 const check = (ok: unknown, msg: string) => {
@@ -173,6 +174,12 @@ try {
       "isolated threads",
     );
     sharedThread = JSON.parse(prompt()).threadId;
+    const saved = checkpoint(folder, b.conversations[2].ref[2]);
+    check(
+      saved?.id === sharedThread && saved?.protocol === "cwr" &&
+        saved.reply === "Reviewed the launch.",
+      "checkpoint stores only the CWR reply",
+    );
     await peer.sendMessage("Motherboard fallback failed");
     await (await thread.sendMessage("@assistant status?")).completion;
     check(
