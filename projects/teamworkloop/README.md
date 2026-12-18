@@ -226,6 +226,12 @@ All members are trusted with what the assistant remembers, including
 messages from before they joined. Desktop still shows new members only
 messages posted since joining. Existing decision files stay untouched.
 
+After building the log host, run `deno run -A projects/teamworkloop/test_replay.ts`
+for the larger replay check. It seeds a disposable room with 386 messages
+in 21 channels using the fake assistant. Setup can take several minutes.
+Two readers then connect at the same time. Each must finish within Desktop’s
+30-second budget and receive all messages in order. Setup time is excluded.
+
 Run `deno run -A projects/teamworkloop/test_threads.ts` for a disposable
 two-client test with scripted answers, a restart and a membership upgrade.
 
