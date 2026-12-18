@@ -16,7 +16,7 @@ function digest(bytes: Uint8Array) {
 }
 export class Attachments {
   constructor(private path: string) {}
-  store(files: unknown): Manifest {
+  manifest(files: unknown, persist: boolean): Manifest {
     if (!Array.isArray(files) || !files.length || files.length > 16) {
       throw Error();
     }
@@ -38,6 +38,10 @@ export class Attachments {
       ) throw Error();
       return { name, type, bytes, hash: digest(bytes) };
     });
+    const manifest: Manifest = rows.map((
+      { name, type, bytes, hash },
+    ) => [name, type, String(bytes.length), hash]);
+    if (!persist) return manifest;
     const db = new DatabaseSync(this.path);
     try {
       db.exec(
@@ -46,10 +50,8 @@ export class Attachments {
       const insert = db.prepare(
         "INSERT OR IGNORE INTO attachments VALUES (?,?)",
       );
-      return rows.map(({ name, type, bytes, hash }) => {
-        insert.run(hash, bytes);
-        return [name, type, String(bytes.length), hash];
-      });
+      for (const { hash, bytes } of rows) insert.run(hash, bytes);
+      return manifest;
     } finally {
       db.close();
     }

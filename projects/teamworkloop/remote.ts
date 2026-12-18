@@ -139,7 +139,11 @@ export async function connectRoom(
         positionListeners.get(room)?.();
       }
       if (typeof receipt === "string") {
-        reads.get(receipt)?.resolve();
+        if (frame[4] === "maintenance") {
+          reads.get(receipt)?.reject(
+            Error("Graph maintenance. Read position unchanged."),
+          );
+        } else reads.get(receipt)?.resolve();
         reads.delete(receipt);
       }
       return;
@@ -180,6 +184,20 @@ export async function connectRoom(
       return;
     }
     const [kind, id, author, text, source, request] = frame;
+    if (
+      kind === "conflict" && typeof id === "string" && author === "maintenance"
+    ) {
+      const pending = edits.get(id) ?? waiting.get(id);
+      if (!pending) throw disconnected;
+      pending.reject(
+        Error(
+          "Graph maintenance. Retry with the same request ID after it reopens.",
+        ),
+      );
+      edits.delete(id);
+      waiting.delete(id);
+      return;
+    }
     if (kind === "file" && typeof id === "string") {
       const pending = downloads.get(id);
       downloads.delete(id);

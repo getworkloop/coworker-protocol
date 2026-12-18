@@ -1,20 +1,16 @@
-// A local operator connects once for one snapshot. No commands or chat data
-// cross this socket. The caller must hold the room lock before binding.
-function address(graph: string) {
-  const path = graph + "/status.sock";
+import { readTicket, type Recovery } from "./restart.ts";
+// One local connection per request. Only the host holding the room lock
+// can replace stale sockets. The status endpoint never reads commands.
+function address(graph: string, control = false) {
+  const path = graph + (control ? "/control.sock" : "/status.sock");
   if (new TextEncoder().encode(path).length >= 104) {
-    throw Error("Status socket path too long");
+    throw Error("Operator socket path too long");
   }
   return { transport: "unix", path } as const;
 }
 
-export function serveStatus(
-  folder: string,
-  request: () => void,
-  writes: () => number,
-) {
-  const graph = Deno.realPathSync(folder);
-  const endpoint = address(graph);
+function listen(graph: string, control: boolean) {
+  const endpoint = address(graph, control);
   try {
     if (!Deno.lstatSync(endpoint.path).isSocket) {
       throw Error("Expected a socket at " + endpoint.path);
@@ -23,21 +19,104 @@ export function serveStatus(
   } catch (e) {
     if (!(e instanceof Deno.errors.NotFound)) throw e;
   }
-  const listener = Deno.listen(endpoint);
+  return Deno.listen(endpoint);
+}
+
+const commands = { drain: 1, resume: 2 } as const;
+type Action = "status" | keyof typeof commands;
+
+export function serveStatus(
+  folder: string,
+  request: (id: number, action: Action | "switch") => void,
+  writes: () => number,
+  control: boolean,
+  managed?: Recovery,
+) {
+  const graph = Deno.realPathSync(folder);
+  if (control && (Deno.statSync(graph).mode! & 0o077)) {
+    throw Error("Control requires a private room directory (0700)");
+  }
   const instance = crypto.randomUUID();
   const start = performance.now();
-  let clients: { client: Deno.UnixConn; pendingWritesAtConnect: number }[] = [];
-  (async () => {
-    for await (const client of listener) {
-      if (clients.length >= 16) {
-        client.close();
-        continue;
+  let began: number | undefined;
+  let drainId = 0;
+  let serial = 0;
+  const clients = new Map<
+    number,
+    { client: Deno.UnixConn; pendingWritesAtConnect: number }
+  >();
+  const tickets = new Map<
+    number,
+    { action: string; ticket: Awaited<ReturnType<typeof readTicket>> }
+  >();
+  async function accept(client: Deno.UnixConn, mutable: boolean) {
+    if (clients.size >= 16) return client.close();
+    const id = ++serial;
+    clients.set(id, { client, pendingWritesAtConnect: writes() });
+    if (!mutable) return request(id, "status");
+    const timer = setTimeout(() => client.close(), 5000);
+    try {
+      const command = new Uint8Array(1);
+      if (await client.read(command) !== null) {
+        if (command[0] === commands.drain) return request(id, "drain");
+        if (command[0] === commands.resume) return request(id, "resume");
+        const action = ["seal", "exit", "open"][command[0] - 3];
+        if (action && managed) {
+          tickets.set(id, { action, ticket: await readTicket(client) });
+          return request(id, "switch");
+        }
       }
-      clients.push({ client, pendingWritesAtConnect: writes() });
-      if (clients.length === 1) request();
+      client.close();
+    } catch {
+      // A stalled or abandoned control connection cannot issue a command.
+      try {
+        client.close();
+      } catch { /* already closed */ }
+    } finally {
+      clearTimeout(timer);
     }
-  })();
-  return (counts: number[]) => {
+    clients.delete(id);
+  }
+  for (const mutable of control ? [false, true] : [false]) {
+    const listener = listen(graph, mutable);
+    (async () => {
+      for await (const client of listener) void accept(client, mutable);
+    })();
+  }
+
+  function transition(
+    id: number,
+    state: string,
+    position: number,
+    counts: number[],
+  ) {
+    const entry = tickets.get(id);
+    tickets.delete(id);
+    if (
+      !entry || !managed || !Number.isSafeInteger(position) || position < 1 ||
+      writes() || counts.some((n) => n !== 0)
+    ) return null;
+    const { action, ticket } = entry;
+    if (
+      ticket.instance !== instance || ticket.drainId !== BigInt(drainId) ||
+      ticket.position !== BigInt(position)
+    ) return null;
+    return managed.transition(action, instance, drainId, state, position);
+  }
+  function report(
+    id: number,
+    state: string,
+    counts: number[],
+    position: number | null,
+  ) {
+    const { client, pendingWritesAtConnect } = clients.get(id)!;
+    clients.delete(id);
+    const now = performance.now();
+    if (state === "running") began = undefined;
+    else if (began === undefined) {
+      began = now;
+      drainId++;
+    }
     const [
       durableJobs,
       activeSlots,
@@ -45,53 +124,99 @@ export function serveStatus(
       interruptedSlots,
       waitingDeliveries,
     ] = counts;
-    // The host processes this event only after the previous log request
-    // has returned. No host write can overlap the snapshot.
-    for (const { client, pendingWritesAtConnect } of clients) {
-      const data = new TextEncoder().encode(
-        JSON.stringify({
-          graph,
-          instance,
-          state: "running",
-          uptimeMs: Math.floor(performance.now() - start),
-          durableJobs,
-          queuedMentions: durableJobs - activeMentions,
-          activeSlots,
-          activeMentions,
-          interruptedSlots,
-          waitingDeliveries,
-          pendingWrites: writes(),
-          pendingWritesAtConnect,
-        }) + "\n",
-      );
+    const data = new TextEncoder().encode(
+      JSON.stringify({
+        graph,
+        instance,
+        release: managed?.release,
+        database: managed?.database,
+        state,
+        uptimeMs: Math.floor(now - start),
+        drainId: began === undefined ? null : drainId,
+        drainElapsedMs: began === undefined ? null : Math.floor(now - began),
+        frozenPosition: position,
+        durableJobs,
+        queuedMentions: durableJobs - activeMentions,
+        activeSlots,
+        activeMentions,
+        interruptedSlots,
+        waitingDeliveries,
+        pendingWrites: writes(),
+        pendingWritesAtConnect,
+      }) + "\n",
+    );
+    // A failed stream write closes the socket.
+    const writer = client.writable.getWriter();
+    void writer.write(data).then(() => writer.close()).catch(() => {});
+  }
+  async function acknowledgeExit(id: number) {
+    const { client } = clients.get(id)!;
+    const writer = client.writable.getWriter();
+    await writer.write(new TextEncoder().encode("exiting\n"));
+    await writer.close();
+  }
+  return { report, transition, acknowledgeExit };
+}
 
-      // A timed-out operator may already be gone. A failed stream write
-      // closes the socket, so only close explicitly after a successful write.
-      const writer = client.writable.getWriter();
-      void writer.write(data).then(() => writer.close()).catch(() => {});
-    }
-    clients = [];
-  };
+export async function inspect(folder: string, action: Action = "status") {
+  const graph = Deno.realPathSync(folder);
+  using socket = await Deno.connect(address(graph, action !== "status"));
+  if (action !== "status") await socket.write(Uint8Array.of(commands[action]));
+  const snapshot = await new Response(socket.readable).json();
+  if (snapshot.graph !== graph) throw Error("Wrong graph");
+  return snapshot;
 }
 
 if (import.meta.main) {
-  if (Deno.args.length !== 1) {
-    console.error("Usage: deno run -A status.ts ROOM");
+  const [folder, action = "status", limit] = Deno.args;
+  const wait = action === "wait";
+  if (
+    !folder || (wait
+      ? Deno.args.length !== 3 || !/^[1-9]\d*$/.test(limit) ||
+        Number(limit) > 2147483647
+      : Deno.args.length > 2 ||
+        (action !== "status" && action !== "drain" && action !== "resume"))
+  ) {
+    console.error(
+      "Usage: deno run -A status.ts ROOM [status | drain | resume | wait TIMEOUT_MS]",
+    );
     Deno.exit(2);
   }
+  let latest: Awaited<ReturnType<typeof inspect>>;
   const timer = setTimeout(() => {
-    console.error("Host status timed out");
+    if (latest) console.log(JSON.stringify(latest));
+    console.error(
+      "Operator timed out. Check status before retrying. No work was cancelled.",
+    );
     Deno.exit(1);
-  }, 5000);
+  }, wait ? Number(limit) : 5000);
   try {
-    const graph = Deno.realPathSync(Deno.args[0]);
-    using socket = await Deno.connect(address(graph));
-    const snapshot = await new Response(socket.readable).json();
-    if (snapshot.graph !== graph) throw Error("Wrong graph");
-    console.log(JSON.stringify(snapshot));
+    const command = action === "drain" || action === "resume"
+      ? action
+      : "status";
+    latest = await inspect(folder, command);
+    while (wait && latest.state === "draining") {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const next = await inspect(folder);
+      if (next.instance !== latest.instance) {
+        throw Error("Host changed while waiting");
+      }
+      if (next.state !== "running" && next.drainId !== latest.drainId) {
+        throw Error("Drain changed while waiting");
+      }
+      latest = next;
+    }
+    console.log(JSON.stringify(latest));
+    if (wait && latest.state !== "drained") Deno.exitCode = 1;
+    if (command !== "status" && latest.state === "restarting") {
+      console.error(
+        "Recovery in progress. Finish or roll back the release switch.",
+      );
+      Deno.exitCode = 1;
+    }
   } catch (e) {
     console.error(
-      "Host status unavailable:",
+      "Host operation unavailable:",
       e instanceof Error ? e.message : "connection failed",
     );
     Deno.exitCode = 1;
