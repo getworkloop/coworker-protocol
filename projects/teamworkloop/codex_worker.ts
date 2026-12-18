@@ -1,5 +1,14 @@
 // Each worker handles one conversation at a time. Only one RPC or turn is outstanding.
-type Message = [string, string, string, [string, string, number]];
+import type { Manifest } from "./attachments.ts";
+type Message = [
+  string,
+  string,
+  string,
+  [string, string, number],
+  unknown,
+  number,
+  Manifest,
+];
 export type Delivery = [
   string,
   number,
@@ -8,6 +17,8 @@ export type Delivery = [
   string,
   string,
   Message[],
+  Message?,
+  Message?,
 ];
 type Thread = { id: string; through: number; reply?: string };
 
@@ -36,6 +47,7 @@ export class Codex {
     private writable: boolean,
     private send: (line: string) => void,
     private read: (ms: number) => Promise<string | null>,
+    private content: (hash: string) => string,
   ) {}
   private turn?: { threadId: string; turnId: string };
   interrupt() {
@@ -50,7 +62,17 @@ export class Codex {
     return true;
   }
   async deliver(
-    [folder, room, source, author, question, instructions, messages]: Delivery,
+    [
+      folder,
+      room,
+      source,
+      author,
+      question,
+      instructions,
+      messages,
+      current,
+      parent,
+    ]: Delivery,
     progress: (text: string) => void = () => {},
   ) {
     const write = (value: unknown) => this.send(JSON.stringify(value));
@@ -108,28 +130,46 @@ export class Codex {
       this.loaded.add(thread.id);
     }
     const threadId = thread.id;
-    if (messages.length) {
-      const items = messages.filter(([who]) => who !== "assistant").map((
-        [author, text],
-      ) => ({
-        type: "message",
-        role: "user",
-        content: [{
-          type: "input_text",
-          text: JSON.stringify({ author, text }),
-        }],
-      }));
+    const images = (row?: Message) =>
+      (row?.[6] ?? []).flatMap(([, type, , hash]) =>
+        ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(type)
+          ? ["data:" + type + ";base64," + this.content(hash)]
+          : []
+      );
+    if (messages.length || parent?.[6]?.length) {
+      const items = [...(parent?.[6]?.length ? [parent] : []), ...messages]
+        .filter(([who]) => who !== "assistant").map((
+          row,
+        ) => ({
+          type: "message",
+          role: "user",
+          content: [
+            {
+              type: "input_text",
+              text: JSON.stringify({ author: row[0], text: row[1] }),
+            },
+            ...images(row).map((image_url) => ({
+              type: "input_image",
+              image_url,
+            })),
+          ],
+        }));
       if (items.length) await rpc("thread/inject_items", { threadId, items });
-      commit(folder, room, {
-        id: threadId,
-        through: messages[messages.length - 1][3][2],
-      });
+      if (messages.length) {
+        commit(folder, room, {
+          id: threadId,
+          through: messages[messages.length - 1][3][2],
+        });
+      }
     }
     if (!source) return "";
     const text = JSON.stringify({ author, text: question });
     const { turn } = await rpc("turn/start", {
       threadId,
-      input: [{ type: "text", text }],
+      input: [
+        { type: "text", text },
+        ...images(current).map((url) => ({ type: "image", url })),
+      ],
     });
     this.turn = { threadId, turnId: turn.id };
     let answer = "";

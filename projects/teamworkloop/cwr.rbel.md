@@ -71,7 +71,7 @@ drive the assistant session. The worker may restart between turns.
           row (list 'array (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (read-data source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) '(array))
-                      (or (record/get message 'posted_ms) 0)))))
+                      (or (record/get message 'posted_ms) 0) (or (record/get message 'files) '(array))))))
 
 (define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
 (define-function launch/session (name sessions)
@@ -221,29 +221,30 @@ Desktop to keep every post visible. The request key stays on the host.
     (launch/insert "" "engineering" "#engineering" 0 0))
   (bel/cons 'array (map (launch/directory) launch/public)))
 
-(define-function launch/post (name key text ask target time)
+(define-function launch/post (name key text ask target time files)
   (let writer (launch/session name launch/writers)
     (launch/edit (function ()
       (with (grants (cwr/get--session-grants writer)
               post (cwr/send--message writer target
                      (record/create 'send_id key 'text text) grants)
               source (record/get post 'message_ref))
-        (launch-store/stamp launch/draft source time)
+        (launch-store/stamp launch/draft source time files)
         (list source (when ask
           (cwr/request--invocation writer 'assistant 'respond_to--message
             (record/create 'request_id key 'source_message_ref source) grants))))))))
 
-(define-function launch/send (name key text ask target time)
+(define-function launch/send (name key text ask target time files)
   (with (session (launch/session name launch/sessions)
           actor (first (cwr/resolve--session session))
           sends (third (cwr/get--graph-state launch/instance))
           previous (get (list actor key) sends))
     (if previous
         (let (id thread original receipt) previous
-          (if (and (= thread target) (= original text))
+          (if (and (= thread target) (= original text)
+                   (= files (record/get (cwr/read--resource session (record/get receipt 'message_ref)) 'files)))
               (list 'array "replay" (launch/ref (record/get receipt 'message_ref)))
               '(array "conflict")))
-        (let (source work) (launch/post name key text ask target time)
+        (let (source work) (launch/post name key text ask target time files)
           (when work (set launch/queue (append launch/queue (list work))))
           (launch/deliver source)))))
 
@@ -339,17 +340,29 @@ Desktop to keep every post visible. The request key stays on the host.
                          (and (> (third ref) name) (or (= key 0) (< (third ref) key))
                               (not (find launch/stopped (function (row) (= (third row) (third ref))))))))
             (list 'array launch/instructions
-              (bel/cons 'array (map fresh (function (ref) (launch/read launch/assistant ref)))))))
+              (bel/cons 'array (map fresh (function (ref) (launch/read launch/assistant ref))))
+              (if (> key 0) (launch/read launch/assistant (cwr/create--ref launch/instance 'message key)) '(array))
+              (let row (get n (launch/directory))
+                (or (when (and (= name 0) (> (third (drop row 1)) 0))
+                      (safe (launch/read launch/assistant
+                        (cwr/create--ref launch/instance 'message (third (drop row 1))))))
+                    '(array))))))
         (= op "positions")
         (bel/cons 'array (map (launch/directory) (function ((room . metadata))
           (list 'array room (launch/position name room nil)))))
         (= op "read-through") (list 'array (launch/position name n key))
+        (= op "files")
+        (let ref (cwr/create--ref launch/instance 'message key)
+          (or (safe
+                (when (and (get n (launch/directory)) (contains? (launch/visible name target) ref))
+                  (record/get (cwr/read--resource (launch/session name launch/sessions) ref) 'files)))
+              '(array)))
         (= op "history")
         (launch/history name target)
         (or (= op "send") (and enabled (= op "ask")))
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))
-            (launch/send name key text (= op "ask") target (second rest)) '(array "conflict")))
+            (launch/send name key text (= op "ask") target (second rest) (when (bel/cdr (third rest)) (third rest))) '(array "conflict")))
         (and enabled (= op "next")) (if launch/queue '(array t) '(array))
         (and enabled (= op "pending"))
         (bel/cons 'array (map (filter launch/queue (function (ref)

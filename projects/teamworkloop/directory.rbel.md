@@ -20,14 +20,15 @@
 (export save--directory)
 
 ; Store time in the same graph transaction as the new publication.
-(define-function stamp (instance ref time)
+(define-function stamp (instance ref time (optional files))
   (when time
     (with (state (cwr/get--graph-state instance)
             row (cwr/find--record instance ref (first state))
             next (+ 1 (first state)))
       (commit--checkpoint instance next
         (list (list ref next (third row)
-          (record/with (third (rest row)) 'posted_ms time))) (third state)))))
+          (let data (record/with (third (rest row)) 'posted_ms time)
+            (if files (record/with data 'files files) data)))) (third state)))))
 (export stamp)
 
 (define-function save--position (instance ref actor through)

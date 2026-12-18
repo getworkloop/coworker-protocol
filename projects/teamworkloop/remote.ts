@@ -2,7 +2,9 @@
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 
 type Ref<K extends string> = readonly [string, K, number];
+type Manifest = [string, string, string, string][];
 type Message = {
+  files?: Manifest;
   ref: Ref<"message">;
   conversationRef: Ref<"conversation">;
   text: string;
@@ -53,6 +55,11 @@ export async function connectRoom(
   >();
   const positions = new Map<number, number>();
   const positionListeners = new Map<number, () => void>();
+  let supportsFiles = false;
+  const downloads = new Map<
+    string,
+    ReturnType<typeof Promise.withResolvers<string>>
+  >();
   let supportsReads = false;
   let supportsStop = false;
   const replies = new Map<
@@ -92,6 +99,8 @@ export async function connectRoom(
   function close(error?: Error) {
     if (closed) return;
     closed = true;
+    for (const pending of downloads.values()) pending.reject(disconnected);
+    downloads.clear();
     for (const read of reads.values()) read.reject(error ?? disconnected);
     reads.clear();
     for (const c of listeners) error ? c.error(error) : c.close();
@@ -171,6 +180,13 @@ export async function connectRoom(
       return;
     }
     const [kind, id, author, text, source, request] = frame;
+    if (kind === "file" && typeof id === "string") {
+      const pending = downloads.get(id);
+      downloads.delete(id);
+      if (typeof author === "string") pending?.resolve(author);
+      else pending?.reject(Error("Attachment unavailable"));
+      return;
+    }
     if (kind === "conversation" && Array.isArray(id)) {
       const [n, title, parent, sourceId, status, announcementId] = id;
       const chat = chats.get(n) ?? makeChat(n);
@@ -217,6 +233,7 @@ export async function connectRoom(
     if (!room) throw disconnected;
     const message: Message = {
       ref: messageRef(id),
+      files: supportsFiles ? frame[8] as Manifest : undefined,
       conversationRef: room.ref,
       authorRef: author,
       occurredAt: typeof frame[7] === "number" && frame[7] > 0 &&
@@ -322,7 +339,12 @@ export async function connectRoom(
           }),
         );
       },
-      async sendMessage(text: string, request: string = crypto.randomUUID()) {
+      async sendMessage(
+        text: string,
+        request: string = crypto.randomUUID(),
+        _metadata?: string,
+        files?: [string, string, string][],
+      ) {
         if (closed) throw disconnected;
         if (
           !text.trim() || /[\p{Cc}\p{Cs}]/u.test(text.replace(/[\t\n\r]/g, ""))
@@ -333,7 +355,12 @@ export async function connectRoom(
         ) {
           throw Error("Invalid or pending request ID");
         }
-        const frame = JSON.stringify([request, text, n]);
+        if (files?.length && !supportsFiles) {
+          throw Error("Attachments unavailable");
+        }
+        const frame = JSON.stringify(
+          files?.length ? [request, text, n, files] : [request, text, n],
+        );
         if (frame.length > 16 * 1024 * 1024) {
           throw Error("Message exceeds the room frame size.");
         }
@@ -370,8 +397,18 @@ export async function connectRoom(
   const timeout = setTimeout(() => close(disconnected), 30000);
   try {
     await write("desktop-v2 " + token);
-    const [version, self, people, enabled, capability, stop, channels, reads] =
-      await receive();
+    const [
+      version,
+      self,
+      people,
+      enabled,
+      capability,
+      stop,
+      channels,
+      reads,
+      files,
+    ] = await receive();
+    supportsFiles = files === "attachments-v1";
     supportsReads = reads === "read-positions";
     if (supportsReads) await write("subscribe-reads");
     supportsStop = stop === "stop";
@@ -398,6 +435,17 @@ export async function connectRoom(
         await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cert)),
       ).toHex(),
       room: { self: String(self), people: people as string[] },
+      readFile: supportsFiles
+        ? (n: number, message: number, index: number) => {
+          if (closed) return Promise.reject(disconnected);
+          const id = crypto.randomUUID();
+          const pending = Promise.withResolvers<string>();
+          downloads.set(id, pending);
+          void write(JSON.stringify([id, "file", n, "file", message, index]))
+            .catch(() => close(disconnected));
+          return pending.promise;
+        }
+        : undefined,
       get conversations() {
         return [...chats.values()];
       },
