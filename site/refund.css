@@ -1,5 +1,21 @@
-.opening { text-align: center; padding-top: clamp(1rem, 5vh, 4rem) }
-.opening h1 { font-size: clamp(36px, 5.5vw, 58px); text-wrap: balance; line-height: 1.04 }
+main:has(.opening) { width: 100%; margin: 0 auto }
+.opening { margin: 0 auto; width: min(90%, 1200px); padding: clamp(40px, 6vw, 94px) 0 clamp(52px, 7vw, 110px) }
+.opening .intro h1 { font-size: min(5.35vw, 72px); letter-spacing: -.052em; line-height: 1.02; margin: 0 }
+.opening .intro p { font-size: clamp(19px, 1.52vw, 23px); line-height: 1.45; max-width: 25em; margin: 1.3em 0 }
+.jump { font: var(--ui); font-weight: 650; display: inline-flex; align-items: center; gap: .7em; text-decoration: none; color: var(--rust); min-height: 44px }
+.jump span { font-size: 1.45em }
+.jump:hover { text-decoration: underline }
+@media (min-width: 960px) {
+  .opening:has(#guide:not([hidden])) { display: grid; grid-template-columns: 55fr 39fr; gap: 6%; align-items: center }
+  .opening:has(#guide[hidden]) { text-align: center }
+  .opening:has(#guide[hidden]) p { margin-inline: auto }
+}
+@media (max-width: 959px) {
+  .opening { max-width: 630px }
+  .opening #guide { margin-top: 2rem }
+  .opening .intro h1 { font-size: clamp(31px, 9.1vw, 68px) }
+  .opening .intro p { font-size: 18px; margin-block: 1rem .35rem }
+}
 /* Bolt Foundry light-theme highlight, repeated on each wrapped line. */
 .opening h1 em {
   font-style: normal;
@@ -11,7 +27,6 @@
   box-decoration-break: clone;
   padding-inline: .04em;
 }
-.opening p { max-width: 29rem; margin: 1rem auto }
 .hero-paths { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(4px, 1vw, 12px); margin: 1.25rem auto 0 }
 .hero-paths > * {
   display: flex;
