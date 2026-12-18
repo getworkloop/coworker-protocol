@@ -406,7 +406,7 @@ fn private_predicate_rebinding_does_not_split_number_recognition() {
     let form = super::super::super::document_repl::read_one(&mut evaluator,
         "(let value (rbel/integer/from-text \"9007199254740993\")
            (set rbel/integer/compact? (fn (x) nil))
-           (list (number value) (onerr 'unsupported (= value value))
+           (list (bel/number value) (bel/onerr 'unsupported (= value value))
                  (+ 1 2) (* 1 2)))",
     ).unwrap();
     let result = evaluator.evaluate_bel(form).unwrap();

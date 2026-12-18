@@ -21,7 +21,7 @@ fn run() -> Result<bool, String> {
             .unwrap_or_else(|| "rbel".into())
     });
     host.eval_text_json(
-        "(fn (path) (xdr (get 'rbel/executable globe id) path) \"ok\")",
+        "(fn (path) (bel/xdr (get 'rbel/executable globe identical?) path) \"ok\")",
         &rbel,
     )?;
     host.load_document(project)
@@ -30,7 +30,7 @@ fn run() -> Result<bool, String> {
     host.eval_json("(do (set terminal/args nil) \"ok\")")?;
     for arg in env::args_os().skip(1) {
         host.eval_text_json(
-            "(fn (arg) (push arg terminal/args) \"ok\")",
+            "(fn (arg) (set terminal/args (bel/join arg terminal/args)) \"ok\")",
             arg.to_str().ok_or("expected UTF-8 arguments")?,
         )?;
     }

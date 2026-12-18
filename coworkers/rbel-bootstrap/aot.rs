@@ -1201,7 +1201,7 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
         let Value::Closure(closure) = evaluator.globals.get(*name)? else { return None };
         let syntax = list([
             super::symbol("lit"), super::symbol("clo"), Value::Nil,
-            closure.parameters.clone(), crate::document::qualify_bel_calls(&closure.body),
+            closure.parameters.clone(), crate::document::library_body(&closure.body, &evaluator.library.reference_names),
         ]);
         Some(list([super::symbol(name), syntax, Value::Closure(closure.clone())]))
     }));
@@ -3747,7 +3747,7 @@ mod tests {
         }
         assert!(identical(&evaluator.evaluate_bel(form).unwrap(), &found));
 
-        let captured = read("(let key 'second (bel/find (fn (x) (id key x)) '(first second)))");
+        let captured = read("(let key 'second (bel/find (fn (x) (bel/id key x)) '(first second)))");
         crate::assert_value(&evaluator.evaluate_bel(captured).unwrap(), "second");
 
         let effect = read("(bel/find (fn (item) (set find-seen item) item) '(nil ready skipped))");
@@ -3821,7 +3821,7 @@ mod tests {
     fn public_plan_preserves_fresh_results_and_reads_rebound_functions() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let definition = Reader::new(
-            "(def scan (xs tail) (if xs (scan (bel/cdr xs) (join (bel/car xs) tail)) tail))",
+            "(def scan (xs tail) (if xs (scan (bel/cdr xs) (bel/join (bel/car xs) tail)) tail))",
         ).read_one().unwrap();
         evaluator.evaluate_bel(definition).unwrap();
         let form = Reader::new("(scan '(a b) nil)").read_one().unwrap();
@@ -3834,7 +3834,7 @@ mod tests {
             assert!(matches!(&evaluator.public_plan, Some((source, Some(_), _)) if identical(source, &form)));
         }
 
-        let replacement = Reader::new("(def scan (xs tail) (join 'replacement tail))").read_one().unwrap();
+        let replacement = Reader::new("(def scan (xs tail) (bel/join 'replacement tail))").read_one().unwrap();
         evaluator.evaluate_bel(replacement).unwrap();
         crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "(replacement)");
     }
@@ -3856,7 +3856,7 @@ mod tests {
     fn public_plan_declines_non_tail_recursion_and_effects() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let definition = Reader::new(
-            "(def collect (xs) (if xs (join (bel/car xs) (collect (bel/cdr xs))) nil))",
+            "(def collect (xs) (if xs (bel/join (bel/car xs) (collect (bel/cdr xs))) nil))",
         ).read_one().unwrap();
         evaluator.evaluate_bel(definition).unwrap();
         let form = Reader::new("(collect '(a b))").read_one().unwrap();
@@ -3865,7 +3865,7 @@ mod tests {
 
         let setup = Reader::new("(set seen nil)").read_one().unwrap();
         evaluator.evaluate_bel(setup).unwrap();
-        let effect = Reader::new("(set seen (join 'once seen))").read_one().unwrap();
+        let effect = Reader::new("(set seen (bel/join 'once seen))").read_one().unwrap();
         assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
         evaluator.evaluate_bel(effect).unwrap();
         crate::assert_value(&evaluator.evaluate_bel(symbol("seen")).unwrap(), "(once)");
@@ -3875,7 +3875,7 @@ mod tests {
     fn region_declines_bel_global_get_alias_and_preserves_lookup() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         evaluator.evaluate_bel(Reader::new("(set character-get-alias get)").read_one().unwrap()).unwrap();
-        let function = "(fn (key) (character-get-alias key chars))";
+        let function = "(fn (key) (character-get-alias key bel/chars))";
         let closure = evaluator.evaluate_bel(Reader::new(function).read_one().unwrap()).unwrap();
         let globe = evaluator.globals["globe"].clone();
         assert!(matches!(evaluator.fast_library(&[closure, list([Value::Character('🛸')]), Value::Nil, globe]).unwrap(), Value::Nil));
@@ -3886,7 +3886,7 @@ mod tests {
     #[test]
     fn quoted_callable_character_lookup_declines_region_and_returns_row() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let function = "(fn () (let f '(lit clo nil nil (get (rbel/char-from-codepoint (rbel/integer/from-text \"128512\")) chars)) (f)))";
+        let function = "(fn () (let f '(lit clo nil nil (get (rbel/char-from-codepoint (rbel/integer/from-text \"128512\")) bel/chars)) (f)))";
         let closure = evaluator.evaluate_bel(Reader::new(function).read_one().unwrap()).unwrap();
         let globe = evaluator.globals["globe"].clone();
         assert!(matches!(evaluator.fast_library(&[closure, Value::Nil, Value::Nil, globe]).unwrap(), Value::Nil));
@@ -3897,7 +3897,7 @@ mod tests {
     #[test]
     fn nested_user_global_lookup_returns_row_and_reports_plan() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        for source in ["(set character-store (list get chars))", "(def character-indirect (key) ((bel/car character-store) key (bel/cadr character-store)))"] {
+        for source in ["(set character-store (list get bel/chars))", "(def character-indirect (key) ((bel/car character-store) key (bel/cadr character-store)))"] {
             evaluator.evaluate_bel(Reader::new(source).read_one().unwrap()).unwrap();
         }
         assert!(evaluator.globals.get("character-store").is_none());
@@ -3957,7 +3957,7 @@ mod tests {
     #[test]
     fn reverse_character_lookup_materializes_and_reuses_entry() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        evaluator.evaluate_bel(Reader::new("(set lookup-bits gets)").read_one().unwrap()).unwrap();
+        evaluator.evaluate_bel(Reader::new("(set lookup-bits bel/gets)").read_one().unwrap()).unwrap();
         let table = evaluator.globals["chars"].clone();
         let bits = text_value("11110000100111111001100010000000");
         let quote = |value| list([symbol("quote"), value]);
@@ -3976,7 +3976,7 @@ mod tests {
         let first = Value::pair(symbol("key"), Value::Nil);
         let entries = list([first.clone(), Value::pair(symbol("key"), symbol("second"))]);
         let quote = |value| list([symbol("quote"), value]);
-        for comparator in [None, Some(symbol("id"))] {
+        for comparator in [None, Some(symbol("bel/id"))] {
             let form = list([
                 symbol("lookup-key"), quote(symbol("key")), quote(entries.clone()),
             ].into_iter().chain(comparator));
@@ -4003,7 +4003,7 @@ mod tests {
         crate::assert_value(&evaluator.evaluate_bel(tree).unwrap(), "((key) . matched)");
 
         run(&mut evaluator, "(set seen nil)");
-        run(&mut evaluator, "(def compare (left right) (let recorded (set seen (join left seen)) (id left right)))");
+        run(&mut evaluator, "(def compare (left right) (let recorded (set seen (bel/join left seen)) (bel/id left right)))");
         let custom = Reader::new(
             "(get 'second '((first . one) (second . two) (third . three)) compare)",
         ).read_one().unwrap();
@@ -4035,17 +4035,17 @@ mod tests {
         let value = Value::pair(symbol("first"), symbol("tail"));
         let exit = list([symbol("throw"), list([symbol("quote"), value.clone()])]);
         let unreachable = Reader::new("(bel/car 'unreachable)").read_one().unwrap();
-        let form = list([symbol("catch"), exit, unreachable]);
+        let form = list([symbol("bel/catch"), exit, unreachable]);
         assert!(identical(&evaluator.evaluate_bel(form.clone()).unwrap(), &value));
 
         let protected = Reader::new(concat!(
             "(let unwound nil ",
-            "  (list (catch (after (throw 'escaped) (set unwound t))) unwound))",
+            "  (list (bel/catch (after (throw 'escaped) (set unwound t))) unwound))",
         )).read_one().unwrap();
         assert!(make_public_plan(&mut evaluator, protected.clone()).is_none());
         crate::assert_value(&evaluator.evaluate_bel(protected).unwrap(), "(escaped t)");
 
-        let change = Reader::new("(mac catch body '(quote replacement))").read_one().unwrap();
+        let change = Reader::new("(mac bel/catch body '(quote replacement))").read_one().unwrap();
         evaluator.evaluate_bel(change).unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
         crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "replacement");
@@ -4128,7 +4128,7 @@ mod tests {
             unread = cdr(&unread).unwrap();
         }
         let queue = list([text]);
-        let form = list([symbol("read"), list([symbol("quote"), queue.clone()])]);
+        let form = list([symbol("bel/read"), list([symbol("quote"), queue.clone()])]);
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
 
         let first = evaluator.evaluate_bel(form.clone()).unwrap();
@@ -4144,9 +4144,9 @@ mod tests {
     fn public_reader_preserves_the_bracket_transformers_parameter_identity() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let read = |source| Reader::new(source).read_one().unwrap();
-        let plain = read(r#"(read (list "(a)"))"#);
-        let simple_bracket = read(r#"(read (list "[a]"))"#);
-        let numeric_bracket = read(r#"(read (list "[a1]"))"#);
+        let plain = read(r#"(bel/read (list "(a)"))"#);
+        let simple_bracket = read(r#"(bel/read (list "[a]"))"#);
+        let numeric_bracket = read(r#"(bel/read (list "[a1]"))"#);
         if !NATIVE.is_empty() && std::env::var_os("RBEL_AOT_DISABLE").is_none() {
             assert!(make_public_plan(&mut evaluator, plain).is_some());
             assert!(make_public_plan(&mut evaluator, simple_bracket.clone()).is_some());
@@ -4158,7 +4158,7 @@ mod tests {
         assert!(identical(&parameters(&simple), &reference));
 
         let queue = list([text_value("[[a]] tail")]);
-        let form = list([symbol("read"), list([symbol("quote"), queue.clone()])]);
+        let form = list([symbol("bel/read"), list([symbol("quote"), queue.clone()])]);
         let nested = evaluator.evaluate_bel(form).unwrap();
         crate::assert_value(&nested, "(fn (_) ((fn (_) (a))))");
         let body = car(&cdr(&cdr(&nested).unwrap()).unwrap()).unwrap();
@@ -4170,11 +4170,11 @@ mod tests {
     #[test]
     fn public_reader_plan_observes_live_bracket_syntax() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let form = Reader::new(r#"(read (list "[cons _ 'b]"))"#).read_one().unwrap();
+        let form = Reader::new(r#"(bel/read (list "[cons _ 'b]"))"#).read_one().unwrap();
         let first = evaluator.evaluate_bel(form.clone()).unwrap();
         crate::assert_value(&first, "(fn (_) (cons _ (quote b)))");
 
-        let replacement = Reader::new(r"(syn \[ (source base share) (list 'replacement share))")
+        let replacement = Reader::new(r"(bel/syn \[ (source base share) (list 'replacement share))")
             .read_one().unwrap();
         evaluator.evaluate_bel(replacement).unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
@@ -4188,7 +4188,7 @@ mod tests {
         let second = list([symbol("c")]);
         let third = list([symbol("d"), symbol("e")]);
         let input = list([first.clone(), second.clone(), third.clone()]);
-        let comparator = Reader::new("(of > bel/len)").read_one().unwrap();
+        let comparator = Reader::new("(bel/of > bel/len)").read_one().unwrap();
         let form = list([symbol("bel/sort"), comparator, list([symbol("quote"), input.clone()])]);
 
         let result = evaluator.evaluate_bel(form.clone()).unwrap();
@@ -4213,7 +4213,7 @@ mod tests {
         evaluator.evaluate_bel(set).unwrap();
         let form = Reader::new(concat!(
             "(bel/sort (fn (left right) ",
-            "        (do (set comparisons (bel/cons (join left right) comparisons)) nil)) ",
+            "        (do (set comparisons (bel/cons (bel/join left right) comparisons)) nil)) ",
             "      '(a b))",
         )).read_one().unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
@@ -4228,7 +4228,7 @@ mod tests {
         }
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let bound = "(lit num (+ (t t t t t t t t t t) (t)) (+ nil (t)))";
-        let source = format!("(nof {bound} (rand {bound}))");
+        let source = format!("(bel/nof {bound} (bel/rand {bound}))");
         let form = Reader::new(&source).read_one().unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_some());
 
@@ -4245,7 +4245,7 @@ mod tests {
             allowed.iter().any(|value| crate::eval::structurally_equal(draw, value))
         }));
 
-        let replace = Reader::new("(def coin () t)").read_one().unwrap();
+        let replace = Reader::new("(def bel/coin () t)").read_one().unwrap();
         evaluator.evaluate_bel(replace).unwrap();
         assert!(make_public_plan(&mut evaluator, form).is_none());
     }
@@ -4253,7 +4253,7 @@ mod tests {
     #[test]
     fn public_repetition_keeps_the_order_and_identity_of_a_repeated_value() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let source = "(nof (lit num (+ (t t t) (t)) (+ nil (t))) '(a . b))";
+        let source = "(bel/nof (lit num (+ (t t t) (t)) (+ nil (t))) '(a . b))";
         let form = Reader::new(source).read_one().unwrap();
         let draws = proper_list(evaluator.evaluate_bel(form).unwrap()).unwrap();
 
@@ -4265,7 +4265,7 @@ mod tests {
     #[test]
     fn short_decimal_parser_preserves_values_and_fresh_numbers() {
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let callable = e.evaluate_bel(symbol("parsenum")).unwrap();
+        let callable = e.evaluate_bel(symbol("bel/parsenum")).unwrap();
         let globe = e.globals["globe"].clone();
         let base = e.globals["i10"].clone();
         for (text, count) in [("0", 0), ("1", 1), ("009", 9), ("10", 10), ("99", 99), ("100", 100), ("999", 999)] {
@@ -4301,7 +4301,7 @@ mod tests {
         base_cell.borrow_mut().1 = Value::Nil;
         assert!(matches!(e.runtime_call("rbel/binary-number-word", vec![text_value("2"), base.clone()]).unwrap(), Value::Nil), "mutated decimal base must decline");
         base_cell.borrow_mut().1 = saved_tail;
-        e.evaluate_bel(Reader::new("(def digit args nil)").read_one().unwrap()).unwrap();
+        e.evaluate_bel(Reader::new("(def bel/digit args nil)").read_one().unwrap()).unwrap();
         let call = [callable, list([text_value("9"), base]), Value::Nil, globe];
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "rebound dependency must decline");
     }
@@ -4375,7 +4375,7 @@ mod tests {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         let form = Reader::new("(bel/cons 'first 'last)").read_one().unwrap();
         crate::assert_value(&evaluator.evaluate_bel(form.clone()).unwrap(), "(first . last)");
-        let rebind = Reader::new("(def join (left right) 'replacement)").read_one().unwrap();
+        let rebind = Reader::new("(def bel/join (left right) 'replacement)").read_one().unwrap();
         evaluator.evaluate_bel(rebind).unwrap();
         assert!(make_public_plan(&mut evaluator, form.clone()).is_none());
         crate::assert_value(&evaluator.evaluate_bel(form).unwrap(), "replacement");
@@ -4635,7 +4635,7 @@ mod tests {
     #[test]
     fn floor_and_mod_preserve_live_helpers_errors_and_mutated_syntax() {
         for (probe, replacement, expected) in [
-            ("(floor 7/2)", "(def litnum args 'rebound)", "rebound"),
+            ("(floor 7/2)", "(def bel/litnum args 'rebound)", "rebound"),
             ("(mod 7 20)", "(def mod args 'rebound)", "rebound"),
         ] {
             let mut evaluator = Evaluator::for_stdin_document().unwrap();
@@ -4654,7 +4654,7 @@ mod tests {
         let form = crate::document_repl::read_one(&mut evaluator, "(mod 7 20)").unwrap();
         evaluator.evaluate_bel(form.clone()).unwrap();
         let update = crate::document_repl::read_one(&mut evaluator,
-            "(def / args (err 'observed-divide))").unwrap();
+            "(def / args (bel/err 'observed-divide))").unwrap();
         evaluator.evaluate_bel(update).unwrap();
         assert!(evaluator.evaluate_bel(form).err().unwrap().contains("observed-divide"));
 
@@ -6271,7 +6271,7 @@ impl ListArm {
         for formal in [&operator, &rest] {
             let Value::Symbol(name) = formal else { return None };
             if matches!(name.as_ref(), "t" | "o" | "apply" | "lit" | "quote" | "if"
-                        | "no" | "some" | "bel/car" | "bel/cdr" | "bel/cons") { return None; }
+                        | "bel/no" | "bel/some" | "bel/car" | "bel/cdr" | "bel/cons") { return None; }
         }
         if identical(&operator, &rest) { return None; }
         let [branch, empty, _, any_missing, _, one_list, selected, _] = fixed_fields(body)?;
@@ -6279,7 +6279,7 @@ impl ListArm {
         let [some, predicate, b] = fixed_fields(&any_missing)?;
         let [test, tail] = fixed_fields(&one_list)?;
         let [drop, c] = fixed_fields(&tail)?;
-        if !named(&branch, "if") || !named(&no, "no") || !named(&some, "some")
+        if !named(&branch, "if") || !named(&no, "bel/no") || !named(&some, "bel/some")
             || !identical(&predicate, &no) || !identical(&test, &no) || !named(&drop, "bel/cdr")
             || ![a, b, c].iter().all(|operand| identical(operand, &rest))
         { return None; }
@@ -6536,7 +6536,7 @@ fn resume_map_item(
         || no_location(stack, e.globals.get("smark")?) != Some(true)
     { return None; }
     let private = e.globals.get("forms")?;
-    for name in ["no", "some", "bel/car", "bel/cdr", "bel/cons"] {
+    for name in ["bel/no", "bel/some", "bel/car", "bel/cdr", "bel/cons"] {
         let name = symbol(name);
         if !matches!(live_association(&name, private.clone())?, Value::Nil)
             || !matches!(live_association(&name, forms.clone())?, Value::Nil)
@@ -6630,7 +6630,7 @@ mod map_continuation_tests {
         let last = cdr(&cdr(&rows).unwrap()).unwrap();
         let env = list([Value::pair(symbol("rows"), rows.clone()),
             read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
-        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(mem x rows)")]);
+        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(bel/mem x rows)")]);
         let args = arguments(&mut e, read("(a z missing)"), callback);
         for _ in 0..2 {
             assert!(identical(&e.runtime_call("mem", vec![symbol("z"), rows.clone()]).unwrap(), &last));
@@ -6657,8 +6657,8 @@ mod map_continuation_tests {
         assert!(identical(&direct, &last));
         assert_eq!(predicate_loop::VISITS.replace(0), 3);
         predicate_loop::TRACKED.set(0);
-        let mem = target(&mut e, "mem");
-        let contains = target(&mut e, "in");
+        let mem = target(&mut e, "bel/mem");
+        let contains = target(&mut e, "bel/in");
         eprintln!("NESTED public host routes mem={:?} in={:?}",
             e.mixed_route(&mem), e.mixed_route(&contains));
 
@@ -6667,7 +6667,7 @@ mod map_continuation_tests {
         let env = list([read("(alpha . probe-alpha)"), read("(beta . probe-beta)"),
             read("(omega . probe-omega)"),
             read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
-        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(in x alpha beta omega)")]);
+        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(bel/in x alpha beta omega)")]);
         let args = arguments(&mut e, read("(probe-alpha probe-omega missing)"), callback);
         let _ = evaluate(&mut e, &args).unwrap();
         hits();
@@ -6746,7 +6746,7 @@ mod map_continuation_tests {
         let env = list([Value::pair(symbol("rows"), input.clone()),
             Value::pair(symbol("replacement"), new.clone()),
             read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
-        let body = read("(if (id x 'first) (xdr (mem x rows) replacement) (mem x rows))");
+        let body = read("(if (bel/id x 'first) (bel/xdr (bel/mem x rows) replacement) (bel/mem x rows))");
         let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), body]);
         let args = arguments(&mut e, input.clone(), callback);
         for _ in 0..2 {
@@ -6804,7 +6804,7 @@ mod map_continuation_tests {
         let log = read("(seen)");
         let env = list([Value::pair(symbol("items"), input.clone()), Value::pair(symbol("log"), log.clone()),
                         read(r#"(unused lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
-        let body = read("(do (xdr log (join x (bel/cdr log))) (if (id x 'first) (xdr items '(new)) nil) x)");
+        let body = read("(do (bel/xdr log (bel/join x (bel/cdr log))) (if (bel/id x 'first) (bel/xdr items '(new)) nil) x)");
         let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), body]);
         let args = arguments(&mut e, input.clone(), callback);
         assert!(resume(&e, &args).is_some());
@@ -6864,7 +6864,7 @@ mod map_continuation_tests {
     #[test]
     fn map_continuation_binds_renamed_formals_and_preserves_original_operands() {
         let params = read("(visit . sources)");
-        let body = read("(if (no sources) nil (some no sources) nil (no (bel/cdr sources)) (bel/cons (visit (bel/car (bel/car sources))) (continue sources)) fallback)");
+        let body = read("(if (bel/no sources) nil (bel/some bel/no sources) nil (bel/no (bel/cdr sources)) (bel/cons (visit (bel/car (bel/car sources))) (continue sources)) fallback)");
         let plan = ListArm::compile(&params, &body).expect("structural branch");
         assert!(named(&plan.operator, "visit"));
         assert!(named(&plan.rest, "sources"));
@@ -6888,7 +6888,7 @@ mod map_continuation_tests {
                 read("(replacement lit clo nil (a b) (quote (changed)))"),
                 read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
             let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"),
-                read("(xdr binding replacement)")]);
+                read("(bel/xdr binding replacement)")]);
             let args = arguments(&mut e, read("(first second)"), callback);
             assert!(resume(&e, &args).is_some());
             hits();
@@ -6972,7 +6972,7 @@ fn constructor_quotes(e: &Evaluator, args: &[Value]) -> Option<[Option<Value>; 2
         return Some([Some(quote(&source)?), None]);
     }
     if let Some([op, variables, source]) = fixed_fields(&body) {
-        if !named(&op, "letu") { return None; }
+        if !named(&op, "bel/letu") { return None; }
         return Some([Some(binding(&variables)?), Some(quote(&source)?)]);
     }
     Some([Some(quote(&body)?), None])
@@ -7373,14 +7373,14 @@ fn constructor_roots(e: &Evaluator, args: &[Value], binding: bool, twice: bool, 
             || (optional.is_none() && !single && bounded_operand_spine(variables.clone())?.iter()
                 .all(|name| matches!(name, Value::Symbol(_))))
         {
-            let variable = helper("variable")?;
-            let [_, _, environment, _, reducer] = fixed_fields(&helper("cor")?)?;
+            let variable = helper("bel/variable")?;
+            let [_, _, environment, _, reducer] = fixed_fields(&helper("bel/cor")?)?;
             let [reduce, callback, _] = fixed_fields(&reducer)?;
             let [operator, parameters, form] = fixed_fields(&callback)?;
             if !named(&reduce, "bel/reduce") || !named(&operator, "fn") { return None; }
-            let fs = list([variable.clone(), helper("atom")?]);
+            let fs = list([variable.clone(), helper("bel/atom")?]);
             let mut calls = vec![closure(capture("fs", fs, environment), parameters, form), variable];
-            if single { calls.push(helper("literal")?); }
+            if single { calls.push(helper("bel/literal")?); }
             Some(calls)
         } else { None };
         let locals = capture("v", variables.clone(), Value::Nil);
@@ -7703,7 +7703,7 @@ mod literal_dispatch_probe_tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let count = crate::document_repl::read_one(&mut e, "32").unwrap();
-        let table = e.evaluate_bel(symbol("chars")).unwrap();
+        let table = e.evaluate_bel(symbol("bel/chars")).unwrap();
         let source = e.evaluate_bel(symbol("bel/first")).unwrap();
         let globe = e.globals["globe"].clone();
         let mut call = [source, list([count, table]), Value::Nil, Value::Nil, Value::Nil,
@@ -7949,7 +7949,7 @@ mod publication_dispatch_probes {
         }
         let saved = if disabled { owner.binding_template.take() } else { None };
         for _ in 0..2 {
-            crate::assert_value(&owner.evaluate_bel(read("(atomic (quote first))")).unwrap(), "first");
+            crate::assert_value(&owner.evaluate_bel(read("(bel/atomic (quote first))")).unwrap(), "first");
         }
         if disabled { owner.binding_template = saved; }
 
@@ -8190,13 +8190,18 @@ fn expand_with_constructor(
     if !left_changed && !right_changed {
         return Some((quote_syntax(value.clone()), false));
     }
+    let (spa, spd) = if constructor == "bel/cons" {
+        ("bel/spa", "bel/spd")
+    } else {
+        ("spa", "spd")
+    };
     let expansion = match (splice_operand(&left)?, splice_operand(&right)?) {
         (None, None) => list([symbol(constructor), left, right]),
-        (Some(left), None) => list([symbol("append"), list([symbol("spa"), left]), right]),
-        (None, Some(right)) => list([symbol("apply"), symbol(constructor), left, list([symbol("spd"), right])]),
+        (Some(left), None) => list([symbol("append"), list([symbol(spa), left]), right]),
+        (None, Some(right)) => list([symbol("apply"), symbol(constructor), left, list([symbol(spd), right])]),
         (Some(left), Some(right)) => list([
             symbol("apply"), symbol("append"),
-            list([symbol("spa"), left]), list([symbol("spd"), right]),
+            list([symbol(spa), left]), list([symbol(spd), right]),
         ]),
     };
     Some((expansion, true))
@@ -8408,13 +8413,13 @@ mod full_quasiquote_probe_tests {
         assert!(!warm());
         e.isolated_expansions(|e| {
             let answer = e.runtime_call("applyf", args.clone()).ok()?;
-            crate::assert_value(&answer, "(bind lock t (quote body))");
+            crate::assert_value(&answer, "(bel/bind lock t (quote body))");
             assert!(warm());
             Some(())
         }).unwrap();
         assert!(!warm());
         let result = e.runtime_call("applyf", args).unwrap();
-        crate::assert_value(&result, "(bind lock t (quote body))");
+        crate::assert_value(&result, "(bel/bind lock t (quote body))");
         assert!(warm());
         let cache = site.host_expansion.borrow();
         let entry = cache.as_ref().unwrap();
@@ -8470,7 +8475,7 @@ mod full_quasiquote_probe_tests {
             owner.runtime_call("xar", vec![read("(data)"), symbol("updated")]).unwrap();
         }
         let saved = if disabled { owner.binding_template.take() } else { None };
-        let result = owner.evaluate_bel(read("(atomic (quote first))")).unwrap();
+        let result = owner.evaluate_bel(read("(bel/atomic (quote first))")).unwrap();
         if disabled { owner.binding_template = saved; }
         crate::assert_value(&result, "first");
 
@@ -8553,9 +8558,9 @@ impl BindingTemplate {
             return None;
         }
         let expected = crate::Reader::new(
-            "(lit clo nil (v . body) (if ((cor variable atom) v)
-              (bquote (let (comma v) (uvar) (comma-at body)))
-              (bquote (bel/with (comma (fuse (fn (_) (list _ (quote (uvar)))) v)) (comma-at body)))))"
+            "(lit clo nil (v . body) (if ((bel/cor bel/variable bel/atom) v)
+              (bquote (let (comma v) (bel/uvar) (comma-at body)))
+              (bquote (bel/with (comma (bel/fuse (fn (_) (list _ (quote (bel/uvar)))) v)) (comma-at body)))))"
         ).read_one().ok()?;
         if !same_syntax(&target, &expected) { return None; }
         let [_, _, _, _, body] = fixed_fields(&target)?;
@@ -8569,25 +8574,25 @@ impl BindingTemplate {
         let [_, _, constructor] = fixed_fields(&callback)?;
         let [_, _, quoted] = fixed_fields(&constructor)?;
         let [_, parallel_init] = fixed_fields(&quoted)?;
-        let variable_marker = super::super::value_for(&symbol("vmark"), globe.clone())?;
+        let variable_marker = super::super::value_for(&symbol("bel/vmark"), globe.clone())?;
         let case = QuotedMacro::certify(&globe, "case",
             "(lit clo nil (expr . args)
-              (if (no (bel/cdr args)) (bel/car args)
-                (let v (uvar)
+              (if (bel/no (bel/cdr args)) (bel/car args)
+                (let v (bel/uvar)
                   (bquote (let (comma v) (comma expr)
                       (if (= (comma v) (quote (comma (bel/car args))))
                           (comma (bel/cadr args))
-                          (case (comma v) (comma-at (cddr args)))))))))",
+                          (case (comma v) (comma-at (bel/cddr args)))))))))",
             &["expr", "args", "v"]);
         let zap = QuotedMacro::certify(&globe, "zap",
             "(lit clo nil (op place . args)
-              (letu (vo vc vl va)
-                (bquote (atomic (bel/with ((comma vo) (comma op) ((comma vc) (comma vl))
+              (bel/letu (vo vc vl va)
+                (bquote (bel/atomic (bel/with ((comma vo) (comma op) ((comma vc) (comma vl))
                                        (where (comma place)) (comma va) (list (comma-at args)))
                                   (case (comma vl)
-                                    a (xar (comma vc) (apply (comma vo) (bel/car (comma vc)) (comma va)))
-                                    d (xdr (comma vc) (apply (comma vo) (bel/cdr (comma vc)) (comma va)))
-                                    (err (quote bad-place))))))))",
+                                    a (bel/xar (comma vc) (apply (comma vo) (bel/car (comma vc)) (comma va)))
+                                    d (bel/xdr (comma vc) (apply (comma vo) (bel/cdr (comma vc)) (comma va)))
+                                    (bel/err (quote bad-place))))))))",
             &["op", "place", "args", "vo", "vc", "vl", "va"]);
         let source_templates = SOURCE_MACRO_TEMPLATES.iter().filter_map(|(name, expected)| {
             let template = SourceTemplate::certify(&globe, name, expected)?;
@@ -8665,9 +8670,9 @@ fn constructor_binding_preserves_the_shared_public_application_test() {
     if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
     let read = |text| crate::Reader::new(text).read_one().unwrap();
     for (program, expected) in [
-        ("(letu v (quote body))", "ok"),
+        ("(bel/letu v (quote body))", "ok"),
         ("(while nil (quote body))", "ok"),
-        ("(atomic (quote body))", "(lit . diverted)"),
+        ("(bel/atomic (quote body))", "(lit . diverted)"),
     ] {
         for warm in [false, true] {
             for ordinary in [true, false] {
@@ -8735,7 +8740,7 @@ mod binding_template_probe_tests {
             function_observer::refresh(e);
             let result = e.runtime_call("applyf", args.to_vec()).unwrap();
             let output = function_observer::interactive_stop(e).unwrap();
-            crate::assert_value(&result, "(bind lock t (quote body))");
+            crate::assert_value(&result, "(bel/bind lock t (quote body))");
             output.lines().skip(2).map(|line| line.split('\t').take(4)
                 .collect::<Vec<_>>().join("\t")).collect::<Vec<_>>()
         };
@@ -8743,7 +8748,7 @@ mod binding_template_probe_tests {
         let saved = e.binding_template.take();
         let ordinary = observe(&mut e);
         e.binding_template = saved;
-        assert!(ordinary.iter().any(|row| row == "function\tspa\t1\t1"), "{ordinary:?}");
+        assert!(ordinary.iter().any(|row| row == "function\tbel/spa\t1\t1"), "{ordinary:?}");
         assert_eq!(compiled, ordinary);
         assert!(try_binding_template(&mut e, &args).is_some());
     }
@@ -8820,7 +8825,7 @@ impl SyntaxConstruction {
                 "bel/car" => Self::First(operand),
                 "bel/cdr" => Self::Rest(operand),
                 "bel/cadr" => Self::First(Box::new(Self::Rest(operand))),
-                "cddr" => Self::Rest(Box::new(Self::Rest(operand))),
+                "bel/cddr" => Self::Rest(Box::new(Self::Rest(operand))),
                 "spa" => Self::Splice(operand),
                 _ => return None,
             });
@@ -8926,9 +8931,9 @@ mod quoted_templates_probe_tests {
     fn compiled_templates_observe_aliased_constructor_helpers() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         for (name, operands, helper, replacement, expected) in [
-            ("atomic", "((quote body))", "spa", "(quote (edited))", "(bind lock t edited)"),
+            ("atomic", "((quote body))", "spa", "(quote (edited))", "(bel/bind lock t edited)"),
             ("push", "((quote inserted) destination)", "uvar", "(quote alias)",
-             "(let alias (quote inserted) (zap (fn (_) (bel/cons alias _)) destination))"),
+             "(let alias (quote inserted) (bel/zap (fn (_) (bel/cons alias _)) destination))"),
         ] {
             let mut e = Evaluator::for_stdin_document().unwrap();
             let globe = e.globals["rbel/printer-globe"].clone();
@@ -9008,7 +9013,7 @@ mod quoted_templates_probe_tests {
             let saved = if disabled { e.binding_template.take() } else { None };
             let result = e.runtime_call("applyf", args.to_vec()).unwrap();
             if disabled { e.binding_template = saved; }
-            crate::assert_value(&result, "(bind lock t (quote body))");
+            crate::assert_value(&result, "(bel/bind lock t (quote body))");
             assert_eq!(peer.expansion_revision, e.expansion_revision);
 
             // Only now does the peer receive that underlying shared source.
@@ -9047,7 +9052,7 @@ fn ordinary_call_name(e: &mut Evaluator, call: &Value, globe: &Value) -> Option<
 
     // evcall checks the public form registry even after ev has consulted its
     // own forms. A registered handler still gets the original raw operands.
-    let forms = public_binding(e, &symbol("forms"), globe);
+    let forms = public_binding(e, &symbol("bel/forms"), globe);
     let forms = pair_field(&forms, false).ok()?;
     if !matches!(public_binding(e, &name, &forms), Value::Nil) {
         return None;
@@ -9076,7 +9081,7 @@ fn symbol_call_prefix(e: &mut Evaluator, args: &[Value]) -> Option<Step> {
     }
     let operator = pair_field(&cell, false).ok()?;
     #[cfg(rbel_startup_images)]
-    if e.direct_scope && matches!(&name, Value::Symbol(key) if matches!(key.as_ref(), "let" | "withs" | "do")) {
+    if e.direct_scope && matches!(&name, Value::Symbol(key) if matches!(key.as_ref(), "let" | "bel/withs" | "do")) {
         if let Some(step) = direct_scope::enter(e, args, &operator, &forms, &globe) {
             return Some(step);
         }
@@ -9131,16 +9136,16 @@ mod symbol_call_prefix_tests {
 
 pub(in crate::eval) const SOURCE_MACRO_TEMPLATES: &[(&str, &str)] = &[
     ("bind", "(lit clo nil (var expr . body) (bquote (dyn (comma var) (comma expr) (do (comma-at body)))))"),
-    ("atomic", "(lit clo nil body (bquote (bind lock t (comma-at body))))"),
-    ("push", "(lit clo nil (x place) (letu v (bquote (let (comma v) (comma x) (zap (fn (_) (bel/cons (comma v) _)) (comma place))))))"),
-    ("pull", "(lit clo nil (x place . rest) (letu v (bquote (let (comma v) (comma x) (zap (fn (_) (rem (comma v) _ (comma-at rest))) (comma place))))))"),
-    ("from", "(lit clo nil (name . body) (letu v (bquote (withfile (comma v) (comma name) (quote in) (bind ins (comma v) (comma-at body))))))"),
-    ("to", "(lit clo nil (name . body) (letu v (bquote (withfile (comma v) (comma name) (quote out) (bind outs (comma v) (comma-at body))))))"),
-    ("withfile", "(lit clo nil (var name dir . body) (bquote (let (comma var) (open (comma name) (comma dir)) (after (do (comma-at body)) (close (comma var))))))"),
-    ("accum", "(lit clo nil (var . body) (letu v (bquote (withs ((comma v) nil (comma var) (fn (_) (push _ (comma v)))) (comma-at body) (rev (comma v))))))"),
-    ("poll", "(lit clo nil (expr f) (letu (vr ve vf) (bquote ((rfn (comma vr) ((comma ve) (comma vf)) (if ((comma vf) (comma ve)) (comma ve) ((comma vr) (comma expr) (comma vf)))) (comma expr) (comma f)))))"),
-    ("drain", "(lit clo nil (expr (o f (quote no))) (letu v (bquote (accum (comma v) (poll (comma expr) (cor (comma f) (compose no (comma v))))))))"),
-    ("rfn", "(lit clo nil (name . rest) (bquote (yc (fn ((comma name)) (fn (comma-at rest))))))"),
+    ("atomic", "(lit clo nil body (bquote (bel/bind lock t (comma-at body))))"),
+    ("push", "(lit clo nil (x place) (bel/letu v (bquote (let (comma v) (comma x) (bel/zap (fn (_) (bel/cons (comma v) _)) (comma place))))))"),
+    ("pull", "(lit clo nil (x place . rest) (bel/letu v (bquote (let (comma v) (comma x) (bel/zap (fn (_) (bel/rem (comma v) _ (comma-at rest))) (comma place))))))"),
+    ("from", "(lit clo nil (name . body) (bel/letu v (bquote (bel/withfile (comma v) (comma name) (quote in) (bel/bind bel/ins (comma v) (comma-at body))))))"),
+    ("to", "(lit clo nil (name . body) (bel/letu v (bquote (bel/withfile (comma v) (comma name) (quote out) (bel/bind bel/outs (comma v) (comma-at body))))))"),
+    ("withfile", "(lit clo nil (var name dir . body) (bquote (let (comma var) (bel/open (comma name) (comma dir)) (after (do (comma-at body)) (bel/close (comma var))))))"),
+    ("accum", "(lit clo nil (var . body) (bel/letu v (bquote (bel/withs ((comma v) nil (comma var) (fn (_) (bel/push _ (comma v)))) (comma-at body) (bel/rev (comma v))))))"),
+    ("poll", "(lit clo nil (expr f) (bel/letu (vr ve vf) (bquote ((bel/rfn (comma vr) ((comma ve) (comma vf)) (if ((comma vf) (comma ve)) (comma ve) ((comma vr) (comma expr) (comma vf)))) (comma expr) (comma f)))))"),
+    ("drain", "(lit clo nil (expr (o f (quote bel/no))) (bel/letu v (bquote (bel/accum (comma v) (bel/poll (comma expr) (bel/cor (comma f) (compose bel/no (comma v))))))))"),
+    ("rfn", "(lit clo nil (name . rest) (bquote (bel/yc (fn ((comma name)) (fn (comma-at rest))))))"),
 ];
 
 #[cfg(rbel_startup_images)]
@@ -9209,7 +9214,7 @@ impl SourceTemplate {
             return None;
         }
         let quoted = if let Some([tag, bindings, quoted]) = fixed_fields(&source) {
-            if !named(&tag, "letu") {
+            if !named(&tag, "bel/letu") {
                 return None;
             }
             let variables = if matches!(&bindings, Value::Symbol(_)) {
@@ -9558,7 +9563,7 @@ mod template_helper_probes {
         }
         let saved = if disabled { owner.binding_template.take() } else { None };
         for _ in 0..2 {
-            crate::assert_value(&owner.evaluate_bel(read("(atomic (quote first))")).unwrap(), "first");
+            crate::assert_value(&owner.evaluate_bel(read("(bel/atomic (quote first))")).unwrap(), "first");
         }
         if disabled { owner.binding_template = saved; }
 
@@ -9701,7 +9706,7 @@ mod source_template_tests {
         let args = [target, read("((quote body))"), Value::Nil, Value::Nil, Value::Nil,
                     list([Value::Nil, e.globals["globe"].clone()])];
         let old = e.runtime_call("applyf", args.to_vec()).unwrap();
-        crate::assert_value(&old, "(bind lock t (quote body))");
+        crate::assert_value(&old, "(bel/bind lock t (quote body))");
 
         // A peer can replace the expansion without editing any shared pair.
         let registry = e.globals["bootstrap-primitives"].clone();
@@ -9758,15 +9763,16 @@ fn try_canonical_macro_dispatch(e: &mut Evaluator, args: &[Value]) -> Result<Opt
     }
     let [mac, operands, lexical, stack, results, machine] = args else { return Ok(None) };
     // Inside std/io/read-text, from has already installed a fresh stream,
-    // dynamic ins and after cleanup. Only these two lexical bindings are
+    // dynamic bel/ins and after cleanup. Only these three lexical bindings are
     // allowed, so no local name can change the expansion of (drain (rdc)).
     if e.is_drain(mac) && !super::function_observer::active() {
-        if let (Some([call]), Some([Value::Pair(port), Value::Pair(path)]), Some([Value::Nil, globe])) =
+        if let (Some([call]), Some([Value::Pair(port), Value::Pair(path), Value::Pair(reader)]), Some([Value::Nil, globe])) =
             (fixed_fields(operands), fixed_fields(lexical), fixed_fields(machine))
         {
             let (key, stream) = port.borrow().clone();
             if matches!(key, Value::Pair(_)) && named(&path.borrow().0, "path")
-                && fixed_fields(&call).is_some_and(|[op]| named(&op, "rdc"))
+                && named(&reader.borrow().0, "io/read-text")
+                && fixed_fields(&call).is_some_and(|[op]| named(&op, "bel/rdc"))
                 && no_location(stack, &e.globals["smark"]) == Some(true)
             {
                 if let Some(text) = e.try_drain_text(&stream, stack, &globe)? {
@@ -10237,9 +10243,9 @@ mod compiled_plain_closure_binding_tests {
             assert!(e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).is_err(), "{}", text);
         }
         crate::assert_value(&eval(&mut e, "((fn ((o lit)) lit) 'value)"), "value");
-        crate::assert_value(&eval(&mut e, "(let calls nil (list (split (fn (x) (do (set calls (bel/cons x calls)) (id x 'b))) '(a b c)) calls))"), "(((a) (b c)) (b a))");
+        crate::assert_value(&eval(&mut e, "(let calls nil (list (bel/split (fn (x) (do (set calls (bel/cons x calls)) (bel/id x 'b))) '(a b c)) calls))"), "(((a) (b c)) (b a))");
         OPTIONAL_BIND_HITS.with(|hits| hits.set(0));
-        crate::assert_value(&eval(&mut e, "(split (is \\.) \"999\")"), "(\"999\" nil)");
+        crate::assert_value(&eval(&mut e, "(bel/split (bel/is \\.) \"999\")"), "(\"999\" nil)");
         if e.trusted_bundled_dependencies_current() {
             assert!(OPTIONAL_BIND_HITS.with(|hits| hits.get()) > 0, "split uses the optional binder");
         }
@@ -10298,16 +10304,16 @@ mod compiled_plain_closure_binding_tests {
             ("((fn (x (o y) (o z)) (list x y z)) 'one nil 'three)", "(one nil three)"),
             ("((fn (x (o x) (o x)) x) 'one 'two 'three)", "three"),
             ("((fn (x (o x) (o x)) x) 'one 'two)", "nil"),
-            ("(eif e ((fn (x (o y) (o z)) x)) e nil)", "underargs"),
-            ("(eif e ((fn (x (o y) (o z)) x) 'a 'b 'c 'd) e nil)", "overargs"),
-            ("(let shared (list 'v) (id shared ((fn ((o x) (o y)) y) nil shared)))", "t"),
+            ("(bel/eif e ((fn (x (o y) (o z)) x)) e nil)", "underargs"),
+            ("(bel/eif e ((fn (x (o y) (o z)) x) 'a 'b 'c 'd) e nil)", "overargs"),
+            ("(let shared (list 'v) (bel/id shared ((fn ((o x) (o y)) y) nil shared)))", "t"),
             ("(dyn z 'live ((fn (x (o y) (o z)) z) 'a))", "live"),
-            ("(let tail (list 'rest) (id tail (apply (fn ((o x) (o y) . r) r) 'a 'b tail)))", "t"),
-            ("(let events (list nil) (let f (fn ((o a) (o b (xar events 'ran))) b)
+            ("(let tail (list 'rest) (bel/id tail (apply (fn ((o x) (o y) . r) r) 'a 'b tail)))", "t"),
+            ("(let events (list nil) (let f (fn ((o a) (o b (bel/xar events 'ran))) b)
                  (list (f nil nil) (bel/car events) (do (f) (bel/car events)))))", "(nil nil ran)"),
             ("(let final (list 'o 'z)
                  (let f (list 'lit 'clo nil (list 'x (list 'o 'y) final) 'z)
-                   (list (f 'a) (do (xdr (bel/cdr final) (list (list 'quote 'changed))) (f 'a))
+                   (list (f 'a) (do (bel/xdr (bel/cdr final) (list (list 'quote 'changed))) (f 'a))
                          (f 'a 'b 'supplied))))", "(nil changed supplied)"),
         ] {
             crate::assert_value(&eval(&mut e, form), expected);
@@ -10922,7 +10928,7 @@ mod text_entry_index_tests {
     fn protected_text_index_retains_first_entry_identity_and_declines_after_mutation() {
         let mut e = Evaluator::for_stdin_document().unwrap();
         let globe = e.globals["globe"].clone();
-        let chars = super::super::super::value_for(&symbol("chars"), globe).unwrap();
+        let chars = super::super::super::value_for(&symbol("bel/chars"), globe).unwrap();
         let original = pair_field(&chars, true).unwrap();
         let text = pair_field(&original, false).unwrap();
         let found = try_indexed_text_entry(&mut e, &[text, chars]).expect("protected character table");
@@ -11039,7 +11045,7 @@ mod variable_access_tests {
         args[0] = symbol("probe-absent");
         args[2] = stack;
         assert!((plan.code)(&mut e, &args).unwrap().is_none());
-        let form = crate::Reader::new("(let a 'before (let loc (where a) (xdr (bel/car loc) 'after) a))")
+        let form = crate::Reader::new("(let a 'before (let loc (where a) (bel/xdr (bel/car loc) 'after) a))")
             .read_one().unwrap();
         crate::assert_value(&e.evaluate_bel(form).unwrap(), "after");
     }
@@ -11059,7 +11065,7 @@ fn try_immediate_public_function(
 ) -> Option<Step> {
     if !e.public_function_constructor { return None; }
     let [name, parameters, body] = fixed_fields(function)?;
-    if !named(&name, "fn") || !identical(globe, &e.globals["globe"]) { return None; }
+    if !(named(&name, "fn") || named(&name, "bel/fn")) || !identical(globe, &e.globals["globe"]) { return None; }
     if !matches!(public_binding(e, &name, public_forms), Value::Nil) { return None; }
     let marker = e.globals["smark"].clone();
     if no_location(stack, &marker) != Some(true) { return None; }
@@ -11202,7 +11208,7 @@ mod macro_source_handoff_tests {
         let mut pending = args;
         pending[4] = list([list([symbol("work")]), e.globals["globe"].clone()]);
         assert!((plan.code)(&mut e, &pending).unwrap().is_none());
-        let form = crate::Reader::new("(let macro-value (macro (x) (list 'quote x)) (macro-value (raw syntax)))")
+        let form = crate::Reader::new("(let macro-value (bel/macro (x) (list 'quote x)) (macro-value (raw syntax)))")
             .read_one().unwrap();
         crate::assert_value(&e.evaluate_bel(form).unwrap(), "(raw syntax)");
     }
@@ -11294,7 +11300,7 @@ mod resumable_branch_tests {
             let operands = [target.clone(), read("(x (f x))"), Value::Nil, Value::Nil,
                 Value::Nil, list([Value::Nil, e.globals["globe"].clone()])];
             let form = e.runtime_call("applyf", operands.to_vec()).unwrap();
-            assert!(same_syntax(&form, &read("(let x (uvar) (f x))")));
+            assert!(same_syntax(&form, &read("(let x (bel/uvar) (f x))")));
             crate::assert_value(&e.evaluate_bel(read("(if nil 'wrong t 'selected)")).unwrap(), "selected");
         }
     }
@@ -11346,7 +11352,7 @@ mod resumable_branch_tests {
         assert!(named(&chosen, "edited-arm"));
         assert!(identical(&resumed[1], &tail));
 
-        let form = crate::Reader::new("(let edits (join nil nil) (list (if (do (xar edits 'once) t) (bel/car edits) 'wrong) (bel/car edits)))")
+        let form = crate::Reader::new("(let edits (bel/join nil nil) (list (if (do (bel/xar edits 'once) t) (bel/car edits) 'wrong) (bel/car edits)))")
             .read_one().unwrap();
         crate::assert_value(&e.evaluate_bel(form).unwrap(), "(once once)");
     }
@@ -11472,7 +11478,7 @@ mod returned_function_constructor_tests {
         assert!(named(&pair_field(&built, true).unwrap(), "do"));
         assert!(identical(&pair_field(&built, false).unwrap(), &body_forms));
 
-        let form = crate::Reader::new("(let saved (let x 'captured (fn (y) (no y) (list x y))) (saved 'supplied))")
+        let form = crate::Reader::new("(let saved (let x 'captured (fn (y) (bel/no y) (list x y))) (saved 'supplied))")
             .read_one().unwrap();
         crate::assert_value(&e.evaluate_bel(form).unwrap(), "(captured supplied)");
     }
@@ -11573,14 +11579,14 @@ fn canonical_public_case(e: &mut Evaluator) -> Option<Value> {
     let read = |source| crate::Reader::new(source).read_one().ok();
     let operator = pair_field(&public_binding(e, &symbol("case"), &globe), false).ok()?;
     let authored = read("(lit mac (lit clo nil (expr . args)
-        (if (no (bel/cdr args)) (bel/car args)
-            (let v (uvar)
+        (if (bel/no (bel/cdr args)) (bel/car args)
+            (let v (bel/uvar)
               (bquote (let (comma v) (comma expr)
                         (if (= (comma v) (quote (comma (bel/car args))))
-                            (comma (bel/cadr args)) (case (comma v) (comma-at (cddr args))))))))))")?;
+                            (comma (bel/cadr args)) (case (comma v) (comma-at (bel/cddr args))))))))))")?;
     if !same_syntax(&authored, &operator) || !protected_syntax(&operator) { return None; }
-    let uvar = pair_field(&public_binding(e, &symbol("uvar"), &globe), false).ok()?;
-    if !same_syntax(&read("(lit clo nil nil (list vmark))")?, &uvar) || !protected_syntax(&uvar) {
+    let uvar = pair_field(&public_binding(e, &symbol("bel/uvar"), &globe), false).ok()?;
+    if !same_syntax(&read("(lit clo nil nil (list bel/vmark))")?, &uvar) || !protected_syntax(&uvar) {
         return None;
     }
     Some(operator)
@@ -11600,7 +11606,7 @@ fn try_public_case_selection(
     if !identical(&globe, &e.globals["globe"]) || no_location(stack, &e.globals["smark"]) != Some(true) {
         return None;
     }
-    let public_forms = pair_field(&public_binding(e, &symbol("forms"), &globe), false).ok()?;
+    let public_forms = pair_field(&public_binding(e, &symbol("bel/forms"), &globe), false).ok()?;
     for name in ["case", "let", "fn", "if", "=", "quote"] {
         let name = symbol(name);
         if !matches!(live_association(&name, lexical.clone())?, Value::Nil)
@@ -11634,7 +11640,7 @@ fn try_public_case_selection(
     if !matches!(pair_field(&alternatives, false).ok()?, Value::Pair(_)) { return None; }
     let key = leaf_operand_value(e, &pair_field(operands, true).ok()?, lexical, stack, &globe)?;
     if !matches!(&key, Value::Nil | Value::Symbol(_) | Value::Character(_)) { return None; }
-    let marker = pair_field(&public_binding(e, &symbol("vmark"), &globe), false).ok()?;
+    let marker = pair_field(&public_binding(e, &symbol("bel/vmark"), &globe), false).ok()?;
     if !identical(&marker, &e.globals["vmark"]) { return None; }
     let mut bindings = lexical.clone();
     let mut remaining = 4;
@@ -11679,7 +11685,7 @@ mod public_case_selection_tests {
         let stack = compiled_source_frame(&e, source.clone(), &Value::Nil).unwrap();
         let original_arm = list([symbol("join"), symbol("key"), Value::Nil]);
         let operands = list([symbol("key"), symbol("wanted"), original_arm.clone(),
-                             symbol("wanted"), read("(err 'duplicate)"), read("(err 'default)")]);
+                             symbol("wanted"), read("(bel/err 'duplicate)"), read("(bel/err 'default)")]);
         let results = list([symbol("result-tail")]);
         let Some(Step::Call(mev, state)) =
             try_public_case_selection(&mut e, &operator, &operands, &lexical, &stack, &results, &machine)
@@ -11700,14 +11706,14 @@ mod public_case_selection_tests {
             let shadowed = Value::pair(Value::pair(symbol(helper), Value::Nil), lexical.clone());
             assert!(try_public_case_selection(&mut e, &operator, &operands, &shadowed, &stack, &results, &machine).is_none());
         }
-        let computed = read("((err 'computed) wanted 'taken 'default)");
+        let computed = read("((bel/err 'computed) wanted 'taken 'default)");
         assert!(try_public_case_selection(&mut e, &operator, &computed, &lexical, &stack, &results, &machine).is_none());
         let dotted = read("(key wanted 'taken . invalid)");
         assert!(try_public_case_selection(&mut e, &operator, &dotted, &lexical, &stack, &results, &machine).is_none());
-        let example = read("(let x (join 'old nil) (let tag 'wanted (list (case tag wanted (xar x 'new) wanted (err 'duplicate) (err 'default)) (bel/car x))))");
+        let example = read("(let x (bel/join 'old nil) (let tag 'wanted (list (case tag wanted (bel/xar x 'new) wanted (bel/err 'duplicate) (bel/err 'default)) (bel/car x))))");
         crate::assert_value(&e.evaluate_bel(example).unwrap(), "(new new)");
 
-        let reflective = || read("(let caller 'kept (case 'wanted missing (err 'unselected) wanted (list (bel/cdr (bel/car scope)) (bel/cdr (bel/cadr scope)) (bel/cdr (bel/caddr scope))) 'default))");
+        let reflective = || read("(let caller 'kept (case 'wanted missing (bel/err 'unselected) wanted (list (bel/cdr (bel/car scope)) (bel/cdr (bel/cadr scope)) (bel/cdr (bel/caddr scope))) 'default))");
         let actual = e.evaluate_bel(reflective()).unwrap();
         let saved = e.compiled_literals.pop().unwrap();
         let reference = e.evaluate_bel(reflective()).unwrap();
@@ -11809,7 +11815,7 @@ mod direct_traversal_controls {
         assert!(owner.aot.for_evaluator(&e).is_some());
         if !native { owner.aot.take(); }
         let globe = e.globals["globe"].clone();
-        let target = cdr(&e.public_cell(&symbol("no"), &globe).unwrap()).unwrap();
+        let target = cdr(&e.public_cell(&symbol("bel/no"), &globe).unwrap()).unwrap();
         let operands = list([Value::Nil]);
         let machine = list([Value::Nil, globe.clone()]);
         let arguments = || vec![target.clone(), operands.clone(), Value::Nil, Value::Nil, Value::Nil, machine.clone()];
@@ -11888,7 +11894,7 @@ mod direct_traversal_controls {
         let Value::Closure(closure) = e.globals["atom"].clone() else { unreachable!() };
         let original = closure.aot.for_evaluator(&e).unwrap();
         let globe = e.globals["globe"].clone();
-        let target = cdr(&e.public_cell(&symbol("atom"), &globe).unwrap()).unwrap();
+        let target = cdr(&e.public_cell(&symbol("bel/atom"), &globe).unwrap()).unwrap();
         let operands = list([symbol("bridge-input")]);
         let args = vec![target, operands, Value::Nil, Value::Nil, read("(prior)"), list([Value::Nil, globe])];
         crate::assert_value(&e.runtime_call("applylit", args.clone()).unwrap(), "t");

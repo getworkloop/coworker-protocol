@@ -596,6 +596,9 @@ impl Evaluator {
             }
         });
         self.loaded_output.extend(output);
+        if result.is_ok() && source.matches_bundle("rbel.rbel.md", &contents) {
+            super::document::finish_vocabulary(self)?;
+        }
         if trusted_setup && result.is_ok() && self.syntax_revision == previous_syntax {
             self.activate_bundled_compiler(active_repl);
         }
@@ -1304,37 +1307,37 @@ fn evaluator_helpers_are_reached_with_checked_results() {
     // A passing case must both hit that live binding and produce the expected
     // Bel result; the wrapper deliberately prevents a stale shortcut.
     let cases = [
-        ("literal", "(id 'a 'a)", "t"),
-        ("variable", "(id 'a 'a)", "t"),
-        ("ev", "(id 'a 'a)", "t"),
+        ("literal", "(bel/id 'a 'a)", "t"),
+        ("variable", "(bel/id 'a 'a)", "t"),
+        ("ev", "(bel/id 'a 'a)", "t"),
         ("vref", "((fn (x) x) 'hit)", "hit"),
         ("lookup", "((fn (x) x) 'hit)", "hit"),
         ("binding", "(dyn x 'hit x)", "hit"),
         ("inwhere", "((fn (x) x) 'hit)", "hit"),
         ("if2", "(if nil 'miss 'hit)", "hit"),
         ("dyn2", "(dyn x 'hit x)", "hit"),
-        ("evcall", "(id 'a 'a)", "t"),
-        ("evcall2", "(id 'a 'a)", "t"),
-        ("applyf", "(id 'a 'a)", "t"),
-        ("applylit", "(id 'a 'a)", "t"),
-        ("applyprim", "(id 'a 'a)", "t"),
+        ("evcall", "(bel/id 'a 'a)", "t"),
+        ("evcall2", "(bel/id 'a 'a)", "t"),
+        ("applyf", "(bel/id 'a 'a)", "t"),
+        ("applylit", "(bel/id 'a 'a)", "t"),
+        ("applyprim", "(bel/id 'a 'a)", "t"),
         ("okenv", "((fn (x) x) 'hit)", "hit"),
         ("okparms", "((fn (x) x) 'hit)", "hit"),
         ("applyclo", "((fn (x) x) 'hit)", "hit"),
         ("pass", "((fn (x) x) 'hit)", "hit"),
         ("destructure", "((fn ((x y)) y) '(a hit))", "hit"),
-        ("typecheck", "((fn ((t x symbol)) x) 'hit)", "hit"),
+        ("typecheck", "((fn ((t x bel/symbol)) x) 'hit)", "hit"),
         ("applycont", "(ccc (fn (k) (k 'hit)))", "hit"),
-        ("applycont", "(eif problem (ccc (fn (k) (k))) problem nil)", "wrong-no-args"),
+        ("applycont", "(bel/eif problem (ccc (fn (k) (k))) problem nil)", "wrong-no-args"),
         ("okstack", "(ccc (fn (k) (k 'hit)))", "hit"),
-        ("protected", "(catch (after (throw 'hit) 'cleanup))", "hit"),
-        ("sigerr", "(eif e ((fn (x) x)) e nil)", "underargs"),
-        ("applym", "((macro (x) x) 'hit)", "hit"),
-        ("mev", "(id 'a 'a)", "t"),
+        ("protected", "(bel/catch (after (throw 'hit) 'cleanup))", "hit"),
+        ("sigerr", "(bel/eif e ((fn (x) x)) e nil)", "underargs"),
+        ("applym", "((bel/macro (x) x) 'hit)", "hit"),
+        ("mev", "(bel/id 'a 'a)", "t"),
         ("sched", "(thread 'hit)", "hit"),
         ("oktoparm", "((fn (x (o y x)) y) 'hit)", "hit"),
-        ("destructure", "(eif problem ((fn ((x y)) y) 'atom) problem nil)", "atom-arg"),
-        ("typecheck", "(eif problem ((fn ((t x symbol)) x) '(not-a-symbol)) problem nil)", "mistype"),
+        ("destructure", "(bel/eif problem ((fn ((x y)) y) 'atom) problem nil)", "atom-arg"),
+        ("typecheck", "(bel/eif problem ((fn ((t x bel/symbol)) x) '(not-a-symbol)) problem nil)", "mistype"),
     ];
     let mut failures = Vec::new();
     for (name, expression, expected) in cases {

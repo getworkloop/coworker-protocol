@@ -1,0 +1,12 @@
+* + - / < <= = >
+>= abs all? and any? append apply case
+ceil character? compose contains? define-function define-macro difference do
+drop duplicates each error even? filter find first
+floor function function? get identical? iflet integer? intersection
+last length let list list? map max min
+mod nonnegative-integer? not nth number? odd? optional or
+pair? pipeline prepend put real? record? reduce remove
+repeat require rest reverse round safe second set
+sort starts-with? string? subset? symbol-to-text symbol? t take
+text-to-symbol third to-text try type union unique unless
+when whenlet while with

@@ -199,7 +199,11 @@
 (def rbel/install-printer-bindings ()
   (if (and (get 'print globe id) (get 'prnice globe id) (get 'prc globe id) (get 'prsymbol globe id))
       (rbel-bind 'rbel/printer-globe (rbel/printer-bindings (rbel/copy-global-cells globe nil)))
-      nil))
+      ; A restored program has only the qualified printer names. Keep
+      ; private entry points from the initial snapshot for the renderer.
+      (if (and rbel/printer-globe (get 'bel/print globe id))
+          (rbel-bind 'rbel/printer-globe
+            (append (rbel/copy-global-cells globe nil) rbel/printer-globe)))))
 
 (def rbel/evaluate-printing (form)
   (bel form rbel/printer-globe))

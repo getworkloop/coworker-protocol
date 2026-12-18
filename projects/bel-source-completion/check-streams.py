@@ -23,45 +23,45 @@ def run(expression, *, data=b'', cwd=None, ok=True):
 
 
 def write_byte(port, byte):
-    return '(list ' + ' '.join(f'(wrb \\{bit} {port})' for bit in f'{byte:08b}') + ')'
+    return '(list ' + ' '.join(f'(bel/wrb \\{bit} {port})' for bit in f'{byte:08b}') + ')'
 
 
-def read_byte(port, function='rdb'):
+def read_byte(port, function='bel/rdb'):
     return '(list ' + ' '.join(f'({function} {port})' for _ in range(8)) + ')'
 
 
 assert run('rbel/stdout').stdout == b'<stream>\n'
-next_bit = "(def next-bit (s) (let b (rdb s) (if b b (next-bit s))))"
+next_bit = "(def next-bit (s) (let b (bel/rdb s) (if b b (next-bit s))))"
 assert run(f"(do {next_bit} {read_byte('rbel/stdin', 'next-bit')})", data=b'A').stdout == b'"01000001"\n'
 with tempfile.TemporaryDirectory() as directory:
     write = write_byte('s', 65)
     read = read_byte('s')
-    result = run(f'''(let s (ops "stream-test" 'out)
-        (if (and (id (stat s) 'out) (= {write} "01000001")
-                 (no (cls s)) (id (stat s) 'closed)
-                 (let s (ops "stream-test" 'in)
-                   (and (id (stat s) 'in) (= {read} "01000001")
-                        (id (rdb s) 'eof) (no (cls s)))))
+    result = run(f'''(let s (bel/ops "stream-test" 'out)
+        (if (and (bel/id (bel/stat s) 'out) (= {write} "01000001")
+                 (bel/no (bel/cls s)) (bel/id (bel/stat s) 'closed)
+                 (let s (bel/ops "stream-test" 'in)
+                   (and (bel/id (bel/stat s) 'in) (= {read} "01000001")
+                        (bel/id (bel/rdb s) 'eof) (bel/no (bel/cls s)))))
             "pass" "fail"))''', cwd=directory)
     assert pathlib.Path(directory, 'stream-test').read_bytes() == b'A'
     assert result.stdout == b'"pass"\n' and not result.stderr, result
-    result = run('''(let s (ops "stream-test" 'in)
-        (let first (bitc s)
-          (let end (bitc s)
-            (cls s)
-            (if (and (id first \\A) (id end 'eof)) "pass" "fail"))))''', cwd=directory)
+    result = run('''(let s (bel/ops "stream-test" 'in)
+        (let first (bel/bitc s)
+          (let end (bel/bitc s)
+            (bel/cls s)
+            (if (and (bel/id first \\A) (bel/id end 'eof)) "pass" "fail"))))''', cwd=directory)
     assert result.stdout == b'"pass"\n' and not result.stderr, result
 
 result = run(f'''(do {next_bit}
     (if (and (= {read_byte('nil', 'next-bit')} "01000001")
-             (id (next-bit rbel/stdin) 'eof)) "pass" "fail"))''', data=b'A')
+             (bel/id (next-bit rbel/stdin) 'eof)) "pass" "fail"))''', data=b'A')
 assert result.stdout == b'"pass"\n', result
 result = run(f'''(do {write_byte('nil', 65)} {write_byte('rbel/stderr', 66)}
-    (if (= (list (type rbel/stderr) (stat rbel/stdin) (stat rbel/stdout) (stat rbel/stderr))
+    (if (= (list (type rbel/stderr) (bel/stat rbel/stdin) (bel/stat rbel/stdout) (bel/stat rbel/stderr))
            '(stream in out out)) "pass" "fail"))''')
 assert result.stdout == b'A"pass"\n' and result.stderr == b'B', result
-for expression in ["(wrb 'bad nil)", '(rdb rbel/stdout)', '(wrb \\0 rbel/stdin)',
-                   '(do (cls rbel/stderr) (wrb \\0 rbel/stderr))', "(stat 'bad)"]:
+for expression in ["(bel/wrb 'bad nil)", '(bel/rdb rbel/stdout)', '(bel/wrb \\0 rbel/stdin)',
+                   '(do (bel/cls rbel/stderr) (bel/wrb \\0 rbel/stderr))', "(bel/stat 'bad)"]:
     result = run(expression, ok=False)
     assert result.stderr, result
 
@@ -88,7 +88,7 @@ def check_live_lines():
     program = r"""(do
         (def echo-line () (rbel/write-text (rbel/read-line rbel/stdin) rbel/stdout))
         (echo-line) (echo-line) (echo-line)
-        (id (rbel/read-line rbel/stdin) nil))"""
+        (bel/id (rbel/read-line rbel/stdin) nil))"""
     with subprocess.Popen([*options.command, '--eval', "'ready", program],
                           stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0) as child:
         def read(expected):
@@ -118,22 +118,22 @@ for expression, data, error in [
     ('(rbel/read-line)', b'partial', b'truncated input line at EOF'),
     ('(rbel/read-line)', b'\xff\n', b'invalid UTF-8 input line'),
     ('(rbel/read-line rbel/stdout)', b'', b'expected an input stream'),
-    ('(do (rbel/read-line) (rdb rbel/stdin))', b'a\nb\n', b'already in line mode'),
+    ('(do (rbel/read-line) (bel/rdb rbel/stdin))', b'a\nb\n', b'already in line mode'),
     (f'(do {next_bit} (next-bit rbel/stdin) (rbel/read-line))', b'a\n', b'already in bit mode'),
 ]:
     assert error in run(expression, data=data, ok=False).stderr
 
 
 if options.wasi:
-    result = run('(sys "true")', ok=False)
+    result = run('(bel/sys "true")', ok=False)
     assert b'unavailable' in result.stderr, result
 else:
     result = run('(rbel/write-text "café" rbel/stdout)')
     assert result.stdout == "cafénil\n".encode() and not result.stderr, result
-    check_live_reader('(rdc)', b'\\a\n')
-    check_live_reader('(peek)', b'\\a\n')
-    check_live_reader('(read)', b'a\n')
-    result = run('(if (sys "true") "fail" "pass")')
+    check_live_reader('(bel/rdc)', b'\\a\n')
+    check_live_reader('(bel/peek)', b'\\a\n')
+    check_live_reader('(bel/read)', b'a\n')
+    result = run('(if (bel/sys "true") "fail" "pass")')
     assert result.stdout == b'"pass"\n', result
-    assert run('(sys "false")', ok=False).stderr
+    assert run('(bel/sys "false")', ok=False).stderr
 print('Passed bit and stream lifecycle checks, separate stdout/stderr, EOF, and system capability.')

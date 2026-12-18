@@ -31,28 +31,28 @@ decimals. A true comparison must survive conversion between representations.
 (> (rbel/integer/from-text "1000") 999)
 => t
 
-(if (real (/ (rbel/decimal/from-text "1") 3)) t nil)
+(if (bel/real (/ (rbel/decimal/from-text "1") 3)) t nil)
 => t
 
-(= (rpart (rbel/decimal/from-text "0.5")) (/ 1 2))
+(= (bel/rpart (rbel/decimal/from-text "0.5")) (/ 1 2))
 => t
 
-(= (ipart (rbel/integer/from-text "1000")) 0)
+(= (bel/ipart (rbel/integer/from-text "1000")) 0)
 => t
 
-(= (prs (/ (rbel/decimal/from-text "1") 3)) "1/3")
+(= (bel/prs (/ (rbel/decimal/from-text "1") 3)) "1/3")
 => t
 
-(if (int (+ (rbel/integer/from-text "1000") 1)) t nil)
+(if (bel/int (+ (rbel/integer/from-text "1000") 1)) t nil)
 => t
 
-(if (whole (rbel/integer/from-text "1000")) t nil)
+(if (bel/whole (rbel/integer/from-text "1000")) t nil)
 => t
 
-(no (pint (- (rbel/integer/from-text "1000"))))
+(bel/no (bel/pint (- (rbel/integer/from-text "1000"))))
 => t
 
-(= (numr (rbel/decimal/from-text "0.5")) (list '+ i1 i2))
+(= (bel/numr (rbel/decimal/from-text "0.5")) (list '+ bel/i1 bel/i2))
 => t
 
 (= (rbel/integer/to-text (+ (rbel/integer/from-text "1000") 1)) "1001")
@@ -62,22 +62,22 @@ decimals. A true comparison must survive conversion between representations.
 => t
 
 (=
-  (* (rbel/decimal/from-text "0.5") (litnum srone srone))
-  (litnum (list '+ i1 i2) (list '+ i1 i2)))
+  (* (rbel/decimal/from-text "0.5") (bel/litnum bel/srone bel/srone))
+  (bel/litnum (list '+ bel/i1 bel/i2) (list '+ bel/i1 bel/i2)))
 => t
 
 (let z
-  (* (rbel/decimal/from-text "0.5") (litnum srone srone))
-  (id (onerr 'not-real (floor z)) 'not-real))
+  (* (rbel/decimal/from-text "0.5") (bel/litnum bel/srone bel/srone))
+  (bel/id (bel/onerr 'not-real (floor z)) 'not-real))
 => t
 
 (= (abs (rbel/decimal/from-text "-0.5")) (/ 1 2))
 => t
 
-(= (inv (rbel/decimal/from-text "0.5")) (rbel/decimal/from-text "-0.5"))
+(= (bel/inv (rbel/decimal/from-text "0.5")) (rbel/decimal/from-text "-0.5"))
 => t
 
-(= (recip (rbel/decimal/from-text "0.5")) 2)
+(= (bel/recip (rbel/decimal/from-text "0.5")) 2)
 => t
 
 (= (floor (rbel/decimal/from-text "-0.5")) -1)
@@ -106,18 +106,18 @@ decimals. A true comparison must survive conversion between representations.
 
 (let x (+ (rbel/decimal/from-text "0.5") 1)
   (and
-    (mem x (list (rbel/decimal/from-text "1.5")))
-    (id (bel/cadr (get x (list (list (rbel/decimal/from-text "1.5") 'found)))) 'found)))
+    (bel/mem x (list (rbel/decimal/from-text "1.5")))
+    (bel/id (bel/cadr (get x (list (list (rbel/decimal/from-text "1.5") 'found)))) 'found)))
 => t
 
-(id (onerr 'zero (/ (rbel/decimal/from-text "0.5") 0)) 'zero)
+(bel/id (bel/onerr 'zero (/ (rbel/decimal/from-text "0.5") 0)) 'zero)
 => t
 ```
 
 Decimal equality works across fractions, lists and table keys and rejects malformed input.
 
 ```rbel example=experimental-decimal-public-equality
-(if (number (rbel/decimal/from-text "0.5")) t nil)
+(if (bel/number (rbel/decimal/from-text "0.5")) t nil)
 => t
 
 (= (rbel/decimal/to-text (rbel/decimal/from-text "1e-8")) "1e-8")
@@ -131,17 +131,17 @@ Decimal equality works across fractions, lists and table keys and rejects malfor
 => t
 
 (let text (list \1)
-  (xdr text text)
-  (no (number (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal text)))))
+  (bel/xdr text text)
+  (bel/no (bel/number (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal text)))))
 => t
 
-(= (prs (rbel/decimal/from-text "0.5")) "1/2")
+(= (bel/prs (rbel/decimal/from-text "0.5")) "1/2")
 => t
 
-(= (prs (list 'outer (rbel/decimal/from-text "0.5"))) "(outer 1/2)")
+(= (bel/prs (list 'outer (rbel/decimal/from-text "0.5"))) "(outer 1/2)")
 => t
 
-(id (onerr 'invalid (rbel/decimal/from-text "1e+")) 'invalid)
+(bel/id (bel/onerr 'invalid (rbel/decimal/from-text "1e+")) 'invalid)
 => t
 
 (= (list (rbel/decimal/from-text "0.5")) (list (/ 1 2)))
@@ -189,14 +189,14 @@ Decimal equality works across fractions, lists and table keys and rejects malfor
 => t
 
 (if
-  (mem
+  (bel/mem
     (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5"))
     (list (/ 1 2)))
   t
   nil)
 => t
 
-(id
+(bel/id
   (bel/cadr
     (get
       (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5"))
@@ -204,6 +204,6 @@ Decimal equality works across fractions, lists and table keys and rejects malfor
   'found)
 => t
 
-(no (= (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5")) (/ 1 3)))
+(bel/no (= (list 'lit 'num 'foreign 'decimal (list 'foreign-decimal "0.5")) (/ 1 3)))
 => t
 ```

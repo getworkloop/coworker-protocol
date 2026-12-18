@@ -213,6 +213,205 @@ fn bel_override(name: &Value) -> Option<Value> {
     }
 }
 
+const DEFAULT: &str = include_str!("../../areas/rbel/default-names.txt");
+// Reader syntax and the three migration aliases are separate from the
+// ordinary default operations. The evaluator also emits fn in expansions.
+fn kept_names() -> std::collections::HashSet<&'static str> {
+    DEFAULT.split_whitespace().chain([
+        "def", "mac", "fn", "if", "quote", "bquote", "comma", "comma-at",
+        "where", "dyn", "after", "ccc", "thread", "o",
+    ]).collect()
+}
+
+fn rewrite_library_names(v: &Value, op: bool, names: &std::collections::HashSet<Rc<str>>,
+    keep: &std::collections::HashSet<&str>) -> Value {
+    let Value::Pair(cell) = v else { return v.clone() };
+    let (head, tail) = cell.borrow().clone();
+    // The letu transformer emits a call to uvar, and drain's default
+    // predicate is inserted into the generated call as code.
+    if op && is_status(&head, "quote") {
+        if let Value::Pair(arg) = &tail {
+            let quoted = arg.borrow().0.clone();
+            if is_status(&quoted, "no") || matches!(&quoted, Value::Pair(p) if is_status(&p.borrow().0, "uvar")) {
+                return Value::pair_at(head, rewrite_library_names(&tail, false, names, keep), cell.source.get().cloned());
+            }
+        }
+    }
+    if op && is_status(&head, "quote") { return v.clone(); }
+    if op && is_status(&head, "lit") {
+        // Array literals can splice executable code inside a backquote.
+        fn splice(v: &Value, names: &std::collections::HashSet<Rc<str>>,
+                  keep: &std::collections::HashSet<&str>) -> Value {
+            let Value::Pair(p) = v else { return v.clone() };
+            let (head, tail) = p.borrow().clone();
+            if is_status(&head, "comma") || is_status(&head, "comma-at") {
+                return rewrite_library_names(v, true, names, keep);
+            }
+            let left = splice(&head, names, keep);
+            let right = splice(&tail, names, keep);
+            if super::eval::identical(&head, &left) && super::eval::identical(&tail, &right) {
+                v.clone()
+            } else { Value::pair_at(left, right, p.source.get().cloned()) }
+        }
+        return splice(v, names, keep);
+    }
+    let left = match &head {
+        Value::Symbol(key) if !key.starts_with("bel/") && !keep.contains(key.as_ref())
+            && names.contains(format!("bel/{key}").as_str()) => symbol(&format!("bel/{key}")),
+        _ => rewrite_library_names(&head, true, names, keep),
+    };
+    // Case keys are literal symbols, even when a primitive shares the name.
+    if op && is_status(&head, "case") {
+        if let Ok(mut args) = proper_list(tail.clone()) {
+            let len = args.len();
+            for (i, arg) in args.iter_mut().enumerate() {
+                if i % 2 == 1 && i + 1 < len { continue; }
+                let single = Value::pair(arg.clone(), Value::Nil);
+                let Value::Pair(row) = rewrite_library_names(&single, false, names, keep) else { unreachable!() };
+                *arg = row.borrow().0.clone();
+            }
+            return Value::pair_at(left, super::eval::list(args), cell.source.get().cloned());
+        }
+    }
+    // The evaluator looks up the dynamic error handler by the key err.
+    // Qualifying that binding would let primitive errors escape the handler.
+    let right = match &tail {
+        Value::Pair(args) if op && is_status(&head, "dyn") && is_status(&args.borrow().0, "err") => {
+            let (key, rest) = args.borrow().clone();
+            Value::pair_at(key, rewrite_library_names(&rest, false, names, keep), args.source.get().cloned())
+        }
+        _ => rewrite_library_names(&tail, false, names, keep),
+    };
+    if super::eval::identical(&left, &head) && super::eval::identical(&right, &tail) { v.clone() }
+    else { Value::pair_at(left, right, cell.source.get().cloned()) }
+}
+
+pub(super) fn library_body(body: &Value, bindings: &std::collections::HashSet<Rc<str>>) -> Value {
+    rewrite_library_names(&qualify_bel_calls(body), true, bindings, &kept_names())
+}
+
+// Only trim the initial library. A program can still define its own globals.
+pub(super) fn finish_vocabulary(evaluator: &mut Evaluator) -> Result<(), String> {
+    let keep = kept_names();
+    let globe = evaluator.runtime_form(symbol("globe"))?;
+    let rows = proper_list(globe.clone())?;
+    let mut visible = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut available = std::collections::HashSet::new();
+    for row in &rows {
+        if let Value::Pair(cell) = row {
+            if let Value::Symbol(name) = &cell.borrow().0 { available.insert(name.clone()); }
+        }
+    }
+    for name in DEFAULT.split_whitespace() {
+        if !available.contains(name) { return Err(format!("missing default name {name}")); }
+    }
+    for row in rows {
+        if let Value::Pair(cell) = &row {
+            let (key, value) = cell.borrow().clone();
+            if let Value::Symbol(name) = &key {
+                if !keep.contains(name.as_ref()) && available.contains(format!("bel/{name}").as_str()) {
+                    continue;
+                }
+                // These handlers live in tables rather than named closures.
+                // In particular, where uses locfns to recognize car and cdr.
+                if name.as_ref() == "bel/locfns" {
+                    for entry in proper_list(value.clone())? {
+                        for handler in proper_list(entry)? {
+                            qualify_library_calls(&handler, &available, &keep, &mut seen)?;
+                        }
+                    }
+                }
+                if matches!(name.as_ref(), "bel/comfns" | "bel/virfns" | "bel/forms" | "bel/syntax") {
+                    for entry in proper_list(value.clone())? {
+                        if let Value::Pair(pair) = entry {
+                            let (key, handler) = pair.borrow().clone();
+                            qualify_library_calls(&key, &available, &keep, &mut seen)?;
+                            qualify_library_calls(&handler, &available, &keep, &mut seen)?;
+                        }
+                    }
+                }
+                qualify_library_calls(&value, &available, &keep, &mut seen)?;
+            }
+        }
+        visible.push(row);
+    }
+    // Preserve the root used by the evaluator and the identity of live cells.
+    let Value::Pair(root) = globe else { return Err("missing library globe".into()) };
+    root.borrow_mut().0 = visible.remove(0);
+    root.borrow_mut().1 = super::eval::list(visible);
+    // Rebind expansion guards only at startup. A reload must not certify
+    // application replacements as trusted transformers.
+    if available.contains("id") {
+        read_forms("(set rbel/source-fn-shape (rbel/copy-syntax rbel/source-fn)
+                         rbel/source-do-shape (rbel/copy-syntax rbel/source-do)
+                         rbel/fn-dependencies
+                           (map rbel/expansion-dependency '(bel/no bel/id bel/car bel/cdr bquote list append bel/cons bel/reduce bel/join apply bel/spa bel/spd))
+                         rbel/do-dependencies
+                           (map rbel/expansion-dependency '(bel/reduce fn list bel/uvar bel/vmark bel/no bel/id bel/car bel/cdr bquote append bel/cons bel/join apply bel/spa bel/spd))
+                         rbel/do-fn-dependencies
+                           (map rbel/expansion-dependency '(fn bel/no bel/id bel/car bel/cdr bquote list)))",
+                   None, |form| evaluator.runtime_form(form).map(Some))?;
+    }
+    Ok(())
+}
+
+// Bind private library references in the stored code, keeping quoted data,
+// variables and the names chosen by application code intact.
+fn qualify_library_calls(value: &Value, available: &std::collections::HashSet<Rc<str>>,
+    keep: &std::collections::HashSet<&str>, seen: &mut std::collections::HashSet<*const crate::Pair>) -> Result<(), String> {
+    let Value::Pair(literal) = value else { return Ok(()) };
+    if !is_status(&literal.borrow().0, "lit") || !seen.insert(Rc::as_ptr(literal)) { return Ok(()); }
+    let fields = proper_list(value.clone())?;
+    match fields.as_slice() {
+        [_, kind, transformer] if is_status(kind, "mac") =>
+            qualify_library_calls(transformer, available, keep, seen)?,
+        [_, kind, environment, parameters, body] if is_status(kind, "clo") => {
+            let mut bound = std::collections::HashSet::new();
+            for binding in proper_list(environment.clone())? {
+                if let Value::Pair(cell) = binding {
+                    if let Value::Symbol(name) = &cell.borrow().0 { bound.insert(name.clone()); }
+                    qualify_library_calls(&cell.borrow().1, available, keep, seen)?;
+                }
+            }
+            // Rewrite calls in library expressions and macro templates only.
+            // Preserve literal symbols and parameter lists.
+            let mut cursor = value.clone();
+            for _ in 0..3 {
+                let Value::Pair(link) = cursor else { unreachable!() };
+                cursor = link.borrow().1.clone();
+            }
+            fn locals(v: &Value, names: &mut std::collections::HashSet<Rc<str>>) {
+                match v {
+                    Value::Symbol(s) => { names.insert(s.clone()); }
+                    Value::Pair(p) => {
+                        let fields = p.borrow();
+                        if is_status(&fields.0, "o") || is_status(&fields.0, "t") {
+                            if let Value::Pair(args) = &fields.1 {
+                                locals(&args.borrow().0, names);
+                            }
+                        } else {
+                            locals(&fields.0, names);
+                            locals(&fields.1, names);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            locals(parameters, &mut bound);
+            let mut keep = keep.clone();
+            keep.extend(bound.iter().map(|s| s.as_ref()));
+            for (field, op) in [(parameters, false), (body, true)] {
+                let Value::Pair(link) = cursor else { unreachable!() };
+                link.borrow_mut().0 = rewrite_library_names(field, op, available, &keep);
+                cursor = link.borrow().1.clone();
+            }
+        }
+        _ => {}
+    }
+    Ok(())
+}
+
 fn install_bel_namespace(evaluator: &mut Evaluator) -> Result<(), String> {
     let globe = evaluator.runtime_form(symbol("globe"))?;
     let mut seen = std::collections::HashSet::new();
@@ -287,7 +486,7 @@ pub(super) fn start_bel(evaluator: &mut Evaluator, source: &str) -> Result<(), S
         match value {
             Value::Symbol(name) => match name.as_ref() {
                 "bqex" | "bqexpair" | "bqthru" => symbol(&format!("rbel/public-{name}")),
-                "cons" => symbol("bel/cons"),
+                "cons" | "spa" | "spd" => symbol(&format!("bel/{name}")),
                 _ => value.clone(),
             },
             Value::Pair(pair) => {
@@ -863,7 +1062,7 @@ mod tests {
 (bel/def double (x) (bel/+ x x))
 ```
 ```rbel example
-(pipeline '(1 2 3 4 5) (filter odd) (take 2) (map double))
+(pipeline '(1 2 3 4 5) (filter odd?) (take 2) (map double))
 => (2 6)
 
 (list (first '(a b)) (bel/first 1 '(a b)) (rest '(a b)) (length '(a b)))
@@ -879,7 +1078,7 @@ mod tests {
 (bel/map bel/cons '(a b) '(1 2))
 => ((a . 1) (b . 2))
 
-(list (read (list "hello") 10) (cut "hello" 2))
+(list (bel/read (list "hello") 10) (bel/cut "hello" 2))
 => (hello "ello")
 
 (let cons 'local `(cons ,cons))
@@ -888,13 +1087,13 @@ mod tests {
 (each x '(a b) (list x))
 => ((a) (b))
 
-(bel/if t 'ready (err 'unused))
+(bel/if t 'ready (error 'unused))
 => ready
 
-(let tab (table) (set (tab 'x) 'saved) (tab 'x))
+(let tab (bel/table) (set (tab 'x) 'saved) (tab 'x))
 => saved
 
-(if (list< "ab" "ac") 'ordered 'wrong)
+(if (bel/list< "ab" "ac") 'ordered 'wrong)
 => ordered
 ```
 "#;
@@ -904,6 +1103,20 @@ mod tests {
     #[test]
     fn active_reference_examples_run_in_source_order() {
         let mut evaluator = Evaluator::bundled_document("scratch.rbel.md").unwrap();
+        // Give the original examples the guide's own bindings, including
+        // helpers now available to applications only under bel/.
+        let globe = evaluator.runtime_form(symbol("globe")).unwrap();
+        let kept = kept_names();
+        for binding in proper_list(evaluator.runtime_form(symbol("rbel/printer-globe")).unwrap()).unwrap() {
+            if let Value::Pair(pair) = binding {
+                let (key, value) = pair.borrow().clone();
+                if let Value::Symbol(name) = &key {
+                    if !name.contains('/') && !kept.contains(name.as_ref()) {
+                        evaluator.runtime_call("bootstrap-bind-global", vec![globe.clone(), key, value]).unwrap();
+                    }
+                }
+            }
+        }
         // Run the frozen examples with the names they were written for.
         for name in ["--", "^w", "awhen", "nchar", "pushnew", "readall", "readas", "tabrem", "tem", "whilet", "wipe",
                      "reduce", "with", "map", "first", "function", "drop", "nth", "find", "sort", "car", "cdr", "cons", "len", "keep", "dedup", "cadr", "caddr", "load"] {

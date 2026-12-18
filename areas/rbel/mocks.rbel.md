@@ -50,9 +50,9 @@ Multiple pairs allow one scope to replace an entire boundary.
 ```
 
 ```rbel example=mock-error-restoration
-(list (onerr 'caught
+(list (bel/onerr 'caught
         (mocks/with ((mock-example/read (fn () 'fake)))
-          (err 'failure)))
+          (bel/err 'failure)))
       (mock-example/read))
 => (caught real)
 ```

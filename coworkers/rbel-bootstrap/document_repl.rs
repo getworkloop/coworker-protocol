@@ -665,7 +665,7 @@ mod tests {
             }
         }
 
-        let replacement = read_one_reference(&mut evaluator, "(set parseword (fn (word base) 'rebound))").unwrap();
+        let replacement = read_one_reference(&mut evaluator, "(set bel/parseword (fn (word base) 'rebound))").unwrap();
         evaluator.evaluate_bel(replacement).unwrap();
         assert!(!evaluator.canonical_plain_reader());
         let value = read_one(&mut evaluator, "(one 1/2)").unwrap();
@@ -710,7 +710,7 @@ mod tests {
 
     #[test]
     fn evaluation_progress_is_not_part_of_submission_results_or_saved_text() {
-        for source in ["'ready\n", "(err 'oops)\n"] {
+        for source in ["'ready\n", "(error 'oops)\n"] {
             let (_, saved, display) = output_submission(source);
             assert!(!saved.contains("?>"), "{saved}");
             for line in display {
@@ -736,9 +736,9 @@ mod tests {
     fn primitive_writes_keep_utf8_and_escape_split_fences() {
         let (mut evaluator, saved, display) = output_submission(concat!(
             "(do (rbel/write-text \"\" rbel/stderr) ",
-            "(bel/map [wrb _ rbel/stdout] \"1100111010111011\") ",
-            "(prc \\lf rbel/stdout) ",
-            "(prc \\` rbel/stdout) ",
+            "(bel/map [bel/wrb _ rbel/stdout] \"1100111010111011\") ",
+            "(bel/prc \\lf rbel/stdout) ",
+            "(bel/prc \\` rbel/stdout) ",
             "(rbel/write-text \"``\n=> danger\n\" rbel/stdout) 'ready)\n",
         ));
         assert!(saved.contains("```rbel stdout\nλ\n\\```\n=> danger\n```\n"), "{saved}\n{:?}", display.into_iter().map(|line| fragments(line).unwrap()).collect::<Vec<_>>());
@@ -756,7 +756,7 @@ mod tests {
             "```rbel example\n(set output-proof (+ output-proof 1))\n```\n",
             "```rbel stdout\n(set output-proof 999)\n=> fake\n```\n",
             "```rbel stderr\nnot Bel at all\n```\n",
-            "```rbel example\n=> 1\n(no nil) ~=> nil\n```\n",
+            "```rbel example\n=> 1\n(not nil) ~=> nil\n```\n",
         );
         // The saved file deliberately updates the REPL's global counter.
         let saved = format!("```rbel code\n(namespace nil)\n```\n{source}");
@@ -775,7 +775,7 @@ mod tests {
 
     #[test]
     fn output_before_an_error_finishes_its_fence_and_the_next_form_runs() {
-        let (_, saved, display) = output_submission("(do (rbel/write-text \"before\" rbel/stderr) (err 'oops))\n'ready\n");
+        let (_, saved, display) = output_submission("(do (rbel/write-text \"before\" rbel/stderr) (error 'oops))\n'ready\n");
         assert!(saved.contains("```rbel stderr\nbefore\n```\n```rbel example\n"), "{saved}");
         let display = display.into_iter().map(|line| fragments(line).unwrap()).collect::<Vec<_>>();
         assert!(display.iter().any(|line| line == "err> oops"), "{display:?}");

@@ -95,7 +95,7 @@ pub(super) fn enter_known(
                     if !named(&binding, "let") { return None; }
                     generated_operator(e, &binding, "rbel/canonical-let", env, forms, globe)?;
                 } else if !matches!(binding, Value::Nil) { return None; }
-                if !named(&function, "fn") { return None; }
+                if !named(&function, "bel/fn") { return None; }
                 generated_operator(e, &function, "rbel/source-fn", env, forms, globe)?;
                 let body = function_body(bodies)?;
                 if !identical(expected, &initializer) { return None; }
@@ -132,7 +132,7 @@ pub(super) fn enter_known(
         }
         let [function, initializer] = fixed_fields(&expression)?;
         let name = car(&function).ok()?;
-        if !named(&name, "fn") { return None; }
+        if !named(&name, "bel/fn") { return None; }
         generated_operator(e, &name, "rbel/source-fn", env, forms, globe)?;
         let Value::Pair(spec) = cdr(&function).ok()? else { return None };
         let (pattern, bodies) = spec.borrow().clone();
@@ -248,7 +248,7 @@ mod tests {
         READY_BINDINGS.set([0;2]);
         let globe = e.globals["globe"].clone();
         let operator = e.globals[key].clone();
-        let forms = cdr(&public_binding(e, &symbol("forms"), &globe)).unwrap();
+        let forms = cdr(&public_binding(e, &symbol("bel/forms"), &globe)).unwrap();
         let step = enter_known(e, args, &operator, &forms, &globe, Some((expected.clone(), value.clone())));
         REFERENCE_BINDING.set(false);
         let Step::AtSource { source, action } = step? else { panic!("source boundary") };
@@ -311,7 +311,7 @@ mod tests {
             let more = Value::pair(symbol("x"), Value::pair(init.clone(), tail.clone()));
             let bodies = list([first.clone(), second.clone()]);
             let (key, call) = if nested {
-                ("rbel/canonical-withs", Value::pair(symbol("withs"), Value::pair(more, bodies.clone())))
+                ("rbel/canonical-withs", Value::pair(symbol("bel/withs"), Value::pair(more, bodies.clone())))
             } else {
                 let args = Value::pair(symbol("x"), Value::pair(init.clone(), bodies.clone()));
                 ("rbel/canonical-let", Value::pair(symbol("let"), args))
@@ -335,7 +335,7 @@ mod tests {
                 assert!(identical(&cdr(&stack).unwrap(), &suffix));
                 assert!(identical(&e.runtime_call("rbel/stack-source", vec![stack]).unwrap(), &marker));
                 let forms = if nested {
-                    assert!(named(&car(&form).unwrap(), "withs"));
+                    assert!(named(&car(&form).unwrap(), "bel/withs"));
                     let fields = cdr(&form).unwrap();
                     assert!(identical(&car(&fields).unwrap(), &tail));
                     cdr(&fields).unwrap()
@@ -369,13 +369,13 @@ mod tests {
         let init = parse("(effect)");
         let slot = list([init.clone()]);
         let parms = Value::pair(symbol("x"), slot.clone());
-        let call = list([symbol("withs"), parms, symbol("x")]);
+        let call = list([symbol("bel/withs"), parms, symbol("x")]);
         let value = parse("(result)");
         let mut args = [call, Value::Nil, Value::Nil, Value::Nil, list([Value::Nil, e.globals["globe"].clone()])];
         for baseline in [true, false] {
             assert!(completed(&mut e, &args, key, &init, &value, baseline).is_some());
             assert!(completed(&mut e, &args, key, &parse("(effect)"), &value, baseline).is_none());
-            for op in ["fn", "let"] {
+            for op in ["bel/fn", "let"] {
                 args[1] = list([Value::pair(symbol(op), symbol("shadow"))]);
                 assert!(completed(&mut e, &args, key, &init, &value, baseline).is_none());
             }
@@ -393,7 +393,7 @@ mod tests {
             assert!(completed(&mut e, &args, key, &init, &value, baseline).is_none());
             assert!(completed(&mut e, &args, key, &changed, &value, baseline).is_some());
         }
-        args[0] = parse("(withs (x (changed)) t . tail)");
+        args[0] = parse("(bel/withs (x (changed)) t . tail)");
         for baseline in [true, false] {
             assert!(completed(&mut e, &args, key, &changed, &value, baseline).is_none());
         }
@@ -405,7 +405,7 @@ mod tests {
         if aot_enabled() { assert!(e.direct_scope, "missing certified call path"); }
         for (source, expected) in [
             ("(let (x y) '(one two) (list y x))", "(two one)"),
-            ("(withs (x 'old (a b) (list x 'new) x b) (list a x))", "(old new)"),
+            ("(bel/withs (x 'old (a b) (list x 'new) x b) (list a x))", "(old new)"),
             ("(let x 'old (set x 'edited) x)", "edited"),
             ("(do 'first (list 'last))", "(last)"),
             ("(let (x y) (ccc (fn (k) (set saved-scope k) '(a b))) (list y x))", "(b a)"),
@@ -423,11 +423,11 @@ mod tests {
         if !aot_enabled() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let mut args = [
-            parse("(withs (x 'value) x)"), Value::Nil, Value::Nil, Value::Nil,
+            parse("(bel/withs (x 'value) x)"), Value::Nil, Value::Nil, Value::Nil,
             list([Value::Nil, e.globals["globe"].clone()]),
         ];
         assert!(matches!(try_symbol_call_prefix(&mut e, &args).unwrap(), Some(Step::AtSource { .. })));
-        for name in ["let", "fn"] {
+        for name in ["let", "bel/fn"] {
             args[1] = list([Value::pair(symbol(name), symbol("shadow"))]);
             let Some(Step::Call(target, _)) = try_symbol_call_prefix(&mut e, &args).unwrap() else { unreachable!() };
             assert!(identical(&target, &e.globals["evcall2"]));

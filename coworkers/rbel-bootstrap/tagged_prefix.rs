@@ -70,18 +70,18 @@ impl Evaluator {
         let [pair, field] = fields(pair_test)?;
         let [id, expected, access] = fields(tag_test)?;
         let [cadr, arg] = fields(&access)?;
-        if !identical(&id, &symbol("id")) || !identical(&arg, &field)
+        if !identical(&id, &symbol("bel/id")) || !identical(&arg, &field)
             || !self.public_leaf_quote || !self.direct_scope { return None; }
         let forms = self.library.all.expected.get("forms")?.clone();
         let local = |name: &str| captures.contains_key(name)
             || names.iter().any(|x| matches!(x, Value::Symbol(v) if v.as_ref() == name));
-        if !identical(&pair, &symbol("pair")) || !identical(&cadr, &symbol("bel/cadr")) {
+        if !identical(&pair, &symbol("bel/pair")) || !identical(&cadr, &symbol("bel/cadr")) {
             if !planner::enabled() { return None; }
             self.projection_aliases(&pair, &cadr, &forms, globe, &local)?;
         }
         if local("quote") { return None; }
-        for name in ["pair", "id", "bel/cadr"] {
-            if local(name) || !self.library.all.expected.contains_key(name)
+        for name in ["bel/pair", "bel/id", "bel/cadr"] {
+            if local(name) || !self.library.all.public_bindings().contains_key(name)
                 || !matches!(base::aot::live_association(&symbol(name), forms.clone())?, Value::Nil)
             { return None; }
         }
@@ -162,11 +162,11 @@ mod tests {
     fn tagged_prefix_rechecks_inputs_and_operator_shadowing() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let some = eval(&mut e, "some");
+        let some = eval(&mut e, "bel/some");
         let globe = e.globals["globe"].clone();
-        let rows = eval(&mut e, "'((atom ()) ((a z) ()) ((b ok) ((status done))) ((c ok) ((status open))))");
-        let predicate = "(fn ((ref data)) (and (pair ref) (id 'ok (bel/cadr ref))
-                          (id wanted (record/get data 'status)) (check ref)))";
+        let rows = eval(&mut e, "'((bel/atom ()) ((a z) ()) ((b ok) ((status done))) ((c ok) ((status open))))");
+        let predicate = "(fn ((ref data)) (and (bel/pair ref) (bel/id 'ok (bel/cadr ref))
+                          (bel/id wanted (record/get data 'status)) (check ref)))";
         let callback = eval(&mut e, &format!("(let wanted 'open {predicate})"));
         eval(&mut e, "(record/get '((status done)) 'status)");
         let scan = |e: &mut Evaluator, pred: Value| {
@@ -180,7 +180,7 @@ mod tests {
         let Value::Pair(binding) = base::aot::live_association(&symbol("wanted"), env).unwrap() else { unreachable!() };
         binding.borrow_mut().1 = symbol("gone");
         crate::assert_value(&scan(&mut e, callback).unwrap(), "(nil)");
-        for name in ["id", "pair", "bel/cadr"] {
+        for name in ["bel/id", "bel/pair", "bel/cadr"] {
             let shadowed = eval(&mut e, &format!("(let {name} (fn args t) (let wanted 'open {predicate}))"));
             assert!(scan(&mut e, shadowed).is_none(), "{name}");
         }
@@ -194,11 +194,11 @@ mod tests {
     fn tagged_alias_resumes_at_unchecked_row_and_rechecks_helpers() {
         if !planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
-        eval(&mut e, "(set is-pair pair take-head (fn (x) (bel/car x)) take-tail (fn (x) (bel/cdr x))
+        eval(&mut e, "(set is-pair bel/pair take-head (fn (x) (bel/car x)) take-tail (fn (x) (bel/cdr x))
                       tag-of (fn (x) (take-head (take-tail x))))");
-        let some = eval(&mut e, "some");
+        let some = eval(&mut e, "bel/some");
         let globe = e.globals["globe"].clone();
-        let code = "(fn ((ref data)) (and (is-pair ref) (id 'ok (tag-of ref)) (check data)))";
+        let code = "(fn ((ref data)) (and (is-pair ref) (bel/id 'ok (tag-of ref)) (check data)))";
         let pred = eval(&mut e, code);
         let skip = eval(&mut e, "'((a no) ())");
         let hit = eval(&mut e, "'(((b ok) ()))");

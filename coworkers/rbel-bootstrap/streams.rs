@@ -589,26 +589,26 @@ mod tests {
         let path = std::env::temp_dir().join(format!("rbel-unicode-stream-{}", std::process::id()));
         let path_text = text_value(path.to_str().unwrap());
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let output = public_call(&mut e, "open", vec![path_text.clone(), symbol("out")]).unwrap();
+        let output = public_call(&mut e, "bel/open", vec![path_text.clone(), symbol("out")]).unwrap();
         let characters = ['\u{4e00}', '😀', '\u{10ffff}'];
         for character in characters {
-            public_call(&mut e, "prc", vec![Value::Character(character), output.clone()]).unwrap();
+            public_call(&mut e, "bel/prc", vec![Value::Character(character), output.clone()]).unwrap();
         }
-        public_call(&mut e, "close", vec![output]).unwrap();
+        public_call(&mut e, "bel/close", vec![output]).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), characters.iter().collect::<String>().as_bytes());
-        let input = public_call(&mut e, "open", vec![path_text, symbol("in")]).unwrap();
+        let input = public_call(&mut e, "bel/open", vec![path_text, symbol("in")]).unwrap();
         for character in characters {
-            let got = public_call(&mut e, "rdc", vec![input.clone()]).unwrap();
+            let got = public_call(&mut e, "bel/rdc", vec![input.clone()]).unwrap();
             assert!(identical(&got, &Value::Character(character)));
         }
-        public_call(&mut e, "close", vec![input]).unwrap();
+        public_call(&mut e, "bel/close", vec![input]).unwrap();
         std::fs::remove_file(path).unwrap();
 
         let path = std::env::temp_dir().join(format!("rbel-unicode-custom-{}", std::process::id()));
-        e.evaluate_bel(super::super::Reader::new("(set chars nil)").read_one().unwrap()).unwrap();
-        let output = public_call(&mut e, "open", vec![text_value(path.to_str().unwrap()), symbol("out")]).unwrap();
-        assert!(public_call(&mut e, "prc", vec![Value::Character('😀'), output.clone()]).is_err());
-        public_call(&mut e, "close", vec![output]).unwrap();
+        e.evaluate_bel(super::super::Reader::new("(set bel/chars nil)").read_one().unwrap()).unwrap();
+        let output = public_call(&mut e, "bel/open", vec![text_value(path.to_str().unwrap()), symbol("out")]).unwrap();
+        assert!(public_call(&mut e, "bel/prc", vec![Value::Character('😀'), output.clone()]).is_err());
+        public_call(&mut e, "bel/close", vec![output]).unwrap();
         std::fs::remove_file(&path).unwrap();
     }
 
@@ -617,7 +617,7 @@ mod tests {
         use super::super::{eval::Evaluator, Reader};
         let output = std::env::temp_dir().join(format!("rbel-unicode-rebound-out-{}", std::process::id()));
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let source = format!("(let s (open \"{}\" 'out) (set get (fn args nil)) (let value (ccc (fn (escape) (dyn err (fn (message) (escape 'caught)) (do (prc \\a s) 'unexpected)))) (close s) value))", output.display());
+        let source = format!("(let s (bel/open \"{}\" 'out) (set get (fn args nil)) (let value (ccc (fn (escape) (dyn err (fn (message) (escape 'caught)) (do (bel/prc \\a s) 'unexpected)))) (bel/close s) value))", output.display());
         let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
         assert!(super::super::eval::identical(&result, &symbol("caught")), "rebound get must invoke the error handler");
         drop(evaluator);
@@ -627,12 +627,12 @@ mod tests {
         let input = std::env::temp_dir().join(format!("rbel-unicode-rebound-in-{}", std::process::id()));
         std::fs::write(&input, b"").unwrap();
         let mut control = Evaluator::for_stdin_document().unwrap();
-        let source = format!("(let s (open \"{}\" 'in) (set bbuf (list (bel/cons s \"10000110\"))) (rdc s))", input.display());
+        let source = format!("(let s (bel/open \"{}\" 'in) (set bel/bbuf (list (bel/cons s \"10000110\"))) (bel/rdc s))", input.display());
         let result = control.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
         assert!(matches!(result, Value::Character('a')), "the buffered bits must decode with canonical gets");
         drop(control);
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
-        let source = format!("(let s (open \"{}\" 'in) (set bbuf (list (bel/cons s \"10000110\"))) (set gets (fn args nil)) (bitc s))", input.display());
+        let source = format!("(let s (bel/open \"{}\" 'in) (set bel/bbuf (list (bel/cons s \"10000110\"))) (set bel/gets (fn args nil)) (bel/bitc s))", input.display());
         let result = evaluator.evaluate_bel(Reader::new(&source).read_one().unwrap()).unwrap();
         assert!(super::super::eval::identical(&result, &symbol("eof")), "rebound gets must not decode an implicit Unicode mapping");
         drop(evaluator);
@@ -644,7 +644,7 @@ mod tests {
     fn pending_capability_cannot_be_started_from_bel_with_a_forged_stack() {
         use super::super::{eval::Evaluator, Reader};
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let source = "(dyn some (fn args nil) (apply '(lit prim rbel/fast-library) (list 'character-pending-start get (list (rbel/char-from-codepoint (rbel/integer/from-text \"128676\")) chars) nil globe)))";
+        let source = "(dyn bel/some (fn args nil) (apply '(lit prim rbel/fast-library) (list 'character-pending-start get (list (rbel/char-from-codepoint (rbel/integer/from-text \"128676\")) bel/chars) nil globe)))";
         let result = e.evaluate_bel(Reader::new(source).read_one().unwrap());
         assert!(result.is_err() || matches!(result, Ok(Value::Nil)), "Bel code obtained a pending token using a fabricated stack");
     }
@@ -655,10 +655,10 @@ mod tests {
         let path = std::env::temp_dir().join(format!("rbel-unicode-fresh-reader-{}", std::process::id()));
         std::fs::write(&path, "😀").unwrap();
         let mut e = Evaluator::for_stdin_document().unwrap();
-        let read = format!("(let s (open \"{}\" 'in) (rdc s))", path.display());
+        let read = format!("(let s (bel/open \"{}\" 'in) (bel/rdc s))", path.display());
         let value = e.evaluate_bel(Reader::new(&read).read_one().unwrap()).unwrap();
         assert!(identical(&value, &Value::Character('😀')));
-        let write = format!("(let c (rbel/char-from-codepoint (rbel/integer/from-text \"128512\")) (let row (get c chars) (do (xdr row \"11111111\") (let s (open \"{}\" 'out) (prc c s) (close s)))))", path.display());
+        let write = format!("(let c (rbel/char-from-codepoint (rbel/integer/from-text \"128512\")) (let row (get c bel/chars) (do (bel/xdr row \"11111111\") (let s (bel/open \"{}\" 'out) (bel/prc c s) (bel/close s)))))", path.display());
         e.evaluate_bel(Reader::new(&write).read_one().unwrap()).unwrap();
         assert_eq!(std::fs::read(&path).unwrap(), [0xff]);
         let value = e.evaluate_bel(Reader::new(&read).read_one().unwrap()).unwrap();

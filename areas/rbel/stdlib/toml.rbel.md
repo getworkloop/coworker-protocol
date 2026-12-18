@@ -15,7 +15,7 @@ DEL is invalid in TOML. Reject that character in keys and values.
 (namespace std)
 (def quote-text (text)
   (if (contains? text (rbel/char-from-codepoint 127))
-      (err 'unsupported-toml-character))
+      (error 'unsupported-toml-character))
   (rbel/json (list 'encode text)))
 
 (def format-key (key)
@@ -32,13 +32,13 @@ when looking for duplicate names.
 
 ```rbel code=toml-fields
 (def table-fields (table)
-  (unless (and (caris table 'object) (list? table))
-    (err 'expected-toml-table))
+  (unless (and (bel/caris table 'object) (list? table))
+    (error 'expected-toml-table))
   (let seen nil
     (each field (bel/cdr table)
       (unless (and (list? field) (= (bel/len field) 2) (string? (bel/car field)))
-        (err 'invalid-toml-field))
-      (if (contains? seen (bel/car field)) (err 'duplicate-toml-key))
+        (error 'invalid-toml-field))
+      (if (contains? seen (bel/car field)) (error 'duplicate-toml-key))
       (set seen (bel/cons (bel/car field) seen))))
   (bel/cdr table))
 ```
@@ -61,20 +61,20 @@ an empty table. Reject unsupported values such as `null`.
 
 (def format-value (value)
   (if (string? value) (quote-text value)
-      (in value t 'false) (if (id value t) "true" "false")
+      (bel/in value t 'false) (if (identical? value t) "true" "false")
       (integer? value)
       (do (unless (and (<= (rbel/integer/from-text "-9223372036854775808") value)
                        (<= value (rbel/integer/from-text "9223372036854775807")))
-            (err 'toml-integer-out-of-range))
+            (error 'toml-integer-out-of-range))
           (rbel/json (list 'encode (std/json/writer/integer value))))
-      (and (caris value 'array) (list? value))
+      (and (bel/caris value 'array) (list? value))
       (append "[" (comma-list (map (bel/cdr value) format-value)) "]")
-      (caris value 'object)
+      (bel/caris value 'object)
       (let fields (table-fields value)
         (if fields
             (append "{ " (comma-list (map fields assignment)) " }")
             "{}"))
-      (err 'unsupported-toml-value)))
+      (error 'unsupported-toml-value)))
 ```
 
 ## Document layout
@@ -88,8 +88,8 @@ the root settings first, then separate each named table with a blank line.
     (map fields (fn (field) (append (assignment field) (list \lf))))))
 
 (def toml/document (value)
-  (withs (fields (table-fields value)
-          table? (fn (field) (caris (second field) 'object))
+  (bel/withs (fields (table-fields value)
+          table? (fn (field) (bel/caris (second field) 'object))
           settings (lines (bel/keep (fn (field) (not (table? field))) fields))
           tables (bel/keep table? fields)
           line (list \lf))
@@ -97,7 +97,7 @@ the root settings first, then separate each named table with a blank line.
       (apply append
         (map tables
           (fn (field)
-            (append (if (or settings (not (id field (bel/car tables)))) line)
+            (append (if (or settings (not (identical? field (bel/car tables)))) line)
                     "[" (format-key (bel/car field)) "]" line
                     (lines (table-fields (second field))))))))))
 (export toml/document)

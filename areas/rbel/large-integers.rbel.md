@@ -26,7 +26,7 @@ The constructor copies its input, and each extraction returns a fresh string. Mu
 ```rbel example=exact-integer-3
 (let text "0009007199254740993"
   (let value (rbel/integer/from-text text)
-    (xar (bel/cdr (bel/cdr (bel/cdr text))) \8)
+    (bel/xar (bel/cdr (bel/cdr (bel/cdr text))) \8)
     (rbel/integer/to-text value)))
 => "9007199254740993"
 ```
@@ -34,14 +34,14 @@ The constructor copies its input, and each extraction returns a fresh string. Mu
 ```rbel example=exact-integer-4
 (let value (rbel/integer/from-text "-9007199254740993")
   (let text (rbel/integer/to-text value)
-    (xar (bel/cdr text) \8)
+    (bel/xar (bel/cdr text) \8)
     (rbel/integer/to-text value)))
 => "-9007199254740993"
 ```
 
 ```rbel example=exact-integer-5
 (let value (rbel/integer/from-text "9007199254740993")
-  (not (id (rbel/integer/to-text value) (rbel/integer/to-text value))))
+  (not (bel/id (rbel/integer/to-text value) (rbel/integer/to-text value))))
 => t
 ```
 
@@ -75,7 +75,7 @@ Zero is canonicalized. Magnitudes below 1,000 use ordinary Bel integers; larger 
 ```
 
 ```rbel example=exact-integer-11
-(onerr 'invalid (rbel/integer/from-text "12.5"))
+(bel/onerr 'invalid (rbel/integer/from-text "12.5"))
 => invalid
 ```
 
@@ -115,7 +115,7 @@ Equality compares compact integers by value, including against ordinary integers
 
 ```rbel example=exact-integer-17
 (let value (list 'lit 'num 'foreign 'integer (list 'foreign-integer "42"))
-  (not (not (mem (list value) (list (list 42))))))
+  (not (not (bel/mem (list value) (list (list 42))))))
 => t
 ```
 
@@ -138,15 +138,15 @@ Recognition and equality share a representation check captured at installation. 
 ```rbel example=exact-integer-20
 (let value (rbel/integer/from-text "9007199254740993")
   (let text (bel/cadr (bel/car (bel/cdr (bel/cdr (bel/cddr value)))))
-    (xar text \x)
-    (number value)))
+    (bel/xar text \x)
+    (bel/number value)))
 => nil
 ```
 
 ```rbel example=exact-integer-21
 (let digits (list \1 \2)
-  (xdr (bel/cdr digits) digits)
-  (number (list 'lit 'num 'foreign 'integer (list 'foreign-integer digits))))
+  (bel/xdr (bel/cdr digits) digits)
+  (bel/number (list 'lit 'num 'foreign 'integer (list 'foreign-integer digits))))
 => nil
 ```
 

@@ -548,11 +548,11 @@ mod tests {
         let mut evaluator = crate::eval::Evaluator::for_stdin_document().unwrap();
         let value = evaluator.evaluate_bel(crate::Reader::new(
             "(let (p out in err) (subprocess/start nil nil nil \"/bin/cat\")\n\
-               (prc \\a in) (cls in)\n\
-               (let first (rdb out)\n\
+               (bel/prc \\a in) (bel/cls in)\n\
+               (let first (bel/rdb out)\n\
                  (subprocess/wait p)\n\
-                 (let result (list (type p) (id p p) (subprocess/status p) (number (subprocess/pid p)))\n\
-                   (cls out) (cls err) result)))"
+                 (let result (list (type p) (bel/id p p) (subprocess/status p) (bel/number (subprocess/pid p)))\n\
+                   (bel/cls out) (bel/cls err) result)))"
         ).read_one().unwrap()).unwrap();
         assert_eq!(evaluator.format_value(value).unwrap(), "(subprocess t 0 t)");
         let values = launch(&mut evaluator.streams, &["/bin/cat"]);

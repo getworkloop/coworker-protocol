@@ -37,7 +37,7 @@ impl Evaluator {
             return None;
         }
         region_stack(stack.clone(), self.globals.get("smark")?, self.globals.get("rbel/source-mark")?)?;
-        let Value::Pair(cell) = self.public_cell(&symbol("vmark"), globe)? else { return None };
+        let Value::Pair(cell) = self.public_cell(&symbol("bel/vmark"), globe)? else { return None };
         if !identical(&cell.borrow().1, self.globals.get("vmark")?) { return None; }
         Fold {
             evaluator: self, globe, fuel: 64,
@@ -51,7 +51,7 @@ impl Evaluator {
 // where a dynamic binding would take precedence over a local variable.
 // Also exclude literals and implicit dependencies of let / or expansion.
 pub(super) fn ordinary(name: &str) -> bool {
-    !matches!(name, "t" | "nil" | "lit" | "o" | "apply" | "err" | "lock" | "ins" | "outs"
+    !matches!(name, "t" | "nil" | "lit" | "o" | "apply" | "err" | "lock" | "ins" | "outs" | "bel/ins" | "bel/outs"
         | "scope" | "fn" | "list" | "let" | "or" | "if" | "quote" | "rbel/source-body")
 }
 
@@ -108,15 +108,15 @@ impl Fold<'_> {
         let Value::Symbol(name) = &operator else { return None };
         if locals.get(name).is_some() { return None; }
         #[cfg(rbel_startup_images)]
-        if name.as_ref() == "in" && self.cursor.as_ref().is_some_and(local_assignment::Cursor::single_update) {
+        if name.as_ref() == "bel/in" && self.cursor.as_ref().is_some_and(local_assignment::Cursor::single_update) {
             // As in the procedure compiler, run the sealed variadic Bel
             // closure itself, with scalar inputs only and no local shadows.
             for forms in [self.evaluator.globals.get("forms")?, self.evaluator.library.all.expected.get("forms")?] {
                 if !matches!(base::aot::live_association(&operator, forms.clone())?, Value::Nil) { return None; }
             }
-            let Value::Pair(public) = self.evaluator.library.all.expected.get(name)? else { return None };
+            let Value::Pair(public) = self.evaluator.library.all.public_bindings().get(name)? else { return None };
             let (resolved, target) = self.evaluator.library.targets.get(&Rc::as_ptr(public))?;
-            if resolved != name { return None; }
+            if resolved.as_ref() != "in" { return None; }
             let target = target.clone();
             let args = closure_regions::bounded_list(operands, 16)?;
             let values = self.arguments(&args, locals, depth)?;
@@ -163,13 +163,13 @@ impl Fold<'_> {
                 let [value] = fields(&boxed)?;
                 Some(value)
             }
-            ("bel/car" | "bel/cdr" | "id" | "join", _) => {
+            ("bel/car" | "bel/cdr" | "bel/id" | "bel/join", _) => {
                 let values = self.arguments(&args, locals, depth)?;
                 let primitive = match (name.as_ref(), values.len()) {
                     ("bel/car", 1) => Primitive::Car,
                     ("bel/cdr", 1) => Primitive::Cdr,
-                    ("id", 2) => Primitive::Id,
-                    ("join", 2) => Primitive::Join,
+                    ("bel/id", 2) => Primitive::Id,
+                    ("bel/join", 2) => Primitive::Join,
                     _ => return None,
                 };
                 primitive.call(self.evaluator, &values).ok()
@@ -182,11 +182,13 @@ impl Fold<'_> {
                 // The bundled Bel helper selects its own safe operations.
                 // library.matches checked the original identities and the
                 // stack / local checks exclude any intervening bindings.
-                let expected = &self.evaluator.library.all.expected;
+                let expected = self.evaluator.library.all.public_bindings();
                 if let [key, items, predicate @ Value::Symbol(callback)] = args.as_slice() {
                     if expected.contains_key(name) && expected.contains_key(callback)
                         && ordinary(callback) && locals.get(callback).is_none()
                     {
+                        let operator = symbol(name.strip_prefix("bel/")?);
+                        let predicate = symbol(callback.strip_prefix("bel/")?);
                         let key = self.form(key, locals, depth)?;
                         let items = self.form(items, locals, depth)?;
                         #[cfg(rbel_startup_images)]
@@ -246,12 +248,12 @@ mod tests {
         let mut e = Evaluator::for_stdin_document().unwrap();
         eval(&mut e, "(set supplied-events (list nil))");
         eval(&mut e, "(def supplied-member (key (o table))
-            (if (mem key (or table (xar supplied-events 'default)) caris) t nil))");
+            (if (bel/mem key (or table (bel/xar supplied-events 'default)) bel/caris) t nil))");
         eval(&mut e, r#"(def supplied-step (xs (o table))
             (let key (bel/car xs)
-              (if (id key (bel/car "!")) (xar supplied-events 'escape)
+              (if (bel/id key (bel/car "!")) (bel/xar supplied-events 'escape)
                   (if (if table (supplied-member key table) (supplied-member key))
-                      (xar supplied-events 'match)
+                      (bel/xar supplied-events 'match)
                       (list key (bel/cdr xs))))))"#);
         let source = eval(&mut e, "supplied-step");
         let args = read(r#"("xyz" ((\a) (\b)))"#);
@@ -346,7 +348,7 @@ mod tests {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let (mut e, mut call) = fixture();
         let opaque = read("(lit num foreign integer (foreign-integer nil))");
-        let tail = list([opaque, eval(&mut e, "get"), eval(&mut e, "chars")]);
+        let tail = list([opaque, eval(&mut e, "get"), eval(&mut e, "bel/chars")]);
         call[1] = list([Value::pair(Value::Character('x'), tail.clone()), read(r"((\a) (\b))")]);
         let [first] = fields(&e.fast_library(&call).unwrap()).expect("supplied branch declined");
         let [second] = fields(&e.fast_library(&call).unwrap()).unwrap();
@@ -356,7 +358,7 @@ mod tests {
         crate::assert_value(&eval(&mut e, "supplied-events"), "(nil)");
 
         // The original suffix, including mutable rows, must be returned.
-        call[0] = eval(&mut e, "(fn (k (o rows)) (mem k rows caris))");
+        call[0] = eval(&mut e, "(fn (k (o rows)) (bel/mem k rows bel/caris))");
         let row = list([Value::Character('b')]);
         let suffix = list([row.clone()]);
         call[1] = list([Value::Character('b'), Value::pair(read(r"(\a)"), suffix.clone())]);
@@ -378,8 +380,8 @@ mod tests {
         crate::assert_value(&eval(&mut e, r#"(supplied-step "!x" '((\a)))"#), "escape");
         crate::assert_value(&eval(&mut e, r#"(supplied-step "ax" '((\a)))"#), "match");
         crate::assert_value(&eval(&mut e, r#"(dyn supplied-member (fn (k rows) t) (supplied-step "x" '((\a))))"#), "match");
-        crate::assert_value(&eval(&mut e, r#"(dyn caris (fn (row key) t) (supplied-step "x" '((\a))))"#), "match");
-        eval(&mut e, "(set supplied-member (fn (k (o rows)) (xdr supplied-events (join k (bel/cdr supplied-events)))))");
+        crate::assert_value(&eval(&mut e, r#"(dyn bel/caris (fn (row key) t) (supplied-step "x" '((\a))))"#), "match");
+        eval(&mut e, "(set supplied-member (fn (k (o rows)) (bel/xdr supplied-events (bel/join k (bel/cdr supplied-events)))))");
         call[1] = read(r#"("x" ((\a)))"#);
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
         crate::assert_value(&eval(&mut e, "(bel/cdr supplied-events)"), "nil");
@@ -392,12 +394,12 @@ mod tests {
         let (mut e, mut call) = fixture();
         for source in [
             "(lit clo nil (x (t y pair)) x)",
-            "(lit clo nil (x (o y (xar supplied-events 'default))) x)",
+            "(lit clo nil (x (o y (bel/xar supplied-events 'default))) x)",
             "(lit clo nil (bel/car (o y)) (bel/car y))",
-            "(lit clo nil (x (o caris)) (mem x x caris))",
+            "(lit clo nil (x (o bel/caris)) (bel/mem x x bel/caris))",
             "(lit clo nil (x (o y) . rest) y)",
             "(lit clo ((x . captured)) (x (o y)) x)",
-            "(lit clo nil (x (o y)) (rbel/source-body site (xar supplied-events y)))",
+            "(lit clo nil (x (o y)) (rbel/source-body site (bel/xar supplied-events y)))",
             "(lit clo nil (x (o y)) (get x y))",
         ] {
             call[0] = read(source);
@@ -412,7 +414,7 @@ mod tests {
         other.runtime_call("xar", vec![body, symbol("xar")]).unwrap();
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
         call[0] = eval(&mut e, "supplied-step");
-        let public = eval(&mut e, "caris");
+        let public = eval(&mut e, "bel/caris");
         other.runtime_call("xdr", vec![public, Value::Nil]).unwrap();
         assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
     }

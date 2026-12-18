@@ -245,7 +245,7 @@ different namespaces is allowed; recursive inclusion is an error.
                (record? (record/get declaration 'includes))
                (all? (record/get declaration 'includes) (function ((namespace pack)) (and namespace (symbol? namespace))))))
       (error 'invalid-pack-declaration))
-  (if (bel/mem declaration ancestors id) (error 'recursive-pack-inclusion))
+  (if (bel/mem declaration ancestors identical?) (error 'recursive-pack-inclusion))
   (with (local (compile--coworkers declaration)
           parts
            (prepend (map (record/get declaration 'includes)

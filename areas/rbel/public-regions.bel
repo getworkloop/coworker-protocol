@@ -191,7 +191,7 @@
         (if (and (id (car head) 't) (pair (cdr head))
                  (pair (cddr head)) (no (cdr (cddr head))))
             (let test (car (cddr head))
-              (if (and (in test 'whole 'pint 'int 'real 'number)
+              (if (and (in test 'bel/whole 'bel/pint 'bel/int 'bel/real 'bel/number)
                        (public-plan-current-library-binding test environment))
                   (let live (public-plan-cell test (car environment) (cadr (cddr environment)))
                     (let bridge (public-region-entry (cdr live) (car (cdr (cddr (cddr environment)))))
@@ -250,7 +250,7 @@
             (public-region-countdown-forms form count equal minus (cdr fuel))))))
 
 (def public-region-countdown (pattern prepared environment)
-  (if (and (cadr (cddr (cddr (cddr environment)))) (id (car (cddr (car pattern))) 'whole))
+  (if (and (cadr (cddr (cddr (cddr environment)))) (id (car (cddr (car pattern))) 'bel/whole))
       (let equal (public-region-countdown-bridge '= environment)
         (let minus (public-region-countdown-bridge '- environment)
           (if (and equal minus)
@@ -334,7 +334,7 @@
         (pair (cdr form))
         (pair (cddr form))
         (no (cdr (cddr form)))
-        (no (public-region-shadowed (list 'fn 'list 'scope) locals)))
+        (no (public-region-shadowed (list 'fn 'bel/fn 'list 'bel/scope) locals)))
         (public-region-function (cadr form) (car (cddr form)) locals (join nil owners) environment fuel)
       (and (id (type form) 'symbol) (no (public-plan-member form locals)))
         (let entry (public-plan-cell form (car environment) (cadr (cddr environment)))
@@ -404,7 +404,7 @@
             (literal operator)
             (and
               (in operator 'let 'or)
-              (public-region-shadowed (list 'fn 'list 'scope 'let) locals)))
+              (public-region-shadowed (list 'fn 'bel/fn 'list 'bel/scope 'let) locals)))
             nil
           (public-plan-member operator locals)
             (if (no (public-plan-form-entry operator environment))

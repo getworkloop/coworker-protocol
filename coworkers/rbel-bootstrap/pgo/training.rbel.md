@@ -12,12 +12,12 @@
 
 ```rbel id=train-sequential-bindings example calls=300
 (dyn lock t (dyn err (fn (message) 'caught)
-  (withs (first 'ready second first third second)
+  (with (first 'ready second first third second)
     (list first second third))))
 => (ready ready ready)
 ```
 
 ```rbel id=train-checked-submission example timing=repl-submit lines=64
-"(id 'present 'present) => t"
+"(identical? 'present 'present) => t"
 => t
 ```

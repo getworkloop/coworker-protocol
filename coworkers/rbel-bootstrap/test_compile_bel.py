@@ -31,7 +31,7 @@ class CanonicalBindingTests(unittest.TestCase):
 
         original = compile_bel.read_optimizer_helper
         for target, old, new in [
-            ("rbel/expand-canonical-macro", "'fn", "'changed"),
+            ("rbel/expand-canonical-macro", "'bel/fn", "'changed"),
             ("rbel/expand-canonical-macro", "'let", "'changed"),
             ("rbel/expand-canonical-macro", ["cadr", "parms"], ["car", "parms"]),
             ("rbel/copy-expansion-spine", "nil", "t"),

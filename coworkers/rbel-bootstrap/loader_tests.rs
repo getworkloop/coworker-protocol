@@ -174,7 +174,7 @@ fn startup_provides_std_without_loading_a_local_setup() {
         "(pipeline '(a b a) (unique) (rest) (first))").unwrap(), "b");
     super::assert_value(&value(&mut evaluator, "(record? (record/create 'name 'test))").unwrap(), "t");
     super::assert_value(&value(&mut evaluator,
-        "(pipeline '(b c) (prepend 'a) (rest) (filter (fn (x) (id x 'c))))").unwrap(), "(c)");
+        "(pipeline '(b c) (prepend 'a) (rest) (filter (fn (x) (identical? x 'c))))").unwrap(), "(c)");
     super::assert_value(&value(&mut evaluator, "startup-state").unwrap(), "ready");
     assert!(value(&mut evaluator, r#"(bel/load "rbel.rbel.md")"#).is_err());
 }
@@ -208,12 +208,12 @@ fn std_io_read_text_preserves_macro_scope_and_dynamic_reader() {
     let path = files.write("input.txt", "ab");
     let read = format!("(std/io/read-text {:?})", path.to_str().unwrap());
     let mut evaluator = run(&document);
-    let dynamic = format!("(dyn rdc (fn args nil) {read})");
+    let dynamic = format!("(dyn bel/rdc (fn args nil) {read})");
     assert!(matches!(value(&mut evaluator, &dynamic).unwrap(), Value::Nil));
     let mut from = run(&document);
-    let body = format!("(do (mac from (name . body) (list 'quote body)) {read})");
-    super::assert_value(&value(&mut from, &body).unwrap(), "((drain (rdc)))");
-    let lexical = format!("(do (mac drain args 'path) {read})");
+    let body = format!("(do (mac bel/from (name . body) (list 'quote body)) {read})");
+    super::assert_value(&value(&mut from, &body).unwrap(), "((bel/drain (bel/rdc)))");
+    let lexical = format!("(do (mac bel/drain args 'path) {read})");
     let result = value(&mut evaluator, &lexical).unwrap();
     assert_eq!(super::document_repl::bel_text(result).unwrap(), path.to_str().unwrap());
 }
@@ -225,10 +225,10 @@ fn std_io_read_text_preserves_virtual_row_order_and_edits() {
     let path = files.write("input.txt", "雪");
     let read = format!("(std/io/read-text {:?})", path.to_str().unwrap());
     let mut evaluator = run(&document);
-    let order = format!(r#"(do {read} (let x (bel/car "雪") (let row (get (bel/car "🛸") chars)
-        (do (xar row x) (id row (get x chars))))))"#);
+    let order = format!(r#"(do {read} (let x (bel/car "雪") (let row (get (bel/car "🛸") bel/chars)
+        (do (bel/xar row x) (identical? row (get x bel/chars))))))"#);
     assert!(matches!(value(&mut evaluator, &order).unwrap(), Value::Nil));
-    let edited = format!(r#"(do (xar (get (bel/car "雪") chars) (bel/car "z")) {read})"#);
+    let edited = format!(r#"(do (bel/xar (get (bel/car "雪") bel/chars) (bel/car "z")) {read})"#);
     let result = value(&mut evaluator, &edited).unwrap();
     assert_eq!(super::document_repl::bel_text(result).unwrap(), "z");
 }
@@ -251,7 +251,7 @@ fn std_io_read_text_observes_rebound_drain() {
     let document = files.shared_document("caller.rbel.md", "nil");
     let path = files.write("input.txt", "ab");
     let mut evaluator = run(&document);
-    let expression = format!("(do (mac drain args ''changed) (std/io/read-text {:?}))", path.to_str().unwrap());
+    let expression = format!("(do (mac bel/drain args ''changed) (std/io/read-text {:?}))", path.to_str().unwrap());
     super::assert_value(&value(&mut evaluator, &expression).unwrap(), "changed");
 }
 
@@ -261,7 +261,7 @@ fn std_io_read_text_observes_rebound_rdc() {
     let document = files.shared_document("caller.rbel.md", "nil");
     let path = files.write("input.txt", "ab");
     let mut evaluator = run(&document);
-    let expression = format!("(do (set rdc (fn args nil)) (std/io/read-text {:?}))", path.to_str().unwrap());
+    let expression = format!("(do (set bel/rdc (fn args nil)) (std/io/read-text {:?}))", path.to_str().unwrap());
     assert!(matches!(value(&mut evaluator, &expression).unwrap(), Value::Nil));
 }
 
@@ -320,7 +320,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
 #[test]
 fn local_layers_replace_definitions_in_source_order() {
     let files = Files::new();
-    files.write("guide/foundation/base.bel", "(namespace nil) (set order (join (version) order))\n(def version () 'plain)");
+    files.write("guide/foundation/base.bel", "(namespace nil) (set order (bel/join (version) order))\n(def version () 'plain)");
     files.write("guide/bel.rbel.md", r#"Prose (err 'prose)
 ```text
 (err 'foreign-code)
@@ -328,7 +328,7 @@ fn local_layers_replace_definitions_in_source_order() {
 ```rbel type=code name=base
 (namespace nil)
 (bel/load "foundation/base.bel")
-(set order (join (version) order))
+(set order (bel/join (version) order))
 ```
 ```rbel code pending
 (err 'pending)
@@ -342,13 +342,13 @@ fn local_layers_replace_definitions_in_source_order() {
 ```
 "#);
     files.shared_document("rbel.rbel.md", r#"(bel/load "guide/bel.rbel.md")
-(set order (join (version) order))
+(set order (bel/join (version) order))
 (def version () 'rbel)"#);
     let path = files.shared_document("caller.rbel.md", r#"(set order nil)
 (def version () 'caller)
 (def current () (version))
 (bel/load "rbel.rbel.md")
-(set order (join (current) order))"#);
+(set order (bel/join (current) order))"#);
     crate::assert_value(&value(&mut run(&path), "order").unwrap(), "(rbel literate plain caller)");
 
 }
@@ -360,7 +360,7 @@ fn explicit_library_preserves_user_closures_and_loads_from_the_issuing_file() {
     files.write("parts/next.bel", r#"(namespace nil) (set sibling 'from-parts)"#);
     files.write("next.bel", r#"(namespace nil) (err 'wrong-source-directory)"#);
     let path = files.shared_document("main.rbel.md", r#"(def role () 'early)
-(set captured (let old 'outer (fn () (join old (role)))))
+(set captured (let old 'outer (fn () (bel/join old (role)))))
 (bel/load "parts/reader.bel")
 (bel/load "rbel.rbel.md")
 (def role () 'late)"#);
@@ -491,27 +491,27 @@ fn stream_reader_preserves_lookahead_word_delimiters_and_partial_bits() {
     let files = Files::new();
     let path = files.write("input.txt", "ab x.y\nZ");
     let mut evaluator = Evaluator::for_stdin_document().unwrap();
-    let open = format!("(set reader-test-port (open \"{}\" 'in))", path.display());
+    let open = format!("(set reader-test-port (bel/open \"{}\" 'in))", path.display());
     value(&mut evaluator, &open).unwrap();
     for (form, expected) in [
-        ("(peek reader-test-port)", r"\a"),
-        ("(peek reader-test-port)", r"\a"),
-        ("(read reader-test-port)", "ab"),
-        ("(rdc reader-test-port)", r"\sp"),
-        ("(read reader-test-port)", "(x y)"),
-        ("(rdc reader-test-port)", r"\lf"),
-        ("(do (set bbuf (list (list reader-test-port (rdb reader-test-port)))) nil)", "nil"),
-        ("(rdc reader-test-port)", r"\Z"),
-        ("bbuf", "nil"),
-        ("(peek reader-test-port)", "nil"),
-        ("(bel/cdr (get reader-test-port cbuf id))", "eof"),
-        ("(rdc reader-test-port)", "nil"),
-        ("(bel/cdr (get reader-test-port cbuf id))", "nil"),
+        ("(bel/peek reader-test-port)", r"\a"),
+        ("(bel/peek reader-test-port)", r"\a"),
+        ("(bel/read reader-test-port)", "ab"),
+        ("(bel/rdc reader-test-port)", r"\sp"),
+        ("(bel/read reader-test-port)", "(x y)"),
+        ("(bel/rdc reader-test-port)", r"\lf"),
+        ("(do (set bel/bbuf (list (list reader-test-port (bel/rdb reader-test-port)))) nil)", "nil"),
+        ("(bel/rdc reader-test-port)", r"\Z"),
+        ("bel/bbuf", "nil"),
+        ("(bel/peek reader-test-port)", "nil"),
+        ("(bel/cdr (get reader-test-port bel/cbuf bel/id))", "eof"),
+        ("(bel/rdc reader-test-port)", "nil"),
+        ("(bel/cdr (get reader-test-port bel/cbuf bel/id))", "nil"),
     ] {
         let actual = value(&mut evaluator, form).unwrap();
         crate::assert_value(&actual, expected);
     }
-    value(&mut evaluator, "(close reader-test-port)").unwrap();
+    value(&mut evaluator, "(bel/close reader-test-port)").unwrap();
 }
 
 #[test]
@@ -519,22 +519,22 @@ fn stream_word_read_uses_the_live_public_parser() {
     let files = Files::new();
     let path = files.write("word.txt", "alpha\n");
     let mut evaluator = Evaluator::for_stdin_document().unwrap();
-    let open = format!("(set reader-test-port (open \"{}\" 'in))", path.display());
+    let open = format!("(set reader-test-port (bel/open \"{}\" 'in))", path.display());
     value(&mut evaluator, &open).unwrap();
-    value(&mut evaluator, "(set parseword (fn (text base) 'rebound))").unwrap();
-    let result = value(&mut evaluator, "(read reader-test-port)").unwrap();
+    value(&mut evaluator, "(set bel/parseword (fn (text base) 'rebound))").unwrap();
+    let result = value(&mut evaluator, "(bel/read reader-test-port)").unwrap();
     crate::assert_value(&result, "rebound");
-    let delimiter = value(&mut evaluator, "(peek reader-test-port)").unwrap();
+    let delimiter = value(&mut evaluator, "(bel/peek reader-test-port)").unwrap();
     crate::assert_value(&delimiter, r"\lf");
-    value(&mut evaluator, "(close reader-test-port)").unwrap();
+    value(&mut evaluator, "(bel/close reader-test-port)").unwrap();
 }
 
 #[test]
 fn stream_bit_errors_reach_the_public_handler() {
     let mut evaluator = Evaluator::for_stdin_document().unwrap();
-    let primitive = value(&mut evaluator, "(rdb rbel/stdout)").err().unwrap();
+    let primitive = value(&mut evaluator, "(bel/rdb rbel/stdout)").err().unwrap();
     for name in ["bitc", "rdc", "peek"] {
-        let form = format!("({name} rbel/stdout)");
+        let form = format!("(bel/{name} rbel/stdout)");
         assert_eq!(value(&mut evaluator, &form).err().unwrap(), primitive);
     }
 }
@@ -580,7 +580,7 @@ fn block_bindings_preserve_literal_text_and_last_code_result() {
         "```\r\n",
         "```rbel code\n(set calls nil)\n```\n",
         "```rbel type=code id=assemble bind=adventure/result\n",
-        "'ignored\n(list adventure/text (set calls (join 'once calls)))\n```\n",
+        "'ignored\n(list adventure/text (set calls (bel/join 'once calls)))\n```\n",
         "```rbel code bind=adventure/empty\n```\n",
         "```rbel type=string bind=adventure/pending pending\nignored\n```\n",
     );
@@ -824,7 +824,7 @@ fn benchmark_examples_share_the_setup_scope() {
 fn configuration_writers_load_independently_and_keep_helpers_private() {
     let files = Files::new();
     let mut evaluator = run(&files.document("writers.rbel.md", ""));
-    let bindings = "(bel/keep (fn (name) (get name globe id))
+    let bindings = "(bel/keep (fn (name) (get name globe identical?))
                           '(std/toml/document std/toml/assignment
                             std/yaml/node std/yaml/excluded-characters std/yaml/children))";
     super::assert_value(&value(&mut evaluator, bindings).unwrap(), "nil");
@@ -846,7 +846,7 @@ fn bundled_yaml_preserves_order_types_and_script_indentation() {
     assert_eq!(super::document_repl::bel_text(result).unwrap(),
         "\"on\": \"true\"\n\"enabled\": false\n\"run\": |2-\n    first\n  second\n\"steps\":\n  - {}\n  - []\n  - null\n  - \"\"\n");
     for invalid in [r#"'(object ("a" "") ("a" 2))"#, "'(object (1 2))", "'(array unsupported)"] {
-        let expression = format!("(onerr 'rejected (std/yaml/encode {invalid}))");
+        let expression = format!("(bel/onerr 'rejected (std/yaml/encode {invalid}))");
         super::assert_value(&value(&mut evaluator, &expression).unwrap(), "rejected");
     }
 }
@@ -922,7 +922,7 @@ serde_json = "1"
         "'(array)", r#"'(object (bad-key "value"))"#, r#"'(object ("a" null))"#,
         r#"(list 'object (list "n" (rbel/integer/from-text "9223372036854775808")))"#,
     ] {
-        let expression = format!("(onerr 'rejected (std/toml/encode {invalid}))");
+        let expression = format!("(bel/onerr 'rejected (std/toml/encode {invalid}))");
         super::assert_value(&value(&mut evaluator, &expression).unwrap(), "rejected");
     }
 }
@@ -949,7 +949,7 @@ fn directories_require_an_explicit_document() {
 fn require_tracks_success_by_resolved_document_per_interpreter() {
     let files = Files::new();
     let entry = files.shared_document("main.rbel.md", "(set visits nil)");
-    files.shared_document("pkg/part.rbel.md", "(set visits (join 'hit visits))");
+    files.shared_document("pkg/part.rbel.md", "(set visits (bel/join 'hit visits))");
     files.shared_document("pkg/init.rbel.md", r#"(require "./part.rbel.md")"#);
     let mut e = run(&entry);
     for (expression, expected) in [
