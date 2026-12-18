@@ -1,6 +1,7 @@
 import { Attachments } from "./attachments.ts";
 import { serveStatus } from "./status.ts";
-import { checkpoint, Codex, type Delivery } from "./codex_worker.ts";
+import { checkpoint, commit } from "./codex_checkpoint.ts";
+import { Codex, type Delivery } from "./codex_worker.ts";
 // OS services for the RBel documents. Only the local interpreter writes
 // commands. Network lines are data returned by "event" or "read".
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
@@ -296,6 +297,25 @@ async function respond(delivery: Delivery) {
 // deno-lint-ignore no-explicit-any
 async function call(op: string, ...[a, b, c, d, e]: any[]) {
   switch (op) {
+    case "load-checkpoint": {
+      const state = checkpoint(a, b);
+      return state
+        ? [
+          state.id,
+          state.through,
+          state.protocol ?? "text",
+          ...(state.reply === undefined ? [] : [state.reply]),
+        ]
+        : [];
+    }
+    case "save-checkpoint":
+      commit(a, b, {
+        id: c,
+        through: d,
+        protocol: e[0] === "cwr" ? "cwr" : undefined,
+        reply: e[1] ?? undefined,
+      });
+      return;
     case "through":
       return checkpoint(a, b)?.through ?? 0;
     case "interrupt": {

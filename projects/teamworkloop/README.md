@@ -315,3 +315,26 @@ before this update. Message IDs still determine ordering.
 
 Run `deno run -A projects/teamworkloop/test_threads.ts` from the repository
 root to check simultaneous connections, invalid reads, isolation and restart.
+
+## Rehearse a Codex checkpoint restart
+
+After building the log host, run
+`deno run -A projects/teamworkloop/test_checkpoint.ts` from the repository
+root. It creates a disposable graph and starts a fresh RBel process for each
+delivery. A scripted Codex app-server checks the wire exchange without a
+Codex account. The first process exits after saving an answer and before
+committing it to the graph. The next process publishes that answer once.
+A later mention resumes the saved thread and receives the intervening posts.
+
+The [queued reply rehearsal](queued_reply.rbel.md) uses CWR’s RBel adapter.
+The room still owns one `codex-<conversation>.json` checkpoint and Codex
+owns the transcript. Keep both the room and the same Codex home across
+restarts. New threads include `"protocol":"cwr"` because they publish via
+`cwr_reply`. Existing checkpoints lack this field. Those threads resume
+through the RBel text adapter because their original tool set lacks
+`cwr_reply`. A mismatched thread ID stops delivery before sending context.
+
+The rehearsal handles one queued text mention. The network host still
+uses its existing worker for silent deliveries, images, cancellation and
+concurrent turns. Keep the rehearsal on disposable graphs. Do not switch
+a graph with CWR tool threads back to the text-only worker.

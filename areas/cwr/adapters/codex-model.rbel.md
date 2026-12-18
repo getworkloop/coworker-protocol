@@ -228,9 +228,9 @@ can reach the CWR callback.
     (if (not accepted) (error 'missing-cwr-reply))
     accepted))
 
-(define-function operation-runner ()
+(define-function thread-runner ()
   (bel/with (owner nil threads nil)
-    (function (conversation context instructions perform)
+    (function (conversation instructions saved-id exchange)
       (try result
         (let server (codex-app-server/start)
           (if (not (identical? owner server))
@@ -238,12 +238,82 @@ can reach the CWR callback.
                   (set threads nil)
                   (set owner server)))
           (let thread (or (record/get threads conversation)
-                           (let fresh (open-working-thread instructions)
+                           (let fresh (if saved-id
+                                         (record/get (record/get (codex-app-server/resume-thread saved-id) "thread") "id")
+                                         (open-working-thread instructions))
+                             (unless fresh (error 'codex-missing-thread-id))
                              (set threads (bel/cons (list conversation fresh) threads))
                              fresh))
-            (deliver thread context)
-            (await-operation thread perform)))
+            (when (and saved-id (not (= saved-id thread))) (error 'wrong-codex-thread))
+            (exchange thread)))
         (do (safe (stop-model)) (error result))
         result))))
+(define-function operation-runner ()
+  (let run (thread-runner)
+    (function (conversation context instructions perform)
+      (run conversation instructions nil
+        (function (thread)
+          (deliver thread context)
+          (await-operation thread perform))))))
 (export operation-runner)
+```
+
+## Recover a queued reply
+
+Use one runner per graph, with one outstanding request per conversation.
+The host owns storage. Load returns nil or a list of thread ID, last delivered
+message number, reply protocol and optional answer. Save must atomically replace that
+conversation’s checkpoint. Use a stable Codex home and a single writer.
+
+The queue commits the returned answer against its original invocation.
+If the process exits after saving but before that commit, retrying the same
+source returns the saved answer without another turn. A crash before the
+save may repeat model work. A missing or mismatched resumed thread is an
+error. Never send context to a different thread as a fallback.
+
+Existing text threads were created without dynamic tools. Only those
+threads use the earlier text adapter. Never treat private model text as a
+reply when a CWR operation fails.
+
+```rbel code=queued
+(define-function queued-operation (thread context perform)
+  (bel/with (answer nil)
+    (deliver thread context)
+    (await-operation thread
+      (function (call name args)
+        (if (= name "cwr_reply")
+            (let text (record/get args "text")
+              (unless (and (= (length args) 1) text (string? text))
+                (error 'invalid-reply))
+              (set answer text)
+              '((status_code 200) (complete t)))
+            (perform call name args))))
+    answer))
+
+(define-function queued-runner (load save)
+  (let run (thread-runner)
+    (function (conversation source context-after instructions perform)
+      (with (saved (load conversation)
+              through (if saved (second saved) 0)
+              protocol (if saved (third saved) "cwr")
+              cached (first (drop saved 3)))
+        (when (or (not (integer? source)) (< source 1)
+                  (not (contains? '("text" "cwr") protocol))
+                  (and saved (not (and (string? (first saved)) (first saved)
+                                        (integer? through) (not (< through 0))))))
+          (error 'invalid-codex-checkpoint))
+        (if (< source through) (error 'stale-codex-request)
+            (= source through)
+            (if (and cached (string? cached)) cached (error 'missing-codex-reply))
+            (let context (context-after through)
+              (run conversation instructions (first saved)
+                (function (thread)
+                  (unless saved (save conversation thread 0 protocol nil))
+                  (let answer (if (= protocol "text")
+                                (await-text thread (codex-app-server/start-turn thread (to-text context)))
+                                (queued-operation thread context perform))
+                    (unless (and answer (string? answer)) (error 'invalid-reply))
+                    (save conversation thread source protocol answer)
+                    answer)))))))))
+(export queued-runner)
 ```

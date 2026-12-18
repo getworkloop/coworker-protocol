@@ -1,3 +1,4 @@
+import { checkpoint, commit } from "./codex_checkpoint.ts";
 // Each worker handles one conversation at a time. Only one RPC or turn is outstanding.
 import type { Manifest } from "./attachments.ts";
 type Message = [
@@ -20,25 +21,6 @@ export type Delivery = [
   Message?,
   Message?,
 ];
-type Thread = { id: string; through: number; reply?: string };
-
-// Keep the cursor with the room. Codex owns the transcript.
-function path(folder: string, room: number) {
-  return folder + "/codex-" + room + ".json";
-}
-export function checkpoint(folder: string, room: number): Thread | undefined {
-  try {
-    return JSON.parse(Deno.readTextFileSync(path(folder, room)));
-  } catch (e) {
-    if (!(e instanceof Deno.errors.NotFound)) throw e;
-  }
-}
-function commit(folder: string, room: number, state: Thread) {
-  const file = path(folder, room);
-  Deno.writeTextFileSync(file + ".tmp", JSON.stringify(state));
-  Deno.renameSync(file + ".tmp", file);
-}
-
 export class Codex {
   private loaded = new Set<string>();
   private serial = 0;
