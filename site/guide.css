@@ -1,41 +1,31 @@
-#guide {
-  margin: 1.4rem auto; padding: 1rem; max-width: 34rem;
-  font: var(--ui); text-align: left; border-radius: .75rem;
-  background: #fff9f4; border: 1px solid #ebd9ca;
-}
-#guide header, #guide form, #guide .suggestions:not([hidden]) {
-  display: flex; gap: .5rem; align-items: center; flex-wrap: wrap;
-}
-#guide header { justify-content: space-between; margin-bottom: .65rem }
-#guide label { font-weight: 700 }
-#guide label span, #guide small { color: var(--muted); font-weight: 450 }
-#guide header a, #guide small, #guide button { font-size: .88em }
-#guide form { border: 1px solid #c9b9ad; background: white; border-radius: .5rem; padding: .25rem }
+#guide { min-width: 0; font: var(--ui); text-align: left }
+#guide header, #guide form { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap }
+#guide header { justify-content: space-between; margin-bottom: .75rem }
+#guide label { display: flex; align-items: center; gap: .5rem; color: var(--rust); font-weight: 650 }
+#guide header a { font-size: 12px; color: var(--muted); text-decoration: none }
+#guide small { color: var(--muted); font-weight: 450 }
+#guide small, #guide button { font-size: .88em }
+#guide form { border: 1px solid #bdaea2; background: white; border-radius: .5rem; padding: .32rem; box-shadow: 0 3px 8px #63270608 }
 #guide input { min-width: 0; flex: 1; padding: .4rem; border: 0; color: inherit; font: 16px Source,serif }
 #guide button { cursor: pointer; text-decoration: none; border-radius: .35rem; color: var(--rust); padding: .38rem .5rem; background: transparent; border: 1px solid var(--rule) }
 #guide button:hover { background: #ffe8d9 }
-#guide form button { background: var(--rust); color: white; font-weight: 650 }
+#guide form button { padding: .45rem .85rem; background: var(--rust); color: white; font-weight: 650 }
 #guide button:disabled { opacity: .6; cursor: wait }
 #guide [role=log]:empty { display: none }
 #guide [role=log] { max-height: 42vh; overflow: auto; margin-bottom: .75rem; overflow-wrap: anywhere; white-space: pre-wrap; font: .94rem/1.45 Source,serif }
 #guide [role=log] div + div { margin-top: .6rem }
 #guide strong { display: block; font: var(--ui); font-weight: 650; color: var(--rust) }
-#guide .suggestions, #guide .restart, #guide [role=status]:not(:empty) { margin-top: .6rem }
+#guide .restart, #guide [role=status]:not(:empty) { margin-top: .6rem }
 #guide small:not([hidden]) { display: block; margin-top: .35rem }
 
-#guide .greeting { margin: 0 0 .75rem; font: .94rem/1.4 Source, serif }
+#guide .greeting { margin: 0 0 1rem; font: clamp(21px, 1.7vw, 26px)/1.25 Source, serif; letter-spacing: -.02em }
 #guide:has([role=log]:not(:empty)) .greeting { display: none }
 
-/* Keep the centered headline when Guide is offline. */
-@media (min-width: 960px) {
-  .opening:has(#guide:not([hidden])) {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5%;
-    align-items: center;
-    margin-inline: calc(50% - min(45vw, 600px));
-    text-align: left;
-  }
-  .opening #guide { margin: 0 }
-  .opening .intro p { margin: 1rem 0 0 }
+#guide .suggestions:not([hidden]) { display: grid; margin-bottom: 1rem; border-top: 1px solid var(--rule) }
+#guide .suggestions button {
+  display: flex; justify-content: space-between; align-items: center; gap: .65rem;
+  background: none; border: 0; border-bottom: 1px solid var(--rule); border-radius: 0;
+  font: 450 clamp(16px, 1.24vw, 19px)/1.3 Source, serif; padding: .54em 0; color: var(--ink); text-align: left;
 }
+#guide .suggestions button::after { content: '↗'; font: var(--ui); color: var(--rust) }
+#guide .suggestions button:hover, #guide header a:hover { color: var(--rust) }

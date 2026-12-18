@@ -1,22 +1,24 @@
 <section id="guide" aria-label="Ask Guide" hidden>
   <header>
-    <label for="question">Ask Guide <span>· AI coworker</span></label>
+    <label for="question"><svg width="32" height="24" viewBox="0 0 32 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <path d="M1 12Q8 -7 16 12T31 12M1 12Q8 31 16 12T31 12M1 12H31"/>
+    </svg>Ask Guide</label>
     <a href="https://github.com/getworkloop/coworker-protocol/blob/main/projects/cwp-launch/protocol-guide/guide.rbel.md">See how I’m built ↗</a>
   </header>
-  <p class="greeting">I’m Guide, an AI coworker built with Coworker Protocol. What would you like to know?</p>
+  <p class="greeting">I’m Guide, built with Coworker Protocol. What would you like to know?</p>
   <div role="log" aria-label="Conversation with Guide" tabindex="0"></div>
-  <form>
-    <input id="question" required maxlength="2000" autocomplete="off" placeholder="Ask about Coworker Protocol…">
-    <button>Ask ↑</button>
-  </form>
-  <small hidden>Chats are stored for 30 days</small>
-  <div role="status"></div>
   <div class="suggestions">
     <button>Is this for me?</button>
     <button>How is this different from Claude Code?</button>
     <button>What happens while I’m away?</button>
     <button>How do I keep agents from making expensive mistakes?</button>
   </div>
+  <form>
+    <input id="question" required maxlength="2000" autocomplete="off" placeholder="Ask your own question…">
+    <button>Ask ↑</button>
+  </form>
+  <small hidden>Chats are stored for 30 days</small>
+  <div role="status"></div>
   <button class="restart" hidden>Start a new chat</button>
 </section>
 <link rel="stylesheet" href="/guide.css">
