@@ -129,11 +129,12 @@ with tempfile.TemporaryDirectory() as d:
                 )
                 assert expected in marker.read_bytes(), "unexpected worker path"
             ctx = ssl.create_default_context(cadata=cert)
-            token = json.loads((room / "randall.invite").read_text())["token"]
+            def credential(person):
+                return json.loads((room / (person + ".invite")).read_text())["token"]
 
             barrier = threading.Barrier(2, timeout=10)
 
-            def join(i):
+            def join(i, token):
                 if i > 1:
                     barrier.wait()
                 t0 = time.monotonic()
@@ -160,14 +161,27 @@ with tempfile.TemporaryDirectory() as d:
                 )
                 return h.digest(), time.monotonic() - t0, counts
 
+            if sys.argv[4] == "pairs":
+                # Check both identities against their own full replay streams.
+                expected = {}
+                for line in Path(sys.argv[5]).read_text().splitlines():
+                    if line.startswith("proof "):
+                        _, person, digest_hex = line.split()
+                        expected[person] = bytes.fromhex(digest_hex)
+                for names in (("randall", "dan"), ("justin", "jose"), ("dan", "randall")):
+                    with ThreadPoolExecutor(2) as pool:
+                        pair = list(pool.map(join, (2, 3), map(credential, names)))
+                    for name, (proof, _, _) in zip(names, pair):
+                        assert proof == expected[name]
+                    print("pair", *(round(elapsed, 4) for _, elapsed, _ in pair))
             if sys.argv[4] in ("joins", "compare", "fallback"):
                 for name in ("randall", "dan", "justin", "jose"):
-                    token = json.loads((room / (name + ".invite")).read_text())["token"]
-                    one = join(1)
+                    token = credential(name)
+                    one = join(1, token)
                     checks = [one]
                     if name == "randall" and sys.argv[4] == "joins":
                         with ThreadPoolExecutor(2) as pool:
-                            checks.extend(pool.map(join, (2, 3)))
+                            checks.extend(pool.map(join, (2, 3), (token, token)))
                     for i, (proof, elapsed, counts) in enumerate(checks):
                         assert proof == one[0]
                         print(

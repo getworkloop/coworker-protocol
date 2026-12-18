@@ -33,6 +33,9 @@ bash compare.sh 913
 bash compare.sh 1826
 python3 history.py 913
 python3 history.py 1826
+for n in 913 1826; do
+  RBEL_GRAPH_CACHE="$PWD/cache-$n" python3 host.py "workloads/$n.sqlite" binary "pair-$n" pairs "fallback-$n.log"
+done
 ```
 
 The builder replays a disposable prefix with no provider or external network access. RBEL_GRAPH_CACHE points to an absolute directory containing a 32-byte random key. Setting RBEL_BUILD_CACHE only during the build bypasses old state. After validating commits the host writes a temporary file, syncs it and renames it over the old state. The reported save duration covers prefix hashing, authentication and publication after encoding. The complete builder duration includes replay, encoding, recovery and shutdown. The prototype has no automatic refresh policy.
@@ -42,3 +45,5 @@ On a read, the native host authenticates the revision header, exact position, or
 The harness times the loopback listener and checks the verified-cache marker. The join test measures a single Desktop reader followed by two overlapping readers, then reads as the other identities. It compares all four stream digests against full replay forced by a truncated cache. Keep raw logs and digests in the private staging folder. Only share aggregate timings and match results.
 
 The history probe runs one complete catalog and one history query per conversation for a single identity over local pipes. This isolates the worker from Desktop delivery. The benchmark adapts the growth experiment’s loopback harness and uses the profiler’s synthetic workloads.
+
+The pairs mode starts two different members together three times on one host. It compares every stream through ready with that member’s digest from the supplied full replay log. Use the control's log to compare builds. Each pair reports two elapsed times in seconds, in input order. Host startup is separate. The join budget is 30 seconds per connection. The diagnostic timeout is longer so that regressions remain measurable.
