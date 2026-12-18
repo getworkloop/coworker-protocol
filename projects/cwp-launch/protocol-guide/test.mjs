@@ -83,3 +83,20 @@ test('blocked or unfinished replies stay out of the transcript',async()=>{
   assert.equal(result.status,502)
   assert.equal(writes,0)
 })
+
+test('Guide formats Markdown and links only approved citations outside code', async () => {
+  const {renderAnswer} = await import('../../../site/guide-markdown.mjs')
+  const html = renderAnswer([
+    '- **Support** [introduction, framework]', '- *Billing* [guide]', '',
+    '`[cwr]`', '', '~~~js', '<script>example</script>', '~~~', '',
+    '[other](https://example.org) ![image](https://example.org) <img src=x>',
+  ].join('\n'), '/guide.rbel.md')
+  assert.match(html, /<li><strong>Support<\/strong>/)
+  assert.match(html, /<em>Billing<\/em>/)
+  assert.match(html, /<code>\[cwr\]<\/code>/)
+  assert.match(html, /&lt;script&gt;example/)
+  assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [
+    'https://coworkerprotocol.org/introduction/', 'https://coworkerprotocol.org/framework/', '/guide.rbel.md',
+  ])
+  assert.doesNotMatch(html, /<img|<script|example\.org/)
+})

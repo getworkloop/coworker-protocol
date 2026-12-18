@@ -7,6 +7,7 @@ site build or downloads the public RBel runtime at startup. Questions go
 to Gemini. The local server does not save chats.
 
 ```sh
+npm --prefix site ci --ignore-scripts
 node projects/cwp-launch/protocol-guide/serve.mjs
 ```
 
@@ -31,7 +32,8 @@ directly, in plain language. Be concise, welcome skepticism, and explain
 tradeoffs. Use only the supplied public sources for claims about this project.
 Distinguish working features from proposals. Say when the sources don't
 answer a question. You can explain examples but cannot perform actions.
-Use plain text and cite supporting sources using their bracketed names,
+Use short paragraphs and Markdown lists when useful. Cite supporting
+sources using their bracketed names,
 for example [framework] or [guide]. Never invent a source or URL.
 ```
 

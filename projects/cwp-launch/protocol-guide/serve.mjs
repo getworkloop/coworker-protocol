@@ -1,3 +1,4 @@
+import {guideBundle} from '../../../site/guide-bundle.mjs'
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
 import {prepare} from './brief.mjs'
@@ -12,7 +13,8 @@ export function localServer(brief, env, generate) {
   const assets = new Map([
     ['/', ['text/html', page]],
     ['/guide.rbel.md',['text/plain',readFileSync(new URL('guide.rbel.md',import.meta.url))]],
-    ...['style.css','guide.css','guide.js'].map(name => ['/'+name,[name.endsWith('.js')?'text/javascript':'text/css',site(name)]]),
+    ['/guide.js', ['text/javascript', guideBundle()]],
+    ...['style.css','guide.css'].map(name => ['/'+name,['text/css',site(name)]]),
   ])
   return createServer(async (req,res) => {
     const origin = 'http://127.0.0.1:'+req.socket.localPort
