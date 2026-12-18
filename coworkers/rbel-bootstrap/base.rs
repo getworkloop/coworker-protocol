@@ -1185,6 +1185,18 @@ fn exact_value(value: &exact_arithmetic::Complex) -> Value {
           list([symbol("foreign-exact"), component(&value.real), component(&value.imaginary)])])
 }
 
+// Incrementing a compact checkpoint can produce a foreign exact value.
+// Preserve the integer-only contract of the tagged JSON writer.
+pub(crate) fn json_integer_text(value: &Value) -> Option<String> {
+    if let Some(text) = compact_integer_text(value) { return Some(text); }
+    let [_, _, _, kind, _] = fields(value)?;
+    if !compact_named(&kind, "exact") { return None; }
+    let number = exact_number(value, 0)?;
+    let (negative, digits, denominator) = number.real.parts();
+    if denominator != "1" || number.imaginary.parts().1 != "0" { return None; }
+    Some(if negative { format!("-{digits}") } else { digits })
+}
+
 fn is_valid_exact(value: &Value) -> bool {
     let Some([lit, num, foreign, kind, _]) = fields(value) else { return false };
     compact_named(&lit, "lit") && compact_named(&num, "num") && compact_named(&foreign, "foreign") &&

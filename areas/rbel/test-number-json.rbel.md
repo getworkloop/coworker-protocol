@@ -1,7 +1,8 @@
 # Numeric JSON schemas
 
 With the standard JSON library loaded, both schemas accept whole values.
-Only the number schema accepts a fraction.
+Only the number schema accepts a fraction. The tagged writer must also
+encode the next ID computed from a recovered compact integer.
 
 ```rbel example=json-encodes-exact-and-compact-integers-in-both-numeric-schemas
 (bel/withs (integer-schema (list (std/json/schema/types/integer))
@@ -13,6 +14,9 @@ Only the number schema accepts a fraction.
         (std/json/encode decimal integer-schema)
         (std/json/encode decimal number-schema)
         (std/json/encode 1/2 number-schema)
+        (std/json/encode-tagged (list 'array (+ 1 (rbel/integer/from-text "1308"))
+          (- 1 (rbel/integer/from-text "9007199254740994"))))
+        (bel/onerr 'rejected (std/json/encode-tagged (/ (rbel/integer/from-text "1309") 2)))
         (bel/onerr 'rejected (std/json/encode (rbel/decimal/from-text "0.5") integer-schema))))
-=> ("2" "2" "-2" "-2" "0.5" rejected)
+=> ("2" "2" "-2" "-2" "0.5" "[1309,-9007199254740993]" rejected rejected)
 ```
