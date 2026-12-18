@@ -10,7 +10,7 @@ lines while RBel handles a single event.
 (namespace nil)
 (require "~@/projects/teamworkloop/common.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
-(set nl (list \lf) clients nil stop-peers nil)
+(set nl (list \lf) clients nil read-peers nil stop-peers nil)
 (define-function initialize ()
   (io "mkdir" folder)
   (io "create" (path "openssl.cnf")
@@ -31,12 +31,12 @@ reference and a receipt only on the connection that posted the message.
 
 ```rbel code
 (define-function frame (row desktop receipt)
-  (let (_ author text quote ref source) row
+  (let (_ author text quote ref source . timing) row
     (if desktop (arr "message" ref author text (if (rest source) source 'null) receipt)
         (rest source) (arr author text quote)
         (arr author text))))
 (define-function routed (row desktop receipt n)
-  (append (frame row desktop receipt) (when (identical? desktop 'v2) (list n))))
+  (append (frame row desktop receipt) (when (identical? desktop 'v2) (list n (first (drop row 6))))))
 (define-function broadcast (deliveries sender receipt n)
   (map clients
     (function ((peer person desktop))
@@ -53,7 +53,7 @@ reference and a receipt only on the connection that posted the message.
         (io "authenticated" peer)
         (if (identical? desktop 'v2)
           (do
-            (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false) "progress" "stop" "create-channel"))
+            (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false) "progress" "stop" "create-channel" "read-positions"))
             (map (rest (query store (arr "catalog"))) (function (row)
               (send-line peer (arr "conversation" row 'null))
               (map (history-for name (second row))
@@ -91,6 +91,17 @@ reference and a receipt only on the connection that posted the message.
         (= "replay" (second result)) (send-line peer (arr "stop-result" receipt "stopped"))
         (send-line peer (arr "stop-result" receipt "denied")))))
 
+(define-function subscribe-reads (peer name)
+  (set read-peers (bel/cons peer read-peers))
+  (map (rest (query store (arr "positions" name))) (function ((_ n through))
+    (send-line peer (arr "read-position" n through)))))
+
+(define-function advance-read (peer name n id receipt)
+  (let through (second (query store (arr "read-through" name id "" n)))
+    (map clients (function ((socket member desktop))
+      (when (and (= name member) (contains? read-peers socket))
+        (send-line socket (arr "read-position" n through (if (= peer socket) receipt 'null))))))))
+
 (define-function post ((peer name desktop) line)
   (with (request (if (identical? desktop 'v2) (io "request" line) desktop (safe (decode line)) (arr (io "random" 16) (io "terminalText" line)))
           receipt (when (and (pair? request) (identical? 'array (first request)) (or (= 3 (length request)) (identical? desktop 'v2)))
@@ -98,7 +109,10 @@ reference and a receipt only on the connection that posted the message.
           text (when receipt (third request))
           n (if (and receipt (identical? desktop 'v2)) (fourth request) 1))
     (if (and receipt (identical? desktop 'v2) (= 6 (length request)))
-        (if (= (first (drop request 4)) "stop")
+        (if (= (first (drop request 4)) "read-through")
+            (when (contains? read-peers peer)
+              (advance-read peer name n (first (drop request 5)) receipt))
+            (= (first (drop request 4)) "stop")
             (when (contains? stop-peers peer)
               (stop-response peer name receipt n (first (drop request 5))))
             (change-room peer name request))
@@ -107,14 +121,14 @@ reference and a receipt only on the connection that posted the message.
       (with (trimmed (io "trim" text)
               ask (and enabled (identical? t (io "mention" trimmed)))
               key (if desktop (cat "desktop:" receipt) receipt)
-              result (query store (arr (if ask "ask" "send") name key text n)))
+              result (query store (arr (if ask "ask" "send") name key text n (io "now"))))
         (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))
             (= (second result) "conflict") (send-line peer (arr "conflict" receipt))
             (do
               ; Mark new work before delivery so a view attaching on the
               ; message can take the same pending snapshot as a reconnect.
               (when ask
-                (let (_ author body quote ref source) (third (second result))
+                (let (_ author body quote ref source . timing) (third (second result))
                   (map stop-peers (function (socket)
                     (send-line socket (arr "pending" n (fourth ref)))))))
               (broadcast result peer receipt n)
@@ -142,12 +156,14 @@ processing the first client event.
   (worker/check-work)
   (while t
     (let (_ kind peer line . extra) (append (io "event") (list nil nil))
-      (if (= kind "closed") (set stop-peers (filter stop-peers (function (p) (not (= p peer)))) clients (filter clients (function (c) (not (= peer (first c))))))
+      (if (= kind "closed") (set read-peers (filter read-peers (function (p) (not (= p peer)))) stop-peers (filter stop-peers (function (p) (not (= p peer)))) clients (filter clients (function (c) (not (= peer (first c))))))
           (= kind "result") (worker/finish peer line)
           (= kind "progress") (worker/progress peer line)
           (= kind "exit") (error 'log-stopped)
           (let client (get peer clients)
             (if (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)
+                (and client (identical? (third client) 'v2) (= line "subscribe-reads")
+                     (not (contains? read-peers peer))) (subscribe-reads peer (second client))
                 (and enabled client (identical? (third client) 'v2) (= line "subscribe-stop")
                      (not (contains? stop-peers peer))) (subscribe-stop peer (second client))
                 client (post client line) (accept-peer peer line)))))))

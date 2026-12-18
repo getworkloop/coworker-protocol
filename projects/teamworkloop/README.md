@@ -228,3 +228,19 @@ messages posted since joining. Existing decision files stay untouched.
 
 Run `deno run -A projects/teamworkloop/test_threads.ts` for a disposable
 two-client test with scripted answers, a restart and a membership upgrade.
+
+## Sync Desktop read positions
+
+Updated hosts advertise `read-positions` in the desktop-v2 greeting. Clients
+opt in with `subscribe-reads` before subscribing to Stop. The host sends the
+authenticated member's position in each conversation, then forwards advances
+only to that member's subscribed connections. A read must name a message
+visible in that conversation. Replaying an earlier read cannot undo a later one.
+Other members receive no read receipts.
+
+The trailing field of desktop-v2 message frames gives the host publication time
+in Unix milliseconds. Zero means the time is unknown, including messages saved
+before this update. Message IDs still determine ordering.
+
+Run `deno run -A projects/teamworkloop/test_threads.ts` from the repository
+root to check simultaneous connections, invalid reads, isolation and restart.

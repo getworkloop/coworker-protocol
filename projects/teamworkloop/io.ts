@@ -298,6 +298,8 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "codex":
       void respond(a);
       return;
+    case "now":
+      return Date.now();
     case "request": {
       let r;
       try {
@@ -313,7 +315,15 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       if (r.length === 3) return r;
       if (
         r.length !== 5 ||
-        !["create", "archive", "restore", "rename", "stop", "create-channel"]
+        ![
+          "create",
+          "archive",
+          "restore",
+          "rename",
+          "stop",
+          "read-through",
+          "create-channel",
+        ]
           .includes(r[3]) ||
         !Number.isSafeInteger(r[4]) || r[4] < -1 ||
         !r[1].trim() || r[1].length > 100 || /[\p{C}\p{Zl}\p{Zp}]/u.test(r[1])
