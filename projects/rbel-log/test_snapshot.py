@@ -15,11 +15,11 @@ app = here.parent / "teamworkloop"
 people = ("randall", "dan", "justin", "jose")
 
 
-def run(db, commands, mode="", project=app, role="launch"):
+def run(db, commands, mode="", project=app, role="launch", cache_dir=None):
     env = {"HOME": str(db.parent)}
     if mode:
-        env["RBEL_GRAPH_CACHE"] = str(db.parent)
-    if mode == "saved":
+        env["RBEL_GRAPH_CACHE"] = str(cache_dir or db.parent)
+    if mode in ("saved", "disabled"):
         env["RBEL_BUILD_CACHE"] = "1"
     start = time.monotonic()
     result = subprocess.run(
@@ -33,7 +33,9 @@ def run(db, commands, mode="", project=app, role="launch"):
     assert not result.returncode, result.stderr[-300:]
     rows = [json.loads(line) for line in result.stdout.splitlines()]
     assert rows[0] == ["ready"] and len(rows) == len(commands) + 1
-    if mode:
+    if mode == "disabled":
+        assert "snapshot " not in result.stderr, result.stderr
+    elif mode:
         assert "snapshot " + mode in result.stderr, result.stderr
     return rows[1:], round(time.monotonic() - start, 3)
 
@@ -42,6 +44,22 @@ def entries(db):
     with sqlite3.connect(db) as c:
         assert c.execute("pragma integrity_check").fetchone() == ("ok",)
         return c.execute("select position,entry from log order by position").fetchall()
+
+
+def check_cache_collision(folder):
+    db = folder / "state"
+    (folder / "key").write_bytes(os.urandom(32))
+    expected = run(db, [["catalog"]])[0]
+    rows = entries(db)
+    assert rows
+    original = db.read_bytes()
+    alias = folder / "alias"
+    alias.symlink_to(folder, target_is_directory=True)
+    for cache in (folder, alias):
+        assert run(db, [["catalog"]], "disabled", cache_dir=cache)[0] == expected
+        assert db.read_bytes() == original
+        assert entries(db) == rows
+    print("Cache publication preserved the log at state and through a directory alias")
 
 
 def check(folder):
@@ -239,6 +257,8 @@ def check_history_access(folder):
 
 
 if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as d:
+        check_cache_collision(Path(d))
     with tempfile.TemporaryDirectory() as d:
         check(Path(d))
     with tempfile.TemporaryDirectory() as d:

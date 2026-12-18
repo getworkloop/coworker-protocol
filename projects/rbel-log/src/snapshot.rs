@@ -92,6 +92,15 @@ pub fn install(host: &mut RbelHost, db: Rc<Connection>) -> Option<&'static str> 
     if !dir.is_absolute() {
         return None;
     }
+    // Publication replaces state. Never read or replace the live SQLite log,
+    // even when the cache directory or database was opened through an alias.
+    let dir = dir.canonicalize().ok()?;
+    let log = fs::canonicalize(db.path()?).ok()?;
+    match dir.join("state").canonicalize() {
+        Ok(state) if state == log => return None,
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return None,
+        _ => {}
+    }
     let Ok(key) = fs::read(dir.join("key")) else {
         return None;
     };
