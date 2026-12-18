@@ -1291,9 +1291,10 @@ impl Evaluator {
                 observing = false;
             }
         }
-        // A versioned lookup can cross many rows before the first visible
-        // match. Bound the walk independently of the 512-row index blocks.
-        const SCAN_LIMIT: usize = 4096;
+        // Follow the spine only as far as the first visible row. Brent's
+        // cycle check avoids both a fixed history limit and a visited set.
+        let mut checkpoint = None;
+        let mut scanned = 0usize;
         let record = |index: &mut row_index::Index, cells| {
             if observing {
                 index.policy.record_scan(cells);
@@ -1301,14 +1302,14 @@ impl Evaluator {
                 index.record_probe(cells);
             }
         };
-        let mut remaining = SCAN_LIMIT;
         while let Value::Pair(link) = &rows {
-            if remaining == 0 {
-                // A bounded scan still incurred work even when evaluation must resume.
-                record(&mut self.library.row_index, SCAN_LIMIT);
+            let address = Rc::as_ptr(link);
+            if checkpoint == Some(address) {
+                record(&mut self.library.row_index, scanned);
                 return None;
             }
-            remaining -= 1;
+            scanned += 1;
+            if scanned.is_power_of_two() { checkpoint = Some(address); }
             let entry = link.borrow();
             let guard = self.character_guard.as_ref()?;
             if guard.is_table(&rows) || guard.is_table(&entry.0) { return None; }
@@ -1319,8 +1320,8 @@ impl Evaluator {
             if equal {
                 let Value::Pair(second) = &first.1 else { return None };
                 let args = [second.borrow().0.clone(), limit.clone()];
-                if !matches!(self.whole_comparison(&args, globe)?, Value::Nil) {
-                    record(&mut self.library.row_index, SCAN_LIMIT - remaining);
+                if !matches!(self.whole_comparison_with_limit(&args, globe, usize::MAX)?, Value::Nil) {
+                    record(&mut self.library.row_index, scanned);
                     return Some(entry.0.clone());
                 }
             }
@@ -1330,7 +1331,7 @@ impl Evaluator {
             rows = next;
         }
         if !matches!(rows, Value::Nil) { return None; }
-        record(&mut self.library.row_index, SCAN_LIMIT - remaining);
+        record(&mut self.library.row_index, scanned);
         Some(Value::Nil)
     }
 
@@ -1437,6 +1438,12 @@ impl Evaluator {
 
     #[cfg(rbel_startup_images)]
     fn whole_comparison(&mut self, args: &[Value], globe: &Value) -> Option<Value> {
+        self.whole_comparison_with_limit(args, globe, base::UNARY_LIMIT)
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn whole_comparison_with_limit(&mut self, args: &[Value], globe: &Value,
+                                   limit: usize) -> Option<Value> {
         // rbel/whole-order compares adjacent unary counts. Only use the
         // canonical, nonnegative representation and the live standard table.
         if args.len() < 2 || base::function_observer::active() || self.trace.is_some()
@@ -1463,7 +1470,7 @@ impl Evaluator {
         let mut last = 0;
         let mut ordered = true;
         for arg in args {
-            let count = base::aot::whole_length(arg, base::UNARY_LIMIT)?;
+            let count = base::aot::whole_length(arg, limit)?;
             ordered &= last <= count;
             last = count;
         }
@@ -2006,12 +2013,12 @@ mod tests {
         binding.borrow_mut().1 = crate::eval::integer_value(10);
         let [answer] = base::fields(&find(&mut e, &pred, &rows).unwrap()).unwrap();
         assert!(identical(&newer, &answer));
-        // Both the checkpoint and the matching row are beyond 512.
-        binding.borrow_mut().1 = crate::eval::integer_value(579);
-        let recent = list([symbol("b"), crate::eval::integer_value(580)]);
-        let visible = list([symbol("b"), crate::eval::integer_value(579)]);
+        // Both the checkpoint and the matching row exceed the old 4096 limit.
+        binding.borrow_mut().1 = crate::eval::integer_value(5000);
+        let recent = list([symbol("b"), crate::eval::integer_value(5001)]);
+        let visible = list([symbol("b"), crate::eval::integer_value(5000)]);
         let filler = list([symbol("a"), symbol("unused")]);
-        let history = Value::list(std::iter::repeat_n(filler, 2050),
+        let history = Value::list(std::iter::repeat_n(filler, 5000),
             list([recent, visible.clone()]));
         let [answer] = base::fields(&find(&mut e, &pred, &history).unwrap()).unwrap();
         assert!(identical(&visible, &answer));
@@ -2565,6 +2572,17 @@ mod tests {
         crate::assert_value(&e.whole_comparison(&args, &globe).unwrap(), "t");
         let call = [op, list(args.clone()), Value::Nil, globe.clone()];
         crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+        // A cyclic unary numerator must decline even past a non-cyclic prefix.
+        let cyclic = crate::eval::integer_value(3);
+        let [_, _, real, _] = base::fields(&cyclic).unwrap();
+        let [_, digits, _] = base::fields(&real).unwrap();
+        let Value::Pair(root) = &digits else { unreachable!() };
+        let tail = root.borrow().1.clone();
+        let Value::Pair(link) = &tail else { unreachable!() };
+        let original = link.borrow().1.clone();
+        link.borrow_mut().1 = tail.clone();
+        assert!(e.whole_comparison_with_limit(&[args[0].clone(), cyclic], &globe, usize::MAX).is_none());
+        link.borrow_mut().1 = original;
         let mut reversed = [61, 0, 61].map(crate::eval::integer_value);
         crate::assert_value(&e.whole_comparison(&reversed, &globe).unwrap(), "nil");
         reversed[2] = symbol("other");

@@ -166,10 +166,18 @@ fn live_lookup_cell(
 }
 
 fn unary_length(mut digits: Value, limit: usize) -> Option<usize> {
+    // Comparisons can encounter arbitrarily large checkpoints. For that
+    // caller, reject cyclic unary numbers without imposing a digit cutoff.
+    let mut checkpoint = None;
     for len in 0..=limit {
         match digits {
             Value::Nil => return Some(len),
             Value::Pair(cell) => {
+                if limit == usize::MAX {
+                    let address = Rc::as_ptr(&cell);
+                    if checkpoint == Some(address) { return None; }
+                    if (len + 1).is_power_of_two() { checkpoint = Some(address); }
+                }
                 let fields = cell.borrow();
                 if !matches!(&fields.0, Value::Symbol(name) if name.as_ref() == "t") {
                     return None;
