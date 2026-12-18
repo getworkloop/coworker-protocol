@@ -4980,6 +4980,13 @@ Promote once on next probe.
 => t
 ```
 
+Direct host planner default and opt out.
+
+```rbel example=native-direct-host-planner-default-and-opt-out
+(rust/test "eval::planner::direct_host_planner_default_and_opt_out")
+=> t
+```
+
 An empty lookup adds no evidence for reusing the previous list.
 
 ```rbel example=native-empty-lookup-does-not-count-as-reuse
