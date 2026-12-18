@@ -10,13 +10,16 @@
     (bel/xar cell after)))
 
 
-(define-function save--directory (instance ref directory)
+(define-function save--field (instance ref field value)
   (with (state (cwr/get--graph-state instance)
           row (cwr/find--record instance ref (first state))
           next (+ 1 (first state)))
     (commit--checkpoint instance next
       (list (list ref next (third row)
-        (record/with (third (rest row)) 'directory directory))) (third state))))
+        (record/with (third (rest row)) field value))) (third state))))
+(export save--field)
+(define-function save--directory (instance ref directory)
+  (save--field instance ref 'directory directory))
 (export save--directory)
 
 ; Store time in the same graph transaction as the new publication.

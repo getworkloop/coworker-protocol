@@ -322,11 +322,20 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
           "rename",
           "stop",
           "read-through",
+          "react",
+          "unreact",
           "create-channel",
         ]
           .includes(r[3]) ||
         !Number.isSafeInteger(r[4]) || r[4] < -1 ||
         !r[1].trim() || r[1].length > 100 || /[\p{C}\p{Zl}\p{Zp}]/u.test(r[1])
+      ) return [];
+      if (
+        (r[3] === "react" || r[3] === "unreact") &&
+        (r[4] < 1 ||
+          !["like", "love", "laugh", "celebrate", "eyes", "done"].includes(
+            r[1],
+          ))
       ) return [];
       if (
         r[3] === "create-channel" &&
