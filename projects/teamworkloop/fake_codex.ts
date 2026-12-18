@@ -8,7 +8,7 @@ for await (
     .pipeThrough(new TextLineStream())
 ) {
   const { id, method, params } = JSON.parse(line);
-  if (method === "initialize") send({ id, result: {} });
+  if (method === "initialize") send({ id, result: { ready: true } });
   if (method === "thread/start" || method === "thread/resume") {
     if (params.approvalPolicy !== "never" || params.sandbox !== "read-only") {
       throw Error("unsafe policy");
@@ -17,6 +17,12 @@ for await (
     const threadId = params.threadId ?? crypto.randomUUID();
     if (method === "thread/start") {
       if (params.ephemeral !== false) throw Error("expected persistent thread");
+      if (
+        params.dynamicTools?.length !== 1 ||
+        params.dynamicTools[0].name !== "cwr_reply"
+      ) {
+        throw Error("expected only the CWR reply tool");
+      }
       Deno.writeTextFileSync(log(threadId), "");
     } else Deno.statSync(log(threadId));
     send({ id, result: { thread: { id: threadId } } });
@@ -113,6 +119,20 @@ for await (
         turnId: String(id),
         item: {
           type: "agentMessage",
+          phase: "final_answer",
+          text: "Private draft",
+        },
+      },
+    });
+    send({
+      id: 42,
+      method: "item/tool/call",
+      params: {
+        threadId,
+        turnId: String(id),
+        callId: "reply",
+        tool: "cwr_reply",
+        arguments: {
           text: body.startsWith("@assistant\n") ? body : "Reviewed the launch.",
         },
       },

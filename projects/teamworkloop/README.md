@@ -251,9 +251,14 @@ returns a conflict. Use a fresh ID for each intentional new post.
 Ordinary posts complete at admission. Explicit @assistant requests
 complete when a linked response arrives.
 
-Each conversation has a persistent Codex thread. Ordinary posts enter
-the thread silently. Only an explicit mention starts a turn. After a
-restart the host resumes the thread and delivers any missed posts on
+Each conversation has a persistent Codex thread. The network host runs
+CWR’s [hosted RBel adapter](../../areas/cwr/adapters/codex-hosted.rbel.md)
+alongside each warm Codex app-server process. Deno manages the processes,
+relays lines, resolves authorized images and writes checkpoints. RBel
+controls thread creation, resume, context delivery and turns.
+
+Ordinary posts enter the thread silently. Only an explicit mention starts
+a turn. After a restart the host resumes the thread and delivers any missed posts on
 the next delivery. Keep the room’s `codex-<conversation>.json` files
 with its database and use the same Codex home across restarts. Each
 file stores a thread ID, a delivery cursor and, until the next delivery,
@@ -334,7 +339,9 @@ restarts. New threads include `"protocol":"cwr"` because they publish via
 through the RBel text adapter because their original tool set lacks
 `cwr_reply`. A mismatched thread ID stops delivery before sending context.
 
-The rehearsal handles one queued text mention. The network host still
-uses its existing worker for silent deliveries, images, cancellation and
-concurrent turns. Keep the rehearsal on disposable graphs. Do not switch
-a graph with CWR tool threads back to the text-only worker.
+The rehearsal handles one queued text mention. Run
+`deno run -A projects/teamworkloop/test_threads.ts` and
+`deno run -A projects/teamworkloop/test_attachments.ts` for the network
+host, including silent deliveries, images, cancellation and concurrent
+turns. Do not switch a graph with CWR tool threads back to a text-only
+worker.
