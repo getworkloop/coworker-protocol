@@ -9,6 +9,7 @@ enum Token {
     Nil,
     Symbol(Rc<str>),
     Unary(usize),
+    Ordinal(usize),
 }
 
 fn watch(cell: &crate::Pair) {
@@ -53,12 +54,62 @@ fn tokens(value: &Value, lengths: &mut base::UnaryLengths) -> Option<Vec<Token>>
     Some(out)
 }
 
+// A homogeneous (symbol symbol whole-number) prefix can use a smaller
+// key even when one producer uses compact integers and another uses
+// unary values. Keep every cell that contributes to the key watched.
+fn ordinal_key(value: &Value, lengths: &mut base::UnaryLengths) -> Option<Vec<Token>> {
+    fn parts<const N: usize>(value: &Value) -> Option<[Value; N]> {
+        let fields = base::fields(value)?;
+        let mut tail = value.clone();
+        for _ in 0..N {
+            let Value::Pair(cell) = tail else { return None };
+            watch(&cell);
+            tail = cell.borrow().1.clone();
+        }
+        Some(fields)
+    }
+    fn unit(v: &Value) -> Option<()> {
+        let [t] = parts(v)?;
+        identical(&t, &symbol("t")).then_some(())
+    }
+    let [Value::Symbol(a), Value::Symbol(b), number] = parts(value)? else { return None };
+    let n = if let Some([lit, num, real, imag]) = parts(&number) {
+        let [sign, numerator, denominator] = parts(&real)?;
+        let [plus, Value::Nil, one] = parts(&imag)? else { return None };
+        if !identical(&lit, &symbol("lit")) || !identical(&num, &symbol("num"))
+            || !identical(&sign, &symbol("+")) || !identical(&plus, &symbol("+")) {
+            return None;
+        }
+        unit(&one)?;
+        unit(&denominator)?;
+        match numerator {
+            Value::Pair(cell) => lengths.length(&cell)?,
+            Value::Nil => 0,
+            _ => return None,
+        }
+    } else {
+        let [_, _, _, _, descriptor] = parts(&number)?;
+        let [_, mut text] = parts(&descriptor)?;
+        for _ in 0..20 {
+            let Value::Pair(cell) = text else { break };
+            watch(&cell);
+            text = cell.borrow().1.clone();
+        }
+        if !matches!(text, Value::Nil) { return None; }
+        base::compact_integer_text(&number)?.parse::<usize>().ok()?
+    };
+    Some(vec![Token::Symbol(a), Token::Symbol(b), Token::Ordinal(n)])
+}
+
 type Entries = HashMap<Vec<Token>, Vec<Weak<crate::Pair>>>;
 
 const BLOCK: usize = 512;
+// Ordinal keys have a fixed three-token representation.
+const ORDINAL_LIMIT: usize = 16 * 1024;
 
 struct Prefix {
     entries: Entries,
+    ordinal: bool,
     rest: Option<Weak<crate::Pair>>,
 }
 
@@ -105,7 +156,9 @@ impl Index {
             };
         }
         if self.policy.should_build() {
-            self.entries = build(rows, rows, BLOCK, width, guard, lengths);
+            self.entries = ordinal_key(key, lengths)
+                .and_then(|_| build_prefix(rows, rows, ORDINAL_LIMIT, width, guard, lengths, true))
+                .or_else(|| build(rows, rows, BLOCK, width, guard, lengths));
             if self.entries.is_some() {
                 if let Some(mut stats) = planner_stats::collect() {
                     stats.row_builds += 1;
@@ -114,7 +167,7 @@ impl Index {
         }
         let prefix = self.entries.as_mut()?;
         if let Some(rest) = &prefix.rest {
-            if self.extension.should_build() {
+            if !prefix.ordinal && self.extension.should_build() {
                 let tail = Value::Pair(rest.upgrade()?);
                 // Validate the entire second block before changing the first.
                 if let Some(extra) = build(&tail, rows, 2 * BLOCK, width, guard, lengths) {
@@ -128,7 +181,7 @@ impl Index {
                 }
             }
         }
-        let k = tokens(key, lengths)?;
+        let k = if prefix.ordinal { ordinal_key(key, lengths)? } else { tokens(key, lengths)? };
         if let Some(mut stats) = planner_stats::collect() {
             stats.row_probes += 1;
         }
@@ -154,9 +207,22 @@ fn build(
     guard: &character_guard::CharacterGuard,
     lengths: &mut base::UnaryLengths,
 ) -> Option<Prefix> {
+    build_prefix(rows, origin, covered, width, guard, lengths, false)
+}
+
+fn build_prefix(
+    rows: &Value,
+    origin: &Value,
+    covered: usize,
+    width: usize,
+    guard: &character_guard::CharacterGuard,
+    lengths: &mut base::UnaryLengths,
+    ordinal: bool,
+) -> Option<Prefix> {
     let mut entries = Entries::new();
     let mut cursor = rows.clone();
-    for _ in 0..BLOCK {
+    let mut indexed = 0;
+    for _ in 0..(if ordinal { covered } else { BLOCK }) {
         if matches!(cursor, Value::Nil) {
             break;
         }
@@ -178,8 +244,19 @@ fn build(
         if !matches!(tail, Value::Nil) {
             return None;
         }
-        let k = tokens(&head.borrow().0, lengths)?;
+        let k = if ordinal {
+            // Initial resources may have a different key shape. Leave
+            // the complete suffix to the normal ordered scan.
+            match ordinal_key(&head.borrow().0, lengths) {
+                Some(k) => k,
+                None if indexed > 0 => break,
+                None => return None,
+            }
+        } else {
+            tokens(&head.borrow().0, lengths)?
+        };
         entries.entry(k).or_default().push(Rc::downgrade(head));
+        indexed += 1;
         cursor = next;
     }
     let rest = match &cursor {
@@ -187,7 +264,7 @@ fn build(
         Value::Pair(next) => {
             // Decline cycles within the prefix without retaining a visited set.
             let mut check = origin.clone();
-            for _ in 0..covered {
+            for _ in 0..if ordinal { indexed } else { covered } {
                 let Value::Pair(link) = check else { return None };
                 if Rc::ptr_eq(&link, next) {
                     return None;
@@ -198,12 +275,61 @@ fn build(
         }
         _ => return None,
     };
-    Some(Prefix { entries, rest })
+    Some(Prefix { entries, rest, ordinal })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ordinal_keys_decline_malformed_negative_and_cyclic_values() {
+        let mut lengths = base::UnaryLengths::default();
+        let mut try_key = |number| {
+            let key = list([symbol("g"), symbol("k"), number]);
+            ordinal_key(&key, &mut lengths)
+        };
+        let compact = |digits| list([symbol("lit"), symbol("num"), symbol("foreign"),
+            symbol("integer"), list([symbol("foreign-integer"), digits])]);
+        assert!(try_key(crate::eval::integer_value(-1)).is_none());
+        assert!(try_key(compact(crate::eval::text_value("010"))).is_none());
+        assert!(try_key(compact(crate::eval::text_value("18446744073709551616"))).is_none());
+        let cycle = crate::eval::text_value("1");
+        let Value::Pair(link) = &cycle else { unreachable!() };
+        link.borrow_mut().1 = cycle.clone();
+        assert!(try_key(compact(cycle.clone())).is_none());
+        link.borrow_mut().1 = Value::Nil;
+    }
+
+    #[test]
+    fn mixed_ordinal_rows_are_ordered_and_invalidate_on_digit_mutation() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let guard = e.character_guard.as_ref().unwrap();
+        let mut lengths = base::UnaryLengths::default();
+        let mut index = Index::default();
+        let key = |number| list([symbol("graph"), symbol("item"), number]);
+        let digits = crate::eval::text_value("1000");
+        let compact = list([symbol("lit"), symbol("num"), symbol("foreign"), symbol("integer"),
+                            list([symbol("foreign-integer"), digits.clone()])]);
+        let wanted = key(crate::eval::integer_value(1000));
+        let first = list([key(compact), symbol("new")]);
+        let last = list([wanted.clone(), symbol("old")]);
+        let filler = list([key(crate::eval::integer_value(2)), symbol("other")]);
+        let resource = list([symbol("resource"), symbol("initial")]);
+        let rows = Value::list(std::iter::once(first.clone()).chain(
+            std::iter::repeat(filler).take(2 * BLOCK)), list([last.clone(), resource.clone()]));
+        index.select(&rows, 2, &wanted, guard, &mut lengths);
+        index.policy.record_scan(1024);
+        index.policy.record_scan(1024);
+        let hits = index.select(&rows, 2, &wanted, guard, &mut lengths).unwrap();
+        let [a,b,tail] = base::fields(&hits).unwrap();
+        assert!(identical(&tail, &resource));
+        assert!(index.select(&rows, 2, &symbol("resource"), guard, &mut lengths).is_none());
+        assert!(identical(&first, &a) && identical(&last, &b));
+        let Value::Pair(cell) = digits else { unreachable!() };
+        cell.borrow_mut().0 = Value::Character('2');
+        assert!(index.select(&rows, 2, &wanted, guard, &mut lengths).is_none());
+    }
 
     #[test]
     fn extend_once_preserving_order_and_unindexed_rest() {
