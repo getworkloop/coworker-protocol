@@ -42,7 +42,7 @@ symbol `stale`. Read the changes before deciding whether to try again.
 (define-function append (cap expected value)
   (let result (rbel/capability cap
                 (list 'array "append" (rbel/integer/to-text expected)
-                  (rbel/json (list 'encode (pack value)))))
+                  (std/json/encode-tagged (pack value))))
     (if (= result "stale") 'stale (rbel/integer/from-text result))))
 (export append)
 ```
@@ -58,7 +58,7 @@ pass the returned position to the next call.
   (let row (rbel/capability cap (list 'array op (rbel/integer/to-text after)))
     (unless (identical? row 'null)
       (list (rbel/integer/from-text (second row))
-            (unpack (rbel/json (list 'decode (third row))))))))
+            (unpack (std/json/decode-tagged (third row)))))))
 (define-function read (cap after) (next cap "read" after))
 (define-function follow (cap after) (next cap "follow" after))
 (export read)

@@ -380,7 +380,7 @@ export class CWR {
             if (existing) return existing;
             const refs = await this.#vm.evalText(
               `(fn (input)
-            (let (tag text key metadata) (rbel/json (list 'decode input))
+            (let (tag text key metadata) (std/json/decode-tagged input)
               (ts-cwr/admit ${thread} text key metadata)))`,
               JSON.stringify([text, key, metadata]),
             ) as [number, number, number];

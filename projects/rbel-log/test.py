@@ -1,5 +1,6 @@
 """Run the RBel host in separate processes. Only the host touches SQLite."""
 import select
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -40,17 +41,17 @@ class Log(unittest.TestCase):
         proc.stdin.close()
         proc.stdout.close()
 
-    def line(self, proc):
-        self.assertTrue(select.select([proc.stdout], [], [], 10)[0], "reader stalled")
+    def line(self, proc, timeout=10):
+        self.assertTrue(select.select([proc.stdout], [], [], timeout)[0], "reader stalled")
         return proc.stdout.readline().decode().rstrip("\n")
 
     def finish(self, proc):
         self.assertEqual(proc.wait(timeout=10), 0)
         self.assertEqual(proc.stdout.read(), b"")
 
-    def run_doc(self, source, expected):
+    def run_doc(self, source, expected, timeout=10):
         p = self.start(source)
-        self.assertEqual(self.line(p), expected)
+        self.assertEqual(self.line(p, timeout), expected)
         self.finish(p)
 
     def test_follow_resume_and_catch_up(self):
@@ -100,6 +101,44 @@ class Log(unittest.TestCase):
         self.run_doc('(show (log/append "log" 0 nil))', "1")
         self.run_doc('(show (= (log/read "log" 0) (list 1 nil)))', "t")
         self.run_doc('(show (log/read "log" 1))', "nil")
+
+    def test_recovered_wire_ids(self):
+        # The compatibility functions exercise the same tagged protocol on
+        # older hosts. Also check the schema reader against the same IDs.
+        for position, n in enumerate((999, 1000, 9999, 10000, 12345)):
+            with self.subTest(n=n):
+                self.run_doc(f"""(show (log/append "log" {position}
+                    (rbel/integer/from-text "{n}")))""", str(position + 1))
+                setup = f"""(with (saved (second (log/read "log" {position}))
+                                   wire (json/decode "{n}")
+                                   command (std/json/decode "[{n}]" (list (std/json/schema/types/array))))"""
+                with self.subTest(check="version"):
+                    self.run_doc(setup + """
+                      (let rows (list (list (list 'id saved) (rbel/integer/from-text "12346") nil 'future)
+                                      (list (list 'id saved) saved nil 'current))
+                        (with (ref (list 'id wire) checkpoint wire)
+                          (let hit (find rows (function ((key version readers data))
+                                      (and (= ref key) (<= version checkpoint))))
+                            (show (and (= saved (first command)) (first (drop hit 3))))))))""",
+                                 "current", timeout=180)
+                with self.subTest(check="json"):
+                    self.run_doc(setup + """
+                      (show (json/encode (list 'array saved wire))))""",
+                                 f"[{n},{n}]", timeout=60)
+
+    def test_old_integer_records(self):
+        entry = '["list",["integer","0"],["integer","-17"],["integer","-10000"],["integer","9007199254740993"]]'
+        path = self.root / "log.db"
+        with sqlite3.connect(path) as db:
+            db.execute("CREATE TABLE log (position INTEGER PRIMARY KEY, entry TEXT NOT NULL) STRICT")
+            db.execute("INSERT INTO log VALUES (1, ?)", (entry,))
+        self.run_doc("""(show (log/append "log" 1 (second (log/read "log" 0))))""", "2")
+        self.run_doc("""(show (std/json/encode (second (log/read "log" 1))
+            (list (std/json/schema/types/array)
+                  (std/json/schema/items (std/json/schema/types/integer)))))""",
+                     "[0,-17,-10000,9007199254740993]")
+        with sqlite3.connect(path) as db:
+            self.assertEqual(db.execute("SELECT entry FROM log WHERE position=2").fetchone(), (entry,))
 
     def test_data(self):
         value = r"""(list 'message "message" "hello 🚲" \a nil -17 (rbel/integer/from-text "9007199254740993")

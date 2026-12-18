@@ -28,14 +28,12 @@ nonempty lines. Leave the final line feed to the enclosing node.
 ```rbel code=yaml-text
 (namespace std)
 (def yaml/excluded-characters ()
-  (rbel/json
-    (list 'decode
-      (append "\"\\u007f"
+  (std/json/decode-tagged (append "\"\\u007f"
               "\\u0080\\u0081\\u0082\\u0083\\u0084\\u0085\\u0086\\u0087"
               "\\u0088\\u0089\\u008a\\u008b\\u008c\\u008d\\u008e\\u008f"
               "\\u0090\\u0091\\u0092\\u0093\\u0094\\u0095\\u0096\\u0097"
               "\\u0098\\u0099\\u009a\\u009b\\u009c\\u009d\\u009e\\u009f"
-              "\\u2028\\u2029\\ufffe\\uffff\""))))
+              "\\u2028\\u2029\\ufffe\\uffff\"")))
 (export yaml/excluded-characters)
 
 (def check-text (text excluded)
@@ -43,7 +41,7 @@ nonempty lines. Leave the final line feed to the enclosing node.
       (error 'unsupported-yaml-character)))
 
 (def quote-text (value)
-  (rbel/json (list 'encode value)))
+  (std/json/encode-tagged value))
 
 (def block? (text)
   (and (contains? text \lf)

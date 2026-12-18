@@ -122,7 +122,7 @@ read access to retrieve the outcome. Help never submits a request.
 (define-function show-help (entries path json)
   (when (and path (not entries)) (error "unknown-coworker-or-action: try cwr --help"))
   (if json
-      (line (rbel/json (list 'encode (prepend (map entries json-action) 'array))))
+      (line (std/json/encode-tagged (prepend (map entries json-action) 'array)))
       (do (line "Usage: cwr [--json] COWORKER ACTION [--field value ...]")
           (unless entries (line "No actions available."))
           (map entries (function (entry) (show entry (rest path))))
@@ -138,9 +138,8 @@ so an unavailable action cannot reveal its fields through errors.
 
 ```rbel code=command
 (define-function json-result (result)
-  (rbel/json (list 'encode
-    (prepend (map result (function ((key value))
-      (list (symbol-to-text key) (if (integer? value) (std/json/writer/integer value) value)))) 'object))))
+  (std/json/encode-tagged (prepend (map result (function ((key value))
+      (list (symbol-to-text key) (if (integer? value) (std/json/writer/integer value) value)))) 'object)))
 
 (define-function run (session entries args json)
   (unless (rest args) (error "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))

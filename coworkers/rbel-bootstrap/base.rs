@@ -653,7 +653,7 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Json | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint | Self::ReplaceFiles | Self::Printable => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::JsonEncode | Self::JsonDecode | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint | Self::ReplaceFiles | Self::Printable => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::FileMatches | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
             Self::Load | Self::Require | Self::Loaded | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
@@ -770,18 +770,10 @@ impl Primitive {
             }
             Self::ReadLine => evaluator.streams.read_line(first),
             Self::Subprocess => super::super::subprocess::request(&mut evaluator.streams, first, evaluator.trace.as_ref()),
-            Self::Json => {
-                if evaluator.trace.is_none() { return super::super::json::request(first); }
-                let label = match first {
-                    Value::Pair(pair) => match &pair.borrow().0 {
-                        Value::Symbol(name) if name.as_ref() == "encode" => "json/encode",
-                        Value::Symbol(name) if name.as_ref() == "decode" => "json/decode",
-                        _ => "rbel/json",
-                    },
-                    _ => "rbel/json",
-                };
-                super::super::trace::observe(evaluator.trace.as_ref(), label, || super::super::json::request(first))
-            }
+            Self::JsonEncode => super::super::trace::observe(evaluator.trace.as_ref(),
+                "json/encode", || super::super::json::encode_tagged(first)),
+            Self::JsonDecode => super::super::trace::observe(evaluator.trace.as_ref(),
+                "json/decode", || super::super::json::decode_tagged(first)),
             Self::Trace => {
                 let fields = proper_list(first.clone())?;
                 match fields.as_slice() {
@@ -1483,17 +1475,7 @@ pub(super) fn is_valid_compact_decimal(value: &Value) -> bool {
 
 // Return exact text for either integer representation; ordinary numbers are mutable.
 fn comparison_integer_text(value: &Value) -> Option<String> {
-    if is_valid_compact(value) {
-        let [_, _, _, _, descriptor] = fields(value)?;
-        let [_, mut chars] = fields(&descriptor)?;
-        let mut text = String::new();
-        while let Value::Pair(pair) = chars {
-            let (head, tail) = pair.borrow().clone();
-            if let Value::Character(ch) = head { text.push(ch); } else { return None; }
-            chars = tail;
-        }
-        return Some(text);
-    }
+    if let Some(text) = compact_integer_text(value) { return Some(text); }
     let [lit, num, real, imaginary] = fields(value)?;
     if !compact_named(&lit, "lit") || !compact_named(&num, "num") { return None; }
     fn component(value: &Value) -> Option<(bool, usize)> {
@@ -1544,24 +1526,28 @@ fn comparison_numeric_value(value: &Value) -> Option<decimal_equality::Decimal> 
     decimal_equality::Decimal::from_rational(negative, count(numerator)?, count(denominator)?)
 }
 pub(super) fn is_valid_compact(value: &Value) -> bool {
-    let Some([lit, num, foreign, imaginary, descriptor]) = fields(value) else { return false };
+    compact_integer_text(value).is_some()
+}
+
+pub(crate) fn compact_integer_text(value: &Value) -> Option<String> {
+    let [lit, num, foreign, imaginary, descriptor] = fields(value)?;
     if !compact_named(&lit, "lit") || !compact_named(&num, "num") || !compact_named(&foreign, "foreign")
-        || !compact_named(&imaginary, "integer") { return false; }
-    let Some([tag, mut chars]) = fields(&descriptor) else { return false };
-    if !compact_named(&tag, "foreign-integer") { return false; }
+        || !compact_named(&imaginary, "integer") { return None; }
+    let [tag, mut chars] = fields(&descriptor)?;
+    if !compact_named(&tag, "foreign-integer") { return None; }
     let mut seen = std::collections::HashSet::new();
     let mut text = String::new();
     while let Value::Pair(pair) = chars {
-        if !seen.insert(Rc::as_ptr(&pair)) { return false; }
+        if !seen.insert(Rc::as_ptr(&pair)) { return None; }
         let (head, tail) = pair.borrow().clone();
-        let Value::Character(ch) = head else { return false };
+        let Value::Character(ch) = head else { return None };
         text.push(ch);
         chars = tail;
     }
-    if !matches!(chars, Value::Nil) { return false; }
+    if !matches!(chars, Value::Nil) { return None; }
     let (negative, digits) = text.strip_prefix('-').map_or((false, text.as_str()), |rest| (true, rest));
-    !digits.is_empty() && digits.bytes().all(|ch| ch.is_ascii_digit())
-        && !(digits.starts_with('0') && (digits.len() > 1 || negative))
+    (!digits.is_empty() && digits.bytes().all(|ch| ch.is_ascii_digit())
+        && !(digits.starts_with('0') && (digits.len() > 1 || negative))).then_some(text)
 }
 
 // Follow the reference equality's car-before-cdr comparisons and stop at the
@@ -1628,6 +1614,15 @@ fn simple_equal(left: &Value, right: &Value) -> Option<bool> {
 // first, as the public definition does. Budget every visit, including
 // shared tails, so cycles decline even when both roots are identical.
 pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) -> Option<bool> {
+    scan_pairs::<false>(left, right, cache)
+}
+
+// Only the guarded version search compares recovered IDs with wire IDs by value.
+pub(super) fn version_key_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) -> Option<bool> {
+    scan_pairs::<true>(left, right, cache)
+}
+
+fn scan_pairs<const VERSION_KEY: bool>(left: &Value, right: &Value, cache: &mut UnaryLengths) -> Option<bool> {
     fn foreign(parts: &(Value, Value)) -> bool {
         if !compact_named(&parts.0, "lit") { return false; }
         let Value::Pair(rest) = &parts.1 else { return false };
@@ -1635,7 +1630,7 @@ pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) 
         compact_named(&rest.0, "num") &&
             matches!(&rest.1, Value::Pair(next) if compact_named(&next.borrow().0, "foreign"))
     }
-    fn walk(a: &Value, b: &Value, fuel: &mut usize, depth: usize, cache: &mut UnaryLengths) -> Option<bool> {
+    fn walk<const VERSION_KEY: bool>(a: &Value, b: &Value, fuel: &mut usize, depth: usize, cache: &mut UnaryLengths) -> Option<bool> {
         let mut owned = None;
         loop {
             let (a, b) = match &owned { Some((x, y)) => (x, y), None => (a, b) };
@@ -1644,7 +1639,11 @@ pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) 
                 return (equality_atom(a) || equality_atom(b)).then(|| identical(a, b));
             };
             let (left, right) = (x.borrow(), y.borrow());
-            if foreign(&left) || foreign(&right) { return None; }
+            if foreign(&left) || foreign(&right) {
+                if !VERSION_KEY { return None; }
+                // Decline decimals, malformed descriptors and cyclic numbers.
+                return Some(comparison_integer_text(a)? == comparison_integer_text(b)?);
+            }
             if compact_named(&left.0, "t") && compact_named(&right.0, "t") {
                 return Some(cache.length(x)? == cache.length(y)?);
             }
@@ -1653,20 +1652,20 @@ pub(super) fn scan_equal(left: &Value, right: &Value, cache: &mut UnaryLengths) 
                 if !identical(&left.0, &right.0) { return Some(false); }
             } else {
                 if depth == 0 { return None; }
-                if !walk(&left.0, &right.0, fuel, depth - 1, cache)? { return Some(false); }
+                if !walk::<VERSION_KEY>(&left.0, &right.0, fuel, depth - 1, cache)? { return Some(false); }
             }
             // Short paths can borrow both tails. Bound the extra frames
             // across the whole comparison using the same monotonically
             // decreasing fuel. Long spines retain the iterative cursor.
             if *fuel > 1024 - 16 {
-                return walk(&left.1, &right.1, fuel, depth, cache);
+                return walk::<VERSION_KEY>(&left.1, &right.1, fuel, depth, cache);
             }
             let next = (left.1.clone(), right.1.clone());
             drop((left, right));
             owned = Some(next);
         }
     }
-    walk(left, right, &mut 1024, 32, cache)
+    walk::<VERSION_KEY>(left, right, &mut 1024, 32, cache)
 }
 
 fn compact_root(value: &Value) -> bool {
@@ -1877,7 +1876,9 @@ impl Evaluator {
             ("sym", Primitive::Sym), ("nom", Primitive::Nom), ("wrb", Primitive::Wrb),
             ("rdb", Primitive::Rdb), ("ops", Primitive::Ops), ("cls", Primitive::Cls),
             ("stat", Primitive::Stat), ("coin", Primitive::Coin), ("sys", Primitive::Sys),
-            ("rbel/subprocess", Primitive::Subprocess), ("rbel/json", Primitive::Json),
+            ("rbel/subprocess", Primitive::Subprocess),
+            ("std/json/encode-tagged", Primitive::JsonEncode),
+            ("std/json/decode-tagged", Primitive::JsonDecode),
             ("rbel/capability", Primitive::Capability), ("rbel/trace", Primitive::Trace),
             ("rbel/integer/native-compact?", Primitive::CompactIs),
             ("rbel/decimal/native-compact?", Primitive::DecimalIs),

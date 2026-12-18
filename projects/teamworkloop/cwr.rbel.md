@@ -298,8 +298,14 @@ Desktop to keep every post visible. The request key stays on the host.
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
 
+; Preserve tagged timestamps for older readers of posted_ms. The tagged
+; reader also accepts Unicode escapes in commands from existing clients.
+(define-function launch/command (line)
+  (let args (std/json/decode-tagged line)
+    (unless (and args (identical? (first args) 'array)) (error 'invalid-command))
+    (rest args)))
 (define-function launch/request (args enabled)
-  (let (op name key text . rest) (append (rest args) '(nil nil nil nil))
+  (let (op name key text . rest) (append args '(nil nil nil nil))
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog") (launch/catalog)
@@ -348,7 +354,7 @@ Desktop to keep every post visible. The request key stays on the host.
         (error 'invalid-command)))))
 
 (define-function launch/write (value)
-  (rbel/write-text (rbel/json (list 'encode value)) rbel/stdout)
+  (rbel/write-text (std/json/encode-tagged value) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
 (define-function project/open ((optional role nil))
@@ -360,5 +366,5 @@ Desktop to keep every post visible. The request key stays on the host.
     (when enabled (launch/recover) (set launch/stopped (launch/stops)))
     (launch/write '(array "ready"))
     (bel/whilet line (rbel/read-line rbel/stdin)
-      (launch/write (launch/request (rbel/json (list 'decode line)) enabled)))))
+      (launch/write (launch/request (launch/command line) enabled)))))
 ```

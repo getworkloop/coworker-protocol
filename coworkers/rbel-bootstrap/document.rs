@@ -446,7 +446,11 @@ fn install_bel_namespace(evaluator: &mut Evaluator) -> Result<(), String> {
                 }
             }
         }
-        if name.starts_with("rbel/") || name.starts_with("bel/") { continue; }
+        // A bel/ alias would cause finish_vocabulary to hide the qualified
+        // standard library operation along with bare Bel names.
+        if name.starts_with("rbel/") || name.starts_with("bel/") || name.starts_with("std/") {
+            continue;
+        }
         // Retain shared spellings until RBel defines its own operation.
         if let Some(qualified) = bel_override(&key) {
             cell.borrow_mut().0 = qualified;

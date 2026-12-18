@@ -30,7 +30,7 @@ def encode(data):
     with tempfile.TemporaryDirectory() as directory:
         doc = Path(directory) / "input.rbel.md"
         doc.write_text(f"""```rbel code
-(set input (rbel/json (list 'decode {literal})))
+(set input (std/json/decode-tagged {literal}))
 (set written (rbel/write-text (std/yaml/encode input) rbel/stdout))
 ```
 """)

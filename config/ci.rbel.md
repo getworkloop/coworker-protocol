@@ -160,7 +160,7 @@ compiler and source checks ahead of the longer native suite.
     '("continue-on-error" t)
     '("timeout-minutes" 1)
     (list "env" (list 'object
-      (list "CHECK_CATALOG" (rbel/json (list 'encode ci/checks)))
+      (list "CHECK_CATALOG" (std/json/encode-tagged ci/checks))
       '("GH_TOKEN" "${{ github.token }}")))
     '("run" "python3 -B coworkers/test-selection/checks.py --apply")))
 
@@ -551,7 +551,7 @@ python3 -I coworkers/test-selection/prepare.py $mode \"${RUN_ID#checks:}\" \"$RU
       (first ci/jev-score)
       (list 'object '("name" "Score Jev check groups")
         (list "env" (list 'object
-          (list "CHECK_CATALOG" (rbel/json (list 'encode ci/checks)))
+          (list "CHECK_CATALOG" (std/json/encode-tagged ci/checks))
           '("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
           '("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
         '("run" "score=(python3 -B coworkers/test-selection/checks.py \"$RUNNER_TEMP/checks\")
@@ -581,7 +581,7 @@ only GitHub metadata and logs. Run the reporter from the trusted default branch.
       (first ci/jev-prepare)
       (list 'object '("name" "Report check selection and merge timing")
         (list "env" (list 'object
-          (list "FEEDBACK_CATALOG" (rbel/json (list 'encode ci/checks)))
+          (list "FEEDBACK_CATALOG" (std/json/encode-tagged ci/checks))
           '("GH_TOKEN" "${{ github.token }}")
           '("RUN_ID" "${{ github.event.workflow_run.id }}")
           '("ATTEMPT" "${{ github.event.workflow_run.run_attempt }}")))
@@ -854,7 +854,7 @@ compares all six files in check mode or stages them for replacement with rollbac
               (ci/render (ci/link-stack)))
         (list ".github/CODEOWNERS" (ci/codeowners))
         (list "infra/github/rulesets.tf.json"
-              (append (rbel/json (list 'encode (ci/rulesets))) (list \lf)))))
+              (append (std/json/encode-tagged (ci/rulesets)) (list \lf)))))
 
 (set ci/result (config/document "config/ci.rbel.md" ci/outputs))
 ```

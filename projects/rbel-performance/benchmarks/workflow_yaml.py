@@ -1,7 +1,7 @@
 # /// script
 # dependencies = ["ruamel.yaml==0.19.1"]
 # ///
-"""Compare the same workflow in source order, sorted order and via rbel/json."""
+"""Compare the same workflow in source order, sorted order and via std/json/decode-tagged."""
 
 import argparse
 import hashlib
@@ -33,7 +33,7 @@ def document(case, workflow):
     if case == "bridge":
         # Match experiments/rbel-yaml/check.py, including JSON whitespace.
         text = json.dumps(json.dumps(workflow, ensure_ascii=False), ensure_ascii=False)
-        expr = f"(rbel/json (list 'decode {text}))"
+        expr = f"(std/json/decode-tagged {text})"
     else:
         expr = "'" + literal(workflow)
     return f"""```rbel code

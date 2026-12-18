@@ -13,14 +13,20 @@ const MAX_BEL_INTEGER: u64 = 65_535;
 pub(super) fn request(request: &Value) -> Result<Value, String> {
     let fields = proper_list(request.clone())?;
     match fields.as_slice() {
-        [Value::Symbol(op), value] if op.as_ref() == "decode" => decode(&bel_text(value.clone())?),
-        [Value::Symbol(op), value] if op.as_ref() == "encode" => {
-            let mut text = String::new();
-            encode(value, &mut text, 0)?;
-            Ok(text_value(&text))
-        }
+        [Value::Symbol(op), value] if op.as_ref() == "decode" => decode_tagged(value),
+        [Value::Symbol(op), value] if op.as_ref() == "encode" => encode_tagged(value),
         _ => Err("expected (decode text) or (encode value)".into()),
     }
+}
+
+pub(super) fn decode_tagged(value: &Value) -> Result<Value, String> {
+    decode(&bel_text(value.clone())?)
+}
+
+pub(super) fn encode_tagged(value: &Value) -> Result<Value, String> {
+    let mut text = String::new();
+    encode(value, &mut text, 0)?;
+    Ok(text_value(&text))
 }
 
 fn decode(text: &str) -> Result<Value, String> {
@@ -226,6 +232,10 @@ fn encode(value: &Value, output: &mut String, depth: usize) -> Result<(), String
         };
         if let Some(tag) = tag {
             if tag.as_ref() == "lit" {
+                if let Some(text) = super::eval::compact_integer_text(value) {
+                    output.push_str(&text);
+                    return Ok(());
+                }
                 let integer = integer(value).ok_or("expected an integer for JSON encoding")?;
                 write!(output, "{integer}").unwrap();
                 return Ok(());
