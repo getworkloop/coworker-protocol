@@ -63,16 +63,34 @@ drive the assistant session. The worker may restart between turns.
   (list 'array (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
 
 (define-function launch/read (session ref)
-  (with (message (cwr/read--resource session ref)
+  (launch/read-with (function (key) (cwr/read--resource session key)) ref))
+
+(define-function launch/read-with (read-data ref)
+  (with (message (read-data ref)
           source (record/get message 'reply_to_message_ref)
           row (list 'array (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
-    (append row (list (if source (record/get (cwr/read--resource session source) 'text) "")
+    (append row (list (if source (record/get (read-data source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) '(array))
                       (or (record/get message 'posted_ms) 0)))))
 
 (define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
 (define-function launch/session (name sessions)
   (or (find sessions (function (s) (= name (launch/name s)))) (error 'unknown-person)))
+
+; A history request runs synchronously at one checkpoint. Resolve the
+; operation grant once, then check each message and quoted source's readers.
+(define-function launch/history (name target)
+  (with (session (launch/session name launch/sessions)
+          refs (launch/visible name target)
+          access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+          checkpoint (first (cwr/get--graph-state (second access))))
+    (unless (identical? (second access) launch/instance) (error 'invalid-session))
+    (launch/history-rows refs (first access) checkpoint)))
+
+; Avoid capturing the complete graph in either callback.
+(define-function launch/history-rows (refs actor checkpoint)
+  (let read-data (function (key) (first (drop (cwr/read--record launch/instance actor key checkpoint) 3)))
+    (bel/cons 'array (map refs (function (ref) (launch/read-with read-data ref))))))
 
 (define-function launch/deliver (ref)
   (bel/cons 'array (map launch/sessions
@@ -327,9 +345,7 @@ Desktop to keep every post visible. The request key stays on the host.
           (list 'array room (launch/position name room nil)))))
         (= op "read-through") (list 'array (launch/position name n key))
         (= op "history")
-        (let session (launch/session name launch/sessions)
-          (bel/cons 'array (map (launch/visible name target)
-            (function (ref) (launch/read session ref)))))
+        (launch/history name target)
         (or (= op "send") (and enabled (= op "ask")))
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))

@@ -192,6 +192,54 @@ def check(folder):
     )
 
 
+def check_history_access(folder):
+    # Keep the reply in history, but remove the source from the thread.
+    # Only the per-resource check on the quote can now protect its text.
+    db = folder / "restricted.sqlite"
+    ask = ["ask", "randall", "q", "restricted source", 1, 0]
+    jobs = run(db, [["catalog"], ask, ["jobs"]])[0][-1]
+    run(db, [["reply", jobs[0][0], "answer", 0]])
+    history = ["history", "dan", "", "", 1]
+    source, reply = run(db, [history])[0][0]
+    assert reply[2] == source[1] and reply[4] == source[3]
+    key = ["list", ["symbol", "launch"], ["symbol", "message"],
+           ["integer", str(source[3][2])]]
+    with sqlite3.connect(db) as c:
+        for pos, raw in entries(db):
+            entry = json.loads(raw)
+            commits = entry[2:] if entry[1] == ["symbol", "batch"] else [entry]
+            for commit in commits:
+                if commit[1] != ["symbol", "commit"]:
+                    continue
+                for row in commit[3][1:]:
+                    if row[1] == key:
+                        row[3].remove(["symbol", "dan"])
+                    if ["symbol", "conversation"] in row[1]:
+                        for field in row[4][1:]:
+                            if field[1] == ["symbol", "message_refs"] and field[2] and key in field[2]:
+                                field[2].remove(key)
+            c.execute("update log set entry=? where position=?", (json.dumps(entry), pos))
+    allowed = ["history", "randall", "", "", 1]
+    assert run(db, [allowed])[0] == [[reply]]
+    (folder / "key").write_bytes(os.urandom(32))
+    run(db, [], "saved")
+    for cached in (False, True):
+        env = {"HOME": str(folder)}
+        if cached:
+            env["RBEL_GRAPH_CACHE"] = str(folder)
+        result = subprocess.run(
+            [exe, "--project", app, db, "launch"], env=env,
+            input=json.dumps(history) + "\n", capture_output=True, text=True, timeout=90,
+        )
+        assert result.returncode and "resource-unavailable" in result.stderr
+        assert result.stdout.splitlines() == ['["ready"]']
+        if cached:
+            assert "snapshot verified" in result.stderr
+    print("Denied unreadable quote with and without snapshot")
+
+
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as d:
         check(Path(d))
+    with tempfile.TemporaryDirectory() as d:
+        check_history_access(Path(d))
