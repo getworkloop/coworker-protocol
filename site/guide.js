@@ -24,7 +24,7 @@ function show(who, text) {
   if (who === 'Guide') {
     const answer = document.createElement('div')
     answer.className = 'answer'
-    answer.innerHTML = renderAnswer(text, panel.querySelector('header a').href)
+    answer.innerHTML = renderAnswer(text, panel.querySelector('header a').href, document.querySelector('a[href="/framework/"]')?.href)
     row.append(answer)
   } else row.append(text)
   log.append(row)

@@ -11,11 +11,11 @@ md.renderer.rules.text = (tokens, i, options, env) =>
     const refs = names.split(/,\s*/)
     if (!refs.every(name => sources.has(name))) return label
     return '[' + refs.map(name => {
-      const href = name === 'guide' ? env.guideUrl : 'https://coworkerprotocol.org/' + name + '/'
+      const href = name === 'guide' ? env.guideUrl : new URL('/' + name + '/', env.docsUrl).href
       return '<a href="' + escapeHtml(href) + '">' + name + '</a>'
     }).join(', ') + ']'
   })
 
-export function renderAnswer(text, guideUrl) {
-  return md.render(text, {guideUrl})
+export function renderAnswer(text, guideUrl, docsUrl = 'https://coworkerprotocol.org/') {
+  return md.render(text, {guideUrl, docsUrl})
 }

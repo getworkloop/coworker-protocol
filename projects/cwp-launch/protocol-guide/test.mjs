@@ -23,6 +23,8 @@ test('CWR reads the public source list, honors edits and denies missing grants',
   const brief = await prepare(source.replace('You are Guide','Test the bike shop'))
   assert.match(brief,/^Test the bike shop/)
   for (const name of ['introduction','framework','rbel','cwp','cwr','guide']) assert.ok(brief.includes('\n['+name+']\n'))
+  const framework = brief.split('\n[framework]\n')[1].split('\n[rbel]\n')[0]
+  assert.match(framework, /How is this different from Claude Code\?[\s\S]*\$101 refund needs approval/)
   await assert.rejects(prepare(source.replace('((consult guide (read-resource)))','nil')),/permission-denied|invalid-graph|could not read/)
 })
 
@@ -98,5 +100,7 @@ test('Guide formats Markdown and links only approved citations outside code', as
   assert.deepEqual([...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]), [
     'https://coworkerprotocol.org/introduction/', 'https://coworkerprotocol.org/framework/', '/guide.rbel.md',
   ])
+  assert.match(renderAnswer('[framework]', '/guide.rbel.md', 'http://localhost:8248/framework/'),
+    /href="http:\/\/localhost:8248\/framework\/"/)
   assert.doesNotMatch(html, /<img|<script|example\.org/)
 })
