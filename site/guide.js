@@ -1,3 +1,5 @@
+import {renderAnswer} from './guide-markdown.mjs'
+
 const panel = document.querySelector('#guide')
 const form = panel.querySelector('form')
 const input = form.querySelector('input')
@@ -19,19 +21,15 @@ function show(who, text) {
   const label = document.createElement('strong')
   label.textContent = who
   row.append(label)
-  // Only the fixed public document names can become links.
-  const parts = text.split(/(\[(?:introduction|framework|rbel|cwp|cwr|guide)\])/)
-  for (const [index,part] of parts.entries()) {
-    if (who === 'Guide' && index % 2 === 1) {
-      const link = document.createElement('a')
-      link.href = part === '[guide]' ? panel.querySelector('header a').href :
-        'https://coworkerprotocol.org/'+part.slice(1,-1)+'/'
-      link.textContent = part
-      row.append(link)
-    } else row.append(part)
-  }
+  if (who === 'Guide') {
+    const answer = document.createElement('div')
+    answer.className = 'answer'
+    answer.innerHTML = renderAnswer(text, panel.querySelector('header a').href, document.querySelector('a[href="/framework/"]')?.href)
+    row.append(answer)
+  } else row.append(text)
   log.append(row)
-  log.scrollTop = log.scrollHeight
+  // Start long replies at the first line without scrolling the page.
+  log.scrollTop += row.getBoundingClientRect().top - log.getBoundingClientRect().top
   return row
 }
 
