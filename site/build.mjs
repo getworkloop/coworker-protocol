@@ -75,12 +75,14 @@ ${pages.map(({route,label}) => `<a href="${escape(hrefFor(route))}">${escape(lab
     if (event.relatedTarget && !docs.contains(event.relatedTarget)) docs.open = false
   })
 </script></header>`
+write(reserve('analytics.js'),read('analytics.js'))
 function page(route,title,body) {
   const file = reserve(route==='404' ? '404.html' : hrefFor(route).slice(1)+'index.html')
   const link = 'href="'+escape(hrefFor(route))+'"'
   const navigation = header.replace('<a '+link,'<a aria-current="page" '+link)
   write(file,`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escape(title)} · Coworker Protocol</title><style>${css}</style>
+${route==='404' ? '' : `<script defer src="/analytics.js" data-path="${escape(hrefFor(route))}"></script>`}
 <a class="skip" href="#main">Skip to content</a>${navigation}
 <main id="main">${body}</main><footer><a href="/">Coworker Protocol</a> <a href="${repo}/tree/${revision}">Source at ${revision.slice(0,7)}</a></footer></html>`)
 }

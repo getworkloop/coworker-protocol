@@ -65,6 +65,7 @@ form.onsubmit = async event => {
     if (!response.ok) throw Error(String(response.status))
     const {answer} = await response.json()
     show('Guide',answer)
+    if (restart.hidden) document.dispatchEvent(new Event('guide-answered'))
     messages.push(question,answer)
     while (messages.length > 12 || JSON.stringify(messages).length > 12000) messages.splice(0,2)
     restart.hidden = false
