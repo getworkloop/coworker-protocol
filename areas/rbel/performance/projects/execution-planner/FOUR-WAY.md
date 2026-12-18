@@ -1,6 +1,6 @@
 # Does the native planner help?
 
-Compare `combined` with the default `pgo` to isolate planning with LLVM PGO. Compare `planner` with `baseline` for the same decision without LLVM
+Compare the default `combined` with `pgo` to isolate planning with LLVM PGO. Compare `planner` with `baseline` for the same decision without LLVM
 PGO. Each pair shares one executable. Comparing across pairs also changes
 the compiler profile.
 

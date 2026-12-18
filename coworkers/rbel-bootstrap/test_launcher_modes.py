@@ -99,7 +99,7 @@ esac
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, "t\n")
                 self.assertEqual(len(builds.read_text().splitlines()), expected_builds)
-                expected = "baseline" if mode == "no-pgo" else mode or "pgo"
+                expected = "baseline" if mode == "no-pgo" else mode or "combined"
                 self.assertEqual((root / "mode").read_text().strip(), expected)
 
             supplied = root / "suite binary"
@@ -134,7 +134,7 @@ esac
             check("no-pgo", 5)
             result = run("invalid")
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn("RBEL_BUILD_MODE must be baseline, pgo (default), planner or combined", result.stderr)
+            self.assertIn("RBEL_BUILD_MODE must be baseline, pgo, planner or combined (default)", result.stderr)
             self.assertEqual(len(builds.read_text().splitlines()), 5)
 
             (root / "areas/rbel/test-native.rbel.md").write_text("registry")
@@ -191,6 +191,7 @@ chmod +x "$1"
 
             self.assertEqual(launch(), ["--project", str(project.resolve()),
                                         str(project.resolve() / ".rbel.sqlite")])
+            self.assertEqual((root / "mode").read_text().strip(), "combined")
             env.update(RBEL_LOG="other file.sqlite", RBEL_BUILD_MODE="pgo")
             (project / "cwr.rbel.md").write_text("edited")
             self.assertEqual(launch("console"), ["--project", str(project.resolve()),
