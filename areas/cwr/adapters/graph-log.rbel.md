@@ -182,8 +182,13 @@ A failed attempt leaves the public graph untouched.
             (sync)
             (let (value entry) (stage draft (first cell) edit)
               (set result value next (if entry (log/append cap position entry) position))))
-          (set position next)
-          (bel/xar cell (first (second draft)))
+          ; Use the same compact IDs as recovery. Computed exact IDs in
+          ; the draft can disable indexed history lookup after a write.
+          (unless (= next position)
+            (let row (log/read cap position)
+              (unless (and row (= (first row) next)) (error 'missing-graph-entry))
+              (bel/xar cell (restore (first cell) (second row)))
+              (set position next)))
           result)))))
 (export shared)
 ```

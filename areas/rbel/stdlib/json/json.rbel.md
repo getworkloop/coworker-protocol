@@ -1495,7 +1495,8 @@ Use `std/json/encode` and `std/json/decode` with a schema for application data.
 Protocols that already distinguish empty arrays, objects, strings, false and null
 with explicit tags can use `std/json/encode-tagged` and `std/json/decode-tagged`.
 These functions preserve the existing wire format. The tagged writer accepts
-ordinary and compact integers, including inside collections.
+ordinary integers, compact integers and whole results of exact arithmetic,
+including inside collections.
 
 ```rbel example=json-tagged-compact-integer
 (std/json/encode-tagged (list 'array (rbel/integer/from-text "9007199254740993")))
