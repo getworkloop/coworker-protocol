@@ -50,7 +50,10 @@ recovery so reading old results never calls an executor or appends records.
 (define-function restore (state entry)
   (if (identical? (first entry) 'batch)
       (do (unless (rest entry) (error 'empty-graph-batch))
-          (each change (rest entry) (set state (restore-one state change)))
+          ; Avoid capturing the accumulated graph in a traversal callback.
+          (let changes (rest entry)
+            (while changes
+              (set state (restore-one state (first changes)) changes (rest changes))))
           state)
       (restore-one state entry)))
 
@@ -62,7 +65,26 @@ recovery so reading old results never calls an executor or appends records.
     (bel/xar cell state)
     position))
 
-(define-function attach (graph cap revision mode (optional prepare))
+; Cache only log-derived values. Restore setup records from the fresh pack.
+(define-function restore-prefix (cell cap start header cache)
+  (with (saved (when (identical? cache 'read)
+                 (rbel/capability "graph-cache" (list header)))
+          cursor (if saved (rbel/integer/from-text (first saved)) start)
+          delta (list (if saved (second saved) (list 0 nil nil)))
+          position (catch-up delta cap cursor)
+          state (first delta))
+    (when (identical? cache 'build)
+      (rbel/capability "graph-cache" (list header (rbel/integer/to-text position) state)))
+    ; The delta spine is private to this open. Link its tail once, without
+    ; copying all recovered rows or traversing any row payload.
+    (with (rows (second state) last rows initial (second (first cell)))
+      (when rows
+        (while (rest last) (set last (rest last)))
+        (bel/xdr last initial))
+      (bel/xar cell (list (first state) (or rows initial) (third state))))
+    position))
+
+(define-function attach (graph cap revision mode (optional prepare) (optional cache))
   (bel/with (cell (second graph) ref (record/get (first graph) 'ref))
     (unless (and ref revision (string? revision) (= 0 (first (first cell))) (not (rest cell)))
       (error 'expected-fresh-graph))
@@ -77,7 +99,9 @@ recovery so reading old results never calls an executor or appends records.
                           1)
                       mode (store cap 0 header)
                       (error 'missing-graph-log))
-            position (catch-up cell cap start))
+            position (if (and cache header-row (identical? mode 'shared))
+                       (restore-prefix cell cap start header cache)
+                       (catch-up cell cap start)))
       (if (identical? mode 'shared)
           (do (bel/xdr cell (list (function args (error 'read-only-graph)))) position)
           (identical? mode 'atomic)
@@ -146,9 +170,9 @@ A failed attempt leaves the public graph untouched.
 ; the live graph only after the append succeeds.
 (define-function atomic (graph cap revision (optional prepare)) (attach graph cap revision 'atomic prepare))
 (export atomic)
-(define-function shared (graph draft cap revision)
+(define-function shared (graph draft cap revision (optional cache))
   (with (cell (second graph)
-          position (attach graph cap revision 'shared)
+          position (attach graph cap revision 'shared nil cache)
           sync (function () (set position (catch-up cell cap position)))
           wait (function () (set position (catch-up cell cap position t))))
     (list sync wait

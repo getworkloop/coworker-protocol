@@ -1,3 +1,4 @@
+mod data_cache;
 /// An embedded RBel evaluator with host-supplied JSON capabilities.
 /// Each host owns its evaluator and registrations; callbacks are not stored in startup images.
 pub struct RbelHost {
