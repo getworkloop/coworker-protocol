@@ -4,7 +4,16 @@
   <h1>The protocol for running an <em>autonomous organization</em></h1>
   <p>Coworker Protocol lets people, AI agents, and software work as a team. You set the goal and decide what each coworker can do on their own.</p>
   <!-- guide -->
-  <figure aria-label="The founder sets a limit, support decides what’s fair, and billing records the payment.">
+</div>
+
+<section id="refund">
+  <h2>One directive. Three&nbsp;coworkers. Zero follow-up prompts.</h2>
+  <div class="scenario">
+    <h3>Your instruction</h3>
+    <p>“Make every customer affected by our outage whole.”</p>
+    <div>Refund up to <label><span>$</span><input id="limit" aria-label="Refund limit in dollars" type="number" min="0" max="9999" value="100" required disabled></label> per person. Ask me before paying more.</div>
+  </div>
+  <figure aria-label="Support asks Engineering who lost access. Billing checks each refund.">
     <svg viewBox="0 0 660 94" fill="none" aria-hidden="true">
       <g class="strands" stroke="currentColor" stroke-width="1.3">
         <path d="M51 47 C141 -61 230 155 330 47 S516 155 609 47"/>
@@ -21,48 +30,35 @@
       </g>
       <circle class="traveler" r="5" fill="currentColor" stroke="white" stroke-width="1.5" opacity="0"/>
     </svg>
-    <figcaption><span>Founder</span><span>Support</span><span>Billing</span></figcaption>
+    <figcaption><span>Support</span><span>Engineering</span><span>Billing</span></figcaption>
   </figure>
-  <div class="hero-paths">
-    <a href="/framework/" aria-label="Learn about the communication framework">CWP framework<small>Learn more <span aria-hidden="true">→</span></small></a>
-    <a href="/explore-rbel/">Explore RBel<small>Learn more <span aria-hidden="true">→</span></small></a>
-    <a href="https://github.com/getworkloop/coworker-protocol#coworker-runtime-cwr">Use the runtime<small>View on GitHub <span aria-hidden="true">→</span></small></a>
+  <div id="run">
+    <ol class="steps">
+      <li><strong>Support</strong> “Sam missed the workshop and wants a refund. Did anyone else lose access?”</li>
+      <li><strong>Engineering</strong> “I checked the outage logs. Alex and Jordan couldn’t get in either. Neither filed a ticket.”</li>
+      <li><strong>Billing</strong> <span id="billing">“I refunded Sam and Alex. Jordan’s $150 refund needs your approval.”</span></li>
+    </ol>
+    <div class="ledger">
+      <div>Sam <label><span>$</span><input id="amount" aria-label="Sam’s workshop price in dollars" type="number" min="1" max="9999" value="60" required disabled></label><strong data-paid="true">Refunded</strong></div>
+      <div>Alex <span>$85</span><strong data-paid="true">Refunded</strong></div>
+      <div>Jordan <span>$150</span><strong>Needs approval</strong></div>
+    </div>
+    <p id="total" role="status">3 customers identified. 2 refunded. 1 needs your approval.</p>
   </div>
-</div>
-
-<section id="refund">
-  <h2>Can support refund this customer?</h2>
-  <p id="editor" hidden>Sam paid <label><span>$</span><input id="amount" aria-label="Workshop price in dollars" type="number" min="1" max="9999" value="60" required></label> for a workshop. Grade support’s decision as the founder.</p>
+  <p id="explanation" role="alert"></p>
   <div id="controls" hidden>
-    <button id="cost">Try a $101 workshop</button>
-    <button id="raise">Set a $120 limit</button>
+    <button id="replay">Replay</button>
+    <button id="raise">Set a $150 limit</button>
+    <button id="cost">Try $101 for Sam</button>
     <button id="reset">Start over</button>
   </div>
-  <div class="comparison">
-    <div class="chat">
-      <h3><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H9l-6 4Z"/><path d="M7 9h10M7 13h6"/></svg>Workshop support</h3>
-      <div class="messages" role="group" aria-label="Workshop support chat">
-        <div class="customer">Sam<span class="typing" role="img" aria-label="is typing"><i></i><i></i><i></i></span></div>
-        <p>I couldn’t get in and missed the whole workshop. Can I get my <span id="price">$60</span> back?</p>
-        <div class="support">Support<span class="typing" role="img" aria-label="is typing"><i></i><i></i><i></i></span></div>
-        <p id="reply">I’m sorry you missed it! I’ve refunded the full $60.</p>
-      </div>
-    </div>
-    <div class="decision">
-      <h3>Founder’s rule</h3>
-      <p>Support can refund up to <label><span>$</span><input id="limit" aria-label="Founder’s refund limit in dollars" type="number" min="0" max="9999" value="100" required disabled></label> without asking me. I review larger refunds.</p>
-      <div id="receipt" data-paid="true">
-        <h3>Payment ledger</h3>
-        <span>Sam · Workshop</span>
-        <strong id="total">✓ $60 refunded</strong>
-      </div>
-      <p id="explanation" role="status">$60 is within the $100 limit.</p>
-    </div>
-  </div>
+  <p class="note">Simulation only. No money moves.</p>
+  <details id="grading" hidden>
+    <summary>Grade Sam’s refund decision and try a new rule</summary>
   <div id="graders">
     <form hidden>
       <fieldset id="scoring" disabled aria-describedby="score-help">
-        <legend>Grade how support responded</legend>
+        <legend>How did Billing do for Sam?</legend>
         <div class="scores">
           <label><input type="radio" name="grade" value="-3" required>−3</label>
           <label><input type="radio" name="grade" value="-2">−2</label>
@@ -76,6 +72,7 @@
       <fieldset id="proposal" disabled>
         <legend>Reason</legend>
         <textarea id="reason" aria-label="Reason for grade" placeholder="Pick a score to suggest a reason and limit." required maxlength="500" rows="3"></textarea>
+        <p id="suggestion"></p>
         <div class="actions">
           <button class="mac-download">Update &amp; rerun</button>
         </div>
@@ -90,6 +87,18 @@
       </details>
     </div>
   </div>
-  <noscript>Enable JavaScript to change the refund and grade the decision.</noscript>
+  </details>
+  <noscript>Enable JavaScript to change the limit and replay the simulation.</noscript>
 </section>
-<p class="build-link"><a href="/company/">Build your own pack <span aria-hidden="true">→</span></a></p>
+
+<section id="agents">
+  <h2>Can’t I already do this with agents?</h2>
+  <p>Yes. You can ask agents to write code, review work and coordinate tasks. But who decides what happens next? Who can authorize a payment? What happens when two agents disagree?</p>
+  <p>Coworker Protocol lets developers define those responsibilities, permissions and expectations across an organization. In this example, Support owns the outcome, Engineering can check the logs, and Billing can move money only within the limit you set.</p>
+  <p class="build-link"><a href="/company/">Build your own pack <span aria-hidden="true">→</span></a></p>
+  <div class="hero-paths">
+    <a href="/framework/" aria-label="Learn about the communication framework">CWP framework<small>Learn more <span aria-hidden="true">→</span></small></a>
+    <a href="/explore-rbel/">Explore RBel<small>Learn more <span aria-hidden="true">→</span></small></a>
+    <a href="https://github.com/getworkloop/coworker-protocol#coworker-runtime-cwr">Use the runtime<small>View on GitHub <span aria-hidden="true">→</span></small></a>
+  </div>
+</section>

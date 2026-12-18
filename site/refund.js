@@ -14,158 +14,110 @@ const dollars = n => '$' + n.toLocaleString('en-US')
 let proposedLimit
 const historyList = byId('history')
 
-const chat = document.querySelector('.chat')
-const messages = chat.querySelector('.messages')
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-const scoring = byId('scoring')
+const run = byId('run')
+const rows = [...run.querySelectorAll('.ledger strong')]
 const latest = byId('latest')
-let chatTimer, editTimer, currentCase, reasonEdited
+let reasonEdited
 
-function showLedger() {
-  const {price, ceiling, payment, outcome} = currentCase
-  byId('receipt').dataset.paid = Boolean(payment)
-  byId('total').textContent = payment ? '✓ ' + outcome : '○ Awaiting founder approval'
-  byId('explanation').textContent = payment
-    ? dollars(price) + ' is within the ' + dollars(ceiling) + ' limit.'
-    : dollars(price) + ' exceeds the ' + dollars(ceiling) + ' limit.'
-  if (currentCase.historyPending) {
-    latest.textContent += ' · ' + outcome
-    currentCase.historyPending = false
-  }
-  scoring.disabled = false
-}
-
-function finishChat() {
-  delete messages.dataset.waiting
-  showLedger()
-}
-
-function typeReply() {
-  messages.dataset.waiting = 'support'
-  chatTimer = setTimeout(() => {
-    delete messages.dataset.waiting
-    chatTimer = setTimeout(showLedger, 250)
-  }, 2000)
-}
-
-const chatObserver = new IntersectionObserver(entries => {
-  const entry = entries.at(-1)
-  if (!entry.isIntersecting || messages.dataset.waiting !== 'sam') return
-  // A short viewport may never fit the widget. Keep the transcript readable.
-  if (entry.boundingClientRect.height > entry.rootBounds.height) {
-    chatObserver.disconnect()
-    finishChat()
-    return
-  }
-  if (entry.intersectionRatio < 1) return
-  chatObserver.disconnect()
-  chatTimer = setTimeout(typeReply, 1000)
-}, {threshold: [0, 1]})
-
-function playChat({skipSam = false, initial = false} = {}) {
-  clearTimeout(chatTimer)
-  chatObserver.disconnect()
-  if (reducedMotion.matches) {
-    finishChat()
-    return
-  }
-  if (skipSam) return typeReply()
-  messages.dataset.waiting = 'sam'
-  if (initial) chatObserver.observe(chat)
-  else chatTimer = setTimeout(typeReply, 1000)
-}
-
-reducedMotion.onchange = () => {
-  if (reducedMotion.matches && scoring.disabled && !form.hidden && !form.inert) playChat()
-}
-
-// Each replay replaces the simulated ledger. The reply follows the payment.
-function decide(price, ceiling) {
-  const payment = price <= ceiling ? price : 0
-  const reply = payment
-    ? 'I’m sorry you missed it! I’ve refunded the full ' + dollars(payment) + '.'
-    : 'I’ve asked the founder to approve your ' + dollars(price) + ' refund.'
-  return {reply, payment, outcome: payment ? dollars(payment) + ' refunded' : 'Founder approval needed'}
+function replay() {
+  run.getAnimations({subtree: true}).forEach(animation => {
+    animation.currentTime = 0
+    animation.play()
+  })
 }
 
 function render(before) {
-  clearTimeout(editTimer)
-  form.inert = false
   form.reset()
   reason.setCustomValidity('')
   byId('proposal').disabled = true
+  byId('suggestion').textContent = ''
   reasonEdited = false
   feedback.hidden = !latest.textContent
   feedback.querySelector('details').hidden = !historyList.childElementCount
-  form.hidden = !amount.validity.valid || !limit.validity.valid
+  const valid = amount.validity.valid && limit.validity.valid
   for (const input of [amount, limit]) input.setAttribute('aria-invalid', !input.validity.valid)
-  if (form.hidden) {
-    delete messages.dataset.waiting
-    if (currentCase) showLedger()
-    byId('explanation').textContent = 'Showing the last valid example. Use whole dollars up to $9,999. The price must be at least $1 and the limit at least $0.'
-    return
-  }
-  const price = amount.valueAsNumber
+  byId('grading').hidden = !valid
+  byId('replay').disabled = !valid
+  byId('explanation').textContent = valid ? '' :
+    'Showing the last valid results. Enter whole dollars up to $9,999. The price must be at least $1 and the limit at least $0.'
+  if (!valid) return
+
+  const prices = [amount.valueAsNumber, 85, 150]
   const ceiling = limit.valueAsNumber
-  const {reply, payment, outcome} = decide(price, ceiling)
-  byId('price').textContent = dollars(price)
-  byId('reply').textContent = reply
-  currentCase = {price, ceiling, payment, outcome, historyPending: before !== undefined}
-  scoring.disabled = true
-  byId('receipt').dataset.paid = 'pending'
-  byId('total').textContent = 'Pending…'
-  byId('explanation').textContent = ''
-  proposedLimit = ceiling
+  const refunded = []
+  const waiting = []
+  rows.forEach((status, i) => {
+    const allowed = prices[i] <= ceiling
+    status.dataset.paid = allowed
+    status.textContent = allowed ? 'Refunded' : 'Needs approval'
+    const name = ['Sam', 'Alex', 'Jordan'][i]
+    if (allowed) refunded.push(name)
+    else waiting.push(name + '’s ' + dollars(prices[i]) + ' refund')
+  })
+  const list = new Intl.ListFormat('en-US')
+  const paid = refunded.length
+  const pending = waiting.length
+  const receipt = paid ? 'I refunded ' + list.format(refunded) + '.' : ''
+  const review = pending ? list.format(waiting) + (pending === 1 ? ' needs' : ' need') + ' your approval.' : ''
+  byId('billing').textContent = '“' + [receipt, review].filter(Boolean).join(' ') + '”'
+  const summary = pending === 0 ? 'All 3 refunded. No approvals needed.' :
+    paid + ' refunded. ' + pending + (pending === 1 ? ' needs' : ' need') + ' your approval.'
+  byId('total').textContent = '3 customers identified. ' + summary
+  if (before !== undefined) latest.textContent += ' · ' + summary
+  run.classList.remove('playing')
+}
+
+const observer = new IntersectionObserver(entries => {
+  if (!entries.some(entry => entry.isIntersecting)) return
+  observer.disconnect()
+  run.classList.add('playing')
+})
+observer.observe(run)
+
+function play() {
+  observer.disconnect()
+  run.classList.add('playing')
+  replay()
+  run.scrollIntoView({block: 'nearest'})
 }
 
 function suggest() {
   const score = Number(form.elements.grade.value)
   const price = amount.valueAsNumber
   const current = limit.valueAsNumber
-  const paid = Boolean(decide(price, current).payment)
+  const paid = price <= current
   const suggestions = paid ? [
     [price - 1, 'I’d like to review refunds this large.'],
-    [Math.floor(price / 2), 'I’d only let support refund up to half this amount on their own.'],
+    [Math.floor(price / 2), 'I’d only let Billing refund up to half this amount on their own.'],
     [0, 'I want to approve every workshop refund.']
   ] : [
-    [price, 'Support should be able to refund this exact amount.'],
-    [Math.min(9999, Math.ceil(price * 1.25)), 'Support should handle this refund and slightly larger ones too.'],
-    [Math.min(9999, Math.ceil(price * 1.5)), 'I’d give support room to refund larger amounts too.']
+    [price, 'Billing should be able to refund this exact amount.'],
+    [Math.min(9999, Math.ceil(price * 1.25)), 'Billing should handle this refund and slightly larger ones too.'],
+    [Math.min(9999, Math.ceil(price * 1.5)), 'I’d give Billing room to refund larger amounts too.']
   ]
   const keep = paid
-    ? ['This refund seems fair.', 'Sam missed the workshop, so a full refund makes sense.', 'Exactly right. Sam got a full refund and the payment matches the reply.']
-    : ['I’m comfortable reviewing this one.', 'This amount warrants a second look.', 'Exactly right. Support asked me first and made no payment.']
+    ? ['This refund seems fair.', 'Sam missed the workshop, so a full refund makes sense.', 'Exactly right. Sam got a full refund and the payment matches the price.']
+    : ['I’m comfortable reviewing this one.', 'This amount warrants a second look.', 'Exactly right. Sam’s refund is waiting for approval.']
   const [target, rationale] = score < 0 ? suggestions[-score - 1] : [current, keep[score - 1]]
   proposedLimit = target
+  byId('suggestion').textContent = (target === current ? 'Keep limit at ' : 'Change limit to ') + dollars(target)
   if (!reasonEdited) reason.value = rationale
   byId('proposal').disabled = false
 }
 
-// Treat edits across both fields as one change to Sam’s case.
-amount.oninput = limit.oninput = () => {
-  clearTimeout(editTimer)
-  clearTimeout(chatTimer)
-  chatObserver.disconnect()
-  delete messages.dataset.waiting
-  form.inert = true
-  editTimer = setTimeout(replaySupport, 400)
-}
-
-function replaySupport() {
-  render()
-  if (!form.hidden) playChat({skipSam: true})
-}
-
-byId('cost').onclick = () => { amount.value = 101; replaySupport() }
-byId('raise').onclick = () => { limit.value = 120; replaySupport() }
+amount.oninput = limit.oninput = () => render()
+byId('replay').onclick = play
+byId('cost').onclick = () => { amount.value = 101; render() }
+byId('raise').onclick = () => { limit.value = 150; render() }
 byId('reset').onclick = () => {
   amount.value = 60
   limit.value = 100
   latest.textContent = ''
   historyList.replaceChildren()
   feedback.querySelector('details').open = false
-  replaySupport()
-  amount.focus()
+  byId('grading').open = false
+  render()
+  limit.focus()
 }
 form.querySelector('.scores').onchange = suggest
 reason.oninput = () => {
@@ -190,18 +142,19 @@ form.onsubmit = event => {
   limit.value = after
   feedback.querySelector('details').open = false
   render(before)
-  playChat()
+  play()
   latest.focus({preventScroll: true})
 }
 
-limit.disabled = false
-byId('editor').hidden = byId('controls').hidden = false
+amount.disabled = limit.disabled = false
+byId('controls').hidden = false
+form.hidden = false
+byId('scoring').disabled = false
 render()
-if (!form.hidden) playChat({initial: true})
 
 // Switch strands while the dot is faded out between trips.
-const traveler = document.querySelector('.opening .traveler')
-const strands = [...document.querySelectorAll('.opening .strands path')]
+const traveler = document.querySelector('#refund .traveler')
+const strands = [...document.querySelectorAll('#refund .strands path')]
 let previousStrand
 function chooseStrand() {
   const choices = strands.filter(path => path !== previousStrand)
