@@ -11,6 +11,7 @@ import { connect, createServer, type TLSSocket } from "node:tls";
 import { backup, DatabaseSync } from "node:sqlite";
 import { resolve } from "node:path";
 import process from "node:process";
+import { setImmediate } from "node:timers/promises";
 let attachments: Attachments;
 let requestLine: string | undefined;
 const here = import.meta.dirname!;
@@ -158,6 +159,44 @@ function lines(socket: TLSSocket, live: boolean) {
   });
   return id;
 }
+function writeSocket(socket: TLSSocket, lines: string) {
+  if (socket.writableLength > 64 * 1024 * 1024) {
+    socket.destroy();
+    return false;
+  }
+  return socket.write(lines);
+}
+
+// The same authorized rows as history-for in chat.rbel.md. Project them
+// directly to Desktop v2 frames, omitting quoted text and live receipts.
+async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
+  const rows = JSON.parse(reply);
+  if (!Array.isArray(rows)) throw Error("Invalid history");
+  let batch = "", count = 0;
+  for (const [author, text, , ref, source, posted, files] of rows) {
+    if (socket.destroyed) return;
+    const frame = [
+      "message",
+      ref,
+      author,
+      text,
+      source.length ? source : null,
+      null,
+      room,
+      posted,
+      files,
+    ];
+    batch += JSON.stringify(frame) + "\n";
+    if (++count === 32 || batch.length >= 65536) {
+      // Yield under pressure without waiting indefinitely on a slow reader.
+      if (!writeSocket(socket, batch)) await setImmediate();
+      batch = "";
+      count = 0;
+    }
+  }
+  if (batch && !socket.destroyed) writeSocket(socket, batch);
+}
+
 async function read(id: number, ms = 300000) {
   let timer;
   try {
@@ -711,6 +750,16 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       watched = a;
       if (children.get(a)?.exitCode !== null) emit("exit", a);
       return;
+    case "desktop-history": {
+      if (a !== watched || !children.has(a)) throw Error("Expected store");
+      const request = JSON.stringify(["history", c, "", "", d]);
+      await call("write", a, request, "history");
+      const reply = await call("read", a);
+      if (!reply) throw Error("History unavailable");
+      const socket = sockets.get(b);
+      if (socket) await desktopHistory(socket, d, reply);
+      return;
+    }
     case "read": {
       const reply = await read(a, b);
       if (a === watched && reply !== null) pendingWrites = 0;
@@ -725,12 +774,11 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       if (p) p.stdin.write(b + "\n");
       else {
         const s = sockets.get(a);
-        if (s && s.writableLength > 64 * 1024 * 1024) s.destroy();
-        else if (s) {
+        if (s) {
           const line = b.includes("\n") || b.includes("\r")
             ? "\x1e" + JSON.stringify(b)
             : b;
-          s.write(line + "\n");
+          writeSocket(s, line + "\n");
         }
       }
       return;
