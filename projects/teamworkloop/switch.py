@@ -47,10 +47,20 @@ def staged(root):
     return root
 
 
+def snapshot_dir(room, root):
+    # Managed releases are immutable. Never share keys across rooms or releases.
+    name = hashlib.sha256(os.fsencode(room) + b"\0" + os.fsencode(root)).hexdigest()
+    return Path.home() / ".teamworkloop-launch-host" / "snapshots" / name
+
+
 def serve(room, deno, args):
     # launchd starts this stable entry point. Resolve once, before loading
     # any modules, so an atomic pointer change cannot mix releases.
     root = staged(room / "current")
+    cache = snapshot_dir(room, root)
+    os.environ.pop("RBEL_BUILD_CACHE", None)
+    if (cache / "state").is_file() and not (cache / "disabled").exists():
+        os.environ["RBEL_GRAPH_CACHE"] = str(cache)
     os.execv(
         deno,
         [

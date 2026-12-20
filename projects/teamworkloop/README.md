@@ -151,6 +151,35 @@ The launcher resolves `current` once per start. The host takes the room lock
 before opening the store. Existing unmanaged services need a separate first
 installation while stopped. Never point a managed room at a legacy release.
 
+### Optional startup snapshots for managed launch-v4 rooms on macOS
+
+Keep `refresh_snapshot.py` with a copy of the updated `switch.py` outside the
+release directories. Use the same user and home directory as the host. Use
+a unique immutable release path for each build. The stable operator that
+launches the service also needs the updated `serve` function.
+
+```sh
+python3 -B /path/to/refresh_snapshot.py "$ROOM"
+```
+
+Run once to seed the cache and periodically from a per-room LaunchAgent
+(for example, every five minutes). The job skips a verified cache with
+fewer than ten new entries. It builds on a private SQLite backup, checks
+that a second worker can restore it and verifies that the log and attachment
+digest did not change. Neither worker starts a model or listens for clients.
+A refresh takes time, so a busy graph may have more than ten entries left
+to replay. The cache stores private graph data. Keep it and its key under
+the host account in `~/.teamworkloop-launch-host/snapshots/`.
+
+The operator selects the cache by resolved room and release at startup.
+The native worker authenticates it against the log and replays new entries.
+Missing or invalid snapshots fall back to full replay. Keep the SQLite
+log and the usual backups. Never enable build mode on the service itself.
+To disable automatic use and refresh, create a file called `disabled` in
+that cache directory. This takes effect for the next refresh and startup.
+A release switch selects a separate cache, so plan for a cold start on a
+new release.
+
 ### Prepare a remote check
 
 Use a trusted machine with its own authorized invitation and a route to
