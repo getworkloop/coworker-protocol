@@ -22,27 +22,33 @@ drive the assistant session. The worker may restart between turns.
                    'default_integration 'assistant))))
 
 (define-function launch/graph (enabled)
-  (with (declared (teamworkloop/pack launch/people enabled)
+  (with (declared (teamworkloop/pack launch/people enabled launch/publishing)
           pack (if enabled
                  (record/with declared 'coworkers
                    (map (record/get declared 'coworkers)
                      (function (w) (if (identical? 'assistant (record/get w 'ref)) (launch/queued w) w))))
                  declared)
-          access (append '(send-message read-resource) (when enabled '(respond_to--message)))
+          access (append (when launch/publishing '(check-publication)) '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
                   'grants (append (list (list 'host (first launch/people) (bel/cons 'create--conversation access))
                                         (list 'guest (second launch/people) access))
                             (when (contains? launch/people 'justin) (list (list 'design 'justin access)))
                             (when (contains? (drop launch/people 2) 'jose) (list (list 'jose 'jose access)))
-                            (when enabled '((worker assistant (read-resource reply_to--message
-                                                execute--invocation complete--invocation)))))
-                  'execution_grants (when enabled '(((assistant assistant) (worker))))))
+                            (when launch/publishing '((publisher-work publisher (read-resource start-response
+                                        reply_to--message execute--invocation complete--invocation))))
+                            (when enabled (list (list 'worker 'assistant (append
+                              (when launch/publishing '(check-publication))
+                              '(read-resource reply_to--message
+                                                execute--invocation complete--invocation))))))
+                  'execution_grants (append (when enabled '(((assistant assistant) (worker))))
+                    (when launch/publishing '(((publisher publisher) (publisher-work)))))))
     (cwr/create--graph pack (first launch/people) setup '((rbel-session session nil)))))
 
 (define-function launch/open (enabled (optional cache))
   (with (graph (launch/graph enabled)
           draft (list (first graph) (list (cwr/get--graph-state graph)))
-          revision (if (= launch/people '(dan jose)) "protocol-prod-v1"
+          revision (if launch/publishing "publisher-v1"
+                       (= launch/people '(dan jose)) "protocol-prod-v1"
                        (= launch/people '(randall jose)) "protocol-eng-v1"
                        (contains? launch/people 'jose) "launch-v4"
                        (contains? launch/people 'justin) "launch-v3"
@@ -53,6 +59,8 @@ drive the assistant session. The worker may restart between turns.
          launch/thread (cwr/create--ref graph 'conversation 1)
          launch/sessions (map launch/people (function (name) (cwr/open--session graph name)))
          launch/writers (map launch/people (function (name) (cwr/open--session draft name))))
+    (when launch/publishing
+      (set launch/publisher (cwr/open--session draft 'publisher)))
     (when enabled
       (set launch/assistant (cwr/open--session graph 'assistant)
            launch/responder (cwr/open--session draft 'assistant)))
@@ -233,6 +241,14 @@ Desktop to keep every post visible. The request key stays on the host.
     (launch/insert "" "engineering" "#engineering" 0 0))
   (bel/cons 'array (map (launch/directory) launch/public)))
 
+(define-function launch/check (writer source text)
+  (when (and launch/publishing (= text "@publisher check-publication"))
+    (let work (cwr/request--invocation writer 'publisher 'check-publication
+                (record/create 'request_id (to-text source) 'input source)
+                (cwr/get--session-grants writer))
+      (cwr/receive--invocation launch/publisher work '(publisher-work))
+      work)))
+
 (define-function launch/post (name key text ask target time files)
   (let writer (launch/session name launch/writers)
     (launch/edit (function ()
@@ -241,7 +257,7 @@ Desktop to keep every post visible. The request key stays on the host.
                      (record/create 'send_id key 'text text) grants)
               source (record/get post 'message_ref))
         (launch-store/stamp launch/draft source time files)
-        (list source (when ask
+        (list source (launch/check writer source text) (when ask
           (cwr/request--invocation writer 'assistant 'respond_to--message
             (record/create 'request_id key 'source_message_ref source) grants))))))))
 
@@ -259,7 +275,8 @@ Desktop to keep every post visible. The request key stays on the host.
 
 (define-function launch/send (name key text ask target time files)
   (or (launch/receipt name key text target files)
-        (let (source work) (launch/post name key text ask target time files)
+        (let (source check work) (launch/post name key text ask target time files)
+          (when check (set launch/checks (append launch/checks (list check))))
           (when work (set launch/queue (append launch/queue (list work))))
           (launch/deliver source))))
 
@@ -322,12 +339,15 @@ Desktop to keep every post visible. The request key stays on the host.
 (define-function launch/reply (key text time)
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
     (unless work (error 'wrong-response))
-    (launch/edit (function ()
+    (let check (launch/edit (function ()
       (cwr/request--invocation launch/responder (record/get (cwr/read--resource launch/assistant work) 'conversation_ref) 'reply_to--message
         (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
         (cwr/get--session-grants launch/responder))
       (let outcome (cwr/read--resource launch/responder (cwr/await--outcome launch/responder work))
-        (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time))))
+        (let ref (record/get (record/get outcome 'result) 'reply_message_ref)
+          (launch-store/stamp launch/draft ref time)
+          (launch/check launch/responder ref text))))))
+      (when check (set launch/checks (append launch/checks (list check)))))
     (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
@@ -338,14 +358,49 @@ Desktop to keep every post visible. The request key stays on the host.
   (let args (std/json/decode-tagged line)
     (unless (and args (identical? (first args) 'array)) (error 'invalid-command))
     (rest args)))
+; A running check survives a restart. Only the host can supply its result.
+(define-function launch/recover-checks ()
+  (let pending nil
+    (map (second (cwr/get--graph-state launch/instance))
+      (function ((ref version readers data))
+        (when (and (pair? ref) (identical? 'invocation (second ref))
+                   (identical? 'check-publication (record/get data 'action))
+                   (identical? 'running (record/get data 'state))
+                   (identical? 'running (record/get (cwr/read--resource launch/publisher ref) 'state)))
+          (set pending (bel/cons ref pending)))))
+    pending))
+
+(define-function launch/checked (id text time)
+  (with (work (or (when (and launch/checks (= id (third (first launch/checks)))) (first launch/checks)) (error 'unknown-check))
+         key (to-text work)
+         source (record/get (cwr/read--resource launch/publisher work) 'input)
+         target (record/get (cwr/read--resource launch/publisher source) 'conversation_ref)
+         grants '(publisher-work))
+    (let reply (launch/edit (function ()
+      (cwr/submit--result launch/publisher work (record/create 'submission_id key 'result text) grants)
+      (let receipt (cwr/start--response launch/publisher 'publisher
+                     (record/create 'request_id key 'source_message_ref source) grants)
+        (let response (record/get receipt 'invocation_ref)
+          (cwr/request--invocation launch/publisher target 'reply_to--message
+            (record/create 'request_id key 'fulfills_invocation_ref response 'reply (record/create 'text text)) grants)
+          (let outcome (cwr/read--resource launch/publisher (cwr/await--outcome launch/publisher response))
+            (let ref (record/get (record/get outcome 'result) 'reply_message_ref)
+              (launch-store/stamp launch/draft ref time)
+              ref))))))
+      (set launch/checks (rest launch/checks))
+      (list 'array (third target) (launch/deliver reply)))))
+
 (define-function launch/request (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
-    (if (= op "log-position") (list 'array (launch/sync))
+    (if (and launch/publishing (= op "checks")) (bel/cons 'array (map launch/checks third))
+        (and launch/publishing (= op "checked")) (launch/checked name key text)
+        (= op "log-position") (list 'array (launch/sync))
         (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
         (= op "desktop-catalog")
-        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive")
+        (list 'array (append '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive")
+                             (when launch/publishing '("check-publication")))
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))
@@ -402,7 +457,7 @@ Desktop to keep every post visible. The request key stays on the host.
             (contains? (launch/visible name (cwr/create--ref launch/instance 'conversation thread))
                        (cwr/create--ref launch/instance 'message source)))))
         (and enabled (= op "stop")) (launch/stop name target key text)
-        (and enabled (= op "job-count")) (list 'array (length launch/queue))
+        (and enabled (= op "job-count")) (list 'array (+ (length launch/queue) (length launch/checks)))
         (and enabled (= op "jobs")) (bel/cons 'array (map launch/queue launch/job))
         (and enabled (= op "reply")) (launch/reply name key text)
         (error 'invalid-command)))))
@@ -412,13 +467,14 @@ Desktop to keep every post visible. The request key stays on the host.
   (rbel/write-text (list \lf) rbel/stdout))
 
 (define-function project/open ((optional role nil) (optional cache))
-  (set launch/people (if (identical? role 'protocol-prod) '(dan jose)
+  (set launch/publishing (identical? role 'publisher)
+       launch/people (if (identical? role 'protocol-prod) '(dan jose)
                          (identical? role 'protocol-eng) '(randall jose)
                          (identical? role 'launch) '(randall dan justin jose)
                          (identical? role 'team) '(randall dan justin) '(randall dan)))
-  (let enabled (contains? '(assistant team launch protocol-prod protocol-eng) role)
+  (let enabled (contains? '(assistant team launch protocol-prod protocol-eng publisher) role)
     (launch/open enabled cache)
-    (set launch/queue nil)
+    (set launch/queue nil launch/checks (when launch/publishing (launch/recover-checks)))
     (when enabled (launch/recover) (set launch/stopped (launch/stops)))
     (launch/write '(array "ready"))
     (bel/whilet line (rbel/read-line rbel/stdin)
