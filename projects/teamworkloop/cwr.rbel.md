@@ -315,7 +315,7 @@ Desktop to keep every post visible. The request key stays on the host.
         (do (launch/edit (function ()
               (cwr/stop--response (launch/session name launch/writers) work receipt)))
             (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
-            (set launch/stopped (bel/cons row launch/stopped))
+            (set launch/stopped (append launch/stopped (list row)))
             '(array "stopped"))
         '(array "denied"))))
 

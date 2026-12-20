@@ -230,9 +230,26 @@ def probe(room, endpoint, hold, invitation=None):
             tls.sendall(b"subscribe-reads\nsubscribe-stop\n")
             rooms, reads, ready = set(), set(), False
             sample = None
+            # Older hosts prepended live stops but replayed them in commit order.
+            # Only the final block of stopped sources is unordered.
+            stops = {}
             for line in stream:
                 frame = json.loads(line)
                 kind = frame[0]
+                if kind == "stops-ready":
+                    break
+                if kind == "stopped":
+                    require(
+                        ready and rooms == reads and len(frame) == 3
+                        and all(type(n) is int and n > 0 for n in frame[1:])
+                        and frame[1] in rooms,
+                        "Invalid stopped source",
+                    )
+                    key = (frame[1], frame[2])
+                    require(key not in stops, "Duplicate stopped source")
+                    stops[key] = line
+                    continue
+                require(not stops, "Unexpected frame after stopped sources")
                 if kind == "conversation":
                     rooms.add(frame[1][0])
                 elif kind == "message":
@@ -248,14 +265,14 @@ def probe(room, endpoint, hold, invitation=None):
                     ready = True
                 elif kind == "read-position":
                     reads.add(frame[1])
-                elif kind == "stops-ready":
-                    break
                 else:
-                    require(kind == "stopped", "Pending work or unknown frame")
+                    raise RuntimeError("Pending work or unknown frame")
                 h.update(line)
             else:
                 raise RuntimeError("Incomplete Desktop probe")
             require(ready and rooms and rooms == reads, "Incomplete recovery")
+            for key in sorted(stops):
+                h.update(stops[key])
             if sample:
                 h.update(check_download(tls, stream, sample))
         results[member] = h.hexdigest()
