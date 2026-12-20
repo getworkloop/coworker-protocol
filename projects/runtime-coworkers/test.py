@@ -11,6 +11,16 @@ CLI = HERE.parents[1] / "coworkers/bin/cwr"
 
 
 class Roster(unittest.TestCase):
+    def test_response_session(self):
+        host = HERE.parents[1] / "projects/rbel-log/target/debug/rbel-log"
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "session.sqlite"
+            for expected in ("pending", "replied"):
+                result = subprocess.run([host, db, HERE / "session.rbel.md"],
+                                        cwd=HERE.parents[1], text=True, capture_output=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout.strip(), expected)
+
     def test_create_after_message(self):
         for actor in ("person", "assistant", "clock"):
             with self.subTest(actor=actor), tempfile.TemporaryDirectory() as folder:

@@ -48,6 +48,11 @@ becomes visible. A failed append leaves the old state in place.
     (when (bel/cdr cell) ((second cell) checkpoint records sends (third before)))
     (bel/xar cell after)))
 
+; Apply the same reader rule to installed and registered declarations,
+; including registrations written before this rule was shared.
+(define-function coworker-readers (config ref)
+  (unique (list (record/get config 'owner_ref) ref)))
+
 (define-function find--record (instance ref checkpoint)
   (let row (find (second (get--graph-state instance))
               (function ((record-ref version readers data))
@@ -57,7 +62,8 @@ becomes visible. A failed append leaves the old state in place.
     (if (and row (symbol? ref) (> (second row) 0)
              (identical? (record/get (first (drop row 3)) 'kind) 'coworker-registration))
         (let pack (first (record/get (first instance) 'assembly_inputs))
-          (list ref (second row) (third row) (record/get (record/get pack 'coworker_resources) ref)))
+          (list ref (second row) (coworker-readers (first instance) ref)
+                (record/get (record/get pack 'coworker_resources) ref)))
         row)))
 
 (define-function read--record (instance actor ref checkpoint)
@@ -1586,7 +1592,7 @@ does not register sessions or publish a partially usable graph.
         (append resources
           (map (record/get pack 'coworker_resources)
                (function ((ref coworker))
-                 (list ref (copy--data coworker) (unique (list (record/get setup 'owner_ref) ref)))))))
+                 (list ref (copy--data coworker) (coworker-readers setup ref))))))
       (let configuration
            (list (list 'ref (record/get setup 'ref))
                  (list 'runtime_ref (record/get setup 'runtime_ref))
@@ -1743,8 +1749,9 @@ private configuration stay in the runtime.
 
 Rebuild the dispatch tables from the trusted pack. Keep the live graph's
 state cell, including its log writer, history and open sessions. Only the
-selected route is reused. Execution grants for bound software actions are
-scoped to the new identity. Other grants stay with the original coworker.
+selected route is reused. A response session needs to read pending work and
+reply. Give it those operations only when the source route has them. Keep
+the new execution grant separate from the original worker’s grant.
 
 ```rbel code=bind
 (define-function roster-configuration (configuration name source)
@@ -1778,13 +1785,19 @@ scoped to the new identity. Other grants stay with the original coworker.
         (let (key values) pair
           (unless (identical? key 'capabilities)
             (set pack (record/with pack key (append (record/get pack key) values))))))
-      (when bindings
-        (set setup (record/with setup 'grants
-                    (append (record/get setup 'grants)
-                      (list (list grant name '(execute--invocation complete--invocation))))))
-        (set setup (record/with setup 'execution_grants
-                    (append (record/get setup 'execution_grants)
-                      (list (list (list name route) (list grant)))))))
+      (let session-grants (when (session-response? configuration (second entry) source)
+                           (record/get (record/get setup 'execution_grants) (list (second entry) source)))
+        (when (or bindings session-grants)
+          (let operations (append '(execute--invocation complete--invocation)
+                             (filter '(read-resource reply_to--message)
+                               (function (op)
+                                 (any? session-grants (function (id)
+                                   (contains? (third (get id (record/get setup 'grants))) op))))))
+            (set setup (record/with setup 'grants
+                        (append (record/get setup 'grants) (list (list grant name operations))))))
+          (set setup (record/with setup 'execution_grants
+                      (append (record/get setup 'execution_grants)
+                        (list (list (list name route) (list grant))))))))
       (first (assemble--graph pack setup adapters)))))
 ```
 
@@ -1810,7 +1823,7 @@ A different name or integration with that ID is a conflict.
                   next (+ 1 (first state))
                   updated (roster-configuration configuration name source)
                   row (list name next
-                        (unique (list (record/get configuration 'owner_ref) actor name))
+                        (coworker-readers configuration name)
                         (record/create 'kind 'coworker-registration 'ref name
                                        'integration_ref source 'created_by actor)))
             (commit--checkpoint graph next (list row)
