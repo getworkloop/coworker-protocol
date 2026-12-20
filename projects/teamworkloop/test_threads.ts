@@ -11,6 +11,10 @@ try {
   let pair = await start();
   try {
     const { a, b } = pair;
+    check(
+      !a.capabilities?.includes("check-publication"),
+      "unexpected Publisher access",
+    );
     const channel = a.conversations[1];
     check(
       a.capabilities?.[0] === "capabilities-v1" &&

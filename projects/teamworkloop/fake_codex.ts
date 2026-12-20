@@ -152,7 +152,11 @@ for await (
         callId: "reply",
         tool: "cwr_reply",
         arguments: {
-          text: body.startsWith("@assistant\n") ? body : "Reviewed the launch.",
+          text: body === "@assistant publication"
+            ? "@publisher check-publication"
+            : body.startsWith("@assistant\n")
+            ? body
+            : "Reviewed the launch.",
         },
       },
     });

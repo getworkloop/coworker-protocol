@@ -27,6 +27,12 @@ if (
 ) {
   throw Error("Managed startup requires assistant and control");
 }
+if (
+  hosting && args.includes("--publisher") &&
+  (managedStart || !args.includes("--assistant"))
+) {
+  throw Error("Publisher requires an unmanaged --assistant sandbox");
+}
 let lockedRoom: string | undefined;
 let checkedStore: string | undefined;
 function checkAdmission(state: string) {
@@ -78,6 +84,37 @@ for (const sig of ["SIGTERM", "SIGINT"] as const) {
 }
 const queue: unknown[][] = [];
 let wake: (() => void) | undefined;
+async function publication(id: number) {
+  let text = "Publisher couldn't verify the release. Try again.";
+  try {
+    const result = await new Deno.Command("python3", {
+      args: ["-I", resolve(here, "publisher/status.py")],
+      cwd: "/",
+      stdin: "null",
+      stderr: "null",
+      clearEnv: true,
+      env: {
+        PATH: Deno.env.get("PATH") ?? "/usr/bin:/bin",
+        GIT_TERMINAL_PROMPT: "0",
+        GIT_CONFIG_GLOBAL: "/dev/null",
+        GIT_CONFIG_NOSYSTEM: "1",
+      },
+    }).output();
+    const line = new TextDecoder().decode(result.stdout).trim();
+    if (
+      (result.code === 0 &&
+        /^coworkerprotocol\.org matches main at [0-9a-f]{40}\.$/.test(line)) ||
+      (result.code === 1 &&
+        /^Revisions differ\. Live [0-9a-f]{40}, main [0-9a-f]{40}\.$/.test(
+          line,
+        ))
+    ) text = line;
+  } catch {
+    // Only publish validated receipts. Tool diagnostics stay off the thread.
+  }
+  emit("publication", id, text);
+}
+
 function emit(...row: unknown[]) {
   queue.push(row);
   wake?.();
@@ -392,6 +429,9 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       }
       return;
     }
+    case "publisher":
+      void publication(a);
+      return;
     case "codex":
       checkAdmission("running");
       void respond(a);

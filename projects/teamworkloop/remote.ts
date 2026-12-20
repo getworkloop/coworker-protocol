@@ -55,6 +55,7 @@ export async function connectRoom(
   >();
   const positions = new Map<number, number>();
   const positionListeners = new Map<number, () => void>();
+  let supportsPublisher = false;
   let supportsFiles = false;
   const downloads = new Map<
     string,
@@ -395,7 +396,10 @@ export async function connectRoom(
         void write(frame).catch(() => close(disconnected));
         const message = await pending.promise;
         let completion = Promise.resolve(message);
-        if (/^\s*@assistant(?:\s|$)/u.test(text)) {
+        if (
+          (supportsPublisher && text === "@publisher check-publication") ||
+          /^\s*@assistant(?:\s|$)/u.test(text)
+        ) {
           if (closed) throw disconnected;
           const key = message.ref[2];
           const answered = history.find((m) =>
@@ -435,6 +439,7 @@ export async function connectRoom(
       files,
       capabilities,
     ] = await receive();
+    supportsPublisher = capabilities?.includes("check-publication") ?? false;
     supportsFiles = files === "attachments-v1";
     supportsReads = reads === "read-positions";
     if (supportsReads) await write("subscribe-reads");

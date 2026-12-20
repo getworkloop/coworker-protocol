@@ -17,7 +17,7 @@ def revision(*args):
 if __name__ == "__main__":
     try:
         main = revision("git", "ls-remote", repo, "refs/heads/main")
-        live = revision("curl", "-fsS", "-H", "Cache-Control: no-cache", site)
+        live = revision("curl", "-q", "-fsS", "-H", "Cache-Control: no-cache", site)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"Could not verify the release. {error}", file=sys.stderr)
         sys.exit(2)

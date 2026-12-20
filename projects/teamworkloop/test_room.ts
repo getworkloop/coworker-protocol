@@ -4,6 +4,7 @@ import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 export async function startTestRoom(
   root: string,
   status: boolean | "control" = false,
+  publisher = false,
 ) {
   const folder = root + "/room";
   Deno.writeTextFileSync(
@@ -25,6 +26,7 @@ exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@"
       "--port",
       "0",
       "--assistant",
+      ...(publisher ? ["--publisher"] : []),
       ...(status === "control" ? ["--control"] : status ? ["--status"] : []),
     ],
     env: {

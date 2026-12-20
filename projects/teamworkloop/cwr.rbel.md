@@ -16,6 +16,9 @@ drive the assistant session. The worker may restart between turns.
     (unless (identical? (second integration) 'codex-response) (error 'unsupported-assistant-adapter))
     (set launch/instructions (or (record/get (record/get coworker 'integration_instructions) route)
                                  (error 'missing-assistant-instructions)))
+    (when launch/publishing
+      (set launch/instructions (append launch/instructions (list \lf)
+        "To check whether coworkerprotocol.org matches main, reply with exactly @publisher check-publication. Publisher will post the result in this conversation.")))
     ; The worker owns the prompt. Keep its text out of the session graph.
     (let session (record/without coworker 'integration_instructions)
       (record/with (record/with session 'integrations '((assistant rbel-session session)))
@@ -346,7 +349,7 @@ Desktop to keep every post visible. The request key stays on the host.
       (let outcome (cwr/read--resource launch/responder (cwr/await--outcome launch/responder work))
         (let ref (record/get (record/get outcome 'result) 'reply_message_ref)
           (launch-store/stamp launch/draft ref time)
-          (launch/check launch/responder ref text))))))
+          (launch/check launch/responder ref text)))))
       (when check (set launch/checks (append launch/checks (list check)))))
     (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))

@@ -38,6 +38,32 @@ key and plaintext SQLite log on the host. Each invitation includes the
 TLS certificate for this room, valid for 30 days. This demo has no
 certificate renewal or individual invitation revocation.
 
+## Try Publisher in a sandbox
+
+After building the host and [setting up the assistant](#leave-work-with-the-studio),
+start a fresh two-person room. The host needs
+Python 3, Git, curl and public HTTPS access. Keep this room separate from
+existing rooms. Reopen it with the same flags.
+
+```sh
+export TEAMWORKLOOP_CODEX_HOME="$HOME/.teamworkloop-codex"
+sandbox="$(mktemp -d)/room"
+echo "$sandbox"
+deno run -A projects/teamworkloop/io.ts chat host "$sandbox" --assistant --publisher --port 0
+```
+
+Connect Desktop with the printed port and either invitation. Send exactly
+`@publisher check-publication`. Randall, Dan and the assistant can request
+the check. Publisher replies to the original message with the live and
+main revisions if they differ, the shared revision if they match, or a
+failure message. The check reads GitHub and the site's `revision.txt`.
+It cannot deploy or verify individual features.
+
+The room records the request before the host starts the script. Restarting
+the host retries unfinished reads. Retrying a send with the same receipt
+returns the original reply. To test with simulated endpoints run
+`deno run -A projects/teamworkloop/test_publisher.ts`.
+
 ## Inspect a running graph
 
 Add `--status` when starting a host to enable local, read-only inspection.
