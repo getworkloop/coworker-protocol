@@ -1,9 +1,8 @@
 # Team Northfield example pack
 
-Morgan wants to bring two more people to a launch meeting. Who can
-move the booking? The [launch sketch](sketch-notes.rbel.md#self-serve-trial-launch)
-follows the request from Morgan to the Chief of Staff and back to Pat
-for approval.
+Morgan and Pat’s launch review outgrows their two-person room.
+Who can approve a larger booking? The [launch sketch](sketch-notes.rbel.md#self-serve-trial-launch)
+follows the Chief of Staff’s search and Pat’s approval.
 
 Northfield has ten people and more than thirty AI coworkers. This
 example introduces the ones involved in the launch. The declarations
