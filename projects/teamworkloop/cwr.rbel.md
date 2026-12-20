@@ -34,10 +34,6 @@ drive the assistant session. The worker may restart between turns.
                  declared)
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
-                  ; These rooms have a defined sequence of add_member upgrades.
-                  'reserved_coworker_refs (when enabled
-                    (if (= launch/people '(randall dan)) '(justin jose)
-                        (= launch/people '(randall dan justin)) '(jose)))
                   'grants (append (list (list 'host (first launch/people) (bel/cons 'create--conversation access))
                                         (list 'guest (second launch/people) access))
                             (when (contains? launch/people 'justin) (list (list 'design 'justin access)))
@@ -402,41 +398,14 @@ channels without changing the directory.
     (rest args)))
 ; Work updates are for room readers, never input to later assistant turns.
 (define-function launch/input (ref) (take (launch/read launch/assistant ref) 8))
-
-; Other CWR sessions can register coworkers while this connection stays open.
-; Only send public references and action names, matching the CLI's JSON.
-(define-function launch/list-coworkers (name)
-  (let session (launch/session name launch/sessions)
-    (launch/sync)
-    (bel/cons 'array
-      (map (cwr/list--coworkers session)
-        (function ((ref actions))
-          (list 'object (list "ref" (symbol-to-text ref))
-                        (list "actions" (bel/cons 'array (map actions symbol-to-text)))))))))
-
-; The host supplies the authenticated member. A retry uses that member's
-; original receipt even if the connection or host has since restarted.
-(define-function launch/create-coworker (name key ref source)
-  (let writer (launch/session name launch/writers)
-    (launch/edit (function ()
-      (try result (cwr/create--coworker writer (text-to-symbol ref) (text-to-symbol source) key)
-        (if (contains? '(duplicate-coworker reserved-coworker unknown-integration request-id-conflict
-                         invalid-coworker invalid-graph-configuration) result)
-            (list 'array "conflict" key (symbol-to-text result))
-            (error result))
-        (list 'array "coworker-created" key (list 'object (list "ref" (symbol-to-text result)))))))))
-
 (define-function launch/request (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "log-position") (list 'array (launch/sync))
-        (= op "list-coworkers") (launch/list-coworkers name)
-        (= op "create-coworker") (launch/create-coworker name key text (first rest))
         (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
         (= op "desktop-catalog")
-        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive"
-                             "list-coworkers" "create-coworker")
+        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive")
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))

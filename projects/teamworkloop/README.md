@@ -406,8 +406,7 @@ to test interruption, offline completion and restart with a local fixture.
 
 The live desktop-v2 greeting appends a list beginning with `capabilities-v1`.
 Its remaining entries describe supported actions for this session. The current
-graph offers `attach`, `create-channel`, `create`, `rename`, `archive`,
-`list-coworkers` and `create-coworker`.
+graph offers `attach`, `create-channel`, `create`, `rename` and `archive`.
 It omits `schedule` and `workspace-settings`, so Desktop offers device settings
 only. File transfer still requires the `attachments-v1` transport.
 
@@ -420,63 +419,6 @@ The host still validates requests and controls access to each message.
 Older clients ignore the appended fields. Older hosts omit them. Maintenance
 probes retain the original greeting and directory shape so a release change
 can compare the same history before and after a switch.
-
-### Discover coworkers on a running graph
-
-After `ready`, a desktop-v2 client that sees `list-coworkers` in
-`capabilities-v1` can send the plain line `list-coworkers` followed by a
-newline. Only the requesting connection receives the `coworkers` frame.
-Its second field is the same array as the [CLI JSON roster](../../coworkers/cwr/README.md#read-a-saved-roster-as-json).
-
-```json
-["coworkers", [
-  {"ref":"randall","actions":[]},
-  {"ref":"dan","actions":[]},
-  {"ref":"assistant","actions":["respond_to--message"]},
-  {"ref":"reviewer","actions":["respond_to--message"]}
-]]
-```
-
-The example is formatted for reading. Each frame occupies one line on
-the wire. Send the request again to pick up registrations committed by
-other CWR sessions. The host refreshes before reading and sends no
-unsolicited roster updates. The list describes the graph. Conversation
-membership and permission to invoke an action are separate checks.
-
-### Create a coworker on a running graph
-
-After `ready`, any connected member who sees `create-coworker` in
-`capabilities-v1` can register Reviewer using the installed `assistant`
-integration. Send one JSON line with a request ID, operation, new coworker
-reference and integration reference.
-
-```json
-["request-1","create-coworker","reviewer","assistant"]
-```
-
-The host replies to the requesting connection.
-
-```json
-["coworker-created","request-1",{"ref":"reviewer"}]
-```
-
-If the reply is lost, send the same line again as the same member, even
-after a restart. Changing either reference on a successful request ID
-returns `["conflict","request-1","request-id-conflict"]`. A fresh request
-for an existing name returns `duplicate-coworker`. An integration the
-graph doesn't have returns `unknown-integration`. Rooms awaiting a documented
-`add_member` upgrade return `reserved-coworker` for the future member's
-reference (Justin or Jose).
-
-Use a lowercase letter followed by up to 63 lowercase letters, digits,
-underscores or hyphens for the new reference. The name `nil` is reserved.
-Either client can now send `list-coworkers` to see Reviewer. Creating
-Reviewer leaves all conversation memberships and messages unchanged.
-
-Run `python3 projects/teamworkloop/test_coworkers.py -v` from the
-repository root with the log host built and Deno 2.9 or newer on PATH.
-The [tests](test_coworkers.py) use temporary TLS rooms to exercise creation
-through the CLI and a connected client, roster refresh, retries and restart.
 
 ## Inspect live work in Desktop
 
