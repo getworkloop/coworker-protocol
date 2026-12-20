@@ -1,5 +1,6 @@
 """Exercise cache policy without network access or a running graph."""
 from pathlib import Path
+import json
 import os
 import sqlite3
 import tempfile
@@ -63,7 +64,15 @@ class Snapshots(unittest.TestCase):
             return self.worker(root, copy, stage, build)
         with patch.object(manager, "worker", fail), self.assertRaisesRegex(RuntimeError, "failed verification"):
             manager.refresh(self.room)
+        status = json.loads((self.cache / "refresh.json").read_text())
+        self.assertEqual(status["status"], "failed")
+        self.assertEqual(status["failures"], 1)
+        self.assertNotIn("failed verification", str(status))
         self.assertEqual(manager.fingerprint(self.cache), old)
+        self.assertEqual(self.refresh(), "published")
+        recovered = json.loads((self.cache / "refresh.json").read_text())
+        self.assertEqual(recovered["failures"], 0)
+        self.assertEqual(recovered["lastFailure"], status["lastFailure"])
         self.assertFalse(list(self.cache.glob("tmp*")))
 
     def test_launcher_scope_and_disabling(self):

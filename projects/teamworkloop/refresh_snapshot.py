@@ -66,35 +66,60 @@ def refresh(room):
     source = room / "launch-v4.sqlite"
     with (cache / "lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if (cache / "disabled").exists():
-            return dict(status="disabled")
-        with database(source) as db:
-            position = head(db)
-        if current(cache, position):
-            return dict(status="current", head=position)
-        with tempfile.TemporaryDirectory(dir=cache) as temp:
-            stage = Path(temp)
-            copy = stage / "copy.sqlite"
-            with database(source) as src, closing(sqlite3.connect(copy)) as out:
-                src.backup(out, pages=256)
-                position = head(out)
-            before = digest(copy, position)
-            key = cache / "key"
-            secret = key.read_bytes() if key.is_file() else b""
-            (stage / "key").write_bytes(secret if len(secret) == 32 else secrets.token_bytes(32))
-            build = worker(root, copy, stage, True)
-            with (stage / "state").open("rb") as stream:
-                require(int.from_bytes(stream.read(8), "little") == position, "Wrong snapshot position")
-            verify = worker(root, copy, stage, False)
-            require(before == digest(copy, position), "Worker changed log")
-            meta = dict(position=position, files=fingerprint(stage), built=int(time.time()),
-                        build_seconds=build, verify_seconds=verify)
-            (stage / "verified.json").write_text(json.dumps(meta))
-            require(staged(room / "current") == root and not (cache / "disabled").exists(),
-                    "Release or cache settings changed")
-            for name in ("key", "state", "verified.json"):
-                (stage / name).replace(cache / name)
-            return dict(status="published", position=position, build=build, verify=verify)
+        def record(status):
+            temp = cache / "refresh.tmp"
+            temp.write_text(json.dumps(status))
+            temp.replace(cache / "refresh.json")
+
+        try:
+            previous = json.loads((cache / "refresh.json").read_text())
+            last_failure = previous.get("lastFailure")
+            failures = int(previous.get("failures", 0))
+        except (OSError, ValueError, TypeError, AttributeError):
+            last_failure, failures = None, 0
+        attempt = dict(started=int(time.time()), lastFailure=last_failure, failures=failures)
+        record(dict(attempt, status="running"))
+        try:
+            result = refresh_locked(room, root, cache, source)
+        except Exception:
+            now = int(time.time())
+            record(dict(attempt, status="failed", finished=now,
+                        lastFailure=now, failures=failures + 1))
+            raise
+        record(dict(attempt, status=result["status"], finished=int(time.time()), failures=0))
+        return result
+
+
+def refresh_locked(room, root, cache, source):
+    if (cache / "disabled").exists():
+        return dict(status="disabled")
+    with database(source) as db:
+        position = head(db)
+    if current(cache, position):
+        return dict(status="current", head=position)
+    with tempfile.TemporaryDirectory(dir=cache) as temp:
+        stage = Path(temp)
+        copy = stage / "copy.sqlite"
+        with database(source) as src, closing(sqlite3.connect(copy)) as out:
+            src.backup(out, pages=256)
+            position = head(out)
+        before = digest(copy, position)
+        key = cache / "key"
+        secret = key.read_bytes() if key.is_file() else b""
+        (stage / "key").write_bytes(secret if len(secret) == 32 else secrets.token_bytes(32))
+        build = worker(root, copy, stage, True)
+        with (stage / "state").open("rb") as stream:
+            require(int.from_bytes(stream.read(8), "little") == position, "Wrong snapshot position")
+        verify = worker(root, copy, stage, False)
+        require(before == digest(copy, position), "Worker changed log")
+        meta = dict(position=position, files=fingerprint(stage), built=int(time.time()),
+                    build_seconds=build, verify_seconds=verify)
+        (stage / "verified.json").write_text(json.dumps(meta))
+        require(staged(room / "current") == root and not (cache / "disabled").exists(),
+                "Release or cache settings changed")
+        for name in ("key", "state", "verified.json"):
+            (stage / name).replace(cache / name)
+        return dict(status="published", position=position, build=build, verify=verify)
 
 
 if __name__ == "__main__":

@@ -184,7 +184,20 @@ function start(
   });
   children.set(id, child);
   child.stdin.on("error", () => {});
-  child.stderr.resume();
+  if (
+    managedStart && cmd[1] === "--project" && cmd[3] === checkedStore &&
+    cmd[4] === "launch"
+  ) {
+    snapshotStartup = Deno.env.get("RBEL_GRAPH_CACHE") ? "unknown" : "full";
+    // Never forward stderr. Older binaries signal authentication only.
+    createInterface({ input: child.stderr }).on("line", (line) => {
+      if (line === "snapshot verified") snapshotStartup = "verified";
+      if (line === "snapshot miss" || line === "snapshot replay") {
+        snapshotStartup = "replay";
+      }
+      if (line === "snapshot restored") snapshotStartup = "restored";
+    });
+  } else child.stderr.resume();
   child.on("error", () => child.stdout.destroy());
   child.on("close", () => {
     if (id === watched) emit("exit", id);
@@ -196,6 +209,7 @@ function start(
   return id;
 }
 let watched = -1;
+let snapshotStartup = "unknown";
 // Host queries are serialized. Treat unknown store operations as possible
 // writes until the store acknowledges them.
 const readOnly = new Set([
@@ -687,6 +701,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         () => pendingWrites,
         b === true,
         managed,
+        () => snapshotStartup,
       );
       return;
     case "status":

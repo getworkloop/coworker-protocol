@@ -73,6 +73,9 @@ recovery so reading old results never calls an executor or appends records.
           delta (list (if saved (second saved) (list 0 nil nil)))
           position (catch-up delta cap cursor)
           state (first delta))
+    ; Authentication alone does not establish that the state decoded.
+    (when (identical? cache 'read)
+      (rbel/write-text (append (if saved "snapshot restored" "snapshot replay") (list \lf)) rbel/stderr))
     (when (identical? cache 'build)
       (rbel/capability "graph-cache" (list header (rbel/integer/to-text position) state)))
     ; The delta spine is private to this open. Link its tail once, without

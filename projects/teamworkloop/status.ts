@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { readTicket, type Recovery } from "./restart.ts";
 // One local connection per request. Only the host holding the room lock
 // can replace stale sockets. The status endpoint never reads commands.
@@ -31,6 +35,7 @@ export function serveStatus(
   writes: () => number,
   control: boolean,
   managed?: Recovery,
+  startup?: () => string,
 ) {
   const graph = Deno.realPathSync(folder);
   if (control && (Deno.statSync(graph).mode! & 0o077)) {
@@ -130,6 +135,9 @@ export function serveStatus(
         instance,
         release: managed?.release,
         database: managed?.database,
+        snapshotStartup: managed?.database === "launch-v4.sqlite"
+          ? startup?.()
+          : undefined,
         state,
         uptimeMs: Math.floor(now - start),
         drainId: began === undefined ? null : drainId,
@@ -158,12 +166,103 @@ export function serveStatus(
   return { report, transition, acknowledgeExit };
 }
 
+// Only the local operator reads metadata. Keep filesystem and SQLite reads
+// out of the host's event loop and never include keys, hashes or errors.
+export function snapshotDetails(
+  graph: string,
+  release: string,
+  startup: unknown,
+) {
+  const name = createHash("sha256").update(graph).update("\0").update(release)
+    .digest("hex");
+  const dir = join(homedir(), ".teamworkloop-launch-host", "snapshots", name);
+  const exists = (name: string) => {
+    try {
+      return Deno.statSync(join(dir, name)).isFile;
+    } catch {
+      return false;
+    }
+  };
+  const read = (name: string) => {
+    try {
+      return JSON.parse(Deno.readTextFileSync(join(dir, name))) ?? {};
+    } catch {
+      return {};
+    }
+  };
+  const meta = read("verified.json");
+  const refresh = read("refresh.json");
+  const natural = (n: unknown): n is number =>
+    Number.isSafeInteger(n) && Number(n) >= 0;
+  const now = Math.floor(Date.now() / 1000);
+  const age = (n: unknown) => natural(n) && n <= now ? now - n : null;
+  const position = natural(meta.position) && meta.position > 0
+    ? meta.position
+    : null;
+  let head: number | null = null;
+  try {
+    const db = new DatabaseSync(join(graph, "launch-v4.sqlite"), {
+      readOnly: true,
+    });
+    try {
+      const n = db.prepare("SELECT max(position) AS n FROM log").get()?.n;
+      if (natural(n)) head = n;
+    } finally {
+      db.close();
+    }
+  } catch { /* Status stays available during a lock or a switch. */ }
+  const available = exists("state") && exists("key");
+  const state = exists("disabled")
+    ? "disabled"
+    : !available
+    ? "missing"
+    : position === null || age(meta.built) === null ||
+        (head !== null && head < position)
+    ? "invalid"
+    : "present";
+  return {
+    state,
+    startup: typeof startup === "string" &&
+        ["restored", "replay", "verified", "full"].includes(startup)
+      ? startup
+      : "unknown",
+    position,
+    head,
+    outstandingEntries:
+      position !== null && head !== null && head >= position &&
+        state === "present"
+        ? head - position
+        : null,
+    ageSeconds: age(meta.built),
+    refresh: ["running", "failed", "current", "published", "disabled"].includes(
+        refresh.status,
+      )
+      ? refresh.status
+      : "unknown",
+    refreshAgeSeconds: age(refresh.finished ?? refresh.started),
+    consecutiveFailures: natural(refresh.failures) ? refresh.failures : null,
+    lastFailureAgeSeconds: age(refresh.lastFailure),
+  };
+}
+
 export async function inspect(folder: string, action: Action = "status") {
   const graph = Deno.realPathSync(folder);
   using socket = await Deno.connect(address(graph, action !== "status"));
   if (action !== "status") await socket.write(Uint8Array.of(commands[action]));
   const snapshot = await new Response(socket.readable).json();
   if (snapshot.graph !== graph) throw Error("Wrong graph");
+  if (
+    action === "status" && snapshot.database === "launch-v4.sqlite" &&
+    typeof snapshot.release === "string"
+  ) {
+    try {
+      snapshot.snapshot = snapshotDetails(
+        graph,
+        snapshot.release,
+        snapshot.snapshotStartup,
+      );
+    } catch { /* Optional metadata must not block status or maintenance. */ }
+  }
   return snapshot;
 }
 
