@@ -52,7 +52,9 @@ becomes visible. A failed append leaves the old state in place.
     (if (and record (contains? (third record) actor))
         ; The target shares the outcome, but only the caller gets grant details.
         (let (key version readers data) record
-          (if (and (< 0 version) (pair? key) (identical? (second key) 'outcome)
+          ; Only outcome records need a version comparison. Initial keys can be dotted pairs.
+          (if (and (pair? key) (pair? (rest key)) (identical? (second key) 'outcome)
+                   (< 0 version)
                    (= 403 (record/get data 'status_code))
                    (record/get (record/get data 'result) 'explanation)
                    (let invocation (find--record instance (record/get data 'invocation_ref) version)
@@ -64,6 +66,18 @@ becomes visible. A failed append leaves the old state in place.
 (export get--graph-state)
 (export find--record)
 (export read--record)
+```
+
+An initial resource can have a dotted key. A participant still needs to be
+on its reader list.
+
+```rbel example=initial-pair-key
+(let graph (cwr/initialize--graph
+             '((resources (((space . topic) ((title notes)) (reader))))))
+  (list (third (rest (cwr/read--record graph 'reader '(space . topic) 0)))
+        (if (safe (cwr/read--record graph 'other '(space . topic) 0))
+            'visible 'hidden)))
+=> (((title notes)) hidden)
 ```
 
 `cwr/open--session` uses the graph’s runtime and the participant’s default
