@@ -1,5 +1,10 @@
 # Apple proposal probe
 
+The first message asks for a new heading. The second asks to make
+“that heading” blue. Compare the proposals after `FIRST_BEGIN` and
+`SECOND_BEGIN` to see whether the Apple model connects the two requests.
+Both messages go to the same conversation.
+
 ```rbel code=probe
 (namespace nil)
 (require "host.rbel.md")

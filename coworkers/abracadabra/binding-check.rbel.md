@@ -1,5 +1,10 @@
 # Independent model bindings
 
+Opening a second conversation should leave the first conversation’s
+provider in place. Two local functions return distinct labels. Ask the
+first conversation again after the second replies. The answer should
+still be `provider-one`.
+
 ```rbel code=check
 (namespace nil)
 (require "host.rbel.md")
