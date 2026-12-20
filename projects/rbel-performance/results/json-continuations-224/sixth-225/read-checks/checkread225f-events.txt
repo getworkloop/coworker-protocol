@@ -1,6 +1,0 @@
-running 3 tests
-test eval::base::aot::constructor_storage_tests::constructor_rejects_shared_observed_and_changed_wrapper_cells ... ok
-test eval::base::aot::constructor_storage_tests::constructor_retained_quote_resets_pending_target_and_rolls_back ... ok
-test eval::base::aot::optional_control_events ... ok
-
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 746 filtered out; finished in 0.56s

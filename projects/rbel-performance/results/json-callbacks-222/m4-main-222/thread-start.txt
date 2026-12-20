@@ -1,5 +1,0 @@
-codex-thread-start-decode 0.099008250
-codex-thread-start-decode 0.100987541
-codex-thread-start-decode 0.098554084
-codex-thread-start-decode 0.100706167
-codex-thread-start-decode 0.101388667

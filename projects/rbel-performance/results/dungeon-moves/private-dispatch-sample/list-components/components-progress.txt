@@ -1,3 +1,0 @@
-0 passed
-1 passed
-2 passed

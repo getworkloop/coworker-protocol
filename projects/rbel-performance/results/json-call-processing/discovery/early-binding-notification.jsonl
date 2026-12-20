@@ -1,5 +1,0 @@
-{"order": "AB", "A": {"json-decode-notification": 0.008212916}, "B": {"json-decode-notification": 0.007893666}}
-{"order": "BA", "B": {"json-decode-notification": 0.007912}, "A": {"json-decode-notification": 0.008136125}}
-{"order": "AB", "A": {"json-decode-notification": 0.008054625}, "B": {"json-decode-notification": 0.008507375}}
-{"order": "BA", "B": {"json-decode-notification": 0.00786625}, "A": {"json-decode-notification": 0.008133042}}
-{"order": "AB", "A": {"json-decode-notification": 0.008237417}, "B": {"json-decode-notification": 0.007898167}}

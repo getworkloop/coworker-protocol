@@ -1,4 +1,0 @@
-# Preserve exact captured output and unified-diff context.
-*.patch -whitespace
-*.txt -whitespace
-*.tsv -whitespace

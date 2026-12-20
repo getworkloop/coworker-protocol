@@ -1,3 +1,0 @@
-(lit mac (lit clo nil (form) (join (quote quote) (join form nil))))
-t
-t

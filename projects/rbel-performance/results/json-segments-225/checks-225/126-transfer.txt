@@ -1,2 +1,0 @@
-CTX_TRANSFORM codex-thread-start-decode disabled=true steps=250315 pairs=248134 prim=1515 writes=3066 hits=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-CTX_TRANSFORM codex-thread-start-decode disabled=false steps=221562 pairs=225093 prim=1460 writes=3066 hits=[2190, 2190, 55, 55, 55, 55, 55, 55, 55, 22, 33, 22]

@@ -1,8 +1,0 @@
-{"expression": "(let text \"abc,def\" (let (left right) (split (fn (c) (id c \\,)) text) (list left right (id right (cdr (cddr text))))))", "expected": "(\"abc\" \",def\" t)", "values": ["(\"abc\" \",def\" t)", "(\"abc\" \",def\" t)", "(\"abc\" \",def\" t)"]}
-{"expression": "(let xs \"aaa\" (let (a b) (split (fn (x) (id x \\a)) xs) (list a (id b xs))))", "expected": "(nil t)", "values": ["(nil t)", "(nil t)", "(nil t)"]}
-{"expression": "(split (fn (x) (id x \\z)) \"abc\")", "expected": "(\"abc\" nil)", "values": ["(\"abc\" nil)", "(\"abc\" nil)", "(\"abc\" nil)"]}
-{"expression": "(split (fn (x) (id x \\\u03bb)) \"p\u03bbx\")", "expected": "(\"p\" \"\u03bbx\")", "values": ["(\"p\" \"\u03bbx\")", "(\"p\" \"\u03bbx\")", "(\"p\" \"\u03bbx\")"]}
-{"expression": "(let s \"xy!\" (let (pre rest) (split (fn (c) (id c \\!)) s) (xar rest \\?) (list pre rest s)))", "expected": "(\"xy\" #1=(\\?) (\\x \\y . #1))", "values": ["(\"xy\" #1=(\\?) (\\x \\y . #1))", "(\"xy\" #1=(\\?) (\\x \\y . #1))", "(\"xy\" #1=(\\?) (\\x \\y . #1))"]}
-{"expression": "(let s \"xyz\" (let hits nil (list (onerr 'failed (split (fn (c) (do (set hits (join c hits)) (if (id c \\y) (err 'bad)))) s)) hits)))", "expected": "(failed \"yx\")", "values": ["(failed \"yx\")", "(failed \"yx\")", "(failed \"yx\")"]}
-{"expression": "(split (fn (x) (id x 'b)) '(a b c))", "expected": "((a) (b c))", "values": ["((a) (b c))", "((a) (b c))", "((a) (b c))"]}
-{"expression": "(do (def linked/select (x) (if x (car x) (err 'never))) (list (linked/select '(kept)) (onerr 'failed (linked/select nil))))", "expected": "(kept failed)", "values": ["(kept failed)", "(kept failed)", "(kept failed)"]}

@@ -1,7 +1,0 @@
-{"expression": "(withs (xs '(a b) out nil) (while xs (let (x rest) (list (car xs) (cdr xs)) (set out (join x out)) (set xs rest))) out)", "expected": "(b a)", "values": ["(b a)", "(b a)", "(b a)"]}
-{"expression": "(withs (xs '((a) bad) out nil) (list (onerr 'caught (while xs (let (item tail) (list (car xs) (cdr xs)) (set out (join (car item) out)) (set xs tail)))) out xs))", "expected": "(caught (a) (bad))", "values": ["(caught (a) (bad))", "(caught (a) (bad))", "(caught (a) (bad))"]}
-{"expression": "(withs (walk while xs '(a b c) stop (cddr xs)) (list (dyn lock t (walk (and xs (no (id xs stop))) (set xs (cdr xs)))) (id stop xs) xs))", "expected": "(nil t (c))", "values": ["(nil t (c))", "(nil t (c))", "(nil t (c))"]}
-{"expression": "(let xs '(a b . bad) (list (onerr 'caught (while (car xs) (set xs (cdr xs)))) xs))", "expected": "(caught bad)", "values": ["(caught bad)", "(caught bad)", "(caught bad)"]}
-{"expression": "(let log nil (list (catch (split (fn (x) (do (set log (join x log)) (if (id x \\b) (throw 'stop)))) \"abc\")) log))", "expected": "(stop \"ba\")", "values": ["(stop \"ba\")", "(stop \"ba\")", "(stop \"ba\")"]}
-{"expression": "(dyn snoc (fn (xs x) (list x x)) (split (fn (item) (id item \\b)) \"abc\"))", "expected": "(\"aa\" \"bc\")", "values": ["(\"aa\" \"bc\")", "(\"aa\" \"bc\")", "(\"aa\" \"bc\")"]}
-{"expression": "(let s \"0123456789]\" (let end (std/json/reader/skip-digits s) (list (id end (std/json/reader/skip-digits s)) end)))", "expected": "(t \"]\")", "values": ["(t \"]\")", "(t \"]\")", "(t \"]\")"]}

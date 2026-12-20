@@ -1,5 +1,0 @@
-reference	trial	comparison	workload	A_ms	B_ms	paired_saving_ms	paired_gain_pct	wins
-linked	pathlink	full	codex-thread-start-decode	76.934792	75.777125	1.14025	1.48266	5
-linked	pathlink	notification	json-decode-notification	4.424709	4.398917	-0.018875	-0.43123	2
-trial	solo	full	codex-thread-start-decode	131.766125	130.497625	1.291291	0.97999	3
-trial	solo	notification	json-decode-notification	15.094334	14.98875	0.127875	0.8478	4

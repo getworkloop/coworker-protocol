@@ -1,8 +1,0 @@
-{"expression": "(let end (list 'z) (let prefix (list 'x 'y) (let both (append prefix end) (list (id both prefix) (id (cdr (cdr both)) end) both))))", "expected": "(nil t (x y z))", "values": ["(nil t (x y z))", "(nil t (x y z))", "(nil t (x y z))"]}
-{"expression": "(let x (list nil) (id x (some no x)))", "expected": "t", "values": ["t", "t", "t"]}
-{"expression": "(reduce join '(a b c))", "expected": "(a b . c)", "values": ["(a b . c)", "(a b . c)", "(a b . c)"]}
-{"expression": "(let x (list 'live) (let y (list x) (let z (list x) (list (id (car y) (car z)) (id y z)))))", "expected": "(t nil)", "values": ["(t nil)", "(t nil)", "(t nil)"]}
-{"expression": "(let log nil (let f (fn (v) (set log (join v log)) (list v)) (list (f 'a) (f 'b) log)))", "expected": "((a) (b) (b a))", "values": ["((a) (b) (b a))", "((a) (b) (b a))", "((a) (b) (b a))"]}
-{"expression": "(do (def alias-report (x (o y 'missing)) (list x y)) (list (alias-report 'a) (alias-report 'b 'c)))", "expected": "((a missing) (b c))", "values": ["((a missing) (b c))", "((a missing) (b c))", "((a missing) (b c))"]}
-{"expression": "(let saved cons (list (saved 'a 'b) (dyn cons (fn args 'live) (cons 'a 'b))))", "expected": "((a . b) live)", "values": ["((a . b) live)", "((a . b) live)", "((a . b) live)"]}
-{"expression": "(let x (list 'value) (catch (map (fn (item) (throw (id x item))) (list x))))", "expected": "t", "values": ["t", "t", "t"]}

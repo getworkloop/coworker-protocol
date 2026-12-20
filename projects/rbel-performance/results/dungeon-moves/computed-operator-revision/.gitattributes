@@ -1,2 +1,0 @@
-# Keep exact captured stdout/stderr and native test output.
-*.txt -whitespace

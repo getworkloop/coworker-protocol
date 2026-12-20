@@ -1,3 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-guard	34bb20fba37863b04c0580c22582e02b3173198e	97eaadcc233ce2c591741271ae3ef35840f60dc5bc0dc87db234469aeabd56d6	200	slots-test-223.patch, combined-5657b32.patch, combined-peer.patch, v1-to-u.patch, recurrence-v2-9e791c8.patch, counted-5657-v1.patch, guarded-functions.patch, counted-supplement-hot6-all.patch, list-handoff-test.patch, static-wide-fix.patch
-plain	a887a7d356af65c186869884e804184fb3018093	86510edccf51422af5ac086e59aa1d6b6982b0f88b9b547c00ccb1b20adf4429	135	static-wide-fix.patch

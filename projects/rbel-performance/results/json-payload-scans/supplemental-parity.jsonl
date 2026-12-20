@@ -1,3 +1,0 @@
-{"expression": "(let row (cons 'a (rbel/decimal/from-text \"0.5\")) (let rows (list row) (let lookup get (list (let get (fn args 'local) (get 'a rows)) (let = (fn args nil) (id row (lookup 'a rows))) (dyn = (fn args nil) (lookup 'a rows)) (dyn find (fn args 'changed) (lookup 'a rows))))))", "output": "(local t nil changed)"}
-{"expression": "(let row (list (rbel/decimal/from-text \"0.5\")) (id row (get (/ 1 2) (list row))))", "output": "t"}
-{"expression": "(let row (list 'a) (let rows (list row (list 'b (rbel/decimal/from-text \"0.5\"))) (do (xdr row rows) (id row (get 'a rows)))))", "output": "t"}

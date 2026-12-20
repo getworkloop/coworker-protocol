@@ -1,5 +1,0 @@
-{"order": "AB", "A": {"repeat-branch-return": 2.9e-07, "repeat-branch-fallback": 2.02e-07, "repeat-branch-lookup": 3.35e-07}, "B": {"repeat-branch-return": 2.11e-07, "repeat-branch-fallback": 1.91e-07, "repeat-branch-lookup": 2.85e-07}}
-{"order": "BA", "B": {"repeat-branch-return": 2.22e-07, "repeat-branch-fallback": 1.99e-07, "repeat-branch-lookup": 3e-07}, "A": {"repeat-branch-return": 2.06e-07, "repeat-branch-fallback": 1.85e-07, "repeat-branch-lookup": 2.86e-07}}
-{"order": "AB", "A": {"repeat-branch-return": 2.1e-07, "repeat-branch-fallback": 1.92e-07, "repeat-branch-lookup": 2.76e-07}, "B": {"repeat-branch-return": 2.2e-07, "repeat-branch-fallback": 1.97e-07, "repeat-branch-lookup": 2.8e-07}}
-{"order": "BA", "B": {"repeat-branch-return": 2.13e-07, "repeat-branch-fallback": 1.9e-07, "repeat-branch-lookup": 3.03e-07}, "A": {"repeat-branch-return": 2.31e-07, "repeat-branch-fallback": 1.9e-07, "repeat-branch-lookup": 2.7e-07}}
-{"order": "AB", "A": {"repeat-branch-return": 2.1e-07, "repeat-branch-fallback": 1.83e-07, "repeat-branch-lookup": 2.68e-07}, "B": {"repeat-branch-return": 2.16e-07, "repeat-branch-fallback": 1.99e-07, "repeat-branch-lookup": 2.88e-07}}

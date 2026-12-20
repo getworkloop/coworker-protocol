@@ -1,1 +1,0 @@
-(ccc (fn (escape) (let parms (list 'x '(escape 'escaped)) (let made-cycle (xdr (cdr parms) parms) (apply withs (list parms ''unreachable))))))

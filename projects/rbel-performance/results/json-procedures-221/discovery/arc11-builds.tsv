@@ -1,3 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-through	62f62edb0c6aada56e8ff4f65c7df2bc6a110051	52c479f3bfe68f0b80f0c5cbdef43ca323540a89eb2f8e5857edcd0c954d8dbd	52	ordered.patch, scan-alone.patch, prefix-after-ordered-scan.patch, private-v5.patch, private-v6.delta, quote-v3b.patch, procedure-on-04f161c.patch, indexed-after-procedure-on-04f161c.patch, through-after-procedure.patch
-long	252e4239673a9e82351e202a5ee411eefad2bcb5	9abb058c9990396a40042ee1775f04e4bd614c3b817b0648070067ae3b16f7bd	37	ordered.patch, scan-alone.patch, prefix-after-ordered-scan.patch, private-v5.patch, private-v6.delta, quote-v3b.patch, compact-after-private-v3.patch

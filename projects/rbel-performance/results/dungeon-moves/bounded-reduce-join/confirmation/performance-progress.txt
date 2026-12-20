@@ -1,4 +1,0 @@
-START documents
-PASS documents
-START real-pairs
-PASS real-pairs

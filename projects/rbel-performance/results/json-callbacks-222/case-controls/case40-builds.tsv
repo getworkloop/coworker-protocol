@@ -1,2 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-guard	6cc01fd083f1051026da5deb495369febac86b84	16036e64c9ac962e116088aeb2ceebcef33b2350941dcfa59c95b08f0ed32db2	19	case-control-v1.patch

@@ -1,2 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-control	aabc7dd0bd7bc84106ed892825904f110c10e112	45f333a434315848ecec3556b097617b647ff50496a3030422e58fcd95d9b582	106	head223d.patch, controls-direct-tested-9e791c8.patch, v1.patch, controls-supplied-9e791c8.patch, cursor-controls-tests.patch

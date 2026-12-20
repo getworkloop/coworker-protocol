@@ -1,2 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-count	a63518bea06aa70c3ed960679f551ab3f2614840	2032489ad934915bd3af93ba2ebcf2e99ea86ee4048dcd7c367af60712891af9	132	head223e.patch, futures-223.patch, constructors.patch, constructors-depth.patch, counted-5657-v1.patch
