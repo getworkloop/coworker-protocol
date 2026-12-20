@@ -32,16 +32,6 @@ returns the result of submitting `reply_to--message`.
 
 ```rbel code=model-response
 (namespace cwr)
-; Installed providers keep the host’s grant names and session keys.
-; A registered coworker shares the adapter but has its own identity.
-(define-function registered-responder (session)
-  (let (actor graph) (cwr/resolve--session session)
-    (let row (cwr/find--record graph actor (first (cwr/get--graph-state graph)))
-      (when (and row (> (second row) 0)) actor))))
-
-(define-function response-grants (session installed)
-  (if (registered-responder session) (cwr/get--session-grants session) installed))
-
 (define-function collect--history (refs source)
   (if (not refs) (error 'source-message-not-in-conversation)
       (if (= (first refs) source) (list (first refs))
@@ -49,16 +39,14 @@ returns the result of submitting `reply_to--message`.
 
 (define-function generate--model-response (model-turn session-id session invocation source conversation instructions read-grants reply-grants trace)
   (trace "response_start")
-  (with (registered (registered-responder session)
-          reads (if registered (cwr/get--session-grants session) read-grants)
-          thread (cwr/read--resource session conversation reads)
+  (with (thread (cwr/read--resource session conversation read-grants)
           history (map (collect--history (record/get thread 'message_refs) source)
             (function (ref)
-            (cwr/read--resource session ref reads)))
+            (cwr/read--resource session ref read-grants)))
           traced (trace "history_ready")
           history-text (to-text history)
           history-serialized (trace "history_serialized")
-          key (to-text (list 'model-session (if registered (list session-id registered) session-id) conversation))
+          key (to-text (list 'model-session session-id conversation))
           key-ready (trace "key_ready")
           prompt (append "Conversation through the message to respond to: " history-text)
           prompt-ready (trace "prompt_ready")
@@ -69,7 +57,7 @@ returns the result of submitting `reply_to--message`.
       (list (list 'request_id (to-text invocation))
             (list 'fulfills_invocation_ref invocation)
             (list 'reply (list (list 'text text))))
-      (if registered reads reply-grants))))
+      reply-grants)))
 (export collect--history)
 (export generate--model-response)
 ```
@@ -151,12 +139,12 @@ text without calling the callback leaves the invocation unfinished.
                         (list (list 'request_id submission)
                               (list 'fulfills_invocation_ref invocation)
                               (list 'reply (list (list 'text (record/get args "text")))))
-                        (response-grants session '(assistant-reply)))
-            (cwr/read--resource session (cwr/await--outcome session action) (response-grants session '(assistant-read)))))
+                        '(assistant-reply))
+            (cwr/read--resource session (cwr/await--outcome session action) '(assistant-read))))
         (and (= name "cwr_progress") (not args))
         (cwr/publish--progress session invocation
           (list (list 'submission_id submission) (list 'audience_ref conversation)
-                '(activity responding)) (response-grants session '(assistant-progress)))
+                '(activity responding)) '(assistant-progress))
         (error 'unsupported-response-operation))))
 
 (define-function local-response-provider (run instructions)
@@ -164,18 +152,16 @@ text without calling the callback leaves the invocation unfinished.
     (if (not (identical? action 'respond_to--message)) (error 'unsupported-response-action))
     (with (conversation (record/get input 'conversation_ref)
             source (record/get input 'source_message_ref)
-            reads (response-grants session '(assistant-read))
-            thread (cwr/read--resource session conversation reads)
+            thread (cwr/read--resource session conversation '(assistant-read))
             refs (collect--history (record/get thread 'message_refs) source)
             recent (reverse (take (reverse refs) 5))
             context (list (list 'action action) (list 'invocation_ref invocation)
                           (list 'source_message_ref source)
                           (list 'messages
                             (map recent (function (ref)
-                              (list ref (cwr/read--resource session ref reads)))))))
-      (let actor (registered-responder session)
-        (run (if actor (list conversation actor) conversation) context instructions
-          (function (call name args)
-            (response-operation session invocation conversation call name args)))))))
+                              (list ref (cwr/read--resource session ref '(assistant-read))))))))
+      (run conversation context instructions
+        (function (call name args)
+          (response-operation session invocation conversation call name args))))))
 (export local-response-provider)
 ```
