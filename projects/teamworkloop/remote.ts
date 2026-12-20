@@ -4,6 +4,7 @@ import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 type Ref<K extends string> = readonly [string, K, number];
 type Manifest = [string, string, string, string][];
 type Message = {
+  work?: unknown;
   files?: Manifest;
   ref: Ref<"message">;
   conversationRef: Ref<"conversation">;
@@ -256,6 +257,7 @@ export async function connectRoom(
     if (!room) throw disconnected;
     const message: Message = {
       ref: messageRef(id),
+      ...(frame[9] ? { work: frame[9] } : {}),
       files: supportsFiles ? frame[8] as Manifest : undefined,
       conversationRef: room.ref,
       authorRef: author,

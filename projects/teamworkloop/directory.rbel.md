@@ -35,7 +35,7 @@ A post keeps its timestamp and any attached files with the message.
 
 ```rbel code
 ; Store time in the same graph transaction as the new publication.
-(define-function stamp (instance ref time (optional files))
+(define-function stamp (instance ref time (optional files) (optional work))
   (when time
     (with (state (cwr/get--graph-state instance)
             row (cwr/find--record instance ref (first state))
@@ -43,7 +43,7 @@ A post keeps its timestamp and any attached files with the message.
       (commit--checkpoint instance next
         (list (list ref next (third row)
           (let data (record/with (third (rest row)) 'posted_ms time)
-            (if files (record/with data 'files files) data)))) (third state)))))
+            (if work (record/with data 'work_updates work) files (record/with data 'files files) data)))) (third state)))))
 (export stamp)
 
 ```

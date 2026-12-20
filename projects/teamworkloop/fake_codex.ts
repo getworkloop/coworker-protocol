@@ -82,6 +82,43 @@ for await (
     Deno.writeTextFileSync(root + "/calls", "done\n", { append: true });
     send({ id, result: { turn: { id: String(id) } } });
     const body = JSON.parse(input[0].text).text;
+    if (body === "@assistant review with help") {
+      const publish = (item: unknown) =>
+        send({
+          method: "item/completed",
+          params: { threadId, turnId: String(id), item },
+        });
+      const call = {
+        type: "collabAgentToolCall",
+        status: "completed",
+        receiverThreadIds: ["private-thread"],
+        prompt: "private prompt",
+      };
+      publish({
+        type: "agentMessage",
+        phase: "commentary",
+        text: "Reading the request.",
+      });
+      publish({ ...call, tool: "spawnAgent", id: "private-1" });
+      publish({
+        type: "subAgentActivity",
+        kind: "started",
+        agentThreadId: "private-thread",
+        agentPath: "private-path",
+      });
+      publish({ ...call, tool: "wait", id: "private-2" });
+      publish({
+        type: "commandExecution",
+        id: "private-3",
+        status: "completed",
+        command: "private command",
+      });
+      publish({
+        type: "agentMessage",
+        phase: "commentary",
+        text: "Checking the review.",
+      });
+    }
     if (body === "@assistant hold" || body.startsWith("@assistant\n")) {
       const item = {
         type: "commandExecution",

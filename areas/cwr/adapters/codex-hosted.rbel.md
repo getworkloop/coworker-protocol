@@ -21,7 +21,7 @@ and decodes the reply as JSON.
   (rbel/write-text (list \lf) rbel/stdout))
 (define-function outbound (line) (emit "write" line))
 ; Use the native tagged decoder for long tool results and resumed threads.
-; Only descend into records. This adapter never interprets array contents.
+; Preserve array tags for the receiver list on a successful spawn.
 (define-function unpack (value)
   (if (and (pair? value) (identical? (first value) 'object))
       (map (rest value) (function ((key field)) (list key (unpack field))))
@@ -108,11 +108,29 @@ line and its output. A local number connects the start and end of each
 activity without displaying the provider’s ID.
 
 ```rbel code
+; A spawn receipt and a sub-agent start may describe the same coworker.
+; Keep the thread reference private. A wait or a follow-up is not a new handoff.
+(define-function delegated (item done)
+  (let kind (record/get item "type")
+    (if (and (= kind "subAgentActivity") (= (record/get item "kind") "started"))
+        (record/get item "agentThreadId")
+        (and done (= kind "collabAgentToolCall") (= (record/get item "tool") "spawnAgent")
+             (= (record/get item "status") "completed"))
+        (let receivers (record/get item "receiverThreadIds")
+          (when (and (pair? receivers) (identical? (first receivers) 'array)) (second receivers))))))
+
 ; Only public categories and exit codes may leave the worker. Number items
 ; locally so provider IDs, arguments, output and paths stay private.
 (define-function activity-reporter ()
-  (bel/with (ids nil)
+  (bel/with (ids nil agents nil)
     (function (item done)
+      (let agent (delegated item done)
+        (when (and (string? agent) agent (not (contains? agents agent)))
+          (set agents (bel/cons agent agents))
+          (let n (+ 1 (length ids))
+            (set ids (bel/cons (list n n) ids))
+            (emit "progress" "Delegated to a coworker"
+              (list 'array n "coworker" "Delegated to a coworker" "completed" 'null)))))
       (with (kind (record/get item "type") id (record/get item "id")
              category (get kind '(("commandExecution" "command" "Command")
                  ("fileChange" "file" "File change") ("mcpToolCall" "tool" "Tool call")

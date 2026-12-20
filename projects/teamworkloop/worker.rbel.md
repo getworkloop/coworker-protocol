@@ -88,12 +88,25 @@ Completed
 
 ## Commit the reply
 
-Progress is live only. Only a final answer closes the durable request.
+Keep the latest 32 public notes (up to 2048 characters each) and the
+number of delegated coworkers on this attempt. Never retain operation
+details. Stopping a job discards its notes. Only the reply closes the request.
 
 ```rbel code=reply
+(define-function remember (job text activity)
+  (with (detail (and (pair? activity) (identical? (first activity) 'array))
+          notes (fourth job) count (or (first (drop job 4)) 0))
+    (when (if detail (= (third activity) "coworker") (io "trim" text))
+      (let updated (append (take job 3)
+          (if detail (list notes (+ count 1))
+              (list (bel/cons (take text 2048) (take notes 31)) count)))
+        (set active (map active (function (row)
+          (if (= (first job) (first row)) updated row))))))))
+
 (define-function progress (thread text activity)
   (let job (get thread active)
     (when (and (second job) (identical? t (io "printable" text)))
+      (remember job text activity)
       (map clients (function ((peer name desktop))
         (if (identical? desktop 'v2) (io "progress" peer thread (third job) text activity)
             (and (not desktop) (= thread 1)) (send-line peer (arr "assistant (working)" text))))))))
@@ -110,11 +123,14 @@ I couldn't finish this request. Please mention me again to retry.
 
 ```rbel code=finish
 (define-function finish (thread raw)
-  (let key (second (get thread active))
+  (with (job (get thread active) key (second job))
     (when key
       (let answer (if (and (string? raw) (io "trim" raw) (identical? t (io "printable" raw)))
                       raw (io "trim" retry-message))
-        (broadcast (query store (arr "reply" key answer (io "now"))) nil nil thread)
+        (let work (when (drop job 3)
+          (append (arr "work-v1" (first (drop job 4))) (reverse (fourth job))))
+          (broadcast (query store (append (arr "reply" key answer (io "now"))
+            (when work (list 1 work)))) nil nil thread))
         (say (io "trim" completed-label) " " key))))
   (set active (filter active (function (job) (not (= thread (first job))))))
   (check-work))

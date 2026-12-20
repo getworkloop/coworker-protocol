@@ -173,7 +173,7 @@ async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
   const rows = JSON.parse(reply);
   if (!Array.isArray(rows)) throw Error("Invalid history");
   let batch = "", count = 0;
-  for (const [author, text, , ref, source, posted, files] of rows) {
+  for (const [author, text, , ref, source, posted, files, work] of rows) {
     if (socket.destroyed) return;
     const frame = [
       "message",
@@ -185,6 +185,7 @@ async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
       room,
       posted,
       files,
+      ...(work ? [work] : []),
     ];
     batch += JSON.stringify(frame) + "\n";
     if (++count === 32 || batch.length >= 65536) {
