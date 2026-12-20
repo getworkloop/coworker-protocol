@@ -3,6 +3,14 @@ set -eu
 
 # Resolve the build from the launcher, but load cwr.rbel.md from the caller's cwd.
 repo=${0:A:h:h:h}
+if [[ ${1:-} == --graph ]]; then
+  log_host="$repo/projects/rbel-log/target/debug/rbel-log"
+  if [[ ! -x "$log_host" ]]; then
+    print -u2 'cwr: build the graph host with cargo build --locked --manifest-path projects/rbel-log/Cargo.toml'
+    exit 1
+  fi
+  exec "$log_host" "$@"
+fi
 host="$repo/tmp/cwr"
 bootstrap="$repo/coworkers/rbel-bootstrap"
 sources=(

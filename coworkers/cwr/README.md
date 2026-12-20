@@ -82,3 +82,58 @@ With the host built, use a compiled RBel interpreter for the isolated tests.
 ```sh
 python3 -B coworkers/cwr/test.py -v
 ```
+
+## Create a coworker on a saved graph
+
+The [offline example](../../projects/runtime-coworkers/cwr.rbel.md) starts
+with one message in an existing conversation. From the repository root in
+the development shell, build the SQLite host and try these commands.
+
+```sh
+cargo build --locked --manifest-path projects/rbel-log/Cargo.toml --config 'profile.dev.package.rbel-host.opt-level=3'
+cd projects/runtime-coworkers
+db="$(mktemp -d)/graph.sqlite"
+../../coworkers/bin/cwr --graph "$db" graph list-coworkers
+../../coworkers/bin/cwr --graph "$db" graph create-coworker --name reviewer --integration assistant/codex
+../../coworkers/bin/cwr --graph "$db" graph list-coworkers
+python3 test.py
+```
+
+The last list includes `(reviewer (respond_to--message))`. The integration
+uses a local stand-in. No model runs. Reviewer has its own identity and
+the existing conversation keeps its participants and history.
+
+Use a trusted project with a `project/graph-session` function that opens
+the single-writer log with `graph-log/open` and returns the caller's
+session. Each process loads the project from the current directory.
+Use a dedicated file for each graph. Rebuild the log host after changing
+the runtime or terminal adapter.
+
+### Read a saved roster as JSON
+
+Use `--json` after the database path. Each successful command writes one
+JSON value to standard output. Errors go to standard error and return a
+nonzero exit status. From the example directory, try a fresh graph.
+
+```sh
+db="$(mktemp -d)/graph.sqlite"
+../../coworkers/bin/cwr --graph "$db" --json graph create-coworker --name reviewer --integration assistant/codex
+../../coworkers/bin/cwr --graph "$db" --json graph list-coworkers
+```
+
+Creation returns `{"ref":"reviewer"}`. Listing returns an array with a
+stable reference and the declared action names for each coworker. A
+coworker with no actions has an empty array.
+
+```json
+[
+  {"ref":"person","actions":[]},
+  {"ref":"assistant","actions":["respond_to--message"]},
+  {"ref":"clock","actions":[]},
+  {"ref":"reviewer","actions":["respond_to--message"]}
+]
+```
+
+Use the reference to identify each coworker. The action list describes
+what the coworker can do. CWR checks permission when a caller requests
+an action.
