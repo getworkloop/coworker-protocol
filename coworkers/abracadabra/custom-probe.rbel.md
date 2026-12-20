@@ -1,5 +1,10 @@
 # Live custom action
 
+The caller asks the proposer to change a heading through the
+[custom action](action-fixture.rbel.md). Set `ABRACADABRA_PROVIDER`
+to `apple` to select the Apple integration. Other values select the
+Codex integration. The program prints the outcome the caller can read.
+
 ```rbel code=probe
 (namespace nil)
 (require "action-fixture.rbel.md")

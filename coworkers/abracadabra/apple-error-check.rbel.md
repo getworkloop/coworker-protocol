@@ -1,5 +1,9 @@
 # Apple adapter error cleanup
 
+What happens to the server when a turn fails? This check gives the
+adapter one second and expects the turn to fail. The adapter must
+clear its server reference before the error reaches the caller.
+
 ```rbel code=check
 (namespace nil)
 (require "host.rbel.md")

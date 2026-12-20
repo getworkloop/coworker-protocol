@@ -1,6 +1,8 @@
 # Echo
 
-Uppercase ASCII letters and leave everything else unchanged.
+Echo converts lowercase ASCII letters to uppercase and keeps other
+characters intact. Send `Hello!` to Echo in the [console](README.md)
+and look for `HELLO!`. The exclamation point passes through unchanged.
 
 ```rbel code=echo
 (namespace nil)

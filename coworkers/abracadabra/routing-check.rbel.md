@@ -1,5 +1,14 @@
 # Host-selected response integration
 
+Which instructions reach the proposer when the host selects Apple?
+The check first reads the declared preferences. Local functions then
+stand in for Codex and Apple. Each rejects the wrong instructions
+and returns a distinct label so a routing mistake is visible.
+
+The [custom action](action-fixture.rbel.md) also checks who supplied
+invalid data. A caller sending a number instead of text gets 400.
+A provider returning a number instead of text produces 500.
+
 ```rbel code=check
 (namespace nil)
 (require "action-fixture.rbel.md")
