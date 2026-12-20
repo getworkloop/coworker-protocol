@@ -226,8 +226,10 @@ Use `rbel <file>` to evaluate the document's code blocks in order in one Bel env
 
 Every document starts with Bel, RBel, and the `std/` standard library available. No setup block is required. Use `(require "other.rbel.md")` to evaluate a dependency once per interpreter. Use `(bel/load "other.rbel.md")` to evaluate it again.
 
-Use `rbel < areas/rbel/scratch.rbel.md` to run a Markdown document from stdin. Relative
-loads start at the working directory. Use `rbel --eval` for raw Bel forms.
+Use `rbel < areas/rbel/scratch.rbel.md` to read a Markdown document from
+stdin. This [scratch document](../../areas/rbel/scratch.rbel.md) contains
+an empty code block, so expect no output. Relative loads start at the
+working directory. Use `rbel --eval` for raw Bel forms.
 
 ## Interactive REPL
 
@@ -235,8 +237,9 @@ The [REPL document](../../areas/rbel/repl.rbel.md) owns the session,
 including editing, submission validation, fence state, and save commands.
 The terminal adapter decodes input and performs redraws and file writes.
 
-Run `rbel` without arguments in a terminal to open a scratch document with an
-RBel example fence. Enter submits the current input. Shift+Enter inserts a
+The [REPL starter](../../areas/rbel/repl-start.rbel.md) opens an example
+fence and deliberately leaves it open. Run `rbel` without arguments in
+a terminal to enter your first expression inside that fence. Enter submits the current input. Shift+Enter inserts a
 newline when the terminal forwards modified keys. Ctrl+J also inserts a
 newline. Bracketed paste stays editable until you press Enter.
 In tmux, forwarding Shift+Enter requires support in the outer terminal and

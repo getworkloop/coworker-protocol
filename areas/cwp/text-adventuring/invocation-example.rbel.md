@@ -1,5 +1,8 @@
 # Invocation example
 
+**Outline.** [Run the prepared turns](invocation-pocket-monster.rbel.md)
+or [inspect the graph setup](instance-pocket-monster.rbel.md).
+
 Now that we have our graph, we're going to invoke parts of the graph.
 
 ## Assembly
