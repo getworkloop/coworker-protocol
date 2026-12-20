@@ -54,9 +54,9 @@ fn tokens(value: &Value, lengths: &mut base::UnaryLengths) -> Option<Vec<Token>>
     Some(out)
 }
 
-// A homogeneous (symbol symbol whole-number) prefix can use a smaller
-// key even when one producer uses compact integers and another uses
-// unary values. Keep every cell that contributes to the key watched.
+// Index (symbol symbol ordinal) and (symbol symbol (symbol ordinal))
+// together. A per-reader position must not end the prefix for all later
+// messages. Watch the nested key cells as well as the numeric payload.
 fn ordinal_key(value: &Value, lengths: &mut base::UnaryLengths) -> Option<Vec<Token>> {
     fn parts<const N: usize>(value: &Value) -> Option<[Value; N]> {
         let fields = base::fields(value)?;
@@ -73,6 +73,10 @@ fn ordinal_key(value: &Value, lengths: &mut base::UnaryLengths) -> Option<Vec<To
         identical(&t, &symbol("t")).then_some(())
     }
     let [Value::Symbol(a), Value::Symbol(b), number] = parts(value)? else { return None };
+    let (owner, number) = match parts(&number) {
+        Some([Value::Symbol(owner), n]) if owner.as_ref() != "t" => (Some(owner), n),
+        _ => (None, number),
+    };
     let n = if let Some([lit, num, real, imag]) = parts(&number) {
         let [sign, numerator, denominator] = parts(&real)?;
         let [plus, Value::Nil, one] = parts(&imag)? else { return None };
@@ -98,13 +102,16 @@ fn ordinal_key(value: &Value, lengths: &mut base::UnaryLengths) -> Option<Vec<To
         if !matches!(text, Value::Nil) { return None; }
         base::compact_integer_text(&number)?.parse::<usize>().ok()?
     };
-    Some(vec![Token::Symbol(a), Token::Symbol(b), Token::Ordinal(n)])
+    Some(match owner {
+        Some(owner) => vec![Token::Symbol(a), Token::Symbol(b), Token::Symbol(owner), Token::Ordinal(n)],
+        None => vec![Token::Symbol(a), Token::Symbol(b), Token::Ordinal(n)],
+    })
 }
 
 type Entries = HashMap<Vec<Token>, Vec<Weak<crate::Pair>>>;
 
 const BLOCK: usize = 512;
-// Ordinal keys have a fixed three-token representation.
+// Ordinal keys use at most four tokens.
 const ORDINAL_LIMIT: usize = 16 * 1024;
 
 struct Prefix {
@@ -299,6 +306,40 @@ mod tests {
         link.borrow_mut().1 = cycle.clone();
         assert!(try_key(compact(cycle.clone())).is_none());
         link.borrow_mut().1 = Value::Nil;
+    }
+
+    #[test]
+    fn nested_ordinals_keep_the_prefix_and_track_reader_edits() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let guard = e.character_guard.as_ref().unwrap();
+        let mut lengths = base::UnaryLengths::default();
+        let mut index = Index::default();
+        let key = |id| list([symbol("graph"), symbol("kind"), id]);
+        let number = crate::eval::integer_value(42);
+        let compact = list([symbol("lit"), symbol("num"), symbol("foreign"), symbol("integer"),
+                            list([symbol("foreign-integer"), crate::eval::text_value("42")])]);
+        let nested = list([symbol("reader"), compact]);
+        let wanted = key(list([symbol("reader"), number.clone()]));
+        let other = key(list([symbol("other"), number.clone()]));
+        let plain = key(number);
+        let a = list([key(nested.clone()), symbol("new")]);
+        let b = list([other.clone(), symbol("different")]);
+        let c = list([plain.clone(), symbol("message")]);
+        let d = list([wanted.clone(), symbol("old")]);
+        let rows = list([a.clone(), b.clone(), c.clone(), d.clone()]);
+        index.select(&rows, 2, &plain, guard, &mut lengths);
+        index.policy.record_scan(128);
+        index.policy.record_scan(128);
+        let mut probe = |k| index.select(&rows, 2, k, guard, &mut lengths);
+        let [first, last] = base::fields(&probe(&wanted).unwrap()).unwrap();
+        assert!(identical(&first, &a) && identical(&last, &d));
+        for (k, row) in [(&other, &b), (&plain, &c)] {
+            let [only] = base::fields(&probe(k).unwrap()).unwrap();
+            assert!(identical(&only, row));
+        }
+        let Value::Pair(cell) = nested else { unreachable!() };
+        cell.borrow_mut().0 = symbol("other");
+        assert!(probe(&wanted).is_none());
     }
 
     #[test]
