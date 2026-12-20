@@ -1,5 +1,9 @@
 # A launch conversation with an optional assistant
 
+The [chat host](chat.rbel.md) uses this graph to keep conversations
+intact across restarts. Saving a request takes priority over starting
+the assistant. If the worker stops, the host can recover the request.
+
 The host authenticates people. CWR assigns authorship, checks reads and
 commits the message and any response request together. Only the host can
 drive the assistant session. The worker may restart between turns.
@@ -61,6 +65,14 @@ drive the assistant session. The worker may restart between turns.
         (cwr/create--conversation (first launch/writers)
           (cwr/get--graph-resource-ref draft 'threads)))))))
 
+```
+
+## Read each message as its recipient
+
+The host asks CWR what each reader can see. A reply can include a quote,
+so the reader’s access also matters when looking up the original message.
+
+```rbel code=delivery
 (define-function launch/ref (ref)
   (list 'array (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
 
@@ -98,6 +110,14 @@ drive the assistant session. The worker may restart between turns.
   (bel/cons 'array (map launch/sessions
     (function (reader) (list 'array (launch/name reader) (launch/read reader ref))))))
 
+```
+
+## Find the shared channel directory
+
+Every channel has the same roster. The [directory](directory.rbel.md)
+records which channels the host can offer when someone joins.
+
+```rbel code=directory
 (require "~@/directory.rbel.md")
 
 ; All launch channels share the same roster. Directory and child creation
@@ -233,6 +253,17 @@ Desktop to keep every post visible. The request key stays on the host.
     (launch/insert "" "engineering" "#engineering" 0 0))
   (bel/cons 'array (map (launch/directory) launch/public)))
 
+```
+
+## Recognize a retry
+
+Suppose a sender loses the connection after CWR saves a message. The
+sender can repeat the same request. The host checks the sender’s key,
+conversation, text and files before returning the original reference.
+Changing the text under that key produces a conflict. The [delivery
+test](test_chat.rbel.md#retry-a-send-after-restart) exercises both cases.
+
+```rbel code=receipts
 (define-function launch/post (name key text ask target time files)
   (let writer (launch/session name launch/writers)
     (launch/edit (function ()
@@ -263,6 +294,15 @@ Desktop to keep every post visible. The request key stays on the host.
           (when work (set launch/queue (append launch/queue (list work))))
           (launch/deliver source))))
 
+```
+
+## Recover unanswered requests
+
+The host keeps pending work in memory for quick access. After a restart,
+CWR finds the oldest pending request. The host adds it and any newer
+requests that are still pending to the queue.
+
+```rbel code=recovery
 ; CWR owns recovery. Cache only outstanding work after admission, so a
 ; normal post never has to walk the entire graph. If the host stopped with
 ; requests in flight, recover the tail beginning at the oldest pending ref.
@@ -286,6 +326,14 @@ Desktop to keep every post visible. The request key stays on the host.
             (symbol-to-text (record/get message 'author_ref))
             (third (record/get message 'conversation_ref)) (third source)))))
 
+```
+
+## Remember who stopped a response
+
+A caller can stop a pending response to their own message. Keep the
+receipt so the caller can retry the stop even after the host restarts.
+
+```rbel code=stops
 (define-function launch/stops ()
   ; Walk once without constructing a mapped result for every graph record.
   (with (rows nil remaining (second (cwr/get--graph-state launch/instance)))
@@ -332,6 +380,15 @@ Desktop to keep every post visible. The request key stays on the host.
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
 
+```
+
+## Route a host command
+
+The host sends one JSON array per line. Its first item selects the
+operation. For example, a read-only catalog request returns the saved
+channels without changing the directory.
+
+```rbel code=commands
 ; Preserve tagged timestamps for older readers of posted_ms. The tagged
 ; reader also accepts Unicode escapes in commands from existing clients.
 (define-function launch/command (line)
@@ -407,6 +464,15 @@ Desktop to keep every post visible. The request key stays on the host.
         (and enabled (= op "reply")) (launch/reply name key text)
         (error 'invalid-command)))))
 
+```
+
+## Open the graph before accepting work
+
+The role selects the roster and determines whether the assistant can
+respond. When enabled, the host recovers pending and stopped requests
+before it announces that the graph is ready.
+
+```rbel code=startup
 (define-function launch/write (value)
   (rbel/write-text (std/json/encode-tagged value) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))

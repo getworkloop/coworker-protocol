@@ -1,10 +1,13 @@
 # Serve or join a launch conversation
 
-Run through io.ts as described in README.md. The host creates a private
-room, holds its lock and drives the CWR log subprocess. Only this event
-loop changes the client list. Reading history and registering a listener
-therefore happen before the next send. The adapter handles TLS and queues
-lines while RBel handles a single event.
+When someone reconnects, which message comes after the saved history?
+The host finishes sending the history and registers the connection for
+live messages before it handles another send. Even a busy room preserves
+that order. The TLS adapter queues incoming lines while the host works.
+
+[Start the host or join a room](README.md) through [io.ts](io.ts).
+The first time the host opens a room, it creates a certificate and
+issues invitations.
 
 ```rbel code
 (namespace nil)
@@ -43,6 +46,20 @@ reference and a receipt only on the connection that posted the message.
       (let delivery (find (rest deliveries) (function (item) (= person (second item))))
         (when (and delivery (or (= n 1) (identical? desktop 'v2)))
           (send-line peer (routed (third delivery) desktop (if (= peer sender) receipt 'null) n)))))))
+```
+
+## Catch up before joining the live conversation
+
+The host checks the invitation before asking the store for history.
+Terminal and Desktop v1 clients receive the first conversation.
+Desktop v2 receives each conversation in the member’s catalog, followed
+by its messages. The store checks access to messages and quoted sources.
+The adapter batches the authorized rows for delivery.
+
+The [delivery test](test_chat.rbel.md#replay-a-batch-and-one-more-message)
+checks that a returning client sees the same messages in the same order.
+
+```rbel code
 (define-function history-for (name n) (rest (query store (arr "history" name "" "" n))))
 (define-function accept-peer (peer line)
   (with (desktop (if (starts-with? line "desktop-v2 ") 'v2 (starts-with? line "desktop-v1 "))
@@ -70,6 +87,14 @@ reference and a receipt only on the connection that posted the message.
             (map history (function (row) (send-line peer (frame row desktop 'null))))))
         (io "ready" peer)
         (set clients (bel/cons (list peer name desktop) clients))))))
+```
+
+## Share a conversation change
+
+Desktop v2 clients receive the updated conversation. Only the client
+that requested the change gets its receipt or learns of a conflict.
+
+```rbel code
 (define-function change-room (peer name request)
   (let (_ receipt title n op source) request
     (let row (query store (arr op name receipt title n source))
@@ -78,6 +103,16 @@ reference and a receipt only on the connection that posted the message.
           (when (identical? mode 'v2)
             (send-line socket (arr "conversation" row (if (= socket peer) receipt 'null))))))
         (send-line peer (arr "conflict" receipt))))))
+```
+
+## Stop an assistant response
+
+A subscriber first receives the stopped and pending requests.
+When the store accepts a new stop, the host interrupts the worker and
+tells subscribers. Repeating that stop returns the same confirmation
+without interrupting the worker again.
+
+```rbel code
 (define-function subscribe-stop (peer name)
   (set stop-peers (bel/cons peer stop-peers))
   (map (rest (query store (arr "stops" name))) (function ((_ n source who receipt))
@@ -95,6 +130,15 @@ reference and a receipt only on the connection that posted the message.
         (= "replay" (second result)) (send-line peer (arr "stop-result" receipt "stopped"))
         (send-line peer (arr "stop-result" receipt "denied")))))
 
+```
+
+## Keep a reader’s devices in sync
+
+When someone reads through a message on one device, the host sends the
+updated position to that person’s subscribed connections. The receipt
+goes back to the device that advanced the position.
+
+```rbel code
 (define-function subscribe-reads (peer name)
   (set read-peers (bel/cons peer read-peers))
   (map (rest (query store (arr "positions" name))) (function ((_ n through))
@@ -106,6 +150,15 @@ reference and a receipt only on the connection that posted the message.
       (when (and (= name member) (contains? read-peers socket))
         (send-line socket (arr "read-position" n through (if (= peer socket) receipt 'null))))))))
 
+```
+
+## Finish pending work before a restart
+
+A drain gives workers time to finish. Once jobs, occupied slots and
+waiting work reach zero, the host records the log position that the
+operator can use for the switch.
+
+```rbel code
 ; The single host loop waits for every store acknowledgement. Once all
 ; workers return, sync the committed log before declaring a frozen position.
 (set admission "running" frozen 'null)
@@ -126,6 +179,16 @@ reference and a receipt only on the connection that posted the message.
             (= decision "open") (set admission "running" frozen 'null))))
     (io "status" id admission counts frozen)))
 
+```
+
+## Handle a request during maintenance
+
+A Desktop client may have sent a message just before the drain and
+missed its receipt. The host can still look up the original send.
+A matching retry returns the saved reference. A new message must wait
+until the host resumes.
+
+```rbel code
 (define-function post ((peer name desktop) line)
   (with (request (if (identical? desktop 'v2) (io "request" line admission) desktop (safe (decode line)) (arr (io "random" 16) (io "terminalText" line)))
           receipt (when (and (pair? request) (identical? 'array (first request)) (or (= 3 (length request)) (identical? desktop 'v2)))

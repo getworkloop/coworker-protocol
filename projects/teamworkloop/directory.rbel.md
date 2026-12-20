@@ -1,4 +1,9 @@
-# Save the shared channel directory in the graph transaction
+# Save channel changes
+
+The [host](cwr.rbel.md) saves the channel directory, message details
+and read positions through the same checkpoint routine. When a log
+writer is present, it must accept the change before readers see it.
+If the write fails, readers still see the previous checkpoint.
 
 ```rbel code
 (namespace launch-store)
@@ -10,6 +15,11 @@
     (bel/xar cell after)))
 
 
+```
+
+Updating the shared directory keeps its existing readers.
+
+```rbel code
 (define-function save--directory (instance ref directory)
   (with (state (cwr/get--graph-state instance)
           row (cwr/find--record instance ref (first state))
@@ -19,6 +29,11 @@
         (record/with (third (rest row)) 'directory directory))) (third state))))
 (export save--directory)
 
+```
+
+A post keeps its timestamp and any attached files with the message.
+
+```rbel code
 ; Store time in the same graph transaction as the new publication.
 (define-function stamp (instance ref time (optional files))
   (when time
@@ -31,6 +46,11 @@
             (if files (record/with data 'files files) data)))) (third state)))))
 (export stamp)
 
+```
+
+Only the reader who advanced a read position can see that position.
+
+```rbel code
 (define-function save--position (instance ref actor through)
   (with (state (cwr/get--graph-state instance)
           next (+ 1 (first state)))
