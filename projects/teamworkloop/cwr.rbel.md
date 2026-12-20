@@ -213,8 +213,18 @@ Desktop to keep every post visible. The request key stays on the host.
           0))
     0))
 
+; Recovery probes compare the durable directory fields across releases.
+; Live clients also receive the current actions, including on edits.
+(define-function launch/history-row (row)
+  (append '(array) (take row 5) (list (launch/announcement row))))
 (define-function launch/public (row)
-  (if row (append '(array) (take row 5) (list (launch/announcement row))) '(array)))
+  (if row
+    (let (_ title parent source state . metadata) row
+      (append (launch/history-row row)
+        (list (if (= parent 0) '(array "CHANNEL" "attach" "start-branch")
+                  (= state "archived") '(array "BRANCH" "rename")
+                  '(array "BRANCH" "attach" "rename")))))
+    '(array)))
 
 (define-function launch/catalog ()
   (when (= 1 (length (launch/directory)))
@@ -333,7 +343,10 @@ Desktop to keep every post visible. The request key stays on the host.
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "log-position") (list 'array (launch/sync))
         (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
-        (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/public))
+        (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
+        (= op "desktop-catalog")
+        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive")
+                     (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))
         (or (= op "create") (= op "ensure-branch"))

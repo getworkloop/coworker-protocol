@@ -348,6 +348,24 @@ source. A failed Codex command produces a visible failure reply, so retry
 with a new mention. Run `deno run -A projects/teamworkloop/io.ts test_assistant`
 to test interruption, offline completion and restart with a local fixture.
 
+## Read graph capabilities
+
+The live desktop-v2 greeting appends a list beginning with `capabilities-v1`.
+Its remaining entries describe supported actions for this session. The current
+graph offers `attach`, `create-channel`, `create`, `rename` and `archive`.
+It omits `schedule` and `workspace-settings`, so Desktop offers device settings
+only. File transfer still requires the `attachments-v1` transport.
+
+Each conversation row appends its kind and actions. An open channel sends
+`["CHANNEL", "attach", "start-branch"]`. An open branch sends
+`["BRANCH", "attach", "rename"]`. Archiving drops `attach` on the next
+directory update. Missing actions are unavailable. These are UI hints.
+The host still validates requests and controls access to each message.
+
+Older clients ignore the appended fields. Older hosts omit them. Maintenance
+probes retain the original greeting and directory shape so a release change
+can compare the same history before and after a switch.
+
 ## Inspect live work in Desktop
 
 A desktop-v2 client that sends `subscribe-progress` receives
