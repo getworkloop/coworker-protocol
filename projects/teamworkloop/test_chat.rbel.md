@@ -1,7 +1,17 @@
 # Terminal and Desktop delivery
 
-A rejected invitation must fail before history. Two live clients then
-compare the order of concurrent sends, disconnect and read the log again.
+Can a returning client pick up exactly where it left off? An invalid invitation
+should reveal no history. Two members should see the same messages in
+the same order before and after reconnecting.
+
+[Build the host](README.md#start-the-host), then run
+`deno run -A projects/teamworkloop/io.ts test_chat` from the repository
+root. The test uses a temporary room.
+
+## Read saved invitations and timestamps
+
+The invitation contains escaped characters. The log must also preserve
+the timestamp in a form that older hosts can read.
 
 ```rbel code
 (namespace nil)
@@ -19,12 +29,29 @@ compare the order of concurrent sends, disconnect and read the log again.
   (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))
     (assert-equal (io "sql" db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" (arr packed))
                   '(array (object ("ok" 1))))))
+```
+
+## Reject an unknown member
+
+The invitation has the room’s certificate but an unknown token.
+The connection should close before the client receives a message.
+
+```rbel code
 (start-room nil)
 (io "create" (invite "invalid")
   (encode (list 'object (list "cert" (io "file" (path "host.pem"))) '("token" "not-a-member"))))
 (set rejected (client "invalid"))
 (assert-equal (io "read" rejected) 'null)
 (when (= 0 (io "wait" rejected)) (error 'accepted-invalid-invite))
+```
+
+## Agree on delivery order
+
+Randall and Dan both send “yes”. Either message can arrive first.
+Both clients must see the same order, including after Dan reconnects
+and after the host restarts.
+
+```rbel code
 (set randall (join-person "randall") dan (join-person "dan")
      greeting "Launch “today” 🐈 (err 'never-evaluate)"
      first-line (append "randall> " greeting))
@@ -55,8 +82,11 @@ compare the order of concurrent sends, disconnect and read the log again.
 (expect-lines randall history)
 ```
 
-Lose a Desktop receipt after the terminal sees the commit. On restart,
-replay returns the original ref. A different actor can reuse the same ID.
+## Retry a send after restart
+
+Randall loses the Desktop receipt after Dan sees the message. When
+Randall retries after a restart, the host returns the original message
+reference. Dan can use the same request ID for a different message.
 
 ```rbel code
 (set sender (first (desktop "randall")))
@@ -77,6 +107,14 @@ replay returns the original ref. A different actor can reuse the same ID.
 (send-line sender '(array "request-2" "saved"))
 (assert-equal (rest (drop (receive observer) 2)) '("randall" "saved" null null))
 (assert-equal (length (second (desktop "dan"))) (+ 2 (length saved)))
+```
+
+## Preserve a pasted message
+
+A terminal user pastes two lines. Dan should see both lines with
+the indentation on the second line intact.
+
+```rbel code
 (set paste-client (join-person "dan"))
 (expect-lines paste-client (append history '("randall> saved" "dan> saved" "randall> saved")))
 (io "write" paste-client "/paste")
@@ -84,6 +122,16 @@ replay returns the original ref. A different actor can reuse the same ID.
 (io "write" paste-client "  line two")
 (io "write" paste-client "/send")
 (expect-lines paste-client '("dan> line one" "  line two"))
+```
+
+## Replay a batch and one more message
+
+The [adapter](io.ts) sends up to 32 messages in a batch. Capture 33
+short messages as they arrive, then reconnect and compare the last 33
+messages in the saved history. Both lists put the newest message first.
+A missing or repeated message at the batch boundary changes the comparison.
+
+```rbel code
 ; Compare live frames with replay across a full Desktop v2 batch and its tail.
 (define-function open-v2 ()
   (let (p token) (dial "127.0.0.1" port (invite "randall") 'false)
