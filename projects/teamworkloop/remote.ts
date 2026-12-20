@@ -209,13 +209,15 @@ export async function connectRoom(
       return;
     }
     if (kind === "conversation" && Array.isArray(id)) {
-      const [n, title, parent, sourceId, status, announcementId] = id;
+      const [n, title, parent, sourceId, status, announcementId, capabilities] =
+        id;
       const chat = chats.get(n) ?? makeChat(n);
       Object.assign(chat, {
         title,
         parent,
         sourceId,
         announcementId,
+        capabilities,
         archived: status === "archived",
       });
       chats.set(n, chat);
@@ -286,6 +288,7 @@ export async function connectRoom(
       sourceId: 0,
       announcementId: undefined as number | undefined,
       archived: false,
+      capabilities: undefined as string[] | undefined,
       rename(title: string, request: string = crypto.randomUUID()) {
         return edit(request, title, n, "rename");
       },
@@ -430,6 +433,7 @@ export async function connectRoom(
       channels,
       reads,
       files,
+      capabilities,
     ] = await receive();
     supportsFiles = files === "attachments-v1";
     supportsReads = reads === "read-positions";
@@ -454,6 +458,7 @@ export async function connectRoom(
     };
     void watch().catch(() => close(disconnected));
     return {
+      capabilities,
       graphId: new Uint8Array(
         await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cert)),
       ).toHex(),

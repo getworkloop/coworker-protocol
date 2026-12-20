@@ -12,6 +12,15 @@ try {
   try {
     const { a, b } = pair;
     const channel = a.conversations[1];
+    check(
+      a.capabilities?.[0] === "capabilities-v1" &&
+        a.capabilities.includes("create-channel"),
+      "runtime capabilities",
+    );
+    check(
+      channel.capabilities?.join(",") === "CHANNEL,attach,start-branch",
+      "channel actions",
+    );
     if (!a.createChannel || !b.createChannel) {
       throw Error("missing channel support");
     }
@@ -211,7 +220,15 @@ try {
     await thread.rename("Follow-up");
     check((await create()).title === "Follow-up", "retry preserves rename");
     check(peer.title === "Follow-up", "peer rename");
+    check(
+      peer.capabilities?.join(",") === "BRANCH,attach,rename",
+      "open branch actions",
+    );
     await peer.archive();
+    check(
+      peer.capabilities?.join(",") === "BRANCH,rename",
+      "archiving withdraws attachments",
+    );
     check(
       await peer.sendMessage("late").then(() => false, () => true),
       "closed",

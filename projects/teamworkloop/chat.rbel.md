@@ -52,9 +52,12 @@ reference and a receipt only on the connection that posted the message.
       (do
         (io "authenticated" peer (if (identical? desktop 'v2) t 'false))
         (if (identical? desktop 'v2)
-          (do
-            (send-line peer (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false) "progress" "stop" "create-channel" "read-positions" "attachments-v1"))
-            (map (rest (query store (arr (if (= admission "running") "catalog" "catalog-read")))) (function (row)
+          (with (live (= admission "running")
+                 catalog (query store (arr (if live "desktop-catalog" "catalog-read") name))
+                 welcome (arr "desktop-v2" name (bel/cons 'array people) (if enabled t 'false)
+                              "progress" "stop" "create-channel" "read-positions" "attachments-v1"))
+            (send-line peer (if live (append welcome (list (second catalog))) welcome))
+            (map (rest (if live (third catalog) catalog)) (function (row)
               (send-line peer (arr "conversation" row 'null))
               (map (history-for name (second row))
                 (function (msg) (send-line peer (routed msg desktop 'null (second row)))))))
