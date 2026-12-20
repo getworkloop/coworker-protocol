@@ -1,4 +1,20 @@
-# Check the live office without contacting Codex
+# Check a room choice without contacting Codex
+
+Chief can recommend a room only if the office offers it. To check that
+rule, run this document from the office directory. It uses the
+[live consultation](live.rbel.md) with a function called `pretend` in
+place of the model. The office still ranks the rooms and checks the
+choice. No meeting is booked.
+
+## Choose the second room
+
+Each role gives a fixed reply. Dan wants a whiteboard and Alice would
+prefer to join online. Chief always picks the second option, initially
+Cedar. The reviewer checks the decision without seeing the model,
+policy or plan. The call list records who spoke and in what order.
+
+The reviewer gives the decision a 2. Randall gives it a 0 and asks for
+more context. Both judgments should remain visible on the same decision.
 
 ```rbel code=check-live
 (require "live.rbel.md")
@@ -26,12 +42,27 @@
   '((randall 0 "Need more context") (reviewer 2 "Valid tradeoff.")))
 ```
 
+## Compare decisions with the same evidence
+
+Two model names, two policies and two repetitions give eight trials.
+The [comparison](live.rbel.md#repeat-with-the-same-evidence) reuses the
+shortlist and feedback. Chief chooses eight times. Scheduler, Dan and
+Alice each answer once. The identical outcomes need just one review,
+bringing the total to twelve calls.
+
 ```rbel code=compare-check
 (set calls nil)
 (set report (scenarios/office/compare--chiefs '("one" "two") 2 pretend))
 (scenarios/office/check--result 'repeat-only-chief-and-reviewer
   (list (length (record/get report 'trials)) (length calls)) '(8 12))
 ```
+
+## Close Cedar
+
+Chief still picks the second option. The new list now puts Oak there,
+even though Chief’s scripted reason still mentions Cedar. The host
+uses the index to identify the room. An index of 9 falls outside the
+original list and must fail.
 
 ```rbel code=changes-check
 (set remaining (filter scenarios/office/rooms (function (room) (not (identical? (second room) 'cedar)))))
@@ -45,11 +76,21 @@
           (function (role evidence instructions model) '(("index" 9) ("reason" "Unlisted"))))) nil)
 ```
 
+## Read the score counts
+
+In the comparison report, each pair `(2 2)` means that the score 2
+appeared twice for that combination of model and policy.
+
 ```rbel code=summary-check
 (scenarios/office/check--result 'four-conditions-two-trials-each
   (map (record/get report 'summary) (function (row) (record/get row 'scores)))
   '(((2 2)) ((2 2)) ((2 2)) ((2 2))))
 ```
+
+## Close every room
+
+With no room to offer, the office should make no calls to `pretend`
+and return no choice.
 
 ```rbel code=no-rooms
 (set calls nil)
@@ -59,6 +100,11 @@
   (list calls (record/get (record/get empty-office 'decision) 'choice)) '(nil nil))
 ```
 
+## Replay the round with Cedar closed
+
+Replaying the changed round should preserve its shortlist. Chief alone
+gets another turn.
+
 ```rbel code=custom-replay
 (set calls nil)
 (set rerun (scenarios/office/replay--round changed "test" 'baseline pretend))
@@ -66,6 +112,12 @@
   (list (= (record/get changed 'shortlist) (record/get rerun 'shortlist)) calls)
   '(t (chief)))
 ```
+
+## Distinguish a comment from a grade
+
+Back on the original decision, “Good call” adds no grade. Adding
+`+2,` makes the score explicit. The new grade should appear alongside
+Randall’s earlier 0 and the reviewer’s 2.
 
 ```rbel code=reply-to-chief
 (scenarios/office/check--result 'only-explicit-replies-grade

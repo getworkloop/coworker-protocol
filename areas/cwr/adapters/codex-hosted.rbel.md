@@ -1,10 +1,17 @@
-# Conversation worker for a hosted Codex transport
+# How a conversation reaches Codex
 
-Run in a dedicated interpreter per active conversation. The parent owns
-processes and file access. It forwards JSON lines, persists checkpoints
-and can send the prepared interrupt while this adapter waits for a turn.
-Only the private interpreter emits host operations. Provider data is decoded
-as JSON and never treated as a host operation.
+The [host](../../../projects/teamworkloop/io.ts) starts a separate RBel
+worker for each active conversation. The worker decides which messages
+to send to Codex and when to ask for a reply. The host runs the processes,
+handles files and saves the worker’s progress so it can resume a thread.
+
+## Keep provider data separate from host commands
+
+Suppose a tool result contains the word `read`. The host should never
+mistake that text for a request to read another line. Only `emit` writes
+commands to the host. To send a line to Codex, `outbound` wraps it in a
+`write` command. To receive a line, `inbound` asks the host to `read`
+and decodes the reply as JSON.
 
 ```rbel code
 (namespace codex-app-server)
@@ -26,6 +33,15 @@ as JSON and never treated as a host operation.
     (unpack (std/json/decode-tagged line))))
 (codex-app-server/use-transport outbound inbound)
 
+```
+
+## Start or resume a thread
+
+A new conversation needs a thread ID. After a restart the worker asks
+Codex to resume the saved thread and checks the returned ID before
+sending any messages. A different ID stops the delivery.
+
+```rbel code
 (define-function rpc-line (method params)
   (std/json/encode-tagged (list 'object (list "method" method)
     (list "id" method) (list "params" (bel/cons 'object params)))))
@@ -46,6 +62,19 @@ as JSON and never treated as a host operation.
       (unless (and id (string? id) (or (not saved) (= id saved))) (error 'wrong-codex-thread))
       id)))
 
+```
+
+## Give Codex the messages it missed
+
+The host supplies earlier messages separately from the current request.
+Both carry the author and text. History uses `input_text` and the current
+request uses `text`. For images, the worker passes a reference so the
+host can supply the authorized image.
+
+When adding history, the worker skips messages from the assistant.
+Codex already has its own replies in the thread.
+
+```rbel code
 ; The parent substitutes only authorized image handles before writing to
 ; the provider. Large base64 strings never pass through the interpreter.
 (define-function content (row history)
@@ -69,6 +98,16 @@ as JSON and never treated as a host operation.
         (list (list "threadId" thread) (list "items" (bel/cons 'array items)))))
       (codex-app-server/operation-result "thread/inject_items"))))
 
+```
+
+## Show progress without exposing tool output
+
+A person watching the conversation can see that a command failed and
+what exit code it returned. The activity report leaves out the command
+line and its output. A local number connects the start and end of each
+activity without displaying the provider’s ID.
+
+```rbel code
 ; Only public categories and exit codes may leave the worker. Number items
 ; locally so provider IDs, arguments, output and paths stay private.
 (define-function activity-reporter ()
@@ -95,6 +134,19 @@ as JSON and never treated as a host operation.
               (list 'array (second (get id ids)) (second category) label state
                     (if (integer? code) code 'null)))))))))
 
+```
+
+## Follow the active turn
+
+When Codex returns a turn ID, the worker gives the host an interrupt
+request for that thread and turn. The host can send it while the worker
+waits. The worker checks both IDs before reporting an item.
+
+Completed commentary goes to the room as written. The activity report
+above applies to tool events, so the assistant must keep private details
+out of commentary itself.
+
+```rbel code
 (define-function observe-turn (thread)
   (bel/with (turn nil report (activity-reporter))
     (function (event)
@@ -112,6 +164,15 @@ as JSON and never treated as a host operation.
                 (emit "progress" (record/get item "text"))
                 (report item done)))))))
 
+```
+
+## Ask for a reply
+
+The current message starts a turn. Older threads return text directly.
+For the reply protocol, the worker waits for the assistant to publish
+its answer through `cwr_reply`.
+
+```rbel code
 (define-function respond (thread protocol current)
   (outbound (rpc-line "turn/start"
     (list (list "threadId" thread) (list "input" (content current nil)))))
@@ -119,6 +180,22 @@ as JSON and never treated as a host operation.
     (if (= protocol "text") (codex-app-server/await-text thread "turn/start" watch)
         (codex-app-server/await-reply thread (function (call name args) (error 'unsupported-operation)) watch))))
 
+```
+
+## Resume from the last saved message
+
+A delivery with `source` set to zero updates the thread without asking
+for a reply. For a new request, the worker adds any missed history
+first, then sends the current message and saves the answer with its
+source ID.
+
+If the host retries that same request after saving the answer, the
+[checkpoint check](codex-model.rbel.md) returns the saved answer without
+starting another turn. A crash before the save can repeat work. The
+[assistant test](../../../projects/teamworkloop/test_assistant.rbel.md)
+uses a stand-in for Codex to exercise a restart.
+
+```rbel code
 (set active-thread nil)
 (define-function serve-delivery (input)
   (let (_ state cwd write-mode model room source instructions messages current parent) input
