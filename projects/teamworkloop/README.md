@@ -69,6 +69,26 @@ host instance by a UUID that changes on restart.
   counts between events, after store replies, so `pendingWrites` is zero
   at that point. A blocked store can delay the sample.
 
+For managed launch-v4 graphs, the local status command also reports
+`snapshot` when it can identify the release. The operator reads cache
+metadata and the SQLite head. Unknown measurements are null.
+
+- `state: present` means the files exist and metadata looks plausible.
+  Only the worker verifies and decodes the snapshot. Compare `position`
+  with `head` for the number of `outstandingEntries` to replay.
+  `ageSeconds` measures time since the build.
+- `refresh` reports the latest attempt after the manager acquired its lock.
+  Check `refreshAgeSeconds` if a job appears stuck or stopped. A failed
+  attempt increments `consecutiveFailures` and updates `lastFailureAgeSeconds`.
+  A successful check clears the count. Older managers show `unknown`.
+- `startup` describes the running worker. `restored` confirms snapshot
+  recovery, `replay` indicates fallback and `full` means caching was off.
+  Older workers may report only `verified` after authentication.
+  Hosts without startup reporting show `unknown`.
+
+Run `deno test -A projects/teamworkloop/test_snapshot_status.ts` for
+snapshot status coverage.
+
 A running host can accept work immediately after a snapshot. Even all zeros
 do not authorize a restart. An unavailable host or a five-second timeout
 returns a nonzero exit code and leaves the host alone.
