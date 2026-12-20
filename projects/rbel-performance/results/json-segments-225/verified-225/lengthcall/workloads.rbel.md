@@ -1,9 +1,5 @@
 # Public sorting, fold and closure calls
 
-Start with lists of one and two elements. Sorting by length puts
-the longer lists first. Compare that public call with the separate
-closure and fold examples below.
-
 ```rbel id=repeat-bel-sort-by-length example calls=1000
 (sort (of > len) '((a b) (c) (d e) (f)))
 => ((a b) (d e) (c) (f))

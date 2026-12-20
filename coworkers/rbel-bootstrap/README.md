@@ -119,6 +119,13 @@ always runs with the planner off so cache fill order cannot change the
 training workload. The normal development shell includes the matching
 LLVM profile tool.
 
+The [training script](pgo/train.sh) verifies [checksums](pgo/SHA256SUMS)
+before building. It runs the [general examples](pgo/training.rbel.md)
+and [short operations](pgo/training-zero-nano.rbel.md) three times each.
+The [text workload](pgo/training-text.rbel.md) repeats the same one-character
+file read 200 times. Each read should return `T`. These repetitions supply
+the compiler with a profile of operations to optimize.
+
 The first native planner decision covers repeated membership checks in a
 guarded, read-only `some` traversal over symbol rows. After 128 symbol
 visits it can index the first captured membership list on the next probe.
