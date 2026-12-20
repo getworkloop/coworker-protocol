@@ -4909,6 +4909,11 @@ Recursive map respects live bindings and character lists.
 => t
 ```
 
+```rbel example=native-nested-ordinals-keep-the-prefix-and-track-reader-edits
+(rust/test "eval::library::row_index::tests::nested_ordinals_keep_the_prefix_and_track_reader_edits")
+=> t
+```
+
 ```rbel example=native-mixed-ordinal-rows-are-ordered-and-invalidate-on-digit-mutation
 (rust/test "eval::library::row_index::tests::mixed_ordinal_rows_are_ordered_and_invalidate_on_digit_mutation")
 => t
