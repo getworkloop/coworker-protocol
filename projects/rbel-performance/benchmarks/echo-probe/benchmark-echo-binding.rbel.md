@@ -1,5 +1,9 @@
 # Lookup in a live synthetic session
 
+The graph binds three sessions. Look up each binding in reverse
+order of opening. A lookup must return the requested session’s own
+name, even after two more sessions have opened.
+
 ```rbel code
 (namespace nil)
 (require "~cwr")

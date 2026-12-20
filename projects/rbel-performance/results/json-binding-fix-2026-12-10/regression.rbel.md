@@ -1,5 +1,10 @@
 # Rebinding regression
 
+An escape handler changes how the reader handles the next character.
+In the first probe the escape contributes `y` and the replacement
+reader contributes `x`. Getting `yx` shows that the reader used the
+new binding before it finished the string.
+
 ```rbel code
 (load "../../../../areas/rbel/stdlib/json/json.rbel.md")
 ```

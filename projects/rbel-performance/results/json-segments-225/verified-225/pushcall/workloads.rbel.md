@@ -1,5 +1,9 @@
 # Captured mutation and conditional dispatch
 
+Follow the captured accumulator as the function adds one item and
+then two. Each push puts the newest item first. The final reversal
+restores the input order, so pushing `a` and then `b` returns `(a b)`.
+
 ```rbel id=repeat-push-1 example timing=eval calls=24
 (let acc nil
   (do (map (fn (x) (push x acc)) '(a))

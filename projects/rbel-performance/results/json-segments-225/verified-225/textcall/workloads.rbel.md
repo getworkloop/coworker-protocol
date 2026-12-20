@@ -1,5 +1,9 @@
 # Public character, string, lookup and call controls
 
+Use the expected strings to check the character operations before
+comparing their timings. The opening helper moves items to the front
+of a supplied tail, reversing their order as it goes.
+
 ```rbel code
 (def benchmark-reverse-onto (items tail)
   (if items

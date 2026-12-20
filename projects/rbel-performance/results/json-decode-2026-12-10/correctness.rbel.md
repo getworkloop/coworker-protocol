@@ -1,5 +1,9 @@
 # JSON correctness probes
 
+A JSON reader may finish one value while more input remains. Read
+each result as a value followed by the unconsumed text. In the first
+example the reader returns `hello` and leaves the comma for its caller.
+
 ```rbel code
 (load "../../../../areas/rbel/stdlib/json/json.rbel.md")
 ```

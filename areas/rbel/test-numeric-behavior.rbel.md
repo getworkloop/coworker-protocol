@@ -1,6 +1,9 @@
 # Numeric operations and live bindings
 
-Decimal order distinguishes negative, positive and equal values.
+Can the evaluator reuse a comparison after the program changes how
+numbers compare? Start with the ordinary order of negative, positive
+and equal decimal values. The following examples replace comparison
+functions and check that the next call observes each change.
 
 ```rbel example=decimal-order
 (let x (rbel/decimal/from-text "-0.25")

@@ -1,5 +1,9 @@
 # Repeated public sort and closure callers
 
+The setup prepares a list of five integers. The first benchmark
+sorts those same values repeatedly. The following calls exercise
+other ways to pass a function over a collection.
+
 ```rbel code
 (set bench-sort-integers (read '("(5 1 3 2 4)")))
 ```

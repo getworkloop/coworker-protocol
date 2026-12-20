@@ -1,5 +1,9 @@
 # A prior read must not bypass the current grant check
 
+Read the latest inbox with authorization, then ask for it again
+without a grant. The second request must return `permission-denied`
+even when the runtime already knows where to find the record.
+
 ```rbel example=gm-read-grant-rechecked
 (do (require "~@/projects/rbel-performance/benchmarks/history/dungeon.rbel.md")
     (history/read history/small 'latest history/n4)
