@@ -1,16 +1,18 @@
 # JSON in RBel
 
-[[JSON]] is the lingua franca of data on the web, and while we think [[RBel]] will be the de-facto standard someday, we have to work with JSON to interface with other systems and programming languages for now. Our core principles are very simple:
+Suppose a service sends `false` for a flag and `null` for a missing
+note. Both become `nil` in ordinary RBel data. How can the program
+send them back with their original meanings?
 
-1. Use JSON schema at interchange boundries so that we can represent external JSON faithfully inside RBel, and we can represent it faithfully when it leaves RBel. Internally, all JSON-derived data should look and behave the same as all other RBel data.
-2. We do not use JSON datatypes (null, false, for instance) inside of RBel ever. Ever. We find those distinctions inelegant and JavaScript's warts should not be passed to RBel.
-3. JavaScript's `JSON.parse()` is a good enough example of how to handle JSON for most cases. It supports revivers and serializers to take rich JS objects and turn them into compatible strings and vice versa.
-
-JSON is defined by JavaScript / ECMAScript, so when we talk about JSON, we'll default to the most recent standard available.
+Use a [schema](schema.rbel.md) to describe each field at the point
+where the program exchanges JSON. The [writing examples](#write-json-values)
+show how a boolean flag and a missing note make the round trip. For
+a protocol that carries explicit type tags, see [tagged interchange](#tagged-interchange).
 
 ## Read JSON values
 
-We use `std/json/schema` to describe how values enter and leave JSON. We'll load this up front so we can use it throughout.
+Load the schema constructors first. The reader uses the schema to check
+the kind of value it found before returning ordinary RBel data.
 
 ```rbel code=json-schema-dependency
 (namespace std)
@@ -19,7 +21,8 @@ We use `std/json/schema` to describe how values enter and leave JSON. We'll load
 
 ### Whitespace and the next character
 
-Inherently, JSON starts its life as a string, so our first step is to take a string and start doing stuff to it.
+The first non-whitespace character tells the reader what to expect.
+For example, a left bracket starts an array even when spaces precede it.
 
 ```rbel code=json-basics
 (def json/reader/whitespace? (character)
@@ -85,7 +88,8 @@ Whitespace with no following value leaves no next character.
 
 ### Literal values
 
-OK. Now, let's take those strings and start making them RBel Data. We'll start with the constant-y kinds of values.
+The reader recognizes the literal words `true`, `false` and `null`.
+The examples below show which two share a value in RBel.
 
 ```rbel code=json-decode
 (def json/reader/literal (text)
@@ -120,7 +124,8 @@ JSON `null` also becomes `nil`.
 
 ### Strings
 
-Next, let's do strings.
+A JSON string can include escaped control characters. The reader needs
+to distinguish an escape from a literal control character in the input.
 
 The current `chars` table starts with Latin-1 characters in code-point
 order, and Bel lists are one-indexed. Entries 9 and 13 therefore provide
@@ -554,6 +559,9 @@ their last value.
 (export json/first-fields)
 ```
 
+A required field can be present even when its value is `nil`. Check
+for the field itself so a false flag counts as present.
+
 ```rbel code=json-required-properties
 (def json/check-required (object schema)
   (each name (record/get schema "required")
@@ -565,6 +573,17 @@ their last value.
 (export json/reader/default-field)
 (export json/reader/default-check-required)
 ```
+
+### Keep the JSON type until the schema check
+
+The reader keeps the kind of each value alongside its contents.
+For example, an empty array and an empty object both have an empty
+list of contents. Their kinds tell the schema check which one it saw.
+
+Follow `node` into `node-array` for a list of values or `node-object`
+for a list of named fields. Each returns the remaining text so its
+caller can read the next delimiter. Then `node-value` checks the
+expected type, converts the children and applies any `on-read` function.
 
 ```rbel code=json-read-nodes
 (def json/reader/node (text)

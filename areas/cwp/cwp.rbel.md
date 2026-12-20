@@ -1,9 +1,9 @@
 # The Coworker Protocol
 
-We cooperate because we can do things together that none of us could do
-alone. One of the costs of working together is the time we spend telling
-each other what to do. If I have to make every decision about a job I’ve
-asked you to do, how much of the work have I really handed over?
+If I ask an assistant to find a time to meet, can it move an existing
+appointment? Coworker Protocol lets a team describe the work, decide
+who may act and check what happened afterward. The scheduling example
+below shows where the assistant’s judgment ends and my approval begins.
 
 Suppose I ask you to find a time next week when our whole team can meet.
 You notice that the only hour we’re all free falls during dinner for one
