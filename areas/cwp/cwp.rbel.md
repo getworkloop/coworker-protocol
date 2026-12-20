@@ -1,9 +1,10 @@
 # The Coworker Protocol
 
-If I ask an assistant to find a time to meet, can it move an existing
-appointment? Coworker Protocol lets a team describe the work, decide
-who may act and check what happened afterward. The scheduling example
-below shows where the assistant’s judgment ends and my approval begins.
+If I ask an assistant to find a time to meet, can it cancel someone
+else’s appointment? Coworker Protocol lets a team describe the work,
+decide who may act and check what happened afterward. The scheduling
+example shows why finding a time and changing a calendar need separate
+permissions.
 
 Suppose I ask you to find a time next week when our whole team can meet.
 You notice that the only hour we’re all free falls during dinner for one
