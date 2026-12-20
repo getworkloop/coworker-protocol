@@ -112,6 +112,20 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(entries(), saved)
 
 
+    def test_member_upgrades(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "room"
+            with connected(folder) as (_, request):
+                for name in ("justin", "jose"):
+                    self.assertEqual(request([name, "create-coworker", name, "assistant"]),
+                                     ["conflict", name, "reserved-coworker"])
+                self.assertEqual(request(["ok", "create-coworker", "reviewer", "assistant"]),
+                                 ["coworker-created", "ok", {"ref": "reviewer"}])
+            for name in ("justin", "jose"):
+                subprocess.run(["deno", "run", "-A", APP / "io.ts", "add_member", folder, name],
+                               check=True, timeout=180)
+                self.assertTrue((folder / f"{name}.invite").exists())
+
     def test_connected_creation(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "room"

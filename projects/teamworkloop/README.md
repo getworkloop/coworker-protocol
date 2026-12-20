@@ -464,7 +464,9 @@ If the reply is lost, send the same line again as the same member, even
 after a restart. Changing either reference on a successful request ID
 returns `["conflict","request-1","request-id-conflict"]`. A fresh request
 for an existing name returns `duplicate-coworker`. An integration the
-graph doesn't have returns `unknown-integration`.
+graph doesn't have returns `unknown-integration`. Rooms awaiting a documented
+`add_member` upgrade return `reserved-coworker` for the future member's
+reference (Justin or Jose).
 
 Use a lowercase letter followed by up to 63 lowercase letters, digits,
 underscores or hyphens for the new reference. The name `nil` is reserved.

@@ -11,6 +11,13 @@ CLI = HERE.parents[1] / "coworkers/bin/cwr"
 
 
 class Roster(unittest.TestCase):
+    def test_provider_replies(self):
+        host = HERE.parents[1] / "projects/rbel-log/target/debug/rbel-log"
+        result = subprocess.run([host, ":memory:", HERE / "provider.rbel.md"],
+                                cwd=HERE.parents[1], text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.strip(), "replied")
+
     def test_response_session(self):
         host = HERE.parents[1] / "projects/rbel-log/target/debug/rbel-log"
         with tempfile.TemporaryDirectory() as folder:

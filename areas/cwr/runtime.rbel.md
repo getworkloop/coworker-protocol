@@ -1749,8 +1749,8 @@ private configuration stay in the runtime.
 
 Rebuild the dispatch tables from the trusted pack. Keep the live graph's
 state cell, including its log writer, history and open sessions. Only the
-selected route is reused. A response session needs to read pending work and
-reply. Give it those operations only when the source route has them. Keep
+selected route is reused. A responder needs to read pending work and
+reply. Give it those operations only when the source coworker has them. Keep
 the new execution grant separate from the original worker’s grant.
 
 ```rbel code=bind
@@ -1785,16 +1785,21 @@ the new execution grant separate from the original worker’s grant.
         (let (key values) pair
           (unless (identical? key 'capabilities)
             (set pack (record/with pack key (append (record/get pack key) values))))))
-      (let session-grants (when (session-response? configuration (second entry) source)
-                           (record/get (record/get setup 'execution_grants) (list (second entry) source)))
-        (when (or bindings session-grants)
-          (let operations (append '(execute--invocation complete--invocation)
-                             (filter '(read-resource reply_to--message)
-                               (function (op)
-                                 (any? session-grants (function (id)
-                                   (contains? (third (get id (record/get setup 'grants))) op))))))
-            (set setup (record/with setup 'grants
-                        (append (record/get setup 'grants) (list (list grant name operations))))))
+      ; Providers can have separate grants for reading and replying. Only
+      ; execution is tied to the selected route. Keep unrelated operations out.
+      (with (actor (second entry)
+             execute (record/get (record/get setup 'execution_grants) (list actor source))
+             response (when (get 'respond_to--message actions)
+                        (filter '(read-resource reply_to--message publish-progress)
+                          (function (op)
+                            (any? (record/get setup 'grants)
+                              (function ((_ grantee ops))
+                                (and (identical? actor grantee) (contains? ops op)))))))
+             operations (append (when execute '(execute--invocation complete--invocation)) response))
+        (when operations
+          (set setup (record/with setup 'grants
+                      (append (record/get setup 'grants) (list (list grant name operations))))))
+        (when execute
           (set setup (record/with setup 'execution_grants
                       (append (record/get setup 'execution_grants)
                         (list (list (list name route) (list grant))))))))
@@ -1821,7 +1826,10 @@ A different name or integration with that ID is a conflict.
       (or (and key (retry--request key input requests))
           (with (configuration (first graph)
                   next (+ 1 (first state))
-                  updated (roster-configuration configuration name source)
+                  setup (second (record/get configuration 'assembly_inputs))
+                  updated (if (contains? (record/get setup 'reserved_coworker_refs) name)
+                              (error 'reserved-coworker)
+                              (roster-configuration configuration name source))
                   row (list name next
                         (coworker-readers configuration name)
                         (record/create 'kind 'coworker-registration 'ref name

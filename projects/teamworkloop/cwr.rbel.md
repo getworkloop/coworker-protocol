@@ -34,6 +34,10 @@ drive the assistant session. The worker may restart between turns.
                  declared)
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
+                  ; These rooms have a defined sequence of add_member upgrades.
+                  'reserved_coworker_refs (when enabled
+                    (if (= launch/people '(randall dan)) '(justin jose)
+                        (= launch/people '(randall dan justin)) '(jose)))
                   'grants (append (list (list 'host (first launch/people) (bel/cons 'create--conversation access))
                                         (list 'guest (second launch/people) access))
                             (when (contains? launch/people 'justin) (list (list 'design 'justin access)))
@@ -416,7 +420,7 @@ channels without changing the directory.
   (let writer (launch/session name launch/writers)
     (launch/edit (function ()
       (try result (cwr/create--coworker writer (text-to-symbol ref) (text-to-symbol source) key)
-        (if (contains? '(duplicate-coworker unknown-integration request-id-conflict
+        (if (contains? '(duplicate-coworker reserved-coworker unknown-integration request-id-conflict
                          invalid-coworker invalid-graph-configuration) result)
             (list 'array "conflict" key (symbol-to-text result))
             (error result))
