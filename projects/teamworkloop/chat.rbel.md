@@ -59,8 +59,9 @@ reference and a receipt only on the connection that posted the message.
             (send-line peer (if live (append welcome (list (second catalog))) welcome))
             (map (rest (if live (third catalog) catalog)) (function (row)
               (send-line peer (arr "conversation" row 'null))
-              (map (history-for name (second row))
-                (function (msg) (send-line peer (routed msg desktop 'null (second row)))))))
+              ; The store still authorizes every message and quoted source.
+              ; Let the adapter forward this reply without a pipe round trip per frame.
+              (io "desktop-history" store peer name (second row))))
             (send-line peer (arr "ready")))
           (let history (history-for name 1)
             (send-line peer (if desktop
