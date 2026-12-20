@@ -4,14 +4,6 @@
 
 Let coworkers continue coherent work while people and other coworkers collaborate in a shared conversation. Preserve the provenance of what each coworker did, so authorized participants can inspect how a result came about without sending every coworker's full working context to everyone in the conversation.
 
-## Current State
-
-The [analysis](analysis.md) describes the model, wlp-mono precedent and RBel implementation gaps. The grader project reports a synthetic-delivery prototype in PR #130; its current status and applicability need verification. The current work focuses on Codex and supports the Motherboard milestone.
-
-CWR currently stores records in memory. The first Codex result covers two requests and their delegated work in one graph during a runtime session; durable storage and continuity after restart are the next result.
-
-The current runtime checks fixture grants as operation allowlists. The fuller CWP authority model, including target-scoped grants, is separate work.
-
 ## End State
 
 When CWR calls on a coworker, it supplies the current request and a limited selection of shared messages and updates, with their authors and links. The coworker can browse earlier shared history when its permissions allow. It keeps its own working context separate from the shared conversation and other coworkers' histories. CWR records published replies and progress in the shared conversation with their origin and links.
@@ -70,7 +62,7 @@ Verify a caller can request an action and receive its outcome without provider-s
 
 ## Activation / Revalidation
 
-This intent is active. Recheck when adapter behavior, authority, or history ownership changes. Retire when replaced by a published successor.
+Recheck when adapter behavior, authority, or history ownership changes. Retire when replaced by a published successor.
 
 ## Appendix
 

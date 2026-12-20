@@ -4,12 +4,6 @@
 
 Make the owner and purpose of a global binding apparent from its name. Reduce accidental collisions between libraries while keeping Bel’s shared global environment and ordinary symbol behavior.
 
-## Current State
-
-The standard library supplies `record/get`. Document, reader, REPL, and CLI bindings use `rbel/` across Bel definitions, host registrations, generated forms, and startup images. CWP and Text Adventuring sketches use their respective prefixes and retain their pending status.
-
-The `bel/*` names retain their Bel meanings. Protocol identifiers stay unchanged. The migration’s verification notes list the retained private bootstrap names and the checks run so far. [Implementation plan](../../areas/rbel/implementation-plan.md) · [Naming verification](verification.md)
-
 ## End State
 
 Library globals use `/` between the library and name, and kebab-case within each segment:

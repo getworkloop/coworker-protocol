@@ -3,7 +3,7 @@
 These prepared, provider-free cases cover `to-text` on strings, a recording's
 thread key, and conversation records containing transcript and JSON text.
 They reproduce the shapes missing from the short printer benchmarks after
-the [Abracadabra latency investigation](../../projects/rbel-performance/results/proposal-printing/README.md).
+the [Abracadabra latency investigation](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-performance/results/proposal-printing/README.md).
 Every case targets 1 ms, with the tier's existing 1 ms reporting buffer.
 A slow result retains this target; its observed duration does not select its bucket.
 
@@ -86,4 +86,3 @@ fields, not just its text payload.
 \")) ((author_ref proposer) (conversation_ref (abracadabra-instance conversation 1)) (reply_to_message_ref (abracadabra-instance message 2)) (fulfilled_invocation_ref (abracadabra-instance response 3)) (text \"[{\\\"title\\\":\\\"Change the demo heading to Abracadabra Live\\\",\\\"timestamp\\\":\\\"00:00:03\\\",\\\"speaker\\\":\\\"me\\\",\\\"quote\\\":\\\"Please change the demo heading to Abracadabra Live.\\\",\\\"detail\\\":\\\"[ui_morph] Set the demo heading text to \\\\\\\"Abracadabra Live\\\\\\\".\\\",\\\"category\\\":\\\"ui_morph\\\",\\\"confidence\\\":1.0}]\")) ((author_ref caller) (conversation_ref (abracadabra-instance conversation 1)) (text \"**[00:00:08] me:** Also make that heading blue. 
 \")))"
 ```
-

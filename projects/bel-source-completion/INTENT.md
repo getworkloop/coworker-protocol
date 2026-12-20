@@ -4,12 +4,6 @@
 
 Make the full checked-in Bel source executable in RBel. Preserve Paul Graham’s language definitions and examples while supplying the host primitives and bootstrap support needed to run them. Complete the reader and printer as the first milestone, providing ordinary printing, readable data, and the foundation for diagnostic output.
 
-## Current State
-
-RBel runs the reference `read`, `print`, `pr`, and `prn`, their dependencies, and the remaining library in [bel.rbel.md](../../areas/rbel/bel.rbel.md). The CLI and REPL use Bel for value output, saved transcripts, and value-bearing diagnostics. The host provides stream handles and primitive I/O. The bespoke Rust printer and the REPL’s `display-text` operation have been removed.
-
-The reference preserves Paul Graham’s published forms, with RBel-specific implementations in separate bootstrap support. Fresh native and Wasm builds, source comparisons, reference examples, guide sessions, library checks, and stream checks have been exercised after the restoration. The earlier combined verification describes the implementation before this restoration; the current evidence and limits are recorded in [reference coverage](reference-coverage.md). [Integration](integration.md)
-
 ## End State
 
 Every reference definition in [bel.rbel.md](../../areas/rbel/bel.rbel.md) works in RBel, either through the Bel definition itself or an explicitly documented and behaviorally verified bootstrap equivalent. The source’s executable examples pass. Any reference ambiguity or incompatibility is resolved explicitly; marking unsupported behavior as pending does not establish completion.

@@ -4,12 +4,6 @@
 
 Build the Coworker Protocol (CWP) so people, AI, and deterministic software can work together as coworkers. Give them a common way to understand the purpose of work, delegate and receive authority, use judgment within that authority, and verify what happened.
 
-## Current State
-
-- The CWP draft explains the cooperation model, introduces resource addressing, and outlines the core protocol definitions. Several of those definitions are still stubs.
-- The RBel draft describes the literate language conventions and includes an executable document scanner with verification examples. The workspace also contains the Bel guide and source it builds on.
-- The end-to-end walkthrough of a person, an AI coworker, and a software coworker working together under delegated authority is still pending.
-
 ## End State
 
 People, AI, and software can collaborate through the same protocol. A coworker can receive a request, understand the intent and scope of its authority, choose an approach within that scope, and produce an outcome that others can verify. Another coworker can trace that outcome to the actor, the request, and the authority under which the action was taken.

@@ -36,9 +36,8 @@ Mac desktop.
 
 ## Graph attachments
 
-Randall agreed to this direction on December 18, 2026. Implementation is
-pending. The first Desktop workflow is pasting or dropping an image into a
-conversation. The protocol should support arbitrary file types from the start.
+Desktop users can paste or drop an image into a conversation. The protocol
+should support arbitrary file types.
 
 - The graph host stores and protects sent attachments. They remain available
   when the sender disconnects and travel with the graph during backup,

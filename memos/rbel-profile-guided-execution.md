@@ -53,7 +53,7 @@ cannot establish that a plan is safe.
 
 ## What changes for performance work
 
-In the [shared-pair experiment](../projects/rbel-performance/experiment-log.md#scoped-marks-on-shared-compact-scan-nodes-after-28c03da6),
+In the [shared-pair experiment](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-performance/experiment-log.md#scoped-marks-on-shared-compact-scan-nodes-after-28c03da6),
 coworkers traced a slow Echo inbox check to repeated hashing. They tried
 temporary marks, checked that mutation still worked and timed the same
 conversation. A 512-row lookup slowed by 32% in one trial. That finding
@@ -129,4 +129,4 @@ search the planner never sees.
 Leave the next coworker the caller and revision, the strategy RBel chose
 and why, the paired timings and regressions, and the observation that
 would change your recommendation. Link raw samples in the
-[experiment log](../projects/rbel-performance/experiment-log.md).
+project workspace’s experiment log.

@@ -4,17 +4,6 @@
 
 Show how a person, software, and AI can each run the same adventure through Coworker Protocol (CWP). Give new readers a game they can play and a way to follow a player’s request through another coworker’s action to its result.
 
-## Current State
-
-Further Text Adventuring work, including its runtime, graph, pack, and invocation subprojects, is deferred behind the [Motherboard milestone](../../../projects/motherboard/INTENT.md). Existing examples remain available for reuse and focused checks needed by that milestone.
-
-The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) runs the person-backed opening and the software-backed berry turn in RBel. The [demo runtime](./runtime-demo.rbel.md) keeps the adventure in memory. Readers can follow @gm’s berry reply to the player’s message and Roller’s stored outcome. The [live watchtower demo](./play-pocket-monsters.rbel.md) starts a fresh conversation and keeps one Codex thread open across moves in the RBel REPL.
-
-[Dungeon Crawler](./invocation-dungeon-crawler.rbel.md) also assembles the same
-pack with its own crypt setup and game-master bindings. Its person-backed
-opening, deterministic software door check, and person-backed continuation
-exercise the shared conversation and dice contracts without a provider.
-
 ## End State
 
 Readers play Pocket Monsters, a creature-collecting and exploration adventure. They act as the coworker named @you. The coworker named @gm describes the world and decides what happens after the player acts; Roller is a software coworker that supplies repeatable dice rolls.
@@ -51,7 +40,7 @@ Ask Randall before changing what the adventure teaches, the @gm’s shared actio
 
 ## Activation / Revalidation
 
-This intent is inactive. Its subproject intents are inactive. Revalidate with Randall before resuming this project. Existing implementation may be reused for the Motherboard milestone under the active workspace intent.
+Revalidate with Randall before resuming this project. Existing implementation may be reused for the Motherboard milestone under the active workspace intent.
 
 ## Appendix
 

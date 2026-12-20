@@ -1,7 +1,7 @@
 # Run a JSON decoding experiment
 
 The [runner](../experiment.py) automates local verification and reads GitHub checks.
-The coordinator owns the [experiment log](../experiment-log.md), reviews the
+The coordinator owns the project workspace’s experiment log, reviews the
 evidence and merges. Use the [protocol](../experiment-protocol.md) for the
 decision. This version covers compiled evaluator changes for the JSON decoding
 milestone. It runs both executables against the same tracked inputs. A change
@@ -383,7 +383,7 @@ hashes stop the replay. A saved repeat failure exits 1.
 ## Analyze a saved macOS sample
 
 Use [analyze_sample.py](analyze_sample.py) for new profiles and fresh reviews
-of saved reports. The [archived analyzer](../results/dungeon-moves/cpu-sampling-attempt/analyze-sample.py)
+of saved reports. The [archived analyzer](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-performance/results/dungeon-moves/cpu-sampling-attempt/analyze-sample.py)
 belongs to the original evidence. In a profiling script, change only the
 analyzer path and choose a fresh output prefix. To review an existing capture
 without running the sampler or evaluator, use

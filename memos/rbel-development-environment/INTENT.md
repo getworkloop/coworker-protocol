@@ -4,10 +4,6 @@
 
 Explain why we use Nix, direnv, and `coworkers/bin/rbel`, and agree on what a coworker should be able to reproduce from a fresh checkout. Use the first stdout checkpoint to test that agreement.
 
-## Current State
-
-The repository has a pinned Nix flake, a direnv configuration, and a repository-local launcher that prints the Hello World greeting.
-
 ## End State
 
 Two coworkers starting from the same checkout can enter the documented development environment and reproduce the same launcher output with the same toolchain.

@@ -10,3 +10,7 @@ Use these folders to give workspace material a home based on how coworkers use i
 - **`memos/`** holds written guidance, policies, decisions, and analysis that coworkers consult. The [INTENT.md policy](intent.md) belongs here because it explains how to write and use an intent.
 
 Update affected links when moving material between folders.
+
+## Project records
+
+Keep changing priorities, owners, review notes, handoffs and raw experiment output in the graph workspace outside the checkout. Record the revision and next check in `projects/<name>/STATUS.md`. Keep stable contracts, reusable instructions, executable examples and the fixtures needed to reproduce tests in Git.

@@ -56,7 +56,7 @@ The evaluator ABI and WASI stubs are experimental. The continuation probe's stub
 
 ## CPU profile
 
-The [captured CPU profile](2026-12-08-async-capability-node.cpuprofile) is included for inspection.
+The [captured CPU profile](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/experiments/async-host/2026-12-08-async-capability-node.cpuprofile) is included for inspection.
 
 The profile was recorded on the earlier override at commit 307c643; it does not profile the current suspension mechanism. Its profiling script samples for 15 seconds and writes a V8-compatible CPU profile.
 

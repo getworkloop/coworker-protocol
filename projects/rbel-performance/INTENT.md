@@ -6,11 +6,9 @@ Make RBel fast enough to use interactively and to run small protocol rules repea
 
 This project puts the [RBel performance area intent](../../areas/rbel/performance/INTENT.md) into practice. Its benchmarks let coworkers compare successive implementations on the same programs.
 
-## Active Targets
+## Benchmark targets
 
-The current research goal is [Echo at 35 ms per turn through 1,000 turns](echo-performance.md#continuous-conversations). Keep Echo, CWR and the standard training corpus fixed. The JSON direction below applies when working on that family. Existing workload budgets and acceptance checks remain in force.
-
-Start Echo optimization in the [execution planner](../../areas/rbel/performance/projects/execution-planner/INTENT.md). Look for work the program can skip as history grows. Use the [Echo guide](echo-performance.md#choosing-the-next-optimization) to decide when a VM change is warranted.
+For [Echo at 35 ms per turn through 1,000 turns](echo-performance.md#continuous-conversations), keep Echo, CWR and the standard training corpus fixed. Start Echo optimization in the [execution planner](../../areas/rbel/performance/projects/execution-planner/INTENT.md). Look for work the program can skip as history grows. Use the [Echo guide](echo-performance.md#choosing-the-next-optimization) to decide when a VM change is warranted.
 
 See the [performance roadmap](roadmap.md) for the milestones, benchmark IDs and acceptance checks for each family.
 
@@ -23,30 +21,15 @@ Follow the current workload assignments and timing boundaries in the [benchmark 
 - The 10 ms, 100 ms, and 10 s buckets are available for new workloads.
 - The `long` bucket tracks workloads expected to take more than one minute without a latency cap.
 
-Use five-sample medians on the same machine. Buffers are reporting allowances; each workload retains its assigned tier across runs. These active tiers supersede the November checkpoints and targets below.
+Use five-sample medians on the same machine. Buffers are reporting allowances; each workload retains its assigned tier across runs.
 
 ## JSON performance direction
 
-Make JSON processing fast generally, including decoding and encoding, with decoding first. Work up from smaller objects to progressively more complex inputs. For now, the goal is to decode the representative 1,785-byte response with its schema in 1 ms; the earlier 100 ms target is an intermediate milestone. Measure complete decoding over five runs in an initialized evaluator, with input and schema prepared before timing. Include decoding with and without schemas, and address encoding after the decoding work. Continue until progress requires a decision about Bel semantics or the host boundary, or another substantive blocker prevents reliable work.
+Make JSON processing fast generally, including decoding and encoding, with decoding first. Work up from smaller objects to progressively more complex inputs. The target for the representative 1,785-byte response with its schema is 1 ms. Measure complete decoding over five runs in an initialized evaluator, with input and schema prepared before timing. Include decoding with and without schemas, and address encoding after the decoding work. Continue until progress requires a decision about Bel semantics or the host boundary, or another substantive blocker prevents reliable work.
 
-Start from a clean accepted baseline. The experimental commit `444310f` is evidence, not an accepted improvement. Another team will test the larger workflow; a live Hello Assistant exchange is not required.
+Start from a clean accepted baseline. Measure the larger workflow separately.
 
 Use [parallel exploration](experiment-protocol.md#parallel-exploration-and-acceptance) within the current goal. Group compatible improvements to one bottleneck before verification. Merge each verified batch or independent improvement as soon as it passes the applicable correctness, performance, and regression checks on the reference machine and in CI. After each merge, [refresh the baseline](experiment-protocol.md#refresh-merged-main) before choosing the next experiment. When the Git trees match, reuse the verified full suite and rebuild and remeasure the affected workloads on clean main. After every five merges, ask an independent subagent, using the model and reasoning effort best suited to the review, to assess the evidence and suggest new directions.
-
-## Historical Starting State (November 30, 2026)
-
-The benchmark runner took five optimized samples per workload. The November 30, 2026 run provides the historical starting measurements and original checkpoints below. Another RBel benchmark process overlapped the run, so repeat the baseline with the machine idle before attributing a change to an optimization.
-
-| Workload | Observed median | Historical first checkpoint | Historical project target |
-| --- | ---: | ---: | ---: |
-| Cold CLI evaluation of a trivial form | 15.70 s | ≤250 ms | ≤100 ms |
-| Warm list traversal, 8 / 16 / 32 elements | 0.965 / 1.940 / 4.012 s | ≤10 ms each | ≤1 ms each |
-| Warm list allocation | 128.7 ms | ≤10 ms | ≤1 ms |
-| Warm string concatenation, 5 / 25 character prefixes | 2.308 / 9.899 s | ≤10 ms each | ≤1 ms each |
-| Warm REPL submission, 256 checked examples | 9.65 s | ≤250 ms | ≤100 ms |
-| Reader-only paste, 2,000 examples | 0.762 ms | ≤1 ms | ≤1 ms |
-
-Bootstrap closure calls took 308 ns. The optimized correctness suite took 71.35 s, with a 52.57–84.14 s range. Track both as regression checks. The historical targets were medians for these specific inputs, with the executable built before timing. Cold CLI timing includes process launch and runtime initialization. Warm timing starts with a loaded evaluator and prepared input. The full REPL submission includes scanning, validation, evaluation, and transcript assembly.
 
 ## End State
 
@@ -58,15 +41,6 @@ Follow the [RBel performance policy](../../areas/rbel/INTENT.protected.rbel.md#c
 
 Keep the checked-in Bel source authoritative for language behavior, keep the repository launcher as the entry point, and preserve behavior on native and Wasm builds. Preserve document and REPL behavior, including binding precedence, redefinition, pair identity and mutation, continuation behavior, and source-relative loads. Keep benchmark expressions, expected results, and timed boundaries stable when comparing before and after. Treat crashes, stack overflows, and wrong results on valid workloads as correctness bugs. Fix the underlying scenario and verify it with the original workload at its original size.
 
-## Work Sequence
-
-Use the [experiment protocol](experiment-protocol.md) for unattended passes. It sets time and trial limits, defines the evidence needed to retain a candidate, and gives the run a stopping point.
-
-1. **Establish the baseline and split the timings.** Run the existing suite on an idle machine with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh`. Record the revision, machine, compiler, medians, and ranges. Time CLI routing, Bel initialization, reader installation, and the first evaluation separately. Profile a warm 32-element traversal and 25-character concatenation. For the REPL, separate scanning and validation, evaluation and expectation checks, and transcript assembly.
-2. **Bootstrap once per CLI invocation.** Start with `--eval`, which initializes Bel for command routing and again for the requested evaluation. Preserve the document's own bindings and source context when sharing initialization. Remeasure before changing the next startup component. Use the timing breakdown to decide whether to defer setup that a command does not use or reduce the cost of loading the bundled runtime. Check the file, stdin, read, eval, and REPL entry points as the change applies to them.
-3. **Reduce the cost of warm evaluation.** Use the warm profiles to choose a narrow first change. Candidates include walking the dynamic binding stack once, reducing list-to-vector conversions and temporary allocations, and reducing dispatch and parameter binding work. Measure the affected workload and the other warm cases after each change. If these changes leave a large gap to 1 ms, prototype a general VM improvement using common forms and the checked-in Bel evaluator as the reference. Compare results and errors on the same forms before extending coverage.
-4. **Bring the checked REPL submission within budget.** Remeasure after the warm evaluator changes. Optimize the dominant remaining phase, using the timing breakdown from step 1. Keep validation before evaluation and verify that the same input produces the same transcript and display lines.
-
 ## Tradeoffs
 
 Land startup and evaluator changes independently so their effects can be measured. A faster execution path adds maintenance cost. Pursue it when the profile and the remaining gap justify it.
@@ -75,7 +49,7 @@ Land startup and evaluator changes independently so their effects can be measure
 
 Keep changes small and reusable across ordinary Bel programs. Consider VM and plain `.bel` changes first when a `.rbel.md` implementation file looks like a candidate. Treat shortcuts that bypass the evaluator for particular Bel functions or document operations as a host boundary decision to raise for review.
 
-Use the active tier targets to decide which work to continue; retain the original intermediate checkpoints above as historical context. When a change falls within baseline variation, repeat the comparison under the same conditions before claiming a speedup. Keep the full warm workload as the acceptance measure when a narrow benchmark isolates an improvement.
+Use the benchmark tiers to evaluate each change. When a change falls within baseline variation, repeat the comparison under the same conditions before claiming a speedup. Keep the full warm workload as the acceptance measure when a narrow benchmark isolates an improvement.
 
 ## Escalation Conditions
 
@@ -89,7 +63,7 @@ Raise decisions that would change observable Bel behavior, move language policy 
 
 ## Activation / Revalidation
 
-Use this intent for RBel startup, warm evaluation, and checked REPL performance. Revisit the work sequence after the clean baseline and after each checkpoint. Update the budgets explicitly if the reference workloads or machine change.
+Use this intent for RBel startup, warm evaluation, and checked REPL performance. Revisit the targets after the clean baseline and after each checkpoint. Update the budgets explicitly if the reference workloads or machine change.
 
 ## Appendix
 
@@ -98,4 +72,4 @@ Use this intent for RBel startup, warm evaluation, and checked REPL performance.
 - [Language correctness examples](../../areas/rbel/tests.rbel.md)
 - [CLI bootstrap and dispatch](../../coworkers/rbel-bootstrap/bootstrap.rs)
 - [Bel evaluator](../../areas/rbel/bel.rbel.md)
-- [Proposal text serialization coverage and evidence](results/proposal-printing/README.md)
+- [Proposal text serialization coverage and evidence](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-performance/results/proposal-printing/README.md)

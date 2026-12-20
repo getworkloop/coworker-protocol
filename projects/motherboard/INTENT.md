@@ -2,13 +2,7 @@
 
 ## Purpose
 
-Make Motherboard work with one real AI coworker running through RBel CWR. This is the workspace’s highest priority.
-
-## Current State
-
-RBel execution, CWR runtime operations, and agent adapters are available. The complete Motherboard path needs durable storage and end-to-end verification.
-
-A saved Motherboard exchange records the ParentSquare question, Gmail search and read calls, their results, and the answer. It supplies the first acceptance case.
+Make Motherboard work with one real AI coworker running through RBel CWR.
 
 ## End State
 
@@ -46,7 +40,7 @@ Raise changes to the acceptance outcome, authority boundaries, or guarantees oth
 
 ## Activation / Revalidation
 
-This intent is active. Use this intent for the first Motherboard milestone. Revalidate after the case passes, before introducing live Gmail, or if evidence changes the required outcome.
+Use this intent for the first Motherboard milestone. Revalidate after the case passes, before introducing live Gmail, or if evidence changes the required outcome.
 
 ## Appendix
 

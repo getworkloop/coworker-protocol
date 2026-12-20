@@ -16,7 +16,7 @@ The [RBel performance area](performance/INTENT.md) guides how RBel can discover 
 
 The CLI and interactive REPL run RBel documents and expressions, and a test harness checks executable examples. The workspace contains the Bel source, RBel reader and execution rules, and host code.
 
-The [Motherboard milestone](../../projects/motherboard/INTENT.md) needs the evaluator and host operations to run one AI coworker through CWR. This workflow needs end-to-end verification.
+The [Motherboard milestone](../../projects/motherboard/INTENT.md) needs the evaluator and host operations to run one AI coworker through CWR.
 
 ## Constraints
 
@@ -50,7 +50,7 @@ Use the concrete workflow to judge a language change: it should help express the
 
 ## Activation
 
-This intent is active. Use this intent when changing RBel’s language rules, document reader, CLI, REPL, or execution implementation.
+Use this intent when changing RBel’s language rules, document reader, CLI, REPL, or execution implementation.
 
 ## Revalidation
 

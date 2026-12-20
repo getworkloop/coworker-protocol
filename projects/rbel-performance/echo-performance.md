@@ -9,7 +9,7 @@ Keep CWR's history algorithm fixed.
 
 [PR #380](https://github.com/getworkloop/coworker-protocol/pull/380)
 let the planner recognize pair construction through a helper in a recursive
-map. In the [measurement build](experiment-log.md#echo-results-for-pr-380),
+map. In the [measurement build](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-performance/experiment-log.md#echo-results-for-pr-380),
 median turn 60 fell from 757 to 326 ms. That still exceeds the 35 ms goal.
 
 1. Profile late turns again on current main. A three-second sample starting
@@ -63,7 +63,7 @@ The [history benchmarks](benchmarks/history/README.md) separate the
 empty poll after a reply, its session reads and the underlying record
 searches. Use the Dungeon Crawler checkpoint reads as a second workload.
 
-See the [five-sample results](results/echo-f61c2c61.md) and
+See the [five-sample results](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-performance/results/echo-f61c2c61.md) and
 [checked workloads](benchmarks/echo-probe/README.md). The two full
 256-row searches now run in the 1 ms bucket. Run the remaining controls
 directly to investigate a change.
@@ -170,7 +170,7 @@ targets JSON decoding.
 - Pin a clean baseline with identical probes on both builds. Save raw
   samples, build settings, reference machine and revisions. Record the
   hypothesis, primary ID, predicted gain and behavior at risk in the
-  [experiment log](experiment-log.md) before each reversible change.
+  project workspace’s experiment log before each reversible change.
 - Prefer reusable evaluator improvements. Preserve published definitions,
   dynamic rebinding, errors and evaluation order. Stop for a decision on
   semantics or host boundaries before adding special handling.

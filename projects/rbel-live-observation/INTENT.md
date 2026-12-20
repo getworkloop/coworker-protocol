@@ -4,12 +4,6 @@
 
 Let a coworker investigate a slow or apparently frozen RBel program while it is still running. The observation should come from a separate process, so it remains useful when the REPL cannot accept input.
 
-## Current state
-
-While exercising a Codex app-server turn in the REPL, reading and printing its messages repeatedly appeared to freeze. The REPL process used nearly a full CPU core; one long pause occurred while a token-usage event containing large numbers was being printed. The cause has not been established. The turn produced a reply, and its completion event began to appear, but the interactive session could not be used to investigate while it was busy.
-
-Native tools such as macOS `sample` can inspect a running process today, but do not necessarily identify the RBel activity responsible. We do not have an established RBel interface for one process to inspect another running evaluator.
-
 ## End state
 
 A coworker can identify a running RBel process from a separate session, attach an observer, and inspect what it is doing without waiting for the target REPL to finish its current evaluation. A useful first view identifies active RBel work and how long it has been active, and distinguishes execution from waiting where the runtime can support that distinction. Observation should remain available while the target is busy or blocked.

@@ -4,10 +4,6 @@
 
 Show complete adventure turns through the same @gm action contract, then leave readers able to continue playing. Make the requests, replies, and results easy to follow and verify.
 
-## Current State
-
-The [Pocket Monsters walkthrough](./invocation-pocket-monster.rbel.md) loads the shared runtime and an assembled graph. It runs the person-backed opening and the software-backed berry turn, then reads @gm’s reply and Roller’s outcome at the recorded checkpoint. The walkthrough also shows a prepared watchtower reply. The [live REPL demo](./play-pocket-monsters.rbel.md) starts its own watchtower conversation and lets readers continue it with Codex-backed @gm. The [Dungeon Crawler walkthrough](./invocation-dungeon-crawler.rbel.md) runs a person-backed crypt opening and a software door check, then allows person-backed continuation in the same conversation.
-
 ## End State
 
 Readers can paste and run the transcript against the already-created runtime and scenario graph. They start with “Let’s play,” complete person, software, and AI @gm turns, and inspect the resulting messages and outcomes. The transcript ends with “Your turn” and expressions for sending their own next message and requesting an AI-backed response, with the scenario and preceding turns intact.

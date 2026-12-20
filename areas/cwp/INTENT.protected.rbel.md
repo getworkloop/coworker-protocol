@@ -73,7 +73,7 @@ to the underlying records. Reviewing the trace must never repeat the work.
 
 ## Activation
 
-This intent is active. Use this intent when defining CWP resources, actions, authority, and the behavior hosts must preserve.
+Use this intent when defining CWP resources, actions, authority, and the behavior hosts must preserve.
 
 ## Revalidation
 
