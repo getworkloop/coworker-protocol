@@ -1,10 +1,14 @@
 # Bel reader
 
-The reader shared by file loading and interactive submissions follows the dispatch in [Bel's reference reader](bel.rbel.md).
-A cursor is the unread tail of the input character list. Each read returns a
-status, a value or diagnostic, and the cursor after the form. The host uses
-that cursor to recover the original text for saved examples. File loading
-reads and evaluates one form at a time.
+When someone types an example at the prompt, the REPL needs both
+the expression to evaluate and the original text to save. The reader
+uses the same rules for files and interactive input. It follows
+[Bel’s reference reader](bel.rbel.md) and reads one form at a time.
+
+A *cursor* is the part of the character list that remains to be read.
+Each read returns a status, a value or diagnostic, and the next cursor.
+The host can recover the text between the two cursors even when several
+spellings would produce the same value.
 
 `rbel/repl-let` evaluates a list expression once and names its fields in the
 body. The reader and session both use it to unpack their state.
@@ -18,9 +22,14 @@ As in `eatwhite` and `rdword`, a form begins after whitespace and comments.
 A word continues until the next break character. The reader shares its text
 operations with the session and uses the host Unicode whitespace predicate.
 
-In an example, `=>` and `~=>` are expectation markers when they end at
-the same boundaries as ordinary words. A longer word beginning with either
-marker remains a Bel form.
+In `(+ 1 1) => 2`, the reader needs to distinguish the expression from
+the expected result. Follow `repl-break-character` to see where a word
+ends. Then `repl-expectation-marker` checks whether `=>` or `~=>` ends
+at a word boundary. A longer word beginning with either marker remains
+a Bel form.
+
+If the input ends just after the marker, `repl-read-example` reports
+an incomplete example. The expected value is still missing.
 
 ```rbel code runtime
 ; Build fresh binding syntax on each expansion from these fixed templates.

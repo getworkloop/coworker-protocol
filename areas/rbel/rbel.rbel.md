@@ -1,27 +1,39 @@
-# The RBel "language"
+# The RBel language
 
-### By Randall Bennett 29 Nov 2026
+By Randall Bennett · November 29, 2026
 
-RBel is a programming language built for people, ai, and software to work together.
+RBel lets people, AI and software read the same document to understand
+a program. The prose explains why a rule matters. The code implements
+it. Examples show what should happen when someone changes an input.
 
-If Coworker Protocol (CWP) is the operating system for AI, software and people to work together, RBel is the programming language we use to work with it. Here, we're going to define the lowest level definition of RBel.
+Try `(* 2/3 2/3)` in the RBel REPL. The first item names the operation,
+so this multiplies two fractions. The answer should be exactly `4/9`.
+The implementation can change how it stores the numbers as long as it
+preserves that result.
 
-RBel builds on Paul Graham’s Bel and uses Lisp’s parenthesized calls.
-RBel defines its own vocabulary. You can call Bel operations directly
-through `bel/*`, even when the same name means something different in RBel.
+RBel builds on Paul Graham’s [Bel](bel.rbel.md). It uses Lisp’s
+parenthesized calls and defines its own vocabulary. The `bel/` prefix
+lets you call a Bel operation directly when RBel uses the same name
+for something else.
 
-Credits also to Donald Knuth for his literate programming style, and my first exposure to literate programming was literate CoffeeScript, so shout out to them.
-
-Paul Graham's original Bel source was released with an accompanying guide explaining the source code of the actual language. He also described two phases, a formal phase where the language is defined, and an implementation phase where the actual language could be used by a computer. PG stopped at the formal phase intentionally, to try to define the purest form of the language without being limited by efficient implementations that run on regular computers.
+Donald Knuth’s literate programming inspired the format. I first
+encountered the idea through literate CoffeeScript. Graham published
+Bel with a guide to its source and separated the formal definition
+from the question of how to run it efficiently.
 
 ```rbel code
 (namespace nil)
 (require "bel.rbel.md")
 ```
 
-We think similar to PG's interpretation that McCarthy's formal and implementation phases were an accident, we think PG's guide and syntax separation is an accident that can serve as the foundation for our language. RBel at its core is designed to have a single source of truth where AI, software, and humans can all understand and agree on both the strategic ideas behind a bit of information, as well as the tactical execution of the actual code.
+I started with Coworker Protocol. I wanted a way to say exactly what
+coworkers could count on while giving them room to choose how to do
+the work. Bel’s treatment of numbers gave me an example.
 
-I didn't intend to create RBel at all. CWP is only implemented in RBel because every time I tried to implement it another way, I found that I lacked the expressive power to encourage strategic precision while still encouraging tactical ambiguity. An example of Bel's great usage of its own form of tactical ambiguity is how it represents numbers. There is no number type in Bel. Instead, a number is made up as a series of `t` values in a list.
+In the first expression below, the two lists of `t` values in the real
+part represent the numerator and denominator of `2/3`. The imaginary
+part is zero. The last two expressions show imaginary numbers instead.
+These examples are marked `pending`, so the runner skips them.
 
 ```rbel example=bel-number-representation pending
 (lit num (+ (t t) (t t t)) (+ () (t)))
@@ -37,7 +49,9 @@ I didn't intend to create RBel at all. CWP is only implemented in RBel because e
 => +2i
 ```
 
-Luckily, we can just use the regular forms: `2/3`, `3`, `+i`, and `+2i` when we're writing Bel, but under the hood what's happening is we're expressing the intent (a word I'll use frequently) without expressing tactically how it ends up. That means whether the computer stores `2/3` as two ints, a float, whatever, we don't care because we're just trying to express the intent, which is a fraction. When we multiply two fractions together, we get the same result as multiplying two fractions, we don't care how the computer computed it, the AI generated it, or the person calculated it.
+In a program we can write `2/3`, `3`, `+i` and `+2i` directly.
+The next two pending examples show the arithmetic a reader should
+expect from the shorter notation.
 
 ```rbel example=bel-arithmetic pending
 (* 2/3 2/3)
@@ -47,8 +61,10 @@ Luckily, we can just use the regular forms: `2/3`, `3`, `+i`, and `+2i` when we'
 => 0.3
 ```
 
-We're doing a similar thing, but unlike 2019 when PG released Bel, we have large language models that can help build the implementation phase alongside the formal phase without the two causing cross contamination (I hope). While I've been writing the preceding text, GPT 6.2 Astra on max reasoning effort has been busy taking a simple call `(nof 10 (rand 10))` and optimizing it from its original interpreted state at about 5 seconds to under 1ms. Obviously we intend to get it to be faster than that, but the point is I'm not writing the compiler / interpreter, GPT is, and it's writing it in RBel and turning that into Web Assembly.
-
+While I was writing this explanation, GPT 6.2 Astra was working on
+how quickly RBel could run `(nof 10 (rand 10))`. That division of
+work matters to me. We can check what an expression promises while
+someone else works on making it faster.
 
 ## Startup and loading
 
@@ -99,9 +115,12 @@ definitions and follow the shared assignment rules below.
 
 ## The syntax
 
-RBel only has two real concepts: Blocks and directives. Prose blocks are what you're reading now... they're not meant to be interpreted literally and serve as strategic guiding information for judgement in creation and maintainance of "interpreted blocks."
+An RBel document combines Markdown prose and fenced blocks. The prose
+explains the decisions a maintainer needs to preserve. Directives on
+the opening fence tell the interpreter how to handle the contents.
 
-Interpreted blocks fit into a markdown fence like this:
+The first fence below has no directives. The next three show how
+`pending` disables a string, a piece of code and an example.
 
 ```rbel
 This is an rbel interpreted block with no directives.
@@ -120,7 +139,9 @@ This is a sample of a disabled string block.
 => ("This is an sample of a disabled example block.")
 ```
 
-Here's our actual reader for blocks.
+When RBel evaluates a form, it decides whether to display the result.
+An example can supply an expectation. If the result disagrees, the
+diagnostic shows both values.
 
 ```rbel code runtime
 (def rbel/run-example? (context)
@@ -152,24 +173,23 @@ Here's our actual reader for blocks.
             (rbel/example-result value expectation))))))
 ```
 
-Directives are a series of key/value properties on the same line as that describe how an interpreter should actually process a block.
-
 ### Directives
-`id=$SLUG` - Identify a block by a specific slug.
-`bind=$VARNAME` - Bind the block value to `$VARNAME` in the current file or REPL scope.
-`type=prose` - Blocks which are plain text used to describe strategy. Normally, prose is is inferred as each heading, with a slugified version of the heading or an explicit id defined in {#$SLUG} available for references.
-`type=string` - A block that can be used in code as well as explaining an idea. Almost always used with bind.
-`type=code` - A block of bel code which should be evaluated.
-`example` - A block that illustrates an expression and can specify an expected result. Normal document execution skips it. Example-mode loads run it.
-`pending` - A block which has been disabled.
 
-
+| Directive | Purpose |
+| --- | --- |
+| `id=$SLUG` | Give the block a stable name. |
+| `bind=$VARNAME` | Bind its value in the current file or REPL scope. |
+| `type=prose` | Explain a decision in plain text. |
+| `type=string` | Make text available as a string. |
+| `type=code` | Evaluate the forms in order. |
+| `example` | Run an illustration in example mode, optionally checking a result. |
+| `pending` | Skip this block. |
 
 ### Prose blocks
 
-Prose blocks are what you're reading right now. They are intended to explain the strategy and intent behind an idea, and explain it as precisely as is reasonable without limiting the executional ability of others to tactically interpret the instructions in the best possible way. Prose blocks are never exposed to other blocks... they serve as strategic explanation and should necessarily not be used during tactical execution.
-
-While you can create prose blocks using fences, I'm not sure why you'd do that.
+Use ordinary Markdown to explain why the code works this way and
+what another implementation must preserve. The interpreter skips
+that explanation. The next fence shows the explicit prose form.
 
 ```rbel type=prose pending
 ## Sample prose block
@@ -308,36 +328,34 @@ Use `rbel/set-unsafe` for a deliberate override. It accepts the same assignments
 
 ### Example directive
 
-Tactical examples can help reduce strategic ambiguity, but we don't want them to run during normal program operations.
+Run examples to check the behavior a document describes. Ordinary
+loads skip them. The snippets here are marked `pending` to illustrate
+the syntax without running the forms.
 
 ```rbel type=code example pending
 (prn "Running checks...")
 ```
 
-It's possible to use example blocks as tests too. When you have an expression, some form of `>` operator, and then another expression (the way the REPL would represent it) serves as both an illustration as well as a test.
-
-The `=>` operator is the "true" operator.
+Use `=>` when the result should equal the value on the next line.
 
 ```rbel type=code example pending
 (+ 1 1)
 => 2
 ```
 
-The `~=>` is the false operator.
+Use `~=>` when the result should differ from the value shown.
 
 ```rbel type=code example pending
 (+ 1/10 1/5)
 ~=> 0.30000000000000004
 ```
 
-The `err>` operator is the "expected error" operator.
+This pending example sketches an expected error for division by zero.
 
 ```rbel type=code example pending
 (/ 1 0)
 err> "Error: Cannot divide by zero."
 ```
-
-We expect the example blocks serve as readable versions of software tests.
 
 ### Recorded output
 

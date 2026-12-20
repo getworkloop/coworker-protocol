@@ -1,17 +1,17 @@
 # JSON Schema in RBel
 
-[[JSON]] is a somewhat compact representation of data that is the standard way computers exchange rich data on the internet. In RBel, we use JSON to interchange with other computers, but internally, we represent data however the program prefers. JSON Schema gives us the opportunity to define how data enters and leaves our system as JSON, without having to support most JSON types internally.
+A service expects a string. What should happen when a caller supplies
+a number? A schema describes the value the service accepts. The
+[JSON reader](json.rbel.md#supported-schema-checks) uses that description
+to report a mismatch before the application uses the value.
 
-Our principles for JSON Schema in RBel are:
-
-1. Use `std/json/schema` constructors to readably create compatible JSON Schema.
-2. Follow the current [JSON Schema](https://json-schema.org/) standard, which we use as draft 2020-12,  as faithfully as possible.
+The `std/json/schema` constructors build entries for [JSON Schema](https://json-schema.org/)
+draft 2020-12. The reader checks a subset of those rules.
 
 ## General constructs
 
-A schema describes what a JSON value can contain. It can specify things like
-the type of value or the properties of an object. Put these descriptions in a
-list to make a schema.
+Start with a list containing one entry. The key `"type"` identifies
+the rule and `"string"` names the expected type.
 
 In schema data, use the symbols `t`, `false`, and `null` for JSON true,
 false, and null. They are distinct from strings with the same spelling.

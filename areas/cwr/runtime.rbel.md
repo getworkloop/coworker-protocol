@@ -1,26 +1,32 @@
 # In-memory Coworker Runtime
 
-This runtime stores CWP graph records in memory and supplies participant-bound
-sessions, checkpoint reads, and action execution. The [Roller lifecycle](../cwp/text-adventuring/invocation-roller.rbel.md)
-shows a complete software action; the [person-backed lifecycle](../cwp/text-adventuring/invocation-person.rbel.md)
-shows pending work completed through the REPL. [Pocket Monsters](../cwp/text-adventuring/invocation-pocket-monster.rbel.md)
-uses the same records and execution path. By default, stopping the runtime discards its state.
+When a coworker changes a resource, what can another coworker read?
+The runtime checks who may read the record and which version was
+visible at the requested checkpoint. A checkpoint marks one committed
+change to the graph. All records in that change become visible together.
 
-This is a small executable implementation of the [action lifecycle](cwr.rbel.md#action-lifecycle).
-Its fixture grants are operation allowlists, not the full policy model described
-by CWP. The earlier conversation operations below retain their demo contracts;
-the configured action path separates admission, executor receipt, and result submission.
+Try the [Roller walkthrough](../cwp/text-adventuring/invocation-roller.rbel.md)
+to follow a software action from request to result. The
+[person-backed walkthrough](../cwp/text-adventuring/invocation-person.rbel.md)
+lets a person complete pending work in the REPL.
+[Pocket Monsters](../cwp/text-adventuring/invocation-pocket-monster.rbel.md)
+uses the same [action lifecycle](cwr.rbel.md#action-lifecycle).
 
-`cwr/create--graph` validates the pack, owner, setup and installed adapters before
-initializing resources at checkpoint zero. Coworker declarations become resources readable by their graph owner and the
-coworker itself under the applicable read grants. Each commit creates a new
-checkpoint and adds all of its records at once. The
-runtime keeps earlier versions in memory so callers can read a resource as it
-existed at a particular checkpoint. Starting a new graph gives the
-walkthrough a fresh adventure.
+The examples use grants that list allowed operations. They cover part
+of the CWP policy model. The conversation demos keep their earlier
+contracts. For a configured action the runtime separately records
+admission, receipt by the executor and submission of the result.
 
-The optional [log adapter](adapters/graph-log.rbel.md) attaches a writer to
-the state cell after recovery. It records the change before the new state
+## Read a graph at a checkpoint
+
+Before creating the first records at checkpoint zero, `cwr/create--graph`
+validates the pack, owner, setup and installed adapters. With the
+appropriate grants, the graph owner and each coworker can read that
+coworker’s declaration.
+
+The runtime keeps previous versions in memory. By default, stopping
+the runtime discards them. The optional [log adapter](adapters/graph-log.rbel.md)
+attaches a writer to the state cell after recovery. It records the change before the new state
 becomes visible. A failed append leaves the old state in place.
 
 ```rbel code=graph-storage
@@ -1388,10 +1394,19 @@ for an example of a pack and host registration assembled together.
 (export expand--template)
 ```
 
-Validation checks coworkers, integration ownership and modes, default routes,
-action contracts, resource slots, parameter shapes, and grants. Required grants
-describe the pack's local operating needs; the host must supply them explicitly
-in setup. Loading pack declarations alone grants no authority and creates no graph.
+### Check the authority supplied by the host
+
+A pack can declare that a coworker needs permission to act. Loading
+the pack grants nothing. The host supplies the grants during setup.
+
+First, `assembly-valid?` checks the parameter values before substituting
+them into the pack. Then `expanded-assembly-valid?` checks the resulting
+coworkers, routes, actions and resources against the setup. Follow
+`required_grants` to see why a grant with the right name can still fail.
+It must belong to the requested coworker and cover every required
+operation. For each route in `execution_grants`, the coworker needs
+permission to execute and complete the invocation. Finally, every
+action binding must have a corresponding entry.
 
 ```rbel code=validate-assembly
 (define-function assembly-valid? (pack setup adapters)
