@@ -1496,7 +1496,7 @@ PRS_IMAGE_SOURCES = {
     'areas/rbel/bel.rbel.md': '29582267f238f0b0996e85673e6b84dfad28653033580acc684beca545235218',
     'areas/rbel/bootstrap-reference-overrides.bel': '70a30677fcd58307ad5ef2c3680884c77f573f75234c9e1cd1cd2b709b22862e',
     'areas/rbel/bootstrap-arithmetic.bel': '7fd90d4a04514b823de454e87b0b102a71972255737cbf8f43ef8904b4bd775c',
-    'areas/rbel/bootstrap-assignment.bel': 'af8e78f18978eb06b9fb8d0548721e1d7826510b3c68821bdcb8376e48a88c20',
+    'areas/rbel/bootstrap-assignment.bel': '69045200bcf6e83b68e36eb0786e1899198775ff3eaa332a7b26167400a7ab54',
     'areas/rbel/bootstrap-control.bel': '013a49115152896307a42759a84ef0d6655cb42f1029e24880d211ee676ca691',
     'areas/rbel/bootstrap-core.bel': '952ff1683f85051bf0d95f95826c3d1fd59b8b8deffadeb28922f2affb129e41',
     'areas/rbel/bootstrap-dispatch.bel': '7f82087401ca3f7fe81ef8b19bf3608b54de901910d8c7f472d197805a5a4a38',

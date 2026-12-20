@@ -161,12 +161,12 @@
       (rev copies)))
 
 ; The decimal reader treats an ASCII letter followed by these characters as
-; one bare symbol. A standalone slash also has a bare spelling.
+; one bare symbol. Alphabetic includes underscore here, only in the tail.
+; A standalone slash also has a bare spelling.
 (def rbel/plain-symbol-tail (chars)
   (if (no chars) t
       (let c (car chars)
-        (and (no (id c \_))
-             (or (rbel/alphabetic-character c)
+        (and (or (rbel/alphabetic-character c)
                  (in c \0 \1 \2 \3 \4 \5 \6 \7 \8 \9 \/ \-))
              (rbel/plain-symbol-tail (cdr chars))))))
 
@@ -324,24 +324,8 @@
 (def rbel/fresh-readable-text (value)
   (rbel/readable-tree-text value nil))
 
- ; Public prs prints shared acyclic subtrees repeatedly; the general printer
+; Public prs prints shared acyclic subtrees repeatedly. The general printer
 ; still needs the stricter global sharing check for graph labels.
-(def rbel/prs-symbol-tail (chars)
-  (if (no chars) t
-      (let c (car chars)
-        (and (or (id c \_) (rbel/alphabetic-character c)
-                 (in c \0 \1 \2 \3 \4 \5 \6 \7 \8 \9 \/ \-))
-             (rbel/prs-symbol-tail (cdr chars))))))
-
-(def rbel/prs-token (value fuel)
-  (or (rbel/plain-symbol-name value)
-      (and (id (type value) 'symbol) (rbel/repl-host 'stable-printer-spelling)
-           (let name (nom value)
-             (if (and (no (id (car name) \_)) (rbel/alphabetic-character (car name))
-                      (rbel/prs-symbol-tail (cdr name))) name)))
-      (and (pair value) (id (car value) 'lit)
-           (rbel/real-number-text value fuel))))
-
 (def rbel/prs-string (chars reversed active fuel)
   (rbel/prs-string-loop chars reversed fuel chars chars))
 
@@ -372,7 +356,7 @@
                 next (cadr item)))))))
 
 (def rbel/prs-item (value reversed active fuel)
-  (let token (rbel/prs-token value fuel)
+  (let token (rbel/tree-token value fuel)
     (if token (list (rbel/repl-reverse-onto token reversed) fuel)
         (and (pair value) (char (car value)))
         (rbel/prs-string value (join \" reversed) active fuel)
