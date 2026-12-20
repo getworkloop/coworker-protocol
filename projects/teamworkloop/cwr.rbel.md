@@ -85,7 +85,8 @@ so the reader’s access also matters when looking up the original message.
           row (list 'array (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (read-data source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) '(array))
-                      (or (record/get message 'posted_ms) 0) (or (record/get message 'files) '(array))))))
+                      (or (record/get message 'posted_ms) 0) (or (record/get message 'files) '(array)))
+                (let work (record/get message 'work_updates) (when work (list work))))))
 
 (define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
 (define-function launch/session (name sessions)
@@ -367,7 +368,7 @@ receipt so the caller can retry the stop even after the host restarts.
             '(array "stopped"))
         '(array "denied"))))
 
-(define-function launch/reply (key text time)
+(define-function launch/reply (key text time updates)
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
     (unless work (error 'wrong-response))
     (launch/edit (function ()
@@ -375,7 +376,7 @@ receipt so the caller can retry the stop even after the host restarts.
         (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
         (cwr/get--session-grants launch/responder))
       (let outcome (cwr/read--resource launch/responder (cwr/await--outcome launch/responder work))
-        (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time))))
+        (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))))
     (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
@@ -395,6 +396,8 @@ channels without changing the directory.
   (let args (std/json/decode-tagged line)
     (unless (and args (identical? (first args) 'array)) (error 'invalid-command))
     (rest args)))
+; Work updates are for room readers, never input to later assistant turns.
+(define-function launch/input (ref) (take (launch/read launch/assistant ref) 8))
 (define-function launch/request (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
@@ -417,11 +420,11 @@ channels without changing the directory.
                          (and (> (third ref) name) (or (= key 0) (< (third ref) key))
                               (not (find launch/stopped (function (row) (= (third row) (third ref))))))))
             (list 'array launch/instructions
-              (bel/cons 'array (map fresh (function (ref) (launch/read launch/assistant ref))))
-              (if (> key 0) (launch/read launch/assistant (cwr/create--ref launch/instance 'message key)) '(array))
+              (bel/cons 'array (map fresh launch/input))
+              (if (> key 0) (launch/input (cwr/create--ref launch/instance 'message key)) '(array))
               (let row (get n (launch/directory))
                 (or (when (and (= name 0) (> (third (drop row 1)) 0))
-                      (safe (launch/read launch/assistant
+                      (safe (launch/input
                         (cwr/create--ref launch/instance 'message (third (drop row 1))))))
                     '(array))))))
         (= op "positions")
@@ -461,7 +464,7 @@ channels without changing the directory.
         (and enabled (= op "stop")) (launch/stop name target key text)
         (and enabled (= op "job-count")) (list 'array (length launch/queue))
         (and enabled (= op "jobs")) (bel/cons 'array (map launch/queue launch/job))
-        (and enabled (= op "reply")) (launch/reply name key text)
+        (and enabled (= op "reply")) (launch/reply name key text (second rest))
         (error 'invalid-command)))))
 
 ```

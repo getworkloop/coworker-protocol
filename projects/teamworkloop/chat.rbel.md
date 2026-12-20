@@ -39,7 +39,7 @@ reference and a receipt only on the connection that posted the message.
         (rest source) (arr author text quote)
         (arr author text))))
 (define-function routed (row desktop receipt n)
-  (append (frame row desktop receipt) (when (identical? desktop 'v2) (list n (first (drop row 6)) (second (drop row 6))))))
+  (append (frame row desktop receipt) (when (identical? desktop 'v2) (bel/cons n (drop row 6)))))
 (define-function broadcast (deliveries sender receipt n)
   (map clients
     (function ((peer person desktop))
