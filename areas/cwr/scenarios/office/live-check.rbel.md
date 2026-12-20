@@ -13,6 +13,9 @@ prefer to join online. Chief always picks the second option, initially
 Cedar. The reviewer checks the decision without seeing the model,
 policy or plan. The call list records who spoke and in what order.
 
+The reviewer gives the decision a 2. Randall gives it a 0 and asks for
+more context. Both judgments should remain visible on the same decision.
+
 ```rbel code=check-live
 (require "live.rbel.md")
 (set calls nil)
@@ -33,14 +36,6 @@ policy or plan. The call list records who spoke and in what order.
   '(scheduler dan-person alice-person chief reviewer))
 (scenarios/office/check--result 'chief-chooses-listed-room
   (record/get (record/get (record/get run 'decision) 'choice) 'room) 'cedar)
-```
-
-## Keep both grades
-
-The reviewer gives the decision a 2. Randall gives it a 0 and asks for
-more context. Both judgments should remain visible on the same decision.
-
-```rbel code
 (scenarios/office/grade--round review 0 "Need more context")
 (scenarios/office/check--result 'same-subject-independent-grades
   (scenarios/office/compare--grades review)
