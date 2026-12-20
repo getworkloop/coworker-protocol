@@ -11,6 +11,9 @@ CLI = HERE.parents[1] / "coworkers/bin/cwr"
 
 
 class Roster(unittest.TestCase):
+    def test_included_pack(self):
+        self.check_fixture("included.rbel.md", "included")
+
     def test_office(self):
         self.check_fixture("office.rbel.md", "scheduled")
 

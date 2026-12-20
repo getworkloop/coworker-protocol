@@ -164,10 +164,25 @@ the same game master outside the pack.
 
 Scoping follows the declaration fields. Software handlers and action validators
 are passed through as function values, so inclusion preserves their code and
-lexical bindings.
+lexical bindings. Integration settings follow the route name. A native tool
+keeps its public name and action while its local target and route acquire the
+pack namespace.
 
 ```rbel code=scope-pack-declarations
+(define-function scope--tool (tool namespace names)
+  (map tool (function ((key value))
+    (list key (if (contains? '(target integration) key)
+                  (create--pack-reference namespace names value) value)))))
+
 (define-function scope--coworker (coworker namespace names)
+  (each field '(integration_preferences integration_instructions native_tools)
+    (when (get field coworker)
+      (let entries (map (record/get coworker field)
+                     (function ((route value))
+                       (list (create--pack-reference namespace names route)
+                         (if (identical? field 'native_tools)
+                             (scope--tool value namespace names) value))))
+        (set coworker (record/with coworker field entries)))))
   (put 'ref (list (get--pack-name namespace (record/get coworker 'ref)))
     (put 'integrations
       (list (map (record/get coworker 'integrations) (function (entry) (prepend (rest entry) (get--pack-name namespace (first entry))))))
