@@ -1,5 +1,10 @@
 # Optional binding behavior
 
+An omitted argument and an explicit `nil` can produce the same
+value. A default expression with a visible side effect reveals
+whether it ran. Supplying a value should skip the default and
+preserve the caller’s object.
+
 ```rbel id=implicit-default example
 ((fn (x (o y)) (list x y)) 'a)
 => (a nil)

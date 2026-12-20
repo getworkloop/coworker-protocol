@@ -1,5 +1,9 @@
 # Select a row by owner and allowed operations
 
+The red row belongs to `a` but allows only editing. The blue row
+also permits reading. A successful search returns the list starting
+at blue. Asking for green fails because green belongs to `b`.
+
 ```rbel code
 (namespace nil)
 (set rights '((red a (edit)) (blue a (read edit)) (green b (read))))

@@ -1,5 +1,10 @@
 # Echo value packing
 
+What does it cost to encode a single message reference? The
+[encoder](pack-setup.rbel.md) preserves the order and type of all
+three parts. The last field carries the integer tag even though the
+digits travel as text.
+
 ```rbel code=setup
 (namespace nil)
 (require "pack-setup.rbel.md")

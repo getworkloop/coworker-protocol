@@ -1,5 +1,9 @@
 # Prepared Echo rows
 
+Prepare two lists before timing the [search](benchmark-echo-search.rbel.md).
+The keys run from 1 to 32 or from 1 to 256. Saving each last row lets
+the benchmark check whether the search returned the original row.
+
 ```rbel code=setup
 (namespace nil)
 (def bench/rows (n)

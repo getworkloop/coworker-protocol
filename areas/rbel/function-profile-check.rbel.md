@@ -1,5 +1,11 @@
 # Function profile test cases
 
+The [profiler tests](../../coworkers/rbel-bootstrap/test_function_profile.py)
+need calls with predictable shapes. Compare `forward`, which calls
+`inner` once, with `outer`, which calls it twice. Use `descend` to
+follow recursion and `fail` to see what the profiler records when
+a call ends in an error.
+
 ```rbel code
 (namespace trace-check)
 (def inner (value) (list value))

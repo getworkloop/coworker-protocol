@@ -1,7 +1,13 @@
 # Exact values across representations
 
-Each example starts with ordinary Bel values, compact integers or finite
-decimals. A true comparison must survive conversion between representations.
+How can a finite decimal and a fraction give an exact answer together?
+Start with `0.5`. Adding one third should give five sixths. Dividing
+one by three and multiplying by three should recover one exactly.
+
+The first group mixes Bel numbers, compact integers and finite
+decimals. For rounding, compare the floor and ceiling of `-0.5`. The
+last example in this group checks that dividing by zero still raises
+an error.
 
 ```rbel example=public-exact-arithmetic-combines-representations
 (= (+ (rbel/integer/from-text "1000") 1) (rbel/integer/from-text "1001"))

@@ -224,6 +224,16 @@ new verification.
 
 ## Check callers during discovery
 
+The caller check compares the entire workload document with its saved
+fingerprint. Keep the inputs intact when interpreting a result.
+
+| Workload | What to look for |
+| --- | --- |
+| [lengthcall](../results/json-segments-225/verified-225/lengthcall/workloads.rbel.md) | Longer lists come first. Compare the public sort with the separate closure and fold examples. |
+| [pushcall](../results/json-segments-225/verified-225/pushcall/workloads.rbel.md) | Each push puts the newest item first. The final reversal restores input order. |
+| [sortcall](../results/json-segments-225/verified-225/sortcall/workloads.rbel.md) | The first benchmark sorts the same five integers repeatedly. |
+| [textcall](../results/json-segments-225/verified-225/textcall/workloads.rbel.md) | Check the expected strings before comparing timings. The helper reverses the prefix twice to preserve its order. |
+
 Use a clean candidate checkout containing the helper, both same-host reference
 runs and a prebuilt native PGO executable in `$runs/early/native`. Supply the
 full candidate commit and binary SHA-256 recorded at build time. The helper
