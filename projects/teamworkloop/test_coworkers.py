@@ -1,4 +1,4 @@
-"""Discover coworkers over a real desktop-v2 connection on a disposable graph."""
+"""Create and discover coworkers over a real desktop-v2 connection on a disposable graph."""
 import json
 import os
 from pathlib import Path
@@ -17,7 +17,7 @@ CLI = APP.parents[1] / "coworkers/bin/cwr"
 
 
 @contextmanager
-def connected(folder):
+def running(folder):
     host = subprocess.Popen(
         ["deno", "run", "-A", APP / "io.ts", "chat", "host", folder,
          "--port", "0", "--assistant"],
@@ -28,26 +28,39 @@ def connected(folder):
         if not select.select([host.stdout], [], [], 120)[0]:
             raise TimeoutError("waiting for host")
         port = int(host.stdout.readline().split()[-1])
-        invite = json.loads((folder / "dan.invite").read_text())
-        tls = ssl.create_default_context(cadata=invite["cert"])
-        with socket.create_connection(("127.0.0.1", port), timeout=120) as conn, \
-                tls.wrap_socket(conn, server_hostname="launch.local") as peer, \
-                peer.makefile("rb") as lines:
-            peer.sendall(f"desktop-v2 {invite['token']}\n".encode())
-            welcome = json.loads(lines.readline())
-            while json.loads(lines.readline())[0] != "ready":
-                pass
-
-            def roster():
-                peer.sendall(b"list-coworkers\n")
-                return json.loads(lines.readline())
-
-            yield welcome, roster
+        yield port
     finally:
         if host.poll() is None:
             host.terminate()
         host.wait(timeout=30)
         host.stdout.close()
+
+
+@contextmanager
+def client(folder, port, name):
+    invite = json.loads((folder / f"{name}.invite").read_text())
+    tls = ssl.create_default_context(cadata=invite["cert"])
+    with socket.create_connection(("127.0.0.1", port), timeout=120) as conn, \
+            tls.wrap_socket(conn, server_hostname="launch.local") as peer, \
+            peer.makefile("rb") as lines:
+        peer.sendall(f"desktop-v2 {invite['token']}\n".encode())
+        welcome = json.loads(lines.readline())
+        history = []
+        while (frame := json.loads(lines.readline()))[0] != "ready":
+            history.append(frame)
+
+        def request(command=None):
+            line = "list-coworkers" if command is None else json.dumps(command)
+            peer.sendall((line + "\n").encode())
+            return json.loads(lines.readline())
+
+        yield welcome, request, history, lines
+
+
+@contextmanager
+def connected(folder):
+    with running(folder) as port, client(folder, port, "dan") as (welcome, call, _, _):
+        yield welcome, call
 
 
 class Discovery(unittest.TestCase):
@@ -56,8 +69,7 @@ class Discovery(unittest.TestCase):
             root = Path(tmp)
             folder = root / "room"
             db = folder / "launch.sqlite"
-            # A separate local CWR session writes the registration. The TLS
-            # client can only request the roster for its authenticated graph.
+            # Exercise discovery after a write from a separate local CWR session.
             for name in ("assistant", "pack", "directory", "cwr"):
                 shutil.copy(APP / f"{name}.rbel.md", root)
             with (root / "cwr.rbel.md").open("a") as f:
@@ -97,6 +109,57 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(entries(), saved)
             with connected(folder) as (_, roster):
                 self.assertEqual(roster(), ["coworkers", updated])
+                self.assertEqual(entries(), saved)
+
+
+    def test_connected_creation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "room"
+            db = folder / "launch.sqlite"
+
+            def entries():
+                with sqlite3.connect(db) as conn:
+                    return conn.execute("SELECT * FROM log ORDER BY position").fetchall()
+
+            create = ["request-1", "create-coworker", "reviewer", "assistant"]
+            created = ["coworker-created", "request-1", {"ref": "reviewer"}]
+            with running(folder) as port, client(folder, port, "dan") as a, \
+                    client(folder, port, "randall") as b:
+                welcome, dan, history, _ = a
+                _, randall, _, lines = b
+                self.assertIn("create-coworker", welcome[-1])
+                self.assertEqual(dan(), randall())
+                original = dan()[1]
+                message = dan(["post-1", "Existing message", 1])
+                self.assertEqual(message[0], "message")
+                broadcast = json.loads(lines.readline())
+                self.assertEqual(broadcast[1], message[1])
+                before = entries()
+                self.assertEqual(dan(create), created)
+                saved = entries()
+                self.assertEqual(saved[:-1], before)
+                self.assertEqual(dan(create), created)
+                expected = ["coworkers", original + [
+                    {"ref": "reviewer", "actions": ["respond_to--message"]}]]
+                self.assertEqual(dan(), expected)
+                self.assertEqual(randall(), expected)
+                # A different caller cannot replay Dan's receipt.
+                self.assertEqual(randall(create), ["conflict", "request-1", "duplicate-coworker"])
+                for name, source in [("other", "assistant"), ("reviewer", "dan")]:
+                    self.assertEqual(dan([*create[:2], name, source]),
+                                     ["conflict", "request-1", "request-id-conflict"])
+                self.assertEqual(dan(["invalid", "create-coworker", "two words", "assistant"]),
+                                 ["conflict", "invalid", "invalid-coworker"])
+                self.assertEqual(dan(["bad", "create-coworker", "other", "missing"]),
+                                 ["conflict", "bad", "unknown-integration"])
+                self.assertEqual(entries(), saved)
+            with running(folder) as port, client(folder, port, "dan") as a, \
+                    client(folder, port, "randall") as b:
+                _, dan, recovered, _ = a
+                self.assertEqual(dan(create), created)
+                self.assertEqual(dan(), expected)
+                self.assertEqual(b[1](), expected)
+                self.assertEqual(recovered, history[:1] + [broadcast] + history[1:])
                 self.assertEqual(entries(), saved)
 
 

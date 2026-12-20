@@ -410,15 +410,29 @@ channels without changing the directory.
           (list 'object (list "ref" (symbol-to-text ref))
                         (list "actions" (bel/cons 'array (map actions symbol-to-text)))))))))
 
+; The host supplies the authenticated member. A retry uses that member's
+; original receipt even if the connection or host has since restarted.
+(define-function launch/create-coworker (name key ref source)
+  (let writer (launch/session name launch/writers)
+    (launch/edit (function ()
+      (try result (cwr/create--coworker writer (text-to-symbol ref) (text-to-symbol source) key)
+        (if (contains? '(duplicate-coworker unknown-integration request-id-conflict
+                         invalid-coworker invalid-graph-configuration) result)
+            (list 'array "conflict" key (symbol-to-text result))
+            (error result))
+        (list 'array "coworker-created" key (list 'object (list "ref" (symbol-to-text result)))))))))
+
 (define-function launch/request (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "log-position") (list 'array (launch/sync))
         (= op "list-coworkers") (launch/list-coworkers name)
+        (= op "create-coworker") (launch/create-coworker name key text (first rest))
         (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
         (= op "desktop-catalog")
-        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive" "list-coworkers")
+        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive"
+                             "list-coworkers" "create-coworker")
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))

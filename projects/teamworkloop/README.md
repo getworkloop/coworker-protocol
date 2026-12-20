@@ -406,8 +406,8 @@ to test interruption, offline completion and restart with a local fixture.
 
 The live desktop-v2 greeting appends a list beginning with `capabilities-v1`.
 Its remaining entries describe supported actions for this session. The current
-graph offers `attach`, `create-channel`, `create`, `rename`, `archive` and
-`list-coworkers`.
+graph offers `attach`, `create-channel`, `create`, `rename`, `archive`,
+`list-coworkers` and `create-coworker`.
 It omits `schedule` and `workspace-settings`, so Desktop offers device settings
 only. File transfer still requires the `attachments-v1` transport.
 
@@ -443,10 +443,38 @@ other CWR sessions. The host refreshes before reading and sends no
 unsolicited roster updates. The list describes the graph. Conversation
 membership and permission to invoke an action are separate checks.
 
+### Create a coworker on a running graph
+
+After `ready`, any connected member who sees `create-coworker` in
+`capabilities-v1` can register Reviewer using the installed `assistant`
+integration. Send one JSON line with a request ID, operation, new coworker
+reference and integration reference.
+
+```json
+["request-1","create-coworker","reviewer","assistant"]
+```
+
+The host replies to the requesting connection.
+
+```json
+["coworker-created","request-1",{"ref":"reviewer"}]
+```
+
+If the reply is lost, send the same line again as the same member, even
+after a restart. Changing either reference on a successful request ID
+returns `["conflict","request-1","request-id-conflict"]`. A fresh request
+for an existing name returns `duplicate-coworker`. An integration the
+graph doesn't have returns `unknown-integration`.
+
+Use a lowercase letter followed by up to 63 lowercase letters, digits,
+underscores or hyphens for the new reference. The name `nil` is reserved.
+Either client can now send `list-coworkers` to see Reviewer. Creating
+Reviewer leaves all conversation memberships and messages unchanged.
+
 Run `python3 projects/teamworkloop/test_coworkers.py -v` from the
 repository root with the log host built and Deno 2.9 or newer on PATH.
-The [test](test_coworkers.py) opens a temporary TLS room, creates Reviewer
-through the CLI and compares both rosters before and after restart.
+The [tests](test_coworkers.py) use temporary TLS rooms to exercise creation
+through the CLI and a connected client, roster refresh, retries and restart.
 
 ## Inspect live work in Desktop
 

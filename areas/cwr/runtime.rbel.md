@@ -1793,22 +1793,30 @@ scoped to the new identity. Other grants stay with the original coworker.
 Store only references in the log. Validate before appending and publish the
 new configuration only after the writer accepts the commit. Replay the
 registrations in creation order so a later coworker can reuse an earlier one.
-The single-writer log calls restore before returning the graph.
+A client can supply a request ID. Commit its receipt with the registration
+so a retry by the same member returns the original reference after restart.
+A different name or integration with that ID is a conflict.
 
 ```rbel code=register
-(define-function create--coworker (session name source)
+(define-function create--coworker (session name source (optional request-id nil))
   (let (actor graph) (resolve--session session)
     (unless (and name (symbol? name) source (symbol? source)) (error 'invalid-coworker))
-    (with (configuration (first graph)
-            state (get--graph-state graph)
-            next (+ 1 (first state))
-            updated (roster-configuration configuration name source)
-            row (list name next
-                  (unique (list (record/get configuration 'owner_ref) actor name))
-                  (record/create 'kind 'coworker-registration 'ref name 'integration_ref source 'created_by actor)))
-      (commit--checkpoint graph next (list row) (third state))
-      (bel/xar graph updated)
-      name)))
+    (with (state (get--graph-state graph)
+            requests (third state)
+            key (when request-id (create--request-key 'create--coworker actor request-id))
+            input (list name source))
+      (or (and key (retry--request key input requests))
+          (with (configuration (first graph)
+                  next (+ 1 (first state))
+                  updated (roster-configuration configuration name source)
+                  row (list name next
+                        (unique (list (record/get configuration 'owner_ref) actor name))
+                        (record/create 'kind 'coworker-registration 'ref name
+                                       'integration_ref source 'created_by actor)))
+            (commit--checkpoint graph next (list row)
+              (if key (prepend requests (list key input name)) requests))
+            (bel/xar graph updated)
+            name)))))
 (export create--coworker)
 
 (define-function restore--coworkers (graph)
