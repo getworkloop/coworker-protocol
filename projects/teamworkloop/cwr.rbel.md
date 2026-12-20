@@ -299,8 +299,8 @@ test](test_chat.rbel.md#retry-a-send-after-restart) exercises both cases.
 ## Recover unanswered requests
 
 The host keeps pending work in memory for quick access. After a restart,
-CWR supplies the oldest pending request. The host uses it to rebuild
-the queue without scanning messages that came before it.
+CWR finds the oldest pending request. The host adds it and any newer
+requests that are still pending to the queue.
 
 ```rbel code=recovery
 ; CWR owns recovery. Cache only outstanding work after admission, so a
@@ -380,8 +380,6 @@ receipt so the caller can retry the stop even after the host restarts.
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
 
-; Preserve tagged timestamps for older readers of posted_ms. The tagged
-; reader also accepts Unicode escapes in commands from existing clients.
 ```
 
 ## Route a host command
@@ -391,6 +389,8 @@ operation. For example, a read-only catalog request returns the saved
 channels without changing the directory.
 
 ```rbel code=commands
+; Preserve tagged timestamps for older readers of posted_ms. The tagged
+; reader also accepts Unicode escapes in commands from existing clients.
 (define-function launch/command (line)
   (let args (std/json/decode-tagged line)
     (unless (and args (identical? (first args) 'array)) (error 'invalid-command))
