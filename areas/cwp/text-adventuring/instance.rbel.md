@@ -16,10 +16,10 @@ runtime and establishes @you as owner. Its `cwr/create--graph` call passes the
 [local adapter bindings](./runtime-bindings.rbel.md). The runtime validates and
 expands those inputs into fresh resources before returning checkpoint zero.
 
-[Saved graph: Pocket Monsters](./instances/pocket-monsters.rbel.md)
+[Saved graph placeholder](./instances/pocket-monsters.rbel.md) · [In-memory setup](./instance-pocket-monster.rbel.md)
 
 
 
 ## What's next
 
-Check out [Invocation Example](./invocation-example.rbel.md)
+[Invocation outline](./invocation-example.rbel.md) · [Prepared turns](./invocation-pocket-monster.rbel.md)

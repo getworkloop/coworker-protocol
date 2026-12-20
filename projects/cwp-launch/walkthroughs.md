@@ -59,7 +59,9 @@ From the repository root, run the walkthrough with the Nix development shell.
 nix develop -c ./coworkers/bin/rbel areas/cwp/text-adventuring/invocation-pocket-monster.rbel.md
 ```
 
-To play the watchtower scene with a live Codex-backed @gm, follow the REPL setup guide. You can take successive moves in one in-memory session. [Play Pocket Monsters with Codex](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md)
+The [live Codex setup](../../areas/cwp/text-adventuring/play-pocket-monsters.rbel.md)
+is pending. Use the prepared walkthrough above to inspect a watchtower
+reply without calling a provider.
 
 ## Run Dungeon Crawler
 
@@ -76,7 +78,8 @@ nix develop -c ./coworkers/bin/rbel projects/cwp-launch/tests/dungeon-crawler.rb
 
 An earlier software game master repeated its door check for other player
 moves. The [play transcript](../../projects/cwp-launch/results/dungeon-dogfood-2026-12-03.rbel.md)
-records that earlier behavior. The current handler explains its scope for
+records that earlier behavior. Its opening fences come from the saved REPL
+session. Use the commands above for the current version. The current handler explains its scope for
 unsupported moves. Local REPL submissions were also slow: the recorded warm
 run took 95 seconds to load the adventure and about 80 seconds per move.
 

@@ -1,6 +1,8 @@
-# HERE BE DRAGONS #
+# Team Northfield design sketches
 
-Notes here are sketches and ideas for team northfield.
+The first sketch asks how to trace a reply back to the action that
+produced it. The second asks who can approve a change to a booking.
+The [example pack](MAIN.rbel.md) lists the proposed participants.
 
 ## First CWP proof — Text Adventuring
 
