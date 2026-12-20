@@ -54,6 +54,21 @@ class Log(unittest.TestCase):
         self.assertEqual(self.line(p, timeout), expected)
         self.finish(p)
 
+    def test_project_prints_stored_roster(self):
+        (self.root / "cwr.rbel.md").write_text(
+            "```rbel code\n(namespace nil)\n(define-function project/open () nil)\n```\n")
+        p = subprocess.Popen([HOST, "--project", self.root, self.root / "log.db"],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+        self.addCleanup(self.stop, p)
+        roster = "((assistant (respond_to--message)) (reviewer (respond_to--message)))"
+        p.stdin.write(f"(do (set roster-result '{roster}) 'ready)\n".encode())
+        self.assertEqual(self.line(p, timeout=30), "=> ready")
+        # Isolate printing from startup and parsing the symbol names.
+        p.stdin.write(b"roster-result\n")
+        self.assertEqual(self.line(p), f"=> {roster}")
+        p.stdin.close()
+        self.finish(p)
+
     def test_follow_resume_and_catch_up(self):
         reader = self.start("""(show (log/read "log" 0))
                                (show (log/follow "log" 0))
