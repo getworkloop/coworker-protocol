@@ -1,7 +1,14 @@
 # Check a room choice without contacting Codex
 
 Chief can recommend a room only if the office offers it. To check that
-rule, run this document from the office directory. It uses the
+rule, run this command from the repository root so RBel can find the
+shared runtime.
+
+```sh
+rbel areas/cwr/scenarios/office/live-check.rbel.md
+```
+
+The check uses the
 [live consultation](live.rbel.md) with a function called `pretend` in
 place of the model. The office still ranks the rooms and checks the
 choice. No meeting is booked.
