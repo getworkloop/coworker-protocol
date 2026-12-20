@@ -48,18 +48,11 @@ placeholder certificate is only copied into a disposable invitation.
 
 (set database (path "launch-v3.sqlite") room (open-log database "team"))
 (define-function request args (query room (apply arr args)))
-; Stops are keyed by source. The live queue prepends stops and replay
-; reconstructs them in log order, so compare membership and count.
-(define-function check-stops (person expected)
-  (let actual (rest (request "stops" person))
-    (assert-equal (length actual) (length expected))
-    (map expected (function (row)
-      (unless (contains? actual row) (error (list 'missing-stop person row)))))))
 (define-function visible-state (stops)
   (let catalog (request "catalog")
     (list catalog (request "jobs")
       (map '("randall" "dan" "justin") (function (person)
-        (check-stops person stops)
+        (assert-equal (rest (request "stops" person)) stops)
         (list (request "pending" person)
           (map (rest catalog) (function (row)
             (request "history" person "" "" (second row))))))))))

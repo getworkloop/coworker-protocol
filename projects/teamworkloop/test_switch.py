@@ -96,7 +96,7 @@ def wait(room, state):
     raise RuntimeError("Expected " + state)
 
 
-def client(room, endpoint, text, receipt, blocked=False, files=None):
+def client(room, endpoint, text, receipt, blocked=False, files=None, stop=False):
     invite = json.loads((room / "randall.invite").read_text())
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     ctx.load_verify_locations(cadata=invite["cert"])
@@ -118,7 +118,18 @@ def client(room, endpoint, text, receipt, blocked=False, files=None):
         if files:
             frame.append(files)
         tls.sendall((json.dumps(frame) + "\n").encode())
-        return json.loads(reader.readline())
+        reply = json.loads(reader.readline())
+        if stop:
+            assert reply[0] == "message"
+            source = reply[1][2]
+            tls.sendall(b"subscribe-stop\n")
+            while json.loads(reader.readline())[0] != "stops-ready":
+                pass
+            key = "stop-" + receipt
+            tls.sendall((json.dumps([key, "stop", 1, "stop", source]) + "\n").encode())
+            assert json.loads(reader.readline()) == ["stopped", 1, source]
+            assert json.loads(reader.readline()) == ["stop-result", key, "stopped"]
+        return reply
 
 
 @contextmanager
@@ -180,7 +191,14 @@ def check(root):
     room = root / "room"
     old, new, broken = [stage(root, name) for name in ("old", "new", "broken")]
     chat = broken / "projects/teamworkloop/chat.rbel.md"
-    chat.write_text(chat.read_text().replace("(map (history-for name (second row))", "(map nil"))
+    delivery = '(io "desktop-history" store peer name (second row))'
+    assert delivery in chat.read_text()
+    chat.write_text(chat.read_text().replace(delivery, "nil"))
+    # Exercise the first upgrade from a host that prepends live stops.
+    legacy = new / "projects/teamworkloop/cwr.rbel.md"
+    append_stop = "(append launch/stopped (list row))"
+    assert append_stop in legacy.read_text()
+    legacy.write_text(legacy.read_text().replace(append_stop, "(bel/cons row launch/stopped)"))
     # Initialize the room once without the service manager.
     with standalone(room):
         pass
@@ -320,6 +338,8 @@ def check(root):
         assert client(room, endpoint, "@assistant first", "one", files=before)[0] == "replay"
         assert (root / "calls").read_text() == "done\n"
         assert client(room, endpoint, "second", "two", files=after)[0] == "message"
+        for receipt in ("three", "four"):
+            client(room, endpoint, "@assistant hold", receipt, stop=True)
         request(room, "drain")
         second = wait(room, "drained")
         assert second["frozenPosition"] > first["frozenPosition"]
@@ -407,6 +427,22 @@ def check(root):
         assert client(room, endpoint, "second", "two", files=after)[0] == "replay"
         print("Failed closed on history mismatch and corrupt backup, then recovered", flush=True)
 
+        missing_stop = stage(root, "missing-stop")
+        chat = missing_stop / "projects/teamworkloop/chat.rbel.md"
+        stops = '(rest (query store (arr "stops" name)))'
+        assert stops in chat.read_text()
+        chat.write_text(chat.read_text().replace(stops, f"(rest {stops})"))
+        request(room, "drain")
+        ticket = wait(room, "drained")
+        try:
+            switch(room, ticket, missing_stop, endpoint, 30, local_only=True)
+            raise AssertionError("Reopened with a missing stop")
+        except RuntimeError as e:
+            assert "history differs" in str(e), e
+        assert request(room)["state"] == "restarting"
+        switch(room, ticket, None, endpoint, 30, rollback=True, local_only=True)
+        print("Rejected a missing stop and recovered", flush=True)
+
         # A release that recovers phantom pending work must never start workers.
         pending = stage(root, "pending")
         cwr = pending / "projects/teamworkloop/cwr.rbel.md"
@@ -421,7 +457,13 @@ def check(root):
         except RuntimeError as e:
             assert "startup timed out" in str(e), e
         assert (room / "restart.json").exists()
-        assert "unexpected-recovery-state" in (root / "service.log").read_text()
+        # The operator timeout can expire before launchd has started the candidate.
+        for _ in range(120):
+            if "unexpected-recovery-state" in (root / "service.log").read_text():
+                break
+            time.sleep(0.25)
+        else:
+            raise AssertionError("Candidate did not reject pending work")
         switch(room, fourth, None, endpoint, 30, rollback=True, local_only=True)
         assert client(room, endpoint, "second", "two", files=after)[0] == "replay"
         print("Recovered from failed startup without running pending work")

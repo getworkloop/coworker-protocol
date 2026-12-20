@@ -237,15 +237,20 @@ python3 /path/to/switch.py switch "$ROOM" "$TICKET" "$NEXT" "$PROBE_HOST" "$PORT
   --remote-check "$REMOTE_CHECK"
 ```
 
-Use the same version of `switch.py` for the operator and remote probe.
+Use the same version of `switch.py` for the operator, remote probe and any
+rollback of that switch. Keep it available until the graph has reopened.
 Both managed releases must support `attachments-v1`. The operator checks
 for that capability before sealing the drain.
 
 The host matches the graph, instance, drain and frozen log position.
 It enters `restarting` and persists `restart.json`. The operator verifies
-a SQLite backup and hashes the ordered Desktop v2 stream for each member
-through `stops-ready`. A recovery join requires the private probe nonce and
-a valid invitation. It cannot create channels or advance read positions.
+a SQLite backup and hashes each member’s Desktop v2 history through
+`stops-ready`. Messages, conversations and read positions must match in order.
+Older hosts could send the same stopped sources in a different order after
+restart. The probe sorts only the final `stopped` frames by conversation and
+source before hashing their original bytes. Duplicate or missing stops fail
+verification. A recovery join requires the private probe nonce and a valid
+invitation. It cannot create channels or advance read positions.
 
 Verification reads and hashes every stored attachment, including unreferenced
 bytes, in the graph and backup. Allow time for the full database size.
