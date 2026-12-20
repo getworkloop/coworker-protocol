@@ -253,6 +253,7 @@ let snapshotStartup = "unknown";
 // Host queries are serialized. Treat unknown store operations as possible
 // writes until the store acknowledges them.
 const readOnly = new Set([
+  "list-coworkers",
   "directory",
   "lookup-send",
   "catalog-read",

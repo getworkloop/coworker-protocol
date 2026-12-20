@@ -11,12 +11,18 @@ CLI = HERE.parents[1] / "coworkers/bin/cwr"
 
 
 class Roster(unittest.TestCase):
+    def test_office(self):
+        self.check_fixture("office.rbel.md", "scheduled")
+
     def test_provider_replies(self):
+        self.check_fixture("provider.rbel.md", "replied")
+
+    def check_fixture(self, document, expected):
         host = HERE.parents[1] / "projects/rbel-log/target/debug/rbel-log"
-        result = subprocess.run([host, ":memory:", HERE / "provider.rbel.md"],
+        result = subprocess.run([host, ":memory:", HERE / document],
                                 cwd=HERE.parents[1], text=True, capture_output=True)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "replied")
+        self.assertEqual(result.stdout.strip(), expected)
 
     def test_response_session(self):
         host = HERE.parents[1] / "projects/rbel-log/target/debug/rbel-log"

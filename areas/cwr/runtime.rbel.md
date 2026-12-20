@@ -1785,16 +1785,24 @@ the new execution grant separate from the original worker’s grant.
         (let (key values) pair
           (unless (identical? key 'capabilities)
             (set pack (record/with pack key (append (record/get pack key) values))))))
-      ; Providers can have separate grants for reading and replying. Only
-      ; execution is tied to the selected route. Keep unrelated operations out.
+      ; An action must keep the source's proposal review on every route.
+      (each pair (record/get setup 'reviews)
+        (let ((actor action) policy) pair
+          (when (and (identical? actor (second entry)) (get action actions))
+            (set setup (record/with setup 'reviews
+              (prepend (record/get setup 'reviews) (list (list name action) policy)))))))
+      ; Default sessions can execute with actor grants alone. Providers
+      ; often have separate grants for reading and replying.
       (with (actor (second entry)
-             execute (record/get (record/get setup 'execution_grants) (list actor source))
+             allowed (function (op)
+                       (any? (record/get setup 'grants)
+                         (function ((_ grantee ops))
+                           (and (identical? actor grantee) (contains? ops op)))))
+             execute (or (record/get (record/get setup 'execution_grants) (list actor source))
+                         (and actions (identical? source (record/get original 'default_integration))
+                              (all? '(execute--invocation complete--invocation) allowed)))
              response (when (get 'respond_to--message actions)
-                        (filter '(read-resource reply_to--message publish-progress)
-                          (function (op)
-                            (any? (record/get setup 'grants)
-                              (function ((_ grantee ops))
-                                (and (identical? actor grantee) (contains? ops op)))))))
+                        (filter '(read-resource reply_to--message publish-progress) allowed))
              operations (append (when execute '(execute--invocation complete--invocation)) response))
         (when operations
           (set setup (record/with setup 'grants
