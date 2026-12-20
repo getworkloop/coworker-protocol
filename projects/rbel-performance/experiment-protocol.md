@@ -32,10 +32,10 @@ for any accompanying changes to the evaluator, including guards and fallback.
 
 ### Schedule the machines
 
-1. The coordinator pins one clean merged revision. Give each agent an isolated checkout and branch, a distinct hypothesis, a checked primary workload and a place for raw results. Record the owner, machine and scope in the [log](experiment-log.md) before editing. Agents return patches and evidence to the coordinator.
+1. The coordinator pins one clean merged revision. Give each agent an isolated checkout and branch, a distinct hypothesis, a checked primary workload and a place for raw results. Record the owner, machine and scope in the project workspace’s experiment log before editing. Agents return patches and evidence to the coordinator.
 2. Use the two M2 Max Studios for independent trials. The third agent can use the local M4 Max when the coordinator releases it. Reserve that machine for final acceptance. Keep SSH aliases and checkout paths in local operator notes. If a machine is unavailable, queue its measurements and continue independent analysis.
 3. Check the revision, pinned development environment, available tools and machine load before timing. Build both arms on the same host with identical flags. Allow one timing job per machine. Keep other builds, tests and profiling off that host while it measures. Never pool timings across machines or compare a Studio candidate with a laptop baseline.
-4. For direct binary comparisons, use the same executable name under sibling directories of equal length. Calibrate A/A with verified copies at both locations. Swap locations for confirmation. If results depend on location, repeat at both original path lengths and report both comparisons. A [baseline copy](results/json-parallel/README.md#control-executable-location) reproduced a 15% arithmetic slowdown without a code change.
+4. For direct binary comparisons, use the same executable name under sibling directories of equal length. Calibrate A/A with verified copies at both locations. Swap locations for confirmation. If results depend on location, repeat at both original path lengths and report both comparisons. A [baseline copy](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-performance/results/json-parallel/README.md#control-executable-location) reproduced a 15% arithmetic slowdown without a code change.
 
 Before calibration and after timing, record the power source and active
 energy mode on the machine running the benchmark. On macOS, use
@@ -61,26 +61,7 @@ repeat with balanced ordering before calling a regression.
 
 The Dungeon performance objective is a median below 20 ms for each provider-free move. Measure from real PTY submission through the next prompt. Prime once, then record five warm samples with the original submitted source and rendered output identical to the clean reference. Use `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms` for the repository suite. A prebuilt native binary is suitable for move-only comparisons when both revisions use the same launcher and input. Record the executable, commit, and timing boundaries. The 5 ms reporting buffer does not satisfy the Dungeon objective.
 
-An unattended pass uses the time limit set for that pass, if any. End individual trials when the evidence supports a decision. After verified milestones merge, measure the actual combined runtime on a clean `main` and use that profile to rerank the bottlenecks. Independently measured gains can overlap. [Latest merged measurements and profiles](experiment-log.md#merged-dungeon-milestone-and-remaining-vm-costs)
-
-## Historical time budgets for the 12 hour goal
-
-All stage and trial budgets are ceilings. End a trial as soon as the evidence supports a decision. Move immediately to the next planned stage, including confirmation and debrief. Finish the goal as soon as the investigation, verification, and debrief are complete. Unused time is expected.
-
-The collective cap is 12 hours of elapsed run time across all stages, including setup, builds, retries, verification, and reporting. Parallel work shares that clock. Leave up to two hours available for confirmation and debrief and start them earlier when ready. The 12-hour goal uses the agreed stage ceilings of one hour for baseline, two for startup, three for focused warm trials, three for a general evaluator experiment, one for REPL, and two for confirmation and debrief.
-
-## Shorter 3 hour pass
-
-Run in a dedicated worktree. Plan for up to **3 hours elapsed**, including builds, benchmarks, and retries. These are starting limits for the first pass.
-
-| Stage | Budget | Deliverable |
-| --- | --- | --- |
-| Establish the baseline | 30 minutes | One clean five-sample run and a short startup timing breakdown |
-| Test one bootstrap per CLI invocation | 30 minutes | A scoped candidate and a before-and-after cold startup comparison |
-| Explore warm evaluation | Two experiments of up to 30 minutes each | A warm profile and up to two separate candidate decisions |
-| Confirm and report | Reserve 45 minutes | Full verification for the best surviving candidate or candidate stack, plus the experiment log |
-
-The stage budgets leave 15 minutes for setup and overruns within the overall cap. Use the first warm experiment to profile before choosing a patch. Move unused trial time to confirmation or finish early. Defer REPL-specific changes until warm evaluation has been remeasured, unless the phase breakdown shows a clear independent bottleneck.
+An unattended pass uses the time limit set for that pass, if any. End individual trials when the evidence supports a decision. After verified milestones merge, measure the actual combined runtime on a clean `main` and use that profile to rerank the bottlenecks. Independently measured gains can overlap. [Historical measurements and profiles](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-performance/experiment-log.md#merged-dungeon-milestone-and-remaining-vm-costs)
 
 ## Run one experiment
 
@@ -181,4 +162,4 @@ After every five merges, ask an independent subagent, using the model and reason
 
 For a bounded pass, stop when the planned experiments and confirmation are complete or the overall cap is reached. For ongoing work, use the active roadmap goal and continue until it is met or a substantive blocker arises. Hand off the last complete measurement and the next unanswered question between passes. Stop and raise a decision when the remaining work requires a change to Bel semantics or the host boundary. If benchmark contention prevents a clean comparison, use the baseline budget to retry once or gather diagnostic evidence, then record the measurement blocker. Finish with the best confirmed result, any unconfirmed candidates, and the next experiment justified by the evidence.
 
-Start each trial in the [experiment log](experiment-log.md) before editing and update it before switching candidates. Use the trial template and retain raw benchmark output where a later pass can access it. Save enough information to repeat the comparison in a later pass. An unattended pass delivers a reviewable change and evidence in the worktree.
+Start each trial in the project workspace’s experiment log before editing and update it before switching candidates. Record the revision, hypothesis, measurements and decision. Retain raw benchmark output where a later pass can access it. Save enough information to repeat the comparison in a later pass. An unattended pass delivers a reviewable change and evidence in the project workspace.

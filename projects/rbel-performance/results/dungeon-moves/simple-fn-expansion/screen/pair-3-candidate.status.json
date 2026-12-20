@@ -1,8 +1,0 @@
-{
-  "command": [
-    "/private/tmp/rbel-host-fn-trial/rbel",
-    "--benchmark",
-    "/tmp/rbel-host-fn-probes/transformers.rbel.md"
-  ],
-  "returncode": 0
-}

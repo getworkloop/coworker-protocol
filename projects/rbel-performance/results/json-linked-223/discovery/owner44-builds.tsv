@@ -1,4 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-solo	86d22b51add59b5b6f082c7d0740d05dffe2d7fc	a83285bf9a49abcb1bd47011e9014494c2f7e4cc4600626d1f45e79da4e826bf	3	atomic-223d.patch
-repaired	80d2afc28d59145231d87f98820f8464706bcad4	ed30ed3440710be95a216f5055b4d250c1917ceb7330c086626e9b03fd859bd9	92	head223c.patch, index-223d.patch, older-guard-v4.patch, older-peer-v2.patch, target-peer-v2.patch
-trial	6be8afdc7ab627fde744768aadd76e96b5b3f9ed	ccd976b2448437f796b5c40455e67ac2f8ca920c20e398691c99545ec9027436	95	head223c.patch, index-223d.patch, older-guard-v4.patch, older-peer-v2.patch, target-peer-v2.patch, atomic-223d.patch

@@ -1,5 +1,0 @@
-# Preserve exact captured output and unified-diff context.
-*.patch -whitespace
-*.log -whitespace
-*.txt -whitespace
-*.rbel.md -whitespace

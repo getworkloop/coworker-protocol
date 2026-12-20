@@ -1,4 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-tail	46afcfda207284ea2cff9a780ec72cf9128849d5	52adfc081de731e6a04f41a4d196be39bc7085f385f17b83e2743970c31a80d5	11	selected-tail224.patch, selected-tail224-tests.patch
-walktail	9e5b331ed2541e5008994ba8ddfa9b165f2f0c31	84c04bed3fa5bb3d84e0d28a779bfcefb6c8e78fb35636f91b8931010875ff72	39	joined-map-224.patch, joint-tests.patch, compact44-single.patch, compact44-extra.patch, selected-tail224.patch, selected-tail224-tests.patch
-both	74901fc1ce606497d8c238d144f1f83d873b8374	71d5b798adff8f4b31875d326d69748feefde726bd644588441e4cee18e445ea	59	joined-map-224.patch, joint-tests.patch, compact44-single.patch, compact44-extra.patch, combined.patch, intersection-expected.patch, arc81-peer-supplement-constructor.patch, memo-v1.patch, selected-tail224.patch, selected-tail224-tests.patch

@@ -1,6 +1,0 @@
-{"expression": "(do (def sample-step (k|whole xs) (if (or (= k 0) (no xs)) nil (join (car xs) (sample-step (- k 2) (cdr xs))))) (sample-step 6 '(a b c . d)))", "expected": "(a b c)", "values": ["(a b c)", "(a b c)", "(a b c)"]}
-{"expression": "(let xs '(a b c d) (let ys (first 3 xs) (list (id xs ys) (id ys (first 3 xs)) ys)))", "expected": "(nil nil (a b c))", "values": ["(nil nil (a b c))", "(nil nil (a b c))", "(nil nil (a b c))"]}
-{"expression": "(let xs (list 'a 'b) (let ys (first 2 xs) (do (xar ys 'new) (list xs ys))))", "expected": "((a b) (new b))", "values": ["((a b) (new b))", "((a b) (new b))", "((a b) (new b))"]}
-{"expression": "(let xs (join 'a nil) (do (xdr xs xs) (first 3 xs)))", "expected": "(a a a)", "values": ["(a a a)", "(a a a)", "(a a a)"]}
-{"expression": "(do (def sample-tail (k|whole xs) (if (= k 0) xs (sample-tail (- k 1) (cdr xs)))) (let tail (list 'last) (id tail (sample-tail 2 (join 'red (join 'blue tail))))))", "expected": "t", "values": ["t", "t", "t"]}
-{"expression": "(do (def sample-shift (x) (set x (cdr x)) (first 2 x)) (list (sample-shift '(a b c)) (sample-shift '(d e))))", "expected": "((b c) (e))", "values": ["((b c) (e))", "((b c) (e))", "((b c) (e))"]}

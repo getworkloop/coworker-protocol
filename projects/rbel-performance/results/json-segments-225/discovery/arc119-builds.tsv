@@ -1,4 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-segment	a9ed8f0d8f2c0d7c778357e4c4de8e13fd71ac73	6a155bc18ee712e327376b2850ef6d27d114defc12ad3a997ac5dd346fe7e69d	21	joined-map-224.patch, joint-tests.patch, compact44-single.patch, compact44-extra.patch, selected-tail224.patch, selected-tail224-tests.patch, segment225-v2.patch, segment225-effects.patch
-wrapper	c6a48eae35038e038bf3ada4d16fa29f815039fa	fcd372fe845dd75cebf5d715fa0bddbc6a490c2f93075a3136475767c6698c7b	16	joined-map-224.patch, joint-tests.patch, compact44-single.patch, compact44-extra.patch, selected-tail224.patch, selected-tail224-tests.patch, wrapper225-v1b.patch
-joint	a6a9983eee300f3d522e802bba3defa810ac5fb0	b4b369bd8925e320e813ecae1a4665e8a94a4cb8925382382ad27f3df4cdf944	24	joined-map-224.patch, joint-tests.patch, compact44-single.patch, compact44-extra.patch, selected-tail224.patch, selected-tail224-tests.patch, segment225-v2.patch, wrapper225-v1b-after-segment.patch, segment225-effects.patch

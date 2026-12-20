@@ -1,3 +1,0 @@
-{"expression": "(list ((compose car cdr) '(a b c)) ((compose) 'keep) (onerr 'caught ((compose car cdr) 'broken)))", "output": "(b keep caught)"}
-{"expression": "(let cell (list 'old) (let result ((compose idfn car) (do (xar cell 'new) cell)) (list result (id (car cell) result))))", "output": "(new t)"}
-{"expression": "(let a 'outer (let b (list 'item) (list (dyn idfn (fn args a) ((compose idfn car) b)) (car b))))", "output": "(outer item)"}

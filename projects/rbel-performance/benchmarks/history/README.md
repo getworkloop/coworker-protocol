@@ -48,19 +48,6 @@ At 256 updates, the original read costs 2.45× the latest read. Keep
 this as a correctness and latency check for any shared lookup strategy.
 A cache keyed only by resource reference would return the wrong version.
 
-## Next experiment
-
-Profile the repeated session reads within one poll. Separate session
-resolution, grant checks and version searches before choosing what to
-reuse. Keep the caller unchanged. Test [completion order](test-echo.rbel.md)
-and [grant enforcement](test-dungeon.rbel.md) after a successful read.
-
-Use `echo-stale-256` as the primary measure. Aim for at least 10% lower
-median time (about 155 ms on this machine) including planning overhead.
-Use a fresh paired baseline, check smaller histories and GM reads for
-regressions, and follow the [Echo acceptance plan](../../echo-performance.md)
-before claiming a whole-turn gain.
-
 ## Reproduce
 
 From the repository root in the PGO development shell, run the behavior
@@ -82,7 +69,7 @@ for round in 1 2 3 4 5; do
 done
 ```
 
-[Raw samples in seconds](samples.csv) were collected on an Apple M4 Max
+[Raw samples in seconds](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-performance/benchmarks/history/samples.csv) were collected on an Apple M4 Max
 running macOS 27.2.1 with rustc 1.100.0 at fixture revision `6c7a7003`
 on top of `8c33b682`. These are local component measurements. They exclude
 SQLite, message submission, the worker handler and game turns. Each Echo

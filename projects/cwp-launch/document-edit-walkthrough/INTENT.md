@@ -4,10 +4,6 @@
 
 Demonstrate how a person, an AI coworker, and a deterministic editor complete a document edit under a direct grant. A reviewer can trace the result back to the original request and the authority check.
 
-## Current State
-
-The RBel trace contains scope examples and illustrative invocation and outcome records.
-
 ## End State
 
 A reviewer can trace the allowed edit and denied attempt to the original request, designated participant, target, and evaluated grant.

@@ -4,10 +4,6 @@
 
 Give people and software a stable command-line entry point to run, check, and explore RBel.
 
-## Current State
-
-The repository launcher prints `hi` for the Hello World checkpoint and reads a single Bel form with `--read`. The reader probe prints the parsed form.
-
 ## End State
 
 `rbel <filename>` runs a document and `rbel` starts a REPL. These commands behave consistently on native and Wasm builds.

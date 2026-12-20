@@ -1,8 +1,0 @@
-one/1 pair writes=7 calls=1 through=0 tests=2 x=1 y=1 splits=1
-one/2 pair writes=7 calls=1 through=1 tests=2 x=1 y=1 splits=1
-string/1 pair writes=3 calls=1 through=0 tests=2 x=1 y=1 splits=1
-string/2 pair writes=3 calls=1 through=0 tests=2 x=1 y=1 splits=1
-full/1 pair writes=3066 calls=88 through=15 tests=1437 x=1348 y=1348 splits=1348
-full/2 pair writes=3066 calls=88 through=61 tests=1437 x=1348 y=1348 splits=1348
-1 writes=3066 calls=88 through=15 tests=1437
-2 writes=3066 calls=88 through=61 tests=1437

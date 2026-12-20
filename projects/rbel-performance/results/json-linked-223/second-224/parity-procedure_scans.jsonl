@@ -1,7 +1,0 @@
-{"expression": "(std/json/reader/string \"\\\"abcd\\\",\")", "expected": "(\"abcd\" \",\")", "values": ["(\"abcd\" \",\")", "(\"abcd\" \",\")", "(\"abcd\" \",\")"]}
-{"expression": "(std/json/reader/number-end \"-42.05e+10]\")", "expected": "\"]\"", "values": ["\"]\"", "\"]\"", "\"]\""]}
-{"expression": "(list ((fn (x) (set x x) (car x)) '(a b)) ((fn (x) (set x x) (rev x)) '(a b)) (onerr 'caught ((fn (x) (set x (cdr x)) (car x)) '(a . bad))))", "expected": "(a (b a) caught)", "values": ["(a (b a) caught)", "(a (b a) caught)", "(a (b a) caught)"]}
-{"expression": "(let xs '(a b c) (let suffix (cdr xs) (let answer ((fn (x) (set x (cdr x)) (list x x)) xs) (list (id suffix (car answer)) (id suffix (cadr answer))))))", "expected": "(t t)", "values": ["(t t)", "(t t)", "(t t)"]}
-{"expression": "(let s \"abc\" (let r (split (fn (x) (id x \\b)) s) (list (car r) (id (cadr r) (cdr s)))))", "expected": "(\"a\" t)", "values": ["(\"a\" t)", "(\"a\" t)", "(\"a\" t)"]}
-{"expression": "(let a \"p\" (list (split (fn (x) (in x \\q \\X)) \"abXc\" a) a))", "expected": "((\"pab\" \"Xc\") \"p\")", "values": ["((\"pab\" \"Xc\") \"p\")", "((\"pab\" \"Xc\") \"p\")", "((\"pab\" \"Xc\") \"p\")"]}
-{"expression": "(let log nil (list (onerr 'caught (split (fn (x) (do (set log (join x log)) (car x))) '((nil) bad untouched))) log))", "expected": "(caught (bad (nil)))", "values": ["(caught (bad (nil)))", "(caught (bad (nil)))", "(caught (bad (nil)))"]}

@@ -1,1 +1,0 @@
-rbel: /tmp/withs-len-costs/components.rbel.md:28 [len-eight-symbols]: (unboundb ¦8¦)

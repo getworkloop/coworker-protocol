@@ -4,29 +4,6 @@
 
 Provide the host behavior that makes a Text Adventuring pack executable, with trustworthy attribution, authority checks, and inspectable outcomes.
 
-## Current State
-
-The [shared in-memory runtime](../../cwr/runtime.rbel.md), loaded through the [adventure entry point](./runtime-demo.rbel.md), supplies in-memory records, participant-bound sessions, grant checks, and checkpoint reads for Pocket Monsters. It records the integration selected for each @gm response, stores Roller’s invocation and outcome, and uses the same reply action for live Codex turns. The [runtime design notes](./runtime-scratchpad.rbel.md) describe the broader host behavior, including pack assembly and adapter sessions.
-
-The [Roller lifecycle](./invocation-roller.rbel.md) now exercises configured software
-execution with admission recorded before validation and authority checks, required
-integration selection, retained failures, and request-ID recovery. Pocket Monsters
-uses that same dispatcher for its child dice invocation. These grants are fixture
-operation allowlists; full CWP policy composition remains unimplemented.
-The [person-backed lifecycle](./invocation-person.rbel.md) demonstrates pending
-admission and separately authorized executor receipt and result submission.
-Software uses those same operations through an explicit local runner. Blocking
-waits, background workers, persistence, and native adapter integration remain
-unimplemented.
-
-Graph creation now accepts a pack, setup, and installed adapters. It checks
-parameter shapes, references, ownership, grants, contracts, and execution bindings
-before constructing fresh graph resources at checkpoint zero. The [assembly
-checks](../../../projects/cwp-launch/tests/pack-assembly.rbel.md) cover separate
-adventures and rejection without adapter calls or session registration. This is
-in-memory pack inclusion with native refs; durable pack resolution and full schema/policy resolution
-remain separate work.
-
 ## End State
 
 The RBel REPL uses ordinary RBel function calls to create graphs, open participant-bound sessions, submit requests, and read outcomes. One runtime can host multiple isolated graphs.

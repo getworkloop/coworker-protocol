@@ -1,2 +1,0 @@
-SEG_RETURN codex-thread-start-decode disabled=true steps=250315 pairs=248134 prim=1515 writes=3066 selector=[133, 135] returned=0 hits=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-SEG_RETURN codex-thread-start-decode disabled=false steps=237660 pairs=245344 prim=957 writes=3066 selector=[133, 135] returned=558 hits=[3451, 697, 632, 569, 569, 479, 468, 558, 558, 183, 144, 231]

@@ -1,6 +1,0 @@
-
-running 1 test
-test eval::base::aot::project_census::mixed_vref_peer ... MIXED before=false after=true row=((a.(a.nil)).nil) next=Ok("((lit.(prim.(id.nil))).(t.(t.nil)))")
-ok
-
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 586 filtered out; finished in 0.29s

@@ -3,3 +3,8 @@
 .DS_Store
 
 .rbel.sqlite*
+
+# Local runs belong in the graph workspace. Existing regression fixtures stay tracked.
+/projects/rbel-performance/results/
+/projects/rbel-performance/experiment-log.md
+/projects/cwp-launch/results/

@@ -37,28 +37,6 @@ reply, duplicate delivery and disconnect after commit. Confirm one attributed
 reply with its source link, and zero CWR-authored user messages. Verify that
 a second request can use prior work without receiving the full transcript.
 
-## Current State
-
-[Hello Assistant](../../../areas/cwr/scenarios/hello-assistant.rbel.md) uses the
-[operation runner](../../../areas/cwr/adapters/codex-model.rbel.md) and
-[response provider](../../../areas/cwr/adapters/model-response.rbel.md).
-One conversation keeps one Codex thread while its server lives. Each delivery
-includes the source and up to four preceding messages. The model can call
-`cwr_progress` and `cwr_reply`. Other providers still use the text adapter.
-Standalone result submission, delegation and browsing are future tool work.
-
-The [live check](../../../areas/rbel/integrations/typescript/live.ts) verifies
-paired deliveries and empty turn inputs. Codex CLI 0.177.4 also inserted
-its own environment context under the user role in the observed rollout.
-CWR sends zero user messages. A provider transcript with zero user roles
-remains unverified.
-
-The runtime keeps its records in memory. The first result covers a conversation during one runtime session. Durable storage and continuity after restart follow as separate work.
-
-The runtime's fixture grants check a coworker and permitted operations. The fuller CWP authority model, including target-scoped grants, is outside this work.
-
-Earlier wlp-mono changes addressed context transfer limits, synthetic history's effect on Codex accounting, compaction, and fragmented provider threads. The new implementation needs to establish how its smaller wake-up exchange behaves under those conditions.
-
 ## End State
 
 CWR creates a graph containing the coworkers, conversation, integrations, and grants for the work. During one runtime session, both requests, the coworker's delegated actions, and the resulting replies and outcomes run through that same graph. On each request, the AI coworker receives the complete request and a limited selection of shared messages and updates, with their authors and links. Codex receives this information as a matched synthetic tool call and result. The coworker can browse earlier shared history when its permissions allow and continue its own working context across requests. Replies and published progress appear in the shared conversation without exposing private working history.
@@ -123,7 +101,7 @@ Interrupt delivery before and after execution begins. Confirm the runtime does n
 
 ## Activation / Revalidation
 
-This intent is active. Recheck when the adapter, provider protocol, working-history scope, or shared observation changes.
+Recheck when the adapter, provider protocol, working-history scope, or shared observation changes.
 
 ## Appendix
 

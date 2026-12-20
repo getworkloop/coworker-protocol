@@ -1,1 +1,0 @@
-COMPARE224 codex-thread-start-decode steps=290893 prim=2234 pairs=263237 writes=13335 regions=240 walks=240 visited=22134 binds=559 members=136

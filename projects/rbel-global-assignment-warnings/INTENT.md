@@ -4,12 +4,6 @@
 
 Make accidental overwrites between loaded files visible while preserving Bel’s shared global environment and interactive redefinition. Give intentional overrides an explicit, searchable form through `set-unsafe`.
 
-## Current State
-
-Loaded files share global bindings. The evaluator records the first writer's source on the global binding cell. Bel checks that source when `set`, `def`, or `mac` writes a named global. `set-unsafe` skips the diagnostic for its own writes.
-
-The [RBel language guide](../../areas/rbel/rbel.rbel.md#shared-global-assignments) describes attribution for macros, functions, and anonymous submissions. `rbel/warn` renders a message with Bel's printing rules and sends the resulting characters to stderr. Reference helpers that use `where` and pair mutation directly can bypass named assignment diagnostics.
-
 ## End State
 
 The first assignment establishing a global binding records its source file as the owner. A later assignment from a different file emits a diagnostic and still assigns the value. The diagnostic names the full symbol and identifies the owner and writing source, with line locations when available. An overwrite does not transfer ownership.
@@ -55,12 +49,6 @@ Raise concrete ambiguities in ownership or macro/REPL attribution, proposed chan
 - Run existing Bel, loading, document, CLI, REPL, and startup-image checks; verify native and Wasm behavior where shared execution changes.
 
 [The CLI check](check-warnings.py) accepts either a native RBel executable or a WASI command such as `wasmtime run --dir . /path/to/rbel.wasm`. It captures stdout and stderr separately.
-
-## Verification Results
-
-- Native macOS arm64 and WASI passed the warning and stream matrices at `193f6fa`. The checks cover stderr separation, Unicode source names, generalized places, suppression, relative loads in anonymous code, and writes after stderr closes.
-- A native PTY run at `9a5c0e1` loaded a file inside `do`, then updated its global from an interactive submission. Stderr identified the file and line and reported the writer as an unknown source. The REPL returned the new value.
-- The native AOT-disabled smoke check at `8d6b935` preserved the original owner of rebound built-ins and returned their new values.
 
 ## Activation / Revalidation
 

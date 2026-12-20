@@ -12,7 +12,7 @@ the second records the reply. Memory mode stages changes without SQLite.
 ## Measurements
 
 Local medians in milliseconds, three fresh projects per mode. Each turn
-adds a request and a reply. [Individual samples](echo-profile.csv) include
+adds a request and a reply. [Individual samples](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/rbel-log/echo-profile.csv) include
 all 20 turns. Each column is a separate median.
 
 | Turn | Memory | Durable | Instrumented durable | Pending work | Pack | JSON | SQLite host |

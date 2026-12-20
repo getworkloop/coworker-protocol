@@ -142,7 +142,7 @@ PGO trades a slower cold build for faster execution after the cache is populated
 In one local proposal-workflow comparison, cold worker readiness took 67 seconds
 with PGO versus 38 seconds without PGO. Cached readiness took about 1.26 seconds
 versus 1.63 seconds. Results depend on the machine and workload. See the
-[proposal integration measurements](../../projects/abracadabra-latency/integration-measurements.md).
+[proposal integration measurements](https://github.com/getworkloop/coworker-protocol/blob/b57f9285cc94490506b5ea952db8d0d26199a54f/projects/abracadabra-latency/integration-measurements.md).
 
 ## Profile selected Bel functions
 

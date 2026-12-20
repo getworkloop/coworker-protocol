@@ -1,3 +1,0 @@
-increment-seven-dynamic 0.001298742
-increment-thirty-one-dynamic 0.001405687
-len-eight-symbols-dynamic 0.007955796

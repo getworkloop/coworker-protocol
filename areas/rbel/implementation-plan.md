@@ -48,10 +48,6 @@ The [REPL](repl.rbel.md#frame-program-output) records program output in inert `r
 
 The shared scanner recognizes output blocks explicitly. Document checking and pasted-session parsing preserve an example's expectation across intervening output blocks without evaluating captured text. The REPL tests cover output ordering, multiline and partial writes, UTF-8, escaped fences, error recovery, and save/readback.
 
-## Remaining terminal work
-
-Key decoding, redraw sequence construction, and file-save orchestration still run in Rust. They can move into `repl.rbel.md` as working definitions with executable examples when that helps the REPL. Rust retains byte I/O, flushing, terminal settings, input timeouts, terminal-size queries when needed, and reliable restoration of terminal settings.
-
 ## Adapter transport
 
 The [RBel Codex adapter](../cwr/adapters/codex-app-server.rbel.md) opens the app-server when

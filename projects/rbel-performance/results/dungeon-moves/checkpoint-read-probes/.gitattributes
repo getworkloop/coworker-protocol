@@ -1,3 +1,0 @@
-# Preserve exact captured output.
-*.txt -whitespace
-*.rbel.md -whitespace

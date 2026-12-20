@@ -1,2 +1,0 @@
-SEG_UNSTACK codex-thread-start-decode disabled=true steps=237660 pairs=245344 prim=957 writes=3066 returned=0 hits=[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
-SEG_UNSTACK codex-thread-start-decode disabled=false steps=224062 pairs=238815 prim=303 writes=3066 returned=654 hits=[746, 746, 746, 746, 746, 654, 654, 0, 0, 259, 118, 277]

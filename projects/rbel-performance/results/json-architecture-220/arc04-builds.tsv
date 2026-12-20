@@ -1,4 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-owner	b78738a17bb4bfe895a48ed29f3ba3e2d4eb411d	6996bfad88536d16669b02df6509326cf8594e70545dd002648c11735bd20a61	8	private-v5.patch
-fixed	d5326c25d0f75f16b540614c82322ea2092a42a3	2fcb0905d33c36fc58ee19bc135c9a32818f0ca83b919cf48a3e2d6e0bd4a21a	23	ordered.patch, private-v5.patch
-safe	04f161cb5a4ab92ab75c4877f8737addacc56ca7	d86d18e1b688a9e3b7ad826a51c26b0be8d71e55a4b5f11b7b53177ea5f9df94	30	ordered.patch, scan-alone.patch, prefix-after-ordered-scan.patch, private-v5.patch

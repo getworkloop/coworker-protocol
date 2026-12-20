@@ -1,4 +1,0 @@
-M	coworkers/rbel-bootstrap/aot.rs
-M	coworkers/rbel-bootstrap/base.rs
-M	coworkers/rbel-bootstrap/eval.rs
-M	coworkers/rbel-bootstrap/startup_image.rs

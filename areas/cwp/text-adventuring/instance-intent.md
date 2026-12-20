@@ -4,10 +4,6 @@
 
 Assemble a particular playable adventure from the reusable pack and runtime. Give Pocket Monsters its own identity, ownership, starting scenario, and evolving game state.
 
-## Current State
-
-The [Pocket Monsters setup](./instance-pocket-monster.rbel.md) supplies @you as owner, the scenario, initial game state, and initial grants. The executable [pack](./pack.rbel.md) supplies reusable declarations; [local bindings](./runtime-bindings.rbel.md) supply installed implementations. `cwr/create--graph` validates and expands these inputs before returning a ready graph. The old fixture filename is a compatibility loader, and the saved-graph file remains a persistence placeholder. [Dungeon Crawler](./instance-dungeon-crawler.rbel.md) now supplies its own crypt scenario, state, and game-master adapter bindings using the same pack and runtime.
-
 ## End State
 
 The host creates a ready Pocket Monsters graph from the Text Adventuring pack, with its starting prompt and resources available for the invocation walkthrough. Dungeon Crawler supplies a second scenario using the same pack and runtime, with its own state.

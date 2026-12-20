@@ -4,12 +4,6 @@
 
 Make RBel the entry point for running a Codex coworker. Move adapter orchestration and shared tool-call behavior from Rust into Bel so coworkers can read, change, and verify it alongside the CWR rules it implements.
 
-## Current State
-
-The live Roller walkthrough exercises a tool declared in Bel, advertised to Codex by the Rust adapter, and dispatched through CWR. PR #101 verified both seeded and unseeded rolls and checked that tool calls stay associated with the active response. Rust still participates in schema projection, argument decoding, and routing calls to CWR. The live walkthrough gives us a working path for identifying which of those decisions can move into Bel.
-
-The live hook already runs inside RBel. It calls a native primitive that delegates to a Rust adapter, which starts and drives the Codex app-server. RBel has subprocess operations that provide a starting point for moving lifecycle control into Bel.
-
 ## End State
 
 Starting the adapter loads an RBel entry point. Bel decides when to start and stop Codex and how to drive a coworker turn. Codex runs as a child service. The RBel Codex adapter owns app-server initialization and the request and event exchange in Bel. The Pocket Monsters coworker owns its prompts and private GM notes in Bel.
@@ -43,7 +37,7 @@ Raise changes to shared action contracts, session authority, or attribution guar
 
 ## Activation / Revalidation
 
-This intent is inactive. Revalidate it with Randall when the cleanup is needed for the Motherboard acceptance case or when the workspace priority changes.
+Revalidate it with Randall when the cleanup is needed for the Motherboard acceptance case or when the workspace priority changes.
 
 ## Appendix
 

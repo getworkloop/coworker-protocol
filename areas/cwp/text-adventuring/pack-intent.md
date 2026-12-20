@@ -4,10 +4,6 @@
 
 Define reusable coworkers, actions, roles, adapters, and integrations for a small adventure. Let different scenarios and @gm implementations share the same cooperation model.
 
-## Current State
-
-The executable pack includes the Roller pack and declares @you, @gm, their action contracts and integrations, and adventure resource templates. CWR validates it with the [Pocket Monsters setup](./instance-pocket-monster.rbel.md) and [local adapter bindings](./runtime-bindings.rbel.md) before returning checkpoint zero. The including pack chooses a namespace for each included pack. Pack inclusion combines in-memory declarations; full CWP schema resolution remains deferred.
-
 ## End State
 
 The pack supplies the definitions needed to assemble an adventure with @you, @gm, and a repeatable software Roller. The same @gm identity and response action support person, software, and AI integrations.

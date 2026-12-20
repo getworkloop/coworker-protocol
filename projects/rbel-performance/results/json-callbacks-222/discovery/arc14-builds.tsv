@@ -1,2 +1,0 @@
-variant	tree	standard_sha256	tests	changes_in_order
-reg2	1b561fece1474defd7aa39bfeb6ec31c01a51a83	d1914e9551c8cef38dce06406fb5de2873f386b5a305696ffce83c07802daefe	55	procedure-on-04f161c.patch, indexed-after-procedure-on-04f161c.patch, through-after-procedure.patch, register-v2-through.patch
