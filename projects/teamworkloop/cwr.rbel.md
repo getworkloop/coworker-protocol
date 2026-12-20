@@ -398,14 +398,27 @@ channels without changing the directory.
     (rest args)))
 ; Work updates are for room readers, never input to later assistant turns.
 (define-function launch/input (ref) (take (launch/read launch/assistant ref) 8))
+
+; Other CWR sessions can register coworkers while this connection stays open.
+; Only send public references and action names, matching the CLI's JSON.
+(define-function launch/list-coworkers (name)
+  (let session (launch/session name launch/sessions)
+    (launch/sync)
+    (bel/cons 'array
+      (map (cwr/list--coworkers session)
+        (function ((ref actions))
+          (list 'object (list "ref" (symbol-to-text ref))
+                        (list "actions" (bel/cons 'array (map actions symbol-to-text)))))))))
+
 (define-function launch/request (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "log-position") (list 'array (launch/sync))
+        (= op "list-coworkers") (launch/list-coworkers name)
         (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
         (= op "desktop-catalog")
-        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive")
+        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive" "list-coworkers")
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))

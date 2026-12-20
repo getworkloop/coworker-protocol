@@ -49,9 +49,16 @@ becomes visible. A failed append leaves the old state in place.
     (bel/xar cell after)))
 
 (define-function find--record (instance ref checkpoint)
-  (find (second (get--graph-state instance))
-        (function ((record-ref version readers data))
-          (and (= ref record-ref) (<= version checkpoint)))))
+  (let row (find (second (get--graph-state instance))
+              (function ((record-ref version readers data))
+                (and (= ref record-ref) (<= version checkpoint))))
+    ; Log entries keep just the integration reference. Resolve executable
+    ; contracts from the installed pack only after finding a visible version.
+    (if (and row (symbol? ref) (> (second row) 0)
+             (identical? (record/get (first (drop row 3)) 'kind) 'coworker-registration))
+        (let pack (first (record/get (first instance) 'assembly_inputs))
+          (list ref (second row) (third row) (record/get (record/get pack 'coworker_resources) ref)))
+        row)))
 
 (define-function read--record (instance actor ref checkpoint)
   (let record (find--record instance ref checkpoint)
@@ -1707,4 +1714,114 @@ ordinary replies in the conversation without adding a grade.
       (if (and score (or (not rest) (= (take rest 2) ", ")))
         (grade--resource session subject score (drop rest 2) rubric checkpoint)))))
 (export grade--reply)
+```
+
+## Create a coworker on a running graph
+
+Any member can use an installed integration
+as a template. The new coworker has its own reference and route. An action
+in the roster describes a capability. It grants no access to conversations.
+
+### Discover the roster
+
+Return just the identity and action names. Instructions, handlers and
+private configuration stay in the runtime.
+
+```rbel code=roster
+(define-function list--coworkers (session)
+  (let (actor graph) (resolve--session session)
+    (let pack (first (record/get (first graph) 'assembly_inputs))
+      (map (record/get pack 'coworkers)
+        (function (name)
+          (list name (map (filter (record/get pack 'actions)
+                            (function ((key contract)) (identical? name (first key))))
+                          (function ((key contract)) (second key)))))))))
+(export list--coworkers)
+```
+
+### Bind an installed integration
+
+Rebuild the dispatch tables from the trusted pack. Keep the live graph's
+state cell, including its log writer, history and open sessions. Only the
+selected route is reused. Execution grants for bound software actions are
+scoped to the new identity. Other grants stay with the original coworker.
+
+```rbel code=bind
+(define-function roster-configuration (configuration name source)
+  (let (pack setup adapters) (record/get configuration 'assembly_inputs)
+    (when (contains? (record/get pack 'coworkers) name) (error 'duplicate-coworker))
+    (with (entry (or (get source (record/get pack 'integrations)) (error 'unknown-integration))
+            original (or (record/get (record/get pack 'coworker_resources) (second entry))
+                         (error 'missing-coworker-declaration))
+            mode (first (drop entry 3))
+            route (text-to-symbol (append (symbol-to-text name) "/" (symbol-to-text source)))
+            bindings (map (filter (record/get original 'action_bindings)
+                            (function (item) (identical? source (first item))))
+                          (function (item) (bel/cons route (rest item))))
+            actions (filter (record/get original 'actions)
+                      (function (item)
+                        (or (contains? '(provider session) mode)
+                            (and (identical? 'response mode)
+                                 (identical? (first item) 'respond_to--message))
+                            (any? bindings (function (binding) (identical? (second binding) (first item)))))))
+            worker (cwp/define--coworker
+                     (record/create 'ref name 'actions actions 'action_bindings bindings
+                        'integrations (list (bel/cons route (drop entry 2))) 'default_integration route))
+            additions nil
+            grant (list 'execute name route))
+      (each key '(integration_preferences integration_instructions native_tools)
+        (let value (get source (record/get original key))
+          (when value
+            (set worker (record/with worker key (list (bel/cons route (rest value))))))))
+      (set additions (cwp/compile--coworkers (record/create 'coworkers (list worker))))
+      (each pair additions
+        (let (key values) pair
+          (unless (identical? key 'capabilities)
+            (set pack (record/with pack key (append (record/get pack key) values))))))
+      (when bindings
+        (set setup (record/with setup 'grants
+                    (append (record/get setup 'grants)
+                      (list (list grant name '(execute--invocation complete--invocation))))))
+        (set setup (record/with setup 'execution_grants
+                    (append (record/get setup 'execution_grants)
+                      (list (list (list name route) (list grant)))))))
+      (first (assemble--graph pack setup adapters)))))
+```
+
+### Publish and recover
+
+Store only references in the log. Validate before appending and publish the
+new configuration only after the writer accepts the commit. Replay the
+registrations in creation order so a later coworker can reuse an earlier one.
+The single-writer log calls restore before returning the graph.
+
+```rbel code=register
+(define-function create--coworker (session name source)
+  (let (actor graph) (resolve--session session)
+    (unless (and name (symbol? name) source (symbol? source)) (error 'invalid-coworker))
+    (with (configuration (first graph)
+            state (get--graph-state graph)
+            next (+ 1 (first state))
+            updated (roster-configuration configuration name source)
+            row (list name next
+                  (unique (list (record/get configuration 'owner_ref) actor name))
+                  (record/create 'kind 'coworker-registration 'ref name 'integration_ref source 'created_by actor)))
+      (commit--checkpoint graph next (list row) (third state))
+      (bel/xar graph updated)
+      name)))
+(export create--coworker)
+
+(define-function restore--coworkers (graph)
+  (with (configuration (first graph)
+          entries (filter (second (get--graph-state graph))
+                    (function ((ref version readers data))
+                      (and (> version 0) (symbol? ref)
+                           (identical? (record/get data 'kind) 'coworker-registration)))))
+    (each row (reverse entries)
+      (let (ref version readers data) row
+        (set configuration (roster-configuration configuration ref
+                             (record/get data 'integration_ref)))))
+    (bel/xar graph configuration)
+    graph))
+(export restore--coworkers)
 ```
