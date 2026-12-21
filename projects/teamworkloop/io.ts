@@ -1,3 +1,4 @@
+import { dialRoom } from "./room_host.ts";
 import { printEvent, readRequest } from "./graph_protocol.ts";
 import { printData, readData } from "./wire.ts";
 import { MentionTiming } from "./latency.ts";
@@ -818,10 +819,13 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return String(addr.port);
     }
     case "connect": {
-      const s = connect({ host: a, port: Number(b), ca: c, servername: d });
-      await new Promise<void>((ok, fail) => {
-        s.once("error", fail);
-        s.once("secureConnect", ok);
+      const s = await dialRoom(a, async (host) => {
+        const socket = connect({ host, port: Number(b), ca: c, servername: d });
+        await new Promise<void>((ok, fail) => {
+          socket.once("error", fail);
+          socket.once("secureConnect", ok);
+        });
+        return socket;
       });
       return lines(s, e === true);
     }
