@@ -19,10 +19,8 @@ export function chatTime(
       "Nothing cancelled. Try “@assistant cancel schedule chat:12” without attachments.",
     ];
   }
-  if (
-    /^@assistant\s+every\s+(?:[.\d+-]|(?:seconds?|minutes?|hours?|days?|weekdays?|weeks?|months?|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b)/i
-      .test(input)
-  ) {
+  const every = input.match(/^@assistant\s+every\s+([^,]*)/i);
+  if (every && looksLikeInterval(every[1])) {
     const match = input.match(
       /^@assistant\s+every\s+(?:([1-9]\d*)\s+)?(minute|hour)(s?)\s*,\s*(.+)$/is,
     );
@@ -94,4 +92,17 @@ export function chatTime(
       "Nothing scheduled. That time is skipped or repeated by a clock change. Please use UTC.",
     ];
   }
+}
+
+// Clarify unsupported durations before the coworker can act on them.
+// "Every 3 tests" and "every build failed since Monday" are ordinary chat.
+function looksLikeInterval(prefix: string) {
+  if (/^[-+.\d]+\s*[smhd]\b/i.test(prefix)) return true;
+  const unit = prefix.replace(/^([-+.\d]+\s*|half an?\s+|[a-z-]+\s+)/i, "");
+  const duration =
+    /^(?:sec(?:ond)?s?|min(?:ute)?s?|hrs?|hours?|days?|weekdays?|weeks?|months?|years?)\b/i;
+  const calendar =
+    /^(?:mornings?|afternoons?|evenings?|nights?|weekends?|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
+  return duration.test(prefix) || duration.test(unit) ||
+    calendar.test(prefix) || calendar.test(unit);
 }

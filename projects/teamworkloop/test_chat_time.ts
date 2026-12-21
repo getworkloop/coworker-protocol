@@ -30,6 +30,8 @@ Deno.test("only an explicit time-first mention can create a schedule", () => {
     const text of [
       "@assistant review",
       "@assistant every build failed, why?",
+      "@assistant every build has failed since Monday, why?",
+      "@assistant every 3 tests, report failures",
       "@assistant at 90% CPU, should we scale?",
       "@assistant at 3 requests per second, how long will this take?",
       "@assistant at what time?",
@@ -75,6 +77,11 @@ Deno.test("intervals start one full period after posting", () => {
   assert.equal(parse("every 2 hours, check")[1], now + 7200000);
   for (
     const input of [
+      "every two hours",
+      "every morning",
+      "every 2h",
+      "every 30m",
+      "every 30s",
       "every 0 minutes",
       "every 1.5 hours",
       "every weekday",
