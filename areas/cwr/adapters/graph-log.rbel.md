@@ -65,6 +65,24 @@ recovery so reading old results never calls an executor or appends records.
     (bel/xar cell state)
     position))
 
+; Replay only the unread suffix. Keep its rows separate until both the
+; registrations and the log sequence validate. Old sessions keep the same
+; graph and state cell, including the writer installed by attach.
+(define-function refresh (graph cap position (optional block nil))
+  (with (cell (second graph)
+         before (first cell)
+         delta (list (list (first before) nil nil))
+         next (catch-up delta cap position block))
+    (unless (= next position)
+      (with (changes (first delta)
+             view (cwr/restore--coworkers (list (first graph) delta))
+             state (list (first changes)
+                         (append (second changes) (second before))
+                         (append (third changes) (third before))))
+        (bel/xar graph (first view))
+        (bel/xar cell state)))
+    next))
+
 ; Cache only log-derived values. Restore setup records from the fresh pack.
 (define-function restore-prefix (cell cap start header cache)
   (with (saved (when (identical? cache 'read)
@@ -105,6 +123,7 @@ recovery so reading old results never calls an executor or appends records.
             position (if (and cache header-row (identical? mode 'shared))
                        (restore-prefix cell cap start header cache)
                        (catch-up cell cap start)))
+      (cwr/restore--coworkers graph)
       (if (identical? mode 'shared)
           (do (bel/xdr cell (list (function args (error 'read-only-graph)))) position)
           (identical? mode 'atomic)
@@ -112,16 +131,19 @@ recovery so reading old results never calls an executor or appends records.
             (bel/xdr cell (list (function (version rows requests previous)
               (write (change version rows requests previous)))))
             (function (draft edit)
+              (bel/xar draft (first graph))
               (let (value entry) (graph-log/stage draft (first cell) edit)
                 (when entry (write entry))
+                (bel/xar graph (first draft))
                 (bel/xar cell (first (second draft)))
                 value)))
           mode
           (do (bel/xdr cell (list (writer cap position))) graph)
           (do (bel/xdr cell (list (function args (error 'read-only-graph))))
-              (function () (set position (catch-up cell cap position))))))))
+              (function () (set position (refresh graph cap position))))))))
 
-(define-function open (graph cap revision) (attach graph cap revision t))
+(define-function open (graph cap revision)
+  (attach graph cap revision t))
 (export open)
 ```
 
@@ -158,6 +180,12 @@ append all its checkpoints in one log record. If another process wins,
 refresh and run the change again. Keep external effects outside the change.
 A failed attempt leaves the public graph untouched.
 
+When a member creates a coworker, the writer publishes the new roster
+after the append succeeds. Other clients see the registration on their
+next refresh or wait. Reopening the graph restores registrations before
+the host opens sessions. Existing conversations keep their participants.
+See the [two-client test](../../../projects/runtime-coworkers/test_shared.py).
+
 ```rbel code=shared
 
 (define-function stage (draft state edit)
@@ -176,13 +204,16 @@ A failed attempt leaves the public graph untouched.
 (define-function shared (graph draft cap revision (optional cache))
   (with (cell (second graph)
           position (attach graph cap revision 'shared nil cache)
-          sync (function () (set position (catch-up cell cap position)))
-          wait (function () (set position (catch-up cell cap position t))))
+          sync (function () (set position (refresh graph cap position)))
+          wait (function () (set position (refresh graph cap position t))))
+    (bel/xar draft (first graph))
     (list sync wait
       (function (edit)
         (bel/with (next 'stale result nil)
           (while (identical? next 'stale)
             (sync)
+            ; Retry from committed bindings, including after a stale append.
+            (bel/xar draft (first graph))
             (let (value entry) (stage draft (first cell) edit)
               (set result value next (if entry (log/append cap position entry) position))))
           ; Use the same compact IDs as recovery. Computed exact IDs in
@@ -191,6 +222,7 @@ A failed attempt leaves the public graph untouched.
             (let row (log/read cap position)
               (unless (and row (= (first row) next)) (error 'missing-graph-entry))
               (bel/xar cell (restore (first cell) (second row)))
+              (bel/xar graph (first draft))
               (set position next)))
           result)))))
 (export shared)

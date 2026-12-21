@@ -163,8 +163,9 @@ can reach the CWR callback.
             ("required" ("address" "input")) ("additionalProperties" nil))))
          (("name" "cwr_progress") ("description" "Publish responding activity while working.")
           ("inputSchema" (("type" "object") ("properties" nil) ("additionalProperties" nil)))))))))
-(define-function open-working-thread (instructions)
-  (operation-request "thread/start" (working-options instructions))
+(define-function open-working-thread (instructions model)
+  (let options (working-options instructions)
+    (operation-request "thread/start" (if model (bel/cons (list "model" model) options) options)))
   (or (record/get (record/get (operation-result "thread/start") "thread") "id")
       (error 'codex-missing-thread-id)))
 
@@ -232,7 +233,7 @@ can reach the CWR callback.
 
 (define-function thread-runner ()
   (bel/with (owner nil threads nil)
-    (function (conversation instructions saved-id exchange)
+    (function (conversation instructions saved-id exchange (optional model nil))
       (try result
         (let server (codex-app-server/start)
           (if (not (identical? owner server))
@@ -242,7 +243,7 @@ can reach the CWR callback.
           (let thread (or (record/get threads conversation)
                            (let fresh (if saved-id
                                          (record/get (record/get (codex-app-server/resume-thread saved-id) "thread") "id")
-                                         (open-working-thread instructions))
+                                         (open-working-thread instructions model))
                              (unless fresh (error 'codex-missing-thread-id))
                              (set threads (bel/cons (list conversation fresh) threads))
                              fresh))
@@ -253,10 +254,12 @@ can reach the CWR callback.
 (define-function operation-runner ()
   (let run (thread-runner)
     (function (conversation context instructions perform)
-      (run conversation instructions nil
-        (function (thread)
-          (deliver thread context)
-          (await-operation thread perform))))))
+      (let model (record/get context 'model)
+        (run (list conversation instructions model) instructions nil
+          (function (thread)
+            (deliver thread (record/without context 'model))
+            (await-operation thread perform))
+          model)))))
 (export operation-runner)
 ```
 

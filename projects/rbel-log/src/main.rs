@@ -95,7 +95,19 @@ fn records(db: &Connection, input: &str) -> Result<Value> {
 
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().collect();
+    let graph_cli = args.get(1).is_some_and(|arg| arg == "--graph");
+    let json_output = graph_cli && args.get(3).is_some_and(|arg| arg == "--json");
+    let command_index = if json_output { 4 } else { 3 };
     let (path, document, startup) = match args.as_slice() {
+        [_, _, database, ..] if graph_cli && args.get(command_index).is_some_and(|cmd| cmd == "graph") => {
+            if !Path::new("cwr.rbel.md").is_file() {
+                return Err("run in a trusted graph project containing cwr.rbel.md".into());
+            }
+            (database.into(), None, String::new())
+        }
+        [_, flag, ..] if flag == "--graph" => {
+            return Err("usage: cwr --graph DATABASE [--json] graph list-coworkers | show-coworker NAME | duplicate-coworker --name NAME --from SOURCE | edit-coworker --name NAME [--default REF] [--instructions TEXT] [--model MODEL]".into());
+        }
         [_, flag, file] if flag == "--benchmark" => {
             RbelHost::benchmark(file.to_str().ok_or("expected UTF-8 benchmark path")?)?;
             return Ok(());
@@ -127,6 +139,26 @@ fn main() -> Result<()> {
         position INTEGER PRIMARY KEY, entry TEXT NOT NULL
     ) STRICT;",
     )?;
+    if graph_cli {
+        let mut host = RbelHost::new()?;
+        initialize(&mut host, db, None, &startup)?;
+        host.eval_json("(do (set graph-args nil) \"ok\")")?;
+        for arg in &args[command_index + 1..] {
+            host.eval_text_json(
+                "(fn (arg) (set graph-args (bel/cons arg graph-args)) \"ok\")",
+                arg.to_str().ok_or("expected UTF-8 arguments")?,
+            )?;
+        }
+        // Keep the result on the host's JSON bridge in both modes. Rendering
+        // the whole roster with the general REPL printer dominates list time.
+        if json_output {
+            println!("{}", host.eval_json("(graph-terminal/run (reverse graph-args) t)")?);
+        } else {
+            let text = host.eval_json("(graph-terminal/run (reverse graph-args) nil)")?;
+            println!("{}", serde_json::from_str::<String>(&text)?);
+        }
+        return Ok(());
+    }
     if document.is_none() && io::stdin().is_terminal() {
         RbelHost::run_repl(|host| initialize(host, db, None, &startup))?;
         return Ok(());
@@ -193,6 +225,14 @@ fn initialize(
             sent.map_err(|e| e.to_string())?;
             String::from_utf8(output.stdout).map_err(|e| e.to_string())
         });
+    }
+    if startup.is_empty() {
+        host.load_document_source(
+            Path::new("graph-terminal.rbel.md"),
+            include_str!("../../../areas/cwr/adapters/graph-terminal.rbel.md"),
+        )?;
+        host.load_document(Path::new("cwr.rbel.md"))?;
+        return Ok(());
     }
     host.load_document(Path::new("cwr.rbel.md"))?;
     let startup = if startup == r#"(project/open (text-to-symbol "launch"))"# {

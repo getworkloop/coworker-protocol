@@ -253,6 +253,7 @@ let snapshotStartup = "unknown";
 // Host queries are serialized. Treat unknown store operations as possible
 // writes until the store acknowledges them.
 const readOnly = new Set([
+  "list-coworkers",
   "directory",
   "lookup-send",
   "catalog-read",
@@ -461,9 +462,28 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       }
       if (
         !Array.isArray(r) || typeof r[0] !== "string" ||
-        !/^[ -~]{1,64}$/.test(r[0]) || typeof r[1] !== "string" ||
-        !Number.isSafeInteger(r[2]) || r[2] < 1
+        !/^[ -~]{1,64}$/.test(r[0]) || typeof r[1] !== "string"
       ) return [];
+      // A numeric third argument is always a normal conversation command.
+      if (
+        typeof r[2] === "string" &&
+        ["duplicate-coworker", "edit-coworker"].includes(r[1])
+      ) {
+        const valid = r.length === 4 && /^[a-z][a-z0-9_-]{0,63}$/.test(r[2]) &&
+          r[2] !== "nil";
+        const payload = r[3];
+        const ok = r[1] === "duplicate-coworker"
+          ? typeof payload === "string" &&
+            /^[a-zA-Z0-9_./-]{1,128}$/.test(payload)
+          : payload && typeof payload === "object" && !Array.isArray(payload) &&
+            Object.keys(payload).length > 0 &&
+            Object.entries(payload).every(([field, value]) =>
+              ["default", "instructions", "model"].includes(field) &&
+              typeof value === "string" && value.trim().length > 0
+            );
+        return [r[0], r[2], 0, r[1], valid && ok ? payload : null];
+      }
+      if (!Number.isSafeInteger(r[2]) || r[2] < 1) return [];
       if (r.length === 3) return r;
       if (r.length === 4) {
         try {

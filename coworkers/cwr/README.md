@@ -82,3 +82,75 @@ With the host built, use a compiled RBel interpreter for the isolated tests.
 ```sh
 python3 -B coworkers/cwr/test.py -v
 ```
+
+## Duplicate and edit a coworker on a saved graph
+
+The [offline example](../../projects/runtime-coworkers/cwr.rbel.md) starts
+with one message in an existing conversation. From the repository root in
+the development shell, build the SQLite host and try these commands.
+
+```sh
+cargo build --locked --manifest-path projects/rbel-log/Cargo.toml --config 'profile.dev.package.rbel-host.opt-level=3'
+cd projects/runtime-coworkers
+db="$(mktemp -d)/graph.sqlite"
+cwr() { ../../coworkers/bin/cwr --graph "$db" --json graph "$@"; }
+cwr edit-coworker --name assistant --default alternate --instructions "Run the tests"
+cwr duplicate-coworker --name reviewer --from assistant
+cwr show-coworker reviewer
+cwr edit-coworker --name reviewer --instructions "Check restart behavior" --model C
+cwr show-coworker reviewer
+cwr show-coworker assistant
+cwr list-coworkers
+python3 test.py
+```
+
+Reviewer starts with both integrations and selects `reviewer/alternate`.
+The second edit changes only Reviewer. Each command reopens the saved graph.
+The example uses offline adapters and model names A, B and C.
+
+Any member can duplicate a coworker. The creator, graph owner and coworker
+itself can edit the copy. Use `--default` to select an integration before
+applying any instructions and model in the same edit. `show-coworker`
+requires access to the declaration and shows the default, integration
+names, adapters, instructions and models. The roster is available to all
+members. Conversation membership stays the same.
+
+CWR saves the configuration in the graph. The host supplies adapter code
+and registers custom action contracts and handlers in `action_code`.
+See the [Office example](../../projects/runtime-coworkers/office.rbel.md).
+The built-in reply action needs no extra setup.
+
+Use a trusted project with a `project/graph-session` function that opens
+the single-writer log with `graph-log/open` and returns the caller's
+session. Each process loads the project from the current directory.
+Use a dedicated file for each graph. Rebuild the log host after changing
+the runtime or terminal adapter.
+
+### Read a saved roster as JSON
+
+Use `--json` after the database path. Each successful command writes one
+JSON value to standard output. Errors go to standard error and return a
+nonzero exit status. From the example directory, try a fresh graph.
+
+```sh
+db="$(mktemp -d)/graph.sqlite"
+../../coworkers/bin/cwr --graph "$db" --json graph duplicate-coworker --name reviewer --from assistant
+../../coworkers/bin/cwr --graph "$db" --json graph list-coworkers
+```
+
+Creation returns `{"ref":"reviewer"}`. Listing returns an array with a
+stable reference and the declared action names for each coworker. A
+coworker with no actions has an empty array.
+
+```json
+[
+  {"ref":"person","actions":[]},
+  {"ref":"assistant","actions":["respond_to--message"]},
+  {"ref":"clock","actions":[]},
+  {"ref":"reviewer","actions":["respond_to--message"]}
+]
+```
+
+Use the reference to identify each coworker. The action list describes
+what the coworker can do. CWR checks permission when a caller requests
+an action.
