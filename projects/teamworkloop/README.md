@@ -420,6 +420,19 @@ Older clients ignore the appended fields. Older hosts omit them. Maintenance
 probes retain the original greeting and directory shape so a release change
 can compare the same history before and after a switch.
 
+## Show who is typing
+
+The live greeting includes `typing-v1` after the capabilities list. After
+catch-up, send `subscribe-typing` to opt in. Send `["typing", room, true]`
+when editing and refresh at most once every two seconds. Send `false` to
+clear. The host relays `["typing", room, name, active]` to other subscribed
+members for open conversations in the shared catalog. It takes the name
+from the connection. No draft text, message receipt or replay is involved.
+
+Show names only in the matching conversation. Expire each name five seconds
+after its last refresh. Run `deno run -A projects/teamworkloop/test_typing.ts`
+against a local host build to check delivery and replay.
+
 ## Inspect live work in Desktop
 
 A desktop-v2 client that sends `subscribe-progress` receives
