@@ -57,7 +57,16 @@ async function start() {
     const request = async (...args: unknown[]) => {
       const [id, op, values] = args;
       if (legacy) await send(JSON.stringify(args));
-      else if (op === "observations" && Array.isArray(values)) {
+      else if (op === "reactions" && Array.isArray(values)) {
+        const [conversation, message, operation, emoji] = values;
+        await send(
+          graphRequest(
+            String(id),
+            operation === undefined ? "read-reactions" : "react",
+            { conversation, message, operation, emoji },
+          ),
+        );
+      } else if (op === "observations" && Array.isArray(values)) {
         const [conversation, message, version, score, reason] = values;
         await send(
           graphRequest(
@@ -86,6 +95,7 @@ async function start() {
       assert.deepEqual(welcome, ["observations-v1", "assistant"]);
     } else {
       assert(welcome[9].includes("observations-v1"));
+      assert(welcome[9].includes("reactions-v1"));
       for (;;) {
         const row = await next();
         if (row[0] === "ready") break;
@@ -106,7 +116,7 @@ async function assertEqualsAcks() {
   for (let i = 0; i < 200; i++) {
     try {
       if (
-        Deno.readTextFileSync(root + "/acks").trim().split("\n").length >= 6
+        Deno.readTextFileSync(root + "/acks").trim().split("\n").length >= 9
       ) break;
     } catch (error) {
       if (!(error instanceof Deno.errors.NotFound)) throw error;
@@ -115,7 +125,7 @@ async function assertEqualsAcks() {
   }
   assert.deepEqual(
     Deno.readTextFileSync(root + "/acks").trim().split("\n").sort(),
-    ["36", "37", "38", "39", "40", "41"],
+    ["34", "35", "36", "37", "38", "39", "40", "41", "42"],
   );
 }
 const timer = setTimeout(() => host.kill(), 480000);
@@ -132,6 +142,16 @@ try {
   assert.equal(reply[2], "assistant");
   if (worker) await assertEqualsAcks();
   const q = question[1][2], m = reply[1][2];
+  const active = worker ? [["assistant", "👀"]] : [];
+  const readReactions = ["recheck", "reactions", [1, q]];
+  assert.deepEqual((await user.request(...readReactions))[2], active);
+  const add = ["like", "reactions", [1, q, "add", "👀"]];
+  const added = await user.request(...add);
+  assert.equal(added[0], "reacted");
+  assert.deepEqual((await user.request(...readReactions))[2], [...active, [
+    "randall",
+    "👀",
+  ]]);
   const original = await assistant.read(q);
   assert.equal(original[5].length, worker ? 1 : 0);
   const note = "The log confirms the pending reply arrived exactly once.";
@@ -170,6 +190,25 @@ try {
   await stop();
   join = await start();
   const resumed = await join("randall"), other = await join("dan");
+  assert.deepEqual((await other.request(...readReactions))[2], [...active, [
+    "randall",
+    "👀",
+  ]]);
+  assert.deepEqual(await resumed.request(...add), added);
+  assert.equal(
+    (await resumed.request("like", "reactions", [1, q, "remove", "👀"]))[2],
+    "request-id-conflict",
+  );
+  assert.equal(
+    (await resumed.request("remove", "reactions", [1, q, "remove", "👀"]))[0],
+    "reacted",
+  );
+  assert.deepEqual(await resumed.request(...add), added);
+  assert.deepEqual((await other.request(...readReactions))[2], active);
+  assert.equal(
+    (await other.request("wrong", "reactions", [999, q]))[2],
+    "denied",
+  );
   assert.deepEqual(resumed.history.map((row) => row[1][2]), [q, m]);
   assert.deepEqual(await resumed.request(...save), [
     "observed",

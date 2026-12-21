@@ -103,7 +103,11 @@ export class WorkerTransport {
     ]: Delivery,
     progress: (text: string, activity?: unknown[]) => void,
     timing?: import("./latency.ts").MentionTiming,
-    actions?: (room: number, row: unknown[]) => Promise<unknown[]>,
+    actions?: (
+      room: number,
+      row: unknown[],
+      call: unknown,
+    ) => Promise<unknown[]>,
   ) {
     this.cancellation = undefined;
     this.interrupted = false;
@@ -154,7 +158,7 @@ export class WorkerTransport {
           }
           const request = fields && actionArguments(value, fields);
           const result = actions && source > 0 && version && request
-            ? await actions(room, [source, version, ...request])
+            ? await actions(room, [source, version, ...request], args[0])
             : [400, "invalid-action-request"];
           this.input(printValue(result));
           break;

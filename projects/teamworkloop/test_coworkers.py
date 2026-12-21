@@ -180,14 +180,14 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(welcome[:4], ["desktop-v2", "dan", ["randall", "dan"], True])
                 self.assertIn("list-coworkers", capabilities(welcome))
                 self.assertIn("rbel-list-coworkers", capabilities(welcome))
-                people = ('(coworkers ((ref "randall") (actions ("observe--resource"))) '
-                          '((ref "dan") (actions ("observe--resource")))')
-                actions = '(actions ("respond_to--message" "observe--resource"))'
+                people = ('(coworkers ((ref "randall") (actions ("observe--resource" "react--message"))) '
+                          '((ref "dan") (actions ("observe--resource" "react--message")))')
+                actions = '(actions ("respond_to--message" "observe--resource" "react--message"))'
                 initial = f'{people} ((ref "assistant") {actions})'
                 before = entries()
                 self.assertEqual(roster("(list-coworkers)"), initial + ")\n")
                 original = cli("list-coworkers")
-                self.assertIn({"ref": "assistant", "actions": ["respond_to--message", "observe--resource"]}, original)
+                self.assertIn({"ref": "assistant", "actions": ["respond_to--message", "observe--resource", "react--message"]}, original)
                 self.assertNotIn("reviewer", [entry["ref"] for entry in original])
                 self.assertEqual(roster(), ["coworkers", original])
                 self.assertEqual(entries(), before)
@@ -197,7 +197,7 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(saved[:-1], before)
                 updated = cli("list-coworkers")
                 self.assertEqual(updated, original + [
-                    {"ref": "reviewer", "actions": ["respond_to--message", "observe--resource"]}])
+                    {"ref": "reviewer", "actions": ["respond_to--message", "observe--resource", "react--message"]}])
                 self.assertEqual(roster(), ["coworkers", updated])
                 self.assertEqual(roster("(list-coworkers)"), initial + f' ((ref "reviewer") {actions}))\n')
                 self.assertEqual(entries(), saved)
@@ -221,10 +221,22 @@ class Discovery(unittest.TestCase):
                                      ["conflict", name, "reserved-coworker"])
                 self.assertEqual(request(["ok", "duplicate-coworker", "reviewer", "assistant"]),
                                  ["coworker-created", "ok", {"ref": "reviewer"}])
+                old = request(["post", "Before joining", 1])[1][2]
+                self.assertEqual(request(["ack", "reactions", [1, old, "add", "👍"]])[0], "reacted")
             for name in ("justin", "jose"):
                 subprocess.run(["deno", "run", "-A", APP / "io.ts", "add_member", folder, name],
                                check=True, timeout=180)
                 self.assertTrue((folder / f"{name}.invite").exists())
+
+            with running(folder) as port, client(folder, port, "jose") as (_, request, _, _):
+                denied = ["reaction-error", "old", "denied"]
+                self.assertEqual(request(["old", "reactions", [1, old]]), denied)
+                self.assertEqual(request(["old", "reactions", [1, old, "add", "👍"]]), denied)
+                new = request(["new", "After joining", 1])[1][2]
+                read = ["read", "reactions", [1, new]]
+                self.assertEqual(request(read), ["reactions", "read", []])
+                self.assertEqual(request(["ack", "reactions", [1, new, "add", "👀"]])[0], "reacted")
+                self.assertEqual(request(read), ["reactions", "read", [["jose", "👀"]]])
 
     def test_rbel_duplicate(self):
         source = APP.parent / "runtime-coworkers/builder.rbel"
@@ -309,7 +321,7 @@ class Discovery(unittest.TestCase):
                                  ["conflict", "invalid-edit", "unknown-integration"])
                 self.assertEqual(dan(create), created)
                 expected = ["coworkers", original + [
-                    {"ref": "reviewer", "actions": ["respond_to--message", "observe--resource"]}]]
+                    {"ref": "reviewer", "actions": ["respond_to--message", "observe--resource", "react--message"]}]]
                 self.assertEqual(dan(), expected)
                 self.assertEqual(randall(), expected)
                 # A different caller cannot replay Dan's receipt.

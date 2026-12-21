@@ -123,6 +123,9 @@ until you subscribe on the same connection.
 | Restore | `(request "r" (restore (conversation 2)))` |
 | Mark read | `(request "s" (read-through (conversation 1) (message 5)))` |
 | Stop a reply | `(request "x" (stop (conversation 1) (message 5)))` |
+| Read reactions | `(request "r" (read-reactions (conversation 1) (message 5)))` |
+| React to a message | `(request "a" (react (conversation 1) (message 5) (operation "add") (emoji "👀")))` |
+| Remove your reaction | `(request "b" (react (conversation 1) (message 5) (operation "remove") (emoji "👀")))` |
 | Read observations | `(request "o" (read-observations (conversation 1) (message 5)))` |
 | Save a score for version 6 | `(request "g" (observe (conversation 1) (message 5) (version 6) (score 1)))` |
 

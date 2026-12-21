@@ -75,23 +75,34 @@ for await (
     }
     continue;
   }
-  if (observe && [36, 37, 38, 39].includes(id)) {
+  if (observe && [34, 35, 36, 37, 38, 39].includes(id)) {
     if (result?.success !== false) {
       throw Error("Expected rejection");
     }
     Deno.writeTextFileSync(root + "/acks", id + "\n", { append: true });
   }
-  if (observe && (id === 40 || id === 41)) {
+  if (observe && (id === 40 || id === 41 || id === 42)) {
     if (
       !result.success ||
       !result.contentItems[0].text.includes(
-        id === 40 ? "@assistant--observe--resource" : "grade_ref",
+        id === 40
+          ? "@assistant--observe--resource"
+          : id === 42
+          ? "checkpoint_ref"
+          : "grade_ref",
       )
     ) throw Error("Action failed " + line);
+    if (
+      id === 42 &&
+      !/checkpoint_ref[^0-9]*[0-9]+/.test(result.contentItems[0].text)
+    ) throw Error("Missing checkpoint");
     if (
       id === 40 &&
       ![
         "input",
+        "@assistant--react--message",
+        "emoji",
+        "operation",
         "score",
         "reason",
         "output",
@@ -225,6 +236,15 @@ for await (
     if (observe) {
       for (
         const [rpc, address, input] of [
+          [34, "@assistant--react--message", {
+            operation: "add",
+            emoji: "not an emoji",
+          }],
+          [35, "@assistant--react--message", {
+            operation: "add",
+            emoji: "👀",
+            actor: "randall",
+          }],
           [36, "@assistant--observe--resource", { score: 1, reason: "   " }],
           [37, "@assistant--observe--resource", {
             score: 1,
@@ -258,6 +278,20 @@ for await (
           callId: "discover",
           tool: "cwr_list_actions",
           arguments: {},
+        },
+      });
+      send({
+        id: 42,
+        method: "item/tool/call",
+        params: {
+          threadId,
+          turnId: String(id),
+          callId: "ack",
+          tool: "cwr_invoke_action",
+          arguments: {
+            address: "@assistant--react--message",
+            input: { operation: "add", emoji: "👀" },
+          },
         },
       });
       send({

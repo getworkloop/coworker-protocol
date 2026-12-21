@@ -38,7 +38,7 @@ the writer to send `()` for missing files and `""` means empty text.
                      (record/get (record/get coworker 'integration_preferences) route))))))
 
 
-; A personal software integration executes only its owner's observations.
+; A personal software integration executes only its owner's actions.
 ; Keep the normal chat integration as the default for messages.
 (define-function launch/route (actor)
   (text-to-symbol (append (symbol-to-text actor) "/observe")))
@@ -73,13 +73,48 @@ the writer to send `()` for missing files and `""` means empty text.
       (and (identical? 'grade (second (record/get answer 'grade_ref)))
            (= (record/get i 'version_ref) (record/get answer 'version_ref))))))
 
+(set launch/reaction-contract
+  (record/create 'capability 'react--message
+    'description "Add or remove your own emoji reaction on the active message. Only when explicitly asked."
+    'input '((subject_ref (resource) (required)) (conversation_ref (resource) (required))
+             (operation (string) (required)) (emoji (string) (required)))
+    'output '((checkpoint_ref (integer) (required)))
+    'progress nil
+    'input_valid (function (i)
+      (and (= 4 (length i)) (identical? 'message (second (record/get i 'subject_ref)))
+           (identical? 'conversation (second (record/get i 'conversation_ref)))
+           (contains? '("add" "remove") (record/get i 'operation))
+           (let emoji (record/get i 'emoji) (and emoji (string? emoji) (<= (length emoji) 64)))))
+    'output_valid (function (i answer) (integer? (record/get answer 'checkpoint_ref)))))
+
+(define-function launch/save-reaction (session invocation input)
+  (with (actor (first (cwr/resolve--session session))
+         data (cwr/read--resource session invocation)
+         source (record/get input 'subject_ref)
+         target (record/get input 'conversation_ref)
+         action (if (= "add" (record/get input 'operation)) cwr/add--reaction cwr/remove--reaction))
+    (unless (and (identical? actor (record/get data 'caller_ref))
+                 (contains? (launch/session-visible session target) source))
+      (error 'permission-denied))
+    (let receipt (action session source
+                   (record/create 'request_id (append "reaction-" (to-text (third invocation)))
+                     'audience_ref target 'reaction (record/create 'emoji (record/get input 'emoji)))
+                   (cwr/get--session-grants session))
+      (record/create 'checkpoint_ref (record/get receipt 'checkpoint_ref)))))
+
 (define-function launch/personal (w)
-  (let route (launch/route (record/get w 'ref))
-    (cwp/define--coworker (record/with w
-      'actions (append (record/get w 'actions) (list (list 'observe--resource launch/contract)))
-      'integrations (append (record/get w 'integrations) (list (list route 'cwr/adapters/software 'action)))
-      'action_bindings (append (record/get w 'action_bindings)
-        (list (list route 'observe--resource launch/save-grade)))))))
+  (with (route (launch/route (record/get w 'ref))
+         installed (record/get w 'actions)
+         missing (filter (list (list 'observe--resource launch/contract launch/save-grade)
+                               (list 'react--message launch/reaction-contract launch/save-reaction))
+                   (function (item) (not (get (first item) installed)))))
+    (if (not missing) w
+      (cwp/define--coworker (record/with w
+        'actions (append installed (map missing (function ((action contract handler)) (list action contract))))
+        'integrations (append (record/get w 'integrations)
+          (unless (get route (record/get w 'integrations)) (list (list route 'cwr/adapters/software 'action))))
+        'action_bindings (append (record/get w 'action_bindings)
+          (map missing (function ((action contract handler)) (list route action handler)))))))))
 
 (define-function launch/graph (enabled)
   (with (declared (teamworkloop/pack launch/people enabled)
@@ -90,21 +125,21 @@ the writer to send `()` for missing files and `""` means empty text.
                  declared)
           members (append launch/people (when enabled '(assistant)))
           pack (record/with base 'coworkers (map (record/get base 'coworkers) launch/personal)
-                 'capabilities (append (record/get base 'capabilities) '(observe--resource)
+                 'capabilities (append (record/get base 'capabilities) '(observe--resource react--message add-reaction remove-reaction)
                      (unless enabled '(execute--invocation complete--invocation))))
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
                   'upgrade_coworkers (map members (function (a)
-                    (list a (function (w)
-                      (if (get 'observe--resource (record/get w 'actions)) w (launch/personal w))))))
-                  'action_code (record/create 'observe--resource (list launch/contract launch/save-grade))
+                    (list a launch/personal)))
+                  'action_code (record/create 'observe--resource (list launch/contract launch/save-grade)
+                                   'react--message (list launch/reaction-contract launch/save-reaction))
                   ; These rooms have a defined sequence of add_member upgrades.
                   'reserved_coworker_refs (when enabled
                     (if (= launch/people '(randall dan)) '(justin jose)
                         (= launch/people '(randall dan justin)) '(jose)))
                   'grants (append
                             (map members (function (a) (list (launch/route a) a
-                              '(observe--resource execute--invocation complete--invocation))))
+                              '(observe--resource react--message add-reaction remove-reaction execute--invocation complete--invocation))))
                             (list (list 'host (first launch/people) (bel/cons 'create--conversation access))
                                         (list 'guest (second launch/people) access))
                             (when (contains? launch/people 'justin) (list (list 'design 'justin access)))
@@ -858,9 +893,19 @@ the whole draft. The same request ID returns the original receipt.
       (list "coworker-invited" key text (third target)))))
 ```
 
-## Record a member's observation
+## Run a member's personal action
 
-```rbel code=observation
+```rbel code=personal-action
+(define-function launch/run-personal (name writer action key input parent)
+  (with (actor (first (cwr/resolve--session writer))
+         route (launch/route actor)
+         request (append (record/create 'request_id key 'input input 'required_execution_integration_ref route)
+                         (when parent (list (list 'parent_invocation_ref parent))))
+         invocation (cwr/request--invocation writer actor action request (list route))
+         executor (launch/session name launch/executors)
+         outcome (cwr/run--invocation executor invocation (list route)))
+    (record/get (cwr/read--resource writer outcome) 'result)))
+
 ; Resolve the actor from the authenticated host session. A receipt lives on
 ; the grade itself, so the log cannot commit one without the other.
 (define-function launch/observation-row (ref data)
@@ -905,22 +950,101 @@ the whole draft. The same request ID returns the original receipt.
                       (list "observation-error" key "request-id-conflict")))
                 (not (= at version)) (list "observation-error" key "stale")
                 (with (input (record/create 'subject_ref ref 'version_ref at 'score score 'reason note 'request request)
-                       invocation (cwr/request--invocation writer actor 'observe--resource
-                         (append (record/create 'request_id key 'input input
-                                   'required_execution_integration_ref (launch/route actor))
-                                 (when parent (list (list 'parent_invocation_ref parent))))
-                         (list (launch/route actor)))
-                       executor (launch/session name launch/executors)
-                       outcome (cwr/run--invocation executor invocation (list (launch/route actor)))
-                       result (cwr/read--resource writer outcome)
-                       saved (or (record/get (record/get result 'result) 'grade_ref) (error 'missing-grade)))
+                       result (launch/run-personal name writer 'observe--resource key input parent)
+                       saved (or (record/get result 'grade_ref) (error 'missing-grade)))
                   (list "observed" key
                         (launch/observation-row saved (cwr/read--resource writer saved))))))))))
 
-; The hosted worker can act only on its active mention. Resolve the
-; address and default subject here, outside the provider adapter.
+; Check the source before reading a snapshot or returning a prior receipt.
+(define-function launch/reactions (name key target payload (optional parent))
+  (with ((raw-id . args) payload
+         source (cwr/create--ref launch/instance 'message (launch/message-id raw-id))
+         writer (if parent launch/responder (launch/session name launch/writers)))
+    (unless (and (contains? (launch/session-visible writer target) source)
+                 (= target (record/get (cwr/read--resource writer source) 'conversation_ref)))
+      (error 'hidden))
+    (if (not args)
+        (list "reactions" key
+          (or (map
+            (cwr/list--reactions writer source)
+            (function (data)
+              (list (symbol-to-text (record/get data 'author_ref))
+                    (record/get (record/get data 'reaction) 'emoji)))) 'empty-list))
+        (with (input (record/create 'subject_ref source 'conversation_ref target
+                       'operation (first args) 'emoji (second args))
+               result (launch/run-personal name writer 'react--message key input parent)
+               checkpoint (record/get result 'checkpoint_ref))
+          (unless checkpoint (error 'permission-denied))
+          (list "reacted" key checkpoint)))))
+
+```
+
+## Offer personal actions for the active mention
+
+Check each grant separately. A worker can still make an observation when
+it cannot react. Use the same offers to authorize calls by address.
+
+```rbel code=personal-offers
+(define-function launch/available-contract (action)
+  (when (safe (cwr/authorize--operation launch/assistant action (cwr/get--session-grants launch/assistant)))
+    (cwr/get--action-contract launch/instance (first (cwr/resolve--session launch/assistant)) action)))
+
+(define-function launch/offer-observation (offered contract source version)
+  (list 'object (list "address" offered)
+    (list "description" (append (record/get contract 'description)
+      " Only when explicitly asked. Supply integer score and optional string reason. The active message and version are bound by the host."))
+    '("input" (object ("score" (object ("type" "integer") ("minimum" -3) ("maximum" 3)
+                                       ("required" t)))
+                      ("reason" (object ("type" "string") ("maxLength" 2000)))))
+    '("output" (object ("grade_ref" "resource") ("version_ref" "integer")))
+    '("progress" null)
+    (list "message" source) (list "version" version)))
+
+(define-function launch/offer-reaction (reaction-address reaction-contract source version)
+  (list 'object (list "address" reaction-address)
+    (list "description" (record/get reaction-contract 'description))
+    '("input" (object ("operation" (object ("type" "string") ("enum" ("add" "remove")) ("required" t)))
+                      ("emoji" (object ("type" "string") ("required" t)))))
+    '("output" (object ("checkpoint_ref" "integer"))) '("progress" null)
+    (list "message" source) (list "version" version)))
+```
+
+The host binds each call to a pending mention. A reaction has its own
+call ID so a later removal can follow an add on the same turn.
+
+```rbel code=worker-action
+(define-function launch/worker-reaction (actor source version input call key target parent)
+  (with (fields (rest input) op (record/get fields "operation") emoji (record/get fields "emoji"))
+    (if (not (= version (second (cwr/read--record launch/instance actor
+                      (cwr/create--ref launch/instance 'message source)
+                      (first (cwr/get--graph-state launch/instance))))))
+        '(409 "stale")
+        (not (and call (string? call) (identical? (first input) 'object)
+                  (= 2 (length fields)) (contains? '("add" "remove") op)
+                  emoji (string? emoji) (<= (length emoji) 64)))
+        '(400 "invalid-input")
+        (let result (launch/reactions "assistant" (append key "-" call) target
+                      (list source op emoji) parent)
+          (list 200 (list 'object (list "checkpoint_ref" (third result))))))))
+
+(define-function launch/worker-observation (source version input key target parent)
+  (with (fields (rest input) score (record/get fields "score")
+         reason (or (record/get fields "reason") 'null))
+    (if (not (and (identical? (first input) 'object)
+                 (= (length fields) (if (get "reason" fields) 2 1))
+                 (contains? '(-3 -2 -1 0 1 2 3) score)
+                 (or (identical? reason 'null)
+                     (and reason (string? reason) (not (> (length reason) 2000))))))
+        '(400 "invalid-input")
+        (let response (launch/observe "assistant" key target
+                        (list source version score reason) t parent)
+          (if (= "observed" (first response))
+              (list 200 (list 'object (list "grade_ref" (second (third response)))
+                                       (list "version_ref" version)))
+              (list 409 (third response)))))))
+
 (define-function launch/worker-action (target payload)
-  (with ((_ raw-source raw-version address input) payload
+  (with ((_ raw-source raw-version address input . calls) payload
          source (launch/message-id raw-source) version (launch/message-id raw-version)
          actor (first (cwr/resolve--session launch/assistant))
          parent (find launch/queue (function (ref)
@@ -929,41 +1053,25 @@ the whole draft. The same request ID returns the original receipt.
                   (identical? (record/get turn 'state) 'pending)
                   (= (record/get turn 'source_message_ref)
                      (cwr/create--ref launch/instance 'message source))))))
-         action 'observe--resource
-         contract (cwr/get--action-contract launch/instance actor action)
-         offered (append "@" (symbol-to-text actor) "--" (symbol-to-text action))
+         reaction-address (append "@" (symbol-to-text actor) "--react--message")
+         reaction (launch/available-contract 'react--message)
+         offered (append "@" (symbol-to-text actor) "--observe--resource")
+         observation (launch/available-contract 'observe--resource)
          room (third target)
          key (append "source-" (to-text room) "-" (to-text source)))
-    (cwr/authorize--operation launch/assistant action (cwr/get--session-grants launch/assistant))
-    (unless (and parent contract
+    (unless (and parent
                  (contains? (launch/session-visible launch/assistant target)
                             (cwr/create--ref launch/instance 'message source)))
       (error 'permission-denied))
     (if (identical? address 'null)
-        (list 200 (list (list 'object (list "address" offered)
-          (list "description" (append (record/get contract 'description)
-            " Only when explicitly asked. Supply integer score and optional string reason. The active message and version are bound by the host."))
-          '("input" (object ("score" (object ("type" "integer") ("minimum" -3) ("maximum" 3)
-                                             ("required" t)))
-                            ("reason" (object ("type" "string") ("maxLength" 2000)))))
-          '("output" (object ("grade_ref" "resource") ("version_ref" "integer")))
-          '("progress" null)
-          (list "message" source) (list "version" version))))
-        (not (= address offered)) '(403 "unavailable")
-        (with (fields (rest input) score (record/get fields "score")
-               reason (or (record/get fields "reason") 'null))
-          (if (not (and (identical? (first input) 'object)
-                       (= (length fields) (if (get "reason" fields) 2 1))
-                       (contains? '(-3 -2 -1 0 1 2 3) score)
-                       (or (identical? reason 'null)
-                           (and reason (string? reason) (not (> (length reason) 2000))))))
-              '(400 "invalid-input")
-              (let response (launch/observe "assistant" key target
-                              (list source version score reason) t parent)
-                (if (= "observed" (first response))
-                    (list 200 (list 'object (list "grade_ref" (second (third response)))
-                                             (list "version_ref" version)))
-                    (list 409 (third response)))))))))
+        (list 200 (or (append
+          (when observation (list (launch/offer-observation offered observation source version)))
+          (when reaction (list (launch/offer-reaction reaction-address reaction source version)))) 'empty-list))
+        (and reaction (= address reaction-address))
+        (launch/worker-reaction actor source version input (first calls) key target parent)
+        (and observation (= address offered))
+        (launch/worker-observation source version input key target parent)
+        '(403 "unavailable"))))
 
 ```
 
@@ -1026,14 +1134,22 @@ A rejected discovery returns `null`.
       (launch/positional args enabled)))
 (define-function launch/positional (args enabled)
   (let (op name key text . extra) (append args '(nil nil nil nil))
-    (with (n (if (contains? '("observations" "worker-action" "undelivered" "discover") op)
+    (with (n (if (contains? '("observations" "reactions" "worker-action" "undelivered" "discover") op)
                  (launch/message-id (or (first extra) 1)) (or (first extra) 1))
            target (cwr/create--ref launch/instance 'conversation n))
     (if (and enabled (= op "worker-action"))
         (launch/edit (function ()
           (try result (launch/worker-action target text)
-            (if (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
+            (if (identical? result 'request-id-conflict) '(409 "request-id-conflict")
+                (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
                 '(403 "denied") (error result))
+            result)))
+        (= op "reactions")
+        (launch/edit (function ()
+          (try result (launch/reactions name key target (rest text))
+            (if (identical? result 'request-id-conflict) (list "reaction-error" key "request-id-conflict")
+                (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
+                (list "reaction-error" key "denied") (error result))
             result)))
         (= op "observations")
         (launch/edit (function ()
@@ -1058,7 +1174,7 @@ A rejected discovery returns `null`.
         (= op "directory") (map (launch/directory) launch/public)
         (= op "catalog-read") (map (launch/directory) launch/history-row)
         (= op "desktop-catalog")
-        (list (append (list "capabilities-v1" "observations-v1" "attach" "create-channel" "create" "rename" "archive"
+        (list (append (list "capabilities-v1" "observations-v1" "reactions-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker"
                              "rbel-list-coworkers" "rbel-duplicate-coworker")
                              (when enabled '("invite-coworker" "schedule-clock-v1")))

@@ -636,7 +636,7 @@ The live desktop-v2 greeting appends a list beginning with `capabilities-v1`.
 Its remaining entries describe supported actions for this session. The current
 graph offers `attach`, `create-channel`, `create`, `rename`, `archive`,
 `list-coworkers`, `rbel-list-coworkers`, `duplicate-coworker`, `rbel-duplicate-coworker`,
-`edit-coworker` and `observations-v1`.
+`edit-coworker`, `observations-v1` and `reactions-v1`.
 With a reply worker enabled it also offers `invite-coworker` and `schedule-clock-v1`.
 It omits `schedule` and `workspace-settings`, so Desktop offers device settings
 only. File transfer still requires the `attachments-v1` transport.
@@ -650,6 +650,41 @@ The host still validates requests and controls access to each message.
 Older clients ignore the appended fields. Older hosts omit them. Maintenance
 probes retain the original greeting and directory shape so a release change
 can compare the same history before and after a switch.
+
+### React to a visible message
+
+On a desktop-v2 session with `reactions-v1`, send a request ID, the
+operation name and a list starting with conversation and message IDs.
+For example, Randall adds 👀 to message 5 in conversation 1, reads the
+current reactions and removes his own.
+
+```jsonl
+["ack","reactions",[1,5,"add","👀"]]
+["reacted","ack",12]
+["read","reactions",[1,5]]
+["reactions","read",[["randall","👀"]]]
+["undo","reactions",[1,5,"remove","👀"]]
+["reacted","undo",17]
+```
+
+A write returns the checkpoint of the CWR reaction operation. Reuse its
+request ID only for an identical retry. Use a new ID to change the reaction.
+Reads return the current list on request. The observation-only invitation
+has no reaction access.
+
+With `--assistant --actions`, the assistant can discover its own
+`react--message` action during an active mention. The host supplies the
+message and actor. For example, ask the assistant to acknowledge the message
+with 👀. Its `cwr_invoke_action` input is
+
+```json
+{"address":"@assistant--react--message","input":{"operation":"add","emoji":"👀"}}
+```
+
+Only the pending turn can invoke this action. A reaction creates no new
+turn or chat message. The host accepts a single standard emoji, including
+sequences such as 🫶🏽. Run `deno run -A projects/teamworkloop/test_observations.ts --worker`
+to exercise both paths with a scripted provider and a disposable graph.
 
 ### Observe a coworker
 
@@ -705,7 +740,7 @@ Desktop uses the authenticated TLS connection.
 
 On a disposable graph, run the host with `--assistant --actions`.
 This enables `cwr_list_actions` and `cwr_invoke_action` for new provider threads.
-The current host offers the assistant one action during an active mention.
+The assistant can discover both observation and reaction actions during an active mention.
 Use a new conversation. Resuming a provider thread created before the change
 may leave the tool unavailable. Keep existing checkpoints intact.
 
@@ -769,10 +804,10 @@ Its second field is the same array as the [CLI JSON roster](../../coworkers/cwr/
 
 ```json
 ["coworkers", [
-  {"ref":"randall","actions":["observe--resource"]},
-  {"ref":"dan","actions":["observe--resource"]},
-  {"ref":"assistant","actions":["respond_to--message","observe--resource"]},
-  {"ref":"reviewer","actions":["respond_to--message","observe--resource"]}
+  {"ref":"randall","actions":["observe--resource","react--message"]},
+  {"ref":"dan","actions":["observe--resource","react--message"]},
+  {"ref":"assistant","actions":["respond_to--message","observe--resource","react--message"]},
+  {"ref":"reviewer","actions":["respond_to--message","observe--resource","react--message"]}
 ]]
 ```
 
@@ -796,10 +831,10 @@ here across several lines for readability.
 
 ```rbel
 (coworkers
-  ((ref "randall") (actions ("observe--resource")))
-  ((ref "dan") (actions ("observe--resource")))
-  ((ref "assistant") (actions ("respond_to--message" "observe--resource")))
-  ((ref "reviewer") (actions ("respond_to--message" "observe--resource"))))
+  ((ref "randall") (actions ("observe--resource" "react--message")))
+  ((ref "dan") (actions ("observe--resource" "react--message")))
+  ((ref "assistant") (actions ("respond_to--message" "observe--resource" "react--message")))
+  ((ref "reviewer") (actions ("respond_to--message" "observe--resource" "react--message"))))
 ```
 
 Read the reply as data with `bel/readall`. Each record after `coworkers`

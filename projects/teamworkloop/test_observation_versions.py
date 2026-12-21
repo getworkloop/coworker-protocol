@@ -70,6 +70,11 @@ with tempfile.TemporaryDirectory() as root:
     second, after, retry, jobs = run(other, read, save, ["jobs"])
     assert second[2][1] == "assistant" and retry == receipt and jobs == []
     assert after[5] == [second[2], receipt[2]]
+    react = ["reactions", "jose", "ack", [2, "add", "👍"], 1]
+    reactions = ["reactions", "jose", "read", [2], 1]
+    added, snapshot, replay, jobs = run(react, reactions, react, ["jobs"])
+    assert added == replay and added[0] == "reacted" and jobs == []
+    assert snapshot == ["reactions", "read", [["jose", "👍"]]]
     revise("message", lambda r: field(r, "text").__setitem__(2, "Edited"))
     current, replay, stale, jobs = run(read, save, [*save[:2], "new", *save[3:]], ["jobs"])
     assert current[3][1] == "Edited" and current[5] == [] and jobs == []
@@ -78,10 +83,14 @@ with tempfile.TemporaryDirectory() as root:
         ["list", symbol("jose-joined"), ["integer", "2"]]))
     for row in run(read, save):
         assert row[0] == "observation-error" and row[2] == "denied"
+    for row in run(reactions, react, [*react[:2], "new", *react[3:]]):
+        assert row[0] == "reaction-error" and row[2] == "denied"
     # Randall still sees the conversation but loses access to the message.
     revise("message", lambda r: r[3].remove(symbol("randall")))
     for row in run([read[0], "randall", *read[2:]], [save[0], "randall", *save[2:]]):
         assert row[0] == "observation-error" and row[2] == "denied"
+    for row in run([reactions[0], "randall", *reactions[2:]], [react[0], "randall", *react[2:]]):
+        assert row[0] == "reaction-error" and row[2] == "denied"
     print("Passed edited-message retry, stale write, empty jobs, audience, absent rubric, resource access and join cutoff")
 
 
@@ -111,10 +120,10 @@ with tempfile.TemporaryDirectory() as root:
     print("Passed observation order after 100 posts and restart")
 
 
-# Reproduce a saved assistant edit from before personal integrations were
-# installed. Strip only the new declaration entries in this disposable log.
-with tempfile.TemporaryDirectory() as root:
-    db = Path(root) / "upgrade.sqlite"
+# Exercise both upgrades, including graphs that already have observations.
+def check_upgrade(root, has_observations):
+    global db
+    db = Path(root) / f"upgrade-{has_observations}.sqlite"
     edit = ["edit-coworker", "randall", "custom", "assistant", {"model": "example"}]
     assert run(edit)[0][0] == "coworker-edited"
     with sqlite3.connect(db) as log:
@@ -127,12 +136,17 @@ with tempfile.TemporaryDirectory() as root:
         for f in definition[1:]:
             if f[1] in [symbol(k) for k in ("actions", "integrations", "action_bindings")]:
                 values = f[2][1:]
-                kept = [v for v in values if v[1] not in (
-                    symbol("observe--resource"), symbol("assistant/observe"))]
-                assert len(kept) == len(values) - 1
+                omit = [symbol("react--message")]
+                if not has_observations:
+                    omit.extend([symbol("observe--resource"), symbol("assistant/observe")])
+                # Bindings store the integration before the action name.
+                index = 2 if f[1] == symbol("action_bindings") else 1
+                kept = [v for v in values if v[index] not in omit]
+                if len(kept) == len(values):
+                    continue
                 f[2] = ["list", *kept] if kept else None
                 removed.add(f[1][1])
-        assert len(removed) == 3
+        assert len(removed) == (2 if has_observations else 3)
         log.execute("update log set entry=? where position=?",
                     (json.dumps(entry, separators=(",", ":")), pos))
 
@@ -150,4 +164,20 @@ with tempfile.TemporaryDirectory() as root:
     assert pending == jobs and delivery[-2] == "example"
     saved, = run(["observations", "assistant", "check", [source, delivery[-1], 1, None], 1])
     assert saved[0] == "observed"
-    print("Passed saved edit upgrade, protected defaults, pending mention and observation after restart")
+    def change(op, call):
+        return ["worker-action", "assistant", source,
+                [source, delivery[-1], "@assistant--react--message",
+                 {"operation": op, "emoji": "👀"}, call], 1]
+    add = change("add", "ack")
+    remove = change("remove", "undo")
+    read = ["reactions", "randall", "check", [source], 1]
+    added, active, undone, replay, after, pending = run(add, read, remove, add, read, ["jobs"])
+    assert added[0] == undone[0] == 200 and added == replay
+    assert isinstance(added[1]["checkpoint_ref"], int)
+    assert active[2] == [["assistant", "👀"]] and after[2] == [] and pending == jobs
+    print("Passed assistant action upgrade, add, remove and retry with prior observations =", has_observations)
+
+
+with tempfile.TemporaryDirectory() as root:
+    check_upgrade(root, False)
+    check_upgrade(root, True)
