@@ -1709,7 +1709,13 @@ fn compare_compact_aware(left: &Value, right: &Value) -> CompactComparison {
             continue;
         }
         let (Value::Pair(a), Value::Pair(b)) = (&left, &right) else { return CompactComparison::Replay };
-        if !seen.insert((Rc::as_ptr(a), Rc::as_ptr(b))) { return CompactComparison::Replay; }
+        if !seen.insert((Rc::as_ptr(a), Rc::as_ptr(b))) {
+            // A leaf cannot be its own ancestor. Its first visit already
+            // compared both atoms, even when a later branch shares it.
+            let fields = a.borrow();
+            if equality_atom(&fields.0) && equality_atom(&fields.1) { continue; }
+            return CompactComparison::Replay;
+        }
         let (left_head, left_tail) = a.borrow().clone();
         let (right_head, right_tail) = b.borrow().clone();
         pending.push((left_tail, right_tail));
