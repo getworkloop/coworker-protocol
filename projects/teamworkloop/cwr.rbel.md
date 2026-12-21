@@ -546,7 +546,7 @@ The in-memory index contains pending refs only and is rebuilt on open.
 (define-function launch/create-schedule (ref name target due instruction (optional interval))
   (launch-store/save--schedule launch/draft ref
     (record/create 'name name 'target target 'coworker 'assistant 'instruction instruction
-                   'revision 1 'interval interval 'due due 'status "pending")))
+                   'revision 1 'interval (when interval (list 'number interval)) 'due due 'status "pending")))
 
 ; Cancelling the series leaves an admitted response alone. Stop still
 ; applies to that response. Only the owner may cancel in its original room.

@@ -68,8 +68,9 @@ Deno.test("intervals start one full period after posting", () => {
     "every hour, first run 2026-12-21 15:17:00 UTC",
     now + 3600000,
     "check",
-    3600000,
+    "3600000",
   ]);
+  assert.equal(parse("every minute, check")[3], "60000");
   assert.equal(parse("every 30 minutes, check")[1], now + 1800000);
   assert.equal(parse("every 2 hours, check")[1], now + 7200000);
   for (

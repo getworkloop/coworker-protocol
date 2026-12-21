@@ -4,7 +4,7 @@ export function chatTime(
   text: string,
   posted: number,
   files: boolean,
-): [] | [string] | [string, number, string, number?] | [
+): [] | [string] | [string, number, string, string?] | [
   "cancel",
   null,
   string,
@@ -47,7 +47,8 @@ export function chatTime(
       `every ${cadence}, first run ${first}`,
       due,
       match[4].trim(),
-      interval,
+      // Keep 60000 out of the wire reader's unary integer range.
+      String(interval),
     ];
   }
   // Avoid diverting ordinary measurements such as “at 90% CPU”.
