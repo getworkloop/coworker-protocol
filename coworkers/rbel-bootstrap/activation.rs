@@ -463,6 +463,13 @@ impl Activation<'_> {
             }
             return Some(Code::Logical(true, self.expressions(&args, names, depth)));
         }
+        // Inside a closed projection an unshadowed alias must still name
+        // the installed lookup. Re-read the live cell on each lowering.
+        if self.projecting && name.as_ref() == "bel/get" && args.len() == 2 {
+            let source = self.binding(&operator)?;
+            if !identical(&source, self.e.library.all.expected.get("get")?) { return None; }
+            return Some(Code::Projection(symbol("get"), self.expressions(&args, names, depth)));
+        }
         let protected = self.e.library.all.public_bindings().contains_key(name)
             || self.e.library.cursor.public_bindings().contains_key(name);
         if protected {
@@ -1666,6 +1673,18 @@ mod projection_tests {
     fn project(e: &mut Evaluator, callback: &Value, args: &Value) -> Option<Value> {
         let globe=e.globals["globe"].clone();
         e.fold_activation(callback,args,&Value::Nil,&globe)
+    }
+
+    #[test]
+    fn projection_alias_checks_the_current_binding() {
+        let (mut e, callback) = fixture();
+        eval(&mut e, "(set projection-get record/get)");
+        eval(&mut e, r#"(bel/map projection-row '((a ("leaf" value)) (b ("leaf" second))))"#);
+        eval(&mut e, "(if 'x (if (and t t) t nil))");
+        let args = read(r#"((a ("leaf" value)))"#);
+        crate::assert_value(&project(&mut e, &callback, &args).expect("installed lookup"), "(a value)");
+        eval(&mut e, "(set bel/get (fn (key rows) (bel/err 'replaced)))");
+        assert!(project(&mut e, &callback, &args).is_none());
     }
 
     #[test]
