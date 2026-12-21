@@ -77,7 +77,12 @@ impl Compiler<'_> {
                 self.recursive = true;
                 Op::Map
             }
-            ("bel/id", [a, b]) => {
+            ("bel/id" | "identical?", [a, b]) => {
+                if name.as_ref() == "identical?"
+                    && !identical(&value_for(operator, self.globe.clone())?,
+                                  &value_for(&symbol("bel/id"), self.globe.clone())?) {
+                    return None;
+                }
                 let [ty, x] = fields(a)?;
                 let [q, k] = fields(b)?;
                 if !named(&ty, "type")
@@ -89,7 +94,7 @@ impl Compiler<'_> {
                 }
                 Op::Test(Test::Is(k))
             }
-            ("bel/err", _) => Op::Decline,
+            ("bel/err" | "error", _) => Op::Decline,
             (name, [a, b]) if planner::enabled() && supplied::ordinary(name) => {
                 // A captured recursive name shadows its global binding.
                 if self.lexical_self.as_ref().is_some_and(|k| identical(k, operator)) {
@@ -136,12 +141,17 @@ impl Compiler<'_> {
     }
 }
 
-fn whole(x: &Value) -> Option<Option<usize>> {
-    let Value::Pair(first) = x else { return Some(None) };
+fn integer(x: &Value, fuel: usize) -> Option<bool> {
+    let Value::Pair(first) = x else { return Some(false) };
     if !named(&first.borrow().0, "lit") {
-        return Some(None);
+        return Some(false);
     }
-    base::aot::whole_length(x, 512).map(Some)
+    // A compact timestamp has decimal digits instead of a unary numerator.
+    // Keep unrecognized numeric representations on the interpreter path.
+    if base::bounded_compact_integer_text(x, fuel.min(1024)).is_none() {
+        base::aot::whole_length(x, 512)?;
+    }
+    Some(true)
 }
 
 impl Op {
@@ -158,7 +168,7 @@ impl Op {
                 Test::Nil => matches!(x, Value::Nil),
                 Test::Symbol => matches!(x, Value::Nil | Value::Symbol(_)),
                 Test::Is(kind) => identical(&x.type_symbol(), kind),
-                Test::Integer => whole(x)?.is_some(),
+                Test::Integer => integer(x, *fuel)?,
                 Test::Text | Test::Proper if matches!(x, Value::Pair(_) | Value::Nil) => {
                     let items = closure_regions::bounded_list(x.clone(), 1024)?;
                     matches!(test, Test::Proper)
@@ -190,6 +200,10 @@ impl Op {
             ),
             Op::Name => Primitive::Nom.call(e, std::slice::from_ref(x)).ok()?,
             Op::IntegerText => {
+                if let Some(digits) = base::bounded_compact_integer_text(x, (*fuel).min(1024)) {
+                    *fuel -= digits.len();
+                    return Some(crate::eval::text_value(&digits));
+                }
                 base::aot::whole_length(x, 512)?;
                 let [text] = fields(&e.runtime_call("rbel/prs-tree-certified", vec![x.clone()]).ok()?)?;
                 text
@@ -253,7 +267,7 @@ impl Evaluator {
                 || closure_regions::dynamic_flag(key) != 0
                 || matches!(key.as_ref(),
                     "nil" | "t" | "o" | "apply" | "lit" | "quote" | "if" | "map" |
-                    "list" | "bel/cons" | "bel/id" | "type" | "bel/no" | "bel/symbol" | "bel/string" | "symbol?" | "string?" |
+                    "list" | "bel/cons" | "bel/id" | "identical?" | "type" | "bel/no" | "bel/symbol" | "bel/string" | "symbol?" | "string?" |
                     "not" | "integer?" | "list?" | "bel/proper" | "bel/int" | "bel/nom" | "symbol-to-text" | "rbel/integer/to-text")
             {
                 return None;
@@ -323,6 +337,31 @@ mod tests {
     fn eval(e: &mut Evaluator, expression: &str) -> Value {
         e.evaluate_bel(crate::Reader::new(expression).read_one().unwrap())
             .unwrap()
+    }
+
+    #[test]
+    fn recursive_map_handles_public_identity_and_compact_integers() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() || !planner::enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = eval(&mut e, r#"(let visit nil
+            (set visit (fn (x)
+              (if (not x) 'null
+                  (symbol? x) (list 'array "symbol" (symbol-to-text x))
+                  (identical? (type x) 'char) (list 'array "char" (list x))
+                  (string? x) x
+                  (integer? x) (list 'array "integer" (rbel/integer/to-text x))
+                  (list? x) (prepend (prepend (map x visit) "list") 'array)
+                  (error 'unsupported))))
+            visit)"#);
+        let globe = e.globals["globe"].clone();
+        let input = eval(&mut e, r#"(list 'ok \a (rbel/integer/from-text "2") (rbel/integer/from-text "1797888000000") (rbel/integer/from-text "-9007199254740993"))"#);
+        let invoke = |e: &mut Evaluator| {
+            e.fast_library(&[op.clone(), list([input.clone()]), Value::Nil, globe.clone()]).unwrap()
+        };
+        let [result] = fields(&invoke(&mut e)).unwrap();
+        crate::assert_value(&result, r#"(array "list" (array "symbol" "ok") (array "char" "a") (array "integer" "2") (array "integer" "1797888000000") (array "integer" "-9007199254740993"))"#);
+        eval(&mut e, "(set identical? (fn (a b) nil))");
+        assert!(matches!(invoke(&mut e), Value::Nil));
     }
 
     #[test]
