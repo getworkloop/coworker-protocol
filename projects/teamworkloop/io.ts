@@ -261,6 +261,7 @@ const readOnly = new Set([
   "catalog-read",
   "read-position",
   "undelivered",
+  "discover",
   "positions",
   "history",
   "files",
@@ -316,6 +317,16 @@ function finishTiming(
   timings?.delete(key);
   timing.log(outcome);
 }
+// Serialize graph reads with chat writes through the host event loop.
+// One worker operation can be outstanding per active conversation.
+const discoveries = new Map<number, (result: unknown) => void>();
+function discover(room: number, source: number, name: string, args: unknown) {
+  return new Promise<unknown>((resolve) => {
+    discoveries.set(room, resolve);
+    emit("discover", room, source, name, args);
+  });
+}
+
 // Worker events go through the same serialized host loop as Desktop.
 const pendingActions = new Map<number, (result: unknown[]) => void>();
 function validObservation(score: unknown, reason: unknown) {
@@ -410,6 +421,7 @@ async function respond(delivery: Delivery) {
           (line) => children.get(worker)!.stdin.write(line + "\n"),
           () => read(worker, 30 * 60 * 1000),
           (hash) => attachments.read(hash),
+          discover,
         ),
       };
       servers.set(thread, server);
@@ -505,6 +517,12 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "latency-stop":
       finishTiming(a, b, "stopped");
       return;
+    case "discovered": {
+      const reply = discoveries.get(a);
+      discoveries.delete(a);
+      reply?.(b);
+      return;
+    }
     case "action-result":
       pendingActions.get(a)?.(b);
       pendingActions.delete(a);

@@ -99,6 +99,22 @@ Completed
       (io "interrupt" thread)))
   (check-work))
 (export interrupt)
+
+```
+
+## Check the active request
+
+A tool call can arrive after a member stops a reply. The worker asks
+CWR to read only if the conversation still has the same active request.
+
+```rbel code
+(define-function discover (thread source name args)
+  (let job (get thread active)
+    (io "discovered" thread
+      (if (and (second job) (= source (third job)))
+          (query store (arr "discover" (second job) name args thread))
+          'null))))
+(export discover)
 ```
 
 ## Commit the reply

@@ -612,9 +612,34 @@ channels without changing the directory.
                                              (list "version_ref" version)))
                     (list 'array 409 (first (drop response 3))))))))))
 
+```
+
+## Find the conversation that asked the question
+
+The host looks up the pending job to identify the request and its
+audience. CWR only needs the number and title from each directory entry.
+
+```rbel code=discovery
+(def launch/discover (key name args target)
+  (let work (find launch/queue (function (ref) (= key (to-text ref))))
+    (when work
+      (let data (cwr/read--resource launch/assistant work)
+        (when (and (identical? 'pending (record/get data 'state))
+                   (= target (record/get data 'conversation_ref)))
+          (cwr/discover--conversations launch/assistant target (record/get data 'source_message_ref)
+            (map (launch/directory) (function (row) (take row 2))) name (rest args)))))))
+
+```
+
+## Dispatch the command
+
+For a discovery request, the host sends the job key, tool name, arguments
+and conversation number in that order. A rejected read returns JSON null.
+
+```rbel code=dispatch
 (define-function launch/request (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
-    (with (n (if (contains? '("observations" "worker-action" "undelivered") op)
+    (with (n (if (contains? '("observations" "worker-action" "undelivered" "discover") op)
                  (launch/message-id (or (first rest) 1)) (or (first rest) 1))
            target (cwr/create--ref launch/instance 'conversation n))
     (if (and enabled (= op "worker-action"))
@@ -647,6 +672,8 @@ channels without changing the directory.
         (= op "rename") (launch/public (launch/update-branch n text nil))
         (= op "archive") (launch/public (launch/update-branch n nil "archived"))
         (= op "restore") (launch/public (launch/update-branch n nil "open"))
+        (and enabled (= op "discover"))
+        (or (safe (launch/discover name key text target)) 'null)
         (and enabled (= op "undelivered"))
         (with (through (launch/message-id name) source (launch/message-id key)
                refs (record/get (cwr/read--resource launch/assistant target) 'message_refs))
