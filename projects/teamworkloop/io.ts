@@ -308,7 +308,7 @@ let spareWorker: number | undefined;
 function prepareWorker() {
   if (
     !hosting || !args.includes("--assistant") ||
-    Deno.env.get("TEAMWORKLOOP_PRESTART_WORKER") !== "1"
+    Deno.env.get("TEAMWORKLOOP_PRESTART_WORKER") === "0"
   ) return;
   try {
     const id = startWorker();

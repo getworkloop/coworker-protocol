@@ -16,8 +16,8 @@ const providers = (host: number) => children(host, "/fake_codex[.]ts");
 for (const mode of ["off", "claim", "exit"]) {
   const root = Deno.makeTempDirSync();
   try {
-    if (mode === "off") Deno.env.delete("TEAMWORKLOOP_PRESTART_WORKER");
-    else Deno.env.set("TEAMWORKLOOP_PRESTART_WORKER", "1");
+    if (mode === "off") Deno.env.set("TEAMWORKLOOP_PRESTART_WORKER", "0");
+    else Deno.env.delete("TEAMWORKLOOP_PRESTART_WORKER");
     const pair = await startTestRoom(root);
     try {
       const before = workers(pair.hostPid);
