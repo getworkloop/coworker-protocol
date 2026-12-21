@@ -1,17 +1,73 @@
 import { startTestRoom } from "./test_room.ts";
+import { WorkerTransport } from "./worker_transport.ts";
+import { MentionTiming } from "./latency.ts";
+
+// A failure while preparing an image must not look like a sent turn.
+async function checkAttachmentFailure(folder: string) {
+  const timing = new MentionTiming(1, 1, 0, false);
+  const failure = Error("Attachment unavailable");
+  const request = JSON.stringify({
+    method: "turn/start",
+    params: { image_url: { attachment: "hash" } },
+  });
+  const client = new WorkerTransport(
+    folder,
+    false,
+    () => {
+      throw Error("Unexpected send");
+    },
+    () => Promise.resolve(null),
+    () => {},
+    () => Promise.resolve(JSON.stringify(["write", request])),
+    () => {
+      throw failure;
+    },
+  );
+  try {
+    await client.deliver(
+      [folder, 1, 1, "", "", "", [], ["", "", "", null, null, 1, [[
+        "image",
+        "image/png",
+        "1",
+        "hash",
+      ]]]],
+      () => {},
+      timing,
+    );
+    throw Error("Expected attachment failure");
+  } catch (error) {
+    if (error !== failure || timing.sentMs !== undefined) throw error;
+  } finally {
+    clearTimeout(timing.timer);
+  }
+}
 
 const root = Deno.makeTempDirSync();
 const log: string[] = [];
 try {
+  await checkAttachmentFailure(root);
   const pair = await startTestRoom(root, false, (line) => log.push(line));
   try {
     const chat = pair.a.conversations[0];
     const held = await chat.sendMessage("@assistant\nprivate");
     const queued = await chat.sendMessage("@assistant delay");
+    const cancelled = await chat.sendMessage("@assistant never run");
+    const stopped = cancelled.completion.catch(() => null);
+    if (
+      !await chat.stopResponse!(cancelled.message.ref[2], "cancel") ||
+      await stopped !== null
+    ) {
+      throw Error("Expected queued cancellation");
+    }
     // Keep the second mention queued past the ten-second snapshot.
     await new Promise((resolve) => setTimeout(resolve, 10_500));
     Deno.writeTextFileSync(root + "/release", "");
-    await Promise.all([held.completion, queued.completion]);
+    const [, reply] = await Promise.all([held.completion, queued.completion]);
+    if (reply.text !== "Reviewed the launch.") throw Error("Lost reply");
+    const failed = await (await chat.sendMessage("@assistant fail")).completion;
+    if (!failed.text.includes("mention me again")) {
+      throw Error("Expected retry");
+    }
   } finally {
     await pair.close();
   }
@@ -20,15 +76,25 @@ try {
   );
   console.log(rows);
   const completed = rows.filter((row) => row.outcome !== "waiting");
-  const [first, second] = completed;
+  const first = completed.find((row) => row.outcome === "commentary");
+  const second = completed.find((row) => row.outcome === "reply");
+  const stopped = completed.find((row) => row.outcome === "stopped");
+  const failed = completed.find((row) => row.outcome === "failed");
   const waiting = rows.filter((row) =>
     row.outcome === "waiting" && row.source === second?.source
   );
   if (
     waiting.length !== 1 || waiting[0].pickupMs !== undefined ||
-    completed.length !== 2 || first.busy || first.outcome !== "commentary" ||
-    first.source === second.source || !second.busy || second.active !== 1 ||
-    second.outcome !== "reply" || !(second.pickupMs >= 10_000 &&
+    !stopped || stopped.pickupMs !== undefined || !failed ||
+    completed.length !== 4 || !first || !second || first.busy ||
+    new Set(completed.map((row) => row.source)).size !== 4 ||
+    rows.some((row, i) =>
+      rows.slice(0, i).some((prior) =>
+        prior.source === row.source && prior.outcome !== "waiting"
+      )
+    ) ||
+    !second.busy || second.active !== 1 ||
+    !(second.pickupMs >= 10_000 &&
       second.sentMs >= second.pickupMs && second.ackMs >= second.sentMs &&
       second.elapsedMs - second.ackMs >= 450) ||
     /private|@assistant|Checking|Reviewed/.test(JSON.stringify(rows))

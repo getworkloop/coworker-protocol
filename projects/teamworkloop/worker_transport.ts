@@ -65,9 +65,9 @@ export class WorkerTransport {
       const [op, value, ...args] = JSON.parse(line);
       switch (op) {
         case "write": {
-          timing?.observe("write", value);
           if (!allowed.size) {
             this.send(value);
+            timing?.observe("write", value);
             break;
           }
           const payload = JSON.parse(value, (key, item) => {
@@ -79,6 +79,7 @@ export class WorkerTransport {
             return "data:" + type + ";base64," + this.content(item.attachment);
           });
           this.send(JSON.stringify(payload));
+          timing?.observe("write", value);
           break;
         }
         case "read": {

@@ -294,6 +294,13 @@ const servers = new Map<
   number,
   { id: number; client: WorkerTransport; busy: boolean; cancelled?: symbol }
 >();
+function printable(a: unknown): a is string {
+  return typeof a === "string" && a.length > 0 &&
+    !/[\p{Cc}\p{Cs}]/u.test(a.replace(/[\t\n\r]/g, ""));
+}
+function usableText(value: unknown) {
+  return printable(value) && value.trim().length > 0;
+}
 const timings = Deno.env.get("TEAMWORKLOOP_MENTION_TIMING") === "1"
   ? new Map<string, MentionTiming>()
   : undefined;
@@ -390,7 +397,7 @@ async function respond(delivery: Delivery) {
     const answer = await server.client.deliver(
       delivery,
       (text, activity) => {
-        if (timing && !activity && text?.trim()) {
+        if (timing && !activity && usableText(text)) {
           finishTiming(thread, source, "commentary");
         }
         emit("progress", thread, text, activity ?? null);
@@ -399,7 +406,7 @@ async function respond(delivery: Delivery) {
     );
     server.busy = false;
     if (timing) {
-      finishTiming(thread, source, answer?.trim() ? "reply" : "failed");
+      finishTiming(thread, source, usableText(answer) ? "reply" : "failed");
     }
     emit("result", thread, answer);
   } catch (error) {
@@ -642,8 +649,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       }
       return;
     case "printable":
-      return typeof a === "string" && a.length > 0 &&
-        !/[\p{Cc}\p{Cs}]/u.test(a.replace(/[\t\n\r]/g, ""));
+      return printable(a);
     case "join":
       return a.join("");
     case "limit":

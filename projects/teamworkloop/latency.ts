@@ -24,15 +24,16 @@ export class MentionTiming {
       this.ackMs !== undefined ||
       (direction === "write") !== (this.sentMs === undefined)
     ) return;
-    if (!line.includes("turn/start")) return;
+    if (typeof line !== "string" || !line.includes("turn")) return;
+    const at = this.elapsed();
     try {
       const rpc = JSON.parse(line);
       if (direction === "write" && rpc.method === "turn/start") {
-        this.sentMs = this.elapsed();
+        this.sentMs = at;
       }
       if (
         direction === "read" && rpc.id === "turn/start" && rpc.result?.turn?.id
-      ) this.ackMs = this.elapsed();
+      ) this.ackMs = at;
     } catch { /* Not a timing marker. */ }
   }
 

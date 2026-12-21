@@ -83,6 +83,16 @@ for await (
     send({ id, result: { turn: { id: String(id) } } });
     const body = JSON.parse(input[0].text).text;
     if (body === "@assistant delay") {
+      for (const text of ["\u001bprivate", 123]) {
+        send({
+          method: "item/completed",
+          params: {
+            threadId,
+            turnId: String(id),
+            item: { type: "agentMessage", phase: "commentary", text },
+          },
+        });
+      }
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
     if (body === "@assistant many tools") {
