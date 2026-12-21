@@ -3,11 +3,13 @@ from contextlib import contextmanager
 import json
 from pathlib import Path
 import socket
+import sqlite3
 import ssl
+import time
 import tempfile
 import unittest
 
-from test_coworkers import APP, local_client, running
+from test_coworkers import APP, client, local_client, running
 
 
 @contextmanager
@@ -30,37 +32,74 @@ def connect(folder, port, protocol, member):
         yield send, receive
 
 
+@contextmanager
+def graph(folder, port):
+    with connect(folder, port, "cwr-rbel-v1", "dan") as (send, receive):
+        assert receive().startswith('(desktop-v2 (member "dan")')
+        while (line := receive()) != "(ready)":
+            assert line.startswith(("(conversation ", "(message ")), line
+        yield send, receive
+
+
 class Protocol(unittest.TestCase):
     def test_requests(self):
         duplicate, edit, roster = (APP.parent / "runtime-coworkers/builder.rbel").read_text().splitlines()
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             folder = root / "room"
-            cli = local_client(root, folder / "launch.sqlite")
-            with running(folder) as port, connect(folder, port, "cwr-rbel-v1", "dan") as (send, receive):
-                self.assertTrue(receive().startswith('(desktop-v2 (member "dan")'))
-                while (line := receive()) != "(ready)":
-                    self.assertTrue(line.startswith("(conversation "), line)
+            db = folder / "launch.sqlite"
+            cli = local_client(root, db)
+
+            def position():
+                with sqlite3.connect(db) as conn:
+                    return conn.execute("SELECT COUNT(*) FROM log").fetchone()[0]
+
+            with running(folder) as port, graph(folder, port) as (send, receive):
+                original = cli("show-coworker", "assistant")
+                before = position()
                 send('(request "copy" (duplicate-coworker (name builder) (name other) (from assistant)))')
-                self.assertIn('invalid-request', receive())
-                for key, form, event in [("copy", duplicate, "created"), ("edit", edit, "edited"),
-                                         ("copy", duplicate, "created")]:
-                    send(f'(request "{key}" {form})')
-                    self.assertEqual(receive(), f'(coworker-{event} (id "{key}") (ref "builder"))')
+                self.assertIn("invalid-request", receive())
+                send(f'(request "copy" {duplicate})')
+                created = '(coworker-created (id "copy") (ref "builder"))'
+                self.assertEqual(receive(), created)
+                send(f'(request "edit" {edit})')
+                self.assertEqual(receive(), '(coworker-edited (id "edit") (ref "builder"))')
                 send(roster)
                 members = receive()
                 self.assertTrue(members.startswith("(coworkers "), members)
                 self.assertEqual(members.count('(ref "builder")'), 1)
-                with connect(folder, port, "terminal-rbel-v1", "randall") as (post, reply):
-                    self.assertTrue(reply().startswith('(array "joined" "randall"'))
-                    post('(text "Hello" cr "" lf "🌏")')
-                    self.assertEqual(reply(), '(array "randall" (text "Hello" cr "" lf "🌏"))')
-                    self.assertIn('(text (text "Hello" cr "" lf "🌏"))', receive())
+                self.assertEqual(position(), before + 2)
+
+            with running(folder) as port, graph(folder, port) as (send, receive):
+                send('(request "copy" (duplicate-coworker (name builder) (from assistant)))')
+                self.assertEqual(receive(), created)
+                with client(folder, port, "dan") as (_, legacy, _, _):
+                    self.assertEqual(legacy(["copy", "duplicate-coworker", "builder", "assistant"]),
+                                     ["coworker-created", "copy", {"ref": "builder"}])
+                send('(request "copy" (duplicate-coworker (name other) (from assistant)))')
+                self.assertEqual(receive(), '(conflict (id "copy") (reason "request-id-conflict"))')
+                self.assertEqual(position(), before + 2)
                 send('(request "channel-1" (create-channel (name "#design")))')
                 self.assertIn('"#design"', receive())
-            instructions = "Run the tests after each change."
-            self.assertEqual(cli("show-coworker", "builder")["integrations"][0]["instructions"], instructions)
-            self.assertNotEqual(cli("show-coworker", "assistant")["integrations"][0]["instructions"], instructions)
+
+            self.assertEqual(cli("show-coworker", "builder")["integrations"][0]["instructions"],
+                             "Run the tests after each change.")
+            self.assertEqual(cli("show-coworker", "assistant"), original)
+
+    def test_queued_terminal_message(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "room"
+            with running(folder) as port, graph(folder, port) as (send, receive):
+                with sqlite3.connect(folder / "launch.sqlite") as db:
+                    with connect(folder, port, "terminal-rbel-v1", "randall") as (post, reply):
+                        self.assertTrue(reply().startswith('(array "joined" "randall"'))
+                        # Hold the first write so the next line waits behind it until after close.
+                        db.execute("BEGIN IMMEDIATE")
+                        post('"First"')
+                        post('(text "Hello" cr "" lf "🌏")')
+                    time.sleep(0.25)
+                self.assertIn('(text "First")', receive())
+                self.assertIn('(text (text "Hello" cr "" lf "🌏"))', receive())
 
 
 if __name__ == "__main__":

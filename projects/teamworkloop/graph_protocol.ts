@@ -3,16 +3,17 @@ import { data, type Form, head, printData, readForm } from "./wire.ts";
 type Fields = Record<string, unknown>;
 
 function named(name: string, fields: Fields) {
-  const pairs = Object.entries(fields).filter(([, v]) => v !== undefined).map((
-    [k, v],
-  ) =>
-    " (" + k + " " + (typeof v === "number" && Number.isSafeInteger(v)
-      ? String(v)
-      : printData(v)) +
-    ")"
-  );
-  return "(" + name + pairs.join("") + ")";
+  let result = "(" + name;
+  for (const [key, value] of Object.entries(fields)) {
+    if (value === undefined) continue;
+    const encoded = Number.isSafeInteger(value)
+      ? String(value)
+      : printData(value);
+    result += " (" + key + " " + encoded + ")";
+  }
+  return result + ")";
 }
+
 export function request(id: string, operation: string, fields: Fields) {
   return "(request " + printData(id) + " " + named(operation, fields) + ")";
 }
@@ -40,6 +41,21 @@ function unpack(
     } else result[key] = data(value);
   }
   return result;
+}
+
+function validField(key: string, value: unknown) {
+  switch (key) {
+    case "files":
+      return Array.isArray(value);
+    case "reason":
+      return value === null || typeof value === "string";
+    case "title":
+    case "name":
+    case "text":
+      return typeof value === "string";
+    default:
+      return Number.isSafeInteger(value);
+  }
 }
 
 // Normalize the request for the same checks and graph operations as desktop-v2.
@@ -75,17 +91,7 @@ export function readRequest(line: string): string | unknown[] {
       if (!(key in result) && ["files", "reason", "source"].includes(key)) {
         continue;
       }
-      const value = result[key];
-      if (
-        key === "files"
-          ? Array.isArray(value)
-          : key === "reason"
-          ? value === null || typeof value === "string"
-          : ["title", "name", "text"].includes(key)
-          ? typeof value === "string"
-          : Number.isSafeInteger(value)
-      ) continue;
-      throw Error("Invalid " + key);
+      if (!validField(key, result[key])) throw Error("Invalid " + key);
     }
     return result;
   };

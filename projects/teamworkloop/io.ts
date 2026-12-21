@@ -769,7 +769,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "authenticated":
     case "ready": {
       const state = connections.get(a);
-      if (!state) return; // Disconnected during admission or replay.
+      if (!state) return;
       const now = performance.now();
       if (op === "authenticated") state.desktop = b;
       const historyMs = op === "ready"
@@ -777,7 +777,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         : undefined;
       state.stage = op === "authenticated" ? "history" : op;
       state.since = now;
-      diagnostic(a, op, undefined, historyMs);
+      if (sockets.has(a)) diagnostic(a, op, undefined, historyMs);
       return;
     }
     case "listen": {
@@ -797,7 +797,6 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         s.once("error", () => diagnostic(id, "socket_error", state.stage));
         s.once("close", () => {
           diagnostic(id, "disconnected", state.stage);
-          connections.delete(id);
         });
       });
       server.on("tlsClientError", (error: NodeJS.ErrnoException, socket) => {
@@ -856,6 +855,8 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       // The interpreter dispatches one event at a time. Keep large
       // messages on this side of the pipe until it requests the parsed row.
       requestLine = undefined;
+      // Earlier lines still need their negotiated format after the socket closes.
+      if (row[0] === "closed") connections.delete(Number(row[1]));
       if (row[0] === "line") {
         const peer = Number(row[1]);
         sockets.get(peer)?.emit("consumed");
