@@ -55,6 +55,7 @@ exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@"
   try {
     const a = await open("randall"), b = await open("dan");
     return {
+      hostPid: host.pid,
       a,
       b,
       open,

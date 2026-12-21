@@ -282,6 +282,22 @@ a fresh ticket and the prior release as `NEXT`. Both paths use the current
 log so subsequent writes survive. If integrity checks fail, keep the
 graph closed and investigate the preserved files before authorizing writes.
 
+## Assistant worker startup
+
+Hosts launched with `--assistant` load one RBel worker during startup
+to shorten the wait for the first response. Codex still starts on demand.
+The first delivery claims the worker for one conversation, even if it
+only syncs history. The host never refills the spare slot. If the spare
+exits while idle, the next delivery starts a worker as usual.
+
+For hosts that rarely receive a delivery or have limited memory, set
+`TEAMWORKLOOP_PRESTART_WORKER=0` before launch to start the worker on
+demand. Unset the variable before the next launch to restore the default.
+
+After building the host, run `deno run -A projects/teamworkloop/test_prestart.ts`
+from the repository root on a system with `pgrep`. The test uses disposable
+rooms and a fake provider.
+
 ## Diagnose a slow assistant mention
 
 Set `TEAMWORKLOOP_MENTION_TIMING=1` in the host environment before launch.
