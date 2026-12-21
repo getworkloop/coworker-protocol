@@ -128,6 +128,46 @@ session. Each process loads the project from the current directory.
 Use a dedicated file for each graph. Rebuild the log host after changing
 the runtime or terminal adapter.
 
+### Run a file of RBel requests
+
+From `projects/runtime-coworkers` with the log host built, try
+[builder.rbel](../../projects/runtime-coworkers/builder.rbel) on a fresh graph.
+
+```sh
+db="$(mktemp -d)/graph.sqlite"
+../../coworkers/bin/cwr --graph "$db" graph run builder.rbel
+../../coworkers/bin/cwr --graph "$db" graph show-coworker builder
+```
+
+```rbel
+(duplicate-coworker (from assistant) (name builder))
+(edit-coworker (name builder) (instructions "Run the tests after each change."))
+(list-coworkers)
+```
+
+The first command returns a JSON array of replies in file order. The first
+two replies each contain `{"ref":"builder"}`. The third is the roster.
+The second command reopens the graph so you can check Builder’s instructions.
+
+Use symbols for `from`, `name` and `default`. Use quoted text for
+`instructions` and `model`. Fields can appear in any order. An edit
+requires a name and at least one change. For example, to change the model
+on Builder’s other integration, use `(edit-coworker (name builder)
+(default builder/alternate) (model "C"))`.
+
+CWR reads the file as data and checks all request shapes before opening the
+session. It runs each operation in order on that session. If an operation
+fails, earlier writes stay committed. Check the roster before retrying a
+file that creates a coworker.
+
+The [connected test client](../../projects/teamworkloop/coworker-requests.rbel.md)
+reads this same file and sends the existing desktop-v2 messages. Run the
+comparison from the repository root with Deno 2.9 or newer on PATH.
+
+```sh
+python3 projects/teamworkloop/test_coworkers.py Discovery.test_same_rbel_file -v
+```
+
 ### Read a saved roster as JSON
 
 Use `--json` after the database path. Each successful command writes one

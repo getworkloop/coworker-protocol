@@ -106,7 +106,7 @@ fn main() -> Result<()> {
             (database.into(), None, String::new())
         }
         [_, flag, ..] if flag == "--graph" => {
-            return Err("usage: cwr --graph DATABASE [--json] graph list-coworkers | show-coworker NAME | duplicate-coworker --name NAME --from SOURCE | edit-coworker --name NAME [--default REF] [--instructions TEXT] [--model MODEL]".into());
+            return Err("usage: cwr --graph DATABASE [--json] graph run FILE | list-coworkers | show-coworker NAME | duplicate-coworker --name NAME --from SOURCE | edit-coworker --name NAME [--default REF] [--instructions TEXT] [--model MODEL]".into());
         }
         [_, flag, file] if flag == "--benchmark" => {
             RbelHost::benchmark(file.to_str().ok_or("expected UTF-8 benchmark path")?)?;
@@ -142,8 +142,17 @@ fn main() -> Result<()> {
     if graph_cli {
         let mut host = RbelHost::new()?;
         initialize(&mut host, db, None, &startup)?;
+        let command = &args[command_index + 1..];
+        if command.first().is_some_and(|arg| arg == "run") {
+            let [_, file] = command else {
+                return Err("usage: cwr --graph DATABASE graph run FILE".into());
+            };
+            let source = std::fs::read_to_string(file)?;
+            println!("{}", host.eval_text_json("graph-terminal/run-file", &source)?);
+            return Ok(());
+        }
         host.eval_json("(do (set graph-args nil) \"ok\")")?;
-        for arg in &args[command_index + 1..] {
+        for arg in command {
             host.eval_text_json(
                 "(fn (arg) (set graph-args (bel/cons arg graph-args)) \"ok\")",
                 arg.to_str().ok_or("expected UTF-8 arguments")?,

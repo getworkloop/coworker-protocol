@@ -65,3 +65,53 @@ Each command opens the same graph from its pack and local log.
       (error "expected list-coworkers, show-coworker NAME, duplicate-coworker --name NAME --from SOURCE or edit-coworker --name NAME with --default, --instructions or --model")))
 (export run)
 ```
+
+## Read a file of graph requests
+
+Read the whole file as data and check its shape before opening the session.
+Each request is a separate operation. An execution error stops the run and
+leaves earlier successful operations committed.
+
+```rbel code
+(define-function valid-field? (field)
+  (and (list? field) (= (length field) 2)
+       (let (key value) field
+         (and value (if (contains? '(name from default) key) (symbol? value)
+                        (contains? '(instructions model) key) (string? value))))))
+
+(define-function check-request (form)
+  (unless (and (list? form) form) (error 'invalid-graph-request))
+  (let (op . fields) form
+    (unless (contains? '(list-coworkers duplicate-coworker edit-coworker) op)
+      (error 'unknown-graph-operation))
+    (unless (and (all? fields valid-field?)
+                 (not (duplicates (map fields first)))
+                 (if (identical? op 'list-coworkers) (not fields)
+                     (identical? op 'duplicate-coworker)
+                     (and (= (length fields) 2) (get 'name fields) (get 'from fields))
+                     (and (> (length fields) 1) (get 'name fields) (not (get 'from fields)))))
+      (error 'invalid-graph-fields))
+    form))
+
+(define-function read-requests (source)
+  (or (map (bel/readall (list source)) check-request) (error 'empty-graph-file)))
+(export read-requests)
+
+(define-function execute (session (op . fields))
+  (if (identical? op 'list-coworkers)
+      (bel/cons 'array (map (cwr/list--coworkers session) json-member))
+      (let name (record/get fields 'name)
+        (if (identical? op 'duplicate-coworker)
+            (cwr/duplicate--coworker session name (record/get fields 'from))
+            (cwr/edit--coworker session name
+              (map (record/without fields 'name)
+                (function ((key value))
+                  (list (if (identical? key 'default) 'default_integration key) value)))))
+        (list 'object (list "ref" (symbol-to-text name))))))
+
+(define-function run-file (source)
+  (with (requests (read-requests source)
+         session (project/graph-session))
+    (bel/cons 'array (map requests (function (request) (execute session request))))))
+(export run-file)
+```

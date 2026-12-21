@@ -10,6 +10,7 @@ import ssl
 import subprocess
 import tempfile
 import unittest
+import uuid
 from contextlib import contextmanager
 
 APP = Path(__file__).resolve().parent
@@ -87,7 +88,55 @@ def local_client(root, db):
     return cli
 
 
+def run_file(source, welcome, request):
+    host = APP.parent / "rbel-log/target/debug/rbel-log"
+    frames = json.loads(subprocess.check_output(
+        [host, ":memory:", APP / "coworker-requests.rbel.md"],
+        input=json.dumps(source.read_text(encoding="utf-8"), ensure_ascii=False) + "\n",
+        cwd=APP.parents[1], text=True))
+    events = {"duplicate-coworker": "coworker-created", "edit-coworker": "coworker-edited"}
+    replies = []
+    for op, *args in frames:
+        if op not in capabilities(welcome):
+            raise ValueError(f"unsupported operation {op}")
+        if op == "list-coworkers":
+            reply = request()
+            prefix = ["coworkers"]
+        else:
+            request_id = uuid.uuid4().hex
+            reply = request([request_id, op, *args])
+            prefix = [events[op], request_id]
+        if reply[:-1] != prefix:
+            raise ValueError(f"unexpected reply to {op}: {reply}")
+        replies.append(reply[-1])
+    return replies
+
+
 class Discovery(unittest.TestCase):
+    def test_same_rbel_file(self):
+        source = APP.parent / "runtime-coworkers/builder.rbel"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "room"
+            (root / "local").mkdir()
+            local = local_client(root / "local", root / "local.sqlite")
+            remote = local_client(root, folder / "launch.sqlite")
+            original = local("show-coworker", "assistant")
+            expected = local("run", source)
+            self.assertEqual(expected[:2], [{"ref": "builder"}] * 2)
+            self.assertIn({"ref": "builder", "actions": ["respond_to--message"]}, expected[2])
+
+            with connected(folder) as (welcome, request):
+                self.assertEqual(run_file(source, welcome, request), expected)
+
+            with connected(folder) as (_, request):
+                self.assertEqual(request(), ["coworkers", local("list-coworkers")])
+            builder = local("show-coworker", "builder")
+            self.assertEqual(builder["integrations"][0]["instructions"], "Run the tests after each change.")
+            self.assertEqual(remote("show-coworker", "builder"), builder)
+            for cli in (local, remote):
+                self.assertEqual(cli("show-coworker", "assistant"), original)
+
     def test_refresh_and_restart(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
