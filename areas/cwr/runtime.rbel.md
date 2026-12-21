@@ -627,6 +627,39 @@ Inline handlers still run to completion during dispatch.
                             (identical? 'pending (record/get (read--resource session ref grants) 'state)))))
         (when row (first row))))))
 (export next--response)
+```
+
+## Invite a responder to an existing conversation
+
+A participant can invite a coworker with a session that can answer
+messages. Change the readers of the conversation and future messages.
+Earlier messages keep their original readers, including on a retry.
+
+```rbel code=invite-responder
+(define-function invite--coworker (session conversation actor id)
+  (with ((caller graph) (authorize--operation session 'respond_to--message (get--session-grants session))
+         (latest records requests) (get--graph-state graph)
+         key (create--request-key 'invite-coworker caller id)
+         input (list conversation actor)
+         fixture (first graph))
+    (or (retry--request key input requests)
+        (let (ref version readers data) (read--record graph caller conversation latest)
+          (unless (and (identical? 'conversation (second ref))
+                       (contains? (record/get data 'participants) caller)
+                       (session-response? fixture actor (record/get (record/get fixture 'bindings) actor)))
+            (error 'invalid-recipient))
+          (with (next (+ 1 latest)
+                 members (if (contains? readers actor) readers (append readers (list actor))))
+            (commit--checkpoint graph next
+              (list (list ref next members (record/with data 'participants members)))
+              (prepend requests (list key input actor)))
+            actor)))))
+(export invite--coworker)
+```
+
+## Stop a pending response
+
+```rbel code=stop-pending
 
 ; Only the original caller can withdraw its pending response. Completion
 ; and withdrawal compete for the same pending state in the graph log.
