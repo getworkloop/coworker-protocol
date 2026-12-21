@@ -1,13 +1,19 @@
-# Inspect and change a saved roster
+# Coworker commands
 
-A trusted project supplies the caller's session. The CLI opens the saved
-graph from its pack and local log for each command or request file.
+The CWR CLI can duplicate Assistant as Builder, change Builder’s settings,
+and list the coworkers on a saved graph. Use a single command to inspect
+the graph or [run a request file](../../../coworkers/cwr/README.md#run-a-file-of-rbel-requests)
+to repeat several steps in order.
+
+The CLI and the connected test client check the same file before either
+makes a change. The project supplies the CLI session. The connection
+identifies the member for the test client.
 
 ## Format the roster
 
-Each JSON entry gives the coworker’s reference and action names.
-In plain text, the CLI prints a list for each coworker and uses `nil`
-for an empty action list.
+Each entry pairs a coworker’s reference with the actions it offers.
+For a coworker with no actions, the CLI prints an empty array in JSON
+and `nil` in plain text.
 
 ```rbel code
 (namespace graph-terminal)
@@ -27,8 +33,9 @@ for an empty action list.
 
 ## Read edit flags
 
-Each flag takes one value. The default integration is a symbol.
-Instructions and model names stay as text.
+In `--default builder/alternate`, the value names an integration.
+The CLI turns it into an RBel symbol for CWR. The values of
+`--instructions` and `--model` stay as text.
 
 ```rbel code
 (define-function edits (args)
@@ -48,8 +55,9 @@ Instructions and model names stay as text.
 
 ## Show a coworker’s settings
 
-Read the declaration through the caller’s session. Include every integration
-and use `null` for missing instructions or model choices.
+A caller who can read Builder’s declaration can inspect all its integrations
+with `show-coworker builder`. The CLI shows `null` for each integration
+setting the coworker leaves unspecified.
 
 ```rbel code
 (define-function describe (session name)
@@ -94,17 +102,20 @@ Duplicating or editing a coworker returns its reference.
 
 ## Read a file of graph requests
 
-The CLI and the connected test client share a reader. Both check the
-whole file before sending any requests.
+In `(duplicate-coworker (from assistant) (name builder))`, the first
+word names the operation. Each pair that follows names a field and gives
+its value. The reader treats these forms as data, so field order can
+change without changing which coworker gets copied.
 
 ### Check coworker names
 
-The [desktop-v2 host](../../../projects/teamworkloop/io.ts) accepts a wider
-range of characters in `from` than in `name`. Apply the same rules locally
-so a file that creates Builder works in either client.
+The [connected host](../../../projects/teamworkloop/io.ts) accepts
+`builder` as a new name and rejects `Builder`. The source in `from` can
+include uppercase letters and a path such as `office/assistant`. The reader
+checks both fields locally so both clients accept the same names.
 
 ```rbel code
-(define-function valid-ref? (key value)
+(def valid-reference? (value key)
   (and (symbol? value)
        (let text (symbol-to-text value)
          (if (identical? key 'name)
@@ -117,12 +128,13 @@ so a file that creates Builder works in either client.
 
 ### Check for blank values
 
-The host uses JavaScript’s `trim()` to check for blank values. These code
-points include the Unicode spaces and line separators it removes.
-The reader preserves the original text when it contains a nonspace character.
+The reader rejects instructions made up entirely of whitespace. It uses
+the same Unicode code points as JavaScript’s `trim()` on the host.
+If the instructions contain any other character, the reader keeps the
+whole string, including indentation and line breaks.
 
 ```rbel code
-(define-function nonblank? (text)
+(def nonblank? (text)
   (any? text (function (c)
     (not (contains? '("9" "10" "11" "12" "13" "32" "160" "5760" "8192" "8193" "8194"
                       "8195" "8196" "8197" "8198" "8199" "8200" "8201" "8202" "8232"
@@ -132,19 +144,30 @@ The reader preserves the original text when it contains a nonspace character.
 
 ### Check the fields for each operation
 
-Each field pairs a name with a literal value. Listing takes no fields,
-duplication needs `name` and `from`, and editing needs `name` and at least
-one change. A field may appear only once per request.
+The reader checks each field’s type first. For example, the default
+integration is a symbol such as `builder/alternate`, while the model
+is a string such as `"C"`.
 
 ```rbel code
-(define-function valid-field? (field)
+(def valid-field? (field)
   (and (list? field) (= (length field) 2)
        (let (key value) field
-         (and value (if (contains? '(name from) key) (valid-ref? key value)
+         (and value (if (contains? '(name from) key) (valid-reference? value key)
                         (identical? key 'default) (and (symbol? value) (nonblank? (symbol-to-text value)))
                         (contains? '(instructions model) key) (and (string? value) (nonblank? value)))))))
+```
 
-(define-function check-request (form)
+The operation determines which fields belong together. Each field can
+appear only once.
+
+| Operation | Fields |
+| --- | --- |
+| `list-coworkers` | None |
+| `duplicate-coworker` | `from` and `name` |
+| `edit-coworker` | `name` and at least one of `instructions`, `model`, or `default` |
+
+```rbel code
+(def check--request (form)
   (unless (and (list? form) form) (error 'invalid-graph-request))
   (let (op . fields) form
     (unless (contains? '(list-coworkers duplicate-coworker edit-coworker) op)
@@ -159,20 +182,32 @@ one change. A field may appear only once per request.
     form))
 
 (define-function read-requests (source)
-  (or (map (bel/readall (list source)) check-request) (error 'empty-graph-file)))
+  (or (map (bel/readall (list source)) check--request) (error 'empty-graph-file)))
 (export read-requests)
+```
+
+Changing `builder` to `Builder` makes the request invalid. In the second
+example, `safe` returns `nil` when the reader raises an error.
+
+```rbel example=read-coworker-requests
+(graph-terminal/read-requests "(duplicate-coworker (from assistant) (name builder))")
+=> ((duplicate-coworker (from assistant) (name builder)))
+
+(safe (graph-terminal/read-requests "(duplicate-coworker (from assistant) (name Builder))"))
+=> nil
 ```
 
 ## Run the file in one session
 
-The CLI executes requests in order and returns one reply per request.
-If an operation fails, execution stops and earlier successful writes
-stay committed.
+Once every request passes those checks, the CLI opens the graph and
+runs the requests in order. CWR checks the current graph at each step.
+If Builder already exists, for example, duplication fails and the CLI
+skips the remaining requests. Earlier successful writes stay committed.
 
 ```rbel code
-(define-function execute (session (op . fields))
+(def execute--request ((op . fields) session)
   (if (identical? op 'list-coworkers)
-      (bel/cons 'array (map (cwr/list--coworkers session) json-member))
+      (prepend (map (cwr/list--coworkers session) json-member) 'array)
       (let name (record/get fields 'name)
         (if (identical? op 'duplicate-coworker)
             (cwr/duplicate--coworker session name (record/get fields 'from))
@@ -185,6 +220,11 @@ stay committed.
 (define-function run-file (source)
   (with (requests (read-requests source)
          session (project/graph-session))
-    (bel/cons 'array (map requests (function (request) (execute session request))))))
+    (prepend (map requests (function (request) (execute--request request session))) 'array)))
 (export run-file)
 ```
+
+Run [builder.rbel](../../../projects/runtime-coworkers/builder.rbel) with
+the [CLI walkthrough](../../../coworkers/cwr/README.md#run-a-file-of-rbel-requests).
+The first two replies identify Builder. The final roster shows which
+actions Builder copied from Assistant.
