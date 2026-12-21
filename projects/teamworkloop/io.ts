@@ -338,6 +338,9 @@ const servers = new Map<
   number,
   { id: number; client: WorkerTransport; busy: boolean; cancelled?: symbol }
 >();
+function validRequestId(value: unknown): value is string {
+  return typeof value === "string" && /^[ -~]{1,64}$/.test(value);
+}
 const timings = Deno.env.get("TEAMWORKLOOP_MENTION_TIMING") === "1"
   ? new Map<string, MentionTiming>()
   : undefined;
@@ -576,6 +579,8 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       } catch { /* unavailable */ }
       return await call("write", a, JSON.stringify(["file", b, content]));
     }
+    case "valid-request-id":
+      return validRequestId(a);
     case "request": {
       let r;
       try {
@@ -588,8 +593,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         return [];
       }
       if (
-        !Array.isArray(r) || typeof r[0] !== "string" ||
-        !/^[ -~]{1,64}$/.test(r[0]) || typeof r[1] !== "string"
+        !Array.isArray(r) || !validRequestId(r[0]) || typeof r[1] !== "string"
       ) return [];
       if (r[1] === "observations" && Array.isArray(r[2])) {
         const [room, message, version, score, reason] = r[2];

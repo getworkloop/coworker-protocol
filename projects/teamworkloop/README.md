@@ -452,8 +452,8 @@ to test interruption, offline completion and restart with a local fixture.
 The live desktop-v2 greeting appends a list beginning with `capabilities-v1`.
 Its remaining entries describe supported actions for this session. The current
 graph offers `attach`, `create-channel`, `create`, `rename`, `archive`,
-`list-coworkers`, `rbel-list-coworkers`, `duplicate-coworker`, `edit-coworker`
-and `observations-v1`.
+`list-coworkers`, `rbel-list-coworkers`, `duplicate-coworker`, `rbel-duplicate-coworker`,
+`edit-coworker` and `observations-v1`.
 It omits `schedule` and `workspace-settings`, so Desktop offers device settings
 only. File transfer still requires the `attachments-v1` transport.
 
@@ -618,8 +618,39 @@ here across several lines for readability.
 ```
 
 Read the reply as data with `bel/readall`. Each record after `coworkers`
-has a text reference and a list of action names. Only this roster request
-accepts RBel directly. Duplicate and edit still use JSON.
+has a text reference and a list of action names.
+
+### Duplicate Assistant as Builder in RBel
+
+After `ready`, check for `rbel-duplicate-coworker` in the desktop-v2
+greeting. Wrap the first form from the [Builder file](../runtime-coworkers/builder.rbel)
+in a request with a fresh ID. Send one line followed by a newline.
+
+```rbel
+(request "copy-1" (duplicate-coworker (from assistant) (name builder)))
+```
+
+The host replies with the ID and the new coworker’s reference.
+
+```rbel
+(coworker-created (id "copy-1") (ref "builder"))
+```
+
+You can immediately [edit Builder over JSON](#duplicate-and-edit-a-coworker-on-a-running-graph)
+using a new ID. Assistant keeps its original settings.
+
+Use 1 to 64 printable ASCII characters for the ID. If you lose the reply,
+send the same request again as the same member, even after a restart.
+The host returns the saved reference and preserves any edits. RBel and
+JSON share the same request IDs. Changing the order of `from` and `name`
+is fine. Changing either value with the same ID produces a conflict.
+
+```rbel
+(conflict (id "copy-1") (reason "request-id-conflict"))
+```
+
+Each `request` accepts one `duplicate-coworker` form. A malformed wrapper
+returns `(conflict (reason "invalid-request"))`.
 
 ### Duplicate and edit a coworker on a running graph
 

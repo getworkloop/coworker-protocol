@@ -671,7 +671,7 @@ and conversation number in that order. A rejected read returns JSON null.
         (= op "desktop-catalog")
         (list 'array '(array "capabilities-v1" "observations-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker"
-                             "rbel-list-coworkers")
+                             "rbel-list-coworkers" "rbel-duplicate-coworker")
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))

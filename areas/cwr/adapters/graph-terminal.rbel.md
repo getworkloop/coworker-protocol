@@ -158,7 +158,8 @@ is a string such as `"C"`.
 ```
 
 The operation determines which fields belong together. Each field can
-appear only once.
+appear only once. The [connected host](../../../projects/teamworkloop/chat.rbel.md#duplicate-a-coworker-in-rbel)
+uses the same check on the form inside a request.
 
 | Operation | Fields |
 | --- | --- |
@@ -180,6 +181,7 @@ appear only once.
                      (and (> (length fields) 1) (get 'name fields) (not (get 'from fields)))))
       (error 'invalid-graph-fields))
     form))
+(export check--request)
 
 (define-function read-requests (source)
   (or (map (bel/readall (list source)) check--request) (error 'empty-graph-file)))
