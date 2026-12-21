@@ -1,0 +1,181 @@
+# Conversation discovery checks
+
+An assistant answers a question in conversation 1 with a decision from
+conversation 3. Everyone who will see the answer must be able to read
+the original post. Run this example from the repository root with
+`projects/rbel-log/target/debug/rbel-log :memory: areas/cwr/discovery-check.rbel.md`.
+
+## Find the decision
+
+B joined after message 5. Both A and B can read the decision in message
+6. Message 9 asks the question, so message 10 comes too late to use.
+
+```rbel code
+(namespace nil)
+(require "~cwr")
+(set graph (cwr/initialize--graph
+  '((ref demo) (runtime_ref local) (bindings ((assistant worker) (b guest)))
+    (grants ((g assistant (read-resource))))
+    (resources
+      (((demo conversation 1) ((message_refs ((demo message 9)))) (a b assistant))
+       ((demo conversation 2) ((message_refs ((demo message 4)))) (a assistant))
+       ((demo conversation 3)
+        ((message_refs ((demo message 5) (demo message 6) (demo message 10)))) (a b assistant))
+       ((demo message 4) ((conversation_ref (demo conversation 2)) (text "secret")) (a assistant))
+       ((demo message 5) ((conversation_ref (demo conversation 3)) (text "secret")) (a assistant))
+       ((demo message 6)
+        ((conversation_ref (demo conversation 3)) (author_ref a) (text "the decision")) (a b assistant))
+       ((demo message 9) ((conversation_ref (demo conversation 1)) (text "request")) (a b assistant))
+       ((demo message 10) ((conversation_ref (demo conversation 3)) (text "secret")) (a b assistant)))))))
+(set reader (cwr/open--session graph 'assistant))
+(def discover (session name args)
+  (cwr/discover--conversations session '(demo conversation 1) '(demo message 9)
+    '((1 "group") (2 "secret") (3 "project")) name args))
+(def check (value) (unless value (error 'discovery-check-failed)))
+```
+
+The search returns a matching excerpt. Pass the two IDs from that result
+to browse and check the author’s full wording.
+
+```rbel code
+(set result (discover reader "cwr_search_conversations" '(("query" "decision"))))
+(check (= result
+   '(object ("results" (array (object ("conversation_id" 3) ("title" "project")
+             ("message_id" 6) ("author" "a") ("text" "decision")))) ("next" null))))
+(def first-result (page)
+  (rest (second (record/get (rest page) "results"))))
+(set hit (first-result result))
+(set discussion (discover reader "cwr_browse_conversation"
+  (list (list "conversation_id" (record/get hit "conversation_id"))
+        (list "message_id" (record/get hit "message_id")))))
+(check (= (record/get (first-result discussion) "text") "the decision"))
+```
+
+A search for “project” matches only the title. The result names the
+conversation without attributing the match to a post.
+
+```rbel code
+(check (= (discover reader "cwr_search_conversations" '(("query" "project")))
+          '(object ("results" (array (object ("conversation_id" 3) ("title" "project"))))
+                   ("next" null))))
+```
+
+## Protect earlier and private messages
+
+“secret” appears in the private conversation, before B joined and after
+the request. None of those matches qualifies. A direct request for a
+hidden ID fails just like a request for an unknown ID such as 99.
+
+```rbel code
+(check (= (discover reader "cwr_search_conversations" '(("query" "secret")))
+          '(object ("results" (array)) ("next" null))))
+(check (not (safe (discover (cwr/open--session graph 'b) "cwr_list_conversations" nil))))
+(each id '(2 99)
+  (check (not (safe (discover reader "cwr_browse_conversation" (list (list "conversation_id" id)))))))
+(each id '(5 10 99)
+  (check (not (safe (discover reader "cwr_browse_conversation"
+                     (list (list "conversation_id" 3) (list "message_id" id)))))))
+(check (not (safe (discover reader "cwr_search_conversations" nil))))
+; The host matches a pending job by its printed reference.
+(check (= (to-text '(launch response 6)) "(launch response 6)"))
+```
+
+## Skip a private conversation between pages
+
+The first eight titles fill the page. Conversation 2 comes next in the
+directory, but B cannot read it. The next page must start at 3. If 2 is
+the last entry, the first page already contains every visible title.
+
+```rbel code
+(set titles '((1 "group") (4 "four") (5 "five") (6 "six") (7 "seven")
+              (8 "eight") (9 "nine") (10 "ten") (2 "private") (3 "project")))
+(set directory-graph (cwr/initialize--graph
+  (record/create 'ref 'demo 'runtime_ref 'local 'bindings '((assistant worker))
+    'grants '((g assistant (read-resource)))
+    'resources (prepend
+      (map titles (function ((id title))
+        (list (list 'demo 'conversation id) '((message_refs nil))
+              (if (= id 2) '(a assistant) '(a b assistant)))))
+      '((demo message 11) ((conversation_ref (demo conversation 1))) (a b assistant))))))
+(set directory-reader (cwr/open--session directory-graph 'assistant))
+(def list-titles (directory position)
+  (rest (cwr/discover--conversations directory-reader '(demo conversation 1) '(demo message 11)
+    directory "cwr_list_conversations" position)))
+(set first-titles (list-titles titles nil))
+(check (= (length (rest (record/get first-titles "results"))) 8))
+(set resume (rest (record/get first-titles "next")))
+(check (= resume '(("conversation_id" 3))))
+(check (= (list-titles titles resume)
+          '(("results" (array (object ("conversation_id" 3) ("title" "project")))) ("next" null))))
+(check (identical? (record/get (list-titles (take titles 9) nil) "next") 'null))
+```
+
+## Resume at the next visible message
+
+Eight posts fill the first page. B cannot see post 9, so the next page
+starts at 10. Browsing from that position returns post 10 exactly once.
+
+```rbel code
+(set posts (map '(1 2 3 4 5 6 7 8 9 10) (function (id) (list 'demo 'message id))))
+(set post-graph (cwr/initialize--graph
+  (record/create 'ref 'demo 'runtime_ref 'local 'bindings '((assistant worker))
+    'grants '((g assistant (read-resource)))
+    'resources (append
+      (list (list '(demo conversation 1) (record/create 'message_refs posts) '(a b assistant))
+            '((demo message 11) ((conversation_ref (demo conversation 1))) (a b assistant)))
+      (map posts (function (ref)
+        (list ref '((conversation_ref (demo conversation 1)) (author_ref a) (text "post"))
+              (if (= (third ref) 9) '(a assistant) '(a b assistant)))))))))
+(set post-reader (cwr/open--session post-graph 'assistant))
+(def browse-posts (position)
+  (rest (cwr/discover--conversations post-reader '(demo conversation 1) '(demo message 11)
+    '((1 "group")) "cwr_browse_conversation" position)))
+(set first-posts (browse-posts '(("conversation_id" 1))))
+(check (= (length (rest (record/get first-posts "results"))) 8))
+(set next-post (rest (record/get first-posts "next")))
+(check (= next-post '(("conversation_id" 1) ("message_id" 10))))
+(check (= (browse-posts next-post)
+          '(("results" (array (object ("conversation_id" 1) ("title" "group")
+             ("message_id" 10) ("author" "a") ("text" "post")))) ("next" null))))
+```
+
+## Continue inside a long message
+
+Put “decision” across the 384-character boundary. Browse returns the
+second half of the word on the next page. Search finds the whole word
+on the first page, but needs another page to reach “boundary”.
+
+```rbel code
+(set padding "0123456789abcdef")
+(each n '(1 2 3 4 5) (set padding (append padding padding)))
+(set long-graph (cwr/initialize--graph
+  (record/create 'ref 'demo 'runtime_ref 'local 'bindings '((assistant worker))
+    'grants '((g assistant (read-resource)))
+    'resources (list
+      '((demo conversation 1) ((message_refs ((demo message 9)))) (a assistant))
+      '((demo conversation 3) ((message_refs ((demo message 6)))) (a assistant))
+      (list '(demo message 6)
+        (record/create 'conversation_ref '(demo conversation 3) 'author_ref 'a
+                       'text (append (take padding 380) "decision after boundary")) '(a assistant))
+      '((demo message 9) ((conversation_ref (demo conversation 1)) (text "request")) (a assistant))))))
+(set long-reader (cwr/open--session long-graph 'assistant))
+(def browse (args)
+  (cwr/discover--conversations long-reader '(demo conversation 1) '(demo message 9)
+    '((3 "report")) "cwr_browse_conversation" args))
+(set first-page (browse '(("conversation_id" 3))))
+(set cursor (rest (record/get (rest first-page) "next")))
+(check (= (record/get cursor "offset") 384))
+(check (= (record/get (first-result (browse cursor)) "text") "sion after boundary"))
+```
+
+Search again with the same query and the position from the first page.
+
+```rbel code
+(def search (query position)
+  (rest (cwr/discover--conversations long-reader '(demo conversation 1) '(demo message 9)
+    '((3 "report")) "cwr_search_conversations" (prepend position (list "query" query)))))
+(check (second (record/get (search "decision" nil) "results")))
+(check (= cursor (rest (record/get (search "boundary" nil) "next"))))
+(check (second (record/get (search "boundary" cursor) "results")))
+(rbel/write-text "discovery checks passed" rbel/stdout)
+```

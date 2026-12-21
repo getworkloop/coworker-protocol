@@ -1,0 +1,228 @@
+# Conversation discovery
+
+An assistant can cite an earlier decision even when the question arrives
+in a new conversation. CWR checks who can read the evidence before it
+looks for a match. If anyone in the new conversation lacks access, CWR
+leaves that evidence out, even if it answers the question.
+
+Call `cwr/discover--conversations` to list conversations, search for a
+phrase or read from a message. The [host](../../projects/teamworkloop/cwr.rbel.md)
+supplies the session, the conversation where the question arrived, the
+request message and a directory of conversation numbers and public titles.
+The assistant chooses the operation, search phrase and starting position.
+
+## Who can read the evidence?
+
+CWR reads the conversation and each message at the same checkpoint.
+The third field of a record lists its readers. The fourth holds its data.
+A member who joined yesterday might see the conversation but lack access
+to last week’s decision. Both records must include everyone in the audience.
+
+```rbel code
+(namespace cwr)
+(def read--shared-record (graph actor audience ref checkpoint)
+  (let row (safe (cwr/read--record graph actor ref checkpoint))
+    (when (and row (all? audience (function (reader) (contains? (third row) reader))))
+      (third (rest row)))))
+```
+
+## Find a phrase in a long message
+
+`(find--phrase "the decision" "decision")` returns the text starting at
+“decision”. RBel puts the function first and its arguments after it.
+Search matches the exact spelling and case.
+
+```rbel code
+(def find--phrase (text query)
+  (while (and text (not (starts-with? text query)))
+    (set text (rest text)))
+  text)
+```
+
+Browse reads 384 characters at a time. Search looks ahead by the length
+of the query so it can find a phrase that starts at character 380 and
+ends on the next page. The second result gives the next offset, or
+`nil` when the caller can stop reading this message.
+
+```rbel code
+(def read--excerpt (body offset query)
+  (when (and (> offset 0) (>= offset (length body))) (error 'unavailable))
+  (with (text (drop body offset)
+         window (take text (if query (+ 384 (length query)) 384))
+         excerpt (if query (find--phrase window query) window))
+    (list excerpt
+          (when (and (not (and query excerpt)) (drop text 384)) (+ offset 384)))))
+```
+
+## Cite a message or continue reading
+
+A title alone identifies a conversation. A message adds its number,
+author and excerpt so the assistant can cite the original post.
+
+```rbel code
+(def create--discovery-row (number title message data text)
+  (append (list 'object (list "conversation_id" number) (list "title" (take title 160)))
+    (when message
+      (list (list "message_id" message)
+            (list "author" (symbol-to-text (record/get data 'author_ref)))
+            (list "text" (take text 384))))))
+```
+
+A page returns up to eight rows. CWR counts up to 32 shared conversations
+and messages toward each page, so a search can return an empty page with
+more to read. The `next` object points to the first unread conversation,
+message or character. Both the directory and message readers pass on
+the same page. A shared record costs one read even if it adds no row.
+
+```rbel code
+(def page-full? (page)
+  (or (= (record/get page 'remaining) 0) (>= (length (record/get page 'rows)) 8)))
+
+(def count--read (page)
+  (record/with page 'remaining (- (record/get page 'remaining) 1)))
+
+(def add--row (page row)
+  (record/with page 'rows (prepend (record/get page 'rows) row)))
+```
+
+A position can name a conversation, a message within it or an offset
+within that message. The JSON decoder tags large numbers, so CWR reads
+both forms.
+
+```rbel code
+(def create--position (conversation message offset)
+  (append (list 'object (list "conversation_id" conversation))
+          (when message (list (list "message_id" message)))
+          (when offset (list (list "offset" offset)))))
+
+(def read--position (args field)
+  (when (get field args)
+    (with (value (record/get args field)
+           number (if (and (pair? value) (identical? (first value) 'number))
+                      (rbel/integer/from-text (second value)) value))
+      (unless (and (integer? number) (> number 0)) (error 'invalid-position))
+      number)))
+```
+
+## Read one conversation
+
+### Find the starting message
+
+Browse includes the requested message. For example, starting at message
+6 in a conversation with posts 5, 6 and 10 leaves 6 and 10 to check.
+
+```rbel code
+(def start--messages (messages anchor)
+  (if anchor
+      (or (bel/some (function (key) (= anchor (third key))) messages)
+          (error 'unavailable))
+      messages))
+```
+
+### Read a visible message
+
+The post must belong to this conversation, precede the request and be
+visible to everyone who can read the answer. Skip hidden posts during
+a scan. When the caller asks for one explicitly, give the same error as
+for a missing post.
+
+```rbel code
+(def read--visible-message (key ref source read-shared anchor)
+  (let data (and (< (third key) (third source)) (read-shared key))
+    (if (and data (= ref (record/get data 'conversation_ref))) data
+        anchor (error 'unavailable))))
+```
+
+### Collect a page
+
+Browse collects each visible excerpt. Search stops at the first match
+and checks the title only after exhausting the posts. When a page fills,
+the next visible post supplies the position for the following page.
+
+```rbel code
+(def collect--messages (messages ref title read-message query position page)
+  (with ((anchor offset) position
+         unread (start--messages messages anchor)
+         number (third ref) found nil)
+    (while (and unread (not found) (not (record/get page 'next)))
+      (with (key (first unread) id (third key) data (read-message key ref anchor))
+        (when data
+          (if (page-full? page)
+              (set page (record/with page 'next (create--position number id nil)))
+              (let (excerpt more) (read--excerpt (record/get data 'text) offset query)
+                (set page (count--read page))
+                (when excerpt
+                  (set page (add--row page (create--discovery-row number title id data excerpt))
+                       found query))
+                (when more
+                  (set page (record/with page 'next (create--position number id more)))))))
+        (set unread (rest unread) anchor nil offset 0)))
+    (if (and query (not found) (not (record/get page 'next)) (find--phrase title query))
+        (add--row page (create--discovery-row number title nil nil nil))
+        page)))
+```
+
+## Walk the directory
+
+CWR visits conversations in directory order. It checks access before
+counting a conversation or using its number in `next`. Once the page
+fills, the first readable conversation marks where to resume.
+
+```rbel code
+(def collect--conversations (directory graph read-shared source browse query room position)
+  (when room
+    (set directory (or (bel/some (function (entry) (= room (first entry))) directory)
+                       (error 'unavailable))))
+  (with (page (record/create 'rows nil 'remaining 32 'next nil)
+         read-message (function (key ref anchor)
+                        (read--visible-message key ref source read-shared anchor)))
+    (while (and directory (not (record/get page 'next)))
+      (with ((number title) (first directory)
+             ref (cwr/create--ref graph 'conversation number)
+             thread (read-shared ref))
+        (if (not thread) (when room (error 'unavailable))
+            (page-full? page) (set page (record/with page 'next (create--position number nil nil)))
+            (or query browse)
+            (set page (collect--messages (record/get thread 'message_refs) ref title
+                                         read-message query position (count--read page)))
+            (set page (add--row (count--read page) (create--discovery-row number title nil nil nil))))
+        (set room nil position '(nil 0) directory (unless browse (rest directory)))))
+    (list 'object (list "results" (prepend (reverse (record/get page 'rows)) 'array))
+                  (list "next" (or (record/get page 'next) 'null)))))
+```
+
+## Ask about an earlier decision
+
+CWR checks the session’s `read-resource` grant and verifies that the
+request belongs to the conversation whose readers will see the answer.
+A search needs a phrase. Browse needs a conversation number. An offset
+only makes sense within a specific message.
+
+```rbel code
+(define-function discover--conversations (session origin source directory mode args)
+  (with (access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+         actor (first access) graph (second access)
+         checkpoint (first (cwr/get--graph-state graph))
+         audience (third (cwr/read--record graph actor origin checkpoint))
+         request (third (rest (cwr/read--record graph actor source checkpoint)))
+         read-shared (function (ref) (read--shared-record graph actor audience ref checkpoint))
+         search (= mode "cwr_search_conversations")
+         browse (= mode "cwr_browse_conversation")
+         query (record/get args "query")
+         room (read--position args "conversation_id")
+         anchor (read--position args "message_id")
+         offset (or (read--position args "offset") 0))
+    (unless (and (= origin (record/get request 'conversation_ref))
+                 (or search browse (= mode "cwr_list_conversations"))
+                 (or (not anchor) search browse)
+                 (or (= offset 0) anchor)
+                 (or room (not (or browse anchor)))
+                 (if search (and query (string? query) (<= (length query) 128)) (not query)))
+      (error 'invalid-discovery))
+    (collect--conversations directory graph read-shared source browse query room (list anchor offset))))
+(export discover--conversations)
+```
+
+In the [runnable example](discovery-check.rbel.md), search for “decision”
+and browse conversation 3 from message 6. Repeat the same operation with
+the fields of `next`, keeping the query for a search, until `next` is null.
