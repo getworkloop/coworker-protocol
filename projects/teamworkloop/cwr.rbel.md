@@ -473,6 +473,14 @@ channels without changing the directory.
 ; Work updates are for room readers, never input to later assistant turns.
 (define-function launch/input (ref) (take (launch/read launch/assistant ref) 8))
 
+; All channels share a roster. A replacement thread may only replay posts
+; (including a branch parent) that the current members can all read.
+(def launch/replayable? (ref)
+  (let row (safe (cwr/read--record launch/instance 'assistant ref
+                    (first (cwr/get--graph-state launch/instance))))
+    (and row (all? launch/people (function (person) (contains? (third row) person)))
+         (not (find launch/stopped (function (entry) (= (third entry) (third ref))))))))
+
 ; Other CWR sessions can register coworkers while this connection stays open.
 ; Only send public references and action names, matching the CLI's JSON.
 (define-function launch/list-coworkers (name)
@@ -679,15 +687,17 @@ and conversation number in that order. A rejected read returns JSON null.
                refs (record/get (cwr/read--resource launch/assistant target) 'message_refs))
           (let fresh (filter refs (function (ref)
                          (and (> (third ref) through) (or (= source 0) (< (third ref) source))
-                              (not (find launch/stopped (function (row) (= (third row) (third ref))))))))
+                              (if (= text "upgrade") (launch/replayable? ref)
+                                  (not (find launch/stopped (function (row) (= (third row) (third ref)))))))))
             (let settings (cwr/session-settings launch/assistant)
               (list 'array (record/get settings 'instructions)
                 (bel/cons 'array (map fresh launch/input))
                 (if (> source 0) (launch/input (cwr/create--ref launch/instance 'message source)) '(array))
                 (let row (get n (launch/directory))
                   (or (when (and (= through 0) (> (third (drop row 1)) 0))
-                        (safe (launch/input
-                          (cwr/create--ref launch/instance 'message (third (drop row 1))))))
+                        (let parent (cwr/create--ref launch/instance 'message (third (drop row 1)))
+                          (when (or (not (= text "upgrade")) (launch/replayable? parent))
+                            (safe (launch/input parent)))))
                       '(array)))
                 (or (record/get (record/get settings 'preferences) 'model) 'null)
                 (if (> source 0)

@@ -8,15 +8,19 @@ keeps accepting messages while Codex works on one request per conversation at a 
 
 All members share the assistant’s conversation memory. Fetch only messages
 after the last delivery and before the next mention. Zero means a silent
-delivery through the latest post.
+delivery through the latest post. If a thread needs new tools, leave silent
+posts in the graph. The next new mention reads from the beginning. A retry
+of an already answered mention keeps its saved cursor.
 
 ```rbel code=delivery
 (namespace worker)
 (define-function deliver (thread message author question)
-  (let through (io "through" folder thread)
-    (let (_ instructions messages question-row parent-row model version)
-         (query store (arr "undelivered" through message "" thread))
-      (io "codex" (arr folder thread message author question instructions messages question-row parent-row model version)))))
+  (let (_ through mode) (io "delivery-plan" folder thread message)
+    (if (= mode "defer") (io "defer" thread)
+        (let (_ instructions messages question-row parent-row model version)
+             (query store (arr "undelivered" through message mode thread))
+          (io "codex" (arr folder thread message author question instructions messages
+                           question-row parent-row model version mode))))))
 ```
 
 ## Take the next request

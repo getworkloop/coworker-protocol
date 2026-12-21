@@ -1,0 +1,139 @@
+import { strict as assert } from "node:assert";
+import {
+  checkpoint,
+  commit,
+  deliveryPlan,
+  toolVersion,
+} from "./codex_checkpoint.ts";
+import { startTestRoom } from "./test_room.ts";
+
+const root = Deno.makeTempDirSync();
+const folder = root + "/room";
+const last = () => JSON.parse(Deno.readTextFileSync(root + "/last"));
+const saved = (id: number) => checkpoint(folder, id)!;
+try {
+  let pair = await startTestRoom(root);
+  let room: number;
+  const legacy = pair.a.conversations[1].ref[2];
+  try {
+    const channel = pair.a.conversations[0];
+    const parent = await channel.sendMessage("text-only parent");
+    const branch = await pair.a.createConversation(
+      "Follow up",
+      channel.ref[2],
+      parent.messageRef[2],
+    );
+    room = branch.ref[2];
+    await (await branch.sendMessage("@assistant first question")).completion;
+    await (await pair.a.conversations[1].sendMessage(
+      "@assistant before Justin joined",
+    )).completion;
+  } finally {
+    await pair.close();
+  }
+
+  // Simulate the previous reply-only and text-only hosts.
+  const old = { ...saved(room), tools: undefined };
+  commit(folder, room, old);
+  const previous = saved(room);
+  const text = { id: saved(legacy).id, through: saved(legacy).through };
+  commit(folder, legacy, text);
+  assert.deepEqual(deliveryPlan(previous, previous.through, false), [
+    previous.through,
+    "resume",
+  ]);
+  assert.deepEqual(deliveryPlan(previous, 0, false), [
+    previous.through,
+    "defer",
+  ]);
+  pair = await startTestRoom(root);
+  try {
+    const chat = pair.a.conversations.find((c) => c.ref[2] === room)!;
+    await chat.sendMessage("silent context");
+    const transcript = root + "/thread-" + previous.id;
+    const before = Deno.readTextFileSync(transcript);
+    Deno.writeTextFileSync(root + "/reuse-id", previous.id);
+    for (const request of ["reuse id", "fail", "invalid reply"]) {
+      const failed = await (await chat.sendMessage("@assistant " + request))
+        .completion;
+      assert.match(failed.text, /mention me again/);
+      assert.deepEqual(saved(room), previous);
+      if (request === "reuse id") Deno.removeSync(root + "/reuse-id");
+    }
+    assert.equal(Deno.readTextFileSync(transcript), before);
+    const discussion = await pair.a.createConversation("Decision", 1);
+    const posted = await discussion.sendMessage(
+      "We chose an index for graph performance.",
+    );
+    const answer =
+      await (await chat.sendMessage("@assistant find the decision")).completion;
+    assert.equal(
+      answer.text,
+      `randall We chose an index for graph performance. [${discussion.ref[2]}/${
+        posted.messageRef[2]
+      }]`,
+    );
+    const prompt = last();
+    assert.match(
+      prompt.seen,
+      /text-only parent.*first question.*Reviewed the launch.*silent context/s,
+    );
+    assert.doesNotMatch(prompt.seen, /graph performance|find the decision/);
+    const upgraded = saved(room);
+    assert.equal(upgraded.id, prompt.threadId);
+    assert.notEqual(upgraded.id, previous.id);
+    assert.equal(upgraded.tools, toolVersion(false));
+    assert.deepEqual(deliveryPlan(upgraded, upgraded.through + 1, true), [
+      0,
+      "upgrade",
+    ]);
+    assert.deepEqual(
+      JSON.parse(
+        Deno.readTextFileSync(folder + "/codex-" + room + ".json.previous"),
+      ),
+      previous,
+    );
+    assert.deepEqual(saved(legacy), text);
+  } finally {
+    await pair.close();
+  }
+
+  const id = saved(room).id;
+  const joined = await new Deno.Command(Deno.execPath(), {
+    args: [
+      "run",
+      "-A",
+      import.meta.dirname + "/io.ts",
+      "add_member",
+      folder,
+      "justin",
+    ],
+    stdout: "null",
+    stderr: "inherit",
+  }).output();
+  assert(joined.success);
+  pair = await startTestRoom(root);
+  try {
+    const branch = pair.a.conversations.find((c) => c.ref[2] === room)!;
+    await (await branch.sendMessage("@assistant next")).completion;
+    assert.equal(last().threadId, id);
+    assert.equal(last().seen.split("silent context").length, 2);
+    const chat = pair.b.conversations[1];
+    await chat.sendMessage("visible to Justin");
+    await (await chat.sendMessage("@assistant now")).completion;
+    assert.notEqual(last().threadId, text.id);
+    assert.equal(saved(legacy).protocol, "cwr");
+    assert.match(last().seen, /visible to Justin/);
+    assert.doesNotMatch(
+      last().seen,
+      /before Justin joined|Reviewed the launch/,
+    );
+  } finally {
+    await pair.close();
+  }
+  console.log(
+    "Passed tool upgrade, failed turn recovery, citation, restart and late join",
+  );
+} finally {
+  Deno.removeSync(root, { recursive: true });
+}

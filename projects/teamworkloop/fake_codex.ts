@@ -86,6 +86,16 @@ for await (
       throw Error("unsafe policy");
     }
     Deno.writeTextFileSync(root + "/request", params.developerInstructions);
+    if (
+      method === "thread/start" &&
+      await Deno.stat(root + "/reuse-id").then(() => true, () => false)
+    ) {
+      send({
+        id,
+        result: { thread: { id: Deno.readTextFileSync(root + "/reuse-id") } },
+      });
+      continue;
+    }
     const threadId = params.threadId ?? crypto.randomUUID();
     if (method === "thread/start") {
       if (params.ephemeral !== false) throw Error("expected persistent thread");
@@ -361,7 +371,11 @@ for await (
         callId: "reply",
         tool: "cwr_reply",
         arguments: {
-          text: body.startsWith("@assistant\n") ? body : "Reviewed the launch.",
+          text: body === "@assistant invalid reply"
+            ? "invalid\u001breply"
+            : body.startsWith("@assistant\n")
+            ? body
+            : "Reviewed the launch.",
         },
       },
     });

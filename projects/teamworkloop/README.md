@@ -761,7 +761,7 @@ alongside each warm Codex app-server process. Deno manages the processes,
 relays lines, resolves authorized images and writes checkpoints. RBel
 controls thread creation, resume, context delivery and turns.
 
-Ordinary posts enter the thread silently. Only an explicit mention starts
+Ordinary posts enter a current thread silently. Only an explicit mention starts
 a turn. After a restart the host resumes the thread and delivers any missed posts on
 the next delivery. Keep the room’s `codex-<conversation>.json` files
 with its database and use the same Codex home across restarts. Each
@@ -775,13 +775,12 @@ messages posted since joining. Existing decision files stay untouched.
 
 ## Find an earlier decision
 
-In a fresh conversation, ask “@assistant what did we decide about graph
+In an existing or new conversation, ask “@assistant what did we decide about graph
 performance? Cite the post.”
 The assistant can list conversations with `cwr_list_conversations`, search
 for a case-sensitive phrase with `cwr_search_conversations`, and pass a
 hit’s `conversation_id` and `message_id` to `cwr_browse_conversation`.
-It replies in the requesting conversation. Saved threads keep the tools
-they started with. Use a fresh conversation to try discovery after upgrading.
+It replies in the requesting conversation.
 
 [CWR](../../areas/cwr/discovery.rbel.md) checks each read against the
 current conversation’s audience. Every reader must have access to both
@@ -799,6 +798,34 @@ deno run -A projects/teamworkloop/test_discovery.ts
 The first checks access and pagination. The second runs two TLS clients
 and a scripted Codex app-server against a disposable graph. It verifies
 the cited post came from a tool call and was absent from the new prompt.
+
+## Upgrade tools in an existing conversation
+
+After a host upgrade, mention `@assistant` in the same conversation.
+The first answer can take longer while the host rebuilds context.
+The conversation, its posts and their references stay in CWR.
+
+Codex fixes the tool set when a thread starts. The host compares the
+checkpoint’s `tools` field with [the current version](codex_checkpoint.ts),
+including whether personal actions are enabled. Bump that version when
+changing `create--hosted-tools`. Missing versions include older text-only
+and reply-only threads. Ordinary posts wait in the graph until a new
+mention needs the replacement. Retries still use a saved answer.
+
+The replacement receives earlier posts and replies visible to the
+current roster, including an eligible branch parent. It skips stopped
+questions. Private Codex context such as tool results and plans that
+never appeared in the conversation stays in the old thread.
+
+The host saves the old checkpoint as `codex-<conversation>.json.previous`
+before atomically switching to the new thread with its first answer.
+A failed replay or turn leaves the old checkpoint active. Mention the
+assistant again to retry. Keep both files private with the room database
+and Codex home. Each successful replacement retains one previous checkpoint.
+
+Run `deno run -A projects/teamworkloop/test_tool_upgrade.ts` after building
+the host. It exercises both old formats, a failed first attempt, a citation
+from an upgraded conversation, a restart and a late join.
 
 ## Check replay and thread isolation
 
@@ -868,9 +895,9 @@ The [queued reply rehearsal](queued_reply.rbel.md) uses CWR’s RBel adapter.
 The room still owns one `codex-<conversation>.json` checkpoint and Codex
 owns the transcript. Keep both the room and the same Codex home across
 restarts. New threads include `"protocol":"cwr"` because they publish via
-`cwr_reply`. Existing checkpoints lack this field. Those threads resume
-through the RBel text adapter because their original tool set lacks
-`cwr_reply`. A mismatched thread ID stops delivery before sending context.
+`cwr_reply`. In this standalone rehearsal, checkpoints without that field
+resume through the text adapter. The network host upgrades those threads
+on the next new mention. A mismatched thread ID stops delivery before sending context.
 
 The rehearsal handles one queued text mention. Run
 `deno run -A projects/teamworkloop/test_threads.ts` and
