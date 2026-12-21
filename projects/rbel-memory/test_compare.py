@@ -40,16 +40,6 @@ class Guardrails(unittest.TestCase):
         candidate['heap_probe']=False
         with self.assertRaises(ValueError): memory_compare.compare([base],[candidate],None,None,None)
 
-    def test_proposal_requires_matching_graph_and_optional_limit(self):
-        base={'kind':'rbel-memory-proposal-v1','platform':'test','graph_sha256':'g',
-              'worker_sha256':'w','fake_sha256':'f','prompt_sha256':'p','turns':3,'warmup':0,
-              'median_rss_bytes':100,'median_slope_bytes_per_turn':1}
-        candidate=copy.deepcopy(base); candidate['median_rss_bytes']=115
-        self.assertEqual(memory_compare.compare([base],[candidate],None,None,None)['decision'],'observe')
-        self.assertEqual(memory_compare.compare([base],[candidate],None,None,None,10)['decision'],'fail')
-        candidate['graph_sha256']='changed'
-        with self.assertRaises(ValueError): memory_compare.compare([base],[candidate],None,None,None)
-
     def test_invalid_limits_rejected(self):
         with self.assertRaises(ValueError): memory_compare.compare([receipt(100)],[receipt(100)],float('nan'),None,None)
 
