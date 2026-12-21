@@ -188,6 +188,19 @@ operator can use for the switch.
       (set frozen (second (query store '(array "log-position"))) admission "drained"))))
 (define-function check-drain ()
   (when (= admission "draining") (settle (worker/counts))))
+(define-function arm ()
+  (io "arm" (if (and enabled (= admission "running"))
+                (second (query store '(array "next-time"))) 'null)))
+
+(define-function wake ()
+  (when (and enabled (= admission "running"))
+    (let rows (rest (query store (arr "wake" (io "now"))))
+      (map rows (function ((_ n source deliveries))
+        (map stop-peers (function (peer) (send-line peer (arr "pending" n source))))
+        (broadcast deliveries nil nil n)))
+      (when rows (worker/check-work)))
+    (arm)))
+
 (define-function operator (id action)
   (if (and (= action "drain") (= admission "running")) (set admission "draining")
       (and (= action "resume") (not (= admission "restarting"))) (set admission "running" frozen 'null))
@@ -197,6 +210,7 @@ operator can use for the switch.
       (let decision (io "transition" id admission frozen counts)
         (if (= decision "seal") (set admission "restarting")
             (= decision "open") (set admission "running" frozen 'null))))
+    (when (contains? '("resume" "switch" "drain") action) (arm))
     (io "status" id admission counts frozen)))
 
 ```
@@ -226,7 +240,13 @@ until the host resumes.
           (query store (arr "files" name (first (drop request 5)) "" n)))
         (and receipt (identical? desktop 'v2) (= 6 (length request)))
         (let op (first (drop request 4))
-          (if (contains? '("duplicate-coworker" "edit-coworker") op)
+          (if (contains? '("schedule" "get-schedule" "cancel-schedule") op)
+              (if (and enabled (= admission "running") (or (not (= op "schedule")) (valid-text text)))
+                  (do (send-line peer (query store (arr op name receipt text n
+                                         (first (drop request 5)) (io "now"))))
+                      (unless (= op "get-schedule") (arm)))
+                  (send-line peer (arr "conflict" receipt)))
+              (contains? '("duplicate-coworker" "edit-coworker") op)
               (let source (first (drop request 5))
                 (send-line peer
                   (if (not (= admission "running")) (arr "conflict" receipt "maintenance")
@@ -361,7 +381,7 @@ processing the first client event.
   (when (or (contains? arguments "--status") (contains? arguments "--control"))
     (io "listenStatus" folder (if (contains? arguments "--control") t 'false)))
   (say "Listening on " bind " " (io "listen" bind port (path "host.pem") (path "host.key") admission))
-  (unless (= admission "restarting") (worker/check-work))
+  (unless (= admission "restarting") (worker/check-work) (when enabled (arm)))
   (while t
     (let (_ kind peer line . extra) (append (io "event") (list nil nil))
       (if (= kind "closed")
@@ -377,6 +397,7 @@ processing the first client event.
                 (query store (arr "worker-action" "assistant" (second line) line peer))
                 (arr 403 "denied")))
           (= kind "ignored") nil
+          (= kind "scheduled") (wake)
           (= kind "operator") (operator peer line)
           (= kind "discover") (worker/discover peer line (first extra) (second extra))
           (= kind "result") (do (worker/finish peer line) (check-drain))
