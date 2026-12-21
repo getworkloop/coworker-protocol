@@ -187,8 +187,7 @@ class Roster(unittest.TestCase):
                     with sqlite3.connect(db) as conn:
                         self.assertEqual(conn.execute("SELECT COUNT(*) FROM log").fetchone(), (0,))
 
-            source.write_text(create + '; configure the alternate route\n'
-                              '(edit-coworker (model "C") (default builder/alternate)\n'
+            source.write_text(create + '(edit-coworker (model "C") (default builder/alternate)\n'
                               '  (name builder) (instructions "Check (restart)."))')
             result = run("run", source)
             self.assertEqual(result.returncode, 0, result.stderr)

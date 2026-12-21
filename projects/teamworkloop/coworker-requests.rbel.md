@@ -17,7 +17,14 @@ supplies a fresh ID for each write.
                 (function ((key value))
                   (list (symbol-to-text key)
                         (if (identical? key 'default) (symbol-to-text value) value)))))))))
+```
 
+## Read the file and return the messages
+
+The test client passes the whole file as one JSON string so line endings
+inside comments and instructions reach the RBel reader unchanged.
+
+```rbel code
 (let source (std/json/decode-tagged (rbel/read-line rbel/stdin))
   (rbel/write-text
     (std/json/encode-tagged (bel/cons 'array (map (graph-terminal/read-requests source) frame)))
