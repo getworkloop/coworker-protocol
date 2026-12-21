@@ -8,6 +8,7 @@ const BUNDLED: &[(&str, &str)] = &[
     ("cwp/declarations.rbel.md", include_str!("../../areas/cwp/declarations.rbel.md")),
     ("cwp/pack-composition.rbel.md", include_str!("../../areas/cwp/pack-composition.rbel.md")),
     ("cwr/runtime.rbel.md", include_str!("../../areas/cwr/runtime.rbel.md")),
+    ("cwr/discovery.rbel.md", include_str!("../../areas/cwr/discovery.rbel.md")),
     ("cwr/builtin.rbel.md", include_str!("../../areas/cwr/builtin.rbel.md")),
     ("cwr/adapters/software.rbel.md", include_str!("../../areas/cwr/adapters/software.rbel.md")),
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
