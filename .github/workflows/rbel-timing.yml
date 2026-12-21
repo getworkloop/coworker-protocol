@@ -1,0 +1,123 @@
+# Generated from config/ci.rbel.md.
+"name": "Measure RBel suite"
+"on":
+  "workflow_dispatch": null
+"permissions":
+  "contents": "read"
+"jobs":
+  "build":
+    "runs-on": "ubuntu-latest"
+    "if": "github.ref == 'refs/heads/main'"
+    "timeout-minutes": 30
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+          "fetch-depth": 1
+      -
+        "name": "Build the native harness and CLI once"
+        "run": |2-
+          mkdir -p tmp/timing
+          start=$(date +%s.%N)
+          export RBEL_IMAGE_CACHE=$RUNNER_TEMP/images
+          sh coworkers/rbel-bootstrap/build.sh tmp/timing/rbel-tests --test
+          sh coworkers/rbel-bootstrap/build.sh tmp/timing/rbel --no-pgo
+          printf '{"started":%s,"finished":%s}' "$start" "$(date +%s.%N)" > tmp/timing/build.json
+      -
+        "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        "with":
+          "name": "timing-tools"
+          "path": "tmp/timing/"
+          "if-no-files-found": "error"
+          "retention-days": 3
+          "overwrite": true
+  "baseline":
+    "runs-on": "ubuntu-latest"
+    "needs": "build"
+    "timeout-minutes": 45
+    "strategy":
+      "fail-fast": false
+      "matrix":
+        "sample":
+          - "full-1"
+          - "full-2"
+          - "full-3"
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+          "fetch-depth": 1
+      -
+        "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+        "with":
+          "pattern": "timing-*"
+          "merge-multiple": true
+          "path": "tmp/timing"
+      -
+        "run": "chmod +x tmp/timing/rbel tmp/timing/rbel-tests"
+      -
+        "run": "python3 config/time_suite.py ${{ matrix.sample }}"
+      -
+        "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        "with":
+          "name": "timing-${{ matrix.sample }}"
+          "path": "tmp/timing/${{ matrix.sample }}.json"
+          "if-no-files-found": "error"
+          "retention-days": 3
+          "overwrite": true
+  "split":
+    "runs-on": "ubuntu-latest"
+    "needs": "baseline"
+    "timeout-minutes": 45
+    "strategy":
+      "fail-fast": false
+      "matrix":
+        "sample":
+          - "split-1"
+          - "split-2"
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+          "fetch-depth": 1
+      -
+        "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+        "with":
+          "pattern": "timing-*"
+          "merge-multiple": true
+          "path": "tmp/timing"
+      -
+        "run": "chmod +x tmp/timing/rbel tmp/timing/rbel-tests"
+      -
+        "run": "python3 config/time_suite.py ${{ matrix.sample }}"
+      -
+        "uses": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02"
+        "with":
+          "name": "timing-${{ matrix.sample }}"
+          "path": "tmp/timing/${{ matrix.sample }}.json"
+          "if-no-files-found": "error"
+          "retention-days": 3
+          "overwrite": true
+  "report":
+    "runs-on": "ubuntu-latest"
+    "needs": "split"
+    "timeout-minutes": 5
+    "steps":
+      -
+        "uses": "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
+        "with":
+          "persist-credentials": false
+          "fetch-depth": 1
+      -
+        "uses": "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093"
+        "with":
+          "pattern": "timing-*"
+          "merge-multiple": true
+          "path": "tmp/timing"
+      -
+        "run": |2-
+          chmod +x tmp/timing/rbel
+          python3 config/time_suite.py report >> "$GITHUB_STEP_SUMMARY"

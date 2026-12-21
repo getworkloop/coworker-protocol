@@ -6,6 +6,7 @@
 /config/generate.rbel.md @getworkloop/production-controls
 /config/check-default-build.sh @getworkloop/production-controls
 /config/test_ci.py @getworkloop/production-controls
+/config/time_suite.py @getworkloop/production-controls
 /coworkers/test-selection/ @getworkloop/production-controls
 /infra/github/ @getworkloop/production-controls
 /coworkers/rbel-bootstrap/**/*.rs @getworkloop/production-controls

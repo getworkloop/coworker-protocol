@@ -16,7 +16,7 @@ comparison CI uses. A failed check lists every stale or missing file.
 
 | Edit | Generated files |
 | --- | --- |
-| [CI](ci.rbel.md) | `.github/workflows/rbel-tests.yml`, `.github/workflows/jev-shadow.yml`, `.github/workflows/link-stack.yml`, `infra/github/ci.json`, `.github/CODEOWNERS`, `infra/github/rulesets.tf.json` |
+| [CI](ci.rbel.md) | `.github/workflows/rbel-tests.yml`, `.github/workflows/jev-shadow.yml`, `.github/workflows/link-stack.yml`, `.github/workflows/rbel-timing.yml`, `infra/github/ci.json`, `.github/CODEOWNERS`, `infra/github/rulesets.tf.json` |
 | [Worker](wrangler.rbel.md) | `experiments/async-host/wrangler.toml` |
 | [Website](../site/site.rbel.md) | `site/site.json` |
 | [TypeScript Wasm build](../areas/rbel/integrations/typescript/build-wasm.rbel.md) | `areas/rbel/integrations/typescript/build-wasm.sh` |
