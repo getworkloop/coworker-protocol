@@ -18,12 +18,13 @@ drive the assistant session. The worker may restart between turns.
   (with (route (record/get coworker 'default_integration)
           integration (get route (record/get coworker 'integrations)))
     (unless (identical? (second integration) 'codex-response) (error 'unsupported-assistant-adapter))
-    (set launch/instructions (or (record/get (record/get coworker 'integration_instructions) route)
-                                 (error 'missing-assistant-instructions)))
-    ; The worker owns the prompt. Keep its text out of the session graph.
-    (let session (record/without coworker 'integration_instructions)
-      (record/with (record/with session 'integrations '((assistant rbel-session session)))
-                   'default_integration 'assistant))))
+    (let instructions (or (record/get (record/get coworker 'integration_instructions) route)
+                           (error 'missing-assistant-instructions))
+      (record/with coworker 'integrations '((assistant rbel-session session))
+                   'default_integration 'assistant
+                   'integration_instructions (record/create 'assistant instructions)
+                   'integration_preferences (record/create 'assistant
+                     (record/get (record/get coworker 'integration_preferences) route))))))
 
 (define-function launch/graph (enabled)
   (with (declared (teamworkloop/pack launch/people enabled)
@@ -34,6 +35,10 @@ drive the assistant session. The worker may restart between turns.
                  declared)
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
+                  ; These rooms have a defined sequence of add_member upgrades.
+                  'reserved_coworker_refs (when enabled
+                    (if (= launch/people '(randall dan)) '(justin jose)
+                        (= launch/people '(randall dan justin)) '(jose)))
                   'grants (append (list (list 'host (first launch/people) (bel/cons 'create--conversation access))
                                         (list 'guest (second launch/people) access))
                             (when (contains? launch/people 'justin) (list (list 'design 'justin access)))
@@ -398,14 +403,55 @@ channels without changing the directory.
     (rest args)))
 ; Work updates are for room readers, never input to later assistant turns.
 (define-function launch/input (ref) (take (launch/read launch/assistant ref) 8))
+
+; Other CWR sessions can register coworkers while this connection stays open.
+; Only send public references and action names, matching the CLI's JSON.
+(define-function launch/list-coworkers (name)
+  (let session (launch/session name launch/sessions)
+    (launch/sync)
+    (bel/cons 'array
+      (map (cwr/list--coworkers session)
+        (function ((ref actions))
+          (list 'object (list "ref" (symbol-to-text ref))
+                        (list "actions" (bel/cons 'array (map actions symbol-to-text)))))))))
+
+; The host supplies the authenticated member. A retry uses that member's
+; original receipt even if the connection or host has since restarted.
+(define-function launch/changes (payload)
+  (let fields (rest payload)
+    (append (when (get "default" fields)
+              (record/create 'default_integration (text-to-symbol (record/get fields "default"))))
+            (when (get "model" fields) (record/create 'model (record/get fields "model")))
+            (when (get "instructions" fields) (record/create 'instructions (record/get fields "instructions"))))))
+
+(define-function launch/change-coworker (op name key ref payload)
+  (with (writer (launch/session name launch/writers)
+         target (text-to-symbol ref)
+         duplicate (= op "duplicate-coworker"))
+    (launch/edit (function ()
+      (try result
+        (if duplicate (cwr/duplicate--coworker writer target (text-to-symbol payload) key)
+            (cwr/edit--coworker writer target (launch/changes payload) key))
+        (if (contains? '(duplicate-coworker reserved-coworker unknown-coworker unknown-integration
+                         request-id-conflict permission-denied invalid-edit unregistered-action-code
+                         invalid-coworker invalid-graph-configuration) result)
+            (list 'array "conflict" key (symbol-to-text result))
+            (error result))
+        (list 'array (if duplicate "coworker-created" "coworker-edited")
+              key (list 'object (list "ref" (symbol-to-text result)))))))))
+
 (define-function launch/request (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
     (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "log-position") (list 'array (launch/sync))
+        (= op "list-coworkers") (launch/list-coworkers name)
+        (contains? '("duplicate-coworker" "edit-coworker") op)
+        (launch/change-coworker op name key text (first rest))
         (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
         (= op "desktop-catalog")
-        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive")
+        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive"
+                             "list-coworkers" "duplicate-coworker" "edit-coworker")
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))
@@ -419,14 +465,16 @@ channels without changing the directory.
           (let fresh (filter refs (function (ref)
                          (and (> (third ref) name) (or (= key 0) (< (third ref) key))
                               (not (find launch/stopped (function (row) (= (third row) (third ref))))))))
-            (list 'array launch/instructions
-              (bel/cons 'array (map fresh launch/input))
-              (if (> key 0) (launch/input (cwr/create--ref launch/instance 'message key)) '(array))
-              (let row (get n (launch/directory))
-                (or (when (and (= name 0) (> (third (drop row 1)) 0))
-                      (safe (launch/input
-                        (cwr/create--ref launch/instance 'message (third (drop row 1))))))
-                    '(array))))))
+            (let settings (cwr/session-settings launch/assistant)
+              (list 'array (record/get settings 'instructions)
+                (bel/cons 'array (map fresh launch/input))
+                (if (> key 0) (launch/input (cwr/create--ref launch/instance 'message key)) '(array))
+                (let row (get n (launch/directory))
+                  (or (when (and (= name 0) (> (third (drop row 1)) 0))
+                        (safe (launch/input
+                          (cwr/create--ref launch/instance 'message (third (drop row 1))))))
+                      '(array)))
+                (or (record/get (record/get settings 'preferences) 'model) 'null)))))
         (= op "positions")
         (bel/cons 'array (map (launch/directory) (function ((room . metadata))
           (list 'array room (launch/position name room nil)))))

@@ -12,6 +12,7 @@ export type Delivery = [
   Row[],
   Row?,
   Row?,
+  (string | null)?,
 ];
 
 export class WorkerTransport {
@@ -31,7 +32,7 @@ export class WorkerTransport {
     return true;
   }
   async deliver(
-    [folder, room, source, , , instructions, messages, current, parent]:
+    [folder, room, source, , , instructions, messages, current, parent, model]:
       Delivery,
     progress: (text: string, activity?: unknown[]) => void,
   ) {
@@ -48,7 +49,7 @@ export class WorkerTransport {
           : [],
         this.cwd,
         this.writable,
-        Deno.env.get("TEAMWORKLOOP_CODEX_MODEL") ?? "",
+        model ?? Deno.env.get("TEAMWORKLOOP_CODEX_MODEL") ?? "",
         room,
         source,
         instructions,

@@ -48,10 +48,59 @@ becomes visible. A failed append leaves the old state in place.
     (when (bel/cdr cell) ((second cell) checkpoint records sends (third before)))
     (bel/xar cell after)))
 
+(define-function action-code (setup action)
+  (if (identical? action 'respond_to--message) (list cwp/respond-to-message-action)
+      (or (record/get (record/get setup 'action_code) action)
+          (error 'unregistered-action-code))))
+
+(define-function save-definition (setup worker)
+  (each pair (record/get worker 'actions)
+    (let contract (first (action-code setup (first pair)))
+      (unless (all? '(input_valid output_valid capability)
+                (function (key) (identical? (record/get contract key) (record/get (second pair) key))))
+        (error 'unregistered-action-code))))
+  (let bindings (map (record/get worker 'action_bindings)
+                  (function ((route action handler))
+                    (when handler
+                      (unless (identical? handler (second (action-code setup action)))
+                        (error 'unregistered-action-code)))
+                    (list route action (when handler t))))
+    (record/with worker 'actions (map (record/get worker 'actions)
+                          (function ((name contract))
+                            (list name (record/without contract 'input_valid 'output_valid))))
+                        'action_bindings bindings)))
+
+(define-function load-definition (setup saved)
+  (cwp/define--coworker
+    (record/with saved
+      'actions (map (record/get saved 'actions)
+                 (function ((action metadata))
+                   (let code (first (action-code setup action))
+                     (list action (record/with metadata
+                       'input_valid (record/get code 'input_valid)
+                       'output_valid (record/get code 'output_valid))))))
+      'action_bindings (map (record/get saved 'action_bindings)
+        (function ((route action handler))
+          (if handler (list route action (or (second (action-code setup action))
+                                             (error 'unregistered-action-code)))
+              (list route action)))))))
+
+; A copied declaration keeps the same visibility as a pack declaration.
+(define-function coworker-readers (config ref)
+  (unique (list (record/get config 'owner_ref) ref)))
+
 (define-function find--record (instance ref checkpoint)
-  (find (second (get--graph-state instance))
-        (function ((record-ref version readers data))
-          (and (= ref record-ref) (<= version checkpoint)))))
+  (let row (find (second (get--graph-state instance))
+              (function ((record-ref version readers data))
+                (and (= ref record-ref) (<= version checkpoint))))
+    ; Resolve the exact saved version, including historical reads.
+    (if (and row (symbol? ref) (> (second row) 0)
+             (identical? (record/get (first (drop row 3)) 'kind) 'coworker-version))
+        (let data (first (drop row 3))
+          (list ref (second row) (third row)
+            (load-definition (second (record/get (first instance) 'assembly_inputs))
+                             (record/get data 'definition))))
+        row)))
 
 (define-function read--record (instance actor ref checkpoint)
   (let record (find--record instance ref checkpoint)
@@ -1347,8 +1396,11 @@ for an example of a pack and host registration assembled together.
 (define-function assembly-function? (value)
   (and (pair? value) (identical? 'lit (bel/car value)) (pair? (bel/cdr value)) (bel/mem (second value) '(clo prim))))
 
+; Instructions can be many thousands of characters. Copy text as a string
+; rather than recursively processing one list cell for every character.
 (define-function copy--data (value)
   (if (or (bel/atom value) (assembly-function? value)) value
+      (string? value) (append value nil)
       (bel/cons (copy--data (bel/car value)) (copy--data (bel/cdr value)))))
 
 (define-function assembly-value? (schema value)
@@ -1370,7 +1422,7 @@ for an example of a pack and host registration assembled together.
           (error 'unknown-assembly-parameter))))
 
 (define-function expand--parameters (value parameters)
-  (if (or (bel/atom value) (assembly-function? value)) value
+  (if (or (bel/atom value) (assembly-function? value) (string? value)) value
       (identical? (bel/car value) 'cwr/parameter)
         (if (and (list? value) (bel/cdr value))
             (get--parameter-value (bel/cdr value) parameters)
@@ -1579,7 +1631,7 @@ does not register sessions or publish a partially usable graph.
         (append resources
           (map (record/get pack 'coworker_resources)
                (function ((ref coworker))
-                 (list ref (copy--data coworker) (unique (list (record/get setup 'owner_ref) ref)))))))
+                 (list ref (copy--data coworker) (coworker-readers setup ref))))))
       (let configuration
            (list (list 'ref (record/get setup 'ref))
                  (list 'runtime_ref (record/get setup 'runtime_ref))
@@ -1707,4 +1759,190 @@ ordinary replies in the conversation without adding a grade.
       (if (and score (or (not rest) (= (take rest 2) ", ")))
         (grade--resource session subject score (drop rest 2) rubric checkpoint)))))
 (export grade--reply)
+```
+
+## Duplicate a coworker on a running graph
+
+Any member can duplicate a coworker and immediately edit the copy. Any
+member can edit the instructions, model and default integration of any
+coworker, including the original. Each version records who made the change.
+Edits preserve grants, review rules and conversation membership. An action
+in the roster describes a capability. It grants no access to conversations.
+
+### Discover the roster
+
+Return just the identity and action names. Instructions, handlers and
+private configuration stay in the runtime.
+
+```rbel code=roster
+(define-function list--coworkers (session)
+  (let (actor graph) (resolve--session session)
+    (let pack (first (record/get (first graph) 'assembly_inputs))
+      (map (record/get pack 'coworkers)
+        (function (name)
+          (list name (map (filter (record/get pack 'actions)
+                            (function ((key contract)) (identical? name (first key))))
+                          (function ((key contract)) (second key)))))))))
+(export list--coworkers)
+```
+
+### Save a complete coworker
+
+A copy starts with all of the current routes, including their settings and
+tool selections. The log stores data. Executable validators and handlers
+stay installed on the host. Hosts with custom actions register the contract
+and optional handler under the action name in setup's `action_code`. Refuse
+a copy if those exact functions cannot be recovered.
+
+```rbel code=coworker-data
+(define-function current-worker (config name)
+  (let pack (first (record/get config 'assembly_inputs))
+    (or (record/get (record/get pack 'coworker_resources) name) (error 'unknown-coworker))))
+
+; The adapter asks for the settings of the route actually executing the
+; invocation. This includes non-default routes and existing bound sessions.
+(define-function session-settings (session)
+  (let (actor graph route) (get--session-binding session)
+    (let worker (current-worker (first graph) actor)
+      (record/create 'integration route
+        'instructions (record/get (record/get worker 'integration_instructions) route)
+        'preferences (record/get (record/get worker 'integration_preferences) route)))))
+(export session-settings)
+
+; Keep the new actor's execution rights, tool capabilities and required
+; reviews independent. Conversation readers and pending work are unchanged.
+(define-function copy-policy (configuration setup original name)
+  (with (source (record/get original 'ref)
+         grants (record/get setup 'grants)
+         routes (record/get original 'integrations)
+         allowed (function (op)
+                   (any? grants (function ((_ actor ops))
+                     (and (identical? source actor) (contains? ops op)))))
+         operations (filter '(execute--invocation complete--invocation read-resource
+                               reply_to--message publish-progress) allowed)
+         grant (list 'worker name)
+         executions nil
+         reviews nil)
+    (each selection (record/get original 'native_tools)
+      (with (tool (second selection)
+             contract (record/get (record/get configuration 'actions)
+                        (list (record/get tool 'target) (record/get tool 'action)))
+             op (record/get contract 'capability))
+        (when (and op (allowed op) (not (contains? operations op)))
+          (bel/push op operations))))
+    (each pair (record/get setup 'reviews)
+      (let ((actor action) policy) pair
+        (when (identical? actor source)
+          (bel/push (list (list name action) policy) reviews))))
+    (each entry routes
+      (let route (first entry)
+        (when (or (record/get (record/get setup 'execution_grants) (list source route))
+                  (and (identical? route (record/get original 'default_integration))
+                       (all? '(execute--invocation complete--invocation) allowed)))
+          (bel/push (list (list name (cwp/copy-route name route)) (list grant)) executions))))
+    (record/create 'grants (when operations (list (list grant name operations)))
+                   'execution_grants executions 'reviews reviews)))
+
+(define-function install-definition (configuration data)
+  (with ((pack setup adapters) (record/get configuration 'assembly_inputs)
+         worker (load-definition setup (record/get data 'definition))
+         name (record/get worker 'ref)
+         fresh (record/get data 'new)
+         additions (cwp/compile--coworkers (record/create 'coworkers (list worker))))
+    (when fresh
+      (when (contains? (record/get pack 'coworkers) name) (error 'duplicate-coworker))
+      (set setup (record/with setup 'copies (bel/cons name (record/get setup 'copies))))
+      (each pair (record/get data 'policy)
+        (let (key values) pair
+          (set setup (record/with setup key (append (record/get setup key) values))))))
+    (each pair additions
+      (let (key values) pair
+        (unless (or (identical? key 'capabilities) (and (not fresh) (identical? key 'coworkers)))
+          (let old (record/get pack key)
+            (unless fresh
+              (set old (filter old (function (entry)
+                (not (identical? name
+                  (if (identical? key 'integrations) (second entry)
+                      (identical? key 'actions) (first (first entry))
+                      (first entry))))))))
+            (set pack (record/with pack key (append old values)))))))
+    (first (assemble--graph pack setup adapters))))
+```
+
+### Duplicate, then edit
+
+The default selects the integration to edit. A single edit can switch that
+default and set its instructions and model together. A retry returns the
+original receipt without taking another copy or overwriting a newer edit.
+
+```rbel code=edit-coworker
+(define-function edit-definition (worker changes)
+  (unless (and changes (record? changes)
+               (all? changes (function ((field value))
+                 (if (identical? field 'default_integration) (and value (symbol? value))
+                     (and (contains? '(model instructions) field) value (string? value))))))
+    (error 'invalid-edit))
+  (with (route (or (record/get changes 'default_integration) (record/get worker 'default_integration))
+         model (record/get changes 'model)
+         instructions (record/get changes 'instructions)
+         preferences (record/get worker 'integration_preferences))
+    (unless (get route (record/get worker 'integrations)) (error 'unknown-integration))
+    (when instructions
+      (set worker (record/with worker 'integration_instructions
+                    (record/with (record/get worker 'integration_instructions) route instructions))))
+    (when model
+      (set worker (record/with worker 'integration_preferences
+                    (record/with preferences route
+                      (record/with (record/get preferences route) 'model model)))))
+    (record/with worker 'default_integration route)))
+
+(define-function save-coworker (session name source changes request-id)
+  (let (actor graph) (resolve--session session)
+    (unless (and name (symbol? name)) (error 'invalid-coworker))
+    (with (state (get--graph-state graph)
+           requests (third state)
+           operation (if source 'duplicate--coworker 'edit--coworker)
+           key (when request-id (create--request-key operation actor request-id))
+           input (list name source changes))
+      (or (and key (retry--request key input requests))
+          (with (configuration (first graph)
+                 setup (second (record/get configuration 'assembly_inputs))
+                 original (current-worker configuration (or source name))
+                 existing (unless source (find (second state) (function (row) (identical? name (first row)))))
+                 creator (if source actor (when existing (record/get (first (drop existing 3)) 'created_by)))
+                 next (+ 1 (first state)))
+            (when (and source (contains? (record/get setup 'reserved_coworker_refs) name))
+              (error 'reserved-coworker))
+            (with (worker (if source (cwp/duplicate--declaration original name)
+                              (edit-definition original changes))
+                   data (record/create 'kind 'coworker-version 'created_by creator 'changed_by actor
+                          'new (when source t) 'definition (save-definition setup worker)
+                          'policy (when source (copy-policy configuration setup original name)))
+                   updated (install-definition configuration data)
+                   row (list name next (coworker-readers configuration name) data))
+              (commit--checkpoint graph next (list row)
+                (if key (prepend requests (list key input name)) requests))
+              (bel/xar graph updated)
+              name))))))
+
+(define-function duplicate--coworker (session name source (optional request-id nil))
+  (unless (and source (symbol? source)) (error 'unknown-coworker))
+  (save-coworker session name source nil request-id))
+(export duplicate--coworker)
+
+(define-function edit--coworker (session name changes (optional request-id nil))
+  (save-coworker session name nil changes request-id))
+(export edit--coworker)
+
+(define-function restore--coworkers (graph)
+  (with (configuration (first graph)
+         entries (filter (second (get--graph-state graph))
+                   (function ((ref version readers data))
+                     (and (> version 0) (symbol? ref)
+                          (identical? (record/get data 'kind) 'coworker-version)))))
+    (each row (reverse entries)
+      (set configuration (install-definition configuration (first (drop row 3)))))
+    (bel/xar graph configuration)
+    graph))
+(export restore--coworkers)
 ```
