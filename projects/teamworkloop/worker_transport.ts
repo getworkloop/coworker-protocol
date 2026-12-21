@@ -26,6 +26,12 @@ export class WorkerTransport {
     private input: (line: string) => void,
     private output: () => Promise<string | null>,
     private content: (hash: string) => string,
+    private discover: (
+      room: number,
+      source: number,
+      name: string,
+      args: unknown,
+    ) => Promise<unknown>,
   ) {}
   interrupt() {
     if (!this.cancellation) return false;
@@ -113,6 +119,12 @@ export class WorkerTransport {
           if (!response) throw Error("Provider disconnected");
           timing?.observe("read", response);
           this.input(response);
+          break;
+        }
+        case "discover": {
+          // Only the active delivery supplies the source and room.
+          const result = await this.discover(room, source, value, args[0]);
+          this.input(JSON.stringify(result));
           break;
         }
         case "save": {

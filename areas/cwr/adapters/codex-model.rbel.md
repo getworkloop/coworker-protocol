@@ -182,14 +182,20 @@ can reach the CWR callback.
     (operation-request "turn/start" (list (list "threadId" thread) '("input" nil)))))
 ```
 
+Conversation reads supply JSON in `output_text`. Send it directly so
+Codex can use the returned IDs in the next call. For other operations,
+show the full CWR outcome.
+
 ```rbel code=operation-loop
 (define-function acknowledge (rpc outcome)
-  (let ok (= 200 (record/get outcome 'status_code))
+  (with (ok (= 200 (record/get outcome 'status_code))
+         text (if outcome (or (record/get outcome 'output_text) (to-text outcome))
+                          "Operation rejected by CWR."))
     (operation-send
       (list (list "id" rpc)
         (list "result" (list (list "success" ok)
           (list "contentItems" (list (list '("type" "inputText")
-            (list "text" (if outcome (to-text outcome) "Operation rejected by CWR."))))))))
+            (list "text" text)))))))
       (wire-object (list "id" (if (integer? rpc) '(("type" "integer")) wire-text))
         (list "result" (wire-object (list "success" wire-bool)
           (list "contentItems" (wire-array

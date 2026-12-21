@@ -757,6 +757,35 @@ All members are trusted with what the assistant remembers, including
 messages from before they joined. Desktop still shows new members only
 messages posted since joining. Existing decision files stay untouched.
 
+## Find an earlier decision
+
+In a fresh conversation, ask “@assistant what did we decide about graph
+performance? Cite the post.”
+The assistant can list conversations with `cwr_list_conversations`, search
+for a case-sensitive phrase with `cwr_search_conversations`, and pass a
+hit’s `conversation_id` and `message_id` to `cwr_browse_conversation`.
+It replies in the requesting conversation. Saved threads keep the tools
+they started with. Use a fresh conversation to try discovery after upgrading.
+
+[CWR](../../areas/cwr/discovery.rbel.md) checks each read against the
+current conversation’s audience. Every reader must have access to both
+the other conversation and the post. Only posts before the request qualify.
+These checks govern new lookups. They cannot erase saved Codex context
+when membership changes.
+
+After building the host, run both checks from the repository root.
+
+```sh
+projects/rbel-log/target/debug/rbel-log :memory: areas/cwr/discovery-check.rbel.md
+deno run -A projects/teamworkloop/test_discovery.ts
+```
+
+The first checks access and pagination. The second runs two TLS clients
+and a scripted Codex app-server against a disposable graph. It verifies
+the cited post came from a tool call and was absent from the new prompt.
+
+## Check replay and thread isolation
+
 After building the log host, run `deno run -A projects/teamworkloop/test_replay.ts`
 for the larger replay check. It seeds a disposable room with 386 messages
 in 21 channels using the fake assistant. Setup can take several minutes.

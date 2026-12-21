@@ -22,6 +22,7 @@ async function checkAttachmentFailure(folder: string) {
     () => {
       throw failure;
     },
+    () => Promise.reject(Error("Unexpected discovery")),
   );
   try {
     await client.deliver(

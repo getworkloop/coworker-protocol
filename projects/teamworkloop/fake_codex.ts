@@ -4,19 +4,60 @@ const root = Deno.env.get("CODEX_HOME")!;
 const send = (value: unknown) => console.log(JSON.stringify(value));
 const log = (id: string) => root + "/thread-" + id;
 if (Deno.args[0] !== "app-server") throw Error("Expected app-server");
+let discoveryThread = "";
+function tool(id: number, name: string, args: unknown) {
+  send({
+    id,
+    method: "item/tool/call",
+    params: {
+      threadId: discoveryThread,
+      turnId: "turn/start",
+      callId: String(id),
+      tool: name,
+      arguments: args,
+    },
+  });
+}
 for await (
   const line of Deno.stdin.readable.pipeThrough(new TextDecoderStream())
     .pipeThrough(new TextLineStream())
 ) {
-  const { id, method, params } = JSON.parse(line);
+  const { id, method, params, result } = JSON.parse(line);
+  if (discoveryThread && !method && [51, 52, 53].includes(id)) {
+    if (!result.success) throw Error("discovery failed at " + id);
+    const page = JSON.parse(result.contentItems[0].text);
+    if (id === 51) {
+      if (
+        !page.results.some((row: { title: string }) => row.title === "Decision")
+      ) throw Error("missing discussion");
+      tool(52, "cwr_search_conversations", { query: "graph performance" });
+    } else if (id === 52) {
+      const { conversation_id, message_id } = page.results[0];
+      tool(53, "cwr_browse_conversation", { conversation_id, message_id });
+    } else {
+      const row = page.results[0];
+      tool(54, "cwr_reply", {
+        text: row.author + " " + row.text + " [" + row.conversation_id + "/" +
+          row.message_id + "]",
+      });
+      send({
+        method: "turn/completed",
+        params: {
+          threadId: discoveryThread,
+          turn: { id: "turn/start", status: "completed" },
+        },
+      });
+      discoveryThread = "";
+    }
+    continue;
+  }
   if (observe && [36, 37, 38, 39].includes(id)) {
-    if (JSON.parse(line).result?.success !== false) {
+    if (result?.success !== false) {
       throw Error("Expected rejection");
     }
     Deno.writeTextFileSync(root + "/acks", id + "\n", { append: true });
   }
   if (observe && (id === 40 || id === 41)) {
-    const result = JSON.parse(line).result;
     if (
       !result.success ||
       !result.contentItems[0].text.includes(
@@ -49,11 +90,15 @@ for await (
     if (method === "thread/start") {
       if (params.ephemeral !== false) throw Error("expected persistent thread");
       if (
-        params.dynamicTools?.length !== (observe ? 3 : 1) ||
-        (observe &&
-          (params.dynamicTools[1].name !== "cwr_list_actions" ||
-            params.dynamicTools[2].name !== "cwr_invoke_action")) ||
-        params.dynamicTools[0].name !== "cwr_reply"
+        params.dynamicTools?.map((tool: { name: string }) => tool.name).join(
+          ",",
+        ) !== [
+          "cwr_reply",
+          ...(observe ? ["cwr_list_actions", "cwr_invoke_action"] : []),
+          "cwr_list_conversations",
+          "cwr_search_conversations",
+          "cwr_browse_conversation",
+        ].join(",")
       ) {
         throw Error("unexpected CWR tools");
       }
@@ -173,6 +218,11 @@ for await (
       });
     }
     const body = JSON.parse(input[0].text).text;
+    if (body === "@assistant find the decision") {
+      discoveryThread = threadId;
+      tool(51, "cwr_list_conversations", {});
+      continue;
+    }
     if (body === "@assistant delay") {
       for (const text of ["\u001bprivate", 123]) {
         send({

@@ -332,6 +332,7 @@ processing the first client event.
                 (query store (arr "worker-action" "assistant" (second line) line peer))
                 (arr 403 "denied")))
           (= kind "operator") (operator peer line)
+          (= kind "discover") (worker/discover peer line (first extra) (second extra))
           (= kind "result") (do (worker/finish peer line) (check-drain))
           (= kind "progress") (worker/progress peer line (first extra))
           (= kind "exit") (error 'log-stopped)
