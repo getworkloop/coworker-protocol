@@ -20,9 +20,8 @@ the generator and `set` gives the result a name.
 ## Workflow and job names
 
 GitHub reports a workflow name and a display name for each job. The performance
-runner checks Terraform, native tests and reference behavior. The GitHub ruleset requires
-only the job with ID `native-tests`. Keep those policies separate when editing
-the names below.
+runner checks Terraform, native tests and reference behavior. The paused GitHub ruleset names only the job with ID `native-tests`.
+Keep those policies separate when editing the names below.
 
 ```rbel code=names
 (set ci/names
@@ -769,12 +768,12 @@ Each ruleset names its branches and bypass mode alongside the rule.
 Keep Terraform's deletion protection on every ruleset.
 
 ```rbel code=ruleset
-(define-function ci/create--ruleset (name ref mode rules)
+(define-function ci/create--ruleset (name ref mode rules enforcement)
   (list 'object
     (list "name" name)
     '("repository" "coworker-protocol")
     '("target" "branch")
-    '("enforcement" "active")
+    (list "enforcement" enforcement)
     (list "bypass_actors" (ci/create--bypass mode))
     (list "conditions" (ci/create--conditions ref))
     (list "rules" rules)
@@ -785,7 +784,11 @@ Keep Terraform's deletion protection on every ruleset.
 
 Terraform reads the job label from [ci.json](../infra/github/ci.json).
 Only GitHub Actions (integration `15368`) can report this check. The
-check applies to `main`, while every branch must keep a linear history.
+check targets `main` but enforcement is paused. Every branch must keep a linear history.
+
+RBel tests and Jev are disabled in GitHub Actions. This also pauses automatic
+RBel releases. Before restoring the gate, enable RBel tests and verify the
+check reports on a fresh PR. Jev can stay off independently.
 
 ```rbel code=existing-rules
 (set ci/native-check
@@ -822,11 +825,11 @@ existing rulesets even if their GitHub display names change.
 (set ci/policies
   (list 'object
     (list "native_tests"
-      (ci/create--ruleset "RBel native tests" ci/main "always" ci/native-check))
+      (ci/create--ruleset "RBel native tests" ci/main "always" ci/native-check "disabled"))
     (list "linear_all_branches"
-      (ci/create--ruleset "Linear history on all branches" "~ALL" "always" ci/linear-history))
+      (ci/create--ruleset "Linear history on all branches" "~ALL" "always" ci/linear-history "active"))
     (list "code_owners"
-      (ci/create--ruleset "Code owner review" ci/main "pull_request" ci/owner-review))))
+      (ci/create--ruleset "Code owner review" ci/main "pull_request" ci/owner-review "active"))))
 
 (define-function ci/rulesets ()
   (let resources (list 'object (list "github_repository_ruleset" ci/policies))
