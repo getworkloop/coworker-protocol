@@ -436,7 +436,8 @@ to test interruption, offline completion and restart with a local fixture.
 The live desktop-v2 greeting appends a list beginning with `capabilities-v1`.
 Its remaining entries describe supported actions for this session. The current
 graph offers `attach`, `create-channel`, `create`, `rename`, `archive`,
-`list-coworkers`, `duplicate-coworker`, `edit-coworker` and `observations-v1`.
+`list-coworkers`, `rbel-list-coworkers`, `duplicate-coworker`, `edit-coworker`
+and `observations-v1`.
 It omits `schedule` and `workspace-settings`, so Desktop offers device settings
 only. File transfer still requires the `attachments-v1` transport.
 
@@ -579,6 +580,30 @@ the wire. Send the request again to pick up registrations committed by
 other CWR sessions. The host refreshes before reading and sends no
 unsolicited roster updates. The list describes the graph. Conversation
 membership and permission to invoke an action are separate checks.
+
+### Read the same roster in RBel
+
+If the desktop-v2 greeting includes `rbel-list-coworkers`, wait for `ready`
+and send this exact line followed by a newline.
+
+```rbel
+(list-coworkers)
+```
+
+The host replies to that connection with one line of RBel data, shown
+here across several lines for readability.
+
+```rbel
+(coworkers
+  ((ref "randall") (actions ("observe--resource")))
+  ((ref "dan") (actions ("observe--resource")))
+  ((ref "assistant") (actions ("respond_to--message" "observe--resource")))
+  ((ref "reviewer") (actions ("respond_to--message" "observe--resource"))))
+```
+
+Read the reply as data with `bel/readall`. Each record after `coworkers`
+has a text reference and a list of action names. Only this roster request
+accepts RBel directly. Duplicate and edit still use JSON.
 
 ### Duplicate and edit a coworker on a running graph
 

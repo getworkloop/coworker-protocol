@@ -270,6 +270,21 @@ until the host resumes.
       (io "stop" peer))))
 ```
 
+## Read the roster in RBel
+
+The host recognizes the exact line `(list-coworkers)` without evaluating
+client code. Both request formats use the same store query. For the RBel
+reply, keep references and action names as text and give each field a name.
+
+```rbel code
+(def rbel-roster (roster)
+  (prepend
+    (map (rest roster) (fn (member)
+      (record/create 'ref (record/get (rest member) "ref")
+                     'actions (rest (record/get (rest member) "actions")))))
+    'coworkers))
+```
+
 ## Host
 
 Open the latest revision and recover any unanswered request before
@@ -322,8 +337,12 @@ processing the first client event.
           (= kind "exit") (error 'log-stopped)
           (let client (get peer clients)
             (if (contains? observers peer) (post (list peer "assistant" 'v2) line)
-                (and client (identical? (third client) 'v2) (= line "list-coworkers"))
-                (send-line peer (arr "coworkers" (query store (arr "list-coworkers" (second client)))))
+                (and client (identical? (third client) 'v2)
+                     (contains? '("list-coworkers" "(list-coworkers)") line))
+                (let roster (query store (arr "list-coworkers" (second client)))
+                  (if (= line "(list-coworkers)")
+                      (io "write" peer (to-text (rbel-roster roster)))
+                      (send-line peer (arr "coworkers" roster))))
                 (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)
                 (and client (identical? (third client) 'v2) (= line "subscribe-typing"))
                 (unless (contains? typing-peers peer) (set typing-peers (bel/cons peer typing-peers)))

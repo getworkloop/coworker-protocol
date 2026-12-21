@@ -637,7 +637,8 @@ channels without changing the directory.
         (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
         (= op "desktop-catalog")
         (list 'array '(array "capabilities-v1" "observations-v1" "attach" "create-channel" "create" "rename" "archive"
-                             "list-coworkers" "duplicate-coworker" "edit-coworker")
+                             "list-coworkers" "duplicate-coworker" "edit-coworker"
+                             "rbel-list-coworkers")
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))

@@ -51,6 +51,9 @@ def client(folder, port, name):
             history.append(frame)
 
         def request(command=None):
+            if command == "(list-coworkers)":
+                peer.sendall(b"(list-coworkers)\n")
+                return lines.readline().decode("utf-8")
             line = "list-coworkers" if command is None else json.dumps(command)
             peer.sendall((line + "\n").encode())
             return json.loads(lines.readline())
@@ -172,7 +175,13 @@ class Discovery(unittest.TestCase):
             with connected(folder) as (welcome, roster):
                 self.assertEqual(welcome[:4], ["desktop-v2", "dan", ["randall", "dan"], True])
                 self.assertIn("list-coworkers", capabilities(welcome))
+                self.assertIn("rbel-list-coworkers", capabilities(welcome))
+                people = ('(coworkers ((ref "randall") (actions ("observe--resource"))) '
+                          '((ref "dan") (actions ("observe--resource")))')
+                actions = '(actions ("respond_to--message" "observe--resource"))'
+                initial = f'{people} ((ref "assistant") {actions})'
                 before = entries()
+                self.assertEqual(roster("(list-coworkers)"), initial + ")\n")
                 original = cli("list-coworkers")
                 self.assertIn({"ref": "assistant", "actions": ["respond_to--message", "observe--resource"]}, original)
                 self.assertNotIn("reviewer", [entry["ref"] for entry in original])
@@ -186,6 +195,7 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(updated, original + [
                     {"ref": "reviewer", "actions": ["respond_to--message", "observe--resource"]}])
                 self.assertEqual(roster(), ["coworkers", updated])
+                self.assertEqual(roster("(list-coworkers)"), initial + f' ((ref "reviewer") {actions}))\n')
                 self.assertEqual(entries(), saved)
                 # Randall created Reviewer from the CLI. Dan edits it over TLS.
                 edit = ["dan-edit", "edit-coworker", "reviewer", {"model": "recording-model"}]
@@ -231,6 +241,7 @@ class Discovery(unittest.TestCase):
                 self.assertIn("duplicate-coworker", capabilities(welcome))
                 self.assertEqual(dan(), randall())
                 original = dan()[1]
+                self.assertTrue(dan("(list-coworkers)").startswith("(coworkers "))
                 message = dan(["post-1", "Existing message", 1])
                 self.assertEqual(message[0], "message")
                 broadcast = json.loads(lines.readline())
