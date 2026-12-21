@@ -1,16 +1,24 @@
-# Apple adapter error cleanup
+# Apple adapter cleanup
 
-What happens to the server when a turn fails? This check gives the
-adapter one second and expects the turn to fail. The adapter must
-clear its server reference before the error reaches the caller.
+The fake host normally returns `"ok"`. When a reply fails, the adapter
+must close the host before handing the error to the caller. Check the
+specific error so a missing executable cannot count as a passing test.
 
 ```rbel code=check
 (namespace nil)
 (require "apple.rbel.md")
-(set apple/timeout-seconds 1)
-(try problem (apple/turn "test" "test" "test")
-  (if apple/server (error 'host-not-cleaned))
-  (error 'expected-failure))
-(rbel/write-text "error-cleanup-passed
-" rbel/stdout)
+(let mode (rbel/getenv "APPLE_FAKE_MODE")
+  (let expected (if (= mode "ok") nil
+                    (= mode "wrong-id") 'apple-response-id-mismatch
+                    (= mode "timeout") 'apple-timeout
+                    (= mode "malformed") (text-to-symbol "invalid JSON literal")
+                    (error 'unknown-fake-mode))
+    (when (= mode "timeout") (set apple/timeout-seconds 1))
+    (try result (apple/turn "test" "test" "test")
+      (do (unless (and expected (identical? result expected)) (error result))
+          (when apple/server (error 'host-not-cleaned)))
+      (do (apple/shutdown)
+          (when expected (error 'expected-failure))
+          (unless (= result "ok") (error 'unexpected-reply))))))
+(rbel/write-text (append "cleanup-passed" (list \lf)) rbel/stdout)
 ```

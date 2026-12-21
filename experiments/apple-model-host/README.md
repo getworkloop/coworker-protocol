@@ -17,11 +17,15 @@ export RBEL_APPLE_HOST=/tmp/rbel-apple-model-host
 
 The adapter matches each reply to its request ID. If a turn fails, it stops
 the host so a late reply cannot reach the next turn. Run the [cleanup check](error-check.rbel.md)
-with the fake host to exercise three failures without calling a model.
+with the fake host to verify a normal reply, then a mismatched ID, a
+timeout and malformed JSON. No model is needed.
 
 ```sh
-for mode in wrong-id timeout malformed; do
-  APPLE_FAKE_MODE="$mode" RBEL_APPLE_HOST="$PWD/experiments/apple-model-host/fake-host.py" \
-    coworkers/bin/rbel experiments/apple-model-host/error-check.rbel.md
-done
+(
+  set -e
+  for mode in ok wrong-id timeout malformed; do
+    APPLE_FAKE_MODE="$mode" RBEL_APPLE_HOST="$PWD/experiments/apple-model-host/fake-host.py" \
+      coworkers/bin/rbel experiments/apple-model-host/error-check.rbel.md
+  done
+)
 ```
