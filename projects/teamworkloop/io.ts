@@ -452,6 +452,10 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       let r;
       try {
         r = JSON.parse(requestLine ?? a);
+        if (
+          Array.isArray(r) && r.length === 3 && r[0] === "typing" &&
+          Number.isSafeInteger(r[1]) && r[1] > 0 && typeof r[2] === "boolean"
+        ) return ["typing", r[2] ? "start" : "stop", r[1], "typing", 0];
       } catch {
         return [];
       }
