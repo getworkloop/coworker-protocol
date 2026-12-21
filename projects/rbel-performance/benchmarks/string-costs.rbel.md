@@ -8,13 +8,13 @@ comparing every row with the prepared prefix.
 ```rbel code=setup
 (namespace nil)
 (set bench/count 32
-     bench/controls (first 32 chars)
+     bench/controls (bel/first 32 bel/chars)
      bench/quoted-a "\"a\""
      bench/quoted-empty "\"\"")
 ```
 
 ```rbel id=control-prefix example calls=5
-(= (first bench/count chars) bench/controls)
+(= (bel/first bench/count bel/chars) bench/controls)
 => t
 ```
 
