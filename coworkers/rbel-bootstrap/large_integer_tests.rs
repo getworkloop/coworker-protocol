@@ -143,6 +143,21 @@ fn compact_scanners_terminate_on_cyclic_and_mutated_values() {
 
 #[test]
 fn compact_equality_scan_preserves_short_circuit_and_cycles() {
+    // The JSON integer constructor shares one denominator across components.
+    let integer = super::super::integer_value;
+    assert!(matches!(compare_compact_aware(&integer(32768), &integer(32768)), CompactComparison::Equal));
+    let shared = list([symbol("leaf")]);
+    let repeated = list([shared.clone(), shared.clone()]);
+    let other_leaf = list([symbol("leaf")]);
+    let other_tree = list([other_leaf.clone(), other_leaf.clone()]);
+    assert!(matches!(compare_compact_aware(&repeated, &other_tree), CompactComparison::Equal));
+    let Value::Pair(cell) = &other_leaf else { unreachable!() };
+    cell.borrow_mut().0 = symbol("changed");
+    assert!(matches!(compare_compact_aware(&repeated, &other_tree), CompactComparison::Different));
+    cell.borrow_mut().0 = other_leaf.clone();
+    assert!(matches!(compare_compact_aware(&other_tree, &other_tree), CompactComparison::Replay));
+    cell.borrow_mut().0 = Value::Nil;
+
     let value = compact("9007199254740993");
     let tail = list([value.clone()]);
     let left = Value::pair(symbol("a"), tail.clone());
