@@ -481,8 +481,8 @@ receipt so the caller can retry the stop even after the host restarts.
             (cwr/get--session-grants writer))
           (let outcome (cwr/read--resource writer (cwr/await--outcome writer work))
             (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))
-          (launch/mark work (if (= failed "failed") "failed" "completed"))
-          (second decision))))
+          (or (launch/mark work (if (= failed "failed") "failed" "completed") time)
+              (second decision)))))
         (when saved (launch/index saved)))
       (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
       (let outcome (cwr/read--resource reader (cwr/await--outcome reader work))
@@ -526,8 +526,7 @@ The in-memory index contains pending refs only and is rebuilt on open.
            (record/get (record/get fixture 'execution_grants) '(assistant assistant))
            (record/get (record/get fixture 'actions) '(assistant respond_to--message))))))
 
-; Pending schedules are immutable. Their version is the creation checkpoint,
-; so equal deadlines keep their creation order across retries and restarts.
+; Use the checkpoint that set the current deadline to break ties on replay.
 (define-function launch/index (ref)
   (set launch/timers (filter launch/timers (function (row) (not (= ref (first row))))))
   (let (_ version readers data)
@@ -544,10 +543,25 @@ The in-memory index contains pending refs only and is rebuilt on open.
       (when (or (not earliest) (< due earliest)) (set earliest due))))
     (list 'array (or earliest 'null))))
 
-(define-function launch/create-schedule (ref name target due instruction)
+(define-function launch/create-schedule (ref name target due instruction (optional interval))
   (launch-store/save--schedule launch/draft ref
     (record/create 'name name 'target target 'coworker 'assistant 'instruction instruction
-                   'revision 1 'due due 'status "pending")))
+                   'revision 1 'interval (when interval (list 'number interval)) 'due due 'status "pending")))
+
+; Cancelling the series leaves an admitted response alone. Stop still
+; applies to that response. Only the owner may cancel in its original room.
+(define-function launch/cancellable? (data)
+  (or (= "pending" (record/get data 'status))
+      (and (record/get data 'interval)
+           (contains? '("queued" "running") (record/get data 'status)))))
+
+(define-function launch/cancel-chat (actor target key)
+  (with (ref (cwr/create--ref launch/instance 'schedule (list actor key))
+         data (launch/saved launch/draft ref))
+    (if (and data (= target (record/get data 'target)) (launch/cancellable? data))
+        (do (launch-store/save--schedule launch/draft ref (record/with data 'status "cancelled"))
+            (list (append "Cancelled future runs of " key ".") ref))
+        (list "No matching active schedule of yours in this conversation."))))
 
 ; A chat confirmation and the schedule it describes share one log batch.
 ; Only the original response supplies the caller, source and destination.
@@ -564,14 +578,16 @@ The in-memory index contains pending refs only and is rebuilt on open.
     ; Codex did not answer this turn. Keep both halves in public history,
     ; but never inject the already handled request as unanswered context.
     (launch-store/handled launch/draft source)
-    (if (not due) (list (second plan))
+    (if (= "cancel" (second plan)) (launch/cancel-chat actor target (first (drop plan 3)))
+        (not due) (list (second plan))
         (or (not posted) (<= (launch/ms due) (launch/ms posted)))
         (list "Nothing scheduled. That time has passed. Please specify a future time, for example 3 pm Eastern tomorrow.")
         (or (not (launch/allowed name target)) (launch/saved launch/draft ref))
         (list "I couldn't save a schedule in this conversation.")
-        (do (launch/create-schedule ref name target due (first (drop plan 3)))
-            (list (append "Scheduled @assistant for " (second plan) " in " (second room)
-                          " (conversation " (rbel/integer/to-text (third target)) "). Schedule " key ".")
+        (do (launch/create-schedule ref name target due (first (drop plan 3)) (first (drop plan 4)))
+            (list (append (if (drop plan 4) "Scheduled @assistant " "Scheduled @assistant for ") (second plan) " in " (second room)
+                          " (conversation " (rbel/integer/to-text (third target)) "). Schedule " key "."
+                          (if (drop plan 4) (append " To cancel, send @assistant cancel schedule " key ".") ""))
                   ref)))))
 
 (define-function launch/schedule (op name key text target due now)
@@ -586,7 +602,7 @@ The in-memory index contains pending refs only and is rebuilt on open.
                             (or (not create)
                                 (and (= target (record/get old 'target)) (= due (record/get old 'due))
                                      (= text (record/get old 'instruction)))))
-                   (if (and (= op "cancel-schedule") (= "pending" (record/get old 'status)))
+                   (if (and (= op "cancel-schedule") (launch/cancellable? old))
                        (launch-store/save--schedule launch/draft ref (record/with old 'status "cancelled"))
                        old))
                  (and create (> (launch/ms due) (launch/ms now)) (launch/allowed name target))
@@ -608,7 +624,10 @@ The in-memory index contains pending refs only and is rebuilt on open.
         (if (not (launch/allowed name target))
             (do (launch-store/save--schedule launch/draft ref
                   (record/with data 'status "skipped" 'reason "destination or access unavailable")) nil)
-            (with (key (append "schedule:" (second (third ref)))
+            (with (key (if (record/get data 'interval)
+                       (append "interval:" (second (third ref)) ":"
+                         (rbel/integer/to-text (launch/ms (record/get data 'due))))
+                       (append "schedule:" (second (third ref))))
                    writer (launch/session name launch/writers)
                    grants (cwr/get--session-grants writer)
                    text (append "[Scheduled for @assistant] " (record/get data 'instruction))
@@ -642,15 +661,46 @@ can repeat this check for the same pending response.
   (let source (record/get (launch/saved launch/instance work) 'source_message_ref)
     (record/get (cwr/read--resource launch/assistant source) 'schedule_ref)))
 
-(define-function launch/mark (work status)
+; Return only this actor’s pending schedules and active series.
+(define-function launch/schedules (name)
+  (with (member (launch/session name launch/sessions)
+         refs (append (map launch/timers first)
+                (map launch/queue (function (work) (safe (launch/origin work)))))
+         rows nil)
+    (map refs (function (ref)
+      (when (and ref (= name (symbol-to-text (first (third ref)))))
+        (with (data (launch/saved launch/instance ref) target (record/get data 'target))
+          (when (and (launch/cancellable? data) (safe (cwr/read--resource member target)))
+            (bel/push (list 'array (third target) (second (third ref)) (record/get data 'instruction)
+                         (record/get data 'due) (or (record/get data 'interval) 0)
+                         (record/get data 'status)) rows))))))
+    (bel/cons 'array rows)))
+
+; If a 3:17 hourly run ends at 5:40, the next slot is 6:17.
+; A clock adjustment must never repeat the current slot.
+(define-function launch/next-slot (data time)
+  (with (step (launch/ms (record/get data 'interval))
+         due (launch/ms (record/get data 'due))
+         finished (launch/ms time)
+         now (if (< finished due) due finished)
+         next (+ now (- step (mod (- now due) step))))
+    (list 'number (rbel/integer/to-text next))))
+
+; Return a ref only when the committed reply must rearm a timer.
+(define-function launch/mark (work status (optional time))
   (let ref (launch/origin work)
     (when ref
-      (let data (launch/saved launch/draft ref)
-        (unless (= status (record/get data 'status))
+      (with (data (launch/saved launch/draft ref) previous (record/get data 'status)
+             repeat? (and time (record/get data 'interval)))
+        (unless (or (= status previous) (= previous "cancelled"))
           (launch-store/save--schedule launch/draft ref
-            (if (= status "skipped")
+            (if repeat?
+                (record/with data 'status "pending" 'source nil 'response nil
+                  'due (launch/next-slot data time))
+                (= status "skipped")
                 (record/with data 'status status 'reason "destination or access unavailable")
-                (record/with data 'status status))))))))
+                (record/with data 'status status)))
+          (when repeat? ref))))))
 
 ; A revoked caller cannot authorize Stop. Close the pending response as
 ; its executor and exclude the source from future provider history.
@@ -947,6 +997,7 @@ and conversation number in that order. A rejected read returns `null`.
             result)))
         (= op "log-position") (list 'array (launch/sync))
         (and enabled (= op "start-scheduled")) (launch/start-scheduled name)
+        (and enabled (= op "schedules")) (launch/schedules name)
         (and enabled (= op "next-time")) (launch/next-time)
         (and enabled (= op "wake")) (launch/wake name)
         (and enabled (contains? '("schedule" "get-schedule" "cancel-schedule") op))
@@ -964,7 +1015,7 @@ and conversation number in that order. A rejected read returns `null`.
         (list 'array (append '(array "capabilities-v1" "observations-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker"
                              "rbel-list-coworkers" "rbel-duplicate-coworker")
-                             (when enabled '("invite-coworker")))
+                             (when enabled '("invite-coworker" "schedule-clock-v1")))
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))

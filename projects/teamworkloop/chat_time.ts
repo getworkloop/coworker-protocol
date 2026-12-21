@@ -4,8 +4,51 @@ export function chatTime(
   text: string,
   posted: number,
   files: boolean,
-): [] | [string] | [string, number, string] {
+): [] | [string] | [string, number, string, string?] | [
+  "cancel",
+  null,
+  string,
+] {
   const input = text.trim();
+  const cancel = input.match(
+    /^@assistant\s+cancel\s+(?:schedule\s+)?(chat:\d+)\.?$/i,
+  );
+  if (cancel && !files) return ["cancel", null, cancel[1].toLowerCase()];
+  if (/^@assistant\s+cancel\s+(?:schedule\b|chat:)/i.test(input)) {
+    return [
+      "Nothing cancelled. Try “@assistant cancel schedule chat:12” without attachments.",
+    ];
+  }
+  const every = input.match(/^@assistant\s+every\s+([^,]*)/i);
+  if (every && looksLikeInterval(every[1])) {
+    const match = input.match(
+      /^@assistant\s+every\s+(?:([1-9]\d*)\s+)?(minute|hour)(s?)\s*,\s*(.+)$/is,
+    );
+    const count = Number(match?.[1] ?? 1);
+    const unit = match?.[2].toLowerCase();
+    const interval = count * (unit === "hour" ? 3600000 : 60000);
+    const due = posted + interval;
+    if (
+      !match || !posted || files || !!match[3] !== (count !== 1) ||
+      !Number.isSafeInteger(due) || due > 8.64e15
+    ) {
+      return [
+        "Nothing scheduled. Send text only, for example “@assistant every 30 minutes, check the build”.",
+      ];
+    }
+    const cadence = count === 1 ? unit : `${count} ${unit}s`;
+    const first = new Date(due).toISOString().replace("T", " ").replace(
+      /\.\d+Z$/,
+      " UTC",
+    );
+    return [
+      `every ${cadence}, first run ${first}`,
+      due,
+      match[4].trim(),
+      // Keep 60000 out of the wire reader's unary integer range.
+      String(interval),
+    ];
+  }
   // Avoid diverting ordinary measurements such as “at 90% CPU”.
   // Unsupported clock expressions should elicit clarification, not run now.
   if (
@@ -49,4 +92,17 @@ export function chatTime(
       "Nothing scheduled. That time is skipped or repeated by a clock change. Please use UTC.",
     ];
   }
+}
+
+// Clarify unsupported durations before the coworker can act on them.
+// "Every 3 tests" and "every build failed since Monday" are ordinary chat.
+function looksLikeInterval(prefix: string) {
+  if (/^[-+.\d]+\s*[smhd]\b/i.test(prefix)) return true;
+  const unit = prefix.replace(/^([-+.\d]+\s*|half an?\s+|[a-z-]+\s+)/i, "");
+  const duration =
+    /^(?:sec(?:ond)?s?|min(?:ute)?s?|hrs?|hours?|days?|weekdays?|weeks?|months?|years?)\b/i;
+  const calendar =
+    /^(?:mornings?|afternoons?|evenings?|nights?|weekends?|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
+  return duration.test(prefix) || duration.test(unit) ||
+    calendar.test(prefix) || calendar.test(unit);
 }

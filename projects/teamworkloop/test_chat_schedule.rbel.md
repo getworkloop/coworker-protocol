@@ -90,3 +90,36 @@ catch up immediately without a second host restart.
 (stop room)
 (say "Passed delayed chat admission and clean provider history")
 ```
+
+## A subscriber can cancel a series after the first offline catch-up
+
+```rbel code
+(define-function watch-clock (host)
+  (let (peer token) (dial "127.0.0.1" (second host) (invite "dan") 'false)
+    (io "write" peer (append "desktop-v2 " token))
+    (while (not (= (second (receive peer)) "ready")) nil)
+    (io "write" peer "subscribe-schedules")
+    peer))
+(set initial (host-at "1797883260000") socket (watch-clock initial))
+(assert-equal (receive socket) '(array "schedules" (array)))
+(send-line socket '(array "repeat" "@assistant every hour, check the build" 1))
+(set key (cat "chat:" (to-text (fourth (third (receive socket))))))
+(unless (starts-with? (first (drop (receive socket) 4)) "Scheduled @assistant every hour")
+  (error 'missing-confirmation))
+(assert-equal (receive socket)
+  (arr "schedules" (arr (arr 1 key "check the build" (decode "1797886860000") (decode "3600000") "pending"))))
+(stop socket)
+(stop (first initial))
+(set catch-up (host-at "1797894000000") started (io "read" (first catch-up)))
+(unless (starts-with? started "Started ") (error 'missing-interval))
+(assert-equal (io "read" (first catch-up)) (io "replace" started "Started" "Completed"))
+(set socket (watch-clock catch-up))
+(assert-equal (receive socket)
+  (arr "schedules" (arr (arr 1 key "check the build" (decode "1797894060000") (decode "3600000") "pending"))))
+(send-line socket (arr key "cancel-schedule"))
+(assert-equal (fourth (receive socket)) "cancelled")
+(assert-equal (receive socket) '(array "schedules" (array)))
+(stop socket)
+(stop (first catch-up))
+(say "Passed recurring chat, live schedule snapshots, offline catch-up and cancellation")
+```
