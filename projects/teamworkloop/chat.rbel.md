@@ -251,6 +251,7 @@ until the host resumes.
               ; message can take the same pending snapshot as a reconnect.
               (when ask
                 (let (_ author body quote ref source . timing) (third (second result))
+                  (worker/accepted n (fourth ref))
                   (map stop-peers (function (socket)
                     (send-line socket (arr "pending" n (fourth ref)))))))
               (broadcast result peer receipt n)
@@ -343,6 +344,7 @@ Wait for admission before accepting keyboard input.
 (let port (option "--port" "8142")
   (if (and (= (first arguments) "host") (second arguments))
       (do (set folder (io "resolve" (second arguments)) enabled (contains? arguments "--assistant"))
+          (worker/configure-timing)
           (serve (option "--bind" "127.0.0.1") port))
       (and (= (first arguments) "join") (third arguments))
       (join-room (second arguments) port (third arguments))

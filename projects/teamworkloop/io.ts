@@ -1,3 +1,4 @@
+import { MentionTiming } from "./latency.ts";
 import { activityNote } from "./activity.ts";
 import { recovery } from "./restart.ts";
 import { Attachments } from "./attachments.ts";
@@ -293,7 +294,24 @@ const servers = new Map<
   number,
   { id: number; client: WorkerTransport; busy: boolean; cancelled?: symbol }
 >();
+const timings = Deno.env.get("TEAMWORKLOOP_MENTION_TIMING") === "1"
+  ? new Map<string, MentionTiming>()
+  : undefined;
+function finishTiming(
+  thread: number,
+  source: number,
+  outcome: "commentary" | "reply" | "failed" | "stopped",
+) {
+  const key = thread + ":" + source;
+  const timing = timings?.get(key);
+  if (!timing) return;
+  clearTimeout(timing.timer);
+  timings?.delete(key);
+  timing.log(outcome);
+}
 async function respond(delivery: Delivery) {
+  const source = delivery[2];
+  const timing = timings?.get(delivery[1] + ":" + source);
   const thread = delivery[1];
   let server = servers.get(thread);
   try {
@@ -371,11 +389,21 @@ async function respond(delivery: Delivery) {
     server.busy = true;
     const answer = await server.client.deliver(
       delivery,
-      (text, activity) => emit("progress", thread, text, activity ?? null),
+      (text, activity) => {
+        if (timing && !activity && text?.trim()) {
+          finishTiming(thread, source, "commentary");
+        }
+        emit("progress", thread, text, activity ?? null);
+      },
+      timing,
     );
     server.busy = false;
+    if (timing) {
+      finishTiming(thread, source, answer?.trim() ? "reply" : "failed");
+    }
     emit("result", thread, answer);
   } catch (error) {
+    if (timing) finishTiming(thread, source, "failed");
     if (!server?.cancelled) {
       console.error(
         "Assistant unavailable",
@@ -434,6 +462,19 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       }
       return;
     }
+    case "latency-enabled":
+      return Boolean(timings);
+    case "latency-accepted":
+      timings?.set(a + ":" + b, new MentionTiming(a, b, c, d === true));
+      return;
+    case "latency-pickup": {
+      const timing = timings?.get(a + ":" + b);
+      if (timing) timing.pickupMs = timing.elapsed();
+      return;
+    }
+    case "latency-stop":
+      finishTiming(a, b, "stopped");
+      return;
     case "codex":
       checkAdmission("running");
       void respond(a);
