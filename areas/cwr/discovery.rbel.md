@@ -95,17 +95,17 @@ numbers, so CWR reads both forms.
 ## Read one conversation
 
 Browse starts at the requested message and includes it. Search stops
-after the first match in each conversation. In both cases CWR skips
-posts at or after the request. If the caller asks for a specific post,
+after the first matching post and falls back to the title if no post
+matches. Both skip posts at or after the request. If the caller asks
+for a specific post,
 a hidden post and a missing one give the same error.
 
 ```rbel code
 (def collect--messages
     (messages ref title read-shared source query anchor offset rows remaining)
   (when anchor
-    (while (and messages (not (= anchor (third (first messages)))))
-      (set messages (rest messages)))
-    (unless messages (error 'unavailable)))
+    (set messages (or (bel/some (function (key) (= anchor (third key))) messages)
+                      (error 'unavailable))))
   (with (number (third ref) next 'null found nil)
     (while (and messages (not found) (identical? next 'null))
       (with (key (first messages) id (third key)
@@ -123,46 +123,38 @@ a hidden post and a missing one give the same error.
                        found query))
                 (when more (set next (create--position number id more))))))
         (set messages (rest messages))))
-    (list rows remaining next found)))
+    (when (and query (not found) (identical? next 'null) (find--phrase title query))
+      (set rows (prepend rows (create--discovery-row number title nil nil nil))))
+    (list rows remaining next)))
 ```
 
 ## Walk the directory
 
-The host keeps the directory in a stable order. When the page fills,
-CWR skips hidden conversations before returning a continuation. This
-keeps their numbers out of the result. A title match fills in for a
-conversation with no matching post.
+CWR visits conversations in directory order. It checks access before
+counting a conversation or using its number in `next`. Once the page
+fills, the first readable conversation marks where to resume.
 
 ```rbel code
 (def collect--conversations
     (directory graph read-shared source browse query room anchor offset)
   (when room
-    (while (and directory (not (= room (first (first directory)))))
-      (set directory (rest directory)))
-    (unless directory (error 'unavailable)))
+    (set directory (or (bel/some (function (entry) (= room (first entry))) directory)
+                       (error 'unavailable))))
   (with (rows nil next 'null remaining 32)
     (while (and directory (identical? next 'null))
       (with ((number title) (first directory)
              ref (cwr/create--ref graph 'conversation number)
-             thread (read-shared ref)
-             found nil)
-        (when (and room (= number room) (not thread)) (error 'unavailable))
-        (when thread
-          (set remaining (- remaining 1))
-          (when (or query browse)
-            (let (results left position match)
+             thread (read-shared ref))
+        (if (not thread) (when room (error 'unavailable))
+            (page-full? rows remaining) (set next (create--position number nil nil))
+            (or query browse)
+            (let (results left position)
                 (collect--messages (record/get thread 'message_refs) ref title
-                                   read-shared source query anchor offset rows remaining)
-              (set rows results remaining left next position found match)))
-          (when (and (not browse) (not found) (identical? next 'null)
-                     (or (not query) (find--phrase title query)))
-            (set rows (prepend rows (create--discovery-row number title nil nil nil)))))
-        (set anchor nil offset 0 directory (unless browse (rest directory)))
-        (when (and (identical? next 'null) (page-full? rows remaining))
-          (while (and directory (not (read-shared
-                   (cwr/create--ref graph 'conversation (first (first directory))))))
-            (set directory (rest directory)))
-          (when directory (set next (create--position (first (first directory)) nil nil))))))
+                                   read-shared source query anchor offset rows (- remaining 1))
+              (set rows results remaining left next position))
+            (set rows (prepend rows (create--discovery-row number title nil nil nil))
+                 remaining (- remaining 1)))
+        (set room nil anchor nil offset 0 directory (unless browse (rest directory)))))
     (list 'object (list "results" (prepend (reverse rows) 'array)) (list "next" next))))
 ```
 

@@ -51,6 +51,15 @@ to browse and check the author’s full wording.
 (check (= (record/get (first-result discussion) "text") "the decision"))
 ```
 
+A search for “project” matches only the title. The result names the
+conversation without attributing the match to a post.
+
+```rbel code
+(check (= (discover reader "cwr_search_conversations" '(("query" "project")))
+          '(object ("results" (array (object ("conversation_id" 3) ("title" "project"))))
+                   ("next" null))))
+```
+
 ## Protect earlier and private messages
 
 “secret” appears in the private conversation, before B joined and after
@@ -69,6 +78,36 @@ hidden ID fails just like a request for an unknown ID such as 99.
 (check (not (safe (discover reader "cwr_search_conversations" nil))))
 ; The host matches a pending job by its printed reference.
 (check (= (to-text '(launch response 6)) "(launch response 6)"))
+```
+
+## Skip a private conversation between pages
+
+The first eight titles fill the page. Conversation 2 comes next in the
+directory, but B cannot read it. The next page must start at 3. If 2 is
+the last entry, the first page already contains every visible title.
+
+```rbel code
+(set titles '((1 "group") (4 "four") (5 "five") (6 "six") (7 "seven")
+              (8 "eight") (9 "nine") (10 "ten") (2 "private") (3 "project")))
+(set directory-graph (cwr/initialize--graph
+  (record/create 'ref 'demo 'runtime_ref 'local 'bindings '((assistant worker))
+    'grants '((g assistant (read-resource)))
+    'resources (prepend
+      (map titles (function ((id title))
+        (list (list 'demo 'conversation id) '((message_refs nil))
+              (if (= id 2) '(a assistant) '(a b assistant)))))
+      '((demo message 11) ((conversation_ref (demo conversation 1))) (a b assistant))))))
+(set directory-reader (cwr/open--session directory-graph 'assistant))
+(def list-titles (directory position)
+  (rest (cwr/discover--conversations directory-reader '(demo conversation 1) '(demo message 11)
+    directory "cwr_list_conversations" position)))
+(set first-titles (list-titles titles nil))
+(check (= (length (rest (record/get first-titles "results"))) 8))
+(set resume (rest (record/get first-titles "next")))
+(check (= resume '(("conversation_id" 3))))
+(check (= (list-titles titles resume)
+          '(("results" (array (object ("conversation_id" 3) ("title" "project")))) ("next" null))))
+(check (identical? (record/get (list-titles (take titles 9) nil) "next") 'null))
 ```
 
 ## Continue inside a long message
