@@ -294,19 +294,18 @@ If the wrapper is malformed, the host replies without an ID.
 
 ```rbel code
 (def read--request (line)
-  (let forms (bel/readall (list line))
-    (let form (first forms)
-      (when (and (not (rest forms)) (list? form) (= (length form) 3)
-                 (identical? (first form) 'request) (string? (second form))
-                 (identical? t (io "valid-request-id" (second form))))
-        form))))
+  (let (form . extra) (bel/readall (list line))
+    (when (and (not extra) (list? form) (= (length form) 3)
+               (identical? (first form) 'request) (string? (second form))
+               (identical? t (io "valid-request-id" (second form))))
+      form)))
 ```
 
 Use the same member and request ID as the JSON operation. The store
 handles retries even if the client reconnects with a different format.
 
 ```rbel code
-(def duplicate--coworker (name key form)
+(def duplicate--coworker (form name key)
   (let checked (safe (graph-terminal/check--request form))
     (if (not (= admission "running")) (arr "conflict" key "maintenance")
         (not (and checked (identical? (first checked) 'duplicate-coworker)))
@@ -320,11 +319,11 @@ handles retries even if the client reconnects with a different format.
 Echo the ID with either the new reference or the reason for a conflict.
 
 ```rbel code
-(def reply--duplicate (name line)
+(def reply--duplicate (line name)
   (let request (safe (read--request line))
     (if request
         (let (_ key form) request
-          (let (_ event id result) (duplicate--coworker name key form)
+          (let (_ event id result) (duplicate--coworker form name key)
             (if (= event "coworker-created")
                 (list 'coworker-created (list 'id id) (list 'ref (field result "ref")))
                 (list 'conflict (list 'id id) (list 'reason result)))))
@@ -390,8 +389,8 @@ processing the first client event.
                   (if (= line "(list-coworkers)")
                       (io "write" peer (to-text (rbel-roster roster)))
                       (send-line peer (arr "coworkers" roster))))
-                (and client (identical? (third client) 'v2) (starts-with? line "(request "))
-                (io "write" peer (to-text (reply--duplicate (second client) line)))
+                (and client (identical? (third client) 'v2) (starts-with? line "(request"))
+                (io "write" peer (to-text (reply--duplicate line (second client))))
                 (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)
                 (and client (identical? (third client) 'v2) (= line "subscribe-typing"))
                 (unless (contains? typing-peers peer) (set typing-peers (bel/cons peer typing-peers)))

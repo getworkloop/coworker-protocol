@@ -168,7 +168,7 @@ uses the same check on the form inside a request.
 | `edit-coworker` | `name` and at least one of `instructions`, `model`, or `default` |
 
 ```rbel code
-(def check--request (form)
+(define-function check--request (form)
   (unless (and (list? form) form) (error 'invalid-graph-request))
   (let (op . fields) form
     (unless (contains? '(list-coworkers duplicate-coworker edit-coworker) op)

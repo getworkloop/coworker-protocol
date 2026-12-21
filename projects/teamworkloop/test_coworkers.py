@@ -241,7 +241,7 @@ class Discovery(unittest.TestCase):
                 self.assertIn("rbel-duplicate-coworker", capabilities(welcome))
                 original = cli("show-coworker", "assistant")
                 before = position()
-                for bad in [create + " " + create, create[:-1], create.replace("copy-1", "")]:
+                for bad in ["(request)", create + " " + create, create[:-1], create.replace("copy-1", "")]:
                     self.assertEqual(request(bad), '(conflict (reason "invalid-request"))\n')
                 self.assertEqual(request('(request "bad" (duplicate-coworker (name builder)))'),
                                  '(conflict (id "bad") (reason "invalid-coworker"))\n')
