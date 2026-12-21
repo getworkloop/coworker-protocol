@@ -13,7 +13,7 @@ Run this tier with `direnv exec . ./coworkers/rbel-bootstrap/bench.sh 20ms`. The
 Measure from launching an already-built RBel executable to its exit after loading the bootstrap and evaluating one expression. Use a fresh process for each sample. This captures startup and evaluation with the same generated image as the repository launcher.
 
 ```rbel id=cold-startup example timing=cold
-(id 'ready 'ready)
+(bel/id 'ready 'ready)
 => t
 ```
 
@@ -25,17 +25,17 @@ The reported wall-clock time includes process startup, stream reading and
 printing. The runner checks the printed result after timing.
 
 ```rbel id=bel-stdin-rdc example timing=stdin input=a
-(rdc)
+(bel/rdc)
 => \a
 ```
 
 ```rbel id=bel-stdin-peek example timing=stdin input=a
-(peek)
+(bel/peek)
 => \a
 ```
 
 ```rbel id=bel-stdin-read example timing=stdin input=a
-(read)
+(bel/read)
 => a
 ```
 

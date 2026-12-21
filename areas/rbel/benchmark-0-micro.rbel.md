@@ -69,17 +69,17 @@ but excludes input construction. The control measures the same list removal
 without materialization; it is context, not an exact cost to subtract.
 
 ```rbel id=exact-component-pop-control example calls=20
-(pop bench/exact-pop-control)
+(bel/pop bench/exact-pop-control)
 => +
 ```
 
 ```rbel id=exact-integer-first-component-1000 example calls=20
-(bel/car (numr (pop bench/exact-fresh-integers)))
+(bel/car (bel/numr (bel/pop bench/exact-fresh-integers)))
 => +
 ```
 
 ```rbel id=exact-decimal-first-component-thousandth example calls=20
-(bel/car (numr (pop bench/exact-fresh-decimals)))
+(bel/car (bel/numr (bel/pop bench/exact-fresh-decimals)))
 => +
 ```
 
@@ -312,7 +312,7 @@ Search to the last row of a 16-entry list with identity and with the default str
 (get 'last '((first . first-value) (key1 . key1-value) (key2 . key2-value) (key3 . key3-value)
         (key4 . key4-value) (key5 . key5-value) (key6 . key6-value) (key7 . key7-value)
         (key8 . key8-value) (key9 . key9-value) (key10 . key10-value) (key11 . key11-value)
-        (key12 . key12-value) (key13 . key13-value) (key14 . key14-value) (last . last-value)) id)
+        (key12 . key12-value) (key13 . key13-value) (key14 . key14-value) (last . last-value)) bel/id)
 => (last . last-value)
 ```
 
@@ -409,7 +409,7 @@ length. The length sort checks that ties retain their original order.
 ```
 
 ```rbel id=bel-sort-by-length example
-(bel/sort (of > bel/len) '((a b) (c) (d e) (f)))
+(bel/sort (bel/of > bel/len) '((a b) (c) (d e) (f)))
 => ((a b) (d e) (c) (f))
 ```
 
@@ -423,7 +423,7 @@ Remove later instances of each character and split text at whitespace.
 ```
 
 ```rbel id=bel-tokenize-words example
-(tokens "the age of the essay")
+(bel/tokens "the age of the essay")
 => ("the" "age" "of" "the" "essay")
 ```
 
@@ -434,7 +434,7 @@ Bel consumes the queue during each invocation. The expected result checks
 the anonymous function and quoted argument.
 
 ```rbel id=bel-read-bracket-shorthand example
-(read (list "[cons _ 'b]"))
+(bel/read (list "[cons _ 'b]"))
 => (fn (_) (cons _ (quote b)))
 ```
 
@@ -445,7 +445,7 @@ The result varies, so the fence checks that evaluation reaches the final
 expression.
 
 ```rbel id=bel-nof-rand-ten example
-(do (nof bench/random-ten (rand bench/random-ten))
+(do (bel/nof bench/random-ten (bel/rand bench/random-ten))
     t)
 => t
 ```
@@ -459,11 +459,11 @@ timed region. The decimal reader case parses one short source string in a
 loaded evaluator. The runner checks each expected result before timing.
 
 ```rbel id=bel-pcase-number example timing=eval calls=3
-(pcase (lit num (+ (t) (t)) (+ nil (t)))
-  symbol 'symbol
-  char 'character
-  stream 'stream
-  number 'number
+(bel/pcase (lit num (+ (t) (t)) (+ nil (t)))
+  bel/symbol 'symbol
+  bel/char 'character
+  bel/stream 'stream
+  bel/number 'number
   'unknown)
 => number
 ```
@@ -515,12 +515,12 @@ the dynamic lock and error handler found on the Dungeon move path. Each
 case must complete in less than 1 ms.
 
 ```rbel id=bel-put-eight example calls=10
-(put 'd 'v bench/put-rows)
+(bel/put 'd 'v bench/put-rows)
 => ((d . v) (a . z) (b . z) (c . z) (e . z) (f . z) (g . z) (h . z))
 ```
 
 ```rbel id=bel-put-eight-dynamic example calls=10
-(dyn lock t (dyn err (fn (message) 'caught) (put 'd 'v bench/put-rows)))
+(dyn lock t (dyn err (fn (message) 'caught) (bel/put 'd 'v bench/put-rows)))
 => ((d . v) (a . z) (b . z) (c . z) (e . z) (f . z) (g . z) (h . z))
 ```
 
@@ -569,12 +569,12 @@ case and targets below 1 ms. Canonical numeric forms avoid numeric
 shorthand in the benchmark reader.
 
 ```rbel id=increment-seven-dynamic example calls=100
-(dyn lock t (dyn err (fn (message) 'caught) (inc bench/inc-seven)))
+(dyn lock t (dyn err (fn (message) 'caught) (bel/inc bench/inc-seven)))
 => (lit num (+ (t t t t t t t t) (t)) (+ nil (t)))
 ```
 
 ```rbel id=increment-thirty-one-dynamic example calls=100
-(dyn lock t (dyn err (fn (message) 'caught) (inc bench/inc-thirty-one)))
+(dyn lock t (dyn err (fn (message) 'caught) (bel/inc bench/inc-thirty-one)))
 => (lit num (+ (t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t t) (t)) (+ nil (t)))
 ```
 
@@ -644,7 +644,7 @@ result without `push`. Both run through the public Bel evaluator.
 
 ```rbel id=captured-list-push-8 example
 (let acc nil
-  (do (map '(a b c d e f g h) (fn (x) (push x acc)))
+  (do (map '(a b c d e f g h) (fn (x) (bel/push x acc)))
       (reverse acc)))
 => (a b c d e f g h)
 ```
