@@ -32,12 +32,28 @@ struct Compiler<'a> {
     source: &'a Value,
     param: Value,
     globe: &'a Value,
+    forms: [&'a Value; 2],
     lexical_self: Option<Value>,
     recursive: bool,
     remaining: usize,
 }
 
 impl Compiler<'_> {
+    // Special forms dispatch before global lookup, even if a function
+    // with the same name is bound. Check the helper body the same way.
+    fn global_operator(&self, key: &Value) -> Option<Value> {
+        let Value::Symbol(name) = key else { return None };
+        if !supplied::ordinary(name) {
+            return None;
+        }
+        for forms in self.forms {
+            if !matches!(base::aot::live_association(key, forms.clone())?, Value::Nil) {
+                return None;
+            }
+        }
+        value_for(key, self.globe.clone())
+    }
+
     fn lower(&mut self, form: &Value, depth: usize) -> Option<Op> {
         self.remaining = self.remaining.checked_sub(1)?;
         let depth = depth.checked_sub(1)?;
@@ -77,32 +93,30 @@ impl Compiler<'_> {
                 self.recursive = true;
                 Op::Map
             }
-            ("bel/id" | "identical?", [a, b]) => {
-                if name.as_ref() == "identical?"
-                    && !identical(&value_for(operator, self.globe.clone())?,
-                                  &value_for(&symbol("bel/id"), self.globe.clone())?) {
-                    return None;
-                }
-                let [ty, x] = fields(a)?;
-                let [q, k] = fields(b)?;
-                if !named(&ty, "type")
-                    || !identical(&x, &self.param)
-                    || !named(&q, "quote")
-                    || identical(&ty, &self.param)
-                {
-                    return None;
-                }
-                Op::Test(Test::Is(k))
-            }
             ("bel/err" | "error", _) => Op::Decline,
-            (name, [a, b]) if planner::enabled() && supplied::ordinary(name) => {
+            (_, [a, b]) => {
                 // A captured recursive name shadows its global binding.
                 if self.lexical_self.as_ref().is_some_and(|k| identical(k, operator)) {
                     return None;
                 }
-                let function = value_for(operator, self.globe.clone())?;
-                let order = planner::pair_order(&function, self.globe)?;
-                Op::Pair(order, Box::new(self.lower(a, depth)?), Box::new(self.lower(b, depth)?))
+                let function = self.global_operator(operator)?;
+                match planner::binary(&function, |key| self.global_operator(key))? {
+                    planner::Binary::Identity => {
+                        let [ty, x] = fields(a)?;
+                        let [q, k] = fields(b)?;
+                        if !named(&ty, "type")
+                            || !identical(&x, &self.param)
+                            || !named(&q, "quote")
+                            || identical(&ty, &self.param)
+                        {
+                            return None;
+                        }
+                        Op::Test(Test::Is(k))
+                    }
+                    planner::Binary::Pair(order) => Op::Pair(
+                        order, Box::new(self.lower(a, depth)?), Box::new(self.lower(b, depth)?),
+                    ),
+                }
             }
             (name, [x]) if identical(&self.param, x) => match name {
                 "bel/no" => Op::Test(Test::Nil),
@@ -267,7 +281,7 @@ impl Evaluator {
                 || closure_regions::dynamic_flag(key) != 0
                 || matches!(key.as_ref(),
                     "nil" | "t" | "o" | "apply" | "lit" | "quote" | "if" | "map" |
-                    "list" | "bel/cons" | "bel/id" | "identical?" | "type" | "bel/no" | "bel/symbol" | "bel/string" | "symbol?" | "string?" |
+                    "list" | "bel/cons" | "type" | "bel/no" | "bel/symbol" | "bel/string" | "symbol?" | "string?" |
                     "not" | "integer?" | "list?" | "bel/proper" | "bel/int" | "bel/nom" | "symbol-to-text" | "rbel/integer/to-text")
             {
                 return None;
@@ -279,6 +293,8 @@ impl Evaluator {
             source,
             param,
             globe,
+            // Public forms dispatch first, followed by the evaluator's own forms.
+            forms: [self.library.all.expected.get("forms")?, self.globals.get("forms")?],
             recursive: false,
             remaining: 128,
         };
@@ -337,6 +353,31 @@ mod tests {
     fn eval(e: &mut Evaluator, expression: &str) -> Value {
         e.evaluate_bel(crate::Reader::new(expression).read_one().unwrap())
             .unwrap()
+    }
+
+    #[test]
+    fn recursive_identity_uses_the_live_operator() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        eval(&mut e, "(set same-kind? identical?)");
+        let walk = eval(&mut e, "(let visit nil (set visit (fn (x)
+            (if (same-kind? (type x) 'symbol) 'leaf (map x visit)))) visit)");
+        let globe = e.globals["globe"].clone();
+        let input = eval(&mut e, "'(a (b))");
+        let invoke = |e: &mut Evaluator, op: &Value| {
+            e.fast_library(&[op.clone(), list([input.clone()]), Value::Nil, globe.clone()]).unwrap()
+        };
+        let [out] = fields(&invoke(&mut e, &walk)).unwrap();
+        crate::assert_value(&out, "(leaf (leaf))");
+        let shadow = eval(&mut e, "(let same-kind? nil (set same-kind? (fn (x)
+            (if (same-kind? (type x) 'symbol) 'leaf (map x same-kind?)))) same-kind?)");
+        assert!(matches!(invoke(&mut e, &shadow), Value::Nil));
+        eval(&mut e, "(set after identical?)");
+        let special = eval(&mut e, "(let visit nil (set visit (fn (x)
+            (if (after (type x) 'symbol) 'leaf (map x visit)))) visit)");
+        assert!(matches!(invoke(&mut e, &special), Value::Nil));
+        eval(&mut e, "(set same-kind? (fn (a b) t))");
+        assert!(matches!(invoke(&mut e, &walk), Value::Nil));
     }
 
     #[test]
