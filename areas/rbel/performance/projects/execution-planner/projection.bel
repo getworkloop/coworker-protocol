@@ -1,0 +1,5 @@
+; Both parameters must reach the primitive exactly once. For example,
+; (fn (xs x) (bel/join x xs)) supplies the tail first.
+(if (id head first) (if (id tail second) 'head-first nil)
+    (id head second) (if (id tail first) 'tail-first nil)
+    nil)

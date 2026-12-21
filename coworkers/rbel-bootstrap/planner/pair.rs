@@ -1,6 +1,6 @@
 //! Recognize binary operations in recursive maps. Keep argument evaluation
 //! in source order and permute only the two resulting values.
-use super::super::{base::fields, identical, symbol, Value};
+use super::super::{base::fields, identical, symbol, Document, Evaluator, Scope, Value};
 
 #[derive(Clone, Copy)]
 pub(crate) enum PairOrder {
@@ -53,15 +53,16 @@ pub(crate) fn binary(function: &Value, resolve: impl FnOnce(&Value) -> Option<Va
             return None;
         }
     }
-    let order = if identical(&head, &first) && identical(&tail, &second) {
-        PairOrder::HeadFirst
-    } else if identical(&head, &second) && identical(&tail, &first) {
-        PairOrder::TailFirst
-    } else {
+    // Only pass symbols into the private rule. The application cannot
+    // replace its primitives or have a form evaluated as planner code.
+    if !matches!(head, Value::Symbol(_)) || !matches!(tail, Value::Symbol(_)) {
         return None;
-    };
-    // Both arguments must be forwarded exactly once. Swapping them
-    // changes a pair, but identity is symmetric.
+    }
+    let mut facts = Scope::default();
+    for (name, value) in [("first", first), ("second", second), ("head", head), ("tail", tail)] {
+        facts.insert(name.into(), value);
+    }
+    let order = projection(&facts)?;
     let target = resolve(&operator)?;
     if primitive(&target, "id") {
         Some(Binary::Identity)
@@ -72,6 +73,29 @@ pub(crate) fn binary(function: &Value, resolve: impl FnOnce(&Value) -> Option<Va
     }
 }
 
+// Keep only the bootstrap evaluator and the rule between calls. Each
+// attempt gets fresh facts from the live closure and its current target.
+fn projection(facts: &Scope) -> Option<PairOrder> {
+    thread_local! {
+        static RULE: Option<(std::cell::RefCell<Evaluator>, Value)> = load_rule();
+    }
+    fn load_rule() -> Option<(std::cell::RefCell<Evaluator>, Value)> {
+        let form = crate::Reader::new(include_str!("../../../areas/rbel/performance/projects/execution-planner/projection.bel")).read_one().ok()?;
+        let evaluator = Evaluator::bootstrap_core(Document::stdin().ok()?).ok()?;
+        Some((evaluator.into(), form))
+    }
+    RULE.with(|rule| {
+        let (evaluator, form) = rule.as_ref()?;
+        let answer = evaluator.try_borrow_mut().ok()?.eval(form.clone(), facts, 0).ok()?;
+        let Value::Symbol(name) = answer else { return None };
+        match name.as_ref() {
+            "head-first" => Some(PairOrder::HeadFirst),
+            "tail-first" => Some(PairOrder::TailFirst),
+            _ => None,
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -79,6 +103,21 @@ mod tests {
 
     fn eval(e: &mut Evaluator, text: &str) -> Value {
         e.evaluate_bel(crate::Reader::new(text).read_one().unwrap()).unwrap()
+    }
+
+    #[test]
+    fn projection_uses_only_the_current_arguments() {
+        if !super::super::enabled() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let mut plan = |source| {
+            binary(&eval(&mut e, source), |key| value_for(key, globe.clone()))
+        };
+        assert!(matches!(plan("(fn (x y) (bel/join x y))"), Some(Binary::Pair(PairOrder::HeadFirst))));
+        assert!(plan("(fn (x y) (bel/join y y))").is_none());
+        assert!(plan("(fn (x y) (bel/join x outside))").is_none());
+        assert!(plan("(fn (x y) (bel/join x (car y)))").is_none());
+        assert!(matches!(plan("(fn (id head) (bel/join head id))"), Some(Binary::Pair(PairOrder::TailFirst))));
     }
 
     #[test]
