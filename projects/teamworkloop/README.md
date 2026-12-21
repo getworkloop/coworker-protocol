@@ -892,16 +892,17 @@ returns a conflict. Use a fresh ID for each intentional new post.
 Ordinary posts complete at admission. Explicit @assistant requests
 complete when a linked response arrives.
 
-Each conversation has a persistent Codex thread. The network host runs
+Each responder has a persistent Codex thread in each conversation. The network host runs
 CWR’s [hosted RBel adapter](../../areas/cwr/adapters/codex-hosted.rbel.md)
 alongside each warm Codex app-server process. Deno manages the processes,
 relays lines, resolves authorized images and writes checkpoints. RBel
 controls thread creation, resume, context delivery and turns.
 
-Ordinary posts enter a current thread silently. Only an explicit mention starts
-a turn. After a restart the host resumes the thread and delivers any missed posts on
-the next delivery. Keep the room’s `codex-<conversation>.json` files
-with its database and use the same Codex home across restarts. Each
+Ordinary posts reach Assistant silently. Invited responders receive missed
+posts when someone next mentions them. Only an explicit mention starts
+a turn. Keep Assistant’s `codex-<conversation>.json` files and each copy’s
+`codex-<coworker>-<conversation>.json` files with the room database.
+Use the same Codex home across restarts. Each
 file stores a thread ID, a delivery cursor and, until the next delivery,
 the latest answer for recovery. A crash before checkpointing can repeat
 a delivery. Only one reply is committed to the room per request.
@@ -954,7 +955,7 @@ current roster, including an eligible branch parent. It skips stopped
 questions. Private Codex context such as tool results and plans that
 never appeared in the conversation stays in the old thread.
 
-The host saves the old checkpoint as `codex-<conversation>.json.previous`
+The host appends `.previous` to the old checkpoint filename
 before atomically switching to the new thread with its first answer.
 A failed replay or turn leaves the old checkpoint active. Mention the
 assistant again to retry. Keep both files private with the room database
@@ -1029,7 +1030,7 @@ committing it to the graph. The next process publishes that answer once.
 A later mention resumes the saved thread and receives the intervening posts.
 
 The [queued reply rehearsal](queued_reply.rbel.md) uses CWR’s RBel adapter.
-The room still owns one `codex-<conversation>.json` checkpoint and Codex
+This single-responder rehearsal uses one `codex-<conversation>.json` checkpoint and Codex
 owns the transcript. Keep both the room and the same Codex home across
 restarts. New threads include `"protocol":"cwr"` because they publish via
 `cwr_reply`. In this standalone rehearsal, checkpoints without that field

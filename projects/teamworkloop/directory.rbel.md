@@ -17,6 +17,25 @@ If the write fails, readers still see the previous checkpoint.
 
 ```
 
+Older rooms store the channel directory on the first conversation.
+Before inviting a responder there, move the directory to a resource
+with its original readers. Both changes share the invitation transaction.
+The new participant cannot read other channel names or creation receipts.
+
+```rbel code
+(define-function separate--directory (instance thread)
+  (with (state (cwr/get--graph-state instance)
+         (ref version readers data) (cwr/find--record instance thread (first state)))
+    (unless (record/get data 'directory_ref)
+      (with (next (+ 1 (first state))
+             directory (cwr/create--ref instance 'directory next))
+        (commit--checkpoint instance next
+          (list (list directory next readers (record/create 'directory (record/get data 'directory)))
+                (list thread next readers (record/with data 'directory nil 'directory_ref directory)))
+          (third state))))))
+(export separate--directory)
+```
+
 Updating the shared directory keeps its existing readers.
 
 ```rbel code

@@ -87,6 +87,11 @@ Builder sees messages from the invitation onward. Earlier messages keep
 their original readers. In another channel or branch, `@builder` is an
 ordinary message until someone invites Builder there too.
 
+The first invitation to conversation 1 moves the room directory to
+a separate graph resource. Its original readers keep access. Use a host
+with invitation support when reopening that graph. Older hosts would
+look for the directory in conversation 1 and miss existing channels.
+
 The worker handles one turn at a time in each conversation. Each responder
 resumes its own Codex session and can read the other's published replies.
 Scheduled turns and the optional personal observation tools still belong
