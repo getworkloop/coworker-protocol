@@ -1,9 +1,8 @@
 # Memory session fixture
 
 The host supplies a mode, then one line per batch. Each request evaluates a
-fixed batch and writes a checkpoint after it returns. This is an artificial
-allocation/lifetime control, not an Abracadabra proposal session. Each list
-contains 32 freshly constructed pairs.
+fixed batch and writes a checkpoint after it returns. Each list contains 32 freshly
+constructed pairs. The mode controls how long those pairs stay in memory.
 
 ```rbel code
 (set memory/history nil memory/count 0)

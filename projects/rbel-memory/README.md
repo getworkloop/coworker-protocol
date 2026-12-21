@@ -5,7 +5,6 @@ This is an observation-first set of memory guardrails for the native RBel runtim
 ## What is measured
 
 - `session.py` starts a fresh long-lived RBel process and sends batches through the same worker. It samples that process's current RSS at input boundaries and its OS-reported peak RSS at exit. `bounded` discards fresh lists; `retained` intentionally holds lists and clears them after the last measurement; `acyclic` creates disposable pairs; `cycle` creates self-referential pairs. Retained history is an intentional positive-growth control. The cycle case is a characterization, not a claim that real workloads leak or that RSS alone proves objects were freed.
-- `proposal.py` drives the actual merged Abracadabra graph/worker through repeated synthetic messages and a local fake Codex app-server. It verifies each turn contains the newest and first message and returns the expected synthetic proposal. This measures **current RSS of the RBel worker only**, not the fake Codex child, Callrec, transcription, viewer, or total process tree. Graph history intentionally grows, and there is no live model or audio. Longer histories can be slow. The source graph, worker, fake-server, and ordered per-turn prompt hashes are retained; comparisons reject changed request histories.
 - `document.py` runs an existing `--benchmark` document with exact expectation checks and records the child process's peak RSS. With a special instrumented build, it also captures allocation or reallocation calls, cumulative requested bytes and net live requested bytes for each timed batch. Cumulative bytes are not peak or retained memory. Each interval covers all calls in its fence; divide by `calls=` for per-operation figures. Probe builds perturb behavior; use ordinary release builds for timing and peak-RSS comparisons.
 - `cycle-test.py` appends two tests to a **disposable archive** of a committed revision. They use the actual RBel `Pair` and `Rc` implementation to characterize release of an acyclic pair and retention of a self-cycle until the cycle is broken. A future collector could legitimately change that behavior; this is not a general-purpose leak test or an unconditional CI gate.
 
@@ -23,8 +22,6 @@ python3 projects/rbel-memory/paired.py \
 ```
 
 Output must not exist. Each mode and the document run baseline/candidate serially in alternating AB/BA order. Raw per-checkpoint receipts, per-run stdout/stderr, fixture/binary hashes, comparison JSON and `result.json` are retained. The run starts in **observation mode**. In the synthetic session, every batch evaluates 16 operations, so byte-per-batch slopes are not byte-per-object values. `verify` checks the retained list length against the expected count; clearing and post-clear RSS are recorded separately. Short runs may not expose small leaks or growth above RSS page noise.
-
-To include the proposal graph, pass `--proposal-source /path/to/merged-source --proposal-turns 10`. Both binaries run against that same graph/worker and the same fake server; the runner requires matching graph/worker/fake hashes. This deliberately fixes the graph, so changes to it require a separately designed equivalence check. Use source trees matching the binaries. The fake backend and worker are separate processes; worker-only RSS does not include total application memory or background services. The built-in workload is a sustained graph session, not Callrec's action-store pipeline.
 
 ## Allocation counters
 
@@ -54,7 +51,6 @@ Without limits, comparisons return `observe`; no arbitrary threshold is enforced
 - `--max-peak-pct N`: maximum median paired percentage increase in process peak RSS for the four controls and release document.
 - `--max-bounded-slope-bytes N`: maximum median paired increase in bounded-control RSS slope, bytes per batch. It does not apply to intentionally retained history or cyclic characterization.
 - `--max-alloc-pct N`: maximum median paired increase in either allocation calls or requested bytes **per benchmark ID**; requires both heap binaries.
-- `--max-proposal-median-pct N`: maximum median paired increase in the proposal worker's median checkpoint RSS; requires `--proposal-source`. It is not a peak or process-tree limit.
 
 A violation exits 1; a failed command or incompatible fixture also exits 1 and records failure evidence. `partial_pass` means at least one comparison has a limit while another remains observation-only. Omitted workloads and metrics are never covered by a pass. Limits apply to median paired changes, not confidence intervals or per-sample maxima. Choose thresholds based on repeated baseline variability and review raw results; this setup does not autonomously infer them. `--timeout` bounds the overall series between commands; each child has `--command-timeout`. Keep separate elapsed-time and behavior checks in the CPU harness.
 

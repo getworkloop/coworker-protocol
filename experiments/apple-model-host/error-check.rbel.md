@@ -6,7 +6,7 @@ clear its server reference before the error reaches the caller.
 
 ```rbel code=check
 (namespace nil)
-(require "host.rbel.md")
+(require "apple.rbel.md")
 (set apple/timeout-seconds 1)
 (try problem (apple/turn "test" "test" "test")
   (if apple/server (error 'host-not-cleaned))
