@@ -1542,6 +1542,10 @@ pub(super) fn is_valid_compact(value: &Value) -> bool {
 }
 
 pub(crate) fn compact_integer_text(value: &Value) -> Option<String> {
+    bounded_compact_integer_text(value, usize::MAX)
+}
+
+pub(super) fn bounded_compact_integer_text(value: &Value, limit: usize) -> Option<String> {
     let [lit, num, foreign, imaginary, descriptor] = fields(value)?;
     if !compact_named(&lit, "lit") || !compact_named(&num, "num") || !compact_named(&foreign, "foreign")
         || !compact_named(&imaginary, "integer") { return None; }
@@ -1550,7 +1554,7 @@ pub(crate) fn compact_integer_text(value: &Value) -> Option<String> {
     let mut seen = std::collections::HashSet::new();
     let mut text = String::new();
     while let Value::Pair(pair) = chars {
-        if !seen.insert(Rc::as_ptr(&pair)) { return None; }
+        if text.len() >= limit || !seen.insert(Rc::as_ptr(&pair)) { return None; }
         let (head, tail) = pair.borrow().clone();
         let Value::Character(ch) = head else { return None };
         text.push(ch);
