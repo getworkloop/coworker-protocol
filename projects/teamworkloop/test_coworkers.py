@@ -124,7 +124,9 @@ class Discovery(unittest.TestCase):
             original = local("show-coworker", "assistant")
             expected = local("run", source)
             self.assertEqual(expected[:2], [{"ref": "builder"}] * 2)
-            self.assertIn({"ref": "builder", "actions": ["respond_to--message"]}, expected[2])
+            actions = {entry["ref"]: entry["actions"] for entry in expected[2]}
+            self.assertIn("respond_to--message", actions["assistant"])
+            self.assertEqual(actions["builder"], actions["assistant"])
 
             with connected(folder) as (welcome, request):
                 self.assertEqual(run_file(source, welcome, request), expected)
