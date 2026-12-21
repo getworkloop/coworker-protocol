@@ -158,6 +158,20 @@ class Log(unittest.TestCase):
                       (show (json/encode (list 'array saved wire))))""",
                                  f"[{n},{n}]", timeout=60)
 
+    def test_list_tags(self):
+        with sqlite3.connect(self.root / "log.db") as db:
+            db.execute("CREATE TABLE log (position INTEGER PRIMARY KEY, entry TEXT NOT NULL) STRICT")
+            db.executemany("INSERT INTO log VALUES (?, ?)", [
+                (1, '["list","list",["list"],["list",["symbol","list"]]]'),
+                (2, '["list",[]]'),
+                (3, '["list",["unknown"]]'),
+            ])
+        self.run_doc("""(show (= (log/read "log" 0) (list 1 (list "list" nil '(list)))))""", "t")
+        for position in (1, 2):
+            with self.subTest(position=position):
+                self.run_doc(f'(show (try problem (log/read "log" {position}) problem nil))',
+                             "invalid-log-record")
+
     def test_old_integer_records(self):
         entry = '["list",["integer","0"],["integer","-17"],["integer","-10000"],["integer","9007199254740993"]]'
         path = self.root / "log.db"
