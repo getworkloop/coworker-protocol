@@ -454,7 +454,7 @@ receipt so the caller can retry the stop even after the host restarts.
 
 ## Route a host command
 
-The host sends one JSON array per line. Its first item selects the
+The host sends one RBel array per line. Older tools still send JSON. Its first item selects the
 operation. For example, a read-only catalog request returns the saved
 channels without changing the directory.
 
@@ -462,7 +462,8 @@ channels without changing the directory.
 ; Preserve tagged timestamps for older readers of posted_ms. The tagged
 ; reader also accepts Unicode escapes in commands from existing clients.
 (define-function launch/command (line)
-  (let args (std/json/decode-tagged line)
+  (let args (if (starts-with? line "(") (rbel/capability "read-rbel" line)
+                  (std/json/decode-tagged line))
     (unless (and args (identical? (first args) 'array)) (error 'invalid-command))
     (rest args)))
 ; Resolve large tagged numbers for delivery and observation references.
@@ -753,8 +754,9 @@ respond. When enabled, the host recovers pending and stopped requests
 before it announces that the graph is ready.
 
 ```rbel code=startup
-(define-function launch/write (value)
-  (rbel/write-text (std/json/encode-tagged value) rbel/stdout)
+(define-function launch/write (value rbel)
+  (rbel/write-text (if rbel (rbel/capability "write-rbel" value)
+                         (std/json/encode-tagged value)) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
 (define-function project/open ((optional role nil) (optional cache))
@@ -766,7 +768,7 @@ before it announces that the graph is ready.
     (launch/open enabled cache)
     (set launch/queue nil)
     (when enabled (launch/recover) (set launch/stopped (launch/stops)))
-    (launch/write '(array "ready"))
+    (launch/write '(array "ready") (identical? t (rbel/capability "rbel-store" 'null)))
     (bel/whilet line (rbel/read-line rbel/stdin)
-      (launch/write (launch/request (launch/command line) enabled)))))
+      (launch/write (launch/request (launch/command line) enabled) (starts-with? line "(")))))
 ```

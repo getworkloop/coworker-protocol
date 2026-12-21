@@ -11,13 +11,14 @@ Suppose a tool result contains the word `read`. The host should never
 mistake that text for a request to read another line. Only `emit` writes
 commands to the host. To send a line to Codex, `outbound` wraps it in a
 `write` command. To receive a line, `inbound` asks the host to `read`
-and decodes the reply as JSON.
+and decodes the reply as JSON. The provider requires JSON-RPC. Inside
+that envelope, message text and discovery results are RBel data.
 
 ```rbel code
 (namespace codex-app-server)
 (require "~@/areas/cwr/adapters/codex-model.rbel.md")
 (define-function emit values
-  (rbel/write-text (std/json/encode-tagged (bel/cons 'array values)) rbel/stdout)
+  (rbel/write-text (rbel/capability "write-rbel" (bel/cons 'array values)) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 (define-function outbound (line) (emit "write" line))
 ; Use the native tagged decoder for long tool results and resumed threads.
@@ -143,7 +144,7 @@ request in an answer cannot become a new user message.
   (let (_ author text quote ref source time files) row
     (bel/cons 'array
       (bel/cons (list 'object (list "type" (if history "input_text" "text"))
-                  (list "text" (std/json/encode-tagged
+                  (list "text" (rbel/capability "write-rbel"
                     (list 'object (list "author" author) (list "text" text)))))
         (map (filter (rest files) (function (file)
                (contains? '("image/png" "image/jpeg" "image/gif" "image/webp") (third file))))
@@ -277,7 +278,7 @@ actions before forwarding an action request.
   (unless (identical? actions t) (error 'unsupported-operation))
   (emit "action" name (or (record/get args "address") 'null)
         (or (record/get args "input") 'null) (length args))
-  (let (_ status result) (std/json/decode-tagged (rbel/read-line rbel/stdin))
+  (let (_ status result) (rbel/capability "read-rbel" (rbel/read-line rbel/stdin))
     (record/create 'status_code status 'result result)))
 
 (define-function respond (thread protocol current actions)
@@ -315,8 +316,14 @@ checkpoint available for the next attempt.
 ```rbel code
 (set active-thread nil)
 (define-function serve-delivery (input)
-  (with ((_ state cwd write-mode model room source instructions messages current parent . options) input
-         actions (first options) upgrade (identical? (second options) t))
+  (with (fields (rest input)
+         state (record/get fields "checkpoint") cwd (record/get fields "cwd")
+         write-mode (record/get fields "writable") model (record/get fields "model")
+         room (record/get fields "room") source (record/get fields "source")
+         instructions (record/get fields "instructions") messages (record/get fields "messages")
+         current (record/get fields "current") parent (record/get fields "parent")
+         actions (record/get fields "actions")
+         upgrade (identical? (record/get fields "upgrade") t))
     (codex-app-server/with-checkpoint (function (id) (rest state)) room source
       (function (saved protocol through)
         (when upgrade
@@ -349,5 +356,5 @@ checkpoint available for the next attempt.
               (emit "save" active-thread source protocol answer)
               answer))))))
 (bel/whilet line (rbel/read-line rbel/stdin)
-  (emit "result" (serve-delivery (std/json/decode-tagged line))))
+  (emit "result" (serve-delivery (rbel/capability "read-rbel" line))))
 ```

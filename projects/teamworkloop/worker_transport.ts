@@ -1,3 +1,4 @@
+import { printData, readData } from "./wire.ts";
 import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
 
@@ -77,27 +78,29 @@ export class WorkerTransport {
       for (const [, type, , hash] of row?.[6] ?? []) allowed.set(hash, type);
     }
     this.input(
-      JSON.stringify([
-        state
+      printData({
+        checkpoint: state
           ? [state.id, state.through, state.protocol ?? "text", state.reply]
           : [],
-        this.cwd,
-        this.writable,
-        model ?? Deno.env.get("TEAMWORKLOOP_CODEX_MODEL") ?? "",
+        cwd: this.cwd,
+        writable: this.writable,
+        model: model ?? Deno.env.get("TEAMWORKLOOP_CODEX_MODEL") ?? "",
         room,
         source,
         instructions,
         messages,
-        current ?? [],
-        parent ?? [],
-        Boolean(actions),
+        current: current ?? [],
+        parent: parent ?? [],
+        actions: Boolean(actions),
         upgrade,
-      ]),
+      }),
     );
     while (true) {
       const line = await this.output();
       if (!line) throw Error("Worker stopped");
-      const [op, value, ...args] = JSON.parse(line);
+      const [op, value, ...args] = readData<[string, string, ...unknown[]]>(
+        line,
+      );
       switch (op) {
         case "action": {
           const [address, input, count] = args;
@@ -108,7 +111,7 @@ export class WorkerTransport {
           const result = actions && source > 0 && version && (list || invoke)
             ? await actions(room, [source, version, address, input])
             : [400, "invalid-action-request"];
-          this.input(JSON.stringify(result));
+          this.input(printData(result));
           break;
         }
         case "write": {
@@ -139,11 +142,11 @@ export class WorkerTransport {
         case "discover": {
           // Only the active delivery supplies the source and room.
           const result = await this.discover(room, source, value, args[0]);
-          this.input(JSON.stringify(result));
+          this.input(printData(result));
           break;
         }
         case "save": {
-          const [through, protocol, reply] = args;
+          const [through, protocol, reply] = args as [number, string, string?];
           if (reply !== undefined && !reply.trim()) throw Error("Empty reply");
           if (
             upgrade && (this.interrupted || !state || value === state.id ||
@@ -164,7 +167,7 @@ export class WorkerTransport {
           this.cancellation = value;
           break;
         case "progress":
-          progress(value, args[0]);
+          progress(value, Array.isArray(args[0]) ? args[0] : undefined);
           break;
         case "result":
           this.cancellation = undefined;

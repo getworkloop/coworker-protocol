@@ -1,6 +1,6 @@
 # TeamWorkloop host operations
 
-Run from the Deno adapter. The document exchanges JSON arrays with io.ts
+Run from the Deno adapter. The document exchanges RBel data with io.ts
 over private pipes. Only this program issues operations. Text from a socket,
 file or subprocess is never evaluated. Paths supplied by a local operator
 refer to that operator's working directory.
@@ -12,17 +12,17 @@ refer to that operator's working directory.
 (define-function encode (value) (std/json/encode-tagged value))
 (define-function decode (value) (std/json/decode-tagged value))
 (define-function io args
-  (rbel/write-text (encode (bel/cons 'array args)) rbel/stdout)
+  (rbel/write-text (rbel/capability "write-rbel" (bel/cons 'array args)) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout)
-  (decode (or (rbel/read-line rbel/stdin) (error (quote adapter-closed)))))
+  (rbel/capability "read-rbel" (or (rbel/read-line rbel/stdin) (error (quote adapter-closed)))))
 (define-function field (obj key) (second (get key (rest obj))))
 (define-function cat parts (io "join" (bel/cons (quote array) parts)))
 (define-function say parts (io "print" (apply cat parts)))
-(define-function send-line (peer value) (io "write" peer (encode value)))
+(define-function send-line (peer value) (io "frame" peer value))
 (define-function receive (peer)
   (let line (io "read" peer)
     (when (identical? line 'null) (error 'disconnected))
-    (decode line)))
+    (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
 (define-function exists (path) (identical? t (io "exists" path)))
 (define-function valid-text (text)
   (and (string? text) text
@@ -63,7 +63,7 @@ refer to that operator's working directory.
     (unless (= (receive p) '(array "ready")) (error 'room-not-ready))
     p))
 (define-function query (p request)
-  (io "write" p (encode request) (second request))
+  (io "write" p (rbel/capability "write-rbel" request) (second request))
   (receive p))
 (define-function dial (host port file live)
   (let ticket (read-invitation file)

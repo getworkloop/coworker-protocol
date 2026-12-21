@@ -1,3 +1,4 @@
+mod wire;
 mod snapshot;
 use rbel_host::RbelHost;
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
@@ -192,6 +193,8 @@ fn initialize(
     startup: &str,
 ) -> std::result::Result<(), String> {
     let db = std::rc::Rc::new(db);
+    wire::bind(host);
+    host.bind("rbel-store", |_| Ok(env::var_os("CWR_RBEL_STORE").is_some().to_string()));
     if document.is_none() {
         let store = db.clone();
         host.bind("records", move |input| {
