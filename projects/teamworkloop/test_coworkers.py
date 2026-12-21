@@ -92,7 +92,7 @@ def run_file(source, welcome, request):
     host = APP.parent / "rbel-log/target/debug/rbel-log"
     frames = json.loads(subprocess.check_output(
         [host, ":memory:", APP / "coworker-requests.rbel.md"],
-        input=json.dumps(source.read_text(encoding="utf-8"), ensure_ascii=False) + "\n",
+        input=json.dumps(source.read_bytes().decode("utf-8"), ensure_ascii=False) + "\n",
         cwd=APP.parents[1], text=True))
     events = {"duplicate-coworker": "coworker-created", "edit-coworker": "coworker-edited"}
     replies = []
@@ -136,6 +136,25 @@ class Discovery(unittest.TestCase):
             self.assertEqual(remote("show-coworker", "builder"), builder)
             for cli in (local, remote):
                 self.assertEqual(cli("show-coworker", "assistant"), original)
+
+    def test_request_file_line_endings(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "lines.rbel"
+            # Bare CR is part of a comment. CRLF inside a string is literal.
+            source.write_bytes(b'; example\r(duplicate-coworker (from assistant) (name extra))\n'
+                               b'(edit-coworker (name assistant) (instructions "one\r\ntwo"))\n'
+                               b'(list-coworkers)\n')
+            local = local_client(root, root / "local.sqlite")
+            folder = root / "room"
+            remote = local_client(root, folder / "launch.sqlite")
+            expected = local("run", source)
+            self.assertEqual(len(expected), 2)
+            with connected(folder) as (welcome, request):
+                self.assertEqual(run_file(source, welcome, request), expected)
+            for cli in (local, remote):
+                saved = cli("show-coworker", "assistant")
+                self.assertEqual(saved["integrations"][0]["instructions"], "one\r\ntwo")
 
     def test_refresh_and_restart(self):
         with tempfile.TemporaryDirectory() as tmp:

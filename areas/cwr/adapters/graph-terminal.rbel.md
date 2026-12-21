@@ -73,11 +73,31 @@ Each request is a separate operation. An execution error stops the run and
 leaves earlier successful operations committed.
 
 ```rbel code
+; Match the desktop-v2 name and source rules for portable request files.
+(define-function valid-ref? (key value)
+  (and (symbol? value)
+       (let text (symbol-to-text value)
+         (if (identical? key 'name)
+             (and (<= (length text) 64) (contains? "abcdefghijklmnopqrstuvwxyz" (first text))
+                  (all? text (function (c) (contains? "abcdefghijklmnopqrstuvwxyz0123456789_-" c))))
+             (and text (<= (length text) 128)
+                  (all? text (function (c)
+                    (contains? "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_./-" c))))))))
+
+; JavaScript trim() also strips Unicode spaces and line separators.
+(define-function nonblank? (text)
+  (any? text (function (c)
+    (not (contains? '("9" "10" "11" "12" "13" "32" "160" "5760" "8192" "8193" "8194"
+                      "8195" "8196" "8197" "8198" "8199" "8200" "8201" "8202" "8232"
+                      "8233" "8239" "8287" "12288" "65279")
+                    (rbel/integer/to-text (rbel/char-codepoint c)))))))
+
 (define-function valid-field? (field)
   (and (list? field) (= (length field) 2)
        (let (key value) field
-         (and value (if (contains? '(name from default) key) (symbol? value)
-                        (contains? '(instructions model) key) (string? value))))))
+         (and value (if (contains? '(name from) key) (valid-ref? key value)
+                        (identical? key 'default) (and (symbol? value) (nonblank? (symbol-to-text value)))
+                        (contains? '(instructions model) key) (and (string? value) (nonblank? value)))))))
 
 (define-function check-request (form)
   (unless (and (list? form) form) (error 'invalid-graph-request))

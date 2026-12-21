@@ -149,8 +149,12 @@ The first command returns a JSON array of replies in file order. The first
 two replies each contain `{"ref":"builder"}`. The third is the roster.
 The second command reopens the graph so you can check Builder’s instructions.
 
-Use symbols for `from`, `name` and `default`. Use quoted text for
-`instructions` and `model`. Fields can appear in any order. An edit
+Use symbols for `from`, `name` and `default`. Start `name` with a lowercase
+ASCII letter, followed by up to 63 lowercase letters, digits, underscores
+or hyphens. The name `nil` is reserved. A source may contain up to 128 ASCII
+letters, digits, underscores, periods, slashes or hyphens.
+Use nonblank quoted text for `instructions` and `model`.
+Fields can appear in any order. An edit
 requires a name and at least one change. For example, to change the model
 on Builder’s other integration, use `(edit-coworker (name builder)
 (default builder/alternate) (model "C"))`.

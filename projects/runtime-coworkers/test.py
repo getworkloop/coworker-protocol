@@ -171,6 +171,10 @@ class Roster(unittest.TestCase):
             create = "(duplicate-coworker (name builder) (from assistant))\n"
             for invalid, problem in [
                 ("(unknown)", "unknown-graph-operation"),
+                ("(duplicate-coworker (name Builder) (from assistant))", "invalid-graph-fields"),
+                ("(duplicate-coworker (name test) (from bad?))", "invalid-graph-fields"),
+                ('(edit-coworker (name builder) (instructions "   "))', "invalid-graph-fields"),
+                ('(edit-coworker (name builder) (model "\u00a0"))', "invalid-graph-fields"),
                 ('(edit-coworker (name builder) (model "A") (model "B"))', "invalid-graph-fields"),
                 ("(edit-coworker (name builder) (instructions (error 'evaluated)))", "invalid-graph-fields"),
                 ("(list-coworkers (extra value))", "invalid-graph-fields"),
