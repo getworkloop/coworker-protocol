@@ -1943,14 +1943,19 @@ original receipt without taking another copy or overwriting a newer edit.
   (save-coworker session name nil changes request-id))
 (export edit--coworker)
 
+; The graph stores the newest records first. Push each saved definition
+; onto the front so we install a coworker before applying its later edits.
 (define-function restore--coworkers (graph)
   (with (configuration (first graph)
-         entries (filter (second (get--graph-state graph))
-                   (function ((ref version readers data))
-                     (and (> version 0) (symbol? ref)
-                          (identical? (record/get data 'kind) 'coworker-version)))))
-    (each row (reverse entries)
-      (set configuration (install-definition configuration (first (drop row 3)))))
+         rows (second (get--graph-state graph))
+         definitions nil)
+    (while rows
+      (let (ref version readers data) (bel/pop rows)
+        (when (and (> version 0) (symbol? ref)
+                   (identical? (record/get data 'kind) 'coworker-version))
+          (bel/push data definitions))))
+    (each data definitions
+      (set configuration (install-definition configuration data)))
     (bel/xar graph configuration)
     graph))
 (export restore--coworkers)

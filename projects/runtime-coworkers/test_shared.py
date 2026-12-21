@@ -52,6 +52,14 @@ class SharedRoster(unittest.TestCase):
         with sqlite3.connect(self.db) as conn:
             self.assertEqual(conn.execute("SELECT count(*) FROM log").fetchone(), (3,))
 
+    def test_refresh_installs_copy_before_its_edit(self):
+        writer = self.start("original")
+        reader = self.start("original")
+        self.expect(writer, "reviewer", "create")
+        self.expect(writer, "edited", "edit")
+        self.expect(reader, "edited", "sync")
+        self.start("edited")
+
     def test_stale_writer_retries_from_committed_roster(self):
         first = self.start("original")
         second = self.start("original")

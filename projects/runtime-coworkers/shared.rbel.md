@@ -39,7 +39,9 @@ sessions open so a refresh must update what those sessions can see.
   (if (get 'auditor (cwr/list--coworkers person))
       (do (check 'reviewer) (check 'auditor) "both")
       (get 'reviewer (cwr/list--coworkers person))
-      (do (check 'reviewer) "reviewer")
+      (do (check 'reviewer)
+          (let settings (cwr/session-settings (cwr/open--session live 'reviewer))
+            (if (= "Check restart" (record/get settings 'instructions)) "edited" "reviewer")))
       "original"))
 
 (define-function report ()
@@ -49,6 +51,9 @@ sessions open so a refresh must update what those sessions can see.
   (set command (reverse (rest (reverse line))))
   (if (= command "create")
       (edit (function () (cwr/duplicate--coworker writer 'reviewer 'assistant)))
+      (= command "edit")
+      (edit (function ()
+        (cwr/edit--coworker writer 'reviewer '((instructions "Check restart")))))
       (= command "race")
       ; Pause the first attempt while another process wins the append.
       (let pause t
