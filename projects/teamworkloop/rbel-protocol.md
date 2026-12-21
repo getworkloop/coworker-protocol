@@ -1,0 +1,121 @@
+# Use RBel with a running graph
+
+Connect with the same TLS certificate and invitation as Workloop Desktop
+Graph. Send `cwr-rbel-v1`, a space, the invitation token and a newline.
+Read the greeting, conversations and messages through `(ready)`. The
+[TypeScript client](remote.ts) does this when it connects.
+
+Build the [host](README.md#start-the-host) and upgrade it before switching
+clients. A host can serve RBel and desktop-v2 connections at the same time.
+Each connection keeps its own format for replies, history and live updates.
+
+## Create a channel
+
+Send one form per line. Use a new request ID for each operation. A retry
+uses the same ID on the same graph as the same member.
+
+```rbel
+(request "channel-1" (create-channel (name "#design")))
+```
+
+The sender gets a `conversation` event with the ID and the saved row.
+Other connected members receive the update without the sender’s ID.
+
+## Duplicate Assistant and edit the copy
+
+Take the first two forms from the [Builder file](../runtime-coworkers/builder.rbel)
+and wrap each in a request. Wait for each reply before sending the next
+request. The session supplies the member.
+
+```rbel
+(request "copy-1" (duplicate-coworker (from assistant) (name builder)))
+```
+
+The host returns the copy’s reference.
+
+```rbel
+(coworker-created (id "copy-1") (ref "builder"))
+```
+
+Builder can be edited immediately.
+
+```rbel
+(request "edit-1" (edit-coworker (name builder) (instructions "Run the tests after each change.")))
+```
+
+The host confirms the edit.
+
+```rbel
+(coworker-edited (id "edit-1") (ref "builder"))
+```
+
+Send the final form on its own for the [current roster](README.md#read-the-same-roster-in-rbel).
+
+```rbel
+(list-coworkers)
+```
+
+The [disposable graph test](test_rbel_protocol.py) runs the file, retries
+the copy, checks the saved instructions, exchanges a multiline message with
+a terminal and creates a channel.
+
+## Work with messages and branches
+
+The examples use conversation 1 and message 5. Replace those numbers
+with references from your graph. The [adapter](graph_protocol.ts) lists
+the request fields and the names on each event. Incoming events can
+arrive while a request is outstanding.
+
+Send `(subscribe-reads)` before using `read-through`. To stop a reply
+when workers are enabled, send `(subscribe-stop)` and wait for
+`(stops-ready)` before using `stop`. The host ignores these requests
+until you subscribe on the same connection.
+
+| Action | Example |
+| --- | --- |
+| Send | `(request "m" (send-message (conversation 1) (text "Ready")))` |
+| Read a file | `(request "f" (read-file (conversation 1) (message 5) (index 0)))` |
+| Create a branch | `(request "b" (create-branch (parent 1) (source 5) (title "Plan")))` |
+| Rename | `(request "n" (rename (conversation 2) (title "Next steps")))` |
+| Archive | `(request "a" (archive (conversation 2)))` |
+| Restore | `(request "r" (restore (conversation 2)))` |
+| Mark read | `(request "s" (read-through (conversation 1) (message 5)))` |
+| Stop a reply | `(request "x" (stop (conversation 1) (message 5)))` |
+| Read observations | `(request "o" (read-observations (conversation 1) (message 5)))` |
+| Save a score for version 6 | `(request "g" (observe (conversation 1) (message 5) (version 6) (score 1)))` |
+
+Use `(subscribe-progress)` and
+`(subscribe-typing)` to follow activity. A typing update looks like
+`(typing (conversation 1) (active t))`. Send `false` when typing ends.
+
+## Read the data
+
+Read forms as data. Keep each frame on one line. Strings use double quotes.
+Escape a quote or backslash with a backslash. A multiline string can use
+`(text "first" lf "second")`. The `cr` and `lf` parts preserve carriage returns
+and line feeds separately.
+
+A collection uses `(array ...)` or `(object ("key" value) ...)`. The values
+`t`, `false`, `null` and `""` are distinct. Graph requests accept integer IDs.
+Internal pipes use decimal text such as `(number "1797552000123")` so
+timestamps survive a round trip without expanding into large integers in
+the language reader. See the [TypeScript](wire.ts) and [Rust](../rbel-log/src/wire.rs)
+implementations.
+
+## Other connections
+
+- The terminal sends `terminal-rbel-v1` and the token, then one RBel text
+  value per message. The host sends RBel arrays for history and new posts.
+- The chat host, store, I/O adapter and hosted worker exchange RBel data.
+  Worker deliveries name the checkpoint, model, instructions and context.
+  Codex still receives JSON-RPC. Its message text and conversation discovery
+  results contain RBel.
+- The status tool reads RBel from `s.rbel` and control replies from `c.rbel`.
+  Older release tools can still use `status.sock` and `control.sock`.
+  Put `--rbel` before the room path for RBel output. The [graph CLI](../../coworkers/cwr/README.md#run-a-file-of-rbel-requests)
+  accepts the flag after the database path.
+
+Existing invitations, saved graphs, checkpoints, recovery files and JSON
+diagnostics retain their formats. The embedded evaluator’s host callback
+interface uses JSON internally. Rebuild the log binary together with the
+host documents so the new RBel data capabilities are available.

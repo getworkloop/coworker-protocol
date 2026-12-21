@@ -1,4 +1,5 @@
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
+import { printData } from "./wire.ts";
 import { checkpoint, commit } from "./codex_checkpoint.ts";
 const here = import.meta.dirname!;
 const root = Deno.makeTempDirSync();
@@ -38,18 +39,19 @@ async function replay(source: unknown, through: unknown, error?: string) {
     stdout: "piped",
     stderr: "piped",
   }).spawn();
-  const line = JSON.stringify([
-    ["fixture", through, "cwr", "saved"],
-    root,
-    false,
-    "",
-    1,
+  const line = printData({
+    checkpoint: ["fixture", through, "cwr", "saved"],
+    cwd: root,
+    writable: false,
+    model: "",
+    room: 1,
     source,
-    "instructions",
-    [],
-    [],
-    [],
-  ]);
+    instructions: "instructions",
+    messages: [],
+    current: [],
+    parent: [],
+    actions: false,
+  });
   const input = worker.stdin.getWriter();
   await input.write(new TextEncoder().encode(line + "\n"));
   await input.close();
@@ -59,7 +61,7 @@ async function replay(source: unknown, through: unknown, error?: string) {
   check(
     error
       ? !result.success && !output && diagnostic.includes(error)
-      : result.success && output === '["result","saved"]',
+      : result.success && output === printData(["result", "saved"]),
     "replay " + line + output + diagnostic,
   );
 }

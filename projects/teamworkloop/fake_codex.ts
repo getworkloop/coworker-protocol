@@ -1,3 +1,4 @@
+import { readData } from "./wire.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 const observe = Deno.args.includes("--actions");
 const root = Deno.env.get("CODEX_HOME")!;
@@ -25,7 +26,17 @@ for await (
   const { id, method, params, result } = JSON.parse(line);
   if (discoveryThread && !method && [51, 52, 53].includes(id)) {
     if (!result.success) throw Error("discovery failed at " + id);
-    const page = JSON.parse(result.contentItems[0].text);
+    const page = readData<
+      {
+        results: {
+          title: string;
+          conversation_id: number;
+          message_id: number;
+          author: string;
+          text: string;
+        }[];
+      }
+    >(result.contentItems[0].text);
     if (id === 51) {
       if (
         !page.results.some((row: { title: string }) => row.title === "Decision")
@@ -153,14 +164,14 @@ for await (
     if (input.length > 1) {
       Deno.writeTextFileSync(root + "/direct", JSON.stringify(input));
     }
-    if (JSON.parse(input[0].text).text === "@assistant fail") {
+    if (readData<{ text: string }>(input[0].text).text === "@assistant fail") {
       Deno.exit(1);
     }
     Deno.writeTextFileSync(
       root + "/last",
       JSON.stringify({
         threadId,
-        input: JSON.parse(input[0].text),
+        input: readData(input[0].text),
         seen: Deno.readTextFileSync(log(threadId)),
       }),
     );
@@ -227,7 +238,7 @@ for await (
         },
       });
     }
-    const body = JSON.parse(input[0].text).text;
+    const body = readData<{ text: string }>(input[0].text).text;
     if (body === "@assistant find the decision") {
       discoveryThread = threadId;
       tool(51, "cwr_list_conversations", {});

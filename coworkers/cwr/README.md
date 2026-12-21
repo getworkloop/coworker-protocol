@@ -150,12 +150,14 @@ run the file on a fresh graph from `projects/runtime-coworkers`.
 
 ```sh
 db="$(mktemp -d)/graph.sqlite"
-../../coworkers/bin/cwr --graph "$db" graph run builder.rbel
+../../coworkers/bin/cwr --graph "$db" --rbel graph run builder.rbel
 ```
 
-The CLI returns a JSON array in request order. The first two replies
-each contain `{"ref":"builder"}`. Look for `builder` and its
-`respond_to--message` action in the final roster.
+The CLI returns one RBel array in request order. The first two replies
+each contain `(object ("ref" "builder"))`. Look for `builder` and its
+`respond_to--message` action in the final roster. Use `--rbel` with any
+graph command to read structured RBel data. Existing scripts can still
+use `--json` or omit the flag for the original output.
 
 Reopen the graph to check that Builder kept the new instructions and
 Assistant kept its original ones.

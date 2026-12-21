@@ -9,7 +9,10 @@ The [RBel program](chat.rbel.md) handles chat, membership and assistant
 work. [io.ts](io.ts) runs the named RBel document with the local log
 binary and supplies TLS, filesystem, SQLite and process operations.
 Run it only from a trusted checkout. It has full local permissions.
-The host accepts the existing invitations and supports both Desktop protocols. Update any launch scripts to use the new host command.
+The host accepts existing invitations. The [RBel protocol](rbel-protocol.md)
+connects the TypeScript client and terminal. Existing Desktop clients can
+keep using their current protocols. Upgrade the host before using a new
+client.
 
 See [channels and threads](channels-and-threads.md) for the connected Desktop workflow.
 
@@ -57,7 +60,8 @@ deno run -A projects/teamworkloop/status.ts /path/to/room
 Keep the room private. Anyone who can connect to its Unix socket can inspect
 counts. The resolved path including `/status.sock` must fit in 103 bytes.
 The operator needs no invitation or assistant turn. Each invocation prints
-one JSON object. The graph is identified by its resolved room path and the
+one JSON object by default. Put `--rbel` before the room path for RBel.
+The graph is identified by its resolved room path and the
 host instance by a UUID that changes on restart.
 
 - `durableJobs` includes both `activeMentions` and `queuedMentions`.
@@ -371,7 +375,7 @@ deno run -A projects/teamworkloop/io.ts chat join 192.168.1.20 "$HOME/dan.invite
 Type a line and press Return. A line with your name appears after the
 host commits your message. For a multiline message, enter `/paste`, type or paste the
 text, then enter `/send` on its own line. Use `/cancel` to discard it.
-Desktop sends multiline text directly. The host accepts JSON frames up to
+Desktop sends multiline text directly. The host accepts frames up to
 16 Mi UTF-16 code units and preserves the complete reply.
 Press Ctrl-C to leave. Send another message from the other terminal, then
 rejoin to see it. Restart the host with the same directory to reopen

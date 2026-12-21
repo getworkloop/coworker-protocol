@@ -376,6 +376,7 @@ processing the first client event.
                      (worker/active-source peer (second line)))
                 (query store (arr "worker-action" "assistant" (second line) line peer))
                 (arr 403 "denied")))
+          (= kind "ignored") nil
           (= kind "operator") (operator peer line)
           (= kind "discover") (worker/discover peer line (first extra) (second extra))
           (= kind "result") (do (worker/finish peer line) (check-drain))
@@ -413,20 +414,20 @@ Wait for admission before accepting keyboard input.
 ```rbel code
 (define-function join-room (host port file)
   (let (peer token) (dial host port file t)
-    (io "write" peer token)
+    (io "write" peer (append "terminal-rbel-v1 " token))
     (let welcome (io "event")
       (unless (= (second welcome) "line") (error 'invitation-declined))
-      (say "Joined as " (third (decode (fourth welcome)))))
+      (say "Joined as " (third (rbel/capability "read-rbel" (fourth welcome)))))
     (io "stdin")
     (let running t
       (while running
         (let (_ kind socket line . extra) (append (io "event") (list nil nil))
           (if (= kind "input")
               (when (io "trim" line)
-                (if (valid-text line) (io "write" peer line)
+                (if (valid-text line) (io "write" peer (rbel/capability "write-rbel" line))
                     (io "warn" "Use printable text.")))
               (= kind "line")
-              (let (_ author text quote . extra) (append (decode line) (list nil))
+              (let (_ author text quote . extra) (append (rbel/capability "read-rbel" line) (list nil))
                 (when quote (say "  ↳ " quote))
                 (say author "> " text))
               (do (when (= kind "closed") (io "warn" "Host disconnected. Rejoin to read saved messages."))

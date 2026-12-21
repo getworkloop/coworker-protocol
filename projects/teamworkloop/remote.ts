@@ -1,3 +1,4 @@
+import { readEvent, request as graphRequest } from "./graph_protocol.ts";
 // One authenticated stream for the shared channels and their threads.
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 
@@ -35,7 +36,7 @@ export async function connectRoom(
   const receive = async () => {
     const { done, value } = await lines.read();
     if (done) throw disconnected;
-    return JSON.parse(value);
+    return readEvent(value);
   };
   const history: Message[] = [];
   const listeners = new Set<ReadableStreamDefaultController<Message>>();
@@ -91,9 +92,16 @@ export async function connectRoom(
     ) return Promise.reject(Error("Invalid conversation request"));
     const pending = Promise.withResolvers<Chat>();
     edits.set(request, pending);
-    void write(JSON.stringify([request, title, target, op, source])).catch(() =>
-      close(disconnected)
-    );
+    const fields = op === "create-channel"
+      ? { name: title }
+      : op === "create"
+      ? { title, parent: target, source }
+      : op === "rename"
+      ? { conversation: target, title }
+      : { conversation: target };
+    void write(
+      graphRequest(request, op === "create" ? "create-branch" : op, fields),
+    ).catch(() => close(disconnected));
     return pending.promise;
   }
   let closed = false;
@@ -307,7 +315,9 @@ export async function connectRoom(
           ) throw Error("Invalid stop request");
           const result = Promise.withResolvers<boolean>();
           stops.set(request, result);
-          void write(JSON.stringify([request, "stop", n, "stop", source]))
+          void write(
+            graphRequest(request, "stop", { conversation: n, message: source }),
+          )
             .catch(() => close(disconnected));
           return result.promise;
         }
@@ -322,7 +332,12 @@ export async function connectRoom(
           const receipt = crypto.randomUUID();
           const result = Promise.withResolvers<void>();
           reads.set(receipt, result);
-          void write(JSON.stringify([receipt, "read", n, "read-through", id]))
+          void write(
+            graphRequest(receipt, "read-through", {
+              conversation: n,
+              message: id,
+            }),
+          )
             .catch(() => close(disconnected));
           await result.promise;
           if ((positions.get(n) ?? 0) < id) throw Error("Message unavailable");
@@ -386,9 +401,11 @@ export async function connectRoom(
         if (files?.length && !supportsFiles) {
           throw Error("Attachments unavailable");
         }
-        const frame = JSON.stringify(
-          files?.length ? [request, text, n, files] : [request, text, n],
-        );
+        const frame = graphRequest(request, "send-message", {
+          conversation: n,
+          text,
+          files: files?.length ? files : undefined,
+        });
         if (frame.length > 16 * 1024 * 1024) {
           throw Error("Message exceeds the room frame size.");
         }
@@ -424,7 +441,7 @@ export async function connectRoom(
   }
   const timeout = setTimeout(() => close(disconnected), 30000);
   try {
-    await write("desktop-v2 " + token);
+    await write("cwr-rbel-v1 " + token);
     const [
       version,
       self,
@@ -437,15 +454,19 @@ export async function connectRoom(
       files,
       capabilities,
     ] = await receive();
-    supportsFiles = files === "attachments-v1";
-    supportsReads = reads === "read-positions";
-    if (supportsReads) await write("subscribe-reads");
-    supportsStop = stop === "stop";
-    if (supportsStop) await write("subscribe-stop");
-    if (capability === "progress") await write("subscribe-progress");
-    if (version !== "desktop-v2" || !enabled || !people.includes(self)) {
+    if (
+      version !== "desktop-v2" || !enabled || !Array.isArray(people) ||
+      !people.includes(self) ||
+      (capabilities !== undefined && !Array.isArray(capabilities))
+    ) {
       throw disconnected;
     }
+    supportsFiles = files === "attachments-v1";
+    supportsReads = reads === "read-positions";
+    if (supportsReads) await write("(subscribe-reads)");
+    supportsStop = stop === "stop";
+    if (supportsStop) await write("(subscribe-stop)");
+    if (capability === "progress") await write("(subscribe-progress)");
     while (true) {
       const frame = await receive();
       if (frame[0] === "ready") {
@@ -471,7 +492,9 @@ export async function connectRoom(
           const id = crypto.randomUUID();
           const pending = Promise.withResolvers<string>();
           downloads.set(id, pending);
-          void write(JSON.stringify([id, "file", n, "file", message, index]))
+          void write(
+            graphRequest(id, "read-file", { conversation: n, message, index }),
+          )
             .catch(() => close(disconnected));
           return pending.promise;
         }

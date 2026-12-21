@@ -1,3 +1,4 @@
+import { readEvent, request as graphRequest } from "./graph_protocol.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 import { strict as assert } from "node:assert";
 
@@ -49,16 +50,33 @@ async function start() {
     );
     const writer = socket.writable.getWriter();
     const frames = lines(socket.readable);
-    const next = async () => JSON.parse((await frames.read()).value!);
+    const next = async () =>
+      (legacy ? JSON.parse : readEvent)((await frames.read()).value!);
     const send = (line: string) =>
       writer.write(new TextEncoder().encode(line + "\n"));
     const request = async (...args: unknown[]) => {
-      await send(JSON.stringify(args));
+      const [id, op, values] = args;
+      if (legacy) await send(JSON.stringify(args));
+      else if (op === "observations" && Array.isArray(values)) {
+        const [conversation, message, version, score, reason] = values;
+        await send(
+          graphRequest(
+            String(id),
+            version === undefined ? "read-observations" : "observe",
+            { conversation, message, version, score, reason },
+          ),
+        );
+      } else {await send(
+          graphRequest(String(id), "send-message", {
+            text: op,
+            conversation: values,
+          }),
+        );}
       return await next();
     };
     const read = (id: number, room = 1) =>
       request("read", "observations", [room, id]);
-    await send((legacy ? "desktop-v1 " : "desktop-v2 ") + token);
+    await send((legacy ? "desktop-v1 " : "cwr-rbel-v1 ") + token);
     const welcome = await next();
     const history = [];
     if (legacy) {
@@ -134,7 +152,14 @@ try {
   const v = (await user.read(m))[2];
   const save = ["save", "observations", [1, m, v, 1, null]];
   // Leave the response unread. A second connection witnesses the commit.
-  await user.send(JSON.stringify(save));
+  await user.send(
+    graphRequest("save", "observe", {
+      conversation: 1,
+      message: m,
+      version: v,
+      score: 1,
+    }),
+  );
   let witness;
   for (let i = 0; i < 10 && !witness; i++) {
     witness = (await assistant.read(m))[5][0];

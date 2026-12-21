@@ -1,3 +1,5 @@
+import { printEvent, readRequest } from "./graph_protocol.ts";
+import { printData, readData } from "./wire.ts";
 import { MentionTiming } from "./latency.ts";
 import { activityNote } from "./activity.ts";
 import { recovery } from "./restart.ts";
@@ -20,7 +22,7 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { setImmediate } from "node:timers/promises";
 let attachments: Attachments;
-let requestLine: string | undefined;
+let requestLine: string | unknown[] | undefined;
 const here = import.meta.dirname!;
 Deno.umask(0o077);
 const args = Deno.args;
@@ -95,7 +97,13 @@ function emit(...row: unknown[]) {
 type Stage = "invitation" | "history" | "ready" | "rejected";
 const connections = new Map<
   number,
-  { stage: Stage; since: number; desktop?: boolean }
+  {
+    stage: Stage;
+    since: number;
+    desktop?: boolean;
+    rbel?: boolean;
+    terminal?: boolean;
+  }
 >();
 function diagnostic(
   connection: number,
@@ -177,7 +185,8 @@ function writeSocket(socket: TLSSocket, lines: string) {
 // The same authorized rows as history-for in chat.rbel.md. Project them
 // directly to Desktop v2 frames, omitting quoted text and live receipts.
 async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
-  const rows = JSON.parse(reply);
+  const rbel = connections.get(socketId(socket))?.rbel;
+  const rows = readData(reply);
   if (!Array.isArray(rows)) throw Error("Invalid history");
   let batch = "", count = 0;
   for (const [author, text, , ref, source, posted, files, work] of rows) {
@@ -194,7 +203,7 @@ async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
       files,
       ...(work ? [work] : []),
     ];
-    batch += JSON.stringify(frame) + "\n";
+    batch += (rbel ? printEvent(frame) : JSON.stringify(frame)) + "\n";
     if (++count === 32 || batch.length >= 65536) {
       // Yield under pressure without waiting indefinitely on a slow reader.
       if (!writeSocket(socket, batch)) await setImmediate();
@@ -225,6 +234,7 @@ function start(
   inherit = true,
 ) {
   const id = ++serial;
+  if (cmd[1] === "--project") env = { ...env, CWR_RBEL_STORE: "1" };
   const child = spawn(cmd[0], cmd.slice(1), {
     cwd,
     env: inherit ? { ...Deno.env.toObject(), ...env } : env,
@@ -577,14 +587,16 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       try {
         if (d[c]) content = attachments.read(d[c][3]);
       } catch { /* unavailable */ }
-      return await call("write", a, JSON.stringify(["file", b, content]));
+      return await call("frame", a, ["file", b, content]);
     }
     case "valid-request-id":
       return validRequestId(a);
     case "request": {
       let r;
       try {
-        r = JSON.parse(requestLine ?? a);
+        r = Array.isArray(requestLine)
+          ? requestLine
+          : JSON.parse(requestLine ?? a);
         if (
           Array.isArray(r) && r.length === 3 && r[0] === "typing" &&
           Number.isSafeInteger(r[1]) && r[1] > 0 && typeof r[2] === "boolean"
@@ -722,20 +734,20 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "mention":
       return /^\s*@assistant(?:\s|$)/u.test(a);
     case "subscribe":
-      subscribed.add(a);
+      if (sockets.has(a)) subscribed.add(a);
       return;
     case "progress":
       if (subscribed.has(a)) {
         await call(
-          "write",
+          "frame",
           a,
-          JSON.stringify([
+          [
             "progress",
             b,
             c,
             d,
             ...(Array.isArray(e) && e.length ? [e] : []),
-          ]),
+          ],
         );
       }
       return;
@@ -757,7 +769,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "authenticated":
     case "ready": {
       const state = connections.get(a);
-      if (!state) return; // Disconnected during admission or replay.
+      if (!state) return;
       const now = performance.now();
       if (op === "authenticated") state.desktop = b;
       const historyMs = op === "ready"
@@ -765,7 +777,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         : undefined;
       state.stage = op === "authenticated" ? "history" : op;
       state.since = now;
-      diagnostic(a, op, undefined, historyMs);
+      if (sockets.has(a)) diagnostic(a, op, undefined, historyMs);
       return;
     }
     case "listen": {
@@ -785,7 +797,6 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         s.once("error", () => diagnostic(id, "socket_error", state.stage));
         s.once("close", () => {
           diagnostic(id, "disconnected", state.stage);
-          connections.delete(id);
         });
       });
       server.on("tlsClientError", (error: NodeJS.ErrnoException, socket) => {
@@ -841,17 +852,56 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "event": {
       if (!queue.length) await new Promise<void>((ok) => wake = ok);
       const row = queue.shift()!;
-      // The interpreter dispatches one event at a time. Keep large JSON
+      // The interpreter dispatches one event at a time. Keep large
       // messages on this side of the pipe until it requests the parsed row.
       requestLine = undefined;
+      // Earlier lines still need their negotiated format after the socket closes.
+      if (row[0] === "closed") connections.delete(Number(row[1]));
       if (row[0] === "line") {
         const peer = Number(row[1]);
         sockets.get(peer)?.emit("consumed");
+        const state = connections.get(peer);
+        const line = row[2];
         if (
-          connections.get(peer)?.desktop && typeof row[2] === "string" &&
-          row[2].startsWith("[")
+          state?.stage === "invitation" && typeof line === "string" &&
+          line.startsWith("cwr-rbel-v1 ")
         ) {
-          requestLine = row[2];
+          state.rbel = true;
+          row[2] = "desktop-v2 " + line.slice("cwr-rbel-v1 ".length);
+        } else if (
+          state?.stage === "invitation" && typeof line === "string" &&
+          line.startsWith("terminal-rbel-v1 ")
+        ) {
+          state.terminal = true;
+          row[2] = line.slice("terminal-rbel-v1 ".length);
+          if (!/^[a-f0-9]+$/.test(String(row[2]))) row[2] = "";
+        } else if (state?.terminal && typeof line === "string") {
+          try {
+            const text = readData(line);
+            if (typeof text !== "string" || text.startsWith("\x1e")) {
+              throw Error("Invalid terminal message");
+            }
+            row[2] = text;
+          } catch {
+            sockets.get(peer)?.destroy();
+            return ["ignored", peer];
+          }
+        } else if (state?.rbel && state.desktop && typeof line === "string") {
+          try {
+            const command = readRequest(line);
+            if (typeof command === "string") row[2] = command;
+            else {
+              requestLine = command;
+              row[2] = "[]";
+            }
+          } catch {
+            await call("frame", peer, ["conflict", null, "invalid-request"]);
+            return ["ignored", peer];
+          }
+        } else if (
+          state?.desktop && typeof line === "string" && line.startsWith("[")
+        ) {
+          requestLine = line;
           row[2] = "[]";
         }
       }
@@ -918,7 +968,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return;
     case "desktop-history": {
       if (a !== watched || !children.has(a)) throw Error("Expected store");
-      const request = JSON.stringify(["history", c, "", "", d]);
+      const request = printData(["history", c, "", "", d]);
       await call("write", a, request, "history");
       const reply = await call("read", a);
       if (!reply) throw Error("History unavailable");
@@ -931,6 +981,16 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       if (a === watched && reply !== null) pendingWrites = 0;
       return reply;
     }
+    case "frame":
+      return await call(
+        "write",
+        a,
+        connections.get(a)?.rbel
+          ? printEvent(b)
+          : connections.get(a)?.terminal
+          ? printData(b)
+          : JSON.stringify(b),
+      );
     case "write": {
       const p = children.get(a);
       if (p && a === watched && !readOnly.has(c)) {
@@ -990,9 +1050,9 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
 try {
   prepareWorker();
   for await (const line of createInterface({ input: app.stdout })) {
-    const [op, ...params] = JSON.parse(line);
+    const [op, ...params] = readData<[string, ...unknown[]]>(line);
     const value = await call(op, ...params);
-    app.stdin.write(JSON.stringify(value ?? null) + "\n");
+    app.stdin.write(printData(value ?? null) + "\n");
   }
   Deno.exitCode = app.exitCode ??
     await new Promise<number>((ok) =>

@@ -1,3 +1,4 @@
+import { readEvent, request } from "./graph_protocol.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 import { strict as assert } from "node:assert";
 
@@ -25,7 +26,7 @@ try {
     (await reader(host.stdout).read()).value?.split(" ").at(-1),
   );
   assert(port > 0);
-  async function join(name: string) {
+  async function join(name: string, legacy = false) {
     const { token, cert } = JSON.parse(
       await Deno.readTextFile(folder + "/" + name + ".invite"),
     );
@@ -37,8 +38,9 @@ try {
     const send = (line: string) =>
       writer.write(new TextEncoder().encode(line + "\n"));
     const frames = reader(socket.readable);
-    const next = async () => JSON.parse((await frames.read()).value!);
-    await send("desktop-v2 " + token);
+    const next = async () =>
+      (legacy ? JSON.parse : readEvent)((await frames.read()).value!);
+    await send((legacy ? "desktop-v2 " : "cwr-rbel-v1 ") + token);
     assert.equal((await next()).at(-1), "typing-v1");
     for (;;) {
       const [kind] = await next();
@@ -48,25 +50,32 @@ try {
     return { send, next };
   }
   const viewer = await join("randall");
-  const older = await join("randall");
+  const older = await join("randall", true);
   const sender = await join("dan");
-  await viewer.send("subscribe-typing");
+  await viewer.send("(subscribe-typing)");
   // The branch receipt confirms that the host processed the subscription.
-  await viewer.send(JSON.stringify(["branch", "Example", 1, "create", 0]));
+  await viewer.send(
+    request("branch", "create-branch", { title: "Example", parent: 1 }),
+  );
   const [, [id]] = await viewer.next();
   assert(id > 1);
   for (const peer of [older, sender]) {
     assert.equal((await peer.next())[1][0], id);
   }
-  await sender.send("subscribe-typing");
-  await sender.send('["typing",99999,true]');
+  await sender.send("(subscribe-typing)");
+  await sender.send("(typing (conversation 99999) (active t))");
   for (const active of [true, false]) {
-    await sender.send(JSON.stringify(["typing", id, active]));
+    await sender.send(
+      "(typing (conversation " + id + ") (active " + (active ? "t" : "false") +
+        "))",
+    );
     assert.deepEqual(await viewer.next(), ["typing", id, "dan", active]);
   }
   await join("randall");
   // The next real message must be the first event for the legacy peer and sender.
-  await sender.send('["receipt","hello",1]');
+  await sender.send(
+    request("receipt", "send-message", { conversation: 1, text: "hello" }),
+  );
   for (const peer of [older, sender, viewer]) {
     assert.equal((await peer.next())[0], "message");
   }
