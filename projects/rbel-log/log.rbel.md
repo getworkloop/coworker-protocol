@@ -20,18 +20,37 @@ looks like a program stays data when read back.
       (integer? x) (list 'array "integer" (rbel/integer/to-text x))
       (list? x) (prepend (prepend (map x pack) "list") 'array)
       (error 'unsupported-log-value)))
+```
 
-; Read the tag once. For a list, the remaining fields are its elements.
-(define-function unpack (x)
-  (if (identical? x 'null) nil
-      (string? x) x
-      (not (identical? (first x) 'array)) (error 'invalid-log-record)
-      (let tag (second x)
-        (if (= tag "list") (map (rest (rest x)) unpack)
-            (= tag "symbol") (text-to-symbol (third x))
-            (= tag "integer") (rbel/integer/from-text (third x))
-            (= tag "char") (first (third x))
+## Read a saved value
+
+The JSON decoder marks an array with the symbol `array`. The first field
+after that marker is the tag. For a list, each remaining field holds one
+element. Call `unpack` on each element so nested lists keep their shape.
+
+```rbel code=unpack
+(def unpack (record)
+  (if (identical? record 'null) nil
+      (string? record) record
+      (not (identical? (first record) 'array)) (error 'invalid-log-record)
+      (with (fields (rest record)
+             tag (first fields))
+        (if (= tag "list") (map (rest fields) unpack)
+            (= tag "symbol") (text-to-symbol (second fields))
+            (= tag "integer") (rbel/integer/from-text (second fields))
+            (= tag "char") (first (second fields))
             (error 'invalid-log-record)))))
+```
+
+The first `"list"` tells the reader how to interpret the fields. The next
+`"list"` is ordinary text. Adding an array makes the second element a list.
+
+```rbel example=unpack
+(unpack '(array "list" "list" "hello"))
+=> ("list" "hello")
+
+(unpack '(array "list" "list" (array "list" "hello")))
+=> ("list" ("hello"))
 ```
 
 ## Append
