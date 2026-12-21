@@ -1,4 +1,4 @@
-import { checkpoint, commit } from "./codex_checkpoint.ts";
+import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
 
 type Row = [string, string, string, unknown, unknown, number, Manifest];
@@ -14,7 +14,16 @@ export type Delivery = [
   Row?,
   (string | null)?,
   number?,
+  ("upgrade" | "resume")?,
 ];
+
+export function printable(a: unknown): a is string {
+  return typeof a === "string" && a.length > 0 &&
+    !/[\p{Cc}\p{Cs}]/u.test(a.replace(/[\t\n\r]/g, ""));
+}
+export function usableText(value: unknown) {
+  return printable(value) && value.trim().length > 0;
+}
 
 export class WorkerTransport {
   private cancellation?: string;
@@ -33,7 +42,9 @@ export class WorkerTransport {
       args: unknown,
     ) => Promise<unknown>,
   ) {}
+  private interrupted = false;
   interrupt() {
+    this.interrupted = true;
     if (!this.cancellation) return false;
     this.send(this.cancellation);
     return true;
@@ -51,12 +62,15 @@ export class WorkerTransport {
       parent,
       model,
       version,
+      mode,
     ]: Delivery,
     progress: (text: string, activity?: unknown[]) => void,
     timing?: import("./latency.ts").MentionTiming,
     actions?: (room: number, row: unknown[]) => Promise<unknown[]>,
   ) {
     this.cancellation = undefined;
+    this.interrupted = false;
+    const upgrade = mode === "upgrade";
     const state = checkpoint(folder, room);
     const allowed = new Map<string, string>();
     for (const row of [...messages, current, parent]) {
@@ -77,6 +91,7 @@ export class WorkerTransport {
         current ?? [],
         parent ?? [],
         Boolean(actions),
+        upgrade,
       ]),
     );
     while (true) {
@@ -130,12 +145,19 @@ export class WorkerTransport {
         case "save": {
           const [through, protocol, reply] = args;
           if (reply !== undefined && !reply.trim()) throw Error("Empty reply");
+          if (
+            upgrade && (this.interrupted || !state || value === state.id ||
+              through !== source || !usableText(reply) || protocol !== "cwr")
+          ) {
+            throw Error("Incomplete thread upgrade");
+          }
           commit(folder, room, {
             id: value,
             through,
             protocol: protocol === "cwr" ? "cwr" : undefined,
             reply,
-          });
+            tools: toolVersion(Boolean(actions)),
+          }, upgrade ? state : undefined);
           break;
         }
         case "interrupt":

@@ -1,4 +1,31 @@
-type Thread = { id: string; through: number; reply?: string; protocol?: "cwr" };
+type Thread = {
+  id: string;
+  through: number;
+  reply?: string;
+  protocol?: "cwr";
+  tools?: string;
+};
+
+// Bump when create--hosted-tools changes. Personal actions are optional.
+export function toolVersion(actions: boolean) {
+  return actions ? "discovery-1+actions" : "discovery-1";
+}
+
+// Let the worker recover a cached reply or reject a stale request before
+// replacing any thread. Silent posts can wait in the graph until a mention.
+export function deliveryPlan(
+  state: Thread | undefined,
+  source: number,
+  actions: boolean,
+) {
+  if (
+    state && (state.protocol !== "cwr" || state.tools !== toolVersion(actions))
+  ) {
+    if (source === 0) return [state.through, "defer"];
+    if (source > state.through) return [0, "upgrade"];
+  }
+  return [state?.through ?? 0, "resume"];
+}
 
 // Keep the cursor with the room. Codex owns the transcript.
 function path(folder: string, room: number) {
@@ -11,8 +38,18 @@ export function checkpoint(folder: string, room: number): Thread | undefined {
     if (!(e instanceof Deno.errors.NotFound)) throw e;
   }
 }
-export function commit(folder: string, room: number, state: Thread) {
-  const file = path(folder, room);
+function write(file: string, state: Thread) {
   Deno.writeTextFileSync(file + ".tmp", JSON.stringify(state));
   Deno.renameSync(file + ".tmp", file);
+}
+
+export function commit(
+  folder: string,
+  room: number,
+  state: Thread,
+  previous?: Thread,
+) {
+  const file = path(folder, room);
+  if (previous) write(file + ".previous", previous);
+  write(file, state);
 }

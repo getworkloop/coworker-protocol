@@ -3,8 +3,13 @@ import { activityNote } from "./activity.ts";
 import { recovery } from "./restart.ts";
 import { Attachments } from "./attachments.ts";
 import { serveStatus } from "./status.ts";
-import { checkpoint, commit } from "./codex_checkpoint.ts";
-import { type Delivery, WorkerTransport } from "./worker_transport.ts";
+import { checkpoint, commit, deliveryPlan } from "./codex_checkpoint.ts";
+import {
+  type Delivery,
+  printable,
+  usableText,
+  WorkerTransport,
+} from "./worker_transport.ts";
 // OS services for the RBel documents. Only the local interpreter writes
 // commands. Network lines are data returned by "event" or "read".
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
@@ -333,13 +338,6 @@ const servers = new Map<
   number,
   { id: number; client: WorkerTransport; busy: boolean; cancelled?: symbol }
 >();
-function printable(a: unknown): a is string {
-  return typeof a === "string" && a.length > 0 &&
-    !/[\p{Cc}\p{Cs}]/u.test(a.replace(/[\t\n\r]/g, ""));
-}
-function usableText(value: unknown) {
-  return printable(value) && value.trim().length > 0;
-}
 const timings = Deno.env.get("TEAMWORKLOOP_MENTION_TIMING") === "1"
   ? new Map<string, MentionTiming>()
   : undefined;
@@ -510,8 +508,11 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         reply: e[1] ?? undefined,
       });
       return;
-    case "through":
-      return checkpoint(a, b)?.through ?? 0;
+    case "delivery-plan":
+      return deliveryPlan(checkpoint(a, b), c, args.includes("--actions"));
+    case "defer":
+      emit("result", a, "");
+      return;
     case "interrupt": {
       const server = servers.get(a);
       if (server?.busy) {
