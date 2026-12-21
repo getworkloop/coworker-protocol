@@ -289,6 +289,44 @@ async function stop(id: number) {
   sockets.get(id)?.destroy();
   readers.delete(id);
 }
+function startWorker() {
+  return start(
+    [
+      bin,
+      ":memory:",
+      resolve(here, "../../areas/cwr/adapters/codex-hosted.rbel.md"),
+    ],
+    resolve(here, "../.."),
+    {},
+    false,
+  );
+}
+
+// Only the first delivery can claim this worker, including a history sync.
+// Never prestart Codex or return an assigned worker to the spare slot.
+let spareWorker: number | undefined;
+function prepareWorker() {
+  if (
+    !hosting || !args.includes("--assistant") ||
+    Deno.env.get("TEAMWORKLOOP_PRESTART_WORKER") !== "1"
+  ) return;
+  try {
+    const id = startWorker();
+    spareWorker = id;
+    const discard = () => {
+      if (spareWorker !== id) return;
+      spareWorker = undefined;
+      readers.delete(id);
+      children.delete(id);
+    };
+    const child = children.get(id)!;
+    child.once("error", discard);
+    child.once("exit", discard);
+  } catch {
+    // Optional startup must not prevent the host from serving the room.
+  }
+}
+
 // Keep at most four warm Codex and RBel pairs. Never share a session across conversations.
 const servers = new Map<
   number,
@@ -355,16 +393,8 @@ async function respond(delivery: Delivery) {
         if (value) env[key] = value;
       }
       const id = start(args, scratch, env, false);
-      const worker = start(
-        [
-          bin,
-          ":memory:",
-          resolve(here, "../../areas/cwr/adapters/codex-hosted.rbel.md"),
-        ],
-        resolve(here, "../.."),
-        {},
-        false,
-      );
+      const worker = spareWorker ?? startWorker();
+      spareWorker = undefined;
       children.get(worker)!.once("close", () => {
         void stop(id);
       });
@@ -897,6 +927,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
   }
 }
 try {
+  prepareWorker();
   for await (const line of createInterface({ input: app.stdout })) {
     const [op, ...params] = JSON.parse(line);
     const value = await call(op, ...params);
