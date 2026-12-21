@@ -29,4 +29,4 @@ pub(super) use repeated_search::RepeatedSearch;
 #[cfg(rbel_startup_images)]
 mod pair;
 #[cfg(rbel_startup_images)]
-pub(super) use pair::{pair_order, PairOrder};
+pub(super) use pair::{binary, Binary, PairOrder};
