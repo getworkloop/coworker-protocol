@@ -1,3 +1,4 @@
+import { printData, readData } from "./wire.ts";
 import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -5,16 +6,19 @@ import { DatabaseSync } from "node:sqlite";
 import { readTicket, type Recovery } from "./restart.ts";
 // One local connection per request. Only the host holding the room lock
 // can replace stale sockets. The status endpoint never reads commands.
-function address(graph: string, control = false) {
-  const path = graph + (control ? "/control.sock" : "/status.sock");
+function address(graph: string, control: boolean, rbel: boolean) {
+  const path = graph +
+    (rbel
+      ? (control ? "/c.rbel" : "/s.rbel")
+      : (control ? "/control.sock" : "/status.sock"));
   if (new TextEncoder().encode(path).length >= 104) {
     throw Error("Operator socket path too long");
   }
   return { transport: "unix", path } as const;
 }
 
-function listen(graph: string, control: boolean) {
-  const endpoint = address(graph, control);
+function listen(graph: string, control: boolean, rbel: boolean) {
+  const endpoint = address(graph, control, rbel);
   try {
     if (!Deno.lstatSync(endpoint.path).isSocket) {
       throw Error("Expected a socket at " + endpoint.path);
@@ -48,16 +52,20 @@ export function serveStatus(
   let serial = 0;
   const clients = new Map<
     number,
-    { client: Deno.UnixConn; pendingWritesAtConnect: number }
+    { client: Deno.UnixConn; rbel: boolean; pendingWritesAtConnect: number }
   >();
   const tickets = new Map<
     number,
     { action: string; ticket: Awaited<ReturnType<typeof readTicket>> }
   >();
-  async function accept(client: Deno.UnixConn, mutable: boolean) {
+  async function accept(
+    client: Deno.UnixConn,
+    mutable: boolean,
+    rbel: boolean,
+  ) {
     if (clients.size >= 16) return client.close();
     const id = ++serial;
-    clients.set(id, { client, pendingWritesAtConnect: writes() });
+    clients.set(id, { client, rbel, pendingWritesAtConnect: writes() });
     if (!mutable) return request(id, "status");
     const timer = setTimeout(() => client.close(), 5000);
     try {
@@ -83,10 +91,23 @@ export function serveStatus(
     clients.delete(id);
   }
   for (const mutable of control ? [false, true] : [false]) {
-    const listener = listen(graph, mutable);
-    (async () => {
-      for await (const client of listener) void accept(client, mutable);
-    })();
+    // Old release tools connect to the .sock endpoints without negotiation.
+    for (const rbel of [true, false]) {
+      const listener = listen(graph, mutable, rbel);
+      (async () => {
+        while (true) {
+          // macOS can report EINVAL when a client disappears before accept.
+          const client = await listener.accept().catch((error) => {
+            if (
+              Deno.build.os === "darwin" && error instanceof TypeError &&
+              error.message.includes("os error 22")
+            ) return listener.accept();
+            throw error;
+          });
+          void accept(client, mutable, rbel);
+        }
+      })();
+    }
   }
 
   function transition(
@@ -114,7 +135,7 @@ export function serveStatus(
     counts: number[],
     position: number | null,
   ) {
-    const { client, pendingWritesAtConnect } = clients.get(id)!;
+    const { client, rbel, pendingWritesAtConnect } = clients.get(id)!;
     clients.delete(id);
     const now = performance.now();
     if (state === "running") began = undefined;
@@ -130,7 +151,7 @@ export function serveStatus(
       waitingDeliveries,
     ] = counts;
     const data = new TextEncoder().encode(
-      JSON.stringify({
+      (rbel ? printData : JSON.stringify)({
         graph,
         instance,
         release: managed?.release,
@@ -247,9 +268,21 @@ export function snapshotDetails(
 
 export async function inspect(folder: string, action: Action = "status") {
   const graph = Deno.realPathSync(folder);
-  using socket = await Deno.connect(address(graph, action !== "status"));
+  let rbel = true;
+  using socket = await Deno.connect(address(graph, action !== "status", true))
+    .catch((error) => {
+      if (
+        !(error instanceof Deno.errors.NotFound ||
+          error instanceof Deno.errors.ConnectionRefused)
+      ) throw error;
+      rbel = false;
+      return Deno.connect(address(graph, action !== "status", false));
+    });
   if (action !== "status") await socket.write(Uint8Array.of(commands[action]));
-  const snapshot = await new Response(socket.readable).json();
+  const response = new Response(socket.readable);
+  const snapshot = rbel
+    ? readData(await response.text())
+    : await response.json();
   if (snapshot.graph !== graph) throw Error("Wrong graph");
   if (
     action === "status" && snapshot.database === "launch-v4.sqlite" &&
