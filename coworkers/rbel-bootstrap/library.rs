@@ -1471,9 +1471,31 @@ impl Evaluator {
     #[cfg(rbel_startup_images)]
     fn whole_comparison_with_limit(&mut self, args: &[Value], globe: &Value,
                                    limit: usize) -> Option<Value> {
+        if args.len() < 2 { return None; }
+        self.check_whole_order(globe)?;
+        let mut last = 0;
+        let mut ordered = true;
+        for arg in args {
+            let count = Self::whole_count(arg, limit)?;
+            ordered &= last <= count;
+            last = count;
+        }
+        Some(Value::truth(ordered))
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn whole_count(arg: &Value, limit: usize) -> Option<usize> {
+        base::aot::whole_length(arg, limit).or_else(|| {
+            if limit != usize::MAX { return None; }
+            base::compact_integer_text(arg)?.parse::<usize>().ok()
+        })
+    }
+
+    #[cfg(rbel_startup_images)]
+    fn check_whole_order(&mut self, globe: &Value) -> Option<()> {
         // rbel/whole-order compares adjacent unary counts. Only use the
         // canonical, nonnegative representation and the live standard table.
-        if args.len() < 2 || base::function_observer::active() || self.trace.is_some()
+        if base::function_observer::active() || self.trace.is_some()
             || self.compiled_character_check || !identical(globe, &self.globals["globe"])
             || !self.stable_embedded_printer_spelling() || !self.private_controls_current()
             || !self.library_definitions_current() || !self.region_sources_current()
@@ -1494,20 +1516,7 @@ impl Evaluator {
             live = fields.1.clone();
         }
         if !matches!(live, Value::Nil) { return None; }
-        let mut last = 0;
-        let mut ordered = true;
-        for arg in args {
-            // Versioned lookup passes an unlimited bound. Accept compact
-            // checkpoints there without materializing a unary numerator.
-            // Negative or oversized versions still use the public predicate.
-            let count = base::aot::whole_length(arg, limit).or_else(|| {
-                if limit != usize::MAX { return None; }
-                base::compact_integer_text(arg)?.parse::<usize>().ok()
-            })?;
-            ordered &= last <= count;
-            last = count;
-        }
-        Some(Value::truth(ordered))
+        Some(())
     }
 
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
@@ -1560,6 +1569,17 @@ impl Evaluator {
         if !super::base::function_observer::active() && target.as_ref().is_some_and(|(name, _)| name.as_ref() == "<") {
             if let Some(values) = closure_regions::bounded_list(args.clone(), 2) {
                 if let [left, right] = values.as_slice() {
+                    // Check each integer before the generic compact scan exhausts
+                    // its shared unary budget on two large message IDs.
+                    #[cfg(rbel_startup_images)]
+                    if self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
+                        && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
+                        && self.check_whole_order(globe).is_some()
+                    {
+                        if let (Some(a), Some(b)) = (Self::whole_count(left, usize::MAX), Self::whole_count(right, usize::MAX)) {
+                            return Ok(list([Value::truth(a < b)]));
+                        }
+                    }
                     if super::base::is_valid_compact_decimal(left)
                         && super::base::is_valid_compact_decimal(right)
                         && self.trusted_printer_image
@@ -2646,6 +2666,31 @@ mod tests {
         evaluate(&mut e, "(set <= (fn args 'changed))");
         assert!(e.whole_comparison(&args, &globe).is_none());
         crate::assert_value(&evaluate(&mut e, "(<= nil t t)"), "changed");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn strict_integer_order_handles_large_checkpoints_without_fallback() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "<");
+        let globe = e.globals["globe"].clone();
+        let call = |left, right| [op.clone(), list([left, right]), Value::Nil, globe.clone()];
+        for cursor in [2048, 3100, 32768] {
+            for delta in [-1, 0, 1] {
+                let args = call(crate::eval::integer_value(cursor + delta), crate::eval::integer_value(cursor));
+                crate::assert_value(&e.fast_library(&args).unwrap(), if delta < 0 { "(t)" } else { "(nil)" });
+            }
+        }
+        let compact = evaluate(&mut e, r#"(rbel/integer/from-text "1000000000")"#);
+        let args = call(crate::eval::integer_value(3100), compact);
+        crate::assert_value(&e.fast_library(&args).unwrap(), "(t)");
+        let registry = value_for(&symbol("bel/comfns"), globe.clone()).unwrap();
+        let Value::Pair(head) = &registry else { unreachable!() };
+        let tail = head.borrow().1.clone();
+        head.borrow_mut().1 = registry.clone();
+        assert!(matches!(e.fast_library(&args).unwrap(), Value::Nil));
+        head.borrow_mut().1 = tail;
     }
 
     #[test]

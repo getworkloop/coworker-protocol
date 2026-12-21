@@ -4811,6 +4811,13 @@ Reattachment rejects partial foreign and interrupted restorations.
 => t
 ```
 
+Strict integer order handles large checkpoints without fallback.
+
+```rbel example=native-strict-integer-order-handles-large-checkpoints-without-fallback
+(rust/test "eval::library::tests::strict_integer_order_handles_large_checkpoints_without_fallback")
+=> t
+```
+
 Symbol conjunction tracks live rows and declines shadowed calls.
 
 ```rbel example=native-symbol-conjunction-tracks-live-rows-and-declines-shadowed-calls
