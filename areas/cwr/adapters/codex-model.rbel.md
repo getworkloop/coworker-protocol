@@ -182,7 +182,7 @@ can reach the CWR callback.
     (operation-request "turn/start" (list (list "threadId" thread) '("input" nil)))))
 ```
 
-Conversation reads supply JSON in `output_text`. Send it directly so
+Conversation reads supply RBel data in `output_text`. Send it directly so
 Codex can use the returned IDs in the next call. For other operations,
 show the full CWR outcome.
 
