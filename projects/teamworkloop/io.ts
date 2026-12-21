@@ -1,3 +1,4 @@
+import { chatTime } from "./chat_time.ts";
 import { dialRoom } from "./room_host.ts";
 import { printEvent, readRequest } from "./graph_protocol.ts";
 import { printData, readData } from "./wire.ts";
@@ -755,6 +756,8 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     }
     case "random":
       return crypto.getRandomValues(new Uint8Array(a)).toHex();
+    case "chat-time":
+      return chatTime(a, b, c);
     case "mention":
       return /^\s*@assistant(?:\s|$)/u.test(a);
     case "subscribe":

@@ -395,7 +395,9 @@ requests that are still pending to the queue.
       (list 'array (to-text work) (record/get message 'text)
             (symbol-to-text (record/get message 'author_ref))
             (third (record/get message 'conversation_ref)) (third source)
-            (if (record/get message 'schedule_ref) t 'false)))))
+            (if (record/get message 'schedule_ref) t 'false)
+            (or (record/get message 'posted_ms) 0)
+            (if (record/get message 'files) t 'false)))))
 
 ```
 
@@ -442,16 +444,22 @@ receipt so the caller can retry the stop even after the host restarts.
             '(array "stopped"))
         '(array "denied"))))
 
-(define-function launch/reply (key text time updates failed)
+(define-function launch/reply (key text time updates failed (optional plan))
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
     (unless work (error 'wrong-response))
-    (launch/edit (function ()
-      (cwr/request--invocation launch/responder (record/get (cwr/read--resource launch/assistant work) 'conversation_ref) 'reply_to--message
-        (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
-        (cwr/get--session-grants launch/responder))
-      (let outcome (cwr/read--resource launch/responder (cwr/await--outcome launch/responder work))
-        (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))
-      (launch/mark work (if (= failed "failed") "failed" "completed"))))
+    (let saved (launch/edit (function ()
+      (with (job (cwr/read--resource launch/assistant work)
+             target (record/get job 'conversation_ref)
+             decision (when plan (launch/chat-schedule job target plan))
+             answer (if decision (first decision) text))
+        (cwr/request--invocation launch/responder target 'reply_to--message
+          (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text answer))
+          (cwr/get--session-grants launch/responder))
+        (let outcome (cwr/read--resource launch/responder (cwr/await--outcome launch/responder work))
+          (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))
+        (launch/mark work (if (= failed "failed") "failed" "completed"))
+        (second decision))))
+      (when saved (launch/index saved)))
     (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
@@ -472,6 +480,10 @@ The in-memory index contains pending refs only and is rebuilt on open.
   (let row (cwr/find--record graph ref (first (cwr/get--graph-state graph)))
     (when row (first (drop row 3)))))
 
+(define-function launch/can-reply ()
+  (safe (cwr/authorize--operation launch/assistant 'reply_to--message
+          (cwr/get--session-grants launch/assistant))))
+
 (define-function launch/allowed (name target)
   (safe
     (with (member (launch/session name launch/sessions)
@@ -481,11 +493,10 @@ The in-memory index contains pending refs only and is rebuilt on open.
       (cwr/authorize--operation member 'respond_to--message grants)
       (cwr/authorize--operation launch/assistant 'execute--invocation
         (cwr/get--session-grants launch/assistant))
-      (cwr/authorize--operation launch/assistant 'reply_to--message
-        (cwr/get--session-grants launch/assistant))
       (cwr/read--resource member target)
       (cwr/read--resource launch/assistant target)
-      (and (= "open" (first (drop (get (third target) (launch/directory)) 4)))
+      (and (launch/can-reply)
+           (= "open" (first (drop (get (third target) (launch/directory)) 4)))
            (identical? 'assistant (record/get (record/get fixture 'bindings) 'assistant))
            (contains? (record/get fixture 'manual_integrations) '(assistant assistant))
            (record/get (record/get fixture 'execution_grants) '(assistant assistant))
@@ -509,6 +520,36 @@ The in-memory index contains pending refs only and is rebuilt on open.
       (when (or (not earliest) (< due earliest)) (set earliest due))))
     (list 'array (or earliest 'null))))
 
+(define-function launch/create-schedule (ref name target due instruction)
+  (launch-store/save--schedule launch/draft ref
+    (record/create 'name name 'target target 'coworker 'assistant 'instruction instruction
+                   'revision 1 'due due 'status "pending")))
+
+; A chat confirmation and the schedule it describes share one log batch.
+; Only the original response supplies the caller, source and destination.
+(define-function launch/chat-schedule (job target plan)
+  (with (actor (record/get job 'caller_ref)
+         name (symbol-to-text actor)
+         source (record/get job 'source_message_ref)
+         original (cwr/read--resource launch/assistant source)
+         posted (record/get original 'posted_ms)
+         key (append "chat:" (rbel/integer/to-text (third source)))
+         ref (cwr/create--ref launch/instance 'schedule (list actor key))
+         due (third plan)
+         room (get (third target) (launch/directory)))
+    ; Codex did not answer this turn. Keep both halves in public history,
+    ; but never inject the already handled request as unanswered context.
+    (launch-store/handled launch/draft source)
+    (if (not due) (list (second plan))
+        (or (not posted) (<= (launch/ms due) (launch/ms posted)))
+        (list "Nothing scheduled. That time has passed. Please specify a future time, for example 3 pm Eastern tomorrow.")
+        (or (not (launch/allowed name target)) (launch/saved launch/draft ref))
+        (list "I couldn't save a schedule in this conversation.")
+        (do (launch/create-schedule ref name target due (first (drop plan 3)))
+            (list (append "Scheduled @assistant for " (second plan) " in " (second room)
+                          " (conversation " (rbel/integer/to-text (third target)) "). Schedule " key ".")
+                  ref)))))
+
 (define-function launch/schedule (op name key text target due now)
   (with (member (launch/session name launch/sessions)
          actor (first (cwr/resolve--session member))
@@ -525,9 +566,7 @@ The in-memory index contains pending refs only and is rebuilt on open.
                        (launch-store/save--schedule launch/draft ref (record/with old 'status "cancelled"))
                        old))
                  (and create (> (launch/ms due) (launch/ms now)) (launch/allowed name target))
-                 (launch-store/save--schedule launch/draft ref
-                   (record/create 'name name 'target target 'coworker 'assistant 'instruction text
-                                  'revision 1 'due due 'status "pending")))))))
+                 (launch/create-schedule ref name target due text))))))
     (if data
         (do (unless (= op "get-schedule") (launch/index ref))
             (list 'array "schedule" key (record/get data 'status) (record/get data 'due)
@@ -589,21 +628,26 @@ can repeat this check for the same pending response.
                 (record/with data 'status status 'reason "destination or access unavailable")
                 (record/with data 'status status))))))))
 
+; A revoked caller cannot authorize Stop. Close the pending response as
+; its executor and exclude the source from future provider history.
+(define-function launch/skip (work)
+  (let job (cwr/read--resource launch/assistant work)
+    (launch/edit (function ()
+      (cwr/fail--unfinished-response launch/draft 'assistant work)
+      (launch/mark work "skipped")))
+    (set launch/queue (filter launch/queue (function (ref) (not (= ref work))))
+         launch/stopped (bel/cons
+           (list 'array (third (record/get job 'conversation_ref))
+                        (third (record/get job 'source_message_ref))
+                        (symbol-to-text (record/get job 'caller_ref)) "") launch/stopped))
+    '(array)))
+
 (define-function launch/start-scheduled (key)
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
     (let data (launch/saved launch/instance (launch/origin work))
-      (with (name (record/get data 'name) target (record/get data 'target))
-        (if (launch/allowed name target)
-            (do (launch/edit (function () (launch/mark work "running"))) '(array t))
-            ; A revoked caller cannot authorize Stop. Close the pending
-            ; response as its executor and exclude its source from delivery.
-            (do (launch/edit (function ()
-                  (cwr/fail--unfinished-response launch/draft 'assistant work)
-                  (launch/mark work "skipped")))
-                (set launch/queue (filter launch/queue (function (ref) (not (= ref work))))
-                     launch/stopped (bel/cons
-                       (list 'array (third target) (record/get data 'source) name "") launch/stopped))
-                '(array)))))))
+      (if (launch/allowed (record/get data 'name) (record/get data 'target))
+          (do (launch/edit (function () (launch/mark work "running"))) '(array t))
+          (launch/skip work)))))
 ```
 
 ## Route a host command
@@ -624,6 +668,10 @@ can continue to use JSON. Both readers preserve tagged timestamps.
       (rbel/integer/from-text (second value))
       value))
 ; Work updates are for room readers, never input to later assistant turns.
+(define-function launch/provider-history? (ref)
+  (and (not (find launch/stopped (function (row) (= (third row) (third ref)))))
+       (not (record/get (cwr/read--resource launch/assistant ref) 'handled_locally))))
+
 (define-function launch/input (ref) (take (launch/read launch/assistant ref) 8))
 
 ; All channels share a roster. A replacement thread may only replay posts
@@ -632,7 +680,7 @@ can continue to use JSON. Both readers preserve tagged timestamps.
   (let row (safe (cwr/read--record launch/instance 'assistant ref
                     (first (cwr/get--graph-state launch/instance))))
     (and row (all? launch/people (function (person) (contains? (third row) person)))
-         (not (find launch/stopped (function (entry) (= (third entry) (third ref))))))))
+         (launch/provider-history? ref))))
 
 ; Other CWR sessions can register coworkers while this connection stays open.
 ; Only send public references and action names, matching the CLI's JSON.
@@ -846,7 +894,7 @@ and conversation number in that order. A rejected read returns `null`.
           (let fresh (filter refs (function (ref)
                          (and (> (third ref) through) (or (= source 0) (< (third ref) source))
                               (if (= text "upgrade") (launch/replayable? ref)
-                                  (not (find launch/stopped (function (row) (= (third row) (third ref)))))))))
+                                  (launch/provider-history? ref)))))
             (let settings (cwr/session-settings launch/assistant)
               (list 'array (record/get settings 'instructions)
                 (bel/cons 'array (map fresh launch/input))
@@ -854,8 +902,9 @@ and conversation number in that order. A rejected read returns `null`.
                 (let row (get n (launch/directory))
                   (or (when (and (= through 0) (> (third (drop row 1)) 0))
                         (let parent (cwr/create--ref launch/instance 'message (third (drop row 1)))
-                          (when (or (not (= text "upgrade")) (launch/replayable? parent))
-                            (safe (launch/input parent)))))
+                          (safe (when (if (= text "upgrade") (launch/replayable? parent)
+                                          (launch/provider-history? parent))
+                                  (launch/input parent)))))
                       '(array)))
                 (or (record/get (record/get settings 'preferences) 'model) 'null)
                 (if (> source 0)
@@ -901,6 +950,9 @@ and conversation number in that order. A rejected read returns `null`.
         (and enabled (= op "jobs"))
         (bel/cons 'array (map launch/queue (function (work)
           (if (= name "worker") (launch/job work) (take (launch/job work) 6)))))
+        (and enabled (= op "chat-schedule"))
+        (if (launch/can-reply) (launch/reply name nil text nil nil key)
+            (launch/skip (find launch/queue (function (ref) (= name (to-text ref))))))
         (and enabled (= op "reply")) (launch/reply name key text (second rest) (third rest))
         (error 'invalid-command)))))
 

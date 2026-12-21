@@ -192,6 +192,8 @@ the control socket reports the log is frozen.
 (request "wake" 10)
 (set ordered (rest (request "jobs")))
 (assert-equal (map ordered third) '("[Scheduled for @assistant] first" "[Scheduled for @assistant] second"))
+(request "ask" "randall" "chat" "@assistant at 3 pm UTC, check" 1 10)
+(set pending-chat (first (reverse (rest (request "jobs")))))
 (stop room)
 ; Reopen only this disposable graph with the worker's reply grant withdrawn.
 (set restricted (append root "/restricted"))
@@ -204,6 +206,7 @@ the control socket reports the log is frozen.
 (set room (io "start" (arr binary "--project" restricted database "assistant")))
 (assert-equal (receive room) '(array "ready"))
 (assert-equal (request "schedule" "randall" "new" "new" 1 30 1) '(array "conflict" "new"))
+(assert-equal (request "chat-schedule" (second pending-chat) (arr "3 pm UTC" 30 "check") 15) '(array))
 (map ordered (function (job) (assert-equal (request "start-scheduled" (second job)) '(array))))
 (assert-equal (request "wake" 20) '(array))
 (assert-equal (map '("first" "second" "later") status) '("skipped" "skipped" "skipped"))
@@ -211,6 +214,9 @@ the control socket reports the log is frozen.
 (stop room)
 (reopen)
 (assert-equal (request "jobs") '(array))
+; Skipped requests must also stay out of a new branch's parent context.
+(set child (second (request "create" "randall" "child" "Follow up" 1 (first (drop pending-chat 5)))))
+(assert-equal (first (drop (request "undelivered" 0 0 "" child) 4)) '(array))
 (stop room)
 (say "Passed equal deadlines and revoked worker reply permission")
 ```

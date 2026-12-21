@@ -72,3 +72,17 @@ become shared with conversation readers when it runs.
     data))
 (export save--schedule)
 ```
+
+The host resolves schedule requests without a provider turn. Mark the
+source in the same batch as its confirmation or clarification.
+
+```rbel code
+(define-function handled (instance ref)
+  (with (state (cwr/get--graph-state instance)
+         row (cwr/find--record instance ref (first state))
+         next (+ 1 (first state)))
+    (commit--checkpoint instance next
+      (list (list ref next (third row)
+        (record/with (third (rest row)) 'handled_locally t))) (third state))))
+(export handled)
+```

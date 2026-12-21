@@ -425,6 +425,39 @@ done
 
 ## Schedule one assistant turn
 
+In an assistant room, send a message like this before 3 pm Eastern.
+
+> @assistant at 3 pm Eastern, check the build and report here.
+
+Wait for the confirmation in that conversation. For example, on December 21
+in the general channel you might see this reply.
+
+> Scheduled @assistant for 2026-12-21 at 3:00 PM Eastern (America/New_York) in #general (conversation 1). Schedule chat:12.
+
+You can now disconnect. The host runs the instruction once it is due and
+posts the answer in that same conversation. The confirmation and schedule
+commit together. The identifier works with the inspection and cancellation
+frames below.
+
+This first chat form accepts a text-only request beginning with
+`@assistant at`, a 12-hour time with am or pm, Eastern or UTC, an optional
+`today` or `tomorrow`, then a comma and the instruction. The date defaults
+to the day the message was posted in the specified zone. CWR compares the
+deadline to the original post time. If the thread is busy until after a
+valid deadline, the request runs once when the worker catches up.
+If the time was already past when you sent the message, the zone was missing,
+or the clock skipped or repeated that hour, send a new request with an
+unambiguous future time.
+
+Reproduce the [chat test](test_chat_schedule.rbel.md) after building the host.
+
+```sh
+deno test projects/teamworkloop/test_chat_time.ts
+deno run -A projects/teamworkloop/io.ts test_chat_schedule
+```
+
+### Structured requests
+
 After the host build, run this [disposable restart test](test_schedule.rbel.md)
 from the repository root. It uses a fake coworker, a temporary graph and
 explicit clock values. No Desktop app or provider account is needed.
@@ -465,8 +498,8 @@ a skip. A pending turn has no expiry and runs on startup or resume if overdue.
 The source, single response request and consumed schedule commit together.
 The normal worker can retry interrupted inference. At most one reply commits,
 but external effects can repeat. Use the graph and source message reference
-for deduplication when the receiving tool supports it. Desktop discovery,
-recurring schedules and natural language setup remain outside this test.
+for deduplication when the receiving tool supports it. Desktop discovery and
+recurring schedules remain outside this test.
 
 ## Leave work with the Studio
 
