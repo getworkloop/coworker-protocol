@@ -486,7 +486,7 @@ same row in the history.
 Use an integer from −3 to +3. Zero means the observer cannot judge.
 Send null or up to 2,000 UTF-16 code units of nonblank text for the reason.
 The host checks conversation membership, join cutoff and resource access
-before returning any receipt. If version 7 replaces 6 after the commit,
+before returning any receipt. If a later version replaces 6 after the commit,
 the identical save still returns grade 10 while authorized. A new save
 against 6 requires reassessment. Changing the original request is a conflict.
 
