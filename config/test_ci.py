@@ -16,7 +16,8 @@ JEV = Path(".github/workflows/jev-shadow.yml")
 LINK = Path(".github/workflows/link-stack.yml")
 OWNERS = Path(".github/CODEOWNERS")
 RULES = Path("infra/github/rulesets.tf.json")
-OUTPUTS = (NAMES, NATIVE, JEV, LINK, OWNERS, RULES)
+TIMING = Path(".github/workflows/rbel-timing.yml")
+OUTPUTS = (NAMES, NATIVE, JEV, LINK, TIMING, OWNERS, RULES)
 
 
 class DocumentArguments(unittest.TestCase):
@@ -150,6 +151,41 @@ esac
             self.assertIn("incomplete", self.invoke("test", status=1).stderr)
             registry.write_text(doc.replace("a::one_test", "a::missing"))
             self.assertIn("regenerate", self.invoke("test", status=1).stderr)
+
+    def test_manual_timing(self):
+        from unittest.mock import patch
+        tools = self.root / "tmp/timing"
+        tools.mkdir(parents=True)
+        (tools / "rbel").symlink_to(self.binary)
+        (tools / "build.json").write_text('{"started":0,"finished":1}')
+        suite = tools / "rbel-tests"
+        suite.write_text("""#!/bin/sh
+if [ "$1" = --list ]; then
+  printf 'a::one: test\\n\\n1 test, 0 benchmarks\\n'
+  exit
+fi
+echo 'test a::one ... ok <1.234s>'
+echo 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out;'
+""")
+        suite.chmod(0o755)
+        root = self.root / "areas/rbel"
+        root.mkdir(parents=True)
+        (root / "test-live.rbel.md").write_text("```rbel example=live\nt\n=> t\n```\n")
+        with patch.dict(os.environ, RBEL_NATIVE_TESTS=str(suite)):
+            doc = self.invoke("test", "--register-native").stdout
+        (root / "test-native.rbel.md").write_text(doc)
+
+        def timing(label):
+            return subprocess.run([ROOT / "config/time_suite.py", label], cwd=self.root,
+                                  text=True, capture_output=True, timeout=10)
+
+        for label in ("full-1", "full-2", "full-3", "split-1", "split-2", "report"):
+            result = timing(label)
+            self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("2 tests passed exactly once", result.stdout)
+        self.assertIn("1.234s", result.stdout)
+        shutil.copyfile(tools / "split-1.json", tools / "split-2.json")
+        self.assertIn("duplicate or unexpected", timing("report").stderr)
 
     def prepare_ci(self):
         shutil.copytree(ROOT / "config", self.root / "config")
@@ -341,6 +377,7 @@ esac
         stale, missing = self.root / NAMES, self.root / NATIVE
         (self.root / JEV).write_bytes(b"stale")
         (self.root / LINK).unlink()
+        (self.root / TIMING).unlink()
         (self.root / OWNERS).unlink()
         (self.root / RULES).write_bytes(b"stale")
         stale.write_bytes(b"stale")

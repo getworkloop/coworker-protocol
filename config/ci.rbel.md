@@ -6,7 +6,7 @@ for developers first, correctness second, and runtime performance third.
 
 Edit this file to change the workflows, who reviews a change, or which
 checks GitHub requires before merge. Run `rbel config/ci.rbel.md --check`
-from the repository root to compare all six outputs. Omit `--check` to
+from the repository root to compare all seven outputs. Omit `--check` to
 regenerate them. The [shared generator](generate.rbel.md) handles both modes.
 
 RBel puts the function first. Here `(require "generate.rbel.md")` loads
@@ -708,6 +708,7 @@ CWP, CWR and RBel roots. Ordinary `INTENT.md` files remain outside it.
     "/config/generate.rbel.md"
     "/config/check-default-build.sh"
     "/config/test_ci.py"
+    "/config/time_suite.py"
     "/coworkers/test-selection/"
     "/infra/github/"
     "/coworkers/rbel-bootstrap/**/*.rs"
@@ -836,10 +837,67 @@ existing rulesets even if their GitHub display names change.
     (list 'object (list "resource" resources))))
 ```
 
+## Manual suite timing
+
+Dispatch `rbel-timing.yml` on main. One build supplies all five test workers.
+Three full runs verify the registry and measure each test. Two workers then
+divide the same catalog by median duration. The report checks coverage and
+compares wall time including artifact downloads. Use a fresh dispatch for
+each comparison. This experiment has no release step or merge requirement.
+
+```rbel code=timing
+(define-function ci/timing-upload (label path)
+  (list 'object
+    '("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
+    (list "with" (list 'object (list "name" (append "timing-" label))
+      (list "path" path) '("if-no-files-found" "error") '("retention-days" 3)
+      '("overwrite" t)))))
+
+(set ci/timing-download
+  '(object
+    ("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
+    ("with" (object ("pattern" "timing-*") ("merge-multiple" t) ("path" "tmp/timing")))))
+
+(define-function ci/timing-workers (needs labels)
+  (list 'object '("runs-on" "ubuntu-latest") (list "needs" needs)
+    '("timeout-minutes" 45)
+    (list "strategy" (list 'object '("fail-fast" false)
+      (list "matrix" (list 'object (list "sample" labels)))))
+    (list "steps" (list 'array (ci/checkout 1) ci/timing-download
+      (ci/run "chmod +x tmp/timing/rbel tmp/timing/rbel-tests")
+      (ci/run "python3 config/time_suite.py ${{ matrix.sample }}")
+      (ci/timing-upload "${{ matrix.sample }}" "tmp/timing/${{ matrix.sample }}.json")))))
+
+(define-function ci/timing ()
+  (list 'object
+    '("name" "Measure RBel suite")
+    '("on" (object ("workflow_dispatch" null)))
+    '("permissions" (object ("contents" "read")))
+    (list "jobs" (list 'object
+      (list "build" (list 'object '("runs-on" "ubuntu-latest")
+        '("if" "github.ref == 'refs/heads/main'") '("timeout-minutes" 30)
+        (list "steps" (list 'array (ci/checkout 1)
+          (ci/step "Build the native harness and CLI once"
+            "mkdir -p tmp/timing
+start=$(date +%s.%N)
+export RBEL_IMAGE_CACHE=$RUNNER_TEMP/images
+sh coworkers/rbel-bootstrap/build.sh tmp/timing/rbel-tests --test
+sh coworkers/rbel-bootstrap/build.sh tmp/timing/rbel --no-pgo
+printf '{\"started\":%s,\"finished\":%s}' \"$start\" \"$(date +%s.%N)\" > tmp/timing/build.json")
+          (ci/timing-upload "tools" "tmp/timing/")))))
+      (list "baseline" (ci/timing-workers "build" '(array "full-1" "full-2" "full-3")))
+      (list "split" (ci/timing-workers "baseline" '(array "split-1" "split-2")))
+      (list "report" (list 'object '("runs-on" "ubuntu-latest") '("needs" "split")
+        '("timeout-minutes" 5)
+        (list "steps" (list 'array (ci/checkout 1) ci/timing-download
+          (ci/run "chmod +x tmp/timing/rbel
+python3 config/time_suite.py report >> \"$GITHUB_STEP_SUMMARY\"")))))))))
+```
+
 ## Generate or check
 
 Validate names and IDs before rendering any files. The [shared generator](generate.rbel.md)
-compares all six files in check mode or stages them for replacement with rollback.
+compares all seven files in check mode or stages them for replacement with rollback.
 
 ```rbel code=outputs
 (define-function ci/render (workflow)
@@ -855,6 +913,8 @@ compares all six files in check mode or stages them for replacement with rollbac
               (ci/render (ci/jev)))
         (list ".github/workflows/link-stack.yml"
               (ci/render (ci/link-stack)))
+        (list ".github/workflows/rbel-timing.yml"
+              (ci/render (ci/timing)))
         (list ".github/CODEOWNERS" (ci/codeowners))
         (list "infra/github/rulesets.tf.json"
               (append (std/json/encode-tagged (ci/rulesets)) (list \lf)))))
@@ -862,7 +922,7 @@ compares all six files in check mode or stages them for replacement with rollbac
 (set ci/result (config/document "config/ci.rbel.md" ci/outputs))
 ```
 
-From the repository root, build the CLI without PGO and regenerate all six files.
+From the repository root, build the CLI without PGO and regenerate all seven files.
 
 ```sh
 mkdir -p tmp
