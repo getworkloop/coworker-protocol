@@ -337,11 +337,13 @@ reply when a CWR operation fails.
                   answer)))))))))
 (export queued-runner)
 (export with-checkpoint)
-(define-function reply-tools ()
+(define-function reply-tools ((optional actions))
   (let tools (record/get (working-options "") "dynamicTools")
     (std/json/decode-tagged
       (std/json/encode
-        (filter tools (function (tool) (= (record/get tool "name") "cwr_reply")))
+        (filter tools (function (tool)
+          (contains? (if actions '("cwr_reply" "cwr_list_actions" "cwr_invoke_action") '("cwr_reply"))
+                     (record/get tool "name"))))
         (wire-array wire-tool)))))
 (export reply-tools)
 (export operation-result)

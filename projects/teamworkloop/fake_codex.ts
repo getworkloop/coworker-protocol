@@ -1,4 +1,5 @@
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
+const observe = Deno.args.includes("--actions");
 const root = Deno.env.get("CODEX_HOME")!;
 const send = (value: unknown) => console.log(JSON.stringify(value));
 const log = (id: string) => root + "/thread-" + id;
@@ -8,6 +9,36 @@ for await (
     .pipeThrough(new TextLineStream())
 ) {
   const { id, method, params } = JSON.parse(line);
+  if (observe && [36, 37, 38, 39].includes(id)) {
+    if (JSON.parse(line).result?.success !== false) {
+      throw Error("Expected rejection");
+    }
+    Deno.writeTextFileSync(root + "/acks", id + "\n", { append: true });
+  }
+  if (observe && (id === 40 || id === 41)) {
+    const result = JSON.parse(line).result;
+    if (
+      !result.success ||
+      !result.contentItems[0].text.includes(
+        id === 40 ? "@assistant--observe--resource" : "grade_ref",
+      )
+    ) throw Error("Action failed " + line);
+    if (
+      id === 40 &&
+      ![
+        "input",
+        "score",
+        "reason",
+        "output",
+        "grade_ref",
+        "version_ref",
+        "progress",
+      ].every(
+        (key) => result.contentItems[0].text.includes(key),
+      )
+    ) throw Error("Missing action schema");
+    Deno.writeTextFileSync(root + "/acks", id + "\n", { append: true });
+  }
   if (method === "initialize") send({ id, result: { ready: true } });
   if (method === "thread/start" || method === "thread/resume") {
     if (params.approvalPolicy !== "never" || params.sandbox !== "read-only") {
@@ -18,10 +49,13 @@ for await (
     if (method === "thread/start") {
       if (params.ephemeral !== false) throw Error("expected persistent thread");
       if (
-        params.dynamicTools?.length !== 1 ||
+        params.dynamicTools?.length !== (observe ? 3 : 1) ||
+        (observe &&
+          (params.dynamicTools[1].name !== "cwr_list_actions" ||
+            params.dynamicTools[2].name !== "cwr_invoke_action")) ||
         params.dynamicTools[0].name !== "cwr_reply"
       ) {
-        throw Error("expected only the CWR reply tool");
+        throw Error("unexpected CWR tools");
       }
       Deno.writeTextFileSync(log(threadId), "");
     } else Deno.statSync(log(threadId));
@@ -81,6 +115,63 @@ for await (
     ) continue;
     Deno.writeTextFileSync(root + "/calls", "done\n", { append: true });
     send({ id, result: { turn: { id: String(id) } } });
+    if (observe) {
+      for (
+        const [rpc, address, input] of [
+          [36, "@assistant--observe--resource", { score: 1, reason: "   " }],
+          [37, "@assistant--observe--resource", {
+            score: 1,
+            reason: "😀".repeat(1001),
+          }],
+          [38, "@randall--observe--resource", { score: 1 }],
+          [39, "@assistant--observe--resource", {
+            score: 1,
+            observer: "randall",
+          }],
+        ]
+      ) {
+        send({
+          id: rpc,
+          method: "item/tool/call",
+          params: {
+            threadId,
+            turnId: String(id),
+            callId: String(rpc),
+            tool: "cwr_invoke_action",
+            arguments: { address, input },
+          },
+        });
+      }
+      send({
+        id: 40,
+        method: "item/tool/call",
+        params: {
+          threadId,
+          turnId: String(id),
+          callId: "discover",
+          tool: "cwr_list_actions",
+          arguments: {},
+        },
+      });
+      send({
+        id: 41,
+        method: "item/tool/call",
+        params: {
+          threadId,
+          turnId: String(id),
+          callId: "review",
+          tool: "cwr_invoke_action",
+          arguments: {
+            address: "@assistant--observe--resource",
+            input: {
+              score: 2,
+              reason:
+                "The log confirms the pending reply arrived exactly once.",
+            },
+          },
+        },
+      });
+    }
     const body = JSON.parse(input[0].text).text;
     if (body === "@assistant delay") {
       for (const text of ["\u001bprivate", 123]) {

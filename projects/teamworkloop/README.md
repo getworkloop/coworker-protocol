@@ -436,7 +436,7 @@ to test interruption, offline completion and restart with a local fixture.
 The live desktop-v2 greeting appends a list beginning with `capabilities-v1`.
 Its remaining entries describe supported actions for this session. The current
 graph offers `attach`, `create-channel`, `create`, `rename`, `archive`,
-`list-coworkers`, `duplicate-coworker` and `edit-coworker`.
+`list-coworkers`, `duplicate-coworker`, `edit-coworker` and `observations-v1`.
 It omits `schedule` and `workspace-settings`, so Desktop offers device settings
 only. File transfer still requires the `attachments-v1` transport.
 
@@ -450,6 +450,114 @@ Older clients ignore the appended fields. Older hosts omit them. Maintenance
 probes retain the original greeting and directory shape so a release change
 can compare the same history before and after a switch.
 
+### Observe a coworker
+
+The host translates a save into the authenticated coworker’s own
+`observe--resource` action. For example, Randall runs
+`@randall--observe--resource`. The action uses the coworker’s software
+integration while chat keeps its usual route. The host appends admission,
+execution, grade and completion together. Only the observer can read the
+invocation and outcome. The reviewed version’s readers can read the grade.
+
+After `ready`, look for `observations-v1` in the session capabilities.
+Send one JSON array per line. IDs are scoped to the authenticated observer
+on this graph. Use a fresh UUID for each submission and retain it on retry.
+The examples use short IDs for readability.
+
+Read message 5 in conversation 1. The response includes its version, the
+history row, the readers of that version and the newest observations first.
+An empty list means the read succeeded and nobody has scored that version.
+
+```json
+["read-1","observations",[1,5]]
+["observations","read-1",6,["assistant","Verified once.","Restart complete.",["launch","message",5],["launch","message",2],1797552000124,[]],["randall","jose","assistant"],[]]
+```
+
+Randall submits +1 without a reason. The host takes the observer from the
+session. It stores no rubric. The receipt contains the stable grade reference,
+observer, reviewed version, score and reason. A subsequent read includes this
+same row in the history.
+
+```json
+["save-1","observations",[1,5,6,1,null]]
+["observed","save-1",[["launch","grade",10],"randall",6,1,null]]
+```
+
+Use an integer from −3 to +3. Zero means the observer cannot judge.
+Send null or up to 2,000 UTF-16 code units of nonblank text for the reason.
+The host checks conversation membership, join cutoff and resource access
+before returning any receipt. If version 7 replaces 6 after the commit,
+the identical save still returns grade 10 while authorized. A new save
+against 6 requires reassessment. Changing the original request is a conflict.
+
+```json
+["save-2","observations",[1,5,6,1,null]]
+["observation-error","save-2","stale"]
+["save-1","observations",[1,5,6,2,null]]
+["observation-error","save-1","request-id-conflict"]
+```
+
+Other errors include `denied` and `maintenance`. No observation is broadcast.
+Desktop uses the authenticated TLS connection.
+
+#### Observe the current mention from a hosted assistant
+
+On a disposable graph, run the host with `--assistant --actions`.
+This enables `cwr_list_actions` and `cwr_invoke_action` for new provider threads.
+The current host offers the assistant one action during an active mention.
+Use a new conversation. Resuming a provider thread created before the change
+may leave the tool unavailable. Keep existing checkpoints intact.
+
+From Desktop, send a handoff like this one.
+
+> @assistant The recovery log shows B42 committed once. After the restart
+> the retry returned receipt 71 with the count still one. Please record
+> an observation of my handoff with a short reason before summarizing the evidence.
+
+Call `cwr_list_actions` with an empty object. With the returned address,
+call `cwr_invoke_action` with this input.
+
+```json
+{"address":"@assistant--observe--resource","input":{"score":2,"reason":"The handoff identified the receipt and checked the count after restart."}}
+```
+
+The worker supplies the
+conversation, source message and version it delivered. The host checks the
+mention is still active and the graph is running. It checks the address
+against the authenticated assistant and attaches the action to the pending
+response. The result identifies the grade and reviewed version. The request ID is stable
+per source so replaying a turn cannot add a second judgment. The action
+description asks the model to wait for an explicit request. This is guidance
+to the model, not an authorization check. Saving never queues a response.
+Use **Add or view observations** on the reply to score it, then reconnect
+and inspect both messages. Disable the flag to stop accepting worker saves.
+
+#### Test an independent observer connection
+
+The hosted tool above needs no extra invitation. To exercise a separate
+assistant client on a disposable host, start with `--assistant --assistant-observer`.
+Keep the generated `assistant-observer.invite` with the host credentials.
+Use its certificate and token for the same desktop-v2 handshake. This
+connection receives only `["observations-v1","assistant"]` and accepts
+observation requests for known message IDs. For example, after reading
+message 2 at version 3, send the following line.
+
+```json
+["check","observations",[1,2,3,2,"The log confirms the pending reply arrived exactly once."]]
+```
+
+Build the log binary with the updated runtime before running these tests
+from the repository root. Use Deno 2.9.7. The TLS test uses a fake provider
+and restarts the host with a save response unread. The version test appends
+an edit and a join cutoff only in its own temporary database.
+
+```sh
+cargo build --locked --manifest-path projects/rbel-log/Cargo.toml --config 'profile.dev.package.rbel-host.opt-level=3'
+deno run -A projects/teamworkloop/test_observations.ts
+deno run -A projects/teamworkloop/test_observations.ts --worker
+python3 projects/teamworkloop/test_observation_versions.py
+```
+
 ### Discover coworkers on a running graph
 
 After `ready`, a desktop-v2 client that sees `list-coworkers` in
@@ -459,10 +567,10 @@ Its second field is the same array as the [CLI JSON roster](../../coworkers/cwr/
 
 ```json
 ["coworkers", [
-  {"ref":"randall","actions":[]},
-  {"ref":"dan","actions":[]},
-  {"ref":"assistant","actions":["respond_to--message"]},
-  {"ref":"reviewer","actions":["respond_to--message"]}
+  {"ref":"randall","actions":["observe--resource"]},
+  {"ref":"dan","actions":["observe--resource"]},
+  {"ref":"assistant","actions":["respond_to--message","observe--resource"]},
+  {"ref":"reviewer","actions":["respond_to--message","observe--resource"]}
 ]]
 ```
 

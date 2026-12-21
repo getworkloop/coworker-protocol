@@ -24,7 +24,7 @@ and decodes the reply as JSON.
 ; Preserve array tags for the receiver list on a successful spawn.
 (define-function unpack (value)
   (if (and (pair? value) (identical? (first value) 'object))
-      (map (rest value) (function ((key field)) (list key (unpack field))))
+      (map (rest value) (function ((key field)) (list key (if (= key "input") field (unpack field)))))
       (or (identical? value 'null) (identical? value 'false)) nil
       value))
 (define-function inbound (deadline)
@@ -46,7 +46,7 @@ sending any messages. A different ID stops the delivery.
   (std/json/encode-tagged (list 'object (list "method" method)
     (list "id" method) (list "params" (bel/cons 'object params)))))
 
-(define-function connect-thread (saved instructions cwd writable model)
+(define-function connect-thread (saved instructions cwd writable model actions)
   (let method (if saved "thread/resume" "thread/start")
     (outbound (rpc-line method
       (append (list (list "developerInstructions" instructions)
@@ -57,7 +57,7 @@ sending any messages. A different ID stops the delivery.
                               ("sandbox_workspace_write.exclude_tmpdir_env_var" t)))))
         (when model (list (list "model" model)))
         (if saved (list (list "threadId" saved))
-            (list '("ephemeral" false) (list "dynamicTools" (codex-app-server/reply-tools)))))))
+            (list '("ephemeral" false) (list "dynamicTools" (codex-app-server/reply-tools (identical? actions t))))))))
     (let id (record/get (record/get (codex-app-server/operation-result method) "thread") "id")
       (unless (and id (string? id) (or (not saved) (= id saved))) (error 'wrong-codex-thread))
       id)))
@@ -191,12 +191,19 @@ For the reply protocol, the worker waits for the assistant to publish
 its answer through `cwr_reply`.
 
 ```rbel code
-(define-function respond (thread protocol current)
+(define-function respond (thread protocol current actions)
   (outbound (rpc-line "turn/start"
     (list (list "threadId" thread) (list "input" (content current nil)))))
   (let watch (observe-turn thread)
     (if (= protocol "text") (codex-app-server/await-text thread "turn/start" watch)
-        (codex-app-server/await-reply thread (function (call name args) (error 'unsupported-operation)) watch))))
+        (codex-app-server/await-reply thread (function (call name args)
+          (unless (and (identical? actions t)
+                       (contains? '("cwr_list_actions" "cwr_invoke_action") name))
+            (error 'unsupported-operation))
+          (emit "action" name (or (record/get args "address") 'null)
+                (or (record/get args "input") 'null) (length args))
+          (let (_ status result) (std/json/decode-tagged (rbel/read-line rbel/stdin))
+            (record/create 'status_code status 'result result))) watch))))
 
 ```
 
@@ -216,7 +223,7 @@ uses a stand-in for Codex to exercise a restart.
 ```rbel code
 (set active-thread nil)
 (define-function serve-delivery (input)
-  (let (_ state cwd write-mode model room source instructions messages current parent) input
+  (let (_ state cwd write-mode model room source instructions messages current parent . options) input
     (codex-app-server/with-checkpoint (function (id) (rest state)) room source
       (function (saved protocol through)
         (unless active-thread
@@ -224,7 +231,7 @@ uses a stand-in for Codex to exercise a restart.
           (set active-thread (connect-thread saved
             (if (= protocol "text") instructions
                 (append instructions (list \lf) "Publish the final answer exactly once with cwr_reply. Commentary is visible to room members. Keep private information out of updates."))
-            cwd (identical? write-mode t) model))
+            cwd (identical? write-mode t) model (first options)))
           (unless saved (emit "save" active-thread 0 protocol)))
         (when (and saved (not (= active-thread saved))) (error 'wrong-codex-thread))
         (let rows (rest messages)
@@ -234,7 +241,7 @@ uses a stand-in for Codex to exercise a restart.
             (let last-id (third (rest (first (drop (first (reverse rows)) 4))))
               (emit "save" active-thread last-id protocol))))
         (if (= source 0) ""
-            (let answer (respond active-thread protocol current)
+            (let answer (respond active-thread protocol current (first options))
               (unless (and answer (string? answer)) (error 'missing-reply))
               (emit "save" active-thread source protocol answer)
               answer))))))

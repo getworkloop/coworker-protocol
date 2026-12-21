@@ -14,9 +14,9 @@ delivery through the latest post.
 (namespace worker)
 (define-function deliver (thread message author question)
   (let through (io "through" folder thread)
-    (let (_ instructions messages question-row parent-row model)
+    (let (_ instructions messages question-row parent-row model version)
          (query store (arr "undelivered" through message "" thread))
-      (io "codex" (arr folder thread message author question instructions messages question-row parent-row model)))))
+      (io "codex" (arr folder thread message author question instructions messages question-row parent-row model version)))))
 ```
 
 ## Take the next request
@@ -54,6 +54,12 @@ Completed
          (and (not (second job)) (not (= 0 (third job)))))))
        (length waiting)))
 (export counts)
+
+; Only a still-active mention may submit a judgment on its own source.
+(define-function active-source (thread message)
+  (let job (get thread active)
+    (and job (second job) (= message (third job)))))
+(export active-source)
 
 (define-function start-job (thread key message author question)
   (when (and timing key) (io "latency-pickup" thread message))
