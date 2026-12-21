@@ -464,7 +464,9 @@ Use a model supported by your adapter. The host replies with
 `["coworker-edited","request-2",{"ref":"reviewer"}]`. Supply one or more
 of `instructions`, `model` and `default`. The default is an integration
 reference on the copy, such as `reviewer/assistant`. CWR selects it before
-applying the other fields. The graph owner and Reviewer can also edit Reviewer.
+applying the other fields. Any graph member can edit these settings for
+any coworker, including Assistant. CWR records who made each change.
+Grants, review rules and conversation membership stay the same.
 
 If a reply is lost, resend the same line as the same member, even after
 a restart. Reusing a successful request ID with different arguments

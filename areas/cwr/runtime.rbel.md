@@ -1763,8 +1763,10 @@ ordinary replies in the conversation without adding a grade.
 
 ## Duplicate a coworker on a running graph
 
-Any member can copy a coworker’s current configuration and immediately edit
-the copy. Each coworker has a separate identity and routes. An action
+Any member can duplicate a coworker and immediately edit the copy. Any
+member can edit the instructions, model and default integration of any
+coworker, including the original. Each version records who made the change.
+Edits preserve grants, review rules and conversation membership. An action
 in the roster describes a capability. It grants no access to conversations.
 
 ### Discover the roster
@@ -1911,8 +1913,6 @@ original receipt without taking another copy or overwriting a newer edit.
                  next (+ 1 (first state)))
             (when (and source (contains? (record/get setup 'reserved_coworker_refs) name))
               (error 'reserved-coworker))
-            (unless (or source (contains? (list name creator (record/get configuration 'owner_ref)) actor))
-              (error 'permission-denied))
             (with (worker (if source (cwp/duplicate--declaration original name)
                               (edit-definition original changes))
                    data (record/create 'kind 'coworker-version 'created_by creator 'changed_by actor

@@ -63,6 +63,11 @@ def connected(folder):
         yield welcome, call
 
 
+def capabilities(welcome):
+    return next(field for field in welcome
+                if isinstance(field, list) and field[:1] == ["capabilities-v1"])
+
+
 def local_client(root, db):
     # Exercise discovery after a write from a separate local CWR session.
     for name in ("assistant", "pack", "directory", "cwr"):
@@ -96,7 +101,7 @@ class Discovery(unittest.TestCase):
 
             with connected(folder) as (welcome, roster):
                 self.assertEqual(welcome[:4], ["desktop-v2", "dan", ["randall", "dan"], True])
-                self.assertIn("list-coworkers", next(field for field in welcome if isinstance(field, list) and field[0] == "capabilities-v1"))
+                self.assertIn("list-coworkers", capabilities(welcome))
                 before = entries()
                 original = cli("list-coworkers")
                 self.assertIn({"ref": "assistant", "actions": ["respond_to--message"]}, original)
@@ -112,8 +117,14 @@ class Discovery(unittest.TestCase):
                     {"ref": "reviewer", "actions": ["respond_to--message"]}])
                 self.assertEqual(roster(), ["coworkers", updated])
                 self.assertEqual(entries(), saved)
+                # Randall created Reviewer from the CLI. Dan edits it over TLS.
+                edit = ["dan-edit", "edit-coworker", "reviewer", {"model": "recording-model"}]
+                self.assertEqual(roster(edit), ["coworker-edited", "dan-edit", {"ref": "reviewer"}])
+                saved = entries()
             with connected(folder) as (_, roster):
                 self.assertEqual(roster(), ["coworkers", updated])
+                route = cli("show-coworker", "reviewer")["integrations"][0]
+                self.assertEqual(route["model"], "recording-model")
                 self.assertEqual(entries(), saved)
 
 
@@ -147,7 +158,7 @@ class Discovery(unittest.TestCase):
                     client(folder, port, "randall") as b:
                 welcome, dan, history, _ = a
                 _, randall, _, lines = b
-                self.assertIn("duplicate-coworker", next(field for field in welcome if isinstance(field, list) and field[0] == "capabilities-v1"))
+                self.assertIn("duplicate-coworker", capabilities(welcome))
                 self.assertEqual(dan(), randall())
                 original = dan()[1]
                 message = dan(["post-1", "Existing message", 1])

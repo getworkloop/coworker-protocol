@@ -93,6 +93,36 @@ class Roster(unittest.TestCase):
                 db = Path(folder) / "fresh.sqlite"
                 self.assertEqual(command("list-coworkers"), original)
 
+    def test_three_members_edit_and_reopen(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            db = root / "shared.sqlite"
+            project = (HERE / "cwr.rbel.md").read_text()
+
+            def run(actor, *args):
+                (root / "cwr.rbel.md").write_text(
+                    project.replace("project/caller 'person", f"project/caller '{actor}"))
+                return json.loads(subprocess.check_output(
+                    [CLI, "--graph", db, "--json", "graph", *args], cwd=root, text=True))
+
+            run("assistant", "duplicate-coworker", "--name", "reviewer", "--from", "assistant")
+            run("clock", "edit-coworker", "--name", "reviewer", "--default", "reviewer/alternate",
+                "--instructions", "Check restart", "--model", "C")
+            run("clock", "edit-coworker", "--name", "assistant", "--instructions", "Plan")
+            reviewer = run("person", "show-coworker", "reviewer")
+            self.assertEqual(reviewer["default"], "reviewer/alternate")
+            route = reviewer["integrations"][1]
+            self.assertEqual((route["instructions"], route["model"]), ("Check restart", "C"))
+            self.assertEqual(reviewer["integrations"][0]["instructions"], "Implement")
+            self.assertEqual(run("person", "show-coworker", "assistant")["integrations"][0]["instructions"], "Plan")
+            with sqlite3.connect(db) as conn:
+                edits = conn.execute("SELECT entry FROM log ORDER BY position DESC LIMIT 2").fetchall()
+            for entry, in edits:
+                self.assertIn(["list", ["symbol", "changed_by"], ["symbol", "clock"]],
+                              json.loads(entry)[3][1][4])
+            self.assertIn(["list", ["symbol", "created_by"], ["symbol", "assistant"]],
+                          json.loads(edits[1][0])[3][1][4])
+
     def test_edit_current_copy(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

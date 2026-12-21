@@ -108,8 +108,10 @@ Reviewer starts with both integrations and selects `reviewer/alternate`.
 The second edit changes only Reviewer. Each command reopens the saved graph.
 The example uses offline adapters and model names A, B and C.
 
-Any member can duplicate a coworker. The creator, graph owner and coworker
-itself can edit the copy. Use `--default` to select an integration before
+Any graph member can duplicate a coworker or edit any coworker’s instructions,
+model and default integration, including Assistant’s. CWR records who made
+each change. Edits leave grants and review rules in place.
+Use `--default` to select an integration before
 applying any instructions and model in the same edit. `show-coworker`
 requires access to the declaration and shows the default, integration
 names, adapters, instructions and models. The roster is available to all
