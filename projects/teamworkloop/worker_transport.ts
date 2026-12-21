@@ -35,6 +35,7 @@ export class WorkerTransport {
     [folder, room, source, , , instructions, messages, current, parent, model]:
       Delivery,
     progress: (text: string, activity?: unknown[]) => void,
+    timing?: import("./latency.ts").MentionTiming,
   ) {
     this.cancellation = undefined;
     const state = checkpoint(folder, room);
@@ -66,6 +67,7 @@ export class WorkerTransport {
         case "write": {
           if (!allowed.size) {
             this.send(value);
+            timing?.observe("write", value);
             break;
           }
           const payload = JSON.parse(value, (key, item) => {
@@ -77,11 +79,13 @@ export class WorkerTransport {
             return "data:" + type + ";base64," + this.content(item.attachment);
           });
           this.send(JSON.stringify(payload));
+          timing?.observe("write", value);
           break;
         }
         case "read": {
           const response = await this.receive();
           if (!response) throw Error("Provider disconnected");
+          timing?.observe("read", response);
           this.input(response);
           break;
         }

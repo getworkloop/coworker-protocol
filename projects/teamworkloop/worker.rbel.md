@@ -35,7 +35,14 @@ Completed
 ```
 
 ```rbel code=queue
-(set active nil waiting nil)
+(set active nil waiting nil timing nil)
+(define-function configure-timing ()
+  (set timing (identical? t (io "latency-enabled"))))
+(export configure-timing)
+(define-function accepted (thread source)
+  (when timing
+    (io "latency-accepted" thread source (length active) (if (get thread active) t 'false))))
+(export accepted)
 
 ; A running mention is also a durable job. An interrupted slot has
 ; lost its key but retains its nonzero source until its result arrives.
@@ -49,6 +56,7 @@ Completed
 (export counts)
 
 (define-function start-job (thread key message author question)
+  (when (and timing key) (io "latency-pickup" thread message))
   (set active (bel/cons (list thread key message) active))
   (when key (say (io "trim" started-label) " " key))
   (deliver thread message author question))
@@ -77,6 +85,7 @@ Completed
 ; Keep the slot until its result drains. Never publish a late answer or
 ; let it complete a subsequent job on the same conversation.
 (define-function interrupt (thread source)
+  (when timing (io "latency-stop" thread source))
   (let job (get thread active)
     (when (and (second job) (= source (third job)))
       (set active (map active (function (row)

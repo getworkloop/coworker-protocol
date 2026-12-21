@@ -4,6 +4,7 @@ import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 export async function startTestRoom(
   root: string,
   status: boolean | "control" = false,
+  diagnostic?: (line: string) => void,
 ) {
   const folder = root + "/room";
   Deno.writeTextFileSync(
@@ -29,10 +30,16 @@ exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@"
     ],
     env: {
       TEAMWORKLOOP_CODEX_HOME: root,
+      TEAMWORKLOOP_MENTION_TIMING: diagnostic ? "1" : "0",
       PATH: root + ":" + Deno.env.get("PATH"),
     },
     stdout: "piped",
+    stderr: diagnostic ? "piped" : "inherit",
   }).spawn();
+  const drain = diagnostic && host.stderr.pipeThrough(new TextDecoderStream())
+    .pipeThrough(new TextLineStream()).pipeTo(
+      new WritableStream({ write: diagnostic }),
+    );
   const lines = host.stdout.pipeThrough(new TextDecoderStream()).pipeThrough(
     new TextLineStream(),
   ).getReader();
@@ -42,6 +49,7 @@ exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@"
   const stop = async () => {
     host.kill();
     await host.status;
+    await drain;
     await lines.cancel();
   };
   try {

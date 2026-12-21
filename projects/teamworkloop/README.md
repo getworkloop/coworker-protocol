@@ -282,6 +282,35 @@ a fresh ticket and the prior release as `NEXT`. Both paths use the current
 log so subsequent writes survive. If integrity checks fail, keep the
 graph closed and investigate the preserved files before authorizing writes.
 
+## Diagnose a slow assistant mention
+
+Set `TEAMWORKLOOP_MENTION_TIMING=1` in the host environment before launch.
+Unset it on the next launch to disable. Keep stderr in the operator's
+restricted logs. The host writes no timing records into the graph.
+
+Group `mention-latency` JSON lines by host run, `thread` and `source`.
+At acceptance, `busy` means this conversation has an occupied slot and
+`active` counts occupied slots across the graph (limit four).
+Times are cumulative milliseconds since the host accepted the new mention.
+
+| Field | What happened |
+| --- | --- |
+| pickupMs | The scheduler started this job |
+| sentMs | The transport reached the first Codex turn/start write |
+| ackMs | The transport read the successful turn/start response |
+| elapsedMs | The host recorded this line |
+
+Subtract adjacent times to separate queueing, preparation, acknowledgment
+and the wait for text. Missing stages have not been observed. A `waiting`
+line fires after ten seconds without text. The terminal line reports first
+`commentary`, a final `reply` without commentary, `stopped` or `failed`.
+Tool activity does not count as text. These timings end at the host's worker
+callback. They exclude Desktop rendering and any delay before acceptance.
+A restart discards in-flight timings. Recovered jobs have no acceptance sample.
+
+Run `deno run -A projects/teamworkloop/test_latency.ts` from the repository
+root after building the host to exercise queueing and delayed text locally.
+
 ## Diagnose a connection
 
 The host writes one JSON line per connection event to stderr. Group events
