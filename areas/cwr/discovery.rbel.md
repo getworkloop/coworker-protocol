@@ -71,13 +71,25 @@ author and excerpt so the assistant can cite the original post.
 A page returns up to eight rows. CWR counts up to 32 shared conversations
 and messages toward each page, so a search can return an empty page with
 more to read. The `next` object points to the first unread conversation,
-message or character. The JSON decoder tags large
-numbers, so CWR reads both forms.
+message or character. Both the directory and message readers pass on
+the same page. A shared record costs one read even if it adds no row.
 
 ```rbel code
-(def page-full? (rows remaining)
-  (or (= remaining 0) (>= (length rows) 8)))
+(def page-full? (page)
+  (or (= (record/get page 'remaining) 0) (>= (length (record/get page 'rows)) 8)))
 
+(def count--read (page)
+  (record/with page 'remaining (- (record/get page 'remaining) 1)))
+
+(def add--row (page row)
+  (record/with page 'rows (prepend (record/get page 'rows) row)))
+```
+
+A position can name a conversation, a message within it or an offset
+within that message. The JSON decoder tags large numbers, so CWR reads
+both forms.
+
+```rbel code
 (def create--position (conversation message offset)
   (append (list 'object (list "conversation_id" conversation))
           (when message (list (list "message_id" message)))
@@ -94,38 +106,60 @@ numbers, so CWR reads both forms.
 
 ## Read one conversation
 
-Browse starts at the requested message and includes it. Search stops
-after the first matching post and falls back to the title if no post
-matches. Both skip posts at or after the request. If the caller asks
-for a specific post,
-a hidden post and a missing one give the same error.
+### Find the starting message
+
+Browse includes the requested message. For example, starting at message
+6 in a conversation with posts 5, 6 and 10 leaves 6 and 10 to check.
 
 ```rbel code
-(def collect--messages
-    (messages ref title read-shared source query anchor offset rows remaining)
-  (when anchor
-    (set messages (or (bel/some (function (key) (= anchor (third key))) messages)
-                      (error 'unavailable))))
-  (with (number (third ref) next 'null found nil)
-    (while (and messages (not found) (identical? next 'null))
-      (with (key (first messages) id (third key)
-             data (and (< id (third source)) (read-shared key))
-             visible (and data (= ref (record/get data 'conversation_ref))))
-        (when (and anchor (not visible)) (error 'unavailable))
-        (set anchor nil)
-        (when visible
-          (if (page-full? rows remaining)
-              (set next (create--position number id nil))
+(def start--messages (messages anchor)
+  (if anchor
+      (or (bel/some (function (key) (= anchor (third key))) messages)
+          (error 'unavailable))
+      messages))
+```
+
+### Read a visible message
+
+The post must belong to this conversation, precede the request and be
+visible to everyone who can read the answer. Skip hidden posts during
+a scan. When the caller asks for one explicitly, give the same error as
+for a missing post.
+
+```rbel code
+(def read--visible-message (key ref source read-shared anchor)
+  (let data (and (< (third key) (third source)) (read-shared key))
+    (if (and data (= ref (record/get data 'conversation_ref))) data
+        anchor (error 'unavailable))))
+```
+
+### Collect a page
+
+Browse collects each visible excerpt. Search stops at the first match
+and checks the title only after exhausting the posts. When a page fills,
+the next visible post supplies the position for the following page.
+
+```rbel code
+(def collect--messages (messages ref title read-message query position page)
+  (with ((anchor offset) position
+         unread (start--messages messages anchor)
+         number (third ref) found nil)
+    (while (and unread (not found) (not (record/get page 'next)))
+      (with (key (first unread) id (third key) data (read-message key ref anchor))
+        (when data
+          (if (page-full? page)
+              (set page (record/with page 'next (create--position number id nil)))
               (let (excerpt more) (read--excerpt (record/get data 'text) offset query)
-                (set remaining (- remaining 1) offset 0)
+                (set page (count--read page))
                 (when excerpt
-                  (set rows (prepend rows (create--discovery-row number title id data excerpt))
+                  (set page (add--row page (create--discovery-row number title id data excerpt))
                        found query))
-                (when more (set next (create--position number id more))))))
-        (set messages (rest messages))))
-    (when (and query (not found) (identical? next 'null) (find--phrase title query))
-      (set rows (prepend rows (create--discovery-row number title nil nil nil))))
-    (list rows remaining next)))
+                (when more
+                  (set page (record/with page 'next (create--position number id more)))))))
+        (set unread (rest unread) anchor nil offset 0)))
+    (if (and query (not found) (not (record/get page 'next)) (find--phrase title query))
+        (add--row page (create--discovery-row number title nil nil nil))
+        page)))
 ```
 
 ## Walk the directory
@@ -135,27 +169,26 @@ counting a conversation or using its number in `next`. Once the page
 fills, the first readable conversation marks where to resume.
 
 ```rbel code
-(def collect--conversations
-    (directory graph read-shared source browse query room anchor offset)
+(def collect--conversations (directory graph read-shared source browse query room position)
   (when room
     (set directory (or (bel/some (function (entry) (= room (first entry))) directory)
                        (error 'unavailable))))
-  (with (rows nil next 'null remaining 32)
-    (while (and directory (identical? next 'null))
+  (with (page (record/create 'rows nil 'remaining 32 'next nil)
+         read-message (function (key ref anchor)
+                        (read--visible-message key ref source read-shared anchor)))
+    (while (and directory (not (record/get page 'next)))
       (with ((number title) (first directory)
              ref (cwr/create--ref graph 'conversation number)
              thread (read-shared ref))
         (if (not thread) (when room (error 'unavailable))
-            (page-full? rows remaining) (set next (create--position number nil nil))
+            (page-full? page) (set page (record/with page 'next (create--position number nil nil)))
             (or query browse)
-            (let (results left position)
-                (collect--messages (record/get thread 'message_refs) ref title
-                                   read-shared source query anchor offset rows (- remaining 1))
-              (set rows results remaining left next position))
-            (set rows (prepend rows (create--discovery-row number title nil nil nil))
-                 remaining (- remaining 1)))
-        (set room nil anchor nil offset 0 directory (unless browse (rest directory)))))
-    (list 'object (list "results" (prepend (reverse rows) 'array)) (list "next" next))))
+            (set page (collect--messages (record/get thread 'message_refs) ref title
+                                         read-message query position (count--read page)))
+            (set page (add--row (count--read page) (create--discovery-row number title nil nil nil))))
+        (set room nil position '(nil 0) directory (unless browse (rest directory)))))
+    (list 'object (list "results" (prepend (reverse (record/get page 'rows)) 'array))
+                  (list "next" (or (record/get page 'next) 'null)))))
 ```
 
 ## Ask about an earlier decision
@@ -186,7 +219,7 @@ only makes sense within a specific message.
                  (or room (not (or browse anchor)))
                  (if search (and query (string? query) (<= (length query) 128)) (not query)))
       (error 'invalid-discovery))
-    (collect--conversations directory graph read-shared source browse query room anchor offset)))
+    (collect--conversations directory graph read-shared source browse query room (list anchor offset))))
 (export discover--conversations)
 ```
 

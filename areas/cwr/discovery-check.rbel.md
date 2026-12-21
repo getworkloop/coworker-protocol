@@ -110,6 +110,35 @@ the last entry, the first page already contains every visible title.
 (check (identical? (record/get (list-titles (take titles 9) nil) "next") 'null))
 ```
 
+## Resume at the next visible message
+
+Eight posts fill the first page. B cannot see post 9, so the next page
+starts at 10. Browsing from that position returns post 10 exactly once.
+
+```rbel code
+(set posts (map '(1 2 3 4 5 6 7 8 9 10) (function (id) (list 'demo 'message id))))
+(set post-graph (cwr/initialize--graph
+  (record/create 'ref 'demo 'runtime_ref 'local 'bindings '((assistant worker))
+    'grants '((g assistant (read-resource)))
+    'resources (append
+      (list (list '(demo conversation 1) (record/create 'message_refs posts) '(a b assistant))
+            '((demo message 11) ((conversation_ref (demo conversation 1))) (a b assistant)))
+      (map posts (function (ref)
+        (list ref '((conversation_ref (demo conversation 1)) (author_ref a) (text "post"))
+              (if (= (third ref) 9) '(a assistant) '(a b assistant)))))))))
+(set post-reader (cwr/open--session post-graph 'assistant))
+(def browse-posts (position)
+  (rest (cwr/discover--conversations post-reader '(demo conversation 1) '(demo message 11)
+    '((1 "group")) "cwr_browse_conversation" position)))
+(set first-posts (browse-posts '(("conversation_id" 1))))
+(check (= (length (rest (record/get first-posts "results"))) 8))
+(set next-post (rest (record/get first-posts "next")))
+(check (= next-post '(("conversation_id" 1) ("message_id" 10))))
+(check (= (browse-posts next-post)
+          '(("results" (array (object ("conversation_id" 1) ("title" "group")
+             ("message_id" 10) ("author" "a") ("text" "post")))) ("next" null))))
+```
+
 ## Continue inside a long message
 
 Put “decision” across the 384-character boundary. Browse returns the
