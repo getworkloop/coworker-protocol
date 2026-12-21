@@ -28,6 +28,41 @@ async function graph(...requests: unknown[][]) {
     await proc.status;
   }
 }
+// Replay the actual hosted worker input in a fresh process. These cases
+// must finish before the worker asks the provider to do anything.
+async function replay(source: unknown, through: unknown, error?: string) {
+  const worker = new Deno.Command(here + "/../rbel-log/target/debug/rbel-log", {
+    cwd: here + "/../..",
+    args: [":memory:", "areas/cwr/adapters/codex-hosted.rbel.md"],
+    stdin: "piped",
+    stdout: "piped",
+    stderr: "piped",
+  }).spawn();
+  const line = JSON.stringify([
+    ["fixture", through, "cwr", "saved"],
+    root,
+    false,
+    "",
+    1,
+    source,
+    "instructions",
+    [],
+    [],
+    [],
+  ]);
+  const input = worker.stdin.getWriter();
+  await input.write(new TextEncoder().encode(line + "\n"));
+  await input.close();
+  const result = await worker.output();
+  const output = new TextDecoder().decode(result.stdout).trim();
+  const diagnostic = new TextDecoder().decode(result.stderr);
+  check(
+    error
+      ? !result.success && !output && diagnostic.includes(error)
+      : result.success && output === '["result","saved"]',
+    "replay " + line + output + diagnostic,
+  );
+}
 async function deliver(mode = "", bad = false) {
   const result = await new Deno.Command(Deno.execPath(), {
     args: ["run", "-A", here + "/io.ts", "queued_reply", root, mode],
@@ -54,14 +89,26 @@ exec "${Deno.execPath()}" run -A "${here}/checkpoint_fixture.ts" "$@"
 `,
     { mode: 0o700 },
   );
-  await graph(["send", "dan", "context", "old context", 1, 1], [
+  await replay(65536, 65536);
+  await replay(65535, 65536, "stale-codex-request");
+  await replay(65537, 65536.5, "invalid-codex-checkpoint");
+  await replay("65536", 65536, "invalid-codex-checkpoint");
+  const [, , delivery] = await graph([
+    "send",
+    "dan",
+    "context",
+    "old context",
+    1,
+    1,
+  ], [
     "ask",
     "randall",
     "one",
     "@assistant first question",
     1,
     2,
-  ]);
+  ], ["undelivered", 65536, 0, "", 1]);
+  check(delivery[1].length === 0, "replayed history behind large cursor");
   await deliver("pause");
   const saved = checkpoint(root, 1);
   check(

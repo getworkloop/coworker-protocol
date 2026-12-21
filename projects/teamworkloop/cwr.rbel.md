@@ -401,6 +401,11 @@ channels without changing the directory.
   (let args (std/json/decode-tagged line)
     (unless (and args (identical? (first args) 'array)) (error 'invalid-command))
     (rest args)))
+; Resolve large tagged numbers only for the delivery cursors.
+(define-function launch/message-id (value)
+  (if (and (pair? value) (identical? (first value) 'number))
+      (rbel/integer/from-text (second value))
+      value))
 ; Work updates are for room readers, never input to later assistant turns.
 (define-function launch/input (ref) (take (launch/read launch/assistant ref) 8))
 
@@ -461,16 +466,17 @@ channels without changing the directory.
         (= op "archive") (launch/public (launch/update-branch n nil "archived"))
         (= op "restore") (launch/public (launch/update-branch n nil "open"))
         (and enabled (= op "undelivered"))
-        (let refs (record/get (cwr/read--resource launch/assistant target) 'message_refs)
+        (with (through (launch/message-id name) source (launch/message-id key)
+               refs (record/get (cwr/read--resource launch/assistant target) 'message_refs))
           (let fresh (filter refs (function (ref)
-                         (and (> (third ref) name) (or (= key 0) (< (third ref) key))
+                         (and (> (third ref) through) (or (= source 0) (< (third ref) source))
                               (not (find launch/stopped (function (row) (= (third row) (third ref))))))))
             (let settings (cwr/session-settings launch/assistant)
               (list 'array (record/get settings 'instructions)
                 (bel/cons 'array (map fresh launch/input))
-                (if (> key 0) (launch/input (cwr/create--ref launch/instance 'message key)) '(array))
+                (if (> source 0) (launch/input (cwr/create--ref launch/instance 'message source)) '(array))
                 (let row (get n (launch/directory))
-                  (or (when (and (= name 0) (> (third (drop row 1)) 0))
+                  (or (when (and (= through 0) (> (third (drop row 1)) 0))
                         (safe (launch/input
                           (cwr/create--ref launch/instance 'message (third (drop row 1))))))
                       '(array)))
