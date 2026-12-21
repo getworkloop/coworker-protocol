@@ -59,13 +59,14 @@ Desktop v2 receives each conversation in the member’s catalog, followed
 by its messages. The store checks access to messages and quoted sources.
 The adapter batches the authorized rows for delivery.
 
+All channels and branches share the same human participants. Typing
+updates follow the live catalog as conversations open and close.
+
 The [delivery test](test_chat.rbel.md#replay-a-batch-and-one-more-message)
 checks that a returning client sees the same messages in the same order.
 
 ```rbel code
 (define-function history-for (name n) (rest (query store (arr "history" name "" "" n))))
-; All current channels and branches share one graph roster. Only allow
-; conversations from the live catalog, including subsequent changes.
 (define-function typing-room (row)
   (let n (second row)
     (set typing-rooms (filter typing-rooms (function (id) (not (= id n)))))
@@ -251,7 +252,7 @@ until the host resumes.
                                          (first (drop request 5)) (io "now"))))
                       (unless (= op "get-schedule") (arm)))
                   (send-line peer (arr "conflict" receipt)))
-              (contains? '("duplicate-coworker" "edit-coworker") op)
+              (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
               (let source (first (drop request 5))
                 (send-line peer
                   (if (not (= admission "running")) (arr "conflict" receipt "maintenance")
@@ -274,12 +275,15 @@ until the host resumes.
         (and (string? receipt) receipt (identical? t (io "limit" receipt 64))
              (identical? t (io "printable" receipt)) (valid-text text))
       (with (trimmed (io "trim" text)
-              ask (and enabled (identical? t (io "mention" trimmed)))
+              mention (when enabled (io "mention" trimmed))
+              addressed (and mention (not (= mention "")))
               key (if desktop (cat "desktop:" receipt) receipt)
               files (if (= 5 (length request)) (first (drop request 4)) (arr))
-              result (if (= admission "running")
-                         (query store (arr (if ask "ask" "send") name key text n (io "now") files))
-                         (query store (arr "lookup-send" name key text n 0 files))))
+              response (if (= admission "running")
+                          (query store (arr (if addressed "ask" "send") name key text n (io "now") files (or mention "")))
+                          (query store (arr "lookup-send" name key text n 0 files)))
+              ask (= (second response) "queued")
+              result (if ask (third response) response))
         (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))
             (= (second result) "maintenance") (send-line peer (arr "conflict" receipt "maintenance"))
             (= (second result) "conflict") (send-line peer (arr "conflict" receipt))

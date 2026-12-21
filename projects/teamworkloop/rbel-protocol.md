@@ -59,6 +59,48 @@ The [disposable graph test](test_rbel_protocol.py) runs the file, retries
 the copy, checks the saved instructions, exchanges a multiline message with
 a terminal and creates a channel.
 
+## Invite Builder and ask for a reply
+
+Creating Builder leaves existing conversations alone. In a room with the
+assistant worker enabled, invite Builder to one conversation by its number.
+
+```rbel
+(request "invite-1" (invite-coworker (name builder) (conversation 1)))
+```
+
+Wait for the invitation receipt. Reusing the request ID with the same
+coworker and conversation returns the original receipt after a restart.
+
+```rbel
+(coworker-invited (id "invite-1") (ref "builder") (conversation 1))
+```
+
+Start the message with the coworker's name. Each reply has its own
+author and links back to the message that requested it.
+
+```rbel
+(request "ask-1" (send-message (conversation 1) (text "@builder Review the change.")))
+(request "ask-2" (send-message (conversation 1) (text "@assistant What would you test?")))
+```
+
+Builder sees messages from the invitation onward. Earlier messages keep
+their original readers. In another channel or branch, `@builder` is an
+ordinary message until someone invites Builder there too.
+
+The first invitation to conversation 1 moves the room directory to
+a separate graph resource. Its original readers keep access. Use a host
+with invitation support when reopening that graph. Older hosts would
+look for the directory in conversation 1 and miss existing channels.
+
+The worker handles one turn at a time in each conversation. Each responder
+resumes its own Codex session and can read the other's published replies.
+Scheduled turns and the optional personal observation tools still belong
+to Assistant.
+
+Run `python3 -B projects/teamworkloop/test_invite.py -v` from the repository
+root with the log host built. The test uses simulated Codex and a temporary
+graph.
+
 ## Work with messages and branches
 
 The examples use conversation 1 and message 5. Replace those numbers

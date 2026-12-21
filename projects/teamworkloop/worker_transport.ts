@@ -16,7 +16,13 @@ export type Delivery = [
   (string | null)?,
   number?,
   ("upgrade" | "resume")?,
+  string?,
 ];
+
+export function checkpointKey(room: number, actor = "assistant") {
+  if (!/^[a-z][a-z0-9_-]{0,63}$/.test(actor)) throw Error("Invalid coworker");
+  return actor === "assistant" ? room : actor + "-" + room;
+}
 
 export function printable(a: unknown): a is string {
   return typeof a === "string" && a.length > 0 &&
@@ -64,6 +70,7 @@ export class WorkerTransport {
       model,
       version,
       mode,
+      actor = "assistant",
     ]: Delivery,
     progress: (text: string, activity?: unknown[]) => void,
     timing?: import("./latency.ts").MentionTiming,
@@ -72,7 +79,8 @@ export class WorkerTransport {
     this.cancellation = undefined;
     this.interrupted = false;
     const upgrade = mode === "upgrade";
-    const state = checkpoint(folder, room);
+    const cursor = checkpointKey(room, actor);
+    const state = checkpoint(folder, cursor);
     const allowed = new Map<string, string>();
     for (const row of [...messages, current, parent]) {
       for (const [, type, , hash] of row?.[6] ?? []) allowed.set(hash, type);
@@ -88,6 +96,7 @@ export class WorkerTransport {
         room,
         source,
         instructions,
+        actor,
         messages,
         current: current ?? [],
         parent: parent ?? [],
@@ -154,7 +163,7 @@ export class WorkerTransport {
           ) {
             throw Error("Incomplete thread upgrade");
           }
-          commit(folder, room, {
+          commit(folder, cursor, {
             id: value,
             through,
             protocol: protocol === "cwr" ? "cwr" : undefined,

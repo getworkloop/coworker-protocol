@@ -126,7 +126,8 @@ drive the assistant session. The worker may restart between turns.
       (function (a) (cwr/open--session draft a (launch/route a)))))
     (when enabled
       (set launch/assistant (cwr/open--session graph 'assistant)
-           launch/responder (cwr/open--session draft 'assistant)))
+           launch/responder (cwr/open--session draft 'assistant)
+           launch/responders (list (list 'assistant launch/assistant launch/responder))))
     (launch/edit (function ()
       (when (= 0 (first (cwr/get--graph-state draft)))
         (cwr/create--conversation (first launch/writers)
@@ -182,17 +183,22 @@ so the reader’s access also matters when looking up the original message.
 
 ## Find the shared channel directory
 
-Every channel has the same roster. The [directory](directory.rbel.md)
+Channels share a human roster. Each channel can invite its own responders. The [directory](directory.rbel.md)
 records which channels the host can offer when someone joins.
 
 ```rbel code=directory
 (require "~@/directory.rbel.md")
 
-; All launch channels share the same roster. Directory and child creation
-; commit together inside the graph log batch.
+
+(def launch/directory-ref ()
+  (or (record/get (launch/saved launch/draft launch/thread) 'directory_ref) launch/thread))
+
 (define-function launch/directory ()
-  (or (record/get (cwr/read--resource (first launch/sessions) launch/thread) 'directory)
-      '((1 "#general" 0 0 "open" "" ""))))
+  (with (reader (first launch/sessions)
+         thread (cwr/read--resource reader launch/thread)
+         ref (record/get thread 'directory_ref))
+    (or (record/get (if ref (cwr/read--resource reader ref) thread) 'directory)
+        '((1 "#general" 0 0 "open" "" "")))))
 (define-function launch/visible (name target)
   (launch/session-visible (launch/session name launch/sessions) target))
 (define-function launch/session-visible (session target)
@@ -263,7 +269,7 @@ rename. Archive and restore preserve both titles.
       (with (ref (cwr/create--conversation (first launch/writers)
                     (cwr/get--graph-resource-ref launch/draft 'threads))
               row (list (third ref) title parent source "open" name key))
-        (launch-store/save--directory launch/draft launch/thread (append rows (list row)))
+        (launch-store/save--directory launch/draft (launch/directory-ref) (append rows (list row)))
         row)))))
 (define-function launch/update-branch (n title status)
   (with (rows (launch/directory) old (get n rows))
@@ -274,7 +280,7 @@ rename. Archive and restore preserve both titles.
                              (list current) original))
           (unless (= row old)
             (launch/edit (function ()
-              (launch-store/save--directory launch/draft launch/thread
+              (launch-store/save--directory launch/draft (launch/directory-ref)
                 (map rows (function (r) (if (= r old) row r)))))))
           row)))))
 ```
@@ -333,8 +339,16 @@ conversation, text and files before returning the original reference.
 Changing the text under that key produces a conflict. The [delivery
 test](test_chat.rbel.md#retry-a-send-after-restart) exercises both cases.
 
+Check the named coworker inside the same transaction that posts the
+message. A mention outside its conversations stays an ordinary post.
+Only a queued response triggers a pending event for connected clients.
+
 ```rbel code=receipts
-(define-function launch/post (name key text ask target time files)
+(def launch/responder? (conversation actor)
+  (and actor (not (contains? launch/people actor))
+       (contains? (record/get (launch/saved launch/draft conversation) 'participants) actor)))
+
+(define-function launch/post (name key text recipient target time files)
   (let writer (launch/session name launch/writers)
     (launch/edit (function ()
       (with (grants (cwr/get--session-grants writer)
@@ -342,8 +356,8 @@ test](test_chat.rbel.md#retry-a-send-after-restart) exercises both cases.
                      (record/create 'send_id key 'text text) grants)
               source (record/get post 'message_ref))
         (launch-store/stamp launch/draft source time files)
-        (list source (when ask
-          (cwr/request--invocation writer 'assistant 'respond_to--message
+        (list source (when (launch/responder? target recipient)
+          (cwr/request--invocation writer recipient 'respond_to--message
             (record/create 'request_id key 'source_message_ref source) grants))))))))
 
 (define-function launch/receipt (name key text target files)
@@ -358,46 +372,71 @@ test](test_chat.rbel.md#retry-a-send-after-restart) exercises both cases.
               (list 'array "replay" (launch/ref (record/get receipt 'message_ref)))
               '(array "conflict"))))))
 
-(define-function launch/send (name key text ask target time files)
+(define-function launch/send (name key text recipient target time files)
   (or (launch/receipt name key text target files)
-        (let (source work) (launch/post name key text ask target time files)
-          (when work (set launch/queue (append launch/queue (list work))))
-          (launch/deliver source))))
+      (let (source work) (launch/post name key text recipient target time files)
+        (when work (set launch/queue (append launch/queue (list work))))
+        (let deliveries (launch/deliver source)
+          (if work (list 'array "queued" deliveries) deliveries)))))
 
 ```
 
 ## Recover unanswered requests
 
-The host keeps pending work in memory for quick access. After a restart,
-CWR finds the oldest pending request. The host adds it and any newer
-requests that are still pending to the queue.
+The host keeps pending work in memory for quick access. On restart, replay
+response transitions in order. Each pending job carries its executor,
+including jobs whose worker never started.
 
 ```rbel code=recovery
-; CWR owns recovery. Cache only outstanding work after admission, so a
-; normal post never has to walk the entire graph. If the host stopped with
-; requests in flight, recover the tail beginning at the oldest pending ref.
-(define-function launch/recover ()
-  (let oldest (cwr/next--response launch/assistant (cwr/get--session-grants launch/assistant))
-    (when oldest
-      (let rows (second (cwr/get--graph-state launch/instance))
-        (while (and rows (> (second (first rows)) (third oldest)))
-          (let (ref version readers data) (first rows)
-            (when (and (pair? ref) (identical? (second ref) 'response)
-                       (= version (third ref))
-                       (identical? 'pending (record/get (cwr/read--resource launch/assistant ref) 'state)))
-              (set launch/queue (bel/cons ref launch/queue))))
-          (set rows (rest rows)))
-        (set launch/queue (bel/cons oldest launch/queue))))))
+(def launch/recover--response (ref version data)
+  (let state (record/get data 'state)
+    (when (identical? 'respond_to--message (record/get data 'action))
+      (if (identical? 'pending state)
+          (when (= version (third ref)) (set launch/queue (append launch/queue (list ref))))
+          (set launch/queue (filter launch/queue (function (work) (not (= work ref)))))))
+    (when (contains? '(stopped failed) state)
+      (bel/push (list 'array (third (record/get data 'conversation_ref))
+                       (third (record/get data 'source_message_ref))
+                       (symbol-to-text (record/get data 'caller_ref))
+                       (or (record/get data 'stop_request_id) "")) launch/stopped))))
+
+(def launch/recover ()
+  (set launch/stopped nil)
+  (each row (reverse (second (cwr/get--graph-state launch/instance)))
+    (let (ref version readers data) row
+      (when (pair? ref)
+        (if (identical? (second ref) 'response) (launch/recover--response ref version data)
+            (and (identical? (second ref) 'schedule) (= "pending" (record/get data 'status)))
+            (launch/index ref)))))
+  (set launch/stopped (reverse launch/stopped)))
+```
+
+Keep one pair of sessions per responder. The reader sees committed
+work and the writer publishes the reply inside the graph transaction.
+
+```rbel code=responder
+(define-function launch/sessions-for (actor)
+  (or (get actor launch/responders)
+      (let pair (list actor (cwr/open--session launch/instance actor)
+                            (cwr/open--session launch/draft actor))
+        (bel/push pair launch/responders)
+        pair)))
+
+(define-function launch/reader (actor) (second (launch/sessions-for actor)))
+(define-function launch/writer (actor) (third (launch/sessions-for actor)))
 
 (define-function launch/job (work)
-  (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
-    (let message (cwr/read--resource launch/assistant source)
+  (with (job (launch/saved launch/instance work)
+         actor (record/get job 'executor_ref)
+         source (record/get job 'source_message_ref))
+    (let message (cwr/read--resource (launch/reader actor) source)
       (list 'array (to-text work) (record/get message 'text)
             (symbol-to-text (record/get message 'author_ref))
             (third (record/get message 'conversation_ref)) (third source)
             (if (record/get message 'schedule_ref) t 'false)
             (or (record/get message 'posted_ms) 0)
-            (if (record/get message 'files) t 'false)))))
+            (if (record/get message 'files) t 'false)
+            (symbol-to-text actor)))))
 
 ```
 
@@ -407,27 +446,10 @@ A caller can stop a pending response to their own message. Keep the
 receipt so the caller can retry the stop even after the host restarts.
 
 ```rbel code=stops
-(define-function launch/stops ()
-  ; Walk once without constructing a mapped result for every graph record.
-  (with (rows nil remaining (second (cwr/get--graph-state launch/instance)))
-    (while remaining
-      (let (ref version readers data) (first remaining)
-        (when (and (pair? ref) (identical? 'schedule (second ref))
-                   (= "pending" (record/get data 'status)))
-          (launch/index ref))
-        (when (and (pair? ref) (identical? 'response (second ref))
-                   (contains? '(stopped failed) (record/get data 'state)))
-          (set rows (bel/cons (list 'array (third (record/get data 'conversation_ref))
-                            (third (record/get data 'source_message_ref))
-                            (symbol-to-text (record/get data 'caller_ref))
-                            (or (record/get data 'stop_request_id) "")) rows))))
-      (set remaining (rest remaining)))
-    rows))
-
 (define-function launch/stop (name target source receipt)
   (with (thread (third target)
          work (find launch/queue (function (ref)
-           (let data (cwr/read--resource launch/assistant ref)
+           (let data (launch/saved launch/instance ref)
              (and (= target (record/get data 'conversation_ref))
                   (= source (third (record/get data 'source_message_ref)))
                   (= name (symbol-to-text (record/get data 'caller_ref)))))))
@@ -447,22 +469,24 @@ receipt so the caller can retry the stop even after the host restarts.
 (define-function launch/reply (key text time updates failed (optional plan))
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
     (unless work (error 'wrong-response))
-    (let saved (launch/edit (function ()
-      (with (job (cwr/read--resource launch/assistant work)
-             target (record/get job 'conversation_ref)
-             decision (when plan (launch/chat-schedule job target plan))
-             answer (if decision (first decision) text))
-        (cwr/request--invocation launch/responder target 'reply_to--message
-          (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text answer))
-          (cwr/get--session-grants launch/responder))
-        (let outcome (cwr/read--resource launch/responder (cwr/await--outcome launch/responder work))
-          (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))
-        (launch/mark work (if (= failed "failed") "failed" "completed"))
-        (second decision))))
-      (when saved (launch/index saved)))
-    (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
-    (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
-      (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
+    (with (actor (record/get (launch/saved launch/instance work) 'executor_ref)
+           reader (launch/reader actor) writer (launch/writer actor))
+      (let saved (launch/edit (function ()
+        (with (job (cwr/read--resource reader work)
+               target (record/get job 'conversation_ref)
+               decision (when plan (launch/chat-schedule job target plan))
+               answer (if decision (first decision) text))
+          (cwr/request--invocation writer target 'reply_to--message
+            (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text answer))
+            (cwr/get--session-grants writer))
+          (let outcome (cwr/read--resource writer (cwr/await--outcome writer work))
+            (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))
+          (launch/mark work (if (= failed "failed") "failed" "completed"))
+          (second decision))))
+        (when saved (launch/index saved)))
+      (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
+      (let outcome (cwr/read--resource reader (cwr/await--outcome reader work))
+        (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref))))))
 
 ```
 
@@ -615,7 +639,7 @@ can repeat this check for the same pending response.
 
 ```rbel code
 (define-function launch/origin (work)
-  (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
+  (let source (record/get (launch/saved launch/instance work) 'source_message_ref)
     (record/get (cwr/read--resource launch/assistant source) 'schedule_ref)))
 
 (define-function launch/mark (work status)
@@ -631,7 +655,7 @@ can repeat this check for the same pending response.
 ; A revoked caller cannot authorize Stop. Close the pending response as
 ; its executor and exclude the source from future provider history.
 (define-function launch/skip (work)
-  (let job (cwr/read--resource launch/assistant work)
+  (let job (launch/saved launch/instance work)
     (launch/edit (function ()
       (cwr/fail--unfinished-response launch/draft 'assistant work)
       (launch/mark work "skipped")))
@@ -668,22 +692,55 @@ can continue to use JSON. Both readers preserve tagged timestamps.
       (rbel/integer/from-text (second value))
       value))
 ; Work updates are for room readers, never input to later assistant turns.
-(define-function launch/provider-history? (ref)
+(define-function launch/provider-history? (actor ref audience)
   (and (not (find launch/stopped (function (row) (= (third row) (third ref)))))
-       (not (record/get (cwr/read--resource launch/assistant ref) 'handled_locally))))
+       (let row (safe (cwr/read--record launch/instance actor ref
+                        (first (cwr/get--graph-state launch/instance))))
+         (and row (not (record/get (first (drop row 3)) 'handled_locally))
+              (or (not audience)
+                  (all? audience (function (person) (contains? (third row) person))))))))
 
-(define-function launch/input (ref) (take (launch/read launch/assistant ref) 8))
+```
 
-; All channels share a roster. A replacement thread may only replay posts
-; (including a branch parent) that the current members can all read.
-(def launch/replayable? (ref)
-  (let row (safe (cwr/read--record launch/instance 'assistant ref
-                    (first (cwr/get--graph-state launch/instance))))
-    (and row (all? launch/people (function (person) (contains? (third row) person)))
-         (launch/provider-history? ref))))
+A resumed thread receives missed messages its own coworker can read.
+A replacement thread replays only messages every current participant
+can read, including any quoted parent from another conversation.
 
-; Other CWR sessions can register coworkers while this connection stays open.
-; Only send public references and action names, matching the CLI's JSON.
+```rbel code=undelivered
+(def launch/undelivered (target through-id source-id mode coworker)
+  (with (through (launch/message-id through-id) source (launch/message-id source-id)
+         actor (text-to-symbol (or coworker "assistant"))
+         reader (launch/reader actor)
+         input (function (ref) (take (launch/read reader ref) 8))
+         thread (cwr/read--resource reader target)
+         audience (when (= mode "upgrade") (record/get thread 'participants))
+         refs (record/get thread 'message_refs))
+    (let fresh (filter refs (function (ref)
+                   (and (> (third ref) through) (or (= source 0) (< (third ref) source))
+                        (launch/provider-history? actor ref audience))))
+      (let settings (cwr/session-settings reader)
+        (list 'array (record/get settings 'instructions)
+          (bel/cons 'array (map fresh input))
+          (if (> source 0) (input (cwr/create--ref launch/instance 'message source)) '(array))
+          (let row (get (third target) (launch/directory))
+            (or (when (and (= through 0) (> (third (drop row 1)) 0))
+                  (let parent (cwr/create--ref launch/instance 'message (third (drop row 1)))
+                    (safe (when (launch/provider-history? actor parent audience)
+                            (input parent)))))
+                '(array)))
+          (or (record/get (record/get settings 'preferences) 'model) 'null)
+          (if (> source 0)
+              (second (cwr/read--record launch/instance actor
+                (cwr/create--ref launch/instance 'message source)
+                (first (cwr/get--graph-state launch/instance)))) 0))))))
+```
+
+## Find and edit coworkers
+
+Refresh the roster before listing public references and action names.
+Other sessions can register coworkers while the connection stays open.
+
+```rbel code=roster
 (define-function launch/list-coworkers (name)
   (let session (launch/session name launch/sessions)
     (launch/sync)
@@ -718,6 +775,30 @@ can continue to use JSON. Both readers preserve tagged timestamps.
         (list 'array (if duplicate "coworker-created" "coworker-edited")
               key (list 'object (list "ref" (symbol-to-text result)))))))))
 
+```
+
+## Invite a coworker
+
+The member supplies a conversation and a coworker name. Save the
+invitation with any directory change. Rejecting a request discards
+the whole draft. The same request ID returns the original receipt.
+
+```rbel code=invitation
+(def launch/invite--coworker (name key text target)
+  (let writer (launch/session name launch/writers)
+    (try result
+      (launch/edit (function ()
+        (when (= target launch/thread)
+          (launch-store/separate--directory launch/draft target))
+        (cwr/invite--coworker writer target (text-to-symbol text) key)))
+      (if (contains? '(invalid-recipient request-id-conflict permission-denied) result)
+          (list 'array "conflict" key (symbol-to-text result)) (error result))
+      (list 'array "coworker-invited" key text (third target)))))
+```
+
+## Record a member's observation
+
+```rbel code=observation
 ; Resolve the actor from the authenticated host session. A receipt lives on
 ; the grade itself, so the log cannot commit one without the other.
 (define-function launch/observation-row (ref data)
@@ -781,8 +862,9 @@ can continue to use JSON. Both readers preserve tagged timestamps.
          source (launch/message-id raw-source) version (launch/message-id raw-version)
          actor (first (cwr/resolve--session launch/assistant))
          parent (find launch/queue (function (ref)
-           (let turn (cwr/read--resource launch/assistant ref)
-             (and (identical? (record/get turn 'state) 'pending)
+           (let turn (launch/saved launch/instance ref)
+             (and (identical? actor (record/get turn 'executor_ref))
+                  (identical? (record/get turn 'state) 'pending)
                   (= (record/get turn 'source_message_ref)
                      (cwr/create--ref launch/instance 'message source))))))
          action 'observe--resource
@@ -832,10 +914,10 @@ audience. CWR only needs the number and title from each directory entry.
 (def launch/discover (key name args target)
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
     (when work
-      (let data (cwr/read--resource launch/assistant work)
+      (let data (launch/saved launch/instance work)
         (when (and (identical? 'pending (record/get data 'state))
                    (= target (record/get data 'conversation_ref)))
-          (cwr/discover--conversations launch/assistant target (record/get data 'source_message_ref)
+          (cwr/discover--conversations (launch/reader (record/get data 'executor_ref)) target (record/get data 'source_message_ref)
             (map (launch/directory) (function (row) (take row 2))) name (rest args)))))))
 
 ```
@@ -869,15 +951,20 @@ and conversation number in that order. A rejected read returns `null`.
         (and enabled (= op "wake")) (launch/wake name)
         (and enabled (contains? '("schedule" "get-schedule" "cancel-schedule") op))
         (launch/schedule op name key text target (second rest) (third rest))
+        (= op "invite-coworker")
+        (if (and enabled (get n (launch/directory)))
+            (launch/invite--coworker name key text target)
+            (list 'array "conflict" key "invalid-conversation"))
         (= op "list-coworkers") (launch/list-coworkers name)
         (contains? '("duplicate-coworker" "edit-coworker") op)
         (launch/change-coworker op name key text (first rest))
         (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
         (= op "desktop-catalog")
-        (list 'array '(array "capabilities-v1" "observations-v1" "attach" "create-channel" "create" "rename" "archive"
+        (list 'array (append '(array "capabilities-v1" "observations-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker"
                              "rbel-list-coworkers" "rbel-duplicate-coworker")
+                             (when enabled '("invite-coworker")))
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))
@@ -889,28 +976,7 @@ and conversation number in that order. A rejected read returns `null`.
         (and enabled (= op "discover"))
         (or (safe (launch/discover name key text target)) 'null)
         (and enabled (= op "undelivered"))
-        (with (through (launch/message-id name) source (launch/message-id key)
-               refs (record/get (cwr/read--resource launch/assistant target) 'message_refs))
-          (let fresh (filter refs (function (ref)
-                         (and (> (third ref) through) (or (= source 0) (< (third ref) source))
-                              (if (= text "upgrade") (launch/replayable? ref)
-                                  (launch/provider-history? ref)))))
-            (let settings (cwr/session-settings launch/assistant)
-              (list 'array (record/get settings 'instructions)
-                (bel/cons 'array (map fresh launch/input))
-                (if (> source 0) (launch/input (cwr/create--ref launch/instance 'message source)) '(array))
-                (let row (get n (launch/directory))
-                  (or (when (and (= through 0) (> (third (drop row 1)) 0))
-                        (let parent (cwr/create--ref launch/instance 'message (third (drop row 1)))
-                          (safe (when (if (= text "upgrade") (launch/replayable? parent)
-                                          (launch/provider-history? parent))
-                                  (launch/input parent)))))
-                      '(array)))
-                (or (record/get (record/get settings 'preferences) 'model) 'null)
-                (if (> source 0)
-                    (second (cwr/read--record launch/instance 'assistant
-                      (cwr/create--ref launch/instance 'message source)
-                      (first (cwr/get--graph-state launch/instance)))) 0)))))
+        (launch/undelivered target name key text (second rest))
         (= op "positions")
         (bel/cons 'array (map (launch/directory) (function ((room . metadata))
           (list 'array room (launch/position name room nil)))))
@@ -930,15 +996,18 @@ and conversation number in that order. A rejected read returns `null`.
         (or (= op "send") (and enabled (= op "ask")))
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))
-            (launch/send name key text (= op "ask") target (second rest) (when (bel/cdr (third rest)) (third rest))) '(array "conflict")))
+            (let recipient (when (= op "ask") (text-to-symbol (or (first (drop rest 3)) "assistant")))
+              (launch/send name key text recipient target (second rest)
+                           (when (bel/cdr (third rest)) (third rest))))
+            '(array "conflict")))
         (and enabled (= op "next")) (if launch/queue '(array t) '(array))
         (and enabled (= op "pending"))
         (bel/cons 'array (map (filter launch/queue (function (ref)
-          (let data (cwr/read--resource launch/assistant ref)
+          (let data (launch/saved launch/instance ref)
             (contains? (launch/visible name (record/get data 'conversation_ref))
                        (record/get data 'source_message_ref)))))
           (function (ref)
-            (let data (cwr/read--resource launch/assistant ref)
+            (let data (launch/saved launch/instance ref)
               (list 'array (third (record/get data 'conversation_ref))
                            (third (record/get data 'source_message_ref)))))))
         (and enabled (= op "stops")) (bel/cons 'array
@@ -978,7 +1047,7 @@ before it announces that the graph is ready.
   (let enabled (contains? '(assistant team launch protocol-prod protocol-eng) role)
     (launch/open enabled cache)
     (set launch/queue nil launch/timers nil)
-    (when enabled (launch/recover) (set launch/stopped (launch/stops)))
+    (when enabled (launch/recover))
     (launch/write '(array "ready") (identical? t (rbel/capability "rbel-store" 'null)))
     (bel/whilet line (rbel/read-line rbel/stdin)
       (launch/write (launch/request (launch/command line) enabled) (starts-with? line "(")))))
