@@ -12,6 +12,7 @@ issues invitations.
 ```rbel code
 (namespace nil)
 (require "~@/projects/teamworkloop/common.rbel.md")
+(require "~@/areas/cwr/adapters/graph-terminal.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil observers nil observer-token nil typing-peers nil typing-rooms nil read-peers nil stop-peers nil)
 (define-function initialize ()
@@ -285,6 +286,50 @@ reply, keep references and action names as text and give each field a name.
     'coworkers))
 ```
 
+## Duplicate a coworker in RBel
+
+The client pairs an ID with one graph operation. The host reads the
+line as data and checks the fields just as it would for a request file.
+If the wrapper is malformed, the host replies without an ID.
+
+```rbel code
+(def read--request (line)
+  (let (form . extra) (bel/readall (list line))
+    (when (and (not extra) (list? form) (= (length form) 3)
+               (identical? (first form) 'request) (string? (second form))
+               (identical? t (io "valid-request-id" (second form))))
+      form)))
+```
+
+Use the same member and request ID as the JSON operation. The store
+handles retries even if the client reconnects with a different format.
+
+```rbel code
+(def duplicate--coworker (form name key)
+  (let checked (safe (graph-terminal/check--request form))
+    (if (not (= admission "running")) (arr "conflict" key "maintenance")
+        (not (and checked (identical? (first checked) 'duplicate-coworker)))
+        (arr "conflict" key "invalid-coworker")
+        (let fields (rest checked)
+          (query store (arr "duplicate-coworker" name key
+                            (symbol-to-text (record/get fields 'name))
+                            (symbol-to-text (record/get fields 'from))))))))
+```
+
+Echo the ID with either the new reference or the reason for a conflict.
+
+```rbel code
+(def reply--duplicate (line name)
+  (let request (safe (read--request line))
+    (if request
+        (let (_ key form) request
+          (let (_ event id result) (duplicate--coworker form name key)
+            (if (= event "coworker-created")
+                (list 'coworker-created (list 'id id) (list 'ref (field result "ref")))
+                (list 'conflict (list 'id id) (list 'reason result)))))
+        '(conflict (reason "invalid-request")))))
+```
+
 ## Host
 
 Open the latest revision and recover any unanswered request before
@@ -344,6 +389,8 @@ processing the first client event.
                   (if (= line "(list-coworkers)")
                       (io "write" peer (to-text (rbel-roster roster)))
                       (send-line peer (arr "coworkers" roster))))
+                (and client (identical? (third client) 'v2) (starts-with? line "(request"))
+                (io "write" peer (to-text (reply--duplicate line (second client))))
                 (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)
                 (and client (identical? (third client) 'v2) (= line "subscribe-typing"))
                 (unless (contains? typing-peers peer) (set typing-peers (bel/cons peer typing-peers)))

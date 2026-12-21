@@ -51,8 +51,8 @@ def client(folder, port, name):
             history.append(frame)
 
         def request(command=None):
-            if command == "(list-coworkers)":
-                peer.sendall(b"(list-coworkers)\n")
+            if isinstance(command, str):
+                peer.sendall((command + "\n").encode())
                 return lines.readline().decode("utf-8")
             line = "list-coworkers" if command is None else json.dumps(command)
             peer.sendall((line + "\n").encode())
@@ -221,6 +221,48 @@ class Discovery(unittest.TestCase):
                 subprocess.run(["deno", "run", "-A", APP / "io.ts", "add_member", folder, name],
                                check=True, timeout=180)
                 self.assertTrue((folder / f"{name}.invite").exists())
+
+    def test_rbel_duplicate(self):
+        source = APP.parent / "runtime-coworkers/builder.rbel"
+        duplicate = source.read_text().splitlines()[0]
+        create = f'(request "copy-1" {duplicate})'
+        created = '(coworker-created (id "copy-1") (ref "builder"))\n'
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "room"
+            db = folder / "launch.sqlite"
+            cli = local_client(root, db)
+
+            def position():
+                with sqlite3.connect(db) as conn:
+                    return conn.execute("SELECT count(*) FROM log").fetchone()[0]
+
+            with connected(folder) as (welcome, request):
+                self.assertIn("rbel-duplicate-coworker", capabilities(welcome))
+                original = cli("show-coworker", "assistant")
+                before = position()
+                for bad in ["(request)", create + " " + create, create[:-1], create.replace("copy-1", "")]:
+                    self.assertEqual(request(bad), '(conflict (reason "invalid-request"))\n')
+                self.assertEqual(request('(request "bad" (duplicate-coworker (name builder)))'),
+                                 '(conflict (id "bad") (reason "invalid-coworker"))\n')
+                self.assertEqual(position(), before)
+                self.assertEqual(request(create), created)
+                edit = ["edit-1", "edit-coworker", "builder", {"instructions": "Run the tests."}]
+                self.assertEqual(request(edit), ["coworker-edited", "edit-1", {"ref": "builder"}])
+                self.assertEqual(position(), before + 2)
+
+            with connected(folder) as (_, request):
+                self.assertEqual(request(create), created)
+                self.assertEqual(request('(request "copy-1" (duplicate-coworker (name builder) (from assistant)))'),
+                                 created)
+                self.assertEqual(request(["copy-1", "duplicate-coworker", "builder", "assistant"]),
+                                 ["coworker-created", "copy-1", {"ref": "builder"}])
+                self.assertEqual(request(create.replace("builder", "other")),
+                                 '(conflict (id "copy-1") (reason "request-id-conflict"))\n')
+                self.assertEqual(position(), before + 2)
+                builder = cli("show-coworker", "builder")
+                self.assertEqual(builder["integrations"][0]["instructions"], "Run the tests.")
+                self.assertEqual(cli("show-coworker", "assistant"), original)
 
     def test_connected_creation(self):
         with tempfile.TemporaryDirectory() as tmp:
