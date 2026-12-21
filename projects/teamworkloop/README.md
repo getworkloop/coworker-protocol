@@ -443,17 +443,19 @@ Clients that only display text can ignore the extra field.
 
 The activity tuple contains a turn-local number, category, public label,
 state and optional command exit code. Start and finish share the number.
-Operation details are partial and live only.
+Operation details are partial. Only public outcome summaries survive completion.
 The host does not send provider IDs, arguments, paths or output in these
 fields. Commentary is visible to room members.
 
 A completed coworker spawn sends a `coworker` activity once per worker
 thread in a turn. Waiting and sending follow-ups do not increase the count.
 When the assistant replies, its desktop-v2 message can append
-`["work-v1", 1, "Reading the request.", "Checking the review."]`
+`["work-v1", 1, "Reading the request.", "15:03:09 UTC · Command completed"]`
 after attachments. The number counts delegated coworkers. The remaining
-strings are the latest 32 public commentary updates in order, each capped
-at 2048 characters. The same field travels with authorized message history.
+strings hold up to 32 public updates in order. Commentary is capped at
+2048 characters. Tool outcomes use the host receipt time (UTC), a fixed
+category and a terminal state. On overflow, “Earlier updates omitted.”
+precedes the latest 31 entries. The same field travels with authorized message history.
 Stopped attempts and older replies have no saved updates. Older clients
 ignore the extra field.
 
