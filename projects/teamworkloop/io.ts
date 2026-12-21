@@ -88,6 +88,7 @@ for (const sig of ["SIGTERM", "SIGINT"] as const) {
   });
 }
 const queue: unknown[][] = [];
+let scheduleTimer: ReturnType<typeof setTimeout> | undefined;
 let wake: (() => void) | undefined;
 function emit(...row: unknown[]) {
   queue.push(row);
@@ -285,6 +286,8 @@ const readOnly = new Set([
   "pending",
   "stops",
   "jobs",
+  "next-time",
+  "get-schedule",
   "job-count",
   "log-position",
 ]);
@@ -578,6 +581,15 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return;
     case "activity-note":
       return activityNote(a);
+    case "arm":
+      clearTimeout(scheduleTimer);
+      if (a !== null) {
+        scheduleTimer = setTimeout(
+          () => emit("scheduled", 0, ""),
+          Math.min(60_000, Math.max(0, a - Date.now())),
+        );
+      }
+      return;
     case "now":
       return Date.now();
     case "attachment-store":
@@ -619,6 +631,17 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         return [r[0], "", room, "observations", r[2].slice(1)];
       }
       if (b === "observer") return [];
+      // A two-field lookup or a five-field one-shot has no overlap with
+      // message frames. The authenticated connection supplies the owner.
+      if (
+        r.length === 2 && ["get-schedule", "cancel-schedule"].includes(r[1])
+      ) {
+        return [r[0], "", 1, r[1], 0];
+      }
+      if (
+        r.length === 5 && r[1] === "schedule" && Number.isSafeInteger(r[2]) &&
+        r[2] > 0 && Number.isSafeInteger(r[3]) && typeof r[4] === "string"
+      ) return [r[0], r[4], r[2], r[1], r[3]];
       // A numeric third argument is always a normal conversation command.
       if (
         typeof r[2] === "string" &&

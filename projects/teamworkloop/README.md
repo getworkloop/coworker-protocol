@@ -423,6 +423,51 @@ for test in test_chat test_assistant test_recovery; do
 done
 ```
 
+## Schedule one assistant turn
+
+After the host build, run this [disposable restart test](test_schedule.rbel.md)
+from the repository root. It uses a fake coworker, a temporary graph and
+explicit clock values. No Desktop app or provider account is needed.
+
+```sh
+deno run -A projects/teamworkloop/io.ts test_schedule
+```
+
+On an assistant host, send these JSON frames over an authenticated
+`desktop-v2` connection, one per line. The first schedules the room's
+assistant in conversation 1 for 2100-01-01 00:00 UTC. The next two
+inspect and cancel it. Omit the last line to let the request run.
+
+```jsonl
+["release","schedule",1,4102444800000,"Check the release build and report here."]
+["release","get-schedule"]
+["release","cancel-schedule"]
+```
+
+The key belongs to the authenticated requester. Repeating an identical
+creation returns the current state. Changing the time (Unix milliseconds),
+conversation or instruction under that key returns a conflict. A receipt
+contains the key, state, due time, conversation, instruction, source message
+number and reason. The last two fields can be null.
+
+```json
+["schedule","release","pending",4102444800000,1,"Check the release build and report here.",null,null]
+```
+
+Only pending turns can be cancelled this way. If admission wins, use
+the source number with Stop. The source appears in the original conversation
+as `[Scheduled for @assistant] …` under the requester's name. A queued or
+running turn can finish as completed, failed, skipped or cancelled. The
+[graph](cwr.rbel.md#one-scheduled-turn-for-the-room-assistant) checks access
+at creation, admission and dispatch. An unavailable destination results in
+a skip. A pending turn has no expiry and runs on startup or resume if overdue.
+
+The source, single response request and consumed schedule commit together.
+The normal worker can retry interrupted inference. At most one reply commits,
+but external effects can repeat. Use the graph and source message reference
+for deduplication when the receiving tool supports it. Desktop discovery,
+recurring schedules and natural language setup remain outside this test.
+
 ## Leave work with the Studio
 
 For an assistant room, start a **new** directory on a Mac that stays

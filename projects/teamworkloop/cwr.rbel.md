@@ -394,7 +394,8 @@ requests that are still pending to the queue.
     (let message (cwr/read--resource launch/assistant source)
       (list 'array (to-text work) (record/get message 'text)
             (symbol-to-text (record/get message 'author_ref))
-            (third (record/get message 'conversation_ref)) (third source)))))
+            (third (record/get message 'conversation_ref)) (third source)
+            (if (record/get message 'schedule_ref) t 'false)))))
 
 ```
 
@@ -409,8 +410,11 @@ receipt so the caller can retry the stop even after the host restarts.
   (with (rows nil remaining (second (cwr/get--graph-state launch/instance)))
     (while remaining
       (let (ref version readers data) (first remaining)
+        (when (and (pair? ref) (identical? 'schedule (second ref))
+                   (= "pending" (record/get data 'status)))
+          (launch/index ref))
         (when (and (pair? ref) (identical? 'response (second ref))
-                   (identical? 'stopped (record/get data 'state)))
+                   (contains? '(stopped failed) (record/get data 'state)))
           (set rows (bel/cons (list 'array (third (record/get data 'conversation_ref))
                             (third (record/get data 'source_message_ref))
                             (symbol-to-text (record/get data 'caller_ref))
@@ -431,13 +435,14 @@ receipt so the caller can retry the stop even after the host restarts.
     (if prior (if (= prior row) '(array "replay") '(array "denied"))
         work
         (do (launch/edit (function ()
-              (cwr/stop--response (launch/session name launch/writers) work receipt)))
+              (cwr/stop--response (launch/session name launch/writers) work receipt)
+              (launch/mark work "cancelled")))
             (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
             (set launch/stopped (append launch/stopped (list row)))
             '(array "stopped"))
         '(array "denied"))))
 
-(define-function launch/reply (key text time updates)
+(define-function launch/reply (key text time updates failed)
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
     (unless work (error 'wrong-response))
     (launch/edit (function ()
@@ -445,11 +450,160 @@ receipt so the caller can retry the stop even after the host restarts.
         (record/create 'request_id key 'fulfills_invocation_ref work 'reply (record/create 'text text))
         (cwr/get--session-grants launch/responder))
       (let outcome (cwr/read--resource launch/responder (cwr/await--outcome launch/responder work))
-        (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))))
+        (launch-store/stamp launch/draft (record/get (record/get outcome 'result) 'reply_message_ref) time nil updates))
+      (launch/mark work (if (= failed "failed") "failed" "completed"))))
     (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
     (let outcome (cwr/read--resource launch/assistant (cwr/await--outcome launch/assistant work))
       (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref)))))
 
+```
+
+## One scheduled turn for the room assistant
+
+The authenticated actor and client key identify one immutable instruction.
+The host owns the timer. Only the graph decides whether a wake is due.
+The in-memory index contains pending refs only and is rebuilt on open.
+
+```rbel code
+(define-function launch/ms (value)
+  (if (integer? value) value (rbel/integer/from-text (second value))))
+
+(define-function launch/saved (graph ref)
+  (let row (cwr/find--record graph ref (first (cwr/get--graph-state graph)))
+    (when row (first (drop row 3)))))
+
+(define-function launch/allowed (name target)
+  (safe
+    (with (member (launch/session name launch/sessions)
+           grants (cwr/get--session-grants member)
+           fixture (first launch/instance))
+      (cwr/authorize--operation member 'send-message grants)
+      (cwr/authorize--operation member 'respond_to--message grants)
+      (cwr/authorize--operation launch/assistant 'execute--invocation
+        (cwr/get--session-grants launch/assistant))
+      (cwr/authorize--operation launch/assistant 'reply_to--message
+        (cwr/get--session-grants launch/assistant))
+      (cwr/read--resource member target)
+      (cwr/read--resource launch/assistant target)
+      (and (= "open" (first (drop (get (third target) (launch/directory)) 4)))
+           (identical? 'assistant (record/get (record/get fixture 'bindings) 'assistant))
+           (contains? (record/get fixture 'manual_integrations) '(assistant assistant))
+           (record/get (record/get fixture 'execution_grants) '(assistant assistant))
+           (record/get (record/get fixture 'actions) '(assistant respond_to--message))))))
+
+; Pending schedules are immutable. Their version is the creation checkpoint,
+; so equal deadlines keep their creation order across retries and restarts.
+(define-function launch/index (ref)
+  (set launch/timers (filter launch/timers (function (row) (not (= ref (first row))))))
+  (let (_ version readers data)
+       (cwr/find--record launch/instance ref (first (cwr/get--graph-state launch/instance)))
+    (when (= "pending" (record/get data 'status))
+      (set launch/timers (bel/cons (list ref (launch/ms (record/get data 'due)) version) launch/timers)))))
+
+(define-function launch/earlier (a b)
+  (if (= (second a) (second b)) (< (third a) (third b)) (< (second a) (second b))))
+
+(define-function launch/next-time ()
+  (let earliest nil
+    (map launch/timers (function ((ref due version))
+      (when (or (not earliest) (< due earliest)) (set earliest due))))
+    (list 'array (or earliest 'null))))
+
+(define-function launch/schedule (op name key text target due now)
+  (with (member (launch/session name launch/sessions)
+         actor (first (cwr/resolve--session member))
+         ref (cwr/create--ref launch/instance 'schedule (list actor key))
+         create (= op "schedule")
+         data (launch/edit (function ()
+           (let old (launch/saved launch/draft ref)
+             (if old
+                 (when (and (safe (cwr/read--resource member (record/get old 'target)))
+                            (or (not create)
+                                (and (= target (record/get old 'target)) (= due (record/get old 'due))
+                                     (= text (record/get old 'instruction)))))
+                   (if (and (= op "cancel-schedule") (= "pending" (record/get old 'status)))
+                       (launch-store/save--schedule launch/draft ref (record/with old 'status "cancelled"))
+                       old))
+                 (and create (> (launch/ms due) (launch/ms now)) (launch/allowed name target))
+                 (launch-store/save--schedule launch/draft ref
+                   (record/create 'name name 'target target 'coworker 'assistant 'instruction text
+                                  'revision 1 'due due 'status "pending")))))))
+    (if data
+        (do (unless (= op "get-schedule") (launch/index ref))
+            (list 'array "schedule" key (record/get data 'status) (record/get data 'due)
+              (third (record/get data 'target)) (record/get data 'instruction)
+              (or (record/get data 'source) 'null) (or (record/get data 'reason) 'null)))
+        (list 'array "conflict" key))))
+
+; The log may retry this closure. Change the queue and timer index only
+; after the batch containing the source, request and receipt commits.
+(define-function launch/admit (ref now)
+  (let data (launch/saved launch/draft ref)
+    (when (and (= "pending" (record/get data 'status))
+               (<= (launch/ms (record/get data 'due)) (launch/ms now)))
+      (with (name (record/get data 'name) target (record/get data 'target))
+        (if (not (launch/allowed name target))
+            (do (launch-store/save--schedule launch/draft ref
+                  (record/with data 'status "skipped" 'reason "destination or access unavailable")) nil)
+            (with (key (append "schedule:" (second (third ref)))
+                   writer (launch/session name launch/writers)
+                   grants (cwr/get--session-grants writer)
+                   text (append "[Scheduled for @assistant] " (record/get data 'instruction))
+                   source (record/get (cwr/send--message writer target
+                     (record/create 'send_id key 'text text) grants) 'message_ref)
+                   work (cwr/request--invocation writer 'assistant 'respond_to--message
+                     (record/create 'request_id key 'source_message_ref source) grants))
+              (launch-store/stamp launch/draft source now nil nil ref)
+              (launch-store/save--schedule launch/draft ref
+                (record/with data 'status "queued" 'source (third source) 'response work))
+              (list target source work)))))))
+
+(define-function launch/wake (now)
+  (let result nil
+    (map (sort launch/timers launch/earlier) (function ((ref due version))
+      (when (<= due (launch/ms now))
+        (let admitted (launch/edit (function () (launch/admit ref now)))
+          (launch/index ref)
+          (when admitted
+            (let (target source work) admitted
+              (set launch/queue (append launch/queue (list work))
+                   result (bel/cons (list 'array (third target) (third source) (launch/deliver source)) result))))))))
+    (bel/cons 'array (reverse result))))
+```
+
+Recheck at the point a worker slot becomes available. A restarted worker
+can repeat this check for the same pending response.
+
+```rbel code
+(define-function launch/origin (work)
+  (let source (record/get (cwr/read--resource launch/assistant work) 'source_message_ref)
+    (record/get (cwr/read--resource launch/assistant source) 'schedule_ref)))
+
+(define-function launch/mark (work status)
+  (let ref (launch/origin work)
+    (when ref
+      (let data (launch/saved launch/draft ref)
+        (unless (= status (record/get data 'status))
+          (launch-store/save--schedule launch/draft ref
+            (if (= status "skipped")
+                (record/with data 'status status 'reason "destination or access unavailable")
+                (record/with data 'status status))))))))
+
+(define-function launch/start-scheduled (key)
+  (let work (find launch/queue (function (ref) (= key (to-text ref))))
+    (let data (launch/saved launch/instance (launch/origin work))
+      (with (name (record/get data 'name) target (record/get data 'target))
+        (if (launch/allowed name target)
+            (do (launch/edit (function () (launch/mark work "running"))) '(array t))
+            ; A revoked caller cannot authorize Stop. Close the pending
+            ; response as its executor and exclude its source from delivery.
+            (do (launch/edit (function ()
+                  (cwr/fail--unfinished-response launch/draft 'assistant work)
+                  (launch/mark work "skipped")))
+                (set launch/queue (filter launch/queue (function (ref) (not (= ref work))))
+                     launch/stopped (bel/cons
+                       (list 'array (third target) (record/get data 'source) name "") launch/stopped))
+                '(array)))))))
 ```
 
 ## Route a host command
@@ -662,6 +816,11 @@ and conversation number in that order. A rejected read returns `null`.
                 (list 'array "observation-error" key "denied") (error result))
             result)))
         (= op "log-position") (list 'array (launch/sync))
+        (and enabled (= op "start-scheduled")) (launch/start-scheduled name)
+        (and enabled (= op "next-time")) (launch/next-time)
+        (and enabled (= op "wake")) (launch/wake name)
+        (and enabled (contains? '("schedule" "get-schedule" "cancel-schedule") op))
+        (launch/schedule op name key text target (second rest) (third rest))
         (= op "list-coworkers") (launch/list-coworkers name)
         (contains? '("duplicate-coworker" "edit-coworker") op)
         (launch/change-coworker op name key text (first rest))
@@ -739,8 +898,10 @@ and conversation number in that order. A rejected read returns `null`.
                        (cwr/create--ref launch/instance 'message source)))))
         (and enabled (= op "stop")) (launch/stop name target key text)
         (and enabled (= op "job-count")) (list 'array (length launch/queue))
-        (and enabled (= op "jobs")) (bel/cons 'array (map launch/queue launch/job))
-        (and enabled (= op "reply")) (launch/reply name key text (second rest))
+        (and enabled (= op "jobs"))
+        (bel/cons 'array (map launch/queue (function (work)
+          (if (= name "worker") (launch/job work) (take (launch/job work) 6)))))
+        (and enabled (= op "reply")) (launch/reply name key text (second rest) (third rest))
         (error 'invalid-command)))))
 
 ```
@@ -764,7 +925,7 @@ before it announces that the graph is ready.
                          (identical? role 'team) '(randall dan justin) '(randall dan)))
   (let enabled (contains? '(assistant team launch protocol-prod protocol-eng) role)
     (launch/open enabled cache)
-    (set launch/queue nil)
+    (set launch/queue nil launch/timers nil)
     (when enabled (launch/recover) (set launch/stopped (launch/stops)))
     (launch/write '(array "ready") (identical? t (rbel/capability "rbel-store" 'null)))
     (bel/whilet line (rbel/read-line rbel/stdin)
