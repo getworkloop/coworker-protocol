@@ -1,3 +1,4 @@
+import { activityNote } from "./activity.ts";
 import { recovery } from "./restart.ts";
 import { Attachments } from "./attachments.ts";
 import { serveStatus } from "./status.ts";
@@ -436,6 +437,8 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       checkAdmission("running");
       void respond(a);
       return;
+    case "activity-note":
+      return activityNote(a);
     case "now":
       return Date.now();
     case "attachment-store":

@@ -88,7 +88,7 @@ Completed
 
 ## Commit the reply
 
-Keep the latest 32 public notes (up to 2048 characters each) and the
+Keep up to 32 public notes (commentary or timestamped tool outcomes) and the
 number of delegated coworkers on this attempt. Never retain operation
 details. Stopping a job discards its notes. Only the reply closes the request.
 
@@ -96,12 +96,15 @@ details. Stopping a job discards its notes. Only the reply closes the request.
 (define-function remember (job text activity)
   (with (detail (and (pair? activity) (identical? (first activity) 'array))
           notes (fourth job) count (or (first (drop job 4)) 0))
-    (when (if detail (= (third activity) "coworker") (io "trim" text))
-      (let updated (append (take job 3)
-          (if detail (list notes (+ count 1))
-              (list (bel/cons (take text 2048) (take notes 31)) count)))
-        (set active (map active (function (row)
-          (if (= (first job) (first row)) updated row))))))))
+    (with (coworker (and detail (= (third activity) "coworker"))
+           note (if detail (io "activity-note" activity)
+                    (when (io "trim" text) (take text 2048))))
+      (when (or coworker note)
+        (let updated (append (take job 3)
+            (list (if note (bel/cons note (take notes 32)) notes)
+                  (if coworker (+ count 1) count)))
+          (set active (map active (function (row)
+            (if (= (first job) (first row)) updated row)))))))))
 
 (define-function progress (thread text activity)
   (let job (get thread active)
@@ -128,7 +131,9 @@ I couldn't finish this request. Please mention me again to retry.
       (let answer (if (and (string? raw) (io "trim" raw) (identical? t (io "printable" raw)))
                       raw (io "trim" retry-message))
         (let work (when (drop job 3)
-          (append (arr "work-v1" (first (drop job 4))) (reverse (fourth job))))
+          (append (arr "work-v1" (first (drop job 4))) (if (drop (fourth job) 32)
+            (bel/cons "Earlier updates omitted." (reverse (take (fourth job) 31)))
+            (reverse (fourth job)))))
           (broadcast (query store (append (arr "reply" key answer (io "now"))
             (when work (list 1 work)))) nil nil thread))
         (say (io "trim" completed-label) " " key))))
