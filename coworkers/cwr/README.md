@@ -128,6 +128,80 @@ session. Each process loads the project from the current directory.
 Use a dedicated file for each graph. Rebuild the log host after changing
 the runtime or terminal adapter.
 
+### Run a file of RBel requests
+
+[builder.rbel](../../projects/runtime-coworkers/builder.rbel) copies Assistant,
+gives the copy its own instructions, and lists the coworkers on the graph.
+The CLI and the [connected test client](../../projects/teamworkloop/coworker-requests.rbel.md)
+can run the same file.
+
+```rbel
+(duplicate-coworker (from assistant) (name builder))
+(edit-coworker (name builder) (instructions "Run the tests after each change."))
+(list-coworkers)
+```
+
+In each request, the operation comes first. The remaining pairs name the
+fields, so `(from assistant)` always identifies the source, even if it
+comes after `(name builder)`.
+
+After [building the log host](#duplicate-and-edit-a-coworker-on-a-saved-graph),
+run the file on a fresh graph from `projects/runtime-coworkers`.
+
+```sh
+db="$(mktemp -d)/graph.sqlite"
+../../coworkers/bin/cwr --graph "$db" graph run builder.rbel
+```
+
+The CLI returns a JSON array in request order. The first two replies
+each contain `{"ref":"builder"}`. Look for `builder` and its
+`respond_to--message` action in the final roster.
+
+Reopen the graph to check that Builder kept the new instructions and
+Assistant kept its original ones.
+
+```sh
+../../coworkers/bin/cwr --graph "$db" graph show-coworker builder
+../../coworkers/bin/cwr --graph "$db" graph show-coworker assistant
+```
+
+#### Edit a different integration
+
+To use model C on Builder’s other integration, add this request before
+`(list-coworkers)` and run the file on a fresh graph.
+
+```rbel
+(edit-coworker (name builder) (default builder/alternate) (model "C"))
+```
+
+CWR selects the integration before applying the model or instructions.
+Each field can appear once, in any order.
+
+| Field | What to write |
+| --- | --- |
+| `name` | A lowercase ASCII letter followed by up to 63 lowercase ASCII letters, digits, underscores, or hyphens. CWR reserves `nil`. |
+| `from` | The source coworker’s symbol, up to 128 ASCII letters, digits, underscores, periods, slashes, or hyphens. |
+| `default` | An integration symbol on the coworker being edited. |
+| `instructions`, `model` | Quoted text with at least one nonspace character. |
+
+#### If a request fails
+
+Both clients check the whole file before making changes. A repeated field
+in the last request prevents the first request from running.
+
+Once execution begins, each successful change stays on the graph. If
+the edit fails after Builder was created, fix the edit and run it on its
+own. Repeating the original file would try to create Builder again.
+
+#### Compare the two clients
+
+From the repository root with Deno 2.9 or newer on PATH, run the test
+that compares replies and saved settings after a restart.
+
+```sh
+python3 projects/teamworkloop/test_coworkers.py Discovery.test_same_rbel_file -v
+```
+
 ### Read a saved roster as JSON
 
 Use `--json` after the database path. Each successful command writes one

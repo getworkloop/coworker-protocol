@@ -1,0 +1,3 @@
+(duplicate-coworker (from assistant) (name builder))
+(edit-coworker (name builder) (instructions "Run the tests after each change."))
+(list-coworkers)

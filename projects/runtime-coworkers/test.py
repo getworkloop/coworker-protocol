@@ -159,6 +159,53 @@ class Roster(unittest.TestCase):
             self.assertEqual(show("assistant")["integrations"][0]["instructions"], "New pack default")
             self.assertNotIn("reviewer", [row["ref"] for row in run("list-coworkers")])
 
+    def test_request_file(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "requests.sqlite"
+            source = db.parent / "requests.rbel"
+
+            def run(*args):
+                return subprocess.run([CLI, "--graph", db, "graph", *args],
+                                      cwd=HERE, text=True, capture_output=True)
+
+            create = "(duplicate-coworker (name builder) (from assistant))\n"
+            for invalid, problem in [
+                ("(unknown)", "unknown-graph-operation"),
+                ("(duplicate-coworker (name Builder) (from assistant))", "invalid-graph-fields"),
+                ("(duplicate-coworker (name test) (from bad?))", "invalid-graph-fields"),
+                ('(edit-coworker (name builder) (instructions "   "))', "invalid-graph-fields"),
+                ('(edit-coworker (name builder) (model "\u00a0"))', "invalid-graph-fields"),
+                ('(edit-coworker (name builder) (model "A") (model "B"))', "invalid-graph-fields"),
+                ("(edit-coworker (name builder) (instructions (error 'evaluated)))", "invalid-graph-fields"),
+                ("(list-coworkers (extra value))", "invalid-graph-fields"),
+            ]:
+                with self.subTest(invalid=invalid):
+                    source.write_text(create + invalid)
+                    result = run("run", source)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(problem, result.stderr)
+                    with sqlite3.connect(db) as conn:
+                        self.assertEqual(conn.execute("SELECT COUNT(*) FROM log").fetchone(), (0,))
+
+            source.write_text(create + '(edit-coworker (model "C") (default builder/alternate)\n'
+                              '  (name builder) (instructions "Check (restart)."))')
+            result = run("run", source)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout), [{"ref": "builder"}] * 2)
+            saved = json.loads(run("show-coworker", "builder").stdout)
+            self.assertEqual(saved["default"], "builder/alternate")
+            self.assertEqual(saved["integrations"][1]["model"], "C")
+            self.assertEqual(saved["integrations"][1]["instructions"], "Check (restart).")
+
+            # Runtime errors stop at the failing request. Earlier edits stand.
+            source.write_text('(edit-coworker (name builder) (model "D"))\n' + create +
+                              '(edit-coworker (name builder) (model "E"))')
+            result = run("run", source)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("duplicate-coworker", result.stderr)
+            saved = json.loads(run("show-coworker", "builder").stdout)
+            self.assertEqual(saved["integrations"][1]["model"], "D")
+
     def test_json(self):
         with tempfile.TemporaryDirectory() as folder:
             db = Path(folder) / "graph.sqlite"
