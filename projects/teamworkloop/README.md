@@ -557,6 +557,7 @@ Its remaining entries describe supported actions for this session. The current
 graph offers `attach`, `create-channel`, `create`, `rename`, `archive`,
 `list-coworkers`, `rbel-list-coworkers`, `duplicate-coworker`, `rbel-duplicate-coworker`,
 `edit-coworker` and `observations-v1`.
+With a reply worker enabled it also offers `invite-coworker`.
 It omits `schedule` and `workspace-settings`, so Desktop offers device settings
 only. File transfer still requires the `attachments-v1` transport.
 
@@ -757,7 +758,9 @@ member's name (Justin or Jose).
 Use a lowercase letter followed by up to 63 lowercase letters, digits,
 underscores or hyphens for the new name. The name `nil` is reserved.
 Send `list-coworkers` to see Reviewer. Existing messages and participants
-stay the same. The hosted chat worker still handles Assistant mentions only.
+stay the same. [Invite the copy](rbel-protocol.md#invite-builder-and-ask-for-a-reply)
+to a conversation before addressing it there. The copy sees messages
+from that point forward and resumes its own session on restart.
 
 Run `python3 projects/teamworkloop/test_coworkers.py -v` from the repository
 root with the log host built and Deno 2.9 or newer on PATH. The

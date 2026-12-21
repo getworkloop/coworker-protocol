@@ -128,6 +128,16 @@ export function readRequest(line: string): string | unknown[] {
       const f = fields("conversation", "message", "index");
       return [id, "file", f.conversation, "file", f.message, f.index];
     }
+    case "invite-coworker": {
+      const f = unpack(body, ["name", "conversation"], ["name"]);
+      if (
+        typeof f.name !== "string" ||
+        !validField("conversation", f.conversation)
+      ) {
+        throw Error("Expected coworker and conversation");
+      }
+      return [id, op, f.name, f.conversation];
+    }
     case "duplicate-coworker": {
       const f = unpack(body, ["from", "name"], ["from", "name"]);
       if (typeof f.name !== "string" || typeof f.from !== "string") {
@@ -201,6 +211,7 @@ const events: Record<string, string[]> = {
   file: ["id", "content"],
   conflict: ["id", "reason"],
   replay: ["id", "ref"],
+  "coworker-invited": ["id", "ref", "conversation"],
   "coworker-created": ["id", "ref"],
   "coworker-edited": ["id", "ref"],
   observations: ["id", "version", "message", "readers", "grades"],

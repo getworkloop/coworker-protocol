@@ -160,22 +160,22 @@ Keep ordinary history in one request so a retry cannot repeat a batch
 that succeeded before the cursor advanced.
 
 ```rbel code
-(def create--history-item (row)
-  (if (= "assistant" (second row))
+(def create--history-item (row actor)
+  (if (= actor (second row))
       (list 'object '("type" "message") '("role" "assistant")
         (list "content" (list 'array (list 'object '("type" "output_text")
                                           (list "text" (third row))))))
       (list 'object '("type" "message") '("role" "user")
         (list "content" (content row t)))))
 
-(define-function inject-history (thread rows upgrade)
+(define-function inject-history (thread rows upgrade actor)
   (unless upgrade
-    (set rows (filter rows (function (row) (not (= "assistant" (second row)))))))
+    (set rows (filter rows (function (row) (not (= actor (second row)))))))
   (while rows
     (let batch (if upgrade (take rows 32) rows)
       (outbound (rpc-line "thread/inject_items"
         (list (list "threadId" thread)
-              (list "items" (prepend (map batch create--history-item) 'array)))))
+              (list "items" (prepend (map batch (function (row) (create--history-item row actor))) 'array)))))
       (codex-app-server/operation-result "thread/inject_items"))
     (set rows (when upgrade (drop rows 32)))))
 
@@ -346,7 +346,7 @@ checkpoint available for the next attempt.
         (with (rows (rest messages)
                include-parent (and (= through 0)
                  (if upgrade (rest parent) (rest (first (drop parent 7))))))
-          (inject-history active-thread (if include-parent (prepend rows parent) rows) upgrade)
+          (inject-history active-thread (if include-parent (prepend rows parent) rows) upgrade (or (record/get fields "actor") "assistant"))
           (when (and rows (not upgrade))
             (let last-id (third (rest (first (drop (first (reverse rows)) 4))))
               (emit "save" active-thread last-id protocol))))

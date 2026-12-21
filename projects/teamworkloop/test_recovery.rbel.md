@@ -121,3 +121,31 @@ placeholder certificate is only copied into a disposable invitation.
 (assert-equal (io "sql" database "PRAGMA integrity_check") '(array (object ("integrity_check" "ok"))))
 (say "Passed room recovery, stop permissions, retries, visibility and post-restart writes")
 ```
+
+## Keep the invited responder through a room upgrade
+
+Invite Builder before José joins. Leave a Builder turn pending through
+another restart and check the saved author and reply link.
+
+```rbel code
+(set room (open-log database "team"))
+(request "duplicate-coworker" "dan" "copy" "builder" "assistant")
+(assert-equal (request "invite-coworker" "dan" "invite" "builder" 1)
+              '(array "coworker-invited" "invite" "builder" 1))
+(stop room)
+(let (_ status output errors) (io "run" (arr "deno" "run" "-A" driver "add_member" folder "jose"))
+  (unless (= 0 status) (error errors)))
+(set database (path "launch-v4.sqlite") room (open-log database "launch"))
+(assert-equal (messages "jose") nil)
+(assert-equal (request "participant" "dan" "" "builder" 1) '(array t))
+(request "ask" "jose" "builder-turn" "@builder hello" 1 9 (arr) "builder")
+(stop room)
+(set room (open-log database "launch"))
+(finish-one "hello from Builder" 10)
+(let (post reply) (messages "jose")
+  (assert-equal (second reply) "builder")
+  (assert-equal (reply-source reply) (message-ref post)))
+(assert-equal (request "jobs") '(array))
+(stop room)
+(say "Passed invited coworker upgrade and pending reply recovery")
+```

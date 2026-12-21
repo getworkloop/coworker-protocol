@@ -9,6 +9,7 @@ import { Attachments } from "./attachments.ts";
 import { serveStatus } from "./status.ts";
 import { checkpoint, commit, deliveryPlan } from "./codex_checkpoint.ts";
 import {
+  checkpointKey,
   type Delivery,
   printable,
   usableText,
@@ -351,7 +352,13 @@ function prepareWorker() {
 // Keep at most four warm Codex and RBel pairs. Never share a session across conversations.
 const servers = new Map<
   number,
-  { id: number; client: WorkerTransport; busy: boolean; cancelled?: symbol }
+  {
+    id: number;
+    actor: string;
+    client: WorkerTransport;
+    busy: boolean;
+    cancelled?: symbol;
+  }
 >();
 function validRequestId(value: unknown): value is string {
   return typeof value === "string" && /^[ -~]{1,64}$/.test(value);
@@ -407,8 +414,14 @@ async function respond(delivery: Delivery) {
   const source = delivery[2];
   const timing = timings?.get(delivery[1] + ":" + source);
   const thread = delivery[1];
+  const actor = delivery[12] ?? "assistant";
   let server = servers.get(thread);
   try {
+    if (server && server.actor !== actor) {
+      servers.delete(thread);
+      void stop(server.id);
+      server = undefined;
+    }
     if (!server) {
       if (servers.size >= 4) {
         const idle = [...servers.entries()].find(([, v]) => !v.busy);
@@ -458,6 +471,7 @@ async function respond(delivery: Delivery) {
       });
       server = {
         id,
+        actor,
         busy: true,
         client: new WorkerTransport(
           scratch,
@@ -483,7 +497,9 @@ async function respond(delivery: Delivery) {
         emit("progress", thread, text, activity ?? null);
       },
       timing,
-      args.includes("--actions") ? actionRequest : undefined,
+      actor === "assistant" && args.includes("--actions")
+        ? actionRequest
+        : undefined,
     );
     server.busy = false;
     if (timing) {
@@ -527,7 +543,11 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       });
       return;
     case "delivery-plan":
-      return deliveryPlan(checkpoint(a, b), c, args.includes("--actions"));
+      return deliveryPlan(
+        checkpoint(a, checkpointKey(b, d)),
+        c,
+        (d ?? "assistant") === "assistant" && args.includes("--actions"),
+      );
     case "defer":
       emit("result", a, "");
       return;
@@ -646,12 +666,16 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       // A numeric third argument is always a normal conversation command.
       if (
         typeof r[2] === "string" &&
-        ["duplicate-coworker", "edit-coworker"].includes(r[1])
+        ["duplicate-coworker", "edit-coworker", "invite-coworker"].includes(
+          r[1],
+        )
       ) {
         const valid = r.length === 4 && /^[a-z][a-z0-9_-]{0,63}$/.test(r[2]) &&
           r[2] !== "nil";
         const payload = r[3];
-        const ok = r[1] === "duplicate-coworker"
+        const ok = r[1] === "invite-coworker"
+          ? Number.isSafeInteger(payload) && payload > 0
+          : r[1] === "duplicate-coworker"
           ? typeof payload === "string" &&
             /^[a-zA-Z0-9_./-]{1,128}$/.test(payload)
           : payload && typeof payload === "object" && !Array.isArray(payload) &&
@@ -759,7 +783,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "chat-time":
       return chatTime(a, b, c);
     case "mention":
-      return /^\s*@assistant(?:\s|$)/u.test(a);
+      return /^\s*@([a-z][a-z0-9_-]{0,63})(?:\s|$)/u.exec(a)?.[1] ?? "";
     case "subscribe":
       if (sockets.has(a)) subscribed.add(a);
       return;

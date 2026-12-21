@@ -63,6 +63,12 @@ Deno.test("Named requests carry one operation and preserve IDs", () => {
     ),
     ["d", "duplicate-coworker", "builder", "assistant"],
   );
+  assert.deepEqual(
+    readRequest(
+      '(request "join" (invite-coworker (name builder) (conversation 1)))',
+    ),
+    ["join", "invite-coworker", "builder", 1],
+  );
   const text = 'quotes "🌏"\r\nkeep \\n';
   assert.deepEqual(
     readRequest(

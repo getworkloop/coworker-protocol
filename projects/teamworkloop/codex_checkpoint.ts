@@ -28,10 +28,13 @@ export function deliveryPlan(
 }
 
 // Keep the cursor with the room. Codex owns the transcript.
-function path(folder: string, room: number) {
+function path(folder: string, room: number | string) {
   return folder + "/codex-" + room + ".json";
 }
-export function checkpoint(folder: string, room: number): Thread | undefined {
+export function checkpoint(
+  folder: string,
+  room: number | string,
+): Thread | undefined {
   try {
     return JSON.parse(Deno.readTextFileSync(path(folder, room)));
   } catch (e) {
@@ -45,7 +48,7 @@ function write(file: string, state: Thread) {
 
 export function commit(
   folder: string,
-  room: number,
+  room: number | string,
   state: Thread,
   previous?: Thread,
 ) {

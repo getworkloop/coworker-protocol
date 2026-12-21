@@ -6,7 +6,7 @@ keeps accepting messages while Codex works on one request per conversation at a 
 
 ## Deliver new messages
 
-All members share the assistant’s conversation memory. Fetch only messages
+Each responder has its own conversation memory. Fetch only messages
 after the last delivery and before the next mention. Zero means a silent
 delivery through the latest post. If a thread needs new tools, leave silent
 posts in the graph. The next new mention reads from the beginning. A retry
@@ -14,13 +14,13 @@ of an already answered mention keeps its saved cursor.
 
 ```rbel code=delivery
 (namespace worker)
-(define-function deliver (thread message author question)
-  (let (_ through mode) (io "delivery-plan" folder thread message)
+(define-function deliver (thread message author question actor)
+  (let (_ through mode) (io "delivery-plan" folder thread message actor)
     (if (= mode "defer") (io "defer" thread)
         (let (_ instructions messages question-row parent-row model version)
-             (query store (arr "undelivered" through message mode thread))
+             (query store (arr "undelivered" through message mode thread actor))
           (io "codex" (arr folder thread message author question instructions messages
-                           question-row parent-row model version mode))))))
+                           question-row parent-row model version mode actor))))))
 ```
 
 ## Take the next request
@@ -65,11 +65,11 @@ Completed
     (and job (second job) (= message (third job)))))
 (export active-source)
 
-(define-function start-job (thread key message author question)
+(define-function start-job (thread key message author question actor)
   (when (and timing key) (io "latency-pickup" thread message))
-  (set active (bel/cons (list thread key message) active))
+  (set active (bel/cons (list thread key message actor) active))
   (when key (say (io "trim" started-label) " " key))
-  (deliver thread message author question))
+  (deliver thread message author question actor))
 
 (define-function available (thread)
   (and (< (length active) 4) (not (get thread active))))
@@ -80,21 +80,21 @@ Completed
 (define-function check-work ()
   (when enabled
     (map (rest (query store '(array "jobs" "worker")))
-      (function ((_ key question author thread message scheduled posted files))
+      (function ((_ key question author thread message scheduled posted files actor))
         (when (available thread)
-          (let plan (unless (identical? scheduled t) (io "chat-time" question posted files))
+          (let plan (when (and (= actor "assistant") (not (identical? scheduled t))) (io "chat-time" question posted files))
             (if (rest plan)
                 (let result (query store (arr "chat-schedule" key plan (io "now")))
                   (if (rest result) (do (broadcast result nil nil thread) (arm))
                       (notify-skipped thread message)))
                 (or (not (identical? scheduled t))
                     (second (query store (arr "start-scheduled" key))))
-                (start-job thread key message author question)
+                (start-job thread key message author question actor)
                 (notify-skipped thread message))))))
     (map waiting (function (thread)
       (when (available thread)
         (set waiting (filter waiting (function (n) (not (= n thread)))))
-        (start-job thread nil 0 "" ""))))))
+        (start-job thread nil 0 "" "" "assistant"))))))
 
 (define-function posted (thread ask)
   (unless (or ask (contains? waiting thread))
@@ -141,12 +141,12 @@ details. Stopping a job discards its notes. Only the reply closes the request.
 ```rbel code=reply
 (define-function remember (job text activity)
   (with (detail (and (pair? activity) (identical? (first activity) 'array))
-          notes (fourth job) count (or (first (drop job 4)) 0))
+          notes (first (drop job 4)) count (or (first (drop job 5)) 0))
     (with (coworker (and detail (= (third activity) "coworker"))
            note (if detail (io "activity-note" activity)
                     (when (io "trim" text) (take text 2048))))
       (when (or coworker note)
-        (let updated (append (take job 3)
+        (let updated (append (take job 4)
             (list (if note (bel/cons note (take notes 32)) notes)
                   (if coworker (+ count 1) count)))
           (set active (map active (function (row)
@@ -158,7 +158,7 @@ details. Stopping a job discards its notes. Only the reply closes the request.
       (remember job text activity)
       (map clients (function ((peer name desktop))
         (if (identical? desktop 'v2) (io "progress" peer thread (third job) text activity)
-            (and (not desktop) (= thread 1)) (send-line peer (arr "assistant (working)" text))))))))
+            (and (not desktop) (= thread 1)) (send-line peer (arr (append (fourth job) " (working)") text))))))))
 (export progress)
 ```
 
@@ -176,10 +176,11 @@ I couldn't finish this request. Please mention me again to retry.
     (when key
       (with (valid (and (string? raw) (io "trim" raw) (identical? t (io "printable" raw)))
              answer (if valid raw (io "trim" retry-message)))
-        (let work (when (drop job 3)
-          (append (arr "work-v1" (first (drop job 4))) (if (drop (fourth job) 32)
-            (bel/cons "Earlier updates omitted." (reverse (take (fourth job) 31)))
-            (reverse (fourth job)))))
+        (let work (when (drop job 4)
+          (let (notes count) (drop job 4)
+            (append (arr "work-v1" count) (if (drop notes 32)
+              (bel/cons "Earlier updates omitted." (reverse (take notes 31)))
+              (reverse notes)))))
           (broadcast (query store (append (arr "reply" key answer (io "now"))
             (if valid (when work (list 1 work))
                   (list 1 (or work (arr)) "failed")))) nil nil thread))
