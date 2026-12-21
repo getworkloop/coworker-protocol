@@ -294,9 +294,17 @@ reply when a CWR operation fails.
             (perform call name args))) observe)
     answer))
 
+; Tagged JSON preserves numbers above the unary limit as decimal text.
+; Only unpack numeric tags. A quoted ID is still invalid.
+(define-function checkpoint-id (value)
+  (if (and (pair? value) (identical? (first value) 'number))
+      (safe (rbel/integer/from-text (second value)))
+      value))
+
 (define-function with-checkpoint (load conversation source exchange)
-  (with (saved (load conversation)
-          through (if saved (second saved) 0)
+  (with (source (checkpoint-id source)
+          saved (load conversation)
+          through (if saved (checkpoint-id (second saved)) 0)
           protocol (if saved (third saved) "cwr")
           cached (first (drop saved 3)))
     (when (or (not (integer? source)) (< source 0)
@@ -313,7 +321,8 @@ reply when a CWR operation fails.
 (define-function queued-runner (load save)
   (let run (thread-runner)
     (function (conversation source context-after instructions perform)
-      (unless (> source 0) (error 'missing-source))
+      (set source (checkpoint-id source))
+      (unless (and (integer? source) (> source 0)) (error 'missing-source))
       (with-checkpoint load conversation source
         (function (saved protocol through)
           (let context (context-after through)
