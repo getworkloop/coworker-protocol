@@ -13,6 +13,7 @@ export type Delivery = [
   Row?,
   Row?,
   (string | null)?,
+  number?,
 ];
 
 export class WorkerTransport {
@@ -32,10 +33,22 @@ export class WorkerTransport {
     return true;
   }
   async deliver(
-    [folder, room, source, , , instructions, messages, current, parent, model]:
-      Delivery,
+    [
+      folder,
+      room,
+      source,
+      ,
+      ,
+      instructions,
+      messages,
+      current,
+      parent,
+      model,
+      version,
+    ]: Delivery,
     progress: (text: string, activity?: unknown[]) => void,
     timing?: import("./latency.ts").MentionTiming,
+    actions?: (room: number, row: unknown[]) => Promise<unknown[]>,
   ) {
     this.cancellation = undefined;
     const state = checkpoint(folder, room);
@@ -57,6 +70,7 @@ export class WorkerTransport {
         messages,
         current ?? [],
         parent ?? [],
+        Boolean(actions),
       ]),
     );
     while (true) {
@@ -64,6 +78,18 @@ export class WorkerTransport {
       if (!line) throw Error("Worker stopped");
       const [op, value, ...args] = JSON.parse(line);
       switch (op) {
+        case "action": {
+          const [address, input, count] = args;
+          const list = value === "cwr_list_actions" && count === 0;
+          const invoke = value === "cwr_invoke_action" && count === 2 &&
+            typeof address === "string" && input && typeof input === "object" &&
+            !Array.isArray(input);
+          const result = actions && source > 0 && version && (list || invoke)
+            ? await actions(room, [source, version, address, input])
+            : [400, "invalid-action-request"];
+          this.input(JSON.stringify(result));
+          break;
+        }
         case "write": {
           if (!allowed.size) {
             this.send(value);

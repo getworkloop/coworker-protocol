@@ -316,6 +316,28 @@ function finishTiming(
   timings?.delete(key);
   timing.log(outcome);
 }
+// Worker events go through the same serialized host loop as Desktop.
+const pendingActions = new Map<number, (result: unknown[]) => void>();
+function validObservation(score: unknown, reason: unknown) {
+  return typeof score === "number" && Number.isInteger(score) &&
+    Math.abs(score) <= 3 &&
+    (reason === null ||
+      (typeof reason === "string" && reason.trim().length > 0 &&
+        reason.length <= 2000));
+}
+function actionRequest(room: number, row: unknown[]) {
+  const [, , address, input] = row;
+  if (address === "@assistant--observe--resource") {
+    const { score, reason = null } = input as Record<string, unknown>;
+    if (!validObservation(score, reason)) {
+      return Promise.resolve([400, "invalid-input"]);
+    }
+  }
+  return new Promise<unknown[]>((resolve) => {
+    pendingActions.set(room, resolve);
+    emit("action", room, row);
+  });
+}
 async function respond(delivery: Delivery) {
   const source = delivery[2];
   const timing = timings?.get(delivery[1] + ":" + source);
@@ -403,6 +425,7 @@ async function respond(delivery: Delivery) {
         emit("progress", thread, text, activity ?? null);
       },
       timing,
+      args.includes("--actions") ? actionRequest : undefined,
     );
     server.busy = false;
     if (timing) {
@@ -482,6 +505,10 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "latency-stop":
       finishTiming(a, b, "stopped");
       return;
+    case "action-result":
+      pendingActions.get(a)?.(b);
+      pendingActions.delete(a);
+      return;
     case "codex":
       checkAdmission("running");
       void respond(a);
@@ -515,6 +542,17 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         !Array.isArray(r) || typeof r[0] !== "string" ||
         !/^[ -~]{1,64}$/.test(r[0]) || typeof r[1] !== "string"
       ) return [];
+      if (r[1] === "observations" && Array.isArray(r[2])) {
+        const [room, message, version, score, reason] = r[2];
+        const positive = (n: number) => Number.isSafeInteger(n) && n > 0;
+        if (
+          r.length !== 3 || !positive(room) || !positive(message) ||
+          !(r[2].length === 2 || (r[2].length === 5 && positive(version) &&
+            validObservation(score, reason)))
+        ) return [];
+        return [r[0], "", room, "observations", r[2].slice(1)];
+      }
+      if (b === "observer") return [];
       // A numeric third argument is always a normal conversation command.
       if (
         typeof r[2] === "string" &&

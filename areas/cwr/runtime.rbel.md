@@ -220,7 +220,7 @@ matching assessment from its reviewer for that version and rubric.
 Other grades remain available for context.
 
 ```rbel code=resource-grades
-(define-function grade--resource (session subject score (optional reason) (optional rubric) (optional at 'latest))
+(define-function grade--resource (session subject score (optional reason) (optional rubric) (optional at 'latest) (optional request))
   (with (receipt (read--resource-version session subject at (get--session-grants session))
           version (record/get receipt 'version_ref)
           binding (resolve--session session)
@@ -230,7 +230,8 @@ Other grades remain available for context.
           next (+ 1 (first state))
           ref (cwr/create--ref graph 'grade next)
           readers (third (read--record graph actor subject version))
-          data (cwp/define--grade subject version actor score reason rubric))
+          grade (cwp/define--grade subject version actor score reason rubric)
+          data (if request (record/with grade 'observation_request request) grade))
     (if (find--record graph ref next) (error 'duplicate-resource-ref))
     (commit--checkpoint graph next (list (list ref next readers data)) (third state))
     ref))
@@ -1845,9 +1846,13 @@ a copy if those exact functions cannot be recovered.
 
 (define-function install-definition (configuration data)
   (with ((pack setup adapters) (record/get configuration 'assembly_inputs)
-         worker (load-definition setup (record/get data 'definition))
-         name (record/get worker 'ref)
+         saved (load-definition setup (record/get data 'definition))
+         name (record/get saved 'ref)
          fresh (record/get data 'new)
+         ; Restore newly installed host bindings for pre-upgrade edits only.
+         ; Historical resource reads still return the exact saved declaration.
+         upgrade (record/get (record/get setup 'upgrade_coworkers) name)
+         worker (if (and upgrade (not fresh)) (upgrade saved) saved)
          additions (cwp/compile--coworkers (record/create 'coworkers (list worker))))
     (when fresh
       (when (contains? (record/get pack 'coworkers) name) (error 'duplicate-coworker))
@@ -1886,7 +1891,11 @@ original receipt without taking another copy or overwriting a newer edit.
          model (record/get changes 'model)
          instructions (record/get changes 'instructions)
          preferences (record/get worker 'integration_preferences))
-    (unless (get route (record/get worker 'integrations)) (error 'unknown-integration))
+    (let integration (get route (record/get worker 'integrations))
+      (unless integration (error 'unknown-integration))
+      (when (and (identical? 'action (third integration))
+                 (get 'respond_to--message (record/get worker 'actions)))
+        (error 'invalid-edit)))
     (when instructions
       (set worker (record/with worker 'integration_instructions
                     (record/with (record/get worker 'integration_instructions) route instructions))))

@@ -104,7 +104,7 @@ class Discovery(unittest.TestCase):
                 self.assertIn("list-coworkers", capabilities(welcome))
                 before = entries()
                 original = cli("list-coworkers")
-                self.assertIn({"ref": "assistant", "actions": ["respond_to--message"]}, original)
+                self.assertIn({"ref": "assistant", "actions": ["respond_to--message", "observe--resource"]}, original)
                 self.assertNotIn("reviewer", [entry["ref"] for entry in original])
                 self.assertEqual(roster(), ["coworkers", original])
                 self.assertEqual(entries(), before)
@@ -114,7 +114,7 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(saved[:-1], before)
                 updated = cli("list-coworkers")
                 self.assertEqual(updated, original + [
-                    {"ref": "reviewer", "actions": ["respond_to--message"]}])
+                    {"ref": "reviewer", "actions": ["respond_to--message", "observe--resource"]}])
                 self.assertEqual(roster(), ["coworkers", updated])
                 self.assertEqual(entries(), saved)
                 # Randall created Reviewer from the CLI. Dan edits it over TLS.
@@ -182,7 +182,7 @@ class Discovery(unittest.TestCase):
                                  ["conflict", "invalid-edit", "unknown-integration"])
                 self.assertEqual(dan(create), created)
                 expected = ["coworkers", original + [
-                    {"ref": "reviewer", "actions": ["respond_to--message"]}]]
+                    {"ref": "reviewer", "actions": ["respond_to--message", "observe--resource"]}]]
                 self.assertEqual(dan(), expected)
                 self.assertEqual(randall(), expected)
                 # A different caller cannot replay Dan's receipt.

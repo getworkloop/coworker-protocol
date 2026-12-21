@@ -19,6 +19,8 @@ between Chief and the guest calendars remain private.
 See [what a graph remembers](memos/graph-persistence.md) for how coworkers
 can continue work after a restart.
 
+[Build a feature](memos/build-a-feature.md) walks through an action from discovery to a verified result.
+
 ## Follow a request
 
 In the [scheduling walkthrough](scenarios/meeting.rbel.md), the organizer

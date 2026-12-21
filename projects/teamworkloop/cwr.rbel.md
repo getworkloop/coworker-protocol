@@ -26,27 +26,87 @@ drive the assistant session. The worker may restart between turns.
                    'integration_preferences (record/create 'assistant
                      (record/get (record/get coworker 'integration_preferences) route))))))
 
+
+; A personal software integration executes only its owner's observations.
+; Keep the normal chat integration as the default for messages.
+(define-function launch/route (actor)
+  (text-to-symbol (append (symbol-to-text actor) "/observe")))
+
+(define-function launch/save-grade (session invocation input)
+  (with (actor (first (cwr/resolve--session session))
+         data (cwr/read--resource session invocation)
+         subject (record/get input 'subject_ref)
+         version (record/get input 'version_ref))
+    (unless (and (identical? actor (record/get data 'caller_ref))
+                 (contains? (launch/session-visible session (second (record/get input 'request))) subject)
+                 (= version (record/get (cwr/read--resource-version session subject 'latest
+                               (cwr/get--session-grants session)) 'version_ref)))
+      (error 'permission-denied))
+    (let grade (cwr/grade--resource session subject (record/get input 'score)
+                 (record/get input 'reason) nil version (record/get input 'request))
+      (record/create 'grade_ref grade 'version_ref version))))
+
+(set launch/contract
+  (record/create 'capability 'observe--resource
+    'description "Record a score from -3 to 3 and optional reason visible to the reviewed message audience. Zero means unable to judge."
+    'input '((subject_ref (resource) (required)) (version_ref (integer) (required))
+             (score (integer) (required)) (reason (string)) (request (list) (required)))
+    'output '((grade_ref (resource) (required)) (version_ref (integer) (required)))
+    'progress nil
+    'input_valid (function (i)
+      (and (= 5 (length i)) (identical? 'message (second (record/get i 'subject_ref)))
+           (integer? (record/get i 'version_ref))
+           (contains? '(-3 -2 -1 0 1 2 3) (record/get i 'score))
+           (or (not (record/get i 'reason)) (string? (record/get i 'reason)))))
+    'output_valid (function (i answer)
+      (and (identical? 'grade (second (record/get answer 'grade_ref)))
+           (= (record/get i 'version_ref) (record/get answer 'version_ref))))))
+
+(define-function launch/personal (w)
+  (let route (launch/route (record/get w 'ref))
+    (cwp/define--coworker (record/with w
+      'actions (append (record/get w 'actions) (list (list 'observe--resource launch/contract)))
+      'integrations (append (record/get w 'integrations) (list (list route 'cwr/adapters/software 'action)))
+      'action_bindings (append (record/get w 'action_bindings)
+        (list (list route 'observe--resource launch/save-grade)))))))
+
 (define-function launch/graph (enabled)
   (with (declared (teamworkloop/pack launch/people enabled)
-          pack (if enabled
+          base (if enabled
                  (record/with declared 'coworkers
                    (map (record/get declared 'coworkers)
                      (function (w) (if (identical? 'assistant (record/get w 'ref)) (launch/queued w) w))))
                  declared)
+          members (append launch/people (when enabled '(assistant)))
+          pack (record/with base 'coworkers (map (record/get base 'coworkers) launch/personal)
+                 'capabilities (append (record/get base 'capabilities) '(observe--resource)
+                     (unless enabled '(execute--invocation complete--invocation))))
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
+                  'upgrade_coworkers (map members (function (a)
+                    (list a (function (w)
+                      (if (get 'observe--resource (record/get w 'actions)) w (launch/personal w))))))
+                  'action_code (record/create 'observe--resource (list launch/contract launch/save-grade))
                   ; These rooms have a defined sequence of add_member upgrades.
                   'reserved_coworker_refs (when enabled
                     (if (= launch/people '(randall dan)) '(justin jose)
                         (= launch/people '(randall dan justin)) '(jose)))
-                  'grants (append (list (list 'host (first launch/people) (bel/cons 'create--conversation access))
+                  'grants (append
+                            (map members (function (a) (list (launch/route a) a
+                              '(observe--resource execute--invocation complete--invocation))))
+                            (list (list 'host (first launch/people) (bel/cons 'create--conversation access))
                                         (list 'guest (second launch/people) access))
                             (when (contains? launch/people 'justin) (list (list 'design 'justin access)))
                             (when (contains? (drop launch/people 2) 'jose) (list (list 'jose 'jose access)))
                             (when enabled '((worker assistant (read-resource reply_to--message
                                                 execute--invocation complete--invocation)))))
-                  'execution_grants (when enabled '(((assistant assistant) (worker))))))
-    (cwr/create--graph pack (first launch/people) setup '((rbel-session session nil)))))
+                  'execution_grants (append (map members (function (a)
+                    (list (list a (launch/route a)) (list (launch/route a)))))
+                    (when enabled '(((assistant assistant) (worker)))))))
+    (cwr/create--graph pack (first launch/people) setup
+      (list '(rbel-session session nil)
+            (list 'cwr/adapters/software 'action
+              (function (handler session invocation input) (handler session invocation input)))))))
 
 (define-function launch/open (enabled (optional cache))
   (with (graph (launch/graph enabled)
@@ -62,6 +122,8 @@ drive the assistant session. The worker may restart between turns.
          launch/thread (cwr/create--ref graph 'conversation 1)
          launch/sessions (map launch/people (function (name) (cwr/open--session graph name)))
          launch/writers (map launch/people (function (name) (cwr/open--session draft name))))
+    (set launch/executors (map (append launch/people (when enabled '(assistant)))
+      (function (a) (cwr/open--session draft a (launch/route a)))))
     (when enabled
       (set launch/assistant (cwr/open--session graph 'assistant)
            launch/responder (cwr/open--session draft 'assistant)))
@@ -132,7 +194,9 @@ records which channels the host can offer when someone joins.
   (or (record/get (cwr/read--resource (first launch/sessions) launch/thread) 'directory)
       '((1 "#general" 0 0 "open" "" ""))))
 (define-function launch/visible (name target)
-  (with (session (launch/session name launch/sessions)
+  (launch/session-visible (launch/session name launch/sessions) target))
+(define-function launch/session-visible (session target)
+  (with (name (launch/name session)
           thread (cwr/read--resource session target)
           refs (record/get thread 'message_refs)
           since (if (= name "justin") (record/get thread 'justin-joined)
@@ -401,7 +465,7 @@ channels without changing the directory.
   (let args (std/json/decode-tagged line)
     (unless (and args (identical? (first args) 'array)) (error 'invalid-command))
     (rest args)))
-; Resolve large tagged numbers only for the delivery cursors.
+; Resolve large tagged numbers for delivery and observation references.
 (define-function launch/message-id (value)
   (if (and (pair? value) (identical? (first value) 'number))
       (rbel/integer/from-text (second value))
@@ -445,17 +509,134 @@ channels without changing the directory.
         (list 'array (if duplicate "coworker-created" "coworker-edited")
               key (list 'object (list "ref" (symbol-to-text result)))))))))
 
+; Resolve the actor from the authenticated host session. A receipt lives on
+; the grade itself, so the log cannot commit one without the other.
+(define-function launch/observation-row (ref data)
+  (list 'array (launch/ref ref) (symbol-to-text (record/get data 'grader_ref))
+        (record/get data 'version_ref) (record/get data 'score)
+        (or (record/get data 'reason) 'null)))
+
+(define-function launch/observe (name key target payload enabled (optional parent))
+  (with ((_ raw-id . args) payload
+         id (launch/message-id raw-id)
+         assistant (and enabled (= name "assistant"))
+         reader (if assistant launch/assistant (launch/session name launch/sessions))
+         writer (if assistant launch/responder (launch/session name launch/writers))
+         actor (first (cwr/resolve--session reader))
+         ref (cwr/create--ref launch/instance 'message id)
+         visible (launch/session-visible reader target))
+    (unless (contains? visible ref) (error 'hidden))
+    (with (state (cwr/get--graph-state launch/instance)
+           current (cwr/read--record launch/instance actor ref (first state))
+           version (second current))
+      (if (not args)
+          (list 'array "observations" key version (launch/read reader ref)
+            (bel/cons 'array (map (third current) symbol-to-text))
+            (bel/cons 'array (map (cwr/list--grades reader ref)
+              (function (g) (launch/observation-row (record/get g 'grade_ref) g)))))
+          (with ((raw-at score reason) args
+                 at (launch/message-id raw-at)
+                 note (unless (identical? reason 'null) reason)
+                 request (list key target)
+                 old (find (second state) (function ((r v readers data))
+                   (and (pair? r) (pair? (rest r)) (identical? (second r) 'grade)
+                        (identical? actor (record/get data 'grader_ref))
+                        (record/get data 'observation_request) (= key (first (record/get data 'observation_request)))))))
+            (if old
+                (let (r v readers data) old
+                  (if (and (= request (record/get data 'observation_request))
+                           (= ref (record/get data 'subject_ref))
+                           (= at (record/get data 'version_ref))
+                           (= score (record/get data 'score)) (= note (record/get data 'reason)))
+                      (do (cwr/read--record launch/instance actor ref at)
+                          (list 'array "observed" key (launch/observation-row r data)))
+                      (list 'array "observation-error" key "request-id-conflict")))
+                (not (= at version)) (list 'array "observation-error" key "stale")
+                (with (input (record/create 'subject_ref ref 'version_ref at 'score score 'reason note 'request request)
+                       invocation (cwr/request--invocation writer actor 'observe--resource
+                         (append (record/create 'request_id key 'input input
+                                   'required_execution_integration_ref (launch/route actor))
+                                 (when parent (list (list 'parent_invocation_ref parent))))
+                         (list (launch/route actor)))
+                       executor (launch/session name launch/executors)
+                       outcome (cwr/run--invocation executor invocation (list (launch/route actor)))
+                       result (cwr/read--resource writer outcome)
+                       saved (or (record/get (record/get result 'result) 'grade_ref) (error 'missing-grade)))
+                  (list 'array "observed" key
+                        (launch/observation-row saved (cwr/read--resource writer saved))))))))))
+
+; The hosted worker can act only on its active mention. Resolve the
+; address and default subject here, outside the provider adapter.
+(define-function launch/worker-action (target payload)
+  (with ((_ raw-source raw-version address input) payload
+         source (launch/message-id raw-source) version (launch/message-id raw-version)
+         actor (first (cwr/resolve--session launch/assistant))
+         parent (find launch/queue (function (ref)
+           (let turn (cwr/read--resource launch/assistant ref)
+             (and (identical? (record/get turn 'state) 'pending)
+                  (= (record/get turn 'source_message_ref)
+                     (cwr/create--ref launch/instance 'message source))))))
+         action 'observe--resource
+         contract (cwr/get--action-contract launch/instance actor action)
+         offered (append "@" (symbol-to-text actor) "--" (symbol-to-text action))
+         room (third target)
+         key (append "source-" (to-text room) "-" (to-text source)))
+    (cwr/authorize--operation launch/assistant action (cwr/get--session-grants launch/assistant))
+    (unless (and parent contract
+                 (contains? (launch/session-visible launch/assistant target)
+                            (cwr/create--ref launch/instance 'message source)))
+      (error 'permission-denied))
+    (if (identical? address 'null)
+        (list 'array 200 (list 'array (list 'object (list "address" offered)
+          (list "description" (append (record/get contract 'description)
+            " Only when explicitly asked. Supply integer score and optional string reason. The active message and version are bound by the host."))
+          '("input" (object ("score" (object ("type" "integer") ("minimum" -3) ("maximum" 3)
+                                             ("required" t)))
+                            ("reason" (object ("type" "string") ("maxLength" 2000)))))
+          '("output" (object ("grade_ref" "resource") ("version_ref" "integer")))
+          '("progress" null)
+          (list "message" source) (list "version" version))))
+        (not (= address offered)) '(array 403 "unavailable")
+        (with (fields (rest input) score (record/get fields "score")
+               reason (or (record/get fields "reason") 'null))
+          (if (not (and (identical? (first input) 'object)
+                       (= (length fields) (if (get "reason" fields) 2 1))
+                       (contains? '(-3 -2 -1 0 1 2 3) score)
+                       (or (identical? reason 'null)
+                           (and reason (string? reason) (not (> (length reason) 2000))))))
+              '(array 400 "invalid-input")
+              (let response (launch/observe "assistant" key target
+                              (list 'array source version score reason) t parent)
+                (if (= "observed" (second response))
+                    (list 'array 200 (list 'object (list "grade_ref" (second (first (drop response 3))))
+                                             (list "version_ref" version)))
+                    (list 'array 409 (first (drop response 3))))))))))
+
 (define-function launch/request (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
-    (with (n (or (first rest) 1) target (cwr/create--ref launch/instance 'conversation n))
-    (if (= op "log-position") (list 'array (launch/sync))
+    (with (n (if (contains? '("observations" "worker-action" "undelivered") op)
+                 (launch/message-id (or (first rest) 1)) (or (first rest) 1))
+           target (cwr/create--ref launch/instance 'conversation n))
+    (if (and enabled (= op "worker-action"))
+        (launch/edit (function ()
+          (try result (launch/worker-action target text)
+            (if (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
+                '(array 403 "denied") (error result))
+            result)))
+        (= op "observations")
+        (launch/edit (function ()
+          (try result (launch/observe name key target text enabled)
+            (if (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
+                (list 'array "observation-error" key "denied") (error result))
+            result)))
+        (= op "log-position") (list 'array (launch/sync))
         (= op "list-coworkers") (launch/list-coworkers name)
         (contains? '("duplicate-coworker" "edit-coworker") op)
         (launch/change-coworker op name key text (first rest))
         (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
         (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
         (= op "desktop-catalog")
-        (list 'array '(array "capabilities-v1" "attach" "create-channel" "create" "rename" "archive"
+        (list 'array '(array "capabilities-v1" "observations-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker")
                      (launch/catalog))
         (= op "catalog") (launch/catalog)
@@ -480,7 +661,11 @@ channels without changing the directory.
                         (safe (launch/input
                           (cwr/create--ref launch/instance 'message (third (drop row 1))))))
                       '(array)))
-                (or (record/get (record/get settings 'preferences) 'model) 'null)))))
+                (or (record/get (record/get settings 'preferences) 'model) 'null)
+                (if (> source 0)
+                    (second (cwr/read--record launch/instance 'assistant
+                      (cwr/create--ref launch/instance 'message source)
+                      (first (cwr/get--graph-state launch/instance)))) 0)))))
         (= op "positions")
         (bel/cons 'array (map (launch/directory) (function ((room . metadata))
           (list 'array room (launch/position name room nil)))))
