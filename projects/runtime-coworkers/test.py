@@ -159,6 +159,22 @@ class Roster(unittest.TestCase):
             self.assertEqual(show("assistant")["integrations"][0]["instructions"], "New pack default")
             self.assertNotIn("reviewer", [row["ref"] for row in run("list-coworkers")])
 
+    def test_rbel_replies(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "graph.sqlite"
+
+            def run(*args):
+                return subprocess.check_output([CLI, "--graph", db, "--rbel", "graph", *args],
+                                               cwd=HERE, text=True).strip()
+
+            replies = run("run", "builder.rbel")
+            roster = run("list-coworkers")
+            ref = '(object ("ref" "builder"))'
+            self.assertEqual(replies, f"(array {ref} {ref} {roster})")
+            self.assertIn('("ref" "builder")', roster)
+            self.assertIn('("instructions" "Run the tests after each change.")',
+                          run("show-coworker", "builder"))
+
     def test_request_file(self):
         with tempfile.TemporaryDirectory() as folder:
             db = Path(folder) / "requests.sqlite"

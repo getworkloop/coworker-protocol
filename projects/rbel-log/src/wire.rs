@@ -3,13 +3,15 @@
 use serde_json::Value;
 use std::fmt::Write;
 
+pub fn render(input: &str) -> Result<String, String> {
+    let value = serde_json::from_str(input).map_err(|e| e.to_string())?;
+    let mut line = String::new();
+    write(&value, &mut line);
+    Ok(line)
+}
+
 pub fn bind(host: &mut rbel_host::RbelHost) {
-    host.bind("write-rbel", |input| {
-        let value = serde_json::from_str(input).map_err(|e| e.to_string())?;
-        let mut line = String::new();
-        write(&value, &mut line);
-        Ok(Value::String(line).to_string())
-    });
+    host.bind("write-rbel", |input| Ok(Value::String(render(input)?).to_string()));
     host.bind("read-rbel", |input| {
         let text: String = serde_json::from_str(input).map_err(|e| e.to_string())?;
         let mut parser = Reader(&text);

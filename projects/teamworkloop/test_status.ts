@@ -1,3 +1,4 @@
+import { readData } from "./wire.ts";
 import { DatabaseSync } from "node:sqlite";
 import { startTestRoom } from "./test_room.ts";
 
@@ -28,6 +29,21 @@ try {
   try {
     const idle = await status(root);
     instance = idle.instance;
+    const rbel = await new Deno.Command(Deno.execPath(), {
+      args: [
+        "run",
+        "-A",
+        import.meta.dirname + "/status.ts",
+        "--rbel",
+        root + "/room",
+      ],
+    }).output();
+    check(
+      rbel.success &&
+        readData<{ instance: string }>(new TextDecoder().decode(rbel.stdout))
+            .instance === instance,
+      "RBel status",
+    );
     check(
       idle.durableJobs === 0 && idle.activeSlots === 0 &&
         idle.pendingWrites === 0,

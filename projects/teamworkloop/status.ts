@@ -300,23 +300,26 @@ export async function inspect(folder: string, action: Action = "status") {
 }
 
 if (import.meta.main) {
-  const [folder, action = "status", limit] = Deno.args;
+  const rbel = Deno.args[0] === "--rbel";
+  const args = rbel ? Deno.args.slice(1) : Deno.args;
+  const [folder, action = "status", limit] = args;
+  const format = rbel ? printData : JSON.stringify;
   const wait = action === "wait";
   if (
     !folder || (wait
-      ? Deno.args.length !== 3 || !/^[1-9]\d*$/.test(limit) ||
+      ? args.length !== 3 || !/^[1-9]\d*$/.test(limit) ||
         Number(limit) > 2147483647
-      : Deno.args.length > 2 ||
+      : args.length > 2 ||
         (action !== "status" && action !== "drain" && action !== "resume"))
   ) {
     console.error(
-      "Usage: deno run -A status.ts ROOM [status | drain | resume | wait TIMEOUT_MS]",
+      "Usage: deno run -A status.ts [--rbel] ROOM [status | drain | resume | wait TIMEOUT_MS]",
     );
     Deno.exit(2);
   }
   let latest: Awaited<ReturnType<typeof inspect>>;
   const timer = setTimeout(() => {
-    if (latest) console.log(JSON.stringify(latest));
+    if (latest) console.log(format(latest));
     console.error(
       "Operator timed out. Check status before retrying. No work was cancelled.",
     );
@@ -338,7 +341,7 @@ if (import.meta.main) {
       }
       latest = next;
     }
-    console.log(JSON.stringify(latest));
+    console.log(format(latest));
     if (wait && latest.state !== "drained") Deno.exitCode = 1;
     if (command !== "status" && latest.state === "restarting") {
       console.error(

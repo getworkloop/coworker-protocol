@@ -98,7 +98,8 @@ fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().collect();
     let graph_cli = args.get(1).is_some_and(|arg| arg == "--graph");
     let json_output = graph_cli && args.get(3).is_some_and(|arg| arg == "--json");
-    let command_index = if json_output { 4 } else { 3 };
+    let rbel_output = graph_cli && args.get(3).is_some_and(|arg| arg == "--rbel");
+    let command_index = if json_output || rbel_output { 4 } else { 3 };
     let (path, document, startup) = match args.as_slice() {
         [_, _, database, ..] if graph_cli && args.get(command_index).is_some_and(|cmd| cmd == "graph") => {
             if !Path::new("cwr.rbel.md").is_file() {
@@ -107,7 +108,7 @@ fn main() -> Result<()> {
             (database.into(), None, String::new())
         }
         [_, flag, ..] if flag == "--graph" => {
-            return Err("usage: cwr --graph DATABASE [--json] graph run FILE | list-coworkers | show-coworker NAME | duplicate-coworker --name NAME --from SOURCE | edit-coworker --name NAME [--default REF] [--instructions TEXT] [--model MODEL]".into());
+            return Err("usage: cwr --graph DATABASE [--json | --rbel] graph run FILE | list-coworkers | show-coworker NAME | duplicate-coworker --name NAME --from SOURCE | edit-coworker --name NAME [--default REF] [--instructions TEXT] [--model MODEL]".into());
         }
         [_, flag, file] if flag == "--benchmark" => {
             RbelHost::benchmark(file.to_str().ok_or("expected UTF-8 benchmark path")?)?;
@@ -149,7 +150,8 @@ fn main() -> Result<()> {
                 return Err("usage: cwr --graph DATABASE graph run FILE".into());
             };
             let source = std::fs::read_to_string(file)?;
-            println!("{}", host.eval_text_json("graph-terminal/run-file", &source)?);
+            let reply = host.eval_text_json("graph-terminal/run-file", &source)?;
+            println!("{}", if rbel_output { wire::render(&reply)? } else { reply });
             return Ok(());
         }
         host.eval_json("(do (set graph-args nil) \"ok\")")?;
@@ -161,8 +163,9 @@ fn main() -> Result<()> {
         }
         // Keep the result on the host's JSON bridge in both modes. Rendering
         // the whole roster with the general REPL printer dominates list time.
-        if json_output {
-            println!("{}", host.eval_json("(graph-terminal/run (reverse graph-args) t)")?);
+        if json_output || rbel_output {
+            let reply = host.eval_json("(graph-terminal/run (reverse graph-args) t)")?;
+            println!("{}", if rbel_output { wire::render(&reply)? } else { reply });
         } else {
             let text = host.eval_json("(graph-terminal/run (reverse graph-args) nil)")?;
             println!("{}", serde_json::from_str::<String>(&text)?);
