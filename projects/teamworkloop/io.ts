@@ -4,6 +4,7 @@ import { printEvent, readRequest } from "./graph_protocol.ts";
 import { printData, readData } from "./wire.ts";
 import { MentionTiming } from "./latency.ts";
 import { activityNote } from "./activity.ts";
+import { ReplayWindow } from "./resume.ts";
 import { recovery } from "./restart.ts";
 import { Attachments } from "./attachments.ts";
 import { serveStatus } from "./status.ts";
@@ -106,6 +107,8 @@ const connections = new Map<
     desktop?: boolean;
     rbel?: boolean;
     terminal?: boolean;
+    replay?: string[];
+    following?: string;
   }
 >();
 function diagnostic(
@@ -185,6 +188,33 @@ function writeSocket(socket: TLSSocket, lines: string) {
   return socket.write(lines);
 }
 
+const windows = new Map<string, ReplayWindow>();
+function messageLine(
+  room: number,
+  [author, text, , ref, source, posted, files, work]: unknown[],
+  rbel = false,
+) {
+  const frame = [
+    "message",
+    ref,
+    author,
+    text,
+    Array.isArray(source) && source.length ? source : null,
+    null,
+    room,
+    posted,
+    files,
+    ...(work ? [work] : []),
+  ];
+  return (rbel ? printEvent(frame) : JSON.stringify(frame)) + "\n";
+}
+function mark(peer: number, window: ReplayWindow) {
+  const socket = sockets.get(peer);
+  if (socket) {
+    writeSocket(socket, JSON.stringify(["cursor", window.cursor]) + "\n");
+  }
+}
+
 // The same authorized rows as history-for in chat.rbel.md. Project them
 // directly to Desktop v2 frames, omitting quoted text and live receipts.
 async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
@@ -192,21 +222,9 @@ async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
   const rows = readData(reply);
   if (!Array.isArray(rows)) throw Error("Invalid history");
   let batch = "", count = 0;
-  for (const [author, text, , ref, source, posted, files, work] of rows) {
+  for (const row of rows) {
     if (socket.destroyed) return;
-    const frame = [
-      "message",
-      ref,
-      author,
-      text,
-      source.length ? source : null,
-      null,
-      room,
-      posted,
-      files,
-      ...(work ? [work] : []),
-    ];
-    batch += (rbel ? printEvent(frame) : JSON.stringify(frame)) + "\n";
+    batch += messageLine(room, row, rbel);
     if (++count === 32 || batch.length >= 65536) {
       // Yield under pressure without waiting indefinitely on a slow reader.
       if (!writeSocket(socket, batch)) await setImmediate();
@@ -995,6 +1013,44 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "watch":
       watched = a;
       if (children.get(a)?.exitCode !== null) emit("exit", a);
+      return;
+    case "resume-login": {
+      const match = /^resume-v1 (\S{1,128}) (\S{1,128})$/.exec(a);
+      return match ? ["desktop-v2 " + match[1], match[2]] : null;
+    }
+    case "resume-plan": {
+      const socket = sockets.get(a);
+      const connection = connections.get(a);
+      if (!socket || !connection) return false;
+      const window = windows.get(b) ?? new ReplayWindow();
+      windows.set(b, window);
+      const lines = window.since(c);
+      writeSocket(
+        socket,
+        JSON.stringify(["sync", lines ? "delta" : "reset"]) + "\n",
+      );
+      if (lines) connection.replay = lines;
+      return lines !== null;
+    }
+    case "resume-finish": {
+      const socket = sockets.get(a);
+      const connection = connections.get(a);
+      if (!socket || !connection) return;
+      for (const line of connection.replay ?? []) writeSocket(socket, line);
+      delete connection.replay;
+      mark(a, windows.get(b)!);
+      connection.following = b;
+      return;
+    }
+    case "resume-post":
+      for (const [member, row] of a) {
+        const window = windows.get(member);
+        if (!window) continue;
+        window.append(messageLine(b, row));
+        for (const [peer, connection] of connections) {
+          if (connection.following === member) mark(peer, window);
+        }
+      }
       return;
     case "desktop-history": {
       if (a !== watched || !children.has(a)) throw Error("Expected store");

@@ -46,7 +46,9 @@ reference and a receipt only on the connection that posted the message.
     (function ((peer person desktop))
       (let delivery (find (rest deliveries) (function (item) (= person (second item))))
         (when (and delivery (or (= n 1) (identical? desktop 'v2)))
-          (send-line peer (routed (third delivery) desktop (if (= peer sender) receipt 'null) n)))))))
+          (send-line peer (routed (third delivery) desktop (if (= peer sender) receipt 'null) n))))))
+  ; Advance live cursors only after sending the corresponding message.
+  (when resumable (io "resume-post" deliveries n)))
 ```
 
 ## Catch up before joining the live conversation
@@ -73,8 +75,11 @@ checks that a returning client sees the same messages in the same order.
     (map clients (function ((socket person mode))
       (when (and (not (= person name)) (contains? typing-peers socket))
         (send-line socket (arr "typing" n name (if (= state "start") t 'false))))))))
-(define-function accept-peer (peer line)
-  (with (desktop (if (starts-with? line "desktop-v2 ") 'v2 (starts-with? line "desktop-v1 "))
+(define-function accept-peer (peer input)
+  (with (resume (and resumable (= admission "running") (starts-with? input "resume-v1 ")
+                     (let login (io "resume-login" input) (when (pair? login) login)))
+          line (if resume (second resume) input)
+          desktop (if (starts-with? line "desktop-v2 ") 'v2 (starts-with? line "desktop-v1 "))
           token (io "trim" (if desktop (bel/cut line 12) line))
           name (second (get token members)))
     (if (and observer-token (= observer-token token) (identical? desktop 'v2))
@@ -93,11 +98,11 @@ checks that a returning client sees the same messages in the same order.
             (send-line peer (if live (append welcome (list (second catalog) "typing-v1")) welcome))
             (when live (set typing-rooms (map (filter (rest (third catalog))
               (function (row) (= "open" (first (drop row 5))))) (function (row) (second row)))))
-            (map (rest (if live (third catalog) catalog)) (function (row)
-              (send-line peer (arr "conversation" row 'null))
-              ; The store still authorizes every message and quoted source.
-              ; Let the adapter forward this reply without a pipe round trip per frame.
-              (io "desktop-history" store peer name (second row))))
+            (let delta (and resume (identical? t (io "resume-plan" peer name (third resume))))
+              (map (rest (if live (third catalog) catalog)) (function (row)
+                (send-line peer (arr "conversation" row 'null))
+                (unless delta (io "desktop-history" store peer name (second row)))))
+              (when resume (io "resume-finish" peer name)))
             (send-line peer (arr "ready")))
           (let history (history-for name 1)
             (send-line peer (if desktop
@@ -456,7 +461,8 @@ Wait for admission before accepting keyboard input.
 (define-function option (flag default) (or (second (bel/mem flag arguments)) default))
 (let port (option "--port" "8142")
   (if (and (= (first arguments) "host") (second arguments))
-      (do (set folder (io "resolve" (second arguments)) enabled (contains? arguments "--assistant"))
+      (do (set resumable (contains? arguments "--resume-prototype")
+               folder (io "resolve" (second arguments)) enabled (contains? arguments "--assistant"))
           (worker/configure-timing)
           (serve (option "--bind" "127.0.0.1") port))
       (and (= (first arguments) "join") (third arguments))

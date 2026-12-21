@@ -1,0 +1,197 @@
+import { strict as assert } from "node:assert";
+import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
+import { startTestRoom } from "./test_room.ts";
+import { ReplayWindow } from "./resume.ts";
+
+const ring = new ReplayWindow();
+const stale = ring.cursor;
+for (let i = 0; i < 257; i++) ring.append(String(i));
+assert.equal(ring.since(stale), null);
+const prior = ring.cursor;
+ring.append("x".repeat(1024 * 1024 + 1));
+assert.equal(ring.since(prior), null);
+assert.deepEqual(ring.since(ring.cursor), []);
+
+const root = Deno.makeTempDirSync();
+const encode = (s: string) => new TextEncoder().encode(s);
+const ticket = (name: string) =>
+  JSON.parse(Deno.readTextFileSync(root + "/room/" + name + ".invite"));
+async function dial(
+  port: number,
+  name: string,
+  cursor?: string,
+  override?: string,
+) {
+  const { cert, token } = ticket(name);
+  const start = performance.now();
+  const socket = await Deno.startTls(
+    await Deno.connect({ hostname: "127.0.0.1", port }),
+    { hostname: "launch.local", caCerts: [cert] },
+  );
+  const reader = socket.readable.pipeThrough(new TextDecoderStream())
+    .pipeThrough(new TextLineStream()).getReader();
+  const send = async (line: string) => {
+    let data = encode(line + "\n");
+    while (data.length) data = data.subarray(await socket.write(data));
+  };
+  await send(
+    cursor
+      ? "resume-v1 " + (override ?? token) + " " + cursor
+      : "desktop-v2 " + token,
+  );
+  let bytes = 0, messages = 0;
+  async function next() {
+    const { value } = await reader.read();
+    if (value === undefined) throw Error("closed");
+    bytes += encode(value + "\n").length;
+    const frame = JSON.parse(value);
+    if (frame[0] === "message") messages++;
+    return frame;
+  }
+  return {
+    next,
+    send,
+    close: () => socket.close(),
+    stats: () => ({
+      ms: Math.round(performance.now() - start),
+      bytes,
+      messages,
+    }),
+  };
+}
+
+type Snapshot = {
+  messages: Map<string, unknown>;
+  catalog: Map<number, unknown>;
+  reads: Map<number, number>;
+  cursor: string;
+};
+function apply(state: Snapshot, frame: unknown[]) {
+  const [kind, id, value] = frame;
+  if (kind === "message") state.messages.set(JSON.stringify(id), frame);
+  if (kind === "conversation") state.catalog.set((id as number[])[0], id);
+  if (kind === "read-position") state.reads.set(id as number, value as number);
+  if (kind === "cursor") state.cursor = id as string;
+}
+async function join(
+  port: number,
+  cursor?: string,
+  previous?: Snapshot,
+  name = "randall",
+) {
+  const client = await dial(port, name, cursor);
+  assert.equal((await client.next())[1], name);
+  await client.send("subscribe-reads\nsubscribe-stop\nsubscribe-progress");
+  const mode = cursor ? (await client.next())[1] : "legacy";
+  const state: Snapshot = {
+    messages: new Map(mode === "delta" ? previous?.messages : []),
+    catalog: new Map(),
+    reads: new Map(),
+    cursor: "",
+  };
+  while (true) {
+    const frame = await client.next();
+    if (frame[0] === "stops-ready") break;
+    apply(state, frame);
+  }
+  if (cursor) assert(state.cursor);
+  return { client, state, mode, stats: client.stats() };
+}
+function compare(a: Snapshot, b: Snapshot) {
+  assert.deepEqual(a.messages, b.messages);
+  assert.deepEqual(a.catalog, b.catalog);
+  assert.deepEqual(a.reads, b.reads);
+}
+const timeout = setTimeout(() => {
+  throw Error("resume timeout");
+}, 900000);
+try {
+  const room = await startTestRoom(root, false, undefined, true);
+  const { port, a, b } = room;
+  let saved = "";
+  try {
+    const initial = await join(port, "-");
+    assert.equal(initial.mode, "reset");
+    const state = initial.state;
+    const channel = b.conversations[0];
+    for (let i = 0; i < 100; i++) {
+      await channel.sendMessage("live " + i);
+      let frame;
+      do {
+        frame = await initial.client.next();
+        apply(state, frame);
+      } while (frame[0] !== "cursor");
+    }
+    assert.equal(state.messages.size, 100);
+    initial.client.close();
+    const fast = await join(port, state.cursor, state);
+    assert.equal(fast.mode, "delta");
+    assert.equal(fast.stats.messages, 0);
+    fast.client.close();
+    const full = await join(port);
+    compare(fast.state, full.state);
+    full.client.close();
+    console.log({ unchanged: { full: full.stats, resume: fast.stats } });
+    const first = await channel.sendMessage("while away");
+    await a.conversations[0].readThrough!(first.messageRef[2]);
+    const thread = await b.createConversation(
+      "Draft",
+      channel.ref[2],
+      first.messageRef[2],
+    );
+    await thread.rename("Final");
+    const interrupted = await dial(port, "randall", state.cursor);
+    assert.equal((await interrupted.next())[1], "randall");
+    const during = thread.sendMessage("during catch-up");
+    assert.equal((await interrupted.next())[1], "delta");
+    while ((await interrupted.next())[0] !== "message") {
+      /* consume catalog */
+    }
+    interrupted.close(); // discard staging before the cursor
+    await during;
+    const retry = await join(port, state.cursor, state);
+    assert.equal(retry.mode, "delta");
+    assert.equal(retry.stats.messages, 2);
+    assert.equal(retry.state.messages.size, 102);
+    saved = retry.state.cursor;
+    const reference = await join(port);
+    compare(retry.state, reference.state);
+    console.log({ twoMissed: { full: reference.stats, resume: retry.stats } });
+    reference.client.close();
+    await retry.client.send(JSON.stringify(["proof", "back online", 1]));
+    let posted;
+    do {
+      posted = await retry.client.next();
+    } while (posted[0] !== "message");
+    assert.equal(posted[5], "proof");
+    retry.client.close();
+    const wrong = await join(port, saved, undefined, "dan");
+    assert.equal(wrong.mode, "reset");
+    assert.equal(wrong.stats.messages, 103);
+    wrong.client.close();
+    const denied = await dial(port, "randall", saved, "invalid");
+    await assert.rejects(denied.next(), /closed/);
+  } finally {
+    await room.close();
+  }
+  const old = ticket("randall");
+  Deno.writeTextFileSync(
+    root + "/room/randall.invite",
+    JSON.stringify({ ...old, token: crypto.randomUUID() }),
+  );
+  const restarted = await startTestRoom(root, false, undefined, true);
+  try {
+    const revoked = await dial(restarted.port, "randall", saved, old.token);
+    await assert.rejects(revoked.next(), /closed/);
+    const reset = await join(restarted.port, saved);
+    assert.equal(reset.mode, "reset");
+    assert.equal(reset.stats.messages, 103);
+    reset.client.close();
+  } finally {
+    await restarted.close();
+  }
+  console.log("resume passed");
+} finally {
+  clearTimeout(timeout);
+  Deno.removeSync(root, { recursive: true });
+}
