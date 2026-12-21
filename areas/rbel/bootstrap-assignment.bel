@@ -162,12 +162,13 @@
 
 ; The decimal reader treats an ASCII letter followed by these characters as
 ; one bare symbol. Alphabetic includes underscore here, only in the tail.
+; Question marks in predicate names are ordinary word characters.
 ; A standalone slash also has a bare spelling.
 (def rbel/plain-symbol-tail (chars)
   (if (no chars) t
       (let c (car chars)
         (and (or (rbel/alphabetic-character c)
-                 (in c \0 \1 \2 \3 \4 \5 \6 \7 \8 \9 \/ \-))
+                 (in c \0 \1 \2 \3 \4 \5 \6 \7 \8 \9 \/ \- \?))
              (rbel/plain-symbol-tail (cdr chars))))))
 
 (def rbel/plain-symbol-name (value)
