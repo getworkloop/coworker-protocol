@@ -454,13 +454,11 @@ receipt so the caller can retry the stop even after the host restarts.
 
 ## Route a host command
 
-The host sends one RBel array per line. Older tools still send JSON. Its first item selects the
-operation. For example, a read-only catalog request returns the saved
-channels without changing the directory.
+The host sends one RBel array per line. The first item selects the
+operation. The store responds in the format it received so older tools
+can continue to use JSON. Both readers preserve tagged timestamps.
 
 ```rbel code=commands
-; Preserve tagged timestamps for older readers of posted_ms. The tagged
-; reader also accepts Unicode escapes in commands from existing clients.
 (define-function launch/command (line)
   (let args (if (starts-with? line "(") (rbel/capability "read-rbel" line)
                   (std/json/decode-tagged line))
@@ -643,7 +641,7 @@ audience. CWR only needs the number and title from each directory entry.
 ## Dispatch the command
 
 For a discovery request, the host sends the job key, tool name, arguments
-and conversation number in that order. A rejected read returns JSON null.
+and conversation number in that order. A rejected read returns `null`.
 
 ```rbel code=dispatch
 (define-function launch/request (args enabled)

@@ -454,15 +454,19 @@ export async function connectRoom(
       files,
       capabilities,
     ] = await receive();
+    if (
+      version !== "desktop-v2" || !enabled || !Array.isArray(people) ||
+      !people.includes(self) ||
+      (capabilities !== undefined && !Array.isArray(capabilities))
+    ) {
+      throw disconnected;
+    }
     supportsFiles = files === "attachments-v1";
     supportsReads = reads === "read-positions";
     if (supportsReads) await write("(subscribe-reads)");
     supportsStop = stop === "stop";
     if (supportsStop) await write("(subscribe-stop)");
     if (capability === "progress") await write("(subscribe-progress)");
-    if (version !== "desktop-v2" || !enabled || !people.includes(self)) {
-      throw disconnected;
-    }
     while (true) {
       const frame = await receive();
       if (frame[0] === "ready") {

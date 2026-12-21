@@ -71,7 +71,7 @@ export function head(form: Form): string {
   }
   return form[0].description!;
 }
-export function data(form: Form): any {
+export function data(form: Form): unknown {
   if (typeof form === "symbol") throw Error("Unexpected symbol");
   if (!Array.isArray(form)) return form;
   const fields = form.slice(1);
@@ -113,6 +113,6 @@ export function data(form: Form): any {
   }
   throw Error("Invalid RBel data");
 }
-export function readData(line: string) {
-  return data(readForm(line));
+export function readData<T = unknown>(line: string): T {
+  return data(readForm(line)) as T;
 }

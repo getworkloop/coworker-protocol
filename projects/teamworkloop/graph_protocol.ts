@@ -47,10 +47,10 @@ export function readRequest(line: string): string | unknown[] {
   const form = readForm(line);
   if (!Array.isArray(form)) throw Error("Expected request");
   const kind = head(form);
+  if (kind === "list-coworkers" && form.length === 1) return "(list-coworkers)";
   if (
     form.length === 1 &&
     [
-      "list-coworkers",
       "subscribe-reads",
       "subscribe-progress",
       "subscribe-stop",
@@ -195,26 +195,51 @@ const events: Record<string, string[]> = {
   file: ["id", "content"],
   conflict: ["id", "reason"],
   replay: ["id", "ref"],
-  coworkers: ["members"],
   "coworker-created": ["id", "ref"],
   "coworker-edited": ["id", "ref"],
   observations: ["id", "version", "message", "readers", "grades"],
   observed: ["id", "grade"],
   "observation-error": ["id", "reason"],
 };
-export function printEvent([kind, ...values]: any[]): string {
+export function printEvent([kind, ...values]: unknown[]): string {
+  if (typeof kind !== "string") throw Error("Invalid event name");
   const keys = events[kind];
   if (!keys || keys.length < values.length) {
     throw Error("Unexpected graph event " + kind);
   }
   if (kind === "coworker-created" || kind === "coworker-edited") {
-    values[1] = values[1].ref;
+    values[1] = (values[1] as { ref: string }).ref;
   }
   return named(kind, Object.fromEntries(values.map((v, i) => [keys[i], v])));
 }
-export function readEvent(line: string): any[] {
+export function readEvent(line: string): unknown[] {
   const form = readForm(line);
   const kind = head(form);
+  // Both protocols use the roster already printed by the RBel host.
+  if (kind === "coworkers" && Array.isArray(form)) {
+    const members = form.slice(1).map((record) => {
+      if (!Array.isArray(record) || record.length !== 2) {
+        throw Error("Expected coworker");
+      }
+      const [ref, actions] = record;
+      if (
+        head(ref) !== "ref" || head(actions) !== "actions" ||
+        !Array.isArray(ref) || !Array.isArray(actions) ||
+        typeof ref[1] !== "string"
+      ) {
+        throw Error("Invalid coworker");
+      }
+      const names = actions[1];
+      if (typeof names === "symbol" && names.description === "nil") {
+        return { ref: ref[1], actions: [] };
+      }
+      if (!Array.isArray(names) || !names.every((v) => typeof v === "string")) {
+        throw Error("Invalid actions");
+      }
+      return { ref: ref[1], actions: names };
+    });
+    return [kind, members];
+  }
   if (!Object.hasOwn(events, kind)) throw Error("Unknown graph event");
   const keys = events[kind], fields = unpack(form, keys);
   const result = keys.map((k) => fields[k]);

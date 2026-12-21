@@ -1049,7 +1049,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
 try {
   prepareWorker();
   for await (const line of createInterface({ input: app.stdout })) {
-    const [op, ...params] = readData(line);
+    const [op, ...params] = readData<[string, ...unknown[]]>(line);
     const value = await call(op, ...params);
     app.stdin.write(printData(value ?? null) + "\n");
   }

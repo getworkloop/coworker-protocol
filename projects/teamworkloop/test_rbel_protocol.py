@@ -50,7 +50,7 @@ class Protocol(unittest.TestCase):
                 send(roster)
                 members = receive()
                 self.assertTrue(members.startswith("(coworkers "), members)
-                self.assertEqual(members.count('("ref" "builder")'), 1)
+                self.assertEqual(members.count('(ref "builder")'), 1)
                 with connect(folder, port, "terminal-rbel-v1", "randall") as (post, reply):
                     self.assertTrue(reply().startswith('(array "joined" "randall"'))
                     post('(text "Hello" cr "" lf "🌏")')
