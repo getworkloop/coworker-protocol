@@ -382,6 +382,27 @@ rejoin to see it. Restart the host with the same directory to reopen
 the log. If disconnected during a send, check history before resending.
 Outside paste mode each line starts a separate request.
 
+### Join over Mesh
+
+Bind the host to its private Mesh IPv4 address. On a machine with access
+to Mesh DNS, reverse the labels of the host's private name. For example,
+if the host is `studio.mesh.teamworkloop.com`, join with
+
+```sh
+deno run -A projects/teamworkloop/io.ts chat join cwp://com.teamworkloop.mesh.studio/ "$HOME/dan.invite"
+```
+
+For `studio.customer.mesh.teamworkloop.com`, use
+`cwp://com.teamworkloop.mesh.customer.studio/`. Both the terminal and
+`connectRoom` accept these roots. The root selects a machine. The port
+still selects the listener and the invite supplies the room certificate
+and member token. Paths, checkpoints and fragments are unsupported.
+
+After building the host, run `deno run -A projects/teamworkloop/test_mesh.ts`.
+The test routes the example hostname to loopback and checks message replay
+and rejection of an invalid token. To verify Mesh routing, run the join
+command on a second enrolled machine and check for a known message.
+
 ## Check the demo
 
 After building the host, run `deno run -A projects/teamworkloop/io.ts test_chat`.

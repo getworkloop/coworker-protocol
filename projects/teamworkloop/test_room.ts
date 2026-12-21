@@ -59,6 +59,7 @@ exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@"
       a,
       b,
       open,
+      port,
       async close() {
         await a.close();
         await b.close();

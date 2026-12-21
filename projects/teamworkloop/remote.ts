@@ -1,3 +1,4 @@
+import { dialRoom } from "./room_host.ts";
 import { readEvent, request as graphRequest } from "./graph_protocol.ts";
 // One authenticated stream for the shared channels and their threads.
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
@@ -21,7 +22,10 @@ export async function connectRoom(
   port: number,
 ) {
   const { token, cert } = JSON.parse(await Deno.readTextFile(invitePath));
-  const tcp = await Deno.connect({ hostname, port });
+  const tcp = await dialRoom(
+    hostname,
+    (host) => Deno.connect({ hostname: host, port }),
+  );
   const tls = await Deno.startTls(tcp, {
     hostname: "launch.local",
     caCerts: [cert],
