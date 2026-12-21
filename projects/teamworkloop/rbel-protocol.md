@@ -66,6 +66,11 @@ with references from your graph. The [adapter](graph_protocol.ts) lists
 the request fields and the names on each event. Incoming events can
 arrive while a request is outstanding.
 
+Send `(subscribe-reads)` before using `read-through`. To stop a reply
+when workers are enabled, send `(subscribe-stop)` and wait for
+`(stops-ready)` before using `stop`. The host ignores these requests
+until you subscribe on the same connection.
+
 | Action | Example |
 | --- | --- |
 | Send | `(request "m" (send-message (conversation 1) (text "Ready")))` |
@@ -79,7 +84,7 @@ arrive while a request is outstanding.
 | Read observations | `(request "o" (read-observations (conversation 1) (message 5)))` |
 | Save a score for version 6 | `(request "g" (observe (conversation 1) (message 5) (version 6) (score 1)))` |
 
-Use `(subscribe-reads)`, `(subscribe-stop)`, `(subscribe-progress)` and
+Use `(subscribe-progress)` and
 `(subscribe-typing)` to follow activity. A typing update looks like
 `(typing (conversation 1) (active t))`. Send `false` when typing ends.
 

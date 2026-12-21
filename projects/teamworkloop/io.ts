@@ -734,7 +734,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "mention":
       return /^\s*@assistant(?:\s|$)/u.test(a);
     case "subscribe":
-      subscribed.add(a);
+      if (sockets.has(a)) subscribed.add(a);
       return;
     case "progress":
       if (subscribed.has(a)) {
