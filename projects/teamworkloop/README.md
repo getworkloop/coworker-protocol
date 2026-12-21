@@ -456,6 +456,39 @@ deno test projects/teamworkloop/test_chat_time.ts
 deno run -A projects/teamworkloop/io.ts test_chat_schedule
 ```
 
+### Repeat at a fixed interval
+
+> @assistant every hour, check the build and report here.
+
+Use a whole number of minutes or hours, such as `every 30 minutes` or
+`every 2 hours`. The first run is one interval after the original post.
+The confirmation includes the first deadline in UTC and a schedule ID.
+To cancel future runs, use that ID in the same conversation.
+
+> @assistant cancel schedule chat:12
+
+For a request posted at 2:17, the hourly series starts at 3:17. A host that
+returns at 5:40 runs one catch-up. If that finishes before 6:17, the next
+run stays at 6:17. An unfinished run holds its slot across restarts.
+Completion or provider failure advances to the first later slot. An access
+failure ends the series. Cancelling a series leaves an already admitted
+turn alone. Stop ends both the active turn and its series.
+
+A Desktop client with `schedule-clock-v1` in the host greeting can write
+`subscribe-schedules` once after authentication. The host sends an initial
+snapshot and replacements with the caller's visible pending turns and
+active series. Each row contains conversation, key, instruction, due time
+in milliseconds, interval in milliseconds (zero for one-time) and state.
+For example, a subscription might receive this frame.
+
+```json
+["schedules",[[1,"chat:12","check the build",1797886860000,3600000,"pending"]]]
+```
+
+Use the cancellation frame below for either kind. The owner can also
+cancel while a series is queued or running. Run the interval checks with
+`deno run -A projects/teamworkloop/io.ts test_interval` and the chat test above.
+
 ### Structured requests
 
 After the host build, run this [disposable restart test](test_schedule.rbel.md)
@@ -487,7 +520,7 @@ number and reason. The last two fields can be null.
 ["schedule","release","pending",4102444800000,1,"Check the release build and report here.",null,null]
 ```
 
-Only pending turns can be cancelled this way. If admission wins, use
+Only pending one-time turns can be cancelled this way. If admission wins, use
 the source number with Stop. The source appears in the original conversation
 as `[Scheduled for @assistant] …` under the requester's name. A queued or
 running turn can finish as completed, failed, skipped or cancelled. The
@@ -498,8 +531,7 @@ a skip. A pending turn has no expiry and runs on startup or resume if overdue.
 The source, single response request and consumed schedule commit together.
 The normal worker can retry interrupted inference. At most one reply commits,
 but external effects can repeat. Use the graph and source message reference
-for deduplication when the receiving tool supports it. Desktop discovery and
-recurring schedules remain outside this test.
+for deduplication when the receiving tool supports it. The recurring chat test also verifies schedule discovery and cancellation.
 
 ## Leave work with the Studio
 
@@ -557,7 +589,7 @@ Its remaining entries describe supported actions for this session. The current
 graph offers `attach`, `create-channel`, `create`, `rename`, `archive`,
 `list-coworkers`, `rbel-list-coworkers`, `duplicate-coworker`, `rbel-duplicate-coworker`,
 `edit-coworker` and `observations-v1`.
-With a reply worker enabled it also offers `invite-coworker`.
+With a reply worker enabled it also offers `invite-coworker` and `schedule-clock-v1`.
 It omits `schedule` and `workspace-settings`, so Desktop offers device settings
 only. File transfer still requires the `attachments-v1` transport.
 

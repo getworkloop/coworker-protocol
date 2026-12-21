@@ -307,6 +307,7 @@ const readOnly = new Set([
   "stops",
   "jobs",
   "next-time",
+  "schedules",
   "get-schedule",
   "job-count",
   "log-position",

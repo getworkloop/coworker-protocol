@@ -39,7 +39,7 @@ Completed
 ```
 
 ```rbel code=queue
-(set active nil waiting nil timing nil)
+(set active nil waiting nil timing nil scheduled-threads nil)
 (define-function configure-timing ()
   (set timing (identical? t (io "latency-enabled"))))
 (export configure-timing)
@@ -89,7 +89,8 @@ Completed
                       (notify-skipped thread message)))
                 (or (not (identical? scheduled t))
                     (second (query store (arr "start-scheduled" key))))
-                (start-job thread key message author question actor)
+                (do (when (identical? scheduled t) (bel/push thread scheduled-threads))
+                    (start-job thread key message author question actor))
                 (notify-skipped thread message))))))
     (map waiting (function (thread)
       (when (available thread)
@@ -185,6 +186,9 @@ I couldn't finish this request. Please mention me again to retry.
             (if valid (when work (list 1 work))
                   (list 1 (or work (arr)) "failed")))) nil nil thread))
         (say (io "trim" completed-label) " " key))))
+  (when (contains? scheduled-threads thread)
+    (set scheduled-threads (filter scheduled-threads (function (n) (not (= n thread)))))
+    (arm))
   (set active (filter active (function (job) (not (= thread (first job))))))
   (check-work))
 (export finish)

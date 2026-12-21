@@ -29,6 +29,7 @@ Deno.test("only an explicit time-first mention can create a schedule", () => {
   for (
     const text of [
       "@assistant review",
+      "@assistant every build failed, why?",
       "@assistant at 90% CPU, should we scale?",
       "@assistant at 3 requests per second, how long will this take?",
       "@assistant at what time?",
@@ -58,4 +59,32 @@ Deno.test("only an explicit time-first mention can create a schedule", () => {
     chatTime("@assistant at 3 pm UTC, check", posted, true)[0]!,
     /text-only/,
   );
+});
+
+Deno.test("intervals start one full period after posting", () => {
+  const now = Date.parse("2026-12-21T14:17Z");
+  const parse = (text: string) => chatTime("@assistant " + text, now, false);
+  assert.deepEqual(parse("every hour, check"), [
+    "every hour, first run 2026-12-21 15:17:00 UTC",
+    now + 3600000,
+    "check",
+    3600000,
+  ]);
+  assert.equal(parse("every 30 minutes, check")[1], now + 1800000);
+  assert.equal(parse("every 2 hours, check")[1], now + 7200000);
+  for (
+    const input of [
+      "every 0 minutes",
+      "every 1.5 hours",
+      "every weekday",
+      "every 2 hours until Friday",
+    ]
+  ) {
+    assert.match(parse(input + ", check")[0]!, /Nothing scheduled/);
+  }
+  assert.deepEqual(parse("cancel schedule chat:12"), [
+    "cancel",
+    null,
+    "chat:12",
+  ]);
 });
