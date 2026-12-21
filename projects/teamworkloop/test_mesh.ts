@@ -32,7 +32,7 @@ for (
 }
 await assert.rejects(
   dialRoom(example, () => Promise.reject(Error("ENOTFOUND"))),
-  /studio\.mesh\.teamworkloop\.com.*Mesh DNS/,
+  /studio\.mesh\.teamworkloop\.com.*ENOTFOUND\s+Check Mesh DNS/,
 );
 
 // Redirect only the expected Mesh hostname. TLS and room admission are real.

@@ -21,8 +21,9 @@ export async function dialRoom<T>(
   try {
     return await dial(host);
   } catch (cause) {
+    const detail = cause instanceof Error ? cause.message : String(cause);
     throw Error(
-      `Could not connect to ${host}. Check Mesh DNS, the room port and the invitation.`,
+      `Could not connect to ${host}. ${detail}\nCheck Mesh DNS, the room port and the invitation.`,
       { cause },
     );
   }
