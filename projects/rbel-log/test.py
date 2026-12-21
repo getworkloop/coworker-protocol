@@ -69,6 +69,23 @@ class Log(unittest.TestCase):
         p.stdin.close()
         self.finish(p)
 
+    def test_project_prints_stored_predicate_names(self):
+        (self.root / "cwr.rbel.md").write_text(
+            "```rbel code\n(namespace nil)\n(define-function project/open () nil)\n```\n")
+        p = subprocess.Popen([HOST, "--project", self.root, self.root / "log.db"],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+        self.addCleanup(self.stop, p)
+        names = "((assistant (allowed?)) (reviewer (a?b)))"
+        p.stdin.write(f"(do (set predicates '{names}) 'ready)\n".encode())
+        self.assertEqual(self.line(p, timeout=30), "=> ready")
+        p.stdin.write(b"predicates\n")
+        rendered = self.line(p, timeout=2)
+        self.assertEqual(rendered, f"=> {names}")
+        p.stdin.write(f"(identical? (first (second (first '{rendered[3:]}))) 'allowed?)\n".encode())
+        self.assertEqual(self.line(p), "=> t")
+        p.stdin.close()
+        self.finish(p)
+
     def test_follow_resume_and_catch_up(self):
         reader = self.start("""(show (log/read "log" 0))
                                (show (log/follow "log" 0))
