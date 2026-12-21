@@ -1,0 +1,35 @@
+# Resume a brief disconnect
+
+Run this experiment with the [host build](README.md#start-the-host) and Deno 2.9 from the repository root.
+
+```sh
+deno run -A projects/teamworkloop/test_resume.ts
+```
+
+The test starts a disposable TLS host with a fake assistant and two ordinary Desktop v2 clients. A third connection acts as a returning client. It compares the messages by reference, conversation rows including thread links and a rename, and private read positions with a fresh join. It sends a real post and checks the receipt after reconnecting.
+
+## Try the protocol
+
+Start the test host with `--resume-prototype`. Use this only with a known supporting host. Leave existing clients on `desktop-v2`. A host without the flag rejects the new greeting. An upgraded client can reconnect with the ordinary Desktop greeting and rebuild its state.
+
+1. Send `resume-v1 <invitation-token> -` or replace the dash with the last committed cursor. The host checks the invitation before consulting that member’s window.
+2. Read the usual Desktop v2 welcome. Subscribe to reads, stops and progress as usual. After the welcome, expect `["sync","reset"]` for a full rebuild or `["sync","delta"]` to keep the previous messages. Replace the conversation list and refresh subscriptions in either case.
+3. Stage incoming messages by stable reference. Commit the messages and the `["cursor","…"]` boundary together in memory. Discard an unfinished batch on disconnect. Wait through `ready` and `stops-ready` on the assistant host before enabling send. Each subsequent live message gets a new cursor. Keep the last committed pair across a network change. Clear it on logout or access loss.
+4. If the cursor is unknown, belongs to another member, or has expired, rebuild only from the newly authenticated full sync. Never merge a reset with prior messages.
+
+## What the cursor covers
+
+The host serializes join and broadcast events. A post arriving during replay waits until the new connection is registered for live delivery. The host keeps the last 256 authorized message frames per participating member, capped at 1,048,576 UTF-16 code units each member. Replay omits sender receipts. A valid cursor skips every per-conversation history request. Catalog and subscription work still scales with the graph.
+
+This assumes the launch host’s fixed membership and append-only messages. Its storage and grants are scoped to a single host process. Restarting to change invitations, grants, graph or format discards all windows. A host supporting live permission changes would need to invalidate affected windows and disconnect those clients before changing access. Message edits or deletes would also need replay or invalidation. No client writes a disk cache here.
+
+## Local measurement
+
+One run with the host sources based on 9bf70863, an existing rbel-log binary from the 89f56fbf checkout and Deno 2.9.4. Both paths used the same disposable room over loopback TLS on a busy machine. The timer starts before TCP connect and ends at the client's receipt of `stops-ready`. Bytes count incoming application lines including newlines. The retry row excludes the abandoned connection.
+
+| Reconnect | Full join | Resume | Incoming bytes, full → resume | Message frames, full → resume |
+|---|---:|---:|---:|---:|
+| After 100 live messages | 418 ms | 243 ms | 8,695 → 621 | 100 → 0 |
+| Interrupted replay, two missed posts | 493 ms | 226 ms | 8,978 → 904 | 102 → 2 |
+
+Both full joins were already below two seconds in this small room. The test shows that the message payload scales with missed posts. A representative large catalog, real Wi-Fi, rendering and the Desktop and iPhone send controls remain unmeasured.
