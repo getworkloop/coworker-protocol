@@ -21,15 +21,17 @@ looks like a program stays data when read back.
       (list? x) (prepend (prepend (map x pack) "list") 'array)
       (error 'unsupported-log-value)))
 
+; Read the tag once. For a list, the remaining fields are its elements.
 (define-function unpack (x)
   (if (identical? x 'null) nil
       (string? x) x
       (not (identical? (first x) 'array)) (error 'invalid-log-record)
-      (= (second x) "symbol") (text-to-symbol (third x))
-      (= (second x) "char") (first (third x))
-      (= (second x) "integer") (rbel/integer/from-text (third x))
-      (= (second x) "list") (map (drop x 2) unpack)
-      (error 'invalid-log-record)))
+      (let tag (second x)
+        (if (= tag "list") (map (rest (rest x)) unpack)
+            (= tag "symbol") (text-to-symbol (third x))
+            (= tag "integer") (rbel/integer/from-text (third x))
+            (= tag "char") (first (third x))
+            (error 'invalid-log-record)))))
 ```
 
 ## Append
