@@ -9,7 +9,7 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
      exact-thousand (rbel/integer/from-text "1000")
      exact-negative (rbel/decimal/from-text "-999.5")
      exact-three (rbel/integer/from-text "3")
-     exact-complex (litnum srone srone)
+     exact-complex (bel/litnum bel/srone bel/srone)
      exact-small (rbel/decimal/from-text "1e-8")
      exact-tiny (rbel/decimal/from-text "1e-100")
      exact-huge (rbel/integer/from-text "18446744073709551616000000000000000000")
@@ -27,9 +27,9 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
 ```
 
 ```rbel code
-(set exact-pop-control (map (nof 21 nil) (fn (_) '+))
-     exact-fresh-integers (map (nof 21 nil) (fn (_) (rbel/integer/from-text "1000")))
-     exact-fresh-decimals (map (nof 21 nil) (fn (_) (rbel/decimal/from-text "0.001"))))
+(set exact-pop-control (map (bel/nof 21 nil) (fn (_) '+))
+     exact-fresh-integers (map (bel/nof 21 nil) (fn (_) (rbel/integer/from-text "1000")))
+     exact-fresh-decimals (map (bel/nof 21 nil) (fn (_) (rbel/decimal/from-text "0.001"))))
 (export exact-pop-control)
 (export exact-fresh-integers)
 (export exact-fresh-decimals)
@@ -46,7 +46,7 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
 ```rbel code
 (def reverse-onto (items tail)
   (if items
-      (reverse-onto (bel/cdr items) (join (bel/car items) tail))
+      (reverse-onto (bel/cdr items) (bel/join (bel/car items) tail))
       tail))
 
 (def concatenate (prefix suffix)
@@ -55,10 +55,10 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
 ```
 
 ```rbel code
-(set integer-left (read '("3")))
-(set integer-right (read '("2")))
-(set ratio-left (read '("3/4")))
-(set ratio-right (read '("2/3")))
+(set integer-left (bel/read '("3")))
+(set integer-right (bel/read '("2")))
+(set ratio-left (bel/read '("3/4")))
+(set ratio-right (bel/read '("2/3")))
 (export integer-left)
 (export integer-right)
 (export ratio-left)
@@ -77,11 +77,11 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
 ```
 
 ```rbel code
-(set add-eight (read '("8"))
-     add-five (read '("5"))
-     add-decimal (read '(".05"))
-     divide-nineteen (read '("19"))
-     divide-twenty (read '("20")))
+(set add-eight (bel/read '("8"))
+     add-five (bel/read '("5"))
+     add-decimal (bel/read '(".05"))
+     divide-nineteen (bel/read '("19"))
+     divide-twenty (bel/read '("20")))
 (export add-eight)
 (export add-five)
 (export add-decimal)
@@ -90,12 +90,12 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
 ```
 
 ```rbel code
-(set sort-integers (read '("(5 1 3 2 4)")))
+(set sort-integers (bel/read '("(5 1 3 2 4)")))
 (export sort-integers)
 ```
 
 ```rbel code
-(set random-ten (read '("10")))
+(set random-ten (bel/read '("10")))
 (export random-ten)
 ```
 
@@ -135,7 +135,7 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
 
 ```rbel code
 (def pure-withs (value)
-  (withs (first value observed first second observed)
+  (bel/withs (first value observed first second observed)
     (list first observed second)))
 (export pure-withs)
 ```
@@ -149,7 +149,7 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
     (if entry (second entry) (err 'missing))))
 
 (def store-field (destination record key)
-  (xar destination (read-field record key)))
+  (bel/xar destination (read-field record key)))
 
 (def store-twice (destination record)
   (let first (store-field destination record 'owner)
@@ -163,13 +163,13 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
 
 ```rbel code
 (def store-value (destination value)
-  (xar destination value))
+  (bel/xar destination value))
 (export store-value)
 ```
 
 ```rbel code
 (def writes-withs (destination)
-  (withs (first (store-value destination 'gm)
+  (bel/withs (first (store-value destination 'gm)
           observed (bel/car destination)
           second (store-value destination 'ready))
     (list observed (bel/car destination))))
@@ -178,7 +178,7 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
 
 ```rbel code
 (def non-tail-copy (items)
-  (if (no items) nil
+  (if (bel/no items) nil
       (bel/cons (bel/car items) (non-tail-copy (bel/cdr items)))))
 (set non-tail-items '(a b c d e f g h))
 (export non-tail-copy)

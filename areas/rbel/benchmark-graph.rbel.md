@@ -12,6 +12,6 @@ Use the prepared adventure graph and Dungeon lock and error handler. The authori
 ```
 
 ```rbel id=authorize-gm-read-resource-lock-err example calls=20
-(dyn lock t (dyn err (fn (message) 'caught) (let (actor instance) (cwr/authorize--operation bench/gm bench/operation bench/gm-grants) (list actor (id instance dungeon-crawler/graph)))))
+(dyn lock t (dyn err (fn (message) 'caught) (let (actor instance) (cwr/authorize--operation bench/gm bench/operation bench/gm-grants) (list actor (bel/id instance dungeon-crawler/graph)))))
 => (gm t)
 ```

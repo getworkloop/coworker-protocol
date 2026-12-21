@@ -11,7 +11,7 @@ the scan ends without a match.
 ```
 
 ```rbel id=echo-find-last-256 example calls=3
-(id (bench/lookup bench/long bench/large) bench/last-long)
+(bel/id (bench/lookup bench/long bench/large) bench/last-long)
 => t
 ```
 
