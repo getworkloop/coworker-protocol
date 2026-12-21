@@ -150,7 +150,7 @@ without interrupting the worker again.
 (define-function stop-response (peer name receipt n source)
   (let result (query store (arr "stop" name source receipt n))
     (if (= "stopped" (second result))
-        (do (worker/interrupt n source) (when schedule-peers (arm))
+        (do (worker/interrupt n source) (publish-schedules)
             (map stop-peers (function (socket) (send-line socket (arr "stopped" n source))))
             (send-line peer (arr "stop-result" receipt "stopped")))
         (= "replay" (second result)) (send-line peer (arr "stop-result" receipt "stopped"))
@@ -197,8 +197,14 @@ operator can use for the switch.
 (define-function schedule-snapshot (peer name)
   (send-line peer (arr "schedules" (query store (arr "schedules" name)))))
 
+(define-function publish-schedules ()
+  (map schedule-peers (function ((peer name)) (schedule-snapshot peer name))))
+
+(define-function schedules-changed ()
+  (publish-schedules)
+  (arm))
+
 (define-function arm ()
-  (map schedule-peers (function ((peer name)) (schedule-snapshot peer name)))
   (io "arm" (if (and enabled (= admission "running"))
                 (second (query store '(array "next-time"))) 'null)))
 
@@ -209,7 +215,7 @@ operator can use for the switch.
         (map stop-peers (function (peer) (send-line peer (arr "pending" n source))))
         (broadcast deliveries nil nil n)))
       (when rows (worker/check-work)))
-    (arm)))
+    (schedules-changed)))
 
 (define-function operator (id action)
   (if (and (= action "drain") (= admission "running")) (set admission "draining")
@@ -254,7 +260,7 @@ until the host resumes.
               (if (and enabled (= admission "running") (or (not (= op "schedule")) (valid-text text)))
                   (do (send-line peer (query store (arr op name receipt text n
                                          (first (drop request 5)) (io "now"))))
-                      (unless (= op "get-schedule") (arm)))
+                      (unless (= op "get-schedule") (schedules-changed)))
                   (send-line peer (arr "conflict" receipt)))
               (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
               (let source (first (drop request 5))

@@ -550,7 +550,7 @@ The in-memory index contains pending refs only and is rebuilt on open.
 
 ; Cancelling the series leaves an admitted response alone. Stop still
 ; applies to that response. Only the owner may cancel in its original room.
-(define-function launch/cancellable (data)
+(define-function launch/cancellable? (data)
   (or (= "pending" (record/get data 'status))
       (and (record/get data 'interval)
            (contains? '("queued" "running") (record/get data 'status)))))
@@ -558,7 +558,7 @@ The in-memory index contains pending refs only and is rebuilt on open.
 (define-function launch/cancel-chat (actor target key)
   (with (ref (cwr/create--ref launch/instance 'schedule (list actor key))
          data (launch/saved launch/draft ref))
-    (if (and data (= target (record/get data 'target)) (launch/cancellable data))
+    (if (and data (= target (record/get data 'target)) (launch/cancellable? data))
         (do (launch-store/save--schedule launch/draft ref (record/with data 'status "cancelled"))
             (list (append "Cancelled future runs of " key ".") ref))
         (list "No matching active schedule of yours in this conversation."))))
@@ -602,7 +602,7 @@ The in-memory index contains pending refs only and is rebuilt on open.
                             (or (not create)
                                 (and (= target (record/get old 'target)) (= due (record/get old 'due))
                                      (= text (record/get old 'instruction)))))
-                   (if (and (= op "cancel-schedule") (launch/cancellable old))
+                   (if (and (= op "cancel-schedule") (launch/cancellable? old))
                        (launch-store/save--schedule launch/draft ref (record/with old 'status "cancelled"))
                        old))
                  (and create (> (launch/ms due) (launch/ms now)) (launch/allowed name target))
@@ -670,32 +670,37 @@ can repeat this check for the same pending response.
     (map refs (function (ref)
       (when (and ref (= name (symbol-to-text (first (third ref)))))
         (with (data (launch/saved launch/instance ref) target (record/get data 'target))
-          (when (and (launch/cancellable data) (safe (cwr/read--resource member target)))
+          (when (and (launch/cancellable? data) (safe (cwr/read--resource member target)))
             (bel/push (list 'array (third target) (second (third ref)) (record/get data 'instruction)
                          (record/get data 'due) (or (record/get data 'interval) 0)
                          (record/get data 'status)) rows))))))
     (bel/cons 'array rows)))
 
-; Commit the next original slot strictly after completion with the reply.
+; If a 3:17 hourly run ends at 5:40, the next slot is 6:17.
+; A clock adjustment must never repeat the current slot.
+(define-function launch/next-slot (data time)
+  (with (step (launch/ms (record/get data 'interval))
+         due (launch/ms (record/get data 'due))
+         finished (launch/ms time)
+         now (if (< finished due) due finished)
+         next (+ now (- step (mod (- now due) step))))
+    (list 'number (rbel/integer/to-text next))))
+
+; Return a ref only when the committed reply must rearm a timer.
 (define-function launch/mark (work status (optional time))
   (let ref (launch/origin work)
     (when ref
       (with (data (launch/saved launch/draft ref) previous (record/get data 'status)
-             interval (record/get data 'interval))
+             repeat? (and time (record/get data 'interval)))
         (unless (or (= status previous) (= previous "cancelled"))
-          (if (and time interval)
-              (with (step (launch/ms interval) due (launch/ms (record/get data 'due))
-                     now (if (< (launch/ms time) due) due (launch/ms time))
-                     next (+ now (- step (mod (- now due) step))))
-                (launch-store/save--schedule launch/draft ref
-                  (record/with data 'status "pending" 'source nil 'response nil
-                    'due (list 'number (rbel/integer/to-text next))))
-                ref)
-              (do (launch-store/save--schedule launch/draft ref
-                    (if (= status "skipped")
-                        (record/with data 'status status 'reason "destination or access unavailable")
-                        (record/with data 'status status)))
-                  nil)))))))
+          (launch-store/save--schedule launch/draft ref
+            (if repeat?
+                (record/with data 'status "pending" 'source nil 'response nil
+                  'due (launch/next-slot data time))
+                (= status "skipped")
+                (record/with data 'status status 'reason "destination or access unavailable")
+                (record/with data 'status status)))
+          (when repeat? ref))))))
 
 ; A revoked caller cannot authorize Stop. Close the pending response as
 ; its executor and exclude the source from future provider history.

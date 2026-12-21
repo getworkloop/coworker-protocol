@@ -624,8 +624,15 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "arm":
       clearTimeout(scheduleTimer);
       if (a !== null) {
+        // Check for wall-clock changes locally. Only a due deadline needs
+        // a graph query and fresh snapshots for connected clients.
+        const tick = () => {
+          const remaining = a - Date.now();
+          if (remaining <= 0) emit("scheduled", 0, "");
+          else scheduleTimer = setTimeout(tick, Math.min(60_000, remaining));
+        };
         scheduleTimer = setTimeout(
-          () => emit("scheduled", 0, ""),
+          tick,
           Math.min(60_000, Math.max(0, a - Date.now())),
         );
       }

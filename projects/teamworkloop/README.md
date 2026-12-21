@@ -485,6 +485,9 @@ For example, a subscription might receive this frame.
 ["schedules",[[1,"chat:12","check the build",1797886860000,3600000,"pending"]]]
 ```
 
+Before rolling back to a one-time-only host, cancel active intervals.
+An older host can consume a pending turn without setting its next deadline.
+
 Use the cancellation frame below for either kind. The owner can also
 cancel while a series is queued or running. Run the interval checks with
 `deno run -A projects/teamworkloop/io.ts test_interval` and the chat test above.

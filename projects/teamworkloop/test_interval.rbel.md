@@ -3,8 +3,7 @@
 ```rbel code
 (namespace nil)
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
-(io "mkdir" folder)
-(set database (path "interval.sqlite"))
+(set database (append root "/interval.sqlite"))
 (define-function reopen () (set room (open-log database "assistant")))
 (define-function request args (query room (apply arr args)))
 (define-function job () (second (request "jobs")))
@@ -48,4 +47,40 @@
 (assert-equal (fourth (request "get-schedule" "dan" key)) "cancelled")
 (stop room)
 (say "Passed interval catch-up, restart, distinct runs and cancellation during work")
+```
+
+## Remove a queued series when its branch closes before dispatch
+
+Hold an ordinary turn until the subscriber sees the queued series. The
+archived branch rejects dispatch. No future timer remains to clear the clock.
+
+```rbel code
+(set nl (list \lf))
+(io "create" (append root "/codex")
+  (cat "#!/bin/sh" nl "while [ ! -f '" root "/release' ]; do sleep 0.1; done" nl
+       "exec deno run -A '" project "/fake_codex.ts' \"$@\"" nl) 448)
+(start-room t)
+(stop server)
+(set database (path "launch.sqlite"))
+(reopen)
+(set thread (second (request "create" "dan" "plan" "Plan" 1 0)))
+(request "ask" "dan" "repeat" "@assistant every hour, check" thread posted)
+(request "chat-schedule" (second (job)) (arr "every hour" due "check" "3600000") posted)
+(request "ask" "dan" "busy" "@assistant check first" thread posted)
+(request "wake" late)
+(stop room)
+(start-room t)
+(let (peer token) (dial "127.0.0.1" port (invite "dan") 'false)
+  (io "write" peer (append "desktop-v2 " token))
+  (while (not (= (second (receive peer)) "ready")) nil)
+  (io "write" peer "subscribe-schedules")
+  (assert-equal (first (reverse (second (third (receive peer))))) "queued")
+  (send-line peer (arr "close" "archive" thread "archive" 0))
+  (assert-equal (second (receive peer)) "conversation")
+  (io "create" (append root "/release") "")
+  (assert-equal (second (receive peer)) "message")
+  (assert-equal (receive peer) '(array "schedules" (array)))
+  (stop peer))
+(stop server)
+(say "Passed schedule withdrawal on skipped dispatch behind an ordinary turn")
 ```
