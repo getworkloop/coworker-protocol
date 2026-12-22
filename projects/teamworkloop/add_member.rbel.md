@@ -9,15 +9,21 @@ publish the new file after CWR verifies every reader's history.
 (require "~@/projects/teamworkloop/common.rbel.md")
 (define-function histories (db role people)
   (let p (store/open db role)
-    (unless (= '(array) (store/query p "next")) (error 'pending-response))
+    (when (store/query p "next") (error 'pending-response))
     (let rows (map people (function (person)
-                (apply array/create (apply append
-                  (map (rest (store/query p "directory")) (function (room)
-                    (rest (store/query-fields p "history" "member" person "conversation" (second room)))))))))
+                (apply append
+                  (map (store/query p "directory") (function (room)
+                    (store/query-fields p "history" "member" person "conversation" (second room)))))))
       (io "stop" p)
       rows)))
-(define-function tag (name) (array/create "symbol" name))
-(define-function number-tag (n) (array/create "integer" (rbel/integer/to-text n)))
+```
+
+The SQLite log stores the original tagged JSON records. Match that
+format for the new revision so existing readers can replay both versions.
+
+```rbel code
+(define-function tag (name) (list 'array "symbol" name))
+(define-function number-tag (n) (list 'array "integer" (rbel/integer/to-text n)))
 (define-function packed values (append '(array "list") values))
 (set current nil version nil)
 (define-function scan (change)
@@ -29,10 +35,10 @@ publish the new file after CWR verifies every reader's history.
         (when (= (fourth ref) (tag "conversation"))
           (set current (put ref (list row) current)))))))))
 (define-function inspect-log (db revision)
-  (let header (decode (field (second (io "sql" db "SELECT entry FROM log WHERE position=1")) "entry"))
+  (let header (decode (field (second (sql db "SELECT entry FROM log WHERE position=1")) "entry"))
     (unless (= header (packed (tag "cwr-log-v1") (tag "launch") revision))
       (error 'unexpected-log-revision)))
-  (map (rest (io "sql" db "SELECT entry FROM log WHERE position>1 ORDER BY position"))
+  (map (rest (sql db "SELECT entry FROM log WHERE position>1 ORDER BY position"))
     (function (item)
       (let entry (decode (field item "entry"))
         (if (= (third entry) (tag "batch")) (map (rest (drop entry 2)) scan) (scan entry))))))
@@ -62,10 +68,10 @@ publish the new file after CWR verifies every reader's history.
       (io "backup" old stage)
       (inspect-log stage (second previous))
       (let change (upgrade people name)
-        (io "sql" stage "UPDATE log SET entry=? WHERE position=1"
-          (array/create (encode (packed (tag "cwr-log-v1") (tag "launch") (second target)))))
-        (io "sql" stage "INSERT INTO log(entry) VALUES (?)" (array/create (encode change))))
-      (unless (= (histories stage (first target) (fourth target)) (append before '((array))))
+        (sql stage "UPDATE log SET entry=? WHERE position=1"
+          (encode (packed (tag "cwr-log-v1") (tag "launch") (second target))))
+        (sql stage "INSERT INTO log(entry) VALUES (?)" (encode change)))
+      (unless (= (histories stage (first target) (fourth target)) (append before (list nil)))
         (error 'history-mismatch))
       (issue--invitation name)
       (io "rename" stage dest)

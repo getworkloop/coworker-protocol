@@ -18,6 +18,20 @@ Repeat the write to see `stale`. Repeat the read to replay the greeting.
 
 See the [Echo latency measurements and reproduction steps](PROFILE.md).
 
+## Pass data to a host capability
+
+Use [`bind_value`](../../coworkers/rbel-bootstrap/native.rs) when the host
+and RBel own both ends. The [private reader and writer](src/wire.rs) take
+RBel values directly. For example, `(rbel/capability "write-call" '("ready"))`
+returns the text `"(ready)"`. The reader treats the operation as data.
+
+Use JSON and JSON Schema where a file or external service requires them.
+The SQLite log still stores the same encoded entries. The host passes
+each entry to SQLite without wrapping the storage call in JSON. The
+graph CLI converts a result to JSON when the caller asks for JSON.
+See the [store protocol](../teamworkloop/rbel-protocol.md#talk-directly-to-the-store)
+for the empty list and empty text conventions.
+
 ## Run a conversation project
 
 From the repository root in the development shell, try

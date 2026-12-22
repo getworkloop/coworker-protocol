@@ -1,3 +1,4 @@
+import { strict as assert } from "node:assert";
 import { readData } from "./wire.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 const observe = Deno.args.includes("--actions");
@@ -123,8 +124,37 @@ for await (
       ) {
         throw Error("unexpected CWR tools");
       }
+      const schemas = new Map<string, Record<string, unknown>>(
+        params.dynamicTools.map((
+          tool: { name: string; inputSchema: unknown },
+        ) => [tool.name, tool.inputSchema]),
+      );
+      for (const schema of schemas.values()) {
+        assert.equal(schema.type, "object");
+        assert.equal(schema.additionalProperties, false);
+      }
+      assert.deepEqual(schemas.get("cwr_list_conversations")?.required, []);
+      assert.deepEqual(schemas.get("cwr_search_conversations")?.required, [
+        "query",
+      ]);
+      assert.deepEqual(schemas.get("cwr_browse_conversation")?.required, [
+        "conversation_id",
+      ]);
+      const index = { type: "integer", minimum: 1 };
+      assert.deepEqual(schemas.get("cwr_search_conversations")?.properties, {
+        query: { type: "string", minLength: 1, maxLength: 128 },
+        conversation_id: index,
+        message_id: index,
+        offset: index,
+      });
+      if (observe) {
+        assert.deepEqual(schemas.get("cwr_list_actions")?.properties, {});
+      }
       Deno.writeTextFileSync(log(threadId), "");
-    } else Deno.statSync(log(threadId));
+    } else {
+      assert(!("dynamicTools" in params));
+      Deno.statSync(log(threadId));
+    }
     send({ id, result: { thread: { id: threadId } } });
   }
   if (method === "thread/inject_items") {

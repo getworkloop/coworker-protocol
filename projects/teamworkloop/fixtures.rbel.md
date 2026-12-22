@@ -13,8 +13,11 @@ output. The adapter removes fixtures and stops children on exit.
                (list "PATH" (text/join root ":" (io "env" "PATH")))))
 (define-function assert-equal (actual expected)
   (unless (= actual expected) (error (list 'unexpected actual 'wanted expected))))
+(define-function row-fields (row)
+  (assert-equal (first row) 'array)
+  (rest row))
 (define-function start-chat args
-  (io "start" (append (array/create "deno" "run" "-A" driver "chat") args) project env))
+  (start-process (append (list "deno" "run" "-A" driver "chat") args) project env))
 (define-function start-room (assistant)
   (set server (apply start-chat (append (list "host" folder "--port" "0")
                                       (when assistant '("--assistant")))))

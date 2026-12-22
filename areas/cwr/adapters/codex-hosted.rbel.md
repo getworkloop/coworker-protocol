@@ -18,7 +18,7 @@ that envelope, message text and discovery results are RBel data.
 (namespace codex-app-server)
 (require "~@/areas/cwr/adapters/codex-model.rbel.md")
 (define-function emit values
-  (rbel/write-text (rbel/capability "write-call" (prepend values 'array)) rbel/stdout)
+  (rbel/write-text (rbel/capability "write-call" values) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 (define-function outbound (line) (emit "write" line))
 ; Use the native tagged decoder for long tool results and resumed threads.
@@ -45,26 +45,26 @@ in that conversation can read.
 
 New threads get the three read tools alongside `cwr_reply`. The host
 can also enable personal actions. Resuming a thread restores its original tools.
+The worker combines tool definitions as RBel records. The app server
+adapter encodes the complete request when it writes to Codex.
 
 ```rbel code
-(def create--read-tool (name description fields required)
-  (list 'object (list "name" name) (list "description" description)
-    (list "inputSchema"
-      (list 'object '("type" "object") '("additionalProperties" false)
-        (list "properties" (prepend fields 'object))
-        (list "required" (prepend required 'array))))))
+(define-function create--read-tool (name description fields required)
+  (record/create "name" name "description" description
+    "inputSchema" (record/create "type" "object" "additionalProperties" nil
+                                 "properties" fields "required" required)))
 
-(def create--hosted-tools (actions)
-  (with (room '("conversation_id" (object ("type" "integer") ("minimum" 1)))
-         offset '("offset" (object ("type" "integer") ("minimum" 1)))
-         message '("message_id" (object ("type" "integer") ("minimum" 1))))
+(define-function create--hosted-tools (actions)
+  (with (room '("conversation_id" (("type" "integer") ("minimum" 1)))
+         offset '("offset" (("type" "integer") ("minimum" 1)))
+         message '("message_id" (("type" "integer") ("minimum" 1))))
     (append (codex-app-server/reply-tools actions)
       (list
         (create--read-tool "cwr_list_conversations"
           "List readable conversations. Pass next fields to continue." (list room) nil)
         (create--read-tool "cwr_search_conversations"
           "Find a case-sensitive literal in earlier titles and messages. Repeat query with next fields until next is null."
-          (list '("query" (object ("type" "string") ("minLength" 1) ("maxLength" 128))) room message offset)
+          (list '("query" (("type" "string") ("minLength" 1) ("maxLength" 128))) room message offset)
           '("query"))
         (create--read-tool "cwr_browse_conversation"
           "Read message excerpts from a conversation starting at message_id if supplied. Pass next fields to continue."
@@ -110,16 +110,16 @@ sending any messages. A different ID stops the delivery.
 
 (define-function connect-thread (saved instructions cwd writable model actions)
   (let method (if saved "thread/resume" "thread/start")
-    (outbound (rpc-line method
+    (codex-app-server/operation-request method
       (append (list (list "developerInstructions" instructions)
                     (list "cwd" cwd) '("approvalPolicy" "never")
                     (list "sandbox" (if writable "workspace-write" "read-only")))
         (when writable
-          '(("config" (object ("sandbox_workspace_write.exclude_slash_tmp" t)
-                              ("sandbox_workspace_write.exclude_tmpdir_env_var" t)))))
+          '(("config" (("sandbox_workspace_write.exclude_slash_tmp" t)
+                       ("sandbox_workspace_write.exclude_tmpdir_env_var" t)))))
         (when model (list (list "model" model)))
         (if saved (list (list "threadId" saved))
-            (list '("ephemeral" false) (list "dynamicTools" (create--hosted-tools (identical? actions t))))))))
+            (list '("ephemeral" nil) (list "dynamicTools" (create--hosted-tools (identical? actions t)))))))
     (let id (record/get (record/get (codex-app-server/operation-result method) "thread") "id")
       (unless (and id (string? id) (or (not saved) (= id saved))) (error 'wrong-codex-thread))
       id)))

@@ -1,6 +1,10 @@
 import { chatTime } from "./chat_time.ts";
 import { dialRoom } from "./room_host.ts";
-import { printEvent, readRequest } from "./graph_protocol.ts";
+import {
+  type MessageRequest,
+  printEvent,
+  readRequest,
+} from "./graph_protocol.ts";
 import {
   printData,
   printValue,
@@ -32,7 +36,7 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { setImmediate } from "node:timers/promises";
 let attachments: Attachments;
-let requestLine: string | unknown[] | undefined;
+let requestLine: ReturnType<typeof readRequest> | undefined;
 const here = import.meta.dirname!;
 Deno.umask(0o077);
 const args = Deno.args;
@@ -388,6 +392,16 @@ const servers = new Map<
 function validRequestId(value: unknown): value is string {
   return typeof value === "string" && /^[ -~]{1,64}$/.test(value);
 }
+function messageRequest(request: MessageRequest, admission: string) {
+  const { receipt, conversation, message } = request;
+  if (
+    admission === "observer" || !validRequestId(receipt) ||
+    !Number.isSafeInteger(conversation) || conversation < 1 ||
+    !Number.isSafeInteger(message) || message < -1
+  ) return null;
+  // Both legacy sentinels mean there is no target message.
+  return message === -1 ? { ...request, message: 0 } : request;
+}
 const timings = Deno.env.get("TEAMWORKLOOP_MENTION_TIMING") === "1"
   ? new Map<string, MentionTiming>()
   : undefined;
@@ -544,9 +558,9 @@ async function respond(delivery: Delivery) {
     emit("result", thread, null);
   }
 }
-// Arguments are JSON values supplied by the local RBel program.
+// The local program supplies one RBel call. Each client adapter owns its external format.
 // deno-lint-ignore no-explicit-any
-async function call(op: string, ...[a, b, c, d, e]: any[]) {
+async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
   switch (op) {
     case "load-checkpoint": {
       const state = checkpoint(a, b);
@@ -563,8 +577,8 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       commit(a, b, {
         id: c,
         through: d,
-        protocol: e[0] === "cwr" ? "cwr" : undefined,
-        reply: e[1] ?? undefined,
+        protocol: e === "cwr" ? "cwr" : undefined,
+        reply: f ?? undefined,
       });
       return;
     case "delivery-plan":
@@ -618,7 +632,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return;
     }
     case "action-result":
-      pendingActions.get(a)?.(b);
+      pendingActions.get(a)?.(b ?? [403, "denied"]);
       pendingActions.delete(a);
       return;
     case "codex":
@@ -658,6 +672,14 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
     case "valid-request-id":
       return validRequestId(a);
     case "request": {
+      // Only readRequest can supply a named request. Desktop input must
+      // still pass the array checks below, even if it contains a JSON object.
+      if (
+        requestLine && typeof requestLine === "object" &&
+        !Array.isArray(requestLine)
+      ) {
+        return messageRequest(requestLine, b);
+      }
       let r;
       try {
         r = Array.isArray(requestLine)
@@ -666,13 +688,19 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
         if (
           Array.isArray(r) && r.length === 3 && r[0] === "typing" &&
           Number.isSafeInteger(r[1]) && r[1] > 0 && typeof r[2] === "boolean"
-        ) return ["typing", r[2] ? "start" : "stop", r[1], "typing", 0];
+        ) {
+          return {
+            operation: "typing",
+            conversation: r[1],
+            state: r[2] ? "start" : "stop",
+          };
+        }
       } catch {
-        return [];
+        return null;
       }
       if (
         !Array.isArray(r) || !validRequestId(r[0]) || typeof r[1] !== "string"
-      ) return [];
+      ) return null;
       if (r[1] === "observations" && Array.isArray(r[2])) {
         const [room, message, version, score, reason] = r[2];
         const positive = (n: number) => Number.isSafeInteger(n) && n > 0;
@@ -680,21 +708,40 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
           r.length !== 3 || !positive(room) || !positive(message) ||
           !(r[2].length === 2 || (r[2].length === 5 && positive(version) &&
             validObservation(score, reason)))
-        ) return [];
-        return [r[0], "", room, "observations", r[2].slice(1)];
+        ) return null;
+        return {
+          receipt: r[0],
+          operation: "observations",
+          conversation: room,
+          observation: r[2].slice(1),
+        };
       }
-      if (b === "observer") return [];
+      if (b === "observer") return null;
       // A two-field lookup or a five-field one-shot has no overlap with
       // message frames. The authenticated connection supplies the owner.
       if (
         r.length === 2 && ["get-schedule", "cancel-schedule"].includes(r[1])
       ) {
-        return [r[0], "", 1, r[1], 0];
+        return {
+          receipt: r[0],
+          operation: r[1],
+          conversation: 1,
+          text: "",
+          due: 0,
+        };
       }
       if (
         r.length === 5 && r[1] === "schedule" && Number.isSafeInteger(r[2]) &&
         r[2] > 0 && Number.isSafeInteger(r[3]) && typeof r[4] === "string"
-      ) return [r[0], r[4], r[2], r[1], r[3]];
+      ) {
+        return {
+          receipt: r[0],
+          operation: r[1],
+          conversation: r[2],
+          text: r[4],
+          due: r[3],
+        };
+      }
       // A numeric third argument is always a normal conversation command.
       if (
         typeof r[2] === "string" &&
@@ -716,24 +763,42 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
               ["default", "instructions", "model"].includes(field) &&
               typeof value === "string" && value.trim().length > 0
             );
-        return [r[0], r[2], 0, r[1], valid && ok ? payload : null];
+        return {
+          receipt: r[0],
+          operation: r[1],
+          coworker: r[2],
+          payload: valid && ok ? payload : null,
+        };
       }
-      if (!Number.isSafeInteger(r[2]) || r[2] < 1) return [];
-      if (r.length === 3) return r;
-      if (r.length === 4) {
+      if (!Number.isSafeInteger(r[2]) || r[2] < 1) return null;
+      if (r.length === 3 || r.length === 4) {
         try {
           // Closed admission still permits an exact receipt replay. Compute
           // the manifest without creating a table or inserting any bytes.
           const persist = b === "running" && !managed?.position;
-          return [r[0], r[1], r[2], attachments.manifest(r[3], persist)];
+          return {
+            operation: "send",
+            receipt: r[0],
+            text: r[1],
+            conversation: r[2],
+            files: r.length === 3 ? [] : attachments.manifest(r[3], persist),
+          };
         } catch {
-          return [];
+          return null;
         }
       }
       if (
         r.length === 6 && r[3] === "file" && Number.isSafeInteger(r[4]) &&
         r[4] > 0 && Number.isSafeInteger(r[5]) && r[5] >= 0 && r[5] < 16
-      ) return r;
+      ) {
+        return {
+          operation: "file",
+          receipt: r[0],
+          conversation: r[2],
+          message: r[4],
+          index: r[5],
+        };
+      }
       if (
         r.length !== 5 ||
         ![
@@ -748,19 +813,33 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
           .includes(r[3]) ||
         !Number.isSafeInteger(r[4]) || r[4] < -1 ||
         !r[1].trim() || r[1].length > 100 || /[\p{C}\p{Zl}\p{Zp}]/u.test(r[1])
-      ) return [];
+      ) return null;
       if (
         r[3] === "create-channel" &&
         (r[2] !== 1 || r[4] !== 0 || !/^#[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r[1]))
       ) {
-        return [];
+        return null;
+      }
+      if (r[3] === "read-through" || r[3] === "stop") {
+        return messageRequest({
+          receipt: r[0],
+          operation: r[3],
+          conversation: r[2],
+          message: r[4],
+        }, b);
       }
       // Desktop's default branch action is shared per source. Explicit
       // creations and older clients keep their independent request semantics.
       if (r[3] === "create" && r[4] > 0 && r[0].startsWith("branch:")) {
         r[3] = "ensure-branch";
       }
-      return r;
+      return {
+        receipt: r[0],
+        operation: r[3],
+        title: r[1],
+        conversation: r[2],
+        source: r[4],
+      };
     }
     case "args":
       return args;

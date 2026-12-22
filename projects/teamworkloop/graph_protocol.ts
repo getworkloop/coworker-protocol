@@ -58,8 +58,16 @@ function validField(key: string, value: unknown) {
   }
 }
 
-// Normalize the request for the same checks and graph operations as desktop-v2.
-export function readRequest(line: string): string | unknown[] {
+export type MessageRequest = {
+  operation: "read-through" | "stop";
+  receipt: string;
+  conversation: number;
+  message: number;
+};
+
+// A message reference has the same meaning in both operations. Preserve its
+// field names through the host instead of filling a Desktop text slot.
+export function readRequest(line: string): string | unknown[] | MessageRequest {
   const form = readForm(line);
   if (!Array.isArray(form)) throw Error("Expected request");
   const kind = head(form);
@@ -112,13 +120,12 @@ export function readRequest(line: string): string | unknown[] {
     case "stop":
     case "read-through": {
       const f = fields("conversation", "message");
-      return [
-        id,
-        op === "stop" ? "stop" : "read",
-        f.conversation,
-        op,
-        f.message,
-      ];
+      return {
+        operation: op,
+        receipt: id,
+        conversation: f.conversation as number,
+        message: f.message as number,
+      };
     }
     case "send-message": {
       const f = fields("conversation", "text", "files");

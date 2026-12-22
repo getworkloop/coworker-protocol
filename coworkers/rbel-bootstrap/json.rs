@@ -232,7 +232,7 @@ fn encode(value: &Value, output: &mut String, depth: usize) -> Result<(), String
         };
         if let Some(tag) = tag {
             if tag.as_ref() == "lit" {
-                if let Some(text) = super::eval::json_integer_text(value) {
+                if let Some(text) = super::eval::exact_integer_text(value) {
                     output.push_str(&text);
                     return Ok(());
                 }

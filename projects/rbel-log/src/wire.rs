@@ -1,38 +1,32 @@
-//! Line-oriented RBel data for host pipes. The evaluator's capability ABI
-//! supplies tagged data through JSON, but neither pipe carries JSON.
-use serde_json::Value;
-use std::fmt::Write;
+//! Private calls are ordinary RBel lists. Keep the existing nested data layout
+//! on input for clients and saved records. No received name is evaluated.
+use rbel_host::RbelValue as Value;
+use std::{collections::BTreeMap, fmt::Write};
 
-pub fn render(input: &str) -> Result<String, String> {
-    let value = serde_json::from_str(input).map_err(|e| e.to_string())?;
+pub fn render(value: &Value) -> Result<String, String> {
     let mut line = String::new();
-    write(&value, &mut line, false);
+    write(value, &mut line, false, 0)?;
     Ok(line)
 }
 
 pub fn bind(host: &mut rbel_host::RbelHost) {
-    host.bind("write-rbel", |input| {
-        Ok(Value::String(render(input)?).to_string())
-    });
-    host.bind("read-rbel", |input| parse(input, Input::Tagged));
-    host.bind("read-value", |input| parse(input, Input::Value));
-    host.bind("read-call", |input| parse(input, Input::Call));
-    host.bind("write-call", |input| call(input, false));
-    host.bind("write-fields", |input| call(input, true));
+    host.bind_value("write-rbel", |value| Ok(Value::text(&render(&value)?)));
+    host.bind_value("read-rbel", |input| parse(&input.as_text()?, Input::Tagged));
+    host.bind_value("read-value", |input| parse(&input.as_text()?, Input::Value));
+    host.bind_value("read-call", |input| parse(&input.as_text()?, Input::Call));
+    host.bind_value("write-call", |input| call(input, false));
+    host.bind_value("write-fields", |input| call(input, true));
 }
 
-// The public data format keeps its tags. On private pipes a command starts
-// with a name and nested lists use parentheses alone. Never evaluate a name.
 enum Input {
     Tagged,
     Value,
     Call,
 }
 
-fn parse(input: &str, format: Input) -> Result<String, String> {
-    let text: String = serde_json::from_str(input).map_err(|e| e.to_string())?;
+fn parse(text: &str, format: Input) -> Result<Value, String> {
     let mut parser = Reader {
-        rest: &text,
+        rest: text,
         private: !matches!(format, Input::Tagged),
     };
     let value = if matches!(format, Input::Call) {
@@ -43,7 +37,7 @@ fn parse(input: &str, format: Input) -> Result<String, String> {
     if !parser.rest.trim().is_empty() {
         return Err("extra RBel data".into());
     }
-    Ok(value.to_string())
+    Ok(value)
 }
 
 fn name(word: &str) -> Result<&str, String> {
@@ -59,29 +53,32 @@ fn name(word: &str) -> Result<&str, String> {
     Ok(word)
 }
 
-fn call(input: &str, named_fields: bool) -> Result<String, String> {
-    let args: Vec<Value> = serde_json::from_str(input).map_err(|e| e.to_string())?;
-    let Some((Value::String(operation), values)) = args.split_first() else {
-        return Err("missing operation".into());
-    };
-    let mut line = format!("({}", name(operation)?);
+fn call(input: Value, named_fields: bool) -> Result<Value, String> {
+    let args = input.items()?;
+    let (operation, values) = args.split_first().ok_or("missing operation")?;
+    let mut line = format!("({}", name(&operation.as_text()?)?);
     if named_fields {
+        let mut seen = std::collections::BTreeSet::new();
         for pair in values.chunks(2) {
-            let [Value::String(key), value] = pair else {
+            let [key, value] = pair else {
                 return Err("expected field and value".into());
             };
-            write!(line, " ({} ", name(key)?).unwrap();
-            write(value, &mut line, true);
+            let key = key.as_text()?;
+            if !seen.insert(key.clone()) {
+                return Err("repeated field".into());
+            }
+            write!(line, " ({} ", name(&key)?).unwrap();
+            write(value, &mut line, true, 1)?;
             line.push(')');
         }
     } else {
         for value in values {
             line.push(' ');
-            write(value, &mut line, true);
+            write(value, &mut line, true, 1)?;
         }
     }
     line.push(')');
-    Ok(Value::String(line).to_string())
+    Ok(Value::text(&line))
 }
 
 fn quote(s: &str, out: &mut String) {
@@ -110,35 +107,138 @@ fn string(s: &str, out: &mut String) {
     out.push(')');
 }
 
-fn write(value: &Value, out: &mut String, private: bool) {
-    match value {
-        Value::Null => out.push_str("null"),
-        Value::Bool(b) => out.push_str(if *b { "t" } else { "false" }),
-        Value::Number(n) if private && !n.is_f64() => write!(out, "{n}").unwrap(),
-        Value::Number(n) => write!(out, "(number \"{n}\")").unwrap(),
-        Value::String(s) => string(s, out),
-        Value::Array(items) => {
-            out.push_str(if private { "(" } else { "(array" });
-            for (i, item) in items.iter().enumerate() {
-                if !private || i > 0 {
-                    out.push(' ');
-                }
-                write(item, out, private);
-            }
-            out.push(')');
+// Preserve decimal spelling for timestamps and fractions. Never splice
+// unchecked text from a number field into the surrounding form.
+fn decimal(text: &str) -> Result<&str, String> {
+    let mut tail = text.strip_prefix('-').unwrap_or(text);
+    let digits = |s: &str| {
+        s.as_bytes()
+            .iter()
+            .take_while(|c| c.is_ascii_digit())
+            .count()
+    };
+    let n = digits(tail);
+    if n == 0 || (n > 1 && tail.starts_with('0')) {
+        return Err("invalid number".into());
+    }
+    tail = &tail[n..];
+    if let Some(fraction) = tail.strip_prefix('.') {
+        let n = digits(fraction);
+        if n == 0 {
+            return Err("invalid fraction".into());
         }
-        Value::Object(fields) => {
+        tail = &fraction[n..];
+    }
+    if let Some(exponent) = tail.strip_prefix(['e', 'E']) {
+        let exponent = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
+        let n = digits(exponent);
+        if n == 0 {
+            return Err("invalid exponent".into());
+        }
+        tail = &exponent[n..];
+    }
+    if !tail.is_empty() || !text.parse::<f64>().is_ok_and(f64::is_finite) {
+        return Err("invalid number".into());
+    }
+    Ok(text)
+}
+
+fn number(text: &str) -> Result<Value, String> {
+    decimal(text)?;
+    Ok(text
+        .parse()
+        .ok()
+        .and_then(Value::small_integer)
+        .unwrap_or_else(|| Value::list(vec![Value::symbol("number"), Value::text(text)])))
+}
+
+fn write(value: &Value, out: &mut String, private: bool, depth: usize) -> Result<(), String> {
+    if depth > 120 {
+        return Err("nested RBel data too deep".into());
+    }
+    // RBel strings are character lists. An empty string and nil coincide.
+    if value.is_text() {
+        string(&value.as_text()?, out);
+        return Ok(());
+    }
+    if let Some(symbol) = value.as_symbol() {
+        match symbol {
+            "null" | "false" | "t" => out.push_str(symbol),
+            "empty-list" if private => out.push_str("()"),
+            _ => return Err("unexpected data symbol".into()),
+        }
+        return Ok(());
+    }
+    let items = value.items()?;
+    let tag = items.first().and_then(Value::as_symbol);
+    match tag {
+        Some("lit" | "number") => {
+            let text = if tag == Some("lit") {
+                value.integer_text().ok_or("expected an integer")?
+            } else {
+                let [_, text] = items.as_slice() else {
+                    return Err("expected decimal text".into());
+                };
+                text.as_text()?
+            };
+            decimal(&text)?;
+            if private && !text.contains(['.', 'e', 'E']) {
+                out.push_str(&text);
+            } else {
+                write!(out, "(number \"{text}\")").unwrap();
+            }
+        }
+        Some("object") => {
+            // Keep the same key order as the reader and existing client fixtures.
+            let mut fields = BTreeMap::new();
+            for field in &items[1..] {
+                let pair = field.items()?;
+                let [key, item] = pair.as_slice() else {
+                    return Err("expected field".into());
+                };
+                if fields.insert(key.as_text()?, item.clone()).is_some() {
+                    return Err("repeated field".into());
+                }
+            }
             out.push_str("(object");
             for (key, item) in fields {
                 out.push_str(" (");
-                string(key, out);
+                string(&key, out);
                 out.push(' ');
-                write(item, out, private);
+                write(&item, out, private, depth + 1)?;
                 out.push(')');
             }
             out.push(')');
         }
+        _ => {
+            let values = if tag == Some("array") {
+                &items[1..]
+            } else if private {
+                &items[..]
+            } else {
+                return Err("expected tagged public data".into());
+            };
+            out.push_str(if private { "(" } else { "(array" });
+            for (i, item) in values.iter().enumerate() {
+                if !private || i > 0 {
+                    out.push(' ');
+                }
+                write(item, out, private, depth + 1)?;
+            }
+            out.push(')');
+        }
     }
+    Ok(())
+}
+
+fn record(fields: BTreeMap<String, Value>) -> Value {
+    let mut items = vec![Value::symbol("object")];
+    items.extend(
+        fields
+            .into_iter()
+            .map(|(k, v)| Value::list(vec![Value::text(&k), v])),
+    );
+    Value::list(items)
 }
 
 #[derive(Clone, Copy)]
@@ -159,8 +259,8 @@ impl<'a> Reader<'a> {
 
     fn call(&mut self) -> Result<Value, String> {
         self.expect("(")?;
-        let mut args = vec![Value::String(name(self.word())?.into())];
-        let mut fields = serde_json::Map::new();
+        let mut args = vec![Value::text(name(self.word())?)];
+        let mut fields = BTreeMap::new();
         while !self.eat(")") {
             let mut look = *self;
             if look.eat("(") && name(look.word()).is_ok() {
@@ -178,9 +278,9 @@ impl<'a> Reader<'a> {
             }
         }
         if !fields.is_empty() {
-            args.push(Value::Object(fields));
+            args.push(record(fields));
         }
-        Ok(Value::Array(args))
+        Ok(Value::list(args))
     }
 
     fn eat(&mut self, prefix: &str) -> bool {
@@ -233,7 +333,7 @@ impl<'a> Reader<'a> {
             return Err("nested RBel data too deep".into());
         }
         if self.eat("(object") {
-            let mut fields = serde_json::Map::new();
+            let mut fields = BTreeMap::new();
             while !self.eat(")") {
                 self.expect("(")?;
                 let key = self.string()?;
@@ -242,94 +342,134 @@ impl<'a> Reader<'a> {
                 }
                 self.expect(")")?;
             }
-            return Ok(Value::Object(fields));
+            return Ok(record(fields));
         }
         if self.eat("(number ") {
-            let number = self.quoted()?.parse().map_err(|_| "invalid number")?;
+            let text = self.quoted()?;
             self.expect(")")?;
-            return Ok(Value::Number(number));
+            return number(&text);
         }
         if self.rest.trim_start().starts_with("(text ") {
-            return self.string().map(Value::String);
+            return self.string().map(|s| Value::text(&s));
         }
         if self.eat(if self.private { "(" } else { "(array" }) {
-            let mut items = vec![];
+            // Existing consumers destructure nested rows and Deno values
+            // with a leading marker. The call itself has no such marker.
+            let mut items = vec![Value::symbol("array")];
             while !self.eat(")") {
                 items.push(self.value(depth + 1)?);
             }
-            return Ok(Value::Array(items));
+            return Ok(Value::list(items));
         }
         if self.private && !self.rest.trim_start().starts_with('"') {
             return match self.word() {
-                "null" => Ok(Value::Null),
-                "false" => Ok(Value::Bool(false)),
-                "t" => Ok(Value::Bool(true)),
-                word => word
-                    .parse()
-                    .map(Value::Number)
-                    .map_err(|_| "invalid data".into()),
+                word @ ("null" | "false" | "t") => Ok(Value::symbol(word)),
+                word => number(word),
             };
         }
         if self.eat("null") {
-            return Ok(Value::Null);
+            return Ok(Value::symbol("null"));
         }
         if self.eat("false") {
-            return Ok(Value::Bool(false));
+            return Ok(Value::symbol("false"));
         }
         if self.eat("t") {
-            return Ok(Value::Bool(true));
+            return Ok(Value::symbol("t"));
         }
-        self.string().map(Value::String)
+        self.string().map(|s| Value::text(&s))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
+    use rbel_host::RbelHost;
 
-    fn read(line: &str) -> Result<Value, String> {
-        let data = parse(&json!(line).to_string(), Input::Call)?;
-        Ok(serde_json::from_str(&data).unwrap())
+    #[test]
+    fn native_calls_and_deno_replies() {
+        std::thread::Builder::new()
+            .stack_size(32 << 20)
+            .spawn(check_native_exchange)
+            .unwrap()
+            .join()
+            .unwrap();
+    }
+
+    fn check_native_exchange() {
+        let mut host = RbelHost::new().unwrap();
+        bind(&mut host);
+        for operation in ["ready", "catalog-read", "conversations"] {
+            let expr = format!(r#"'("{operation}")"#);
+            // This input cannot pass through the JSON capability bridge.
+            assert!(host.eval_value(&expr).unwrap().to_json().is_err());
+            let line = host
+                .eval_value(&format!(r#"(rbel/capability "write-call" {expr})"#))
+                .unwrap();
+            assert_eq!(line.as_text().unwrap(), format!("({operation})"));
+            let reply = host
+                .eval_text_value(
+                    r#"(fn (line) (rbel/capability "read-call" line))"#,
+                    &line.as_text().unwrap(),
+                )
+                .unwrap();
+            let items = reply.items().unwrap();
+            assert_eq!(items.len(), 1);
+            assert_eq!(items[0].as_text().unwrap(), operation);
+        }
+        let object = host.eval_value(r#"'(object ("z" 2) ("a" 1))"#).unwrap();
+        assert_eq!(
+            render(&object).unwrap(),
+            r#"(object ("a" (number "1")) ("z" (number "2")))"#
+        );
+        let named = host
+            .eval_value(
+                r#"(rbel/capability "write-fields" '("history" "member" "dan" "conversation" 1))"#,
+            )
+            .unwrap();
+        assert_eq!(
+            named.as_text().unwrap(),
+            r#"(history (member "dan") (conversation 1))"#
+        );
+        let line = host.eval_value(r#"(rbel/capability "write-call" (list "send" (list "" 'empty-list 'null 'false)))"#).unwrap();
+        assert_eq!(line.as_text().unwrap(), r#"(send ("" () null false))"#);
+        let reply = host
+            .eval_text_value(
+                r#"(fn (line) (rbel/capability "read-value" line))"#,
+                r#"("" () null false 1797552000123)"#,
+            )
+            .unwrap();
+        assert_eq!(
+            render(&reply).unwrap(),
+            r#"(array "" (array) null false (number "1797552000123"))"#
+        );
     }
 
     #[test]
-    fn private_calls_name_operations_and_preserve_empty_values() {
-        for (args, expected) in [
-            (json!(["ready"]), "(ready)"),
-            (json!(["messages"]), "(messages)"),
-            (
-                json!(["send", ["", [], null, false, 1797552000123_i64]]),
-                r#"(send ("" () null false 1797552000123))"#,
-            ),
+    fn private_calls_preserve_nested_values() {
+        for line in [
+            "(ready)",
+            "(messages)",
+            r#"(send ("" () null false 1797552000123))"#,
+            r#"(result (object ("key" (text "x" lf "y"))) (number "-0.125") -65536)"#,
         ] {
-            assert_eq!(
-                call(&args.to_string(), false).unwrap(),
-                json!(expected).to_string()
-            );
-            assert_eq!(read(expected).unwrap(), args);
+            let args = parse(line, Input::Call).unwrap();
+            assert_eq!(call(args, false).unwrap().as_text().unwrap(), line);
         }
     }
 
     #[test]
     fn named_fields_are_data() {
-        let fields = json!([
-            "read-through",
-            "member",
-            "dan",
-            "conversation",
-            2,
-            "message",
-            9
-        ]);
+        let fields = parse(
+            r#"(read-through "member" "dan" "conversation" 2 "message" 9)"#,
+            Input::Call,
+        )
+        .unwrap();
         let line = r#"(read-through (member "dan") (conversation 2) (message 9))"#;
+        assert_eq!(call(fields, true).unwrap().as_text().unwrap(), line);
+        let fields = |line| render(&parse(line, Input::Call).unwrap().items().unwrap()[1]).unwrap();
         assert_eq!(
-            call(&fields.to_string(), true).unwrap(),
-            json!(line).to_string()
-        );
-        assert_eq!(
-            read(line).unwrap(),
-            read(r#"(read-through (message 9) (member "dan") (conversation 2))"#).unwrap()
+            fields(line),
+            fields(r#"(read-through (message 9) (member "dan") (conversation 2))"#)
         );
         for invalid in [
             r#"(array "ready")"#,
@@ -339,8 +479,13 @@ mod tests {
             "(read-through (message 1) 2)",
             "(read-through 2 (message 1))",
             "(read-through (message (run 1)))",
+            "(send 01)",
+            "(send NaN)",
+            "(send 1.)",
+            "(send 1e)",
+            r#"(send (number "0) (jobs"))"#,
         ] {
-            assert!(read(invalid).is_err(), "{invalid}");
+            assert!(parse(invalid, Input::Call).is_err(), "{invalid}");
         }
     }
 }

@@ -17,22 +17,21 @@ The first word tells the receiver what to do. `(catalog-read)` asks for
 the conversations already in a room. `(conversations)` is a reply with
 no rows. Neither side needs a label for the container.
 
-The evaluator’s host interface still expects tagged values in memory.
-`array/create` marks a list at that boundary so an empty list stays
-distinct from empty text. The private writer uses the first item as the
-operation and leaves the tag off the wire.
+The private writer takes an ordinary list. Its first item names the
+operation. RBel represents both empty text and the empty list as `nil`,
+so use the symbol `empty-list` when a field must carry `()`. An empty
+string still travels as `""`.
 
 ```rbel code
 (namespace nil)
 (define-function fourth (items) (third (rest items)))
-(define-function array/create values (prepend values 'array))
 ```
 
 ```rbel example=catalog-command
-(rbel/capability "write-call" (array/create "catalog-read"))
+(rbel/capability "write-call" '("catalog-read"))
 => "(catalog-read)"
 
-(rbel/capability "write-call" (array/create "conversations"))
+(rbel/capability "write-call" '("conversations"))
 => "(conversations)"
 ```
 
@@ -58,7 +57,7 @@ the named value.
 
 ```rbel code
 (define-function io parts
-  (rbel/write-text (rbel/capability "write-call" (prepend parts 'array)) rbel/stdout)
+  (rbel/write-text (rbel/capability "write-call" parts) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout)
   (rbel/capability "read-value" (or (rbel/read-line rbel/stdin) (error 'adapter-closed))))
 (define-function field (object key) (second (get key (rest object))))
@@ -66,10 +65,20 @@ the named value.
 
 For example, `text/join` asks the adapter to join the parts of a message.
 `say` prints that text on the operator’s terminal, leaving the private pipe
-free for commands.
+free for commands. `run-command` passes the program and its arguments
+to Deno as one list. `start-process` returns a handle for a running
+program. `run-process` waits for its exit status and output. `sql` binds
+the arguments after the statement as query parameters.
 
 ```rbel code
-(define-function text/join parts (io "join" (prepend parts 'array)))
+(define-function start-process (command . options)
+  (apply io (append (list "start" command) options)))
+(define-function run-process (command . options)
+  (apply io (append (list "run" command) options)))
+(define-function run-command parts (second (run-process parts)))
+(define-function sql (database statement . parameters)
+  (io "sql" database statement (or parameters 'empty-list)))
+(define-function text/join parts (io "join" (or parts 'empty-list)))
 (define-function say parts (io "print" (apply text/join parts)))
 ```
 
@@ -85,7 +94,14 @@ back, a closed connection ends the exchange.
 
 ```rbel code
 (define-function send-line (peer value) (io "frame" peer value))
-(def read-peer (peer)
+(define-function send-event (peer . parts)
+  (send-line peer parts))
+(define-function resume-post (deliveries n)
+  (io "resume-post" (or deliveries 'empty-list) n))
+(define-function send-welcome (peer version member people enabled . features)
+  (apply send-event (append (list peer version member (or people 'empty-list)
+                                  (if enabled t 'false)) features)))
+(define-function read-peer (peer)
   (let line (io "read" peer)
     (when (identical? line 'null) (error 'disconnected))
     line))
@@ -101,7 +117,60 @@ such as `["ready"]` fails before the host sends a command.
   (let line (read-peer peer)
     (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
 (define-function store/read--reply (store)
-  (rest (rbel/capability "read-call" (read-peer store))))
+  (rbel/capability "read-call" (read-peer store)))
+```
+
+## Worker and operator messages
+
+A worker delivery holds the conversation, its history and the current
+request together. The host also expects one list of counts for each
+maintenance decision. Keep the ordering and encoding here so a worker
+can count jobs without handling the transport format.
+
+```rbel code
+(define-function deliver-to-codex parts (io "codex" parts))
+(define-function transition (id admission frozen counts)
+  (io "transition" id admission frozen counts))
+(define-function report-status (id admission counts frozen)
+  (io "status" id admission counts frozen))
+(define-function activity? (value)
+  (and (pair? value) (identical? (first value) 'array)))
+(define-function work-summary (count notes)
+  (or (when count (append (list "work-v1" count) notes)) 'empty-list))
+```
+
+## What a member asked for
+
+Desktop v2 and RBel clients share the same validation in [io.ts](io.ts).
+The adapter returns one record per request. For example, a read update
+has `operation`, `receipt`, `conversation` and `message` fields. The host
+gets the member from the connection.
+
+Earlier Desktop clients send a receipt and text. Terminal readers send
+only text, so the host supplies a receipt. Both post to conversation 1
+without attachments.
+
+```rbel code
+(define-function initial-post (receipt text)
+  (record/create "operation" "send" "receipt" receipt "text" text
+                 "conversation" 1 "files" 'empty-list))
+(define-function client/request (line desktop admission)
+  (if (identical? desktop 'v2)
+      (let request (io "request" line admission)
+        (when (pair? request) (rest request)))
+      desktop
+      (let post (safe (decode line))
+        (when (and (pair? post) (identical? (first post) 'array) (= (length post) 3))
+          (initial-post (second post) (third post))))
+      (initial-post (io "random" 16) (io "terminalText" line))))
+```
+
+An earlier client sends no files. The attachment field still needs to
+reach the store as an empty collection.
+
+```rbel example=empty-attachments
+(rbel/capability "write-call" (list "files" (record/get (initial-post "r1" "hello") "files")))
+=> "(files ())"
 ```
 
 ## Check paths and message text
@@ -195,7 +264,7 @@ an assistant.
 ```rbel code
 (define-function store/open (database role)
   (let command (append (list binary "--project" project database) (when role (list role)))
-    (let store (io "start" (prepend command 'array))
+    (let store (start-process command)
       (unless (= (store/read--reply store) '("ready")) (error 'room-not-ready))
       store)))
 ```
@@ -205,26 +274,33 @@ uses the operation name to track writes awaiting acknowledgement.
 `store/query-fields` names the arguments when their roles matter. For
 example, the member comes from the authenticated connection.
 
+The caller gets the values after the operation name. An empty history
+returns `nil`. A read position is a single value, so the caller takes
+`first`. When another process needs the whole reply as one field,
+`store/frame` preserves the distinction between an empty list and text.
+
 ```rbel code
-(def exchange (store command writer)
+(define-function exchange (store command writer)
   (let operation (first command)
-    (io "write" store (rbel/capability writer (prepend command 'array)) operation)
+    (io "write" store (rbel/capability writer command) operation)
     (let (kind . values) (store/read--reply store)
       (unless (= kind (if (= operation "history") "messages"
                           (= operation "catalog-read") "conversations"
                           (= operation "read-through") "read-position"
                           operation))
         (error 'unexpected-store-reply))
-      (if (= operation "discover") (first values) (prepend values 'array)))))
+      values)))
 (define-function store/query (store . command)
   (exchange store command "write-call"))
+(define-function store/frame (store . command)
+  (or (exchange store command "write-call") 'empty-list))
 (define-function store/query-fields (store . command)
   (exchange store command "write-fields"))
 ```
 
 ```rbel example=mark-read
 (rbel/capability "write-fields"
-  (array/create "read-through" "member" "dan" "conversation" 2 "message" 9))
+  '("read-through" "member" "dan" "conversation" 2 "message" 9))
 => "(read-through (member \"dan\") (conversation 2) (message 9))"
 ```
 
@@ -253,7 +329,7 @@ This example closes the disposable store after reading the reply.
   (let catalog (store/query store "catalog-read")
     (io "stop" store)
     catalog))
-=> (array (array 1 "#general" 0 0 "open" 0))
+=> ((array 1 "#general" 0 0 "open" 0))
 ```
 
 After [building the host](README.md#start-the-host), run the

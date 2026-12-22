@@ -11,6 +11,17 @@ drive the assistant session. The worker may restart between turns.
 ```rbel code=launch
 (namespace nil)
 (require "~@/pack.rbel.md")
+```
+
+## Store replies
+
+A handler returns ordinary lists. An empty history needs no values,
+so the writer sends `(messages)`. Within a message, `empty-list` tells
+the writer to send `()` for missing files and `""` means empty text.
+
+## Coworker sessions
+
+```rbel code
 
 ; The host polls CWR for pending work. Keep the session name recorded in
 ; existing logs and pass the selected provider's instructions to the worker.
@@ -142,7 +153,7 @@ so the reader’s access also matters when looking up the original message.
 
 ```rbel code=delivery
 (define-function launch/ref (ref)
-  (list 'array (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
+  (list (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
 
 (define-function launch/read (session ref)
   (launch/read-with (function (key) (cwr/read--resource session key)) ref))
@@ -150,10 +161,10 @@ so the reader’s access also matters when looking up the original message.
 (define-function launch/read-with (read-data ref)
   (with (message (read-data ref)
           source (record/get message 'reply_to_message_ref)
-          row (list 'array (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
+          row (list (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (read-data source) 'text) "")
-                      (launch/ref ref) (if source (launch/ref source) '(array))
-                      (or (record/get message 'posted_ms) 0) (or (record/get message 'files) '(array)))
+                      (launch/ref ref) (if source (launch/ref source) 'empty-list)
+                      (or (record/get message 'posted_ms) 0) (or (record/get message 'files) 'empty-list))
                 (let work (record/get message 'work_updates) (when work (list work))))))
 
 (define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
@@ -173,11 +184,11 @@ so the reader’s access also matters when looking up the original message.
 ; Avoid capturing the complete graph in either callback.
 (define-function launch/history-rows (refs actor checkpoint)
   (let read-data (function (key) (first (drop (cwr/read--record launch/instance actor key checkpoint) 3)))
-    (bel/cons 'array (map refs (function (ref) (launch/read-with read-data ref))))))
+    (map refs (function (ref) (launch/read-with read-data ref)))))
 
 (define-function launch/deliver (ref)
-  (bel/cons 'array (map launch/sessions
-    (function (reader) (list 'array (launch/name reader) (launch/read reader ref))))))
+  (map launch/sessions
+    (function (reader) (list (launch/name reader) (launch/read reader ref)))))
 
 ```
 
@@ -312,22 +323,22 @@ Desktop to keep every post visible. The request key stays on the host.
 ; Recovery probes compare the durable directory fields across releases.
 ; Live clients also receive the current actions, including on edits.
 (define-function launch/history-row (row)
-  (append '(array) (take row 5) (list (launch/announcement row))))
+  (append (take row 5) (list (launch/announcement row))))
 (define-function launch/public (row)
   (if row
     (let (_ title parent source state . metadata) row
       (append (launch/history-row row)
-        (list (if (= parent 0) '(array "CHANNEL" "attach" "start-branch")
-                  (= state "archived") '(array "BRANCH" "rename")
-                  '(array "BRANCH" "attach" "rename")))))
-    '(array)))
+        (list (if (= parent 0) (list "CHANNEL" "attach" "start-branch")
+                  (= state "archived") (list "BRANCH" "rename")
+                  (list "BRANCH" "attach" "rename")))))
+    nil))
 
 (define-function launch/catalog ()
   (when (= 1 (length (launch/directory)))
     (launch/insert "" "success" "#customer-success" 0 0))
   (when (= 2 (length (launch/directory)))
     (launch/insert "" "engineering" "#engineering" 0 0))
-  (bel/cons 'array (map (launch/directory) launch/public)))
+  (map (launch/directory) launch/public))
 
 ```
 
@@ -369,15 +380,15 @@ Only a queued response triggers a pending event for connected clients.
         (let (id thread original receipt) previous
           (if (and (= thread target) (= original text)
                    (= files (record/get (cwr/read--resource session (record/get receipt 'message_ref)) 'files)))
-              (list 'array "replay" (launch/ref (record/get receipt 'message_ref)))
-              '(array "conflict"))))))
+              (list "replay" (launch/ref (record/get receipt 'message_ref)))
+              '("conflict"))))))
 
 (define-function launch/send (name key text recipient target time files)
   (or (launch/receipt name key text target files)
       (let (source work) (launch/post name key text recipient target time files)
         (when work (set launch/queue (append launch/queue (list work))))
         (let deliveries (launch/deliver source)
-          (if work (list 'array "queued" deliveries) deliveries)))))
+          (if work (list "queued" deliveries) deliveries)))))
 
 ```
 
@@ -395,7 +406,7 @@ including jobs whose worker never started.
           (when (= version (third ref)) (set launch/queue (append launch/queue (list ref))))
           (set launch/queue (filter launch/queue (function (work) (not (= work ref)))))))
     (when (contains? '(stopped failed) state)
-      (bel/push (list 'array (third (record/get data 'conversation_ref))
+      (bel/push (list (third (record/get data 'conversation_ref))
                        (third (record/get data 'source_message_ref))
                        (symbol-to-text (record/get data 'caller_ref))
                        (or (record/get data 'stop_request_id) "")) launch/stopped))))
@@ -430,7 +441,7 @@ work and the writer publishes the reply inside the graph transaction.
          actor (record/get job 'executor_ref)
          source (record/get job 'source_message_ref))
     (let message (cwr/read--resource (launch/reader actor) source)
-      (list 'array (to-text work) (record/get message 'text)
+      (list (to-text work) (record/get message 'text)
             (symbol-to-text (record/get message 'author_ref))
             (third (record/get message 'conversation_ref)) (third source)
             (if (record/get message 'schedule_ref) t 'false)
@@ -453,18 +464,18 @@ receipt so the caller can retry the stop even after the host restarts.
              (and (= target (record/get data 'conversation_ref))
                   (= source (third (record/get data 'source_message_ref)))
                   (= name (symbol-to-text (record/get data 'caller_ref)))))))
-         row (list 'array thread source name receipt)
-         prior (find launch/stopped (function ((_ n id who key))
+         row (list thread source name receipt)
+         prior (find launch/stopped (function ((n id who key))
                   (and (= who name) (= key receipt)))))
-    (if prior (if (= prior row) '(array "replay") '(array "denied"))
+    (if prior (if (= prior row) '("replay") '("denied"))
         work
         (do (launch/edit (function ()
               (cwr/stop--response (launch/session name launch/writers) work receipt)
               (launch/mark work "cancelled")))
             (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
             (set launch/stopped (append launch/stopped (list row)))
-            '(array "stopped"))
-        '(array "denied"))))
+            '("stopped"))
+        '("denied"))))
 
 (define-function launch/reply (key text time updates failed (optional plan))
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
@@ -541,7 +552,7 @@ The in-memory index contains pending refs only and is rebuilt on open.
   (let earliest nil
     (map launch/timers (function ((ref due version))
       (when (or (not earliest) (< due earliest)) (set earliest due))))
-    (list 'array (or earliest 'null))))
+    (list (or earliest 'null))))
 
 (define-function launch/create-schedule (ref name target due instruction (optional interval))
   (launch-store/save--schedule launch/draft ref
@@ -609,10 +620,10 @@ The in-memory index contains pending refs only and is rebuilt on open.
                  (launch/create-schedule ref name target due text))))))
     (if data
         (do (unless (= op "get-schedule") (launch/index ref))
-            (list 'array "schedule" key (record/get data 'status) (record/get data 'due)
+            (list "schedule" key (record/get data 'status) (record/get data 'due)
               (third (record/get data 'target)) (record/get data 'instruction)
               (or (record/get data 'source) 'null) (or (record/get data 'reason) 'null)))
-        (list 'array "conflict" key))))
+        (list "conflict" key))))
 
 ; The log may retry this closure. Change the queue and timer index only
 ; after the batch containing the source, request and receipt commits.
@@ -649,8 +660,8 @@ The in-memory index contains pending refs only and is rebuilt on open.
           (when admitted
             (let (target source work) admitted
               (set launch/queue (append launch/queue (list work))
-                   result (bel/cons (list 'array (third target) (third source) (launch/deliver source)) result))))))))
-    (bel/cons 'array (reverse result))))
+                   result (bel/cons (list (third target) (third source) (launch/deliver source)) result))))))))
+    (reverse result)))
 ```
 
 Recheck at the point a worker slot becomes available. A restarted worker
@@ -671,10 +682,10 @@ can repeat this check for the same pending response.
       (when (and ref (= name (symbol-to-text (first (third ref)))))
         (with (data (launch/saved launch/instance ref) target (record/get data 'target))
           (when (and (launch/cancellable? data) (safe (cwr/read--resource member target)))
-            (bel/push (list 'array (third target) (second (third ref)) (record/get data 'instruction)
+            (bel/push (list (third target) (second (third ref)) (record/get data 'instruction)
                          (record/get data 'due) (or (record/get data 'interval) 0)
                          (record/get data 'status)) rows))))))
-    (bel/cons 'array rows)))
+    rows))
 
 ; If a 3:17 hourly run ends at 5:40, the next slot is 6:17.
 ; A clock adjustment must never repeat the current slot.
@@ -711,16 +722,16 @@ can repeat this check for the same pending response.
       (launch/mark work "skipped")))
     (set launch/queue (filter launch/queue (function (ref) (not (= ref work))))
          launch/stopped (bel/cons
-           (list 'array (third (record/get job 'conversation_ref))
+           (list (third (record/get job 'conversation_ref))
                         (third (record/get job 'source_message_ref))
                         (symbol-to-text (record/get job 'caller_ref)) "") launch/stopped))
-    '(array)))
+    nil))
 
 (define-function launch/start-scheduled (key)
   (let work (find launch/queue (function (ref) (= key (to-text ref))))
     (let data (launch/saved launch/instance (launch/origin work))
       (if (launch/allowed (record/get data 'name) (record/get data 'target))
-          (do (launch/edit (function () (launch/mark work "running"))) '(array t))
+          (do (launch/edit (function () (launch/mark work "running"))) '(t))
           (launch/skip work)))))
 ```
 
@@ -731,7 +742,7 @@ operation name. Read it as data, without evaluating the form.
 
 ```rbel code=commands
 (define-function launch/command (line)
-  (rest (rbel/capability "read-call" line)))
+  (rbel/capability "read-call" line))
 ; Resolve large tagged numbers for delivery and observation references.
 (define-function launch/message-id (value)
   (if (and (pair? value) (identical? (first value) 'number))
@@ -739,7 +750,7 @@ operation name. Read it as data, without evaluating the form.
       value))
 ; Work updates are for room readers, never input to later assistant turns.
 (define-function launch/provider-history? (actor ref audience)
-  (and (not (find launch/stopped (function (row) (= (third row) (third ref)))))
+  (and (not (find launch/stopped (function (row) (= (second row) (third ref)))))
        (let row (safe (cwr/read--record launch/instance actor ref
                         (first (cwr/get--graph-state launch/instance))))
          (and row (not (record/get (first (drop row 3)) 'handled_locally))
@@ -757,7 +768,7 @@ can read, including any quoted parent from another conversation.
   (with (through (launch/message-id through-id) source (launch/message-id source-id)
          actor (text-to-symbol (or coworker "assistant"))
          reader (launch/reader actor)
-         input (function (ref) (take (launch/read reader ref) 8))
+         input (function (ref) (take (launch/read reader ref) 7))
          thread (cwr/read--resource reader target)
          audience (when (= mode "upgrade") (record/get thread 'participants))
          refs (record/get thread 'message_refs))
@@ -765,15 +776,15 @@ can read, including any quoted parent from another conversation.
                    (and (> (third ref) through) (or (= source 0) (< (third ref) source))
                         (launch/provider-history? actor ref audience))))
       (let settings (cwr/session-settings reader)
-        (list 'array (record/get settings 'instructions)
-          (bel/cons 'array (map fresh input))
-          (if (> source 0) (input (cwr/create--ref launch/instance 'message source)) '(array))
+        (list (record/get settings 'instructions)
+          (or (map fresh input) 'empty-list)
+          (if (> source 0) (input (cwr/create--ref launch/instance 'message source)) 'empty-list)
           (let row (get (third target) (launch/directory))
             (or (when (and (= through 0) (> (third (drop row 1)) 0))
                   (let parent (cwr/create--ref launch/instance 'message (third (drop row 1)))
                     (safe (when (launch/provider-history? actor parent audience)
                             (input parent)))))
-                '(array)))
+                'empty-list))
           (or (record/get (record/get settings 'preferences) 'model) 'null)
           (if (> source 0)
               (second (cwr/read--record launch/instance actor
@@ -790,11 +801,10 @@ Other sessions can register coworkers while the connection stays open.
 (define-function launch/list-coworkers (name)
   (let session (launch/session name launch/sessions)
     (launch/sync)
-    (bel/cons 'array
-      (map (cwr/list--coworkers session)
+    (map (cwr/list--coworkers session)
         (function ((ref actions))
           (list 'object (list "ref" (symbol-to-text ref))
-                        (list "actions" (bel/cons 'array (map actions symbol-to-text)))))))))
+                        (list "actions" (or (map actions symbol-to-text) 'empty-list)))))))
 
 ; The host supplies the authenticated member. A retry uses that member's
 ; original receipt even if the connection or host has since restarted.
@@ -816,9 +826,9 @@ Other sessions can register coworkers while the connection stays open.
         (if (contains? '(duplicate-coworker reserved-coworker unknown-coworker unknown-integration
                          request-id-conflict permission-denied invalid-edit unregistered-action-code
                          invalid-coworker invalid-graph-configuration) result)
-            (list 'array "conflict" key (symbol-to-text result))
+            (list "conflict" key (symbol-to-text result))
             (error result))
-        (list 'array (if duplicate "coworker-created" "coworker-edited")
+        (list (if duplicate "coworker-created" "coworker-edited")
               key (list 'object (list "ref" (symbol-to-text result)))))))))
 
 ```
@@ -838,8 +848,8 @@ the whole draft. The same request ID returns the original receipt.
           (launch-store/separate--directory launch/draft target))
         (cwr/invite--coworker writer target (text-to-symbol text) key)))
       (if (contains? '(invalid-recipient request-id-conflict permission-denied) result)
-          (list 'array "conflict" key (symbol-to-text result)) (error result))
-      (list 'array "coworker-invited" key text (third target)))))
+          (list "conflict" key (symbol-to-text result)) (error result))
+      (list "coworker-invited" key text (third target)))))
 ```
 
 ## Record a member's observation
@@ -848,12 +858,12 @@ the whole draft. The same request ID returns the original receipt.
 ; Resolve the actor from the authenticated host session. A receipt lives on
 ; the grade itself, so the log cannot commit one without the other.
 (define-function launch/observation-row (ref data)
-  (list 'array (launch/ref ref) (symbol-to-text (record/get data 'grader_ref))
+  (list (launch/ref ref) (symbol-to-text (record/get data 'grader_ref))
         (record/get data 'version_ref) (record/get data 'score)
         (or (record/get data 'reason) 'null)))
 
 (define-function launch/observe (name key target payload enabled (optional parent))
-  (with ((_ raw-id . args) payload
+  (with ((raw-id . args) payload
          id (launch/message-id raw-id)
          assistant (and enabled (= name "assistant"))
          reader (if assistant launch/assistant (launch/session name launch/sessions))
@@ -866,10 +876,10 @@ the whole draft. The same request ID returns the original receipt.
            current (cwr/read--record launch/instance actor ref (first state))
            version (second current))
       (if (not args)
-          (list 'array "observations" key version (launch/read reader ref)
-            (bel/cons 'array (map (third current) symbol-to-text))
-            (bel/cons 'array (map (cwr/list--grades reader ref)
-              (function (g) (launch/observation-row (record/get g 'grade_ref) g)))))
+          (list "observations" key version (launch/read reader ref)
+            (or (map (third current) symbol-to-text) 'empty-list)
+            (or (map (cwr/list--grades reader ref)
+              (function (g) (launch/observation-row (record/get g 'grade_ref) g))) 'empty-list))
           (with ((raw-at score reason) args
                  at (launch/message-id raw-at)
                  note (unless (identical? reason 'null) reason)
@@ -885,9 +895,9 @@ the whole draft. The same request ID returns the original receipt.
                            (= at (record/get data 'version_ref))
                            (= score (record/get data 'score)) (= note (record/get data 'reason)))
                       (do (cwr/read--record launch/instance actor ref at)
-                          (list 'array "observed" key (launch/observation-row r data)))
-                      (list 'array "observation-error" key "request-id-conflict")))
-                (not (= at version)) (list 'array "observation-error" key "stale")
+                          (list "observed" key (launch/observation-row r data)))
+                      (list "observation-error" key "request-id-conflict")))
+                (not (= at version)) (list "observation-error" key "stale")
                 (with (input (record/create 'subject_ref ref 'version_ref at 'score score 'reason note 'request request)
                        invocation (cwr/request--invocation writer actor 'observe--resource
                          (append (record/create 'request_id key 'input input
@@ -898,7 +908,7 @@ the whole draft. The same request ID returns the original receipt.
                        outcome (cwr/run--invocation executor invocation (list (launch/route actor)))
                        result (cwr/read--resource writer outcome)
                        saved (or (record/get (record/get result 'result) 'grade_ref) (error 'missing-grade)))
-                  (list 'array "observed" key
+                  (list "observed" key
                         (launch/observation-row saved (cwr/read--resource writer saved))))))))))
 
 ; The hosted worker can act only on its active mention. Resolve the
@@ -924,7 +934,7 @@ the whole draft. The same request ID returns the original receipt.
                             (cwr/create--ref launch/instance 'message source)))
       (error 'permission-denied))
     (if (identical? address 'null)
-        (list 'array 200 (list 'array (list 'object (list "address" offered)
+        (list 200 (list (list 'object (list "address" offered)
           (list "description" (append (record/get contract 'description)
             " Only when explicitly asked. Supply integer score and optional string reason. The active message and version are bound by the host."))
           '("input" (object ("score" (object ("type" "integer") ("minimum" -3) ("maximum" 3)
@@ -933,7 +943,7 @@ the whole draft. The same request ID returns the original receipt.
           '("output" (object ("grade_ref" "resource") ("version_ref" "integer")))
           '("progress" null)
           (list "message" source) (list "version" version))))
-        (not (= address offered)) '(array 403 "unavailable")
+        (not (= address offered)) '(403 "unavailable")
         (with (fields (rest input) score (record/get fields "score")
                reason (or (record/get fields "reason") 'null))
           (if (not (and (identical? (first input) 'object)
@@ -941,13 +951,13 @@ the whole draft. The same request ID returns the original receipt.
                        (contains? '(-3 -2 -1 0 1 2 3) score)
                        (or (identical? reason 'null)
                            (and reason (string? reason) (not (> (length reason) 2000))))))
-              '(array 400 "invalid-input")
+              '(400 "invalid-input")
               (let response (launch/observe "assistant" key target
-                              (list 'array source version score reason) t parent)
-                (if (= "observed" (second response))
-                    (list 'array 200 (list 'object (list "grade_ref" (second (first (drop response 3))))
+                              (list source version score reason) t parent)
+                (if (= "observed" (first response))
+                    (list 200 (list 'object (list "grade_ref" (second (third response)))
                                              (list "version_ref" version)))
-                    (list 'array 409 (first (drop response 3))))))))))
+                    (list 409 (third response)))))))))
 
 ```
 
@@ -995,7 +1005,7 @@ Reject missing or extra fields before looking up a session or writing.
           (let receipt (record/get fields "receipt")
             (unless (and (string? receipt) receipt) (error 'invalid-command))
             (launch/stop member (cwr/create--ref launch/instance 'conversation conversation) message receipt))
-          (list 'array (launch/position member conversation message))))))
+          (list (launch/position member conversation message))))))
 ```
 
 Other operations keep their argument order. For discovery, the host
@@ -1009,40 +1019,40 @@ A rejected discovery returns `null`.
       (launch/named-command (first args) (rest args))
       (launch/positional args enabled)))
 (define-function launch/positional (args enabled)
-  (let (op name key text . rest) (append args '(nil nil nil nil))
+  (let (op name key text . extra) (append args '(nil nil nil nil))
     (with (n (if (contains? '("observations" "worker-action" "undelivered" "discover") op)
-                 (launch/message-id (or (first rest) 1)) (or (first rest) 1))
+                 (launch/message-id (or (first extra) 1)) (or (first extra) 1))
            target (cwr/create--ref launch/instance 'conversation n))
     (if (and enabled (= op "worker-action"))
         (launch/edit (function ()
           (try result (launch/worker-action target text)
             (if (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
-                '(array 403 "denied") (error result))
+                '(403 "denied") (error result))
             result)))
         (= op "observations")
         (launch/edit (function ()
-          (try result (launch/observe name key target text enabled)
+          (try result (launch/observe name key target (rest text) enabled)
             (if (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
-                (list 'array "observation-error" key "denied") (error result))
+                (list "observation-error" key "denied") (error result))
             result)))
-        (= op "log-position") (list 'array (launch/sync))
+        (= op "log-position") (list (launch/sync))
         (and enabled (= op "start-scheduled")) (launch/start-scheduled name)
         (and enabled (= op "schedules")) (launch/schedules name)
         (and enabled (= op "next-time")) (launch/next-time)
         (and enabled (= op "wake")) (launch/wake name)
         (and enabled (contains? '("schedule" "get-schedule" "cancel-schedule") op))
-        (launch/schedule op name key text target (second rest) (third rest))
+        (launch/schedule op name key text target (second extra) (third extra))
         (= op "invite-coworker")
         (if (and enabled (get n (launch/directory)))
             (launch/invite--coworker name key text target)
-            (list 'array "conflict" key "invalid-conversation"))
+            (list "conflict" key "invalid-conversation"))
         (= op "list-coworkers") (launch/list-coworkers name)
         (contains? '("duplicate-coworker" "edit-coworker") op)
-        (launch/change-coworker op name key text (first rest))
-        (= op "directory") (bel/cons 'array (map (launch/directory) launch/public))
-        (= op "catalog-read") (bel/cons 'array (map (launch/directory) launch/history-row))
+        (launch/change-coworker op name key text (first extra))
+        (= op "directory") (map (launch/directory) launch/public)
+        (= op "catalog-read") (map (launch/directory) launch/history-row)
         (= op "desktop-catalog")
-        (list 'array (append '(array "capabilities-v1" "observations-v1" "attach" "create-channel" "create" "rename" "archive"
+        (list (append (list "capabilities-v1" "observations-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker"
                              "rbel-list-coworkers" "rbel-duplicate-coworker")
                              (when enabled '("invite-coworker" "schedule-clock-v1")))
@@ -1050,55 +1060,54 @@ A rejected discovery returns `null`.
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))
         (or (= op "create") (= op "ensure-branch"))
-        (launch/public (launch/create name key text n (second rest) (= op "ensure-branch")))
+        (launch/public (launch/create name key text n (second extra) (= op "ensure-branch")))
         (= op "rename") (launch/public (launch/update-branch n text nil))
         (= op "archive") (launch/public (launch/update-branch n nil "archived"))
         (= op "restore") (launch/public (launch/update-branch n nil "open"))
         (and enabled (= op "discover"))
         (or (safe (launch/discover name key text target)) 'null)
         (and enabled (= op "undelivered"))
-        (launch/undelivered target name key text (second rest))
+        (launch/undelivered target name key text (second extra))
         (= op "positions")
-        (bel/cons 'array (map (launch/directory) (function ((room . metadata))
-          (list 'array room (launch/position name room nil)))))
+        (map (launch/directory) (function ((room . metadata))
+          (list room (launch/position name room nil))))
         (= op "lookup-send")
-        (or (launch/receipt name key text target (when (bel/cdr (third rest)) (third rest)))
-            '(array "maintenance"))
+        (or (launch/receipt name key text target (when (bel/cdr (third extra)) (third extra)))
+            '("maintenance"))
         (= op "files")
         (let ref (cwr/create--ref launch/instance 'message key)
-          (or (safe
-                (when (and (get n (launch/directory)) (contains? (launch/visible name target) ref))
-                  (record/get (cwr/read--resource (launch/session name launch/sessions) ref) 'files)))
-              '(array)))
+          (safe
+            (when (and (get n (launch/directory)) (contains? (launch/visible name target) ref))
+              (rest (record/get (cwr/read--resource (launch/session name launch/sessions) ref) 'files)))))
         (or (= op "send") (and enabled (= op "ask")))
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))
-            (let recipient (when (= op "ask") (text-to-symbol (or (first (drop rest 3)) "assistant")))
-              (launch/send name key text recipient target (second rest)
-                           (when (bel/cdr (third rest)) (third rest))))
-            '(array "conflict")))
-        (and enabled (= op "next")) (if launch/queue '(array t) '(array))
+            (let recipient (when (= op "ask") (text-to-symbol (or (first (drop extra 3)) "assistant")))
+              (launch/send name key text recipient target (second extra)
+                           (when (bel/cdr (third extra)) (third extra))))
+            '("conflict")))
+        (and enabled (= op "next")) (if launch/queue '(t) nil)
         (and enabled (= op "pending"))
-        (bel/cons 'array (map (filter launch/queue (function (ref)
+        (map (filter launch/queue (function (ref)
           (let data (launch/saved launch/instance ref)
             (contains? (launch/visible name (record/get data 'conversation_ref))
                        (record/get data 'source_message_ref)))))
           (function (ref)
             (let data (launch/saved launch/instance ref)
-              (list 'array (third (record/get data 'conversation_ref))
-                           (third (record/get data 'source_message_ref)))))))
-        (and enabled (= op "stops")) (bel/cons 'array
-          (filter launch/stopped (function ((_ thread source who receipt))
+              (list (third (record/get data 'conversation_ref))
+                           (third (record/get data 'source_message_ref))))))
+        (and enabled (= op "stops"))
+          (filter launch/stopped (function ((thread source who receipt))
             (contains? (launch/visible name (cwr/create--ref launch/instance 'conversation thread))
-                       (cwr/create--ref launch/instance 'message source)))))
-        (and enabled (= op "job-count")) (list 'array (length launch/queue))
+                       (cwr/create--ref launch/instance 'message source))))
+        (and enabled (= op "job-count")) (list (length launch/queue))
         (and enabled (= op "jobs"))
-        (bel/cons 'array (map launch/queue (function (work)
-          (if (= name "worker") (launch/job work) (take (launch/job work) 6)))))
+        (map launch/queue (function (work)
+          (if (= name "worker") (launch/job work) (take (launch/job work) 5))))
         (and enabled (= op "chat-schedule"))
         (if (launch/can-reply) (launch/reply name nil text nil nil key)
             (launch/skip (find launch/queue (function (ref) (= name (to-text ref))))))
-        (and enabled (= op "reply")) (launch/reply name key text (second rest) (third rest))
+        (and enabled (= op "reply")) (launch/reply name key text (second extra) (third extra))
         (error 'invalid-command)))))
 
 ```
@@ -1115,7 +1124,7 @@ before it announces that the graph is ready.
                 (= operation "catalog-read") "conversations"
                 (= operation "read-through") "read-position"
                 operation)
-    (rbel/write-text (rbel/capability "write-call" (prepend (prepend values kind) 'array)) rbel/stdout))
+    (rbel/write-text (rbel/capability "write-call" (prepend values kind)) rbel/stdout))
   (rbel/write-text (list \lf) rbel/stdout))
 
 (define-function project/open ((optional role nil) (optional cache))
@@ -1132,5 +1141,5 @@ before it announces that the graph is ready.
       (let command (launch/command line)
         (let result (launch/request command enabled)
           (launch/write (first command)
-            (if (= (first command) "discover") (list result) (rest result))))))))
+            (if (= (first command) "discover") (list result) result)))))))
 ```

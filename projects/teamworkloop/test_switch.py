@@ -429,7 +429,7 @@ def check(root):
 
         missing_stop = stage(root, "missing-stop")
         chat = missing_stop / "projects/teamworkloop/chat.rbel.md"
-        stops = '(rest (store/query store "stops" name))'
+        stops = '(store/query store "stops" name)'
         assert stops in chat.read_text()
         chat.write_text(chat.read_text().replace(stops, f"(rest {stops})"))
         request(room, "drain")
@@ -446,9 +446,9 @@ def check(root):
         # A release that recovers phantom pending work must never start workers.
         pending = stage(root, "pending")
         cwr = pending / "projects/teamworkloop/cwr.rbel.md"
-        cwr.write_text(
-            cwr.read_text().replace("(list 'array (length launch/queue))", "(list 'array 1)")
-        )
+        job_count = "(list (length launch/queue))"
+        assert job_count in cwr.read_text()
+        cwr.write_text(cwr.read_text().replace(job_count, "(list 1)"))
         request(room, "drain")
         fourth = wait(room, "drained")
         try:

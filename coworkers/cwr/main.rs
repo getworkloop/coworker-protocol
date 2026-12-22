@@ -20,24 +20,24 @@ fn run() -> Result<bool, String> {
             .and_then(|path| path.into_os_string().into_string().ok())
             .unwrap_or_else(|| "rbel".into())
     });
-    host.eval_text_json(
+    host.eval_text_value(
         "(fn (path) (bel/xdr (get 'rbel/executable globe identical?) path) \"ok\")",
         &rbel,
     )?;
     host.load_document(project)
         .map_err(|e| format!("cwr.rbel.md: {e}"))?;
     // Pass each argument as data, preserving quoting and empty values.
-    host.eval_json("(do (set terminal/args nil) \"ok\")")?;
+    host.eval_value("(do (set terminal/args nil) \"ok\")")?;
     for arg in env::args_os().skip(1) {
-        host.eval_text_json(
+        host.eval_text_value(
             "(fn (arg) (set terminal/args (bel/join arg terminal/args)) \"ok\")",
             arg.to_str().ok_or("expected UTF-8 arguments")?,
         )?;
     }
-    let status = host.eval_json(
+    let status = host.eval_value(
         "(terminal/main (cwr/open--session (project/open) 'person) (reverse terminal/args))",
     )?;
-    Ok(status == "\"ok\"")
+    Ok(status.as_text()? == "ok")
 }
 
 fn main() -> ExitCode {

@@ -20,10 +20,9 @@ issues invitations.
   (io "create" (path "openssl.cnf")
     (append "[req]" nl "distinguished_name=dn" nl "[dn]" nl "[server]" nl
             "subjectAltName=DNS:launch.local" nl))
-  (unless (= 0 (second (io "run"
-    (array/create "openssl" "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "30"
+  (unless (= 0 (run-command "openssl" "req" "-x509" "-newkey" "rsa:2048" "-nodes" "-days" "30"
          "-subj" "/CN=launch.local" "-config" (path "openssl.cnf") "-extensions" "server"
-         "-keyout" (path "host.key") "-out" (path "host.pem")))))
+         "-keyout" (path "host.key") "-out" (path "host.pem")))
     (error 'certificate-failed))
   (map '("randall" "dan") issue--invitation))
 ```
@@ -34,21 +33,22 @@ Terminal readers see the quoted text. Desktop receives the original
 reference and a receipt only on the connection that posted the message.
 
 ```rbel code
-(define-function frame (row desktop receipt)
+(define-function send-message (peer row desktop receipt n)
   (let (_ author text quote ref source . timing) row
-    (if desktop (array/create "message" ref author text (if (rest source) source 'null) receipt)
-        (rest source) (array/create author text quote)
-        (array/create author text))))
-(define-function routed (row desktop receipt n)
-  (append (frame row desktop receipt) (when (identical? desktop 'v2) (bel/cons n (drop row 6)))))
+    (if desktop
+        (apply send-event
+          (append (list peer "message" ref author text (if (rest source) source 'null) receipt)
+                  (when (identical? desktop 'v2) (prepend timing n))))
+        (rest source) (send-event peer author text quote)
+        (send-event peer author text))))
 (define-function broadcast (deliveries sender receipt n)
   (map clients
     (function ((peer person desktop))
-      (let delivery (find (rest deliveries) (function (item) (= person (second item))))
+      (let delivery (find deliveries (function (item) (= person (second item))))
         (when (and delivery (or (= n 1) (identical? desktop 'v2)))
-          (send-line peer (routed (third delivery) desktop (if (= peer sender) receipt 'null) n))))))
+          (send-message peer (third delivery) desktop (if (= peer sender) receipt 'null) n)))))
   ; Advance live cursors only after sending the corresponding message.
-  (when resumable (io "resume-post" deliveries n)))
+  (when resumable (resume-post deliveries n)))
 ```
 
 ## Catch up before joining the live conversation
@@ -66,16 +66,16 @@ The [delivery test](test_chat.rbel.md#replay-a-batch-and-one-more-message)
 checks that a returning client sees the same messages in the same order.
 
 ```rbel code
-(define-function history-for (name n) (rest (store/query-fields store "history" "member" name "conversation" n)))
+(define-function history-for (name n) (store/query-fields store "history" "member" name "conversation" n))
 (define-function typing-room (row)
-  (let n (second row)
+  (let n (first row)
     (set typing-rooms (filter typing-rooms (function (id) (not (= id n)))))
-    (when (= "open" (first (drop row 5))) (set typing-rooms (bel/cons n typing-rooms)))))
+    (when (= "open" (first (drop row 4))) (set typing-rooms (bel/cons n typing-rooms)))))
 (define-function relay-typing (peer name n state)
   (when (and (= admission "running") (contains? typing-peers peer) (contains? typing-rooms n))
     (map clients (function ((socket person mode))
       (when (and (not (= person name)) (contains? typing-peers socket))
-        (send-line socket (array/create "typing" n name (if (= state "start") t 'false))))))))
+        (send-event socket "typing" n name (if (= state "start") t 'false)))))))
 (define-function accept-peer (peer input)
   (with (resume (and resumable (= admission "running") (starts-with? input "resume-v1 ")
                      (let login (io "resume-login" input) (when (pair? login) login)))
@@ -85,7 +85,7 @@ checks that a returning client sees the same messages in the same order.
           name (second (get token members)))
     (if (and observer-token (= observer-token token) (identical? desktop 'v2))
         (do (io "authenticated" peer t)
-            (send-line peer (array/create "observations-v1" "assistant"))
+            (send-event peer "observations-v1" "assistant")
             (io "ready" peer)
             (set observers (bel/cons peer observers)))
         (not name) (do (io "rejected" peer) (io "stop" peer))
@@ -93,23 +93,23 @@ checks that a returning client sees the same messages in the same order.
         (io "authenticated" peer (if (identical? desktop 'v2) t 'false))
         (if (identical? desktop 'v2)
           (with (live (= admission "running")
-                 catalog (store/query store (if live "desktop-catalog" "catalog-read") name)
-                 welcome (array/create "desktop-v2" name (bel/cons 'array people) (if enabled t 'false)
-                              "progress" "stop" "create-channel" "read-positions" "attachments-v1"))
-            (send-line peer (if live (append welcome (list (second catalog) "typing-v1")) welcome))
-            (when live (set typing-rooms (map (filter (rest (third catalog))
+                 catalog (store/query store (if live "desktop-catalog" "catalog-read") name))
+            (apply send-welcome
+              (append (list peer "desktop-v2" name people enabled
+                            "progress" "stop" "create-channel" "read-positions" "attachments-v1")
+                      (when live (list (first catalog) "typing-v1"))))
+            (when live (set typing-rooms (map (filter (rest (second catalog))
               (function (row) (= "open" (first (drop row 5))))) (function (row) (second row)))))
             (let delta (and resume (identical? t (io "resume-plan" peer name (third resume))))
-              (map (rest (if live (third catalog) catalog)) (function (row)
-                (send-line peer (array/create "conversation" row 'null))
+              (map (if live (rest (second catalog)) catalog) (function (row)
+                (send-event peer "conversation" row 'null)
                 (unless delta (io "desktop-history" store peer name (second row)))))
               (when resume (io "resume-finish" peer name)))
-            (send-line peer (array/create "ready")))
+            (send-event peer "ready"))
           (let history (history-for name 1)
-            (send-line peer (if desktop
-              (array/create "desktop-v1" name (bel/cons 'array people) (if enabled t 'false) (length history))
-              (array/create "joined" name)))
-            (map history (function (row) (send-line peer (frame row desktop 'null))))))
+            (if desktop (send-welcome peer "desktop-v1" name people enabled (length history))
+                (send-event peer "joined" name))
+            (map history (function (row) (send-message peer row desktop 'null 1)))))
         (io "ready" peer)
         (set clients (bel/cons (list peer name desktop) clients))))))
 ```
@@ -120,15 +120,15 @@ Desktop v2 clients receive the updated conversation. Only the client
 that requested the change gets its receipt or learns of a conflict.
 
 ```rbel code
-(define-function change-room (peer name request)
-  (let (_ receipt title n op source) request
-    (let row (store/query store op name receipt title n source)
-      (if (rest row)
+(define-function change-room (peer name receipt n op request)
+  (let row (store/query store op name receipt (record/get request "title") n
+                        (record/get request "source"))
+      (if row
         (do (typing-room row)
             (map clients (function ((socket person mode))
               (when (identical? mode 'v2)
-                (send-line socket (array/create "conversation" row (if (= socket peer) receipt 'null)))))))
-        (send-line peer (array/create "conflict" receipt))))))
+                (send-event socket "conversation" row (if (= socket peer) receipt 'null))))))
+        (send-event peer "conflict" receipt))))
 ```
 
 ## Stop an assistant response
@@ -141,23 +141,22 @@ without interrupting the worker again.
 ```rbel code
 (define-function subscribe-stop (peer name)
   (set stop-peers (bel/cons peer stop-peers))
-  (map (rest (store/query store "stops" name)) (function ((_ n source who receipt))
-    (send-line peer (array/create "stopped" n source))))
-  (map (rest (store/query store "pending" name)) (function ((_ n source))
-    (send-line peer (array/create "pending" n source))))
-  (send-line peer (array/create "stops-ready")))
+  (map (store/query store "stops" name) (function ((_ n source who receipt))
+    (send-event peer "stopped" n source)))
+  (map (store/query store "pending" name) (function ((_ n source))
+    (send-event peer "pending" n source)))
+  (send-event peer "stops-ready"))
 
 (define-function stop-response (peer name receipt n source)
-  (let result (if (> source 0)
-                  (store/query-fields store "stop" "member" name "conversation" n
-                    "message" source "receipt" receipt)
-                  (array/create "denied"))
-    (if (= "stopped" (second result))
+  (let status (if (= source 0) "denied"
+                  (first (store/query-fields store "stop" "member" name "conversation" n
+                            "message" source "receipt" receipt)))
+    (if (= "stopped" status)
         (do (worker/interrupt n source) (publish-schedules)
-            (map stop-peers (function (socket) (send-line socket (array/create "stopped" n source))))
-            (send-line peer (array/create "stop-result" receipt "stopped")))
-        (= "replay" (second result)) (send-line peer (array/create "stop-result" receipt "stopped"))
-        (send-line peer (array/create "stop-result" receipt "denied")))))
+            (map stop-peers (function (socket) (send-event socket "stopped" n source)))
+            (send-event peer "stop-result" receipt "stopped"))
+        (= "replay" status) (send-event peer "stop-result" receipt "stopped")
+        (send-event peer "stop-result" receipt "denied"))))
 
 ```
 
@@ -171,16 +170,16 @@ goes back to the device that advanced the position.
 ```rbel code
 (define-function subscribe-reads (peer name)
   (set read-peers (bel/cons peer read-peers))
-  (map (rest (store/query store "positions" name)) (function ((_ n through))
-    (send-line peer (array/create "read-position" n through)))))
+  (map (store/query store "positions" name) (function ((_ n through))
+    (send-event peer "read-position" n through))))
 
 (define-function advance-read (peer name n id receipt)
-  (let through (second (if (> id 0)
+  (let through (first (if (not (= id 0))
                        (store/query-fields store "read-through" "member" name "conversation" n "message" id)
                        (store/query-fields store "read-position" "member" name "conversation" n)))
     (map clients (function ((socket member desktop))
       (when (and (= name member) (contains? read-peers socket))
-        (send-line socket (array/create "read-position" n through (if (= peer socket) receipt 'null))))))))
+        (send-event socket "read-position" n through (if (= peer socket) receipt 'null)))))))
 
 ```
 
@@ -195,13 +194,13 @@ operator can use for the switch.
 ; workers return, sync the committed log before declaring a frozen position.
 (set admission "running" frozen 'null)
 (define-function settle (counts)
-  (let (_ jobs slots mentions interrupted waiting) counts
+  (let (jobs slots mentions interrupted waiting) counts
     (when (and (= admission "draining") (= jobs 0) (= slots 0) (= waiting 0))
-      (set frozen (second (store/query store "log-position")) admission "drained"))))
+      (set frozen (first (store/query store "log-position")) admission "drained"))))
 (define-function check-drain ()
   (when (= admission "draining") (settle (worker/counts))))
 (define-function schedule-snapshot (peer name)
-  (send-line peer (array/create "schedules" (store/query store "schedules" name))))
+  (send-event peer "schedules" (store/frame store "schedules" name)))
 
 (define-function publish-schedules ()
   (map schedule-peers (function ((peer name)) (schedule-snapshot peer name))))
@@ -212,14 +211,14 @@ operator can use for the switch.
 
 (define-function arm ()
   (io "arm" (if (and enabled (= admission "running"))
-                (second (store/query store "next-time")) 'null)))
+                (first (store/query store "next-time")) 'null)))
 
 (define-function wake ()
   (when (and enabled (= admission "running"))
-    (let rows (rest (store/query store "wake" (io "now")))
+    (let rows (store/query store "wake" (io "now"))
       (map rows (function ((_ n source deliveries))
-        (map stop-peers (function (peer) (send-line peer (array/create "pending" n source))))
-        (broadcast deliveries nil nil n)))
+        (map stop-peers (function (peer) (send-event peer "pending" n source)))
+        (broadcast (rest deliveries) nil nil n)))
       (when rows (worker/check-work)))
     (schedules-changed)))
 
@@ -229,11 +228,11 @@ operator can use for the switch.
   (let counts (worker/counts)
     (when (= action "drain") (settle counts))
     (when (= action "switch")
-      (let decision (io "transition" id admission frozen counts)
+      (let decision (transition id admission frozen counts)
         (if (= decision "seal") (set admission "restarting")
             (= decision "open") (set admission "running" frozen 'null))))
     (when (contains? '("resume" "switch" "drain") action) (arm))
-    (io "status" id admission counts frozen)))
+    (report-status id admission counts frozen)))
 
 ```
 
@@ -245,75 +244,82 @@ A matching retry returns the saved reference. A new message must wait
 until the host resumes.
 
 ```rbel code
-(define-function post ((peer name desktop) line)
-  (with (request (if (identical? desktop 'v2) (io "request" line (if (contains? observers peer) "observer" admission)) desktop (safe (decode line)) (array/create (io "random" 16) (io "terminalText" line)))
-          receipt (when (and (pair? request) (identical? 'array (first request)) (or (= 3 (length request)) (identical? desktop 'v2)))
-                    (second request))
-          text (when receipt (third request))
-          n (if (and receipt (identical? desktop 'v2)) (fourth request) 1))
-    (if (and receipt (identical? desktop 'v2) (= 6 (length request))
-             (= "observations" (first (drop request 4))))
-        (send-line peer (if (= admission "running")
-          (store/query store "observations" name receipt (first (drop request 5)) n)
-          (array/create "observation-error" receipt "maintenance")))
-        (contains? observers peer) (io "stop" peer)
-        (and receipt (identical? desktop 'v2) (= 7 (length request)))
-        (io "file-response" peer receipt (first (drop request 6))
-          (store/query store "files" name (first (drop request 5)) "" n))
-        (and receipt (identical? desktop 'v2) (= 6 (length request)))
-        (let op (first (drop request 4))
-          (if (contains? '("schedule" "get-schedule" "cancel-schedule") op)
-              (if (and enabled (= admission "running") (or (not (= op "schedule")) (trim--printable-text text)))
-                  (do (send-line peer (store/query store op name receipt text n
-                                         (first (drop request 5)) (io "now")))
-                      (unless (= op "get-schedule") (schedules-changed)))
-                  (send-line peer (array/create "conflict" receipt)))
-              (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
-              (let source (first (drop request 5))
-                (send-line peer
-                  (if (not (= admission "running")) (array/create "conflict" receipt "maintenance")
-                      (identical? source 'null) (array/create "conflict" receipt "invalid-coworker")
-                      (store/query store op name receipt text source))))
-              (= op "typing") (relay-typing peer name n text)
-              (= op "stop")
-              (when (contains? stop-peers peer)
-                (if (not (or (= admission "running") (= admission "draining")))
-                    (send-line peer (array/create "stop-result" receipt "denied"))
-                    (do (stop-response peer name receipt n (first (drop request 5))) (check-drain))))
-              (= op "read-through")
-              (when (contains? read-peers peer)
-                (if (= admission "running") (advance-read peer name n (first (drop request 5)) receipt)
-                    (let current (second (store/query-fields store "read-position" "member" name "conversation" n))
-                      (send-line peer (array/create "read-position" n current receipt "maintenance")))))
-              (= admission "running") (change-room peer name request)
-              (send-line peer (array/create "conflict" receipt "maintenance"))))
-        (and (not desktop) (not (= admission "running"))) (io "stop" peer)
-        (and (string? receipt) receipt (identical? t (io "limit" receipt 64))
-             (identical? t (io "printable" receipt)) (trim--printable-text text))
+(define-function post-message (peer name desktop receipt n text files)
+  (if (and (not desktop) (not (= admission "running"))) (io "stop" peer)
+      (and (string? receipt) receipt (identical? t (io "limit" receipt 64))
+           (identical? t (io "printable" receipt)) (trim--printable-text text))
       (with (trimmed (io "trim" text)
               mention (when enabled (io "mention" trimmed))
               addressed (and mention (not (= mention "")))
               key (if desktop (text/join "desktop:" receipt) receipt)
-              files (if (= 5 (length request)) (first (drop request 4)) (array/create))
               response (if (= admission "running")
                           (store/query store (if addressed "ask" "send") name key text n (io "now") files (or mention ""))
                           (store/query store "lookup-send" name key text n 0 files))
-              ask (= (second response) "queued")
-              result (if ask (third response) response))
-        (if (= (second result) "replay") (send-line peer (array/create "replay" receipt (third result)))
-            (= (second result) "maintenance") (send-line peer (array/create "conflict" receipt "maintenance"))
-            (= (second result) "conflict") (send-line peer (array/create "conflict" receipt))
+              ask (= (first response) "queued")
+              result (if ask (rest (second response)) response))
+        (if (= (first result) "replay") (send-event peer "replay" receipt (second result))
+            (= (first result) "maintenance") (send-event peer "conflict" receipt "maintenance")
+            (= (first result) "conflict") (send-event peer "conflict" receipt)
             (do
               ; Mark new work before delivery so a view attaching on the
               ; message can take the same pending snapshot as a reconnect.
               (when ask
-                (let (_ author body quote ref source . timing) (third (second result))
+                (let (_ author body quote ref source . timing) (third (first result))
                   (worker/accepted n (fourth ref))
                   (map stop-peers (function (socket)
-                    (send-line socket (array/create "pending" n (fourth ref)))))))
+                    (send-event socket "pending" n (fourth ref))))))
               (broadcast result peer receipt n)
               (when enabled (worker/posted n ask)))))
-      (io "stop" peer))))
+      (io "stop" peer)))
+```
+
+## Which requests can the host accept?
+
+Observers can only submit observations. A member can still fetch files
+during a drain and stop pending work until the host freezes. Read updates
+return the saved position while maintenance is in progress.
+
+```rbel code
+(define-function post ((peer name desktop) line)
+  (with (request (client/request line desktop (if (contains? observers peer) "observer" admission))
+         op (record/get request "operation")
+         receipt (record/get request "receipt")
+         n (record/get request "conversation")
+         text (record/get request "text"))
+    (if (= op "observations")
+        (if (= admission "running")
+            (send-line peer (store/frame store op name receipt (record/get request "observation") n))
+            (send-event peer "observation-error" receipt "maintenance"))
+        (or (not op) (contains? observers peer)) (io "stop" peer)
+        (= op "file")
+        (io "file-response" peer receipt (record/get request "index")
+          (store/frame store "files" name (record/get request "message") "" n))
+        (contains? '("schedule" "get-schedule" "cancel-schedule") op)
+        (if (and enabled (= admission "running")
+                 (or (not (= op "schedule")) (trim--printable-text text)))
+            (do (send-line peer (store/frame store op name receipt text n
+                                   (record/get request "due") (io "now")))
+                (unless (= op "get-schedule") (schedules-changed)))
+            (send-event peer "conflict" receipt))
+        (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
+        (let payload (record/get request "payload")
+          (if (not (= admission "running")) (send-event peer "conflict" receipt "maintenance")
+              (identical? payload 'null) (send-event peer "conflict" receipt "invalid-coworker")
+              (send-line peer (store/frame store op name receipt (record/get request "coworker") payload))))
+        (= op "typing") (relay-typing peer name n (record/get request "state"))
+        (= op "stop")
+        (when (contains? stop-peers peer)
+          (if (not (or (= admission "running") (= admission "draining")))
+              (send-event peer "stop-result" receipt "denied")
+              (do (stop-response peer name receipt n (record/get request "message")) (check-drain))))
+        (= op "read-through")
+        (when (contains? read-peers peer)
+          (if (= admission "running") (advance-read peer name n (record/get request "message") receipt)
+              (let current (first (store/query-fields store "read-position" "member" name "conversation" n))
+                (send-event peer "read-position" n current receipt "maintenance"))))
+        (= op "send") (post-message peer name desktop receipt n text (record/get request "files"))
+        (= admission "running") (change-room peer name receipt n op request)
+        (send-event peer "conflict" receipt "maintenance"))))
 ```
 
 ## Read the roster in RBel
@@ -323,9 +329,9 @@ client code. Both request formats use the same store query. For the RBel
 reply, keep references and action names as text and give each field a name.
 
 ```rbel code
-(def rbel-roster (roster)
+(define-function rbel-roster (roster)
   (prepend
-    (map (rest roster) (fn (member)
+    (map roster (function (member)
       (record/create 'ref (record/get (rest member) "ref")
                      'actions (rest (record/get (rest member) "actions")))))
     'coworkers))
@@ -338,7 +344,7 @@ line as data and checks the fields just as it would for a request file.
 If the wrapper is malformed, the host replies without an ID.
 
 ```rbel code
-(def read--request (line)
+(define-function read--request (line)
   (let (form . extra) (bel/readall (list line))
     (when (and (not extra) (list? form) (= (length form) 3)
                (identical? (first form) 'request) (string? (second form))
@@ -350,11 +356,11 @@ Use the same member and request ID as the JSON operation. The store
 handles retries even if the client reconnects with a different format.
 
 ```rbel code
-(def duplicate--coworker (form name key)
+(define-function duplicate--coworker (form name key)
   (let checked (safe (graph-terminal/check--request form))
-    (if (not (= admission "running")) (array/create "conflict" key "maintenance")
+    (if (not (= admission "running")) (list "conflict" key "maintenance")
         (not (and checked (identical? (first checked) 'duplicate-coworker)))
-        (array/create "conflict" key "invalid-coworker")
+        (list "conflict" key "invalid-coworker")
         (let fields (rest checked)
           (store/query store "duplicate-coworker" name key
                             (symbol-to-text (record/get fields 'name))
@@ -364,11 +370,11 @@ handles retries even if the client reconnects with a different format.
 Echo the ID with either the new reference or the reason for a conflict.
 
 ```rbel code
-(def reply--duplicate (line name)
+(define-function reply--duplicate (line name)
   (let request (safe (read--request line))
     (if request
         (let (_ key form) request
-          (let (_ event id result) (duplicate--coworker form name key)
+          (let (event id result) (duplicate--coworker form name key)
             (if (= event "coworker-created")
                 (list 'coworker-created (list 'id id) (list 'ref (field result "ref")))
                 (list 'conflict (list 'id id) (list 'reason result)))))
@@ -400,8 +406,8 @@ processing the first client event.
     (set observer-token (record/get (read-invitation (invite "assistant-observer")) "token")))
   (io "watch" store)
   (when (= admission "restarting")
-    (unless (and (= frozen (second (store/query store "log-position")))
-                 (= 0 (second (worker/counts))))
+    (unless (and (= frozen (first (store/query store "log-position")))
+                 (= 0 (first (worker/counts))))
       (error 'unexpected-recovery-state)))
   (when (or (contains? arguments "--status") (contains? arguments "--control"))
     (io "listenStatus" folder (if (contains? arguments "--control") t 'false)))
@@ -420,8 +426,8 @@ processing the first client event.
           (io "action-result" peer
             (if (and (= admission "running") (contains? arguments "--actions")
                      (worker/active-source peer (second line)))
-                (store/query store "worker-action" "assistant" (second line) line peer)
-                (array/create 403 "denied")))
+                (store/frame store "worker-action" "assistant" (second line) line peer)
+                'null))
           (= kind "ignored") nil
           (= kind "scheduled") (wake)
           (= kind "operator") (operator peer line)
@@ -436,7 +442,7 @@ processing the first client event.
                 (let roster (store/query store "list-coworkers" (second client))
                   (if (= line "(list-coworkers)")
                       (io "write" peer (to-text (rbel-roster roster)))
-                      (send-line peer (array/create "coworkers" roster))))
+                      (send-event peer "coworkers" (or roster 'empty-list))))
                 (and client (identical? (third client) 'v2) (starts-with? line "(request"))
                 (io "write" peer (to-text (reply--duplicate line (second client))))
                 (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)

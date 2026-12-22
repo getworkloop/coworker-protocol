@@ -18,10 +18,10 @@ CLI = APP.parents[1] / "coworkers/bin/cwr"
 
 
 @contextmanager
-def running(folder):
+def running(folder, *options):
     host = subprocess.Popen(
         ["deno", "run", "-A", APP / "io.ts", "chat", "host", folder,
-         "--port", "0", "--assistant"],
+         "--port", "0", "--assistant", *options],
         env={**os.environ, "TEAMWORKLOOP_CODEX_HOME": str(folder.parent)},
         stdout=subprocess.PIPE, text=True,
     )
