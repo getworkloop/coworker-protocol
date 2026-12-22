@@ -8,14 +8,37 @@ the same order before and after reconnecting.
 `deno run -A projects/teamworkloop/io.ts test_chat` from the repository
 root. The test uses a temporary room.
 
+## Read the catalog of a fresh room
+
+The store starts with one conversation. Ask for the catalog without
+creating the default channels.
+
+```rbel code
+(namespace nil)
+(require "~@/projects/teamworkloop/fixtures.rbel.md")
+(let store (open-log (append root "/catalog.sqlite") nil)
+  (assert-equal (query store (arr "catalog-read"))
+                '(array (array 1 "#general" 0 0 "open" 0)))
+  (stop store))
+```
+
+The same JSON line is readable from an older peer and invalid as a
+store greeting. A final RBel greeting confirms the connection stayed open.
+
+```rbel code
+(let peer (io "start" (arr "printf" "%s\\n" "[\"ready\"]" "[\"ready\"]" "(array \"ready\")"))
+  (assert-equal (receive peer) '(array "ready"))
+  (assert-equal (safe (store-reply peer)) nil)
+  (assert-equal (store-reply peer) '(array "ready"))
+  (stop peer))
+```
+
 ## Read saved invitations and timestamps
 
 The invitation contains escaped characters. The log must also preserve
 the timestamp in a form that older hosts can read.
 
 ```rbel code
-(namespace nil)
-(require "~@/projects/teamworkloop/fixtures.rbel.md")
 (io "create" (append root "/escaped.invite")
   "{\"cert\":\"a\\u002bb\",\"token\":\"\\u0061\"}")
 (assert-equal (read-invitation (append root "/escaped.invite")) '(("cert" "a+b") ("token" "a")))

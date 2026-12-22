@@ -19,6 +19,16 @@ refer to that operator's working directory.
 (define-function cat parts (io "join" (bel/cons (quote array) parts)))
 (define-function say parts (io "print" (apply cat parts)))
 (define-function send-line (peer value) (io "frame" peer value))
+```
+
+## Read from a client or the store
+
+Both connections deliver one line at a time. A closed connection ends
+the exchange. Older clients can send JSON, so `receive` accepts either
+JSON or RBel. We control both ends of the store connection. From the
+first greeting onward, `store-reply` reads only RBel.
+
+```rbel code
 (define-function read-peer (peer)
   (let line (io "read" peer)
     (when (identical? line 'null) (error 'disconnected))
@@ -28,6 +38,11 @@ refer to that operator's working directory.
     (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
 (define-function store-reply (p)
   (rbel/capability "read-rbel" (read-peer p)))
+```
+
+## Prepare the room and its invitations
+
+```rbel code
 (define-function exists (path) (identical? t (io "exists" path)))
 (define-function valid-text (text)
   (and (string? text) text
@@ -62,6 +77,16 @@ refer to that operator's working directory.
     (std/json/encode (list (list "cert" (io "file" (path "host.pem")))
                            (list "token" (io "random" 32)))
                      invitation-schema)))
+```
+
+## Ask the store for a room’s conversations
+
+`open-log` starts the store and returns its process handle once it reads
+`(array "ready")`. A JSON greeting such as `["ready"]` fails at the reader.
+`query` writes one command and waits for its reply. It also gives the
+adapter the operation name so it can track outstanding writes.
+
+```rbel code
 (define-function open-log (db role)
   (let p (io "start" (bel/cons 'array
             (append (list binary "--project" project db) (when role (list role)))))
@@ -70,6 +95,21 @@ refer to that operator's working directory.
 (define-function query (p request)
   (io "write" p (rbel/capability "write-rbel" request) (second request))
   (store-reply p))
+```
+
+In a fresh room, `(query store (arr "catalog-read"))` lists just
+`#general`. The read leaves the room unchanged. After
+[building the host](README.md#start-the-host), run the
+[example and greeting check](test_chat.rbel.md#read-the-catalog-of-a-fresh-room)
+from the repository root.
+
+```sh
+deno run -A projects/teamworkloop/io.ts test_chat
+```
+
+## Connect with an invitation
+
+```rbel code
 (define-function dial (host port file live)
   (let ticket (read-invitation file)
     (list (io "connect" host port (record/get ticket "cert") "launch.local" live)
