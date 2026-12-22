@@ -1,5 +1,7 @@
 mod data_cache;
-/// An embedded RBel evaluator with host-supplied JSON capabilities.
+mod native;
+pub use native::RbelValue;
+/// An embedded RBel evaluator with host-supplied capabilities.
 /// Each host owns its evaluator and registrations; callbacks are not stored in startup images.
 pub struct RbelHost {
     evaluator: eval::Evaluator,
@@ -103,25 +105,31 @@ impl RbelHost {
         self.evaluator.format_value(value)
     }
 
+    /// Evaluate a host-supplied expression and keep its native result.
+    pub fn eval_value(&mut self, expression: &str) -> Result<RbelValue, String> {
+        let form = document_repl::read_one(&mut self.evaluator, expression)?;
+        self.evaluator.evaluate_bel(form).map(RbelValue)
+    }
+
     /// Evaluate one RBel expression and return a JSON-encoded result.
     pub fn eval_json(&mut self, expression: &str) -> Result<String, String> {
-        let form = document_repl::read_one(&mut self.evaluator, expression)?;
-        self.eval_form_json(form)
+        self.eval_value(expression)?.to_json()
     }
 
     /// Call a Bel receiver with text supplied as data and return its JSON result.
     pub fn eval_text_json(&mut self, receiver: &str, text: &str) -> Result<String, String> {
+        self.eval_text_value(receiver, text)?.to_json()
+    }
+
+    /// Supply text as data and keep the native result.
+    pub fn eval_text_value(&mut self, receiver: &str, text: &str) -> Result<RbelValue, String> {
         let receiver = document_repl::read_one(&mut self.evaluator, receiver)?;
         // Construct a quoted argument directly, without putting the text in source.
         let argument = eval::list([eval::symbol("quote"), eval::text_value(text)]);
-        self.eval_form_json(eval::list([receiver, argument]))
+        self.evaluator.evaluate_bel(eval::list([receiver, argument])).map(RbelValue)
     }
 
-    fn eval_form_json(&mut self, form: Value) -> Result<String, String> {
-        let value = self.evaluator.evaluate_bel(form)?;
-        let output = json::request(&eval::list([eval::symbol("encode"), value]))?;
-        document_repl::bel_text(output)
-    }
+
 }
 
 #[cfg(all(target_os = "wasi", rbel_wasm_embed))]

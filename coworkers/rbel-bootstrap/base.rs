@@ -1187,7 +1187,7 @@ fn exact_value(value: &exact_arithmetic::Complex) -> Value {
 
 // Incrementing a compact checkpoint can produce a foreign exact value.
 // Preserve the integer-only contract of the tagged JSON writer.
-pub(crate) fn json_integer_text(value: &Value) -> Option<String> {
+pub(crate) fn exact_integer_text(value: &Value) -> Option<String> {
     if let Some(text) = compact_integer_text(value) { return Some(text); }
     let [_, _, _, kind, _] = fields(value)?;
     if !compact_named(&kind, "exact") { return None; }
