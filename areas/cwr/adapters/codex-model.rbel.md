@@ -109,11 +109,12 @@ stops the server so the next request starts a fresh one.
 
 ## CWR operation turns
 
-Hello Assistant uses this path. The earlier text functions remain available
-to other scenarios. One registration owns its private conversation threads.
-The app server accepts an injected function exchange followed by empty input.
-Codex may supply its own environment context. Only real, correlated calls
-can reach the CWR callback.
+[Hosted chat](codex-hosted.rbel.md) sends messages and images. Hello
+Assistant injects a function exchange and starts a turn with empty input.
+Both use the same request schema so the host encodes empty input as `[]`.
+
+Most requests go straight to Codex. Hosted chat gives the host an encoded
+interrupt request to send only if the user stops the turn.
 
 ```rbel code=operation-wire
 (define-function wire-object fields (list '("type" "object") (list "properties" fields)))
@@ -134,10 +135,15 @@ can reach the CWR callback.
           (list "query" (wire-object (list "type" wire-text)
             (list "minLength" '(("type" "integer"))) (list "maxLength" '(("type" "integer")))))))
         (list "required" (wire-array wire-text)) (list "additionalProperties" wire-bool)))))
+(set wire-image (wire-object (list "attachment" wire-text)))
+(set wire-content
+  (wire-array (wire-object (list "type" wire-text) (list "text" wire-text)
+                           (list "url" wire-image) (list "image_url" wire-image))))
 (set operation-schema
   (wire-object (list "id" wire-text) (list "method" wire-text)
     (list "params"
-      (wire-object (list "threadId" wire-text) (list "baseInstructions" wire-text)
+      (wire-object (list "threadId" wire-text) (list "turnId" wire-text)
+        (list "baseInstructions" wire-text)
         (list "developerInstructions" wire-text) (list "cwd" wire-text)
         (list "model" wire-text) (list "ephemeral" wire-bool)
         (list "sandbox" wire-text) (list "approvalPolicy" wire-text)
@@ -152,16 +158,21 @@ can reach the CWR callback.
         (list "items" (wire-array
           (wire-object (list "type" wire-text) (list "name" wire-text)
                        (list "arguments" wire-text) (list "call_id" wire-text)
-                       (list "output" wire-text))))
-        (list "input" wire-empty)))))
+                       (list "output" wire-text) (list "role" wire-text)
+                       (list "content" wire-content))))
+        (list "input" wire-content)))))
 
 (define-function operation-send (message schema)
   (codex-app-server/write-line (json/encode message schema)))
 
-(define-function operation-request (method params)
-  (operation-send (list (list "id" method) (list "method" method)
-                        (list "params" params)) operation-schema))
+(define-function operation-line (method params)
+  (json/encode (record/create "id" method "method" method "params" params)
+               operation-schema))
 
+(define-function operation-request (method params)
+  (codex-app-server/write-line (operation-line method params)))
+
+(export operation-line)
 (export operation-request)
 
 (define-function operation-result (method)
