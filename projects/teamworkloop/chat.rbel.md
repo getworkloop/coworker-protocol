@@ -1,13 +1,20 @@
-# Serve or join a launch conversation
+# TeamWorkloop chat
 
-When someone reconnects, which message comes after the saved history?
-The host finishes sending the history and registers the connection for
-live messages before it handles another send. Even a busy room preserves
-that order. The TLS adapter queues incoming lines while the host works.
+The host keeps a shared conversation open as people leave and rejoin.
+When a new message arrives during reconnect, preserving message order
+takes priority over delivering it immediately. The host finishes sending
+history and registers the connection for live messages before handling
+the next send. The TLS adapter queues incoming lines meanwhile.
 
-[Start the host or join a room](README.md) through [io.ts](io.ts).
-The first time the host opens a room, it creates a certificate and
-issues invitations.
+[Start a host or join a room](README.md#start-the-host) through [io.ts](io.ts).
+Use a fresh directory for a new room. The first start writes a private
+key, a certificate and invitations there. Keep each invitation private.
+
+## Open a room
+
+The host tracks connected clients and their subscriptions in memory.
+In RBel the operation comes first. For example, `(io "mkdir" folder)`
+asks the adapter to create the room directory.
 
 ```rbel code
 (namespace nil)
@@ -39,8 +46,27 @@ reference and a receipt only on the connection that posted the message.
     (if desktop (arr "message" ref author text (if (rest source) source 'null) receipt)
         (rest source) (arr author text quote)
         (arr author text))))
+```
+
+Desktop v2 also needs the conversation number and timing fields.
+For example, the first six fields describe the message itself. The
+remaining fields travel after the conversation number.
+
+```rbel code
 (define-function routed (row desktop receipt n)
-  (append (frame row desktop receipt) (when (identical? desktop 'v2) (bel/cons n (drop row 6)))))
+  (append (frame row desktop receipt) (when (identical? desktop 'v2) (prepend (drop row 6) n))))
+```
+
+```rbel example=route-message-timing
+(let row '(array "dan" "hello" "" (array "room" "message" 9) (array) 1000)
+  (prepend (drop row 6) 2))
+=> (2 1000)
+```
+
+Each connection gets the delivery prepared for its member. Only the
+sending connection gets the receipt. Older clients see room 1 alone.
+
+```rbel code
 (define-function broadcast (deliveries sender receipt n)
   (map clients
     (function ((peer person desktop))
@@ -76,6 +102,13 @@ checks that a returning client sees the same messages in the same order.
     (map clients (function ((socket person mode))
       (when (and (not (= person name)) (contains? typing-peers socket))
         (send-line socket (arr "typing" n name (if (= state "start") t 'false))))))))
+```
+
+A returning Desktop v2 client can supply a saved cursor. If the adapter
+accepts it, send the missing messages. Otherwise send the full history.
+In both cases queue the ready signal before adding the client to `clients`.
+
+```rbel code
 (define-function accept-peer (peer input)
   (with (resume (and resumable (= admission "running") (starts-with? input "resume-v1 ")
                      (let login (io "resume-login" input) (when (pair? login) login)))
@@ -194,20 +227,34 @@ operator can use for the switch.
       (set frozen (second (query store '(array "log-position"))) admission "drained"))))
 (define-function check-drain ()
   (when (= admission "draining") (settle (worker/counts))))
+```
+
+## Wake scheduled work
+
+The store chooses the next wake time. Disarm the timer while the host
+drains so a new scheduled job cannot extend the drain. Subscribers see
+their own schedules after a change.
+
+```rbel code
 (define-function schedule-snapshot (peer name)
   (send-line peer (arr "schedules" (query store (arr "schedules" name)))))
 
 (define-function publish-schedules ()
   (map schedule-peers (function ((peer name)) (schedule-snapshot peer name))))
 
-(define-function schedules-changed ()
-  (publish-schedules)
-  (arm))
-
 (define-function arm ()
   (io "arm" (if (and enabled (= admission "running"))
                 (second (query store '(array "next-time"))) 'null)))
 
+(define-function schedules-changed ()
+  (publish-schedules)
+  (arm))
+```
+
+When the timer fires, announce each pending request before broadcasting
+its message. Then check for work and ask the store for the next wake time.
+
+```rbel code
 (define-function wake ()
   (when (and enabled (= admission "running"))
     (let rows (rest (query store (arr "wake" (io "now"))))
@@ -216,7 +263,15 @@ operator can use for the switch.
         (broadcast deliveries nil nil n)))
       (when rows (worker/check-work)))
     (schedules-changed)))
+```
 
+## Apply an operator command
+
+Draining stops new work. Resuming reopens the room unless a switch has
+sealed it. Update the timer after the transition, then report the state
+and the frozen log position to the operator.
+
+```rbel code
 (define-function operator (id action)
   (if (and (= action "drain") (= admission "running")) (set admission "draining")
       (and (= action "resume") (not (= admission "restarting"))) (set admission "running" frozen 'null))
@@ -228,85 +283,142 @@ operator can use for the switch.
             (= decision "open") (set admission "running" frozen 'null))))
     (when (contains? '("resume" "switch" "drain") action) (arm))
     (io "status" id admission counts frozen)))
-
 ```
 
-## Handle a request during maintenance
+## Send a message or recover its receipt
 
-A Desktop client may have sent a message just before the drain and
-missed its receipt. The host can still look up the original send.
-A matching retry returns the saved reference. A new message must wait
-until the host resumes.
+A Desktop client can lose its connection after the store saves a message
+but before the receipt arrives. During maintenance, look up the same key,
+text, conversation and attachments without writing another message.
+A matching retry gets the original reference. A new send must wait.
+
+While the room is running, an addressed message also queues assistant
+work. Announce that work before broadcasting the message so a subscriber
+joining at that point sees the same pending request as a returning client.
+
+```rbel code
+(def send--message (peer name desktop receipt text n files)
+  (with (trimmed (io "trim" text)
+          mention (when enabled (io "mention" trimmed))
+          addressed (and mention (not (= mention "")))
+          key (if desktop (cat "desktop:" receipt) receipt)
+          response (if (= admission "running")
+                      (query store (arr (if addressed "ask" "send") name key text n (io "now") files (or mention "")))
+                      (query store (arr "lookup-send" name key text n 0 files)))
+          ask (= (second response) "queued")
+          result (if ask (third response) response))
+    (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))
+        (= (second result) "maintenance") (send-line peer (arr "conflict" receipt "maintenance"))
+        (= (second result) "conflict") (send-line peer (arr "conflict" receipt))
+        (do
+          (when ask
+            (let (_ author body quote ref source . timing) (third (second result))
+              (worker/accepted n (fourth ref))
+              (map stop-peers (function (socket)
+                (send-line socket (arr "pending" n (fourth ref)))))))
+          (broadcast result peer receipt n)
+          (when enabled (worker/posted n ask))))))
+```
+
+## Handle Desktop operations
+
+The [adapter](io.ts) checks the wire format. A Desktop operation reaches
+the host as a list beginning with the symbol `array`. Bind the fields by
+name so each handler can use the last value in context. For a read
+update, that value is the message the reader reached.
+
+```rbel example=read-through-request
+(let (_ receipt text room operation source) '(array "r1" "read" 2 "read-through" 9)
+  (list operation room source))
+=> ("read-through" 2 9)
+```
+
+Schedule changes require a running assistant. Reading a schedule leaves
+the timer alone. A coworker change needs a source and a running room.
+
+```rbel code
+(def handle--schedule (peer name receipt text n op source)
+  (if (and enabled (= admission "running") (or (not (= op "schedule")) (valid-text text)))
+      (do (send-line peer (query store (arr op name receipt text n
+                             source (io "now"))))
+          (unless (= op "get-schedule") (schedules-changed)))
+      (send-line peer (arr "conflict" receipt))))
+
+(def change--coworker (peer name receipt text op source)
+  (send-line peer
+    (if (not (= admission "running")) (arr "conflict" receipt "maintenance")
+        (identical? source 'null) (arr "conflict" receipt "invalid-coworker")
+        (query store (arr op name receipt text source)))))
+```
+
+A stop can still interrupt a worker during a drain. Check whether the
+last worker has finished. Read positions stay fixed during maintenance,
+so return the saved position to the reader.
+
+```rbel code
+(def handle--stop (peer name receipt n source)
+  (when (contains? stop-peers peer)
+    (if (not (or (= admission "running") (= admission "draining")))
+        (send-line peer (arr "stop-result" receipt "denied"))
+        (do (stop-response peer name receipt n source) (check-drain)))))
+
+(def handle--read (peer name receipt n source)
+  (when (contains? read-peers peer)
+    (if (= admission "running") (advance-read peer name n source receipt)
+        (let current (second (query store (arr "read-position" name "" "" n)))
+          (send-line peer (arr "read-position" n current receipt "maintenance"))))))
+```
+
+Typing updates are transient. The remaining operations change the
+conversation catalog, which stays fixed during maintenance.
+
+```rbel code
+(def handle--operation (peer name request)
+  (let (_ receipt text n op source) request
+    (if (contains? '("schedule" "get-schedule" "cancel-schedule") op)
+        (handle--schedule peer name receipt text n op source)
+        (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
+        (change--coworker peer name receipt text op source)
+        (= op "typing") (relay-typing peer name n text)
+        (= op "stop") (handle--stop peer name receipt n source)
+        (= op "read-through") (handle--read peer name receipt n source)
+        (= admission "running") (change-room peer name request)
+        (send-line peer (arr "conflict" receipt "maintenance")))))
+```
+
+## Route an incoming line
+
+Only observation requests can pass the observer check. Desktop v2 file
+requests carry one extra field for the attachment index. Other Desktop
+operations carry six fields including the array tag. A message can have
+an attachment list. Terminal and Desktop v1 messages use room 1.
 
 ```rbel code
 (define-function post ((peer name desktop) line)
-  (with (request (if (identical? desktop 'v2) (io "request" line (if (contains? observers peer) "observer" admission)) desktop (safe (decode line)) (arr (io "random" 16) (io "terminalText" line)))
-          receipt (when (and (pair? request) (identical? 'array (first request)) (or (= 3 (length request)) (identical? desktop 'v2)))
+  (with (v2 (identical? desktop 'v2)
+          request (if v2 (io "request" line (if (contains? observers peer) "observer" admission))
+                      desktop (safe (decode line))
+                      (arr (io "random" 16) (io "terminalText" line)))
+          receipt (when (and (pair? request) (identical? 'array (first request)) (or (= 3 (length request)) v2))
                     (second request))
           text (when receipt (third request))
-          n (if (and receipt (identical? desktop 'v2)) (fourth request) 1))
-    (if (and receipt (identical? desktop 'v2) (= 6 (length request))
-             (= "observations" (first (drop request 4))))
+          n (if (and receipt v2) (fourth request) 1)
+          operation? (and receipt v2 (= 6 (length request))))
+    (if (and operation? (= "observations" (first (drop request 4))))
         (send-line peer (if (= admission "running")
           (query store (arr "observations" name receipt (first (drop request 5)) n))
           (arr "observation-error" receipt "maintenance")))
         (contains? observers peer) (io "stop" peer)
-        (and receipt (identical? desktop 'v2) (= 7 (length request)))
-        (io "file-response" peer receipt (first (drop request 6))
-          (query store (arr "files" name (first (drop request 5)) "" n)))
-        (and receipt (identical? desktop 'v2) (= 6 (length request)))
-        (let op (first (drop request 4))
-          (if (contains? '("schedule" "get-schedule" "cancel-schedule") op)
-              (if (and enabled (= admission "running") (or (not (= op "schedule")) (valid-text text)))
-                  (do (send-line peer (query store (arr op name receipt text n
-                                         (first (drop request 5)) (io "now"))))
-                      (unless (= op "get-schedule") (schedules-changed)))
-                  (send-line peer (arr "conflict" receipt)))
-              (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
-              (let source (first (drop request 5))
-                (send-line peer
-                  (if (not (= admission "running")) (arr "conflict" receipt "maintenance")
-                      (identical? source 'null) (arr "conflict" receipt "invalid-coworker")
-                      (query store (arr op name receipt text source)))))
-              (= op "typing") (relay-typing peer name n text)
-              (= op "stop")
-              (when (contains? stop-peers peer)
-                (if (not (or (= admission "running") (= admission "draining")))
-                    (send-line peer (arr "stop-result" receipt "denied"))
-                    (do (stop-response peer name receipt n (first (drop request 5))) (check-drain))))
-              (= op "read-through")
-              (when (contains? read-peers peer)
-                (if (= admission "running") (advance-read peer name n (first (drop request 5)) receipt)
-                    (let current (second (query store (arr "read-position" name "" "" n)))
-                      (send-line peer (arr "read-position" n current receipt "maintenance")))))
-              (= admission "running") (change-room peer name request)
-              (send-line peer (arr "conflict" receipt "maintenance"))))
+        (and receipt v2 (= 7 (length request)))
+        (let (_ key label room op message index) request
+          (io "file-response" peer key index
+            (query store (arr "files" name message "" room))))
+        operation? (handle--operation peer name request)
         (and (not desktop) (not (= admission "running"))) (io "stop" peer)
         (and (string? receipt) receipt (identical? t (io "limit" receipt 64))
              (identical? t (io "printable" receipt)) (valid-text text))
-      (with (trimmed (io "trim" text)
-              mention (when enabled (io "mention" trimmed))
-              addressed (and mention (not (= mention "")))
-              key (if desktop (cat "desktop:" receipt) receipt)
-              files (if (= 5 (length request)) (first (drop request 4)) (arr))
-              response (if (= admission "running")
-                          (query store (arr (if addressed "ask" "send") name key text n (io "now") files (or mention "")))
-                          (query store (arr "lookup-send" name key text n 0 files)))
-              ask (= (second response) "queued")
-              result (if ask (third response) response))
-        (if (= (second result) "replay") (send-line peer (arr "replay" receipt (third result)))
-            (= (second result) "maintenance") (send-line peer (arr "conflict" receipt "maintenance"))
-            (= (second result) "conflict") (send-line peer (arr "conflict" receipt))
-            (do
-              ; Mark new work before delivery so a view attaching on the
-              ; message can take the same pending snapshot as a reconnect.
-              (when ask
-                (let (_ author body quote ref source . timing) (third (second result))
-                  (worker/accepted n (fourth ref))
-                  (map stop-peers (function (socket)
-                    (send-line socket (arr "pending" n (fourth ref)))))))
-              (broadcast result peer receipt n)
-              (when enabled (worker/posted n ask)))))
+        (send--message peer name desktop receipt text n
+          (if (= 5 (length request)) (first (drop request 4)) (arr)))
       (io "stop" peer))))
 ```
 
@@ -369,38 +481,16 @@ Echo the ID with either the new reference or the reason for a conflict.
         '(conflict (reason "invalid-request")))))
 ```
 
-## Host
+## Process host events
 
-Open the latest revision and recover any unanswered request before
-processing the first client event.
+The host handles one event at a time. A disconnect removes the peer
+from every subscription. Worker results and operator commands can
+advance a drain. For a client line, check subscriptions and roster
+requests before passing ordinary messages to `post`. A new connection
+must join through `accept-peer`.
 
 ```rbel code
-(define-function serve (bind port)
-  (unless (exists folder) (initialize))
-  (io "lock" (path "host.lock"))
-  (let room (or (find (reverse rooms) (function (r) (exists (path (third r))))) (first rooms))
-    (when (and (not enabled) (not (= room (first rooms)))) (error 'assistant-required))
-    (let position (io "recovery" folder (path (third room)))
-      (when (> position 0) (set admission "restarting" frozen position)))
-    (io "attachment-store" (path (third room)))
-    (set people (fourth room)
-         members (map people (function (name)
-           (list (record/get (read-invitation (invite name)) "token") name)))
-         store (open-log (path (third room)) (when enabled (first room)))))
-  ; This optional invitation authorizes observations only. Never join the
-  ; broadcast roster or accept chat commands on this connection.
-  (when (and enabled (contains? arguments "--assistant-observer"))
-    (unless (exists (invite "assistant-observer")) (issue "assistant-observer"))
-    (set observer-token (record/get (read-invitation (invite "assistant-observer")) "token")))
-  (io "watch" store)
-  (when (= admission "restarting")
-    (unless (and (= frozen (second (query store '(array "log-position"))))
-                 (= 0 (second (worker/counts))))
-      (error 'unexpected-recovery-state)))
-  (when (or (contains? arguments "--status") (contains? arguments "--control"))
-    (io "listenStatus" folder (if (contains? arguments "--control") t 'false)))
-  (say "Listening on " bind " " (io "listen" bind port (path "host.pem") (path "host.key") admission))
-  (unless (= admission "restarting") (worker/check-work) (when enabled (arm)))
+(def handle--events ()
   (while t
     (let (_ kind peer line . extra) (append (io "event") (list nil nil))
       (if (= kind "closed")
@@ -452,6 +542,42 @@ processing the first client event.
                 (io "stop" peer)))))))
 ```
 
+## Start the listener
+
+Open the latest room revision and recover unanswered requests before
+processing the first client event. A sealed room must match its saved
+log position and have no active jobs before it can accept a probe.
+
+```rbel code
+(define-function serve (bind port)
+  (unless (exists folder) (initialize))
+  (io "lock" (path "host.lock"))
+  (let room (or (find (reverse rooms) (function (r) (exists (path (third r))))) (first rooms))
+    (when (and (not enabled) (not (= room (first rooms)))) (error 'assistant-required))
+    (let position (io "recovery" folder (path (third room)))
+      (when (> position 0) (set admission "restarting" frozen position)))
+    (io "attachment-store" (path (third room)))
+    (set people (fourth room)
+         members (map people (function (name)
+           (list (record/get (read-invitation (invite name)) "token") name)))
+         store (open-log (path (third room)) (when enabled (first room)))))
+  ; This optional invitation authorizes observations only. Never join the
+  ; broadcast roster or accept chat commands on this connection.
+  (when (and enabled (contains? arguments "--assistant-observer"))
+    (unless (exists (invite "assistant-observer")) (issue "assistant-observer"))
+    (set observer-token (record/get (read-invitation (invite "assistant-observer")) "token")))
+  (io "watch" store)
+  (when (= admission "restarting")
+    (unless (and (= frozen (second (query store '(array "log-position"))))
+                 (= 0 (second (worker/counts))))
+      (error 'unexpected-recovery-state)))
+  (when (or (contains? arguments "--status") (contains? arguments "--control"))
+    (io "listenStatus" folder (if (contains? arguments "--control") t 'false)))
+  (say "Listening on " bind " " (io "listen" bind port (path "host.pem") (path "host.key") admission))
+  (unless (= admission "restarting") (worker/check-work) (when enabled (arm)))
+  (handle--events))
+```
+
 ## Terminal client
 
 Wait for admission before accepting keyboard input.
@@ -477,6 +603,15 @@ Wait for admission before accepting keyboard input.
                 (say author "> " text))
               (do (when (= kind "closed") (io "warn" "Host disconnected. Rejoin to read saved messages."))
                   (set running nil))))))))
+```
+
+## Start the host or join it
+
+The first argument selects the role. The host needs a directory. A
+terminal needs a host address and its own invitation file. Both use
+port 8142 unless the caller supplies `--port`.
+
+```rbel code
 (define-function option (flag default) (or (second (bel/mem flag arguments)) default))
 (let port (option "--port" "8142")
   (if (and (= (first arguments) "host") (second arguments))
@@ -488,3 +623,35 @@ Wait for admission before accepting keyboard input.
       (join-room (second arguments) port (third arguments))
       (error 'expected-host-or-join)))
 ```
+
+## Check the two examples
+
+The test runner expects a document containing only examples. In the
+development shell at the repository root, copy the two example blocks
+into a temporary directory so the check runs without opening a room.
+
+```sh
+(
+  set -e
+  examples=$(mktemp -d ./chat-examples.XXXXXX)
+  trap 'rm -f "$examples/test-chat.rbel.md" && rmdir "$examples"' EXIT
+  sed -n '/^```rbel example=/,/^```$/p' projects/teamworkloop/chat.rbel.md > "$examples/test-chat.rbel.md"
+  coworkers/bin/rbel test --dir "$examples"
+)
+```
+
+## Try a reconnect and a retry
+
+From the repository root, [build the host](README.md#start-the-host).
+These tests create temporary rooms and open local connections.
+
+```sh
+deno run -A projects/teamworkloop/io.ts test_chat
+deno run -A projects/teamworkloop/test_drain.ts
+```
+
+The [delivery test](test_chat.rbel.md) reconnects a reader and checks
+message order. The [drain test](test_drain.ts) sends a message with
+receipt `later`, drains the room and retries the same send. The reference
+stays the same. A fresh send receives a maintenance response and the
+frozen log position stays put.
