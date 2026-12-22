@@ -47,11 +47,9 @@ Loading the library defines functions without opening any OS resources.
 Use [json/encode and json/decode](stdlib/json-aliases.rbel.md) at a JSON
 boundary. Pass [schemas](stdlib/json/schema.rbel.md) directly to the host.
 A host without native JSON can run `(slow-json/install)` once at startup.
-The deprecated tagged functions remain available for older protocols.
 
 ```rbel code
 (require "stdlib/json/json.rbel.md")
-(require "stdlib/deprecated-json.rbel.md")
 (require "stdlib/json-aliases.rbel.md")
 ```
 

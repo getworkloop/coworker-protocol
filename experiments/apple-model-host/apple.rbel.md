@@ -19,9 +19,19 @@ are JSON lines. The caller supplies instructions and prompt text.
         (bel/cls output)))
   nil)
 
-(define-function apple/field (object key)
-  (if (and (pair? object) (identical? (first object) 'object))
-      (record/get (rest object) key)))
+(set apple/request-schema
+  (list (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "id" (json/schema/types/string))
+          (json/schema/property "key" (json/schema/types/string))
+          (json/schema/property "instructions" (json/schema/types/string))
+          (json/schema/property "prompt" (json/schema/types/string)))))
+(set apple/reply-schema
+  (list (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "id" (json/schema/types/string))
+          (json/schema/property "error" (json/schema/types/string))
+          (json/schema/property "text" (json/schema/types/string)))))
 
 (define-function apple/turn (key prompt instructions)
   (try result (apple/run-turn key prompt instructions)
@@ -39,16 +49,16 @@ are JSON lines. The caller supplies instructions and prompt text.
                           (or (rbel/getenv "RBEL_APPLE_HOST") (error 'missing-apple-host)))))
   (set apple/request-number (apple/next-id apple/request-number))
   (let request-id (append "apple-" (reverse apple/request-number))
-    (let request (list 'object (list "id" request-id) (list "key" key)
+    (let request (list (list "id" request-id) (list "key" key)
                        (list "instructions" instructions) (list "prompt" prompt))
-      (rbel/write-text (append (deprecated/json/encode request) (list \lf)) (third apple/server)))
+      (rbel/write-text (append (json/encode request apple/request-schema) (list \lf)) (third apple/server)))
     (let line (subprocess/read-line (second apple/server) (rbel/deadline apple/timeout-seconds))
       (if (identical? line 'timeout) (error 'apple-timeout))
       (if (not line) (error 'apple-host-closed))
-      (let response (deprecated/json/decode line)
-        (if (not (= request-id (apple/field response "id"))) (error 'apple-response-id-mismatch))
-        (if (apple/field response "error") (error (apple/field response "error")))
-        (let text (apple/field response "text")
-          (if (not (string? text)) (error 'apple-missing-text))
+      (let response (json/decode line apple/reply-schema)
+        (if (not (= request-id (record/get response "id"))) (error 'apple-response-id-mismatch))
+        (if (record/get response "error") (error (record/get response "error")))
+        (let text (record/get response "text")
+          (if (not (bel/get "text" response)) (error 'apple-missing-text))
           text)))))
 ```

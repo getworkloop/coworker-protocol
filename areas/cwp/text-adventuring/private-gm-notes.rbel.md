@@ -42,17 +42,22 @@ checking the reply and notes, it saves the notes and returns the reply to CWR.
 (def text-adventuring/codex-live-text (conversation-key prompt (o tools) (o callback) (o instructions))
   (withs (key (list conversation-key tools)
           notes (record/get text-adventuring/private-gm-notes key "")
-          result (deprecated/json/decode
+          result (json/decode
                    (codex/turn conversation-key
                      (fn (thread fresh)
                        (append (if (string? prompt) prompt (prompt thread fresh))
                          (list \lf) "Private GM notes from earlier turns:" (list \lf)
                          notes))
                      tools callback text-adventuring/gm-output-schema codex/progress
-                     (append instructions (list \lf) text-adventuring/gm-notes-instructions)))
-          reply (record/get (cdr result) "reply")
-          updated (record/get (cdr result) "notes"))
-    (if (not (and (id 'object (car result)) (codex/text-p reply) (string? updated)))
+                     (append instructions (list \lf) text-adventuring/gm-notes-instructions))
+                   (list (json/schema/types/object)
+                         (json/schema/properties
+                           (json/schema/property "reply" (json/schema/types/string))
+                           (json/schema/property "notes" (json/schema/types/string)))
+                         (json/schema/required "reply" "notes")))
+          reply (record/get result "reply")
+          updated (record/get result "notes"))
+    (if (not (codex/text-p reply))
         (err 'invalid-game-master-output))
     (set text-adventuring/private-gm-notes
       (put key (list updated) text-adventuring/private-gm-notes))

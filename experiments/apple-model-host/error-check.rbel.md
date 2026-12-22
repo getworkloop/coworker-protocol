@@ -11,7 +11,7 @@ specific error so a missing executable cannot count as a passing test.
   (let expected (if (= mode "ok") nil
                     (= mode "wrong-id") 'apple-response-id-mismatch
                     (= mode "timeout") 'apple-timeout
-                    (= mode "malformed") (text-to-symbol "invalid JSON literal")
+                    (= mode "malformed") (text-to-symbol "invalid JSON: invalid JSON literal")
                     (error 'unknown-fake-mode))
     (when (= mode "timeout") (set apple/timeout-seconds 1))
     (try result (apple/turn "test" "test" "test")

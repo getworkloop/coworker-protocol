@@ -1,6 +1,7 @@
 # What a fresh RBel REPL knows
 
-A fresh RBel session exposes 948 names, 369 unqualified and 579 qualified.
+This snapshot lists 946 names, 369 unqualified and 577 qualified.
+It omits two retired JSON aliases.
 Of the unqualified names, 321 initially refer to the same values as their
 `bel/` counterparts, including `list`, `def`, and `let`.
 
@@ -330,12 +331,6 @@ subprocess/status subprocess/wait
 
 ```text
 json/decode json/encode
-```
-
-### `deprecated/` (2)
-
-```text
-deprecated/json/decode deprecated/json/encode
 ```
 
 ## Recheck a build

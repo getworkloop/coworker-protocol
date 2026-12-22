@@ -60,7 +60,7 @@ integer correctly. Count every visit and verify the identity of the match.
 ```rbel example=compact-equality-survives-long-callback-sequences
 (let chunk "0,0,0,0,0,0,0,0,"
   (repeat 6 (set chunk (append chunk chunk)))
-  (bel/withs (ordinary (bel/cdr (deprecated/json/decode (append "[" chunk "0,0,0,0,0,0,0,0]")))
+  (bel/withs (ordinary (json/decode (append "[" chunk "0,0,0,0,0,0,0,0]"))
           value (rbel/integer/from-text "9007199254740993")
           values (append ordinary (list value))
           events (list 'start)

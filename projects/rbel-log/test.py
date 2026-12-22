@@ -19,6 +19,13 @@ PRELUDE = r"""
 """
 
 
+def unary(n):
+    """Construct the Bel representation used by legacy wire IDs."""
+    sign = "-" if n < 0 else "+"
+    cells = "t " * abs(n)
+    return f"'(lit num ({sign} ({cells}) (t)) (+ nil (t)))"
+
+
 class Log(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
@@ -140,7 +147,7 @@ class Log(unittest.TestCase):
         # scanned the ID and base 10 together, stalling above 4096 cells.
         ids = (4086, 4087, 4089, -4087)
         for position, n in enumerate(ids):
-            self.run_doc(f'(show (log/append "log" {position} (deprecated/json/decode "{n}")))',
+            self.run_doc(f'(show (log/append "log" {position} {unary(n)}))',
                          str(position + 1))
         with closing(sqlite3.connect(self.root / "log.db")) as db:
             rows = db.execute("SELECT entry FROM log ORDER BY position").fetchall()
@@ -151,14 +158,13 @@ class Log(unittest.TestCase):
         self.run_doc('(show (second (log/read "log" 0)))', "2")
 
     def test_recovered_wire_ids(self):
-        # The compatibility functions exercise the same tagged protocol on
-        # older hosts. Also check the schema reader against the same IDs.
+        # Compare saved IDs with both legacy unary values and current JSON input.
         for position, n in enumerate((999, 1000, 9999, 10000, 12345)):
             with self.subTest(n=n):
                 self.run_doc(f"""(show (log/append "log" {position}
                     (rbel/integer/from-text "{n}")))""", str(position + 1))
                 setup = f"""(with (saved (second (log/read "log" {position}))
-                                   wire (deprecated/json/decode "{n}")
+                                   wire {unary(n)}
                                    command (json/decode "[{n}]" (list (json/schema/types/array))))"""
                 with self.subTest(check="version"):
                     self.run_doc(setup + """
@@ -171,7 +177,9 @@ class Log(unittest.TestCase):
                                  "current", timeout=180)
                 with self.subTest(check="json"):
                     self.run_doc(setup + """
-                      (show (deprecated/json/encode (list 'array saved wire))))""",
+                      (show (json/encode (list saved wire)
+                        (list (json/schema/types/array)
+                              (json/schema/items (json/schema/types/integer))))))""",
                                  f"[{n},{n}]", timeout=60)
 
     def test_list_tags(self):
