@@ -16,8 +16,8 @@ creating the default channels.
 ```rbel code
 (namespace nil)
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
-(let store (open-log (append root "/catalog.sqlite") nil)
-  (assert-equal (query store (arr "catalog-read"))
+(let store (store/open (append root "/catalog.sqlite") nil)
+  (assert-equal (store/query store (array/create "catalog-read"))
                 '(array (array 1 "#general" 0 0 "open" 0)))
   (stop store))
 ```
@@ -26,10 +26,10 @@ The same JSON line is readable from an older peer and invalid as a
 store greeting. A final RBel greeting confirms the connection stayed open.
 
 ```rbel code
-(let peer (io "start" (arr "printf" "%s\\n" "[\"ready\"]" "[\"ready\"]" "(array \"ready\")"))
+(let peer (io "start" (array/create "printf" "%s\\n" "[\"ready\"]" "[\"ready\"]" "(array \"ready\")"))
   (assert-equal (receive peer) '(array "ready"))
-  (assert-equal (safe (store-reply peer)) nil)
-  (assert-equal (store-reply peer) '(array "ready"))
+  (assert-equal (safe (store/read--reply peer)) nil)
+  (assert-equal (store/read--reply peer) '(array "ready"))
   (stop peer))
 ```
 
@@ -45,12 +45,12 @@ the timestamp in a form that older hosts can read.
 
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")
-  (let process (open-log db nil)
-    (let sent (query process (arr "send" "randall" "key" "a" 1 '(number "1797552000123")))
+  (let process (store/open db nil)
+    (let sent (store/query process (array/create "send" "randall" "key" "a" 1 '(number "1797552000123")))
       (assert-equal (third (third (second sent))) "a"))
     (stop process))
   (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))
-    (assert-equal (io "sql" db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" (arr packed))
+    (assert-equal (io "sql" db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" (array/create packed))
                   '(array (object ("ok" 1))))))
 ```
 
@@ -122,7 +122,7 @@ reference. Dan can use the same request ID for a different message.
 (assert-equal (length saved) (+ 1 (length history)))
 (assert-equal (fourth (rest latest)) "saved")
 (send-line sender '(array "request-1" "saved"))
-(assert-equal (receive sender) (arr "replay" "request-1" (third latest)))
+(assert-equal (receive sender) (array/create "replay" "request-1" (third latest)))
 (send-line sender '(array "request-1" "changed"))
 (assert-equal (receive sender) '(array "conflict" "request-1"))
 (send-line observer '(array "request-1" "saved"))

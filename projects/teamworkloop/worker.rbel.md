@@ -18,8 +18,8 @@ of an already answered mention keeps its saved cursor.
   (let (_ through mode) (io "delivery-plan" folder thread message actor)
     (if (= mode "defer") (io "defer" thread)
         (let (_ instructions messages question-row parent-row model version)
-             (query store (arr "undelivered" through message mode thread actor))
-          (io "codex" (arr folder thread message author question instructions messages
+             (store/query store (array/create "undelivered" through message mode thread actor))
+          (io "codex" (array/create folder thread message author question instructions messages
                            question-row parent-row model version mode actor))))))
 ```
 
@@ -51,7 +51,7 @@ Completed
 ; A running mention is also a durable job. An interrupted slot has
 ; lost its key but retains its nonzero source until its result arrives.
 (define-function counts ()
-  (arr (if enabled (second (query store '(array "job-count"))) 0)
+  (array/create (if enabled (second (store/query store '(array "job-count"))) 0)
        (length active)
        (length (filter active (function (job) (second job))))
        (length (filter active (function (job)
@@ -75,20 +75,20 @@ Completed
   (and (< (length active) 4) (not (get thread active))))
 
 (define-function notify-skipped (thread message)
-  (map stop-peers (function (peer) (send-line peer (arr "stopped" thread message)))))
+  (map stop-peers (function (peer) (send-line peer (array/create "stopped" thread message)))))
 
 (define-function check-work ()
   (when enabled
-    (map (rest (query store '(array "jobs" "worker")))
+    (map (rest (store/query store '(array "jobs" "worker")))
       (function ((_ key question author thread message scheduled posted files actor))
         (when (available thread)
           (let plan (when (and (= actor "assistant") (not (identical? scheduled t))) (io "chat-time" question posted files))
             (if (rest plan)
-                (let result (query store (arr "chat-schedule" key plan (io "now")))
+                (let result (store/query store (array/create "chat-schedule" key plan (io "now")))
                   (if (rest result) (do (broadcast result nil nil thread) (schedules-changed))
                       (notify-skipped thread message)))
                 (or (not (identical? scheduled t))
-                    (second (query store (arr "start-scheduled" key))))
+                    (second (store/query store (array/create "start-scheduled" key))))
                 (do (when (identical? scheduled t) (bel/push thread scheduled-threads))
                     (start-job thread key message author question actor))
                 (do (notify-skipped thread message) (publish-schedules)))))))
@@ -128,7 +128,7 @@ CWR to read only if the conversation still has the same active request.
   (let job (get thread active)
     (io "discovered" thread
       (if (and (second job) (= source (third job)))
-          (query store (arr "discover" (second job) name args thread))
+          (store/query store (array/create "discover" (second job) name args thread))
           'null))))
 (export discover)
 ```
@@ -159,7 +159,7 @@ details. Stopping a job discards its notes. Only the reply closes the request.
       (remember job text activity)
       (map clients (function ((peer name desktop))
         (if (identical? desktop 'v2) (io "progress" peer thread (third job) text activity)
-            (and (not desktop) (= thread 1)) (send-line peer (arr (append (fourth job) " (working)") text))))))))
+            (and (not desktop) (= thread 1)) (send-line peer (array/create (append (fourth job) " (working)") text))))))))
 (export progress)
 ```
 
@@ -179,12 +179,12 @@ I couldn't finish this request. Please mention me again to retry.
              answer (if valid raw (io "trim" retry-message)))
         (let work (when (drop job 4)
           (let (notes count) (drop job 4)
-            (append (arr "work-v1" count) (if (drop notes 32)
+            (append (array/create "work-v1" count) (if (drop notes 32)
               (bel/cons "Earlier updates omitted." (reverse (take notes 31)))
               (reverse notes)))))
-          (broadcast (query store (append (arr "reply" key answer (io "now"))
+          (broadcast (store/query store (append (array/create "reply" key answer (io "now"))
             (if valid (when work (list 1 work))
-                  (list 1 (or work (arr)) "failed")))) nil nil thread))
+                  (list 1 (or work (array/create)) "failed")))) nil nil thread))
         (say (io "trim" completed-label) " " key))))
   (when (contains? scheduled-threads thread)
     (set scheduled-threads (filter scheduled-threads (function (n) (not (= n thread)))))

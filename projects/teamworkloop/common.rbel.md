@@ -8,7 +8,7 @@ refer to that operator's working directory.
 ```rbel code
 (namespace nil)
 (define-function fourth (xs) (third (rest xs)))
-(define-function arr values (bel/cons 'array values))
+(define-function array/create values (bel/cons 'array values))
 (define-function encode (value) (std/json/encode-tagged value))
 (define-function decode (value) (std/json/decode-tagged value))
 (define-function io args
@@ -16,8 +16,8 @@ refer to that operator's working directory.
   (rbel/write-text (list \lf) rbel/stdout)
   (rbel/capability "read-rbel" (or (rbel/read-line rbel/stdin) (error (quote adapter-closed)))))
 (define-function field (obj key) (second (get key (rest obj))))
-(define-function cat parts (io "join" (bel/cons (quote array) parts)))
-(define-function say parts (io "print" (apply cat parts)))
+(define-function text/join parts (io "join" (bel/cons (quote array) parts)))
+(define-function say parts (io "print" (apply text/join parts)))
 (define-function send-line (peer value) (io "frame" peer value))
 ```
 
@@ -26,7 +26,7 @@ refer to that operator's working directory.
 Both connections deliver one line at a time. A closed connection ends
 the exchange. Older clients can send JSON, so `receive` accepts either
 JSON or RBel. We control both ends of the store connection. From the
-first greeting onward, `store-reply` reads only RBel.
+first greeting onward, `store/read--reply` reads only RBel.
 
 ```rbel code
 (define-function read-peer (peer)
@@ -36,15 +36,15 @@ first greeting onward, `store-reply` reads only RBel.
 (define-function receive (peer)
   (let line (read-peer peer)
     (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
-(define-function store-reply (p)
+(define-function store/read--reply (p)
   (rbel/capability "read-rbel" (read-peer p)))
 ```
 
 ## Prepare the room and its invitations
 
 ```rbel code
-(define-function exists (path) (identical? t (io "exists" path)))
-(define-function valid-text (text)
+(define-function path/exists? (path) (identical? t (io "exists" path)))
+(define-function trim--printable-text (text)
   (and (string? text) text
        (identical? t (io "printable" text)) (io "trim" text)))
 (set project (io "root")
@@ -72,7 +72,7 @@ first greeting onward, `store-reply` reads only RBel.
       (unless (and (string? (record/get fields "cert")) (string? (record/get fields "token")))
         (error 'invalid-invitation))
       fields)))
-(define-function issue (name)
+(define-function issue--invitation (name)
   (io "create" (invite name)
     (std/json/encode (list (list "cert" (io "file" (path "host.pem")))
                            (list "token" (io "random" 32)))
@@ -81,23 +81,23 @@ first greeting onward, `store-reply` reads only RBel.
 
 ## Ask the store for a room’s conversations
 
-`open-log` starts the store and returns its process handle once it reads
+`store/open` starts the store and returns its process handle once it reads
 `(array "ready")`. A JSON greeting such as `["ready"]` fails at the reader.
-`query` writes one command and waits for its reply. It also gives the
+`store/query` writes one command and waits for its reply. It also gives the
 adapter the operation name so it can track outstanding writes.
 
 ```rbel code
-(define-function open-log (db role)
+(define-function store/open (db role)
   (let p (io "start" (bel/cons 'array
             (append (list binary "--project" project db) (when role (list role)))))
-    (unless (= (store-reply p) '(array "ready")) (error 'room-not-ready))
+    (unless (= (store/read--reply p) '(array "ready")) (error 'room-not-ready))
     p))
-(define-function query (p request)
+(define-function store/query (p request)
   (io "write" p (rbel/capability "write-rbel" request) (second request))
-  (store-reply p))
+  (store/read--reply p))
 ```
 
-In a fresh room, `(query store (arr "catalog-read"))` lists just
+In a fresh room, `(store/query store (array/create "catalog-read"))` lists just
 `#general`. The read leaves the room unchanged. After
 [building the host](README.md#start-the-host), run the
 [example and greeting check](test_chat.rbel.md#read-the-catalog-of-a-fresh-room)
