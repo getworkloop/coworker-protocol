@@ -1,3 +1,4 @@
+import { graphBase } from "./graph_base.ts";
 import { chatTime } from "./chat_time.ts";
 import { dialRoom } from "./room_host.ts";
 import {
@@ -52,6 +53,7 @@ if (
 ) {
   throw Error("Managed startup requires assistant and control");
 }
+let publicBase: string | undefined;
 let lockedRoom: string | undefined;
 let checkedStore: string | undefined;
 function checkAdmission(state: string) {
@@ -888,6 +890,10 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         if (resolve(a) !== resolve(lockedRoom, "host.lock")) {
           throw Error("Wrong room lock");
         }
+        publicBase = graphBase(
+          lockedRoom,
+          Deno.env.get("TEAMWORKLOOP_GRAPH_BASE"),
+        );
       }
       return;
     }
@@ -1193,6 +1199,12 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       }
     }
     case "frame":
+      // Only extend the authenticated JSON greeting. The named RBel v1
+      // protocol rejects unknown fields and the recovery greeting is shorter.
+      if (
+        publicBase && !connections.get(a)?.rbel && b[0] === "desktop-v2" &&
+        b.length === 11 && b[10] === "typing-v1"
+      ) b = [...b, publicBase];
       return await call(
         "write",
         a,
