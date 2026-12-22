@@ -28,14 +28,20 @@ const input = {
 };
 const address = "@example--review";
 const turn = { threadId: "thread", turnId: "turn" };
-function invoke(id: number, args: unknown) {
+function invoke(
+  id: number,
+  args: unknown,
+  tool = "cwr_invoke_action",
+  namespace: unknown = null,
+) {
   return {
     id,
     method: "item/tool/call",
     params: {
       ...turn,
       callId: String(id),
-      tool: "cwr_invoke_action",
+      tool,
+      namespace,
       arguments: args,
     },
   };
@@ -60,6 +66,9 @@ const events = [
   invoke(3, { address, input: {} }),
   invoke(4, { address, input, extra: true }),
   invoke(5, { address, input: null }),
+  invoke(6, { address, input }, "cwr_invoke_action", []),
+  invoke(7, [["query", "term"]], "cwr_search_conversations"),
+  invoke(8, {}, "cwr_list_conversations", {}),
   spawn([]),
   spawn("private-string"),
   spawn({ id: "private-object" }),
@@ -71,6 +80,11 @@ const events = [
     type: "subAgentActivity",
     kind: "started",
     agentThreadId: "private-agent",
+  }),
+  completed({
+    type: "subAgentActivity",
+    kind: "started",
+    agentThreadId: "private-start-only",
   }),
   completed({ type: "agentMessage", phase: "final_answer", text: "done" }),
   {
@@ -123,11 +137,21 @@ try {
     [1, 2, 3, address, input],
     [1, 2, 3, address, {}],
   ]);
-  assert.deepEqual(results, [true, false, true, false, false]);
+  assert.deepEqual(results, [
+    true,
+    false,
+    true,
+    false,
+    false,
+    false,
+    false,
+    false,
+  ]);
   const label = "Delegated to a coworker";
   assert.deepEqual(updates, [
     [label, [1, "coworker", label, "completed", null]],
     [label, [2, "coworker", label, "completed", null]],
+    [label, [3, "coworker", label, "completed", null]],
   ]);
 } finally {
   await writer.close();

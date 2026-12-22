@@ -79,14 +79,14 @@ search and browse can also resume inside a message.
                       (contains? '("message_id" "offset") key)))
              (integer? value)))))
 
-(def read--conversations (name args)
+(define-function read--conversations (call name args)
   (unless (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
                             "cwr_browse_conversation") name)
                (all? args (function (field) (valid-read-field? field name))))
     (error 'invalid-read))
-  (emit "discover" name (prepend args 'object))
+  (emit "discover" name call)
   (let line (or (rbel/read-line rbel/stdin) (error 'transport-closed))
-    (when (not (= line "null"))
+    (unless (or (= line "null") (= line (append "null" (list \lf))))
       (record/create 'status_code 200 'complete t 'output_text line))))
 ```
 
@@ -260,10 +260,12 @@ chat turn it publishes the final assistant message. Discovery and optional
 personal actions return their own results while the turn is in progress.
 Commentary stays in progress updates. Older text threads have no tools.
 
-After checking the thread and turn, the worker gives the host the action
+After checking the thread and turn, the worker gives the host the tool
 name and call ID. The [host](../../../projects/teamworkloop/worker_transport.ts)
-takes the input from that same Codex request. This keeps an empty object,
-an empty list, false and null distinct even though RBel reads them as nil.
+checks the original Codex request for an object of arguments and an absent
+or null namespace. A list of pairs can look like a record in RBel, but
+Codex must send an object. Reading action input from that same request
+also keeps empty objects, empty lists, false and null distinct.
 
 ```rbel code
 (define-function perform--action (call name actions)
@@ -281,7 +283,7 @@ an empty list, false and null distinct even though RBel reads them as nil.
           (function (call name args)
             (if (contains? '("cwr_list_actions" "cwr_invoke_action") name)
                 (perform--action call name actions)
-                (read--conversations name args)))
+                (read--conversations call name args)))
           watch))))
 
 ```

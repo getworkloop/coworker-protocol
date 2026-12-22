@@ -32,21 +32,25 @@ export function usableText(value: unknown) {
   return printable(value) && value.trim().length > 0;
 }
 
-// RBel has checked the thread and turn. Only the matching provider request
-// can supply action input, including values that would collapse to nil.
-function actionArguments(
+// RBel has checked the thread and turn. Check the original JSON here because
+// empty arrays, empty objects and null all become nil in the worker.
+function toolArguments(
   line: string | undefined,
   name: string,
   call: unknown,
-) {
+): Record<string, unknown> | undefined {
   if (!line || typeof call !== "string" || !call) return;
   const { method, params } = JSON.parse(line);
   if (
     method !== "item/tool/call" || params?.tool !== name ||
-    params.callId !== call
+    params.callId !== call || params.namespace != null
   ) return;
   const args = params.arguments;
   if (!args || typeof args !== "object" || Array.isArray(args)) return;
+  return args;
+}
+
+function actionArguments(name: string, args: Record<string, unknown>) {
   const count = Object.keys(args).length;
   if (name === "cwr_list_actions" && count === 0) return [null, null];
   const { address, input } = args;
@@ -137,9 +141,18 @@ export class WorkerTransport {
         line,
       );
       switch (op) {
+        case "discover":
         case "action": {
-          const request = actionArguments(providerLine, value, args[0]);
+          const fields = toolArguments(providerLine, value, args[0]);
           providerLine = undefined;
+          if (op === "discover") {
+            const result = fields
+              ? await this.discover(room, source, value, fields)
+              : null;
+            this.input(printData(result));
+            break;
+          }
+          const request = fields && actionArguments(value, fields);
           const result = actions && source > 0 && version && request
             ? await actions(room, [source, version, ...request])
             : [400, "invalid-action-request"];
@@ -170,12 +183,6 @@ export class WorkerTransport {
           timing?.observe("read", response);
           providerLine = response;
           this.input(response);
-          break;
-        }
-        case "discover": {
-          // Only the active delivery supplies the source and room.
-          const result = await this.discover(room, source, value, args[0]);
-          this.input(printData(result));
           break;
         }
         case "save": {
