@@ -6,9 +6,10 @@ type Thread = {
   tools?: string;
 };
 
-// Bump when create--hosted-tools changes. Personal actions are optional.
+// Use the date of the last change to create--hosted-tools.
 export function toolVersion(actions: boolean) {
-  return actions ? "discovery-2+actions" : "discovery-2";
+  const version = "discovery-2026-12-22";
+  return actions ? version + "+actions" : version;
 }
 
 // Let the worker recover a cached reply or reject a stale request before
