@@ -1,29 +1,30 @@
-# Hosted Codex worker
+# Codex in TeamWorkloop conversations
 
-The [host](../../../projects/teamworkloop/io.ts) assigns a worker to one
-coworker in one conversation. The worker keeps a Codex thread in sync
-with the conversation so the coworker can answer new requests across
-host restarts.
+A team can work with Codex in the conversation it already shares.
+Anyone in the room can mention `@assistant`, see the answer and follow
+up. The [TeamWorkloop host](../../../projects/teamworkloop/io.ts) runs
+Codex for the room.
 
-The [host transport](../../../projects/teamworkloop/worker_transport.ts)
-sends one delivery per line. Each delivery supplies the conversation,
-a message number, the missing history and any saved checkpoint.
-A source number of zero requests history synchronization only.
+This adapter gives Codex the messages it missed, lets it look up
+earlier decisions and brings its reply back to the conversation.
+Keeping conversations separate matters more than reusing a thread.
+If Codex resumes the wrong thread, the adapter stops before sending
+any messages.
 
-The worker prefers a saved reply to repeating a turn. When a turn is
-necessary, it reuses the thread only if its identity matches the
-checkpoint. If the host requests new tools, preserving the last
-working checkpoint takes priority over saving the replacement early.
+## One shared place to ask
 
-## Host commands
+People can ask questions without setting up individual Codex sessions.
+The host runs this adapter in a worker assigned to one coworker in
+one conversation.
 
-The host runs Codex and owns the files. The worker issues RBel commands
-on standard output. RBel puts the operation first, so `(emit "read")`
-requests one line from Codex. In `(emit "write" line)`, the contents of
-`line` are data.
+The worker and the [host transport](../../../projects/teamworkloop/worker_transport.ts)
+exchange one command or value per line. RBel puts the operation first.
+`(emit "read")` asks the host for a line from Codex. In
+`(emit "write" line)`, even a message containing the word `read`
+stays part of the message.
 
-The quote in `'array` supplies a literal tag to the writer. The writer
-omits that tag from the command and `emit` adds the final newline.
+The quote in `'array` gives the writer a literal tag. The writer leaves
+the tag off the command and `emit` ends the line.
 
 ```rbel code
 (namespace codex-app-server)
@@ -39,9 +40,11 @@ omits that tag from the command and `emit` adds the final newline.
 => "(read)"
 ```
 
-Codex uses JSON-RPC. `decode--fields` converts objects to field lists
-for `record/get` and treats false and null as absent. It preserves
-arrays and action input so the host can forward nested arguments.
+A tool result can include several coworkers or an action with nested
+arguments. The worker keeps those lists and action inputs intact when
+it translates Codex’s JSON-RPC responses into RBel. For other fields,
+`decode--fields` turns objects into field lists for `record/get` and
+treats false and null as absent.
 
 ```rbel code
 (def decode--fields (value)
@@ -56,8 +59,9 @@ arrays and action input so the host can forward nested arguments.
 => (("id" "t1"))
 ```
 
-The [Codex adapter](codex-model.rbel.md) uses `send--line` and
-`receive--line` for every exchange. A closed pipe ends the exchange.
+The [Codex client](codex-model.rbel.md) uses these same two operations
+to send and receive messages. If the host closes the connection, the
+worker ends the exchange.
 
 ```rbel code
 (def receive--line (deadline)
@@ -67,10 +71,15 @@ The [Codex adapter](codex-model.rbel.md) uses `send--line` and
 (codex-app-server/use-transport send--line receive--line)
 ```
 
-## Conversation tools
+## Which earlier decisions can Codex use?
 
-Each read tool declares the fields Codex can supply and which ones
-it must supply. The schema excludes additional fields.
+A team can ask about a decision made in another conversation.
+[CWR](../discovery.rbel.md) includes a post in the results only if
+everyone in the current conversation can read it.
+
+Each read tool tells Codex which fields it accepts and which it
+requires. The host identifies the request and
+the conversation where it arrived.
 
 ```rbel code
 (def create--read-tool (name description fields required)
@@ -81,12 +90,12 @@ it must supply. The schema excludes additional fields.
         (list "required" (prepend required 'array))))))
 ```
 
-New threads get three read tools alongside `cwr_reply` and any personal
-actions the host enables. Resumed threads keep their original tools.
+Codex can list conversations, search for an exact phrase or read
+from a particular message. Search and browse can continue partway
+through a long post using the message number and offset in the result.
 
-Listing takes an optional starting conversation. Search requires a
-phrase and browse requires a conversation. Both can resume inside a
-message using the message number and offset from the previous result.
+New threads get these tools alongside `cwr_reply` and any personal
+actions the host enables. Resumed threads keep their original tools.
 
 ```rbel code
 (def create--hosted-tools (actions)
@@ -106,9 +115,9 @@ message using the message number and offset from the previous result.
           (list room message offset) '("conversation_id"))))))
 ```
 
-The worker checks each field against the selected tool. Large numbers
-can arrive with a `number` tag. [CWR](../discovery.rbel.md) checks the
-values and determines which posts the conversation can read.
+A search needs a phrase. Listing conversations takes only an optional
+starting conversation. The worker checks that each field belongs to
+the selected tool. Large numbers can arrive with a `number` tag.
 
 ```rbel code
 (def valid-read-field? (field name)
@@ -129,9 +138,9 @@ values and determines which posts the conversation can read.
 => nil
 ```
 
-The `discover` command carries the tool name and arguments. The host
-supplies the active conversation and request number. A response of
-`null` means there is no result to return to Codex.
+The worker sends the tool name and arguments to the host in a
+`discover` command. The host ties the lookup to the active request.
+A response of `null` leaves Codex with no result to cite.
 
 ```rbel code
 (def read--conversations (name args)
@@ -145,10 +154,12 @@ supplies the active conversation and request number. A response of
       (record/create 'status_code 200 'complete t 'output_text line))))
 ```
 
-## Thread identity
+## Keeping conversations separate
 
-The worker uses the JSON-RPC method name as the request ID. The adapter
-uses that ID to match a response to the outstanding request.
+Two teams can ask the same coworker different questions at the same
+time. Each conversation has its own Codex thread. Within a worker,
+the Codex client matches a response to the outstanding request by
+using the method name as the request ID.
 
 ```rbel code
 (def create--rpc-line (method params)
@@ -156,13 +167,13 @@ uses that ID to match a response to the outstanding request.
     (list "id" method) (list "params" (prepend params 'object)))))
 ```
 
-A new thread receives the tool definitions. A resume request carries
-the saved thread ID instead. Codex must return that same ID before the
-worker can send conversation history.
+After a restart, the worker asks Codex for the thread the host saved
+for this coworker and conversation. If Codex returns a different ID,
+the worker stops before sharing any history.
 
-The host chooses the working directory, model and write access. In a
-writable workspace the worker excludes the system and environment
-temporary directories from the sandbox’s default writable paths.
+The host chooses the model, working directory and write access. For a
+writable workspace, the worker excludes the system and environment
+temporary directories from the default writable paths.
 
 ```rbel code
 (def connect--thread (saved instructions cwd writable model actions)
@@ -182,12 +193,14 @@ temporary directories from the sandbox’s default writable paths.
       id)))
 ```
 
-## Message content
+## What Codex sees in a post
 
-The host supplies each attachment’s name, media type, byte count and
-hash. The worker selects supported images and passes their hashes to
-the host, which supplies the authorized image data. Codex expects
-`image_url` in history and `url` in the current request.
+People can refer to an image in an earlier post or attach one to a
+new question. The host supplies the file name, media type, size and
+hash. The worker selects supported images and gives the host their
+hashes so it can supply the authorized image data.
+
+Codex expects `image_url` for an earlier image and `url` for a new one.
 
 ```rbel code
 (def supported-image? (file)
@@ -204,10 +217,12 @@ the host, which supplies the authorized image data. Codex expects
 => (object ("type" "input_image") ("image_url" (object ("attachment" "hash"))))
 ```
 
-A message row starts with a list tag. The underscore skips that tag
-and the remaining names give the fields in order. The worker puts
-the author and text before any images. Codex expects `input_text`
-in history and `text` in the current request.
+To keep track of who said what, the worker puts the author and text
+together before any images.
+Codex calls earlier text `input_text` and the current request `text`.
+
+The underscore skips the row’s list tag. The remaining names give
+the fields in order.
 
 ```rbel code
 (def create--content (row history)
@@ -220,11 +235,11 @@ in history and `text` in the current request.
         (prepend (prepend images body) 'array)))))
 ```
 
-## Conversation history
+## Who said what in earlier messages?
 
-A replacement thread needs the coworker’s previous replies as
-`output_text`. Preserving the assistant role prevents a question
-quoted in an answer from becoming a new user request.
+A coworker’s reply can quote someone else’s question. When rebuilding
+a thread, the worker marks the coworker’s own words as assistant
+output so Codex can distinguish that quotation from a new request.
 
 ```rbel code
 (def create--history-item (row actor)
@@ -241,10 +256,10 @@ quoted in an answer from becoming a new user request.
 => "assistant"
 ```
 
-A resumed thread already has the coworker’s replies. The worker sends
-the remaining posts in one request so a retry cannot repeat a partial
-batch. A replacement thread can accept batches of 32 because a failed
-replacement is discarded.
+A resumed thread already contains the coworker’s replies. Sending the
+other posts together avoids repeating an earlier batch on a retry.
+A replacement thread can take 32 posts at a time because the host
+can discard the whole replacement if it fails.
 
 ```rbel code
 (def inject--history (thread rows upgrade actor)
@@ -259,14 +274,15 @@ replacement is discarded.
     (set rows (when upgrade (drop rows 32)))))
 ```
 
-## Public activity
+## What the room sees while Codex works
 
-The worker reports tool categories, states and command exit codes.
-Command lines, output and provider IDs stay private.
+People can see that Codex ran a command, whether it succeeded and
+what exit code it returned. Activity reports leave out the command
+line, its output and Codex’s internal IDs.
 
-Codex can identify the same coworker in an agent start event and a
-completed spawn call. The thread ID lets the worker announce that
-coworker once. Waits and follow-ups do not count as new delegations.
+A handoff to another coworker should appear once. Codex can report
+both the start of the new agent and the completion of the request
+that started it. The thread ID identifies the coworker in both events.
 
 ```rbel code
 (def delegated-thread (item done)
@@ -279,9 +295,9 @@ coworker once. Waits and follow-ups do not count as new delegations.
           (when (and (pair? receivers) (identical? (first receivers) 'array)) (second receivers))))))
 ```
 
-An unfinished activity is running. Once it ends, a stop takes
-precedence over failure. A nonzero command exit code counts as
-failure even when the provider reports completion.
+The room sees an activity as running until it ends. A command that
+exits with a nonzero code counts as failed even if Codex says it
+completed. If someone stopped it, the report says “stopped”.
 
 ```rbel code
 (def activity-state (status code done)
@@ -300,9 +316,9 @@ failure even when the provider reports completion.
 => "stopped"
 ```
 
-The reporter assigns a local number to each activity so the room can
-match its start and end. Its numbers and list of announced coworkers
-last for one turn. Only the categories below produce activity reports.
+A local number connects the start and end of each activity. The
+reporter remembers those numbers and the coworkers it has announced
+for one turn. Only the categories below appear in activity reports.
 
 ```rbel code
 (def create--activity-reporter ()
@@ -333,14 +349,16 @@ last for one turn. Only the categories below produce activity reports.
                     (if (integer? code) code 'null)))))))))
 ```
 
-## Turn events
+## Stopping a reply in progress
 
-The worker gives the host an interrupt request as soon as Codex
-returns a turn ID. The host can send it while the worker waits.
-Only events matching both the thread and turn IDs reach the room.
+A stop request needs to reach the turn that is answering the question.
+As soon as Codex identifies that turn, the worker gives the host an
+interrupt request with both the thread and turn IDs. The host can
+send it while the worker waits.
 
-Completed commentary goes to the room verbatim. The activity filter
-applies only to tool events.
+The same IDs keep unrelated activity out of the room. Completed
+commentary goes to the room verbatim, so the coworker must keep
+private details out of its updates.
 
 ```rbel code
 (def create--turn-observer (thread)
@@ -361,11 +379,11 @@ applies only to tool events.
                 (report item done)))))))
 ```
 
-## Actions and replies
+## Personal actions and shared replies
 
-Personal actions require explicit support from the host. The worker
-forwards the action name, address, input and argument count so the
-host can validate the call against the active request.
+A coworker can use personal actions only when the host enables them.
+The worker passes the action name, address, input and argument count
+to the host so it can check the call against the active request.
 
 ```rbel code
 (def perform--action (name args actions)
@@ -376,10 +394,10 @@ host can validate the call against the active request.
     (record/create 'status_code status 'result result)))
 ```
 
-The current message starts a Codex turn. Older threads return text
-directly. On the CWR protocol the adapter waits for `cwr_reply` and
-returns its text. It routes other calls to the worker for conversation
-reads or personal actions.
+A mention starts one Codex turn. During that turn Codex can read
+conversations or request an action. The Codex client waits for
+`cwr_reply` to identify the answer the coworker wants to share.
+Older threads return their answer as text.
 
 ```rbel code
 (def respond (thread protocol current actions)
@@ -395,10 +413,12 @@ reads or personal actions.
           watch))))
 ```
 
-## Thread lifetime
+## Following up in the same conversation
 
-The reply protocol adds instructions about publication, commentary
-and discovery. Older text threads keep their original instructions.
+People need to know which earlier posts support an answer. On threads
+that use `cwr_reply`, the worker asks Codex to cite conversation and
+message numbers and to treat retrieved posts as history. Older text
+threads retain their original instructions.
 
 ```rbel code
 (def thread-instructions (instructions protocol)
@@ -411,10 +431,13 @@ and discovery. Older text threads keep their original instructions.
         "Cite conversation_id and message_id.")))
 ```
 
-The worker initializes Codex once and retains `active-thread` across
-deliveries. A new thread gets an immediate checkpoint at message zero
-so a retry can resume it. A replacement must have a different ID and
-cannot overwrite the previous checkpoint until its reply is ready.
+The worker keeps the same thread across follow-ups. The host saves a
+checkpoint, a record of the thread and how far it has read, so a new
+worker can resume it after a restart.
+
+A new thread starts at message zero. When the team needs a different
+set of tools, the host keeps the previous checkpoint until a distinct
+replacement thread has a complete answer.
 
 ```rbel code
 (set active-thread nil)
@@ -432,10 +455,11 @@ cannot overwrite the previous checkpoint until its reply is ready.
   active-thread)
 ```
 
-## History position
+## Messages between mentions
 
-The checkpoint records the last conversation message Codex has seen.
-Its number is the third part of the message reference in the row.
+People can keep talking between mentions. The host uses the saved
+position to supply the posts the coworker missed. The third part of
+each message reference gives its number in the conversation.
 
 ```rbel code
 (def message-number (row)
@@ -448,10 +472,13 @@ Its number is the third part of the message reference in the row.
 => 8
 ```
 
-At position zero, branch history includes the parent post when it
-has attachments. A replacement thread also gets a text-only parent.
-Only rows from the branch itself advance its position. Outside an
-upgrade, the worker requests a save after Codex accepts the history.
+A branch can start with a question about an attachment in its parent
+post. At position zero, the worker includes that post if it has files.
+A replacement thread also gets a text-only parent. Only the branch’s
+own posts advance its position.
+
+Except during replacement, the worker asks the host to save the new
+position once Codex accepts the history.
 
 ```rbel code
 (def catch-up (fields thread through protocol upgrade)
@@ -465,12 +492,15 @@ upgrade, the worker requests a save after Codex accepts the history.
       (emit "save" thread (message-number (first (reverse rows))) protocol))))
 ```
 
-## Reply persistence
+## When the coworker should answer
 
-A source of zero returns empty text without starting a turn. A
-positive source requires a nonempty answer. The worker sends the
-answer and source number to the host for saving before returning
-the result. A crash before the save can repeat the turn.
+The coworker can catch up without posting to the room. The host uses
+a source message number of zero for that purpose. A positive number
+identifies a request that needs an answer.
+
+The worker asks the host to save the answer with that number before
+returning it. A crash before the save can cause Codex to repeat the
+work.
 
 ```rbel code
 (def answer--request (fields thread source protocol)
@@ -481,16 +511,17 @@ the result. A crash before the save can repeat the turn.
         answer)))
 ```
 
-## Delivery
+## Retrying a request
 
-`serve--delivery` uses the [checkpoint](codex-model.rbel.md) to
-decide whether a request needs Codex. An older request is stale.
-A request at the saved position needs a cached answer. A newer
-request or a history sync opens the thread and supplies missing posts.
+If the host retries a request after saving the answer, the team gets
+the answer Codex already gave. The [checkpoint check](codex-model.rbel.md)
+rejects older requests and requires a saved answer for a request at
+the current position. A newer request or a history update needs the
+thread itself.
 
-An upgrade requires a saved thread, a fresh worker and a positive
-source. It starts a new CWR thread with the history position reset
-to zero.
+The worker checks for a saved answer even when the host asks for new
+tools. Replacing a thread requires an existing checkpoint, a fresh
+worker and a request that needs a reply.
 
 ```rbel code
 (def serve--delivery (input)
@@ -509,18 +540,18 @@ to zero.
           (answer--request fields thread source protocol))))))
 ```
 
-The checkpoint contains the thread ID, history position, protocol and
-optional reply. Matching the source to the saved position lets the
-worker return the reply without contacting Codex.
+The saved fields are the thread ID, last message number, reply
+protocol and optional answer. Here the request and checkpoint both
+refer to message 9, so the worker can answer without contacting Codex.
 
 ```rbel example=retry
 (serve--delivery '(object ("room" 1) ("source" 9) ("checkpoint" (array "t1" 9 "cwr" "Saved reply"))))
 => "Saved reply"
 ```
 
-The worker emits one `result` per successful delivery and reads until
-the host closes the pipe. The [checkpoint test](../../../projects/teamworkloop/test_checkpoint.ts)
-checks that retrying a saved request sends no further calls to Codex.
+The worker returns one `result` per successful delivery and accepts
+more until the host closes the pipe. The [checkpoint test](../../../projects/teamworkloop/test_checkpoint.ts)
+verifies that a retry with a saved answer makes no further Codex calls.
 
 ```rbel code
 (bel/whilet line (rbel/read-line rbel/stdin)
