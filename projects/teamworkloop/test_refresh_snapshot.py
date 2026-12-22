@@ -43,6 +43,18 @@ class Snapshots(unittest.TestCase):
         with patch.object(manager, "worker", self.worker):
             return manager.refresh(self.room)["status"]
 
+    def test_worker_greeting_across_release_switch(self):
+        with patch.object(manager.subprocess, "run") as run:
+            result = run.return_value
+            result.returncode = 0
+            result.stderr = b"snapshot verified"
+            for greeting in (b'(array "ready")\n', b'["ready"]\n'):
+                result.stdout = greeting
+                manager.worker(self.root, self.path, self.cache, False)
+            result.stdout = b'(array "ready")\nextra\n'
+            with self.assertRaisesRegex(RuntimeError, "Snapshot worker failed"):
+                manager.worker(self.root, self.path, self.cache, False)
+
     def test_refresh_threshold_and_repair(self):
         self.assertEqual(self.refresh(), "published")
         self.append(9)

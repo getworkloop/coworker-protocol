@@ -7,11 +7,15 @@ import shutil
 import sqlite3
 import subprocess
 import tempfile
+import sys
 import time
 
 here = Path(__file__).resolve().parent
 exe = here / "target/debug/rbel-log"
 app = here.parent / "teamworkloop"
+sys.path.insert(0, str(app))
+from store_wire import command, replies
+
 people = ("randall", "dan", "justin", "jose")
 
 
@@ -25,13 +29,13 @@ def run(db, commands, mode="", project=app, role="launch", cache_dir=None):
     result = subprocess.run(
         [exe, "--project", project, db, role],
         env=env,
-        input="".join(json.dumps(c) + "\n" for c in commands),
+        input="".join(command(c) + "\n" for c in commands),
         capture_output=True,
         text=True,
         timeout=90,
     )
     assert not result.returncode, result.stderr[-300:]
-    rows = [json.loads(line) for line in result.stdout.splitlines()]
+    rows = list(replies(result.stdout))
     assert rows[0] == ["ready"] and len(rows) == len(commands) + 1
     if mode == "disabled":
         assert "snapshot " not in result.stderr, result.stderr
@@ -247,10 +251,10 @@ def check_history_access(folder):
             env["RBEL_GRAPH_CACHE"] = str(folder)
         result = subprocess.run(
             [exe, "--project", app, db, "launch"], env=env,
-            input=json.dumps(history) + "\n", capture_output=True, text=True, timeout=90,
+            input=command(history) + "\n", capture_output=True, text=True, timeout=90,
         )
         assert result.returncode and "resource-unavailable" in result.stderr
-        assert result.stdout.splitlines() == ['["ready"]']
+        assert result.stdout.splitlines() == ['(array "ready")']
         if cached:
             assert "snapshot verified" in result.stderr
     print("Denied unreadable quote with and without snapshot")

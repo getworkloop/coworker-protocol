@@ -726,14 +726,13 @@ can repeat this check for the same pending response.
 
 ## Route a host command
 
-The host sends one RBel array per line. The first item selects the
-operation. The store responds in the format it received so older tools
-can continue to use JSON. Both readers preserve tagged timestamps.
+The store writes `(array "ready")` at startup. Each command and reply
+is one line of RBel data. The first item selects the operation.
+The data reader preserves tagged timestamps.
 
 ```rbel code=commands
 (define-function launch/command (line)
-  (let args (if (starts-with? line "(") (rbel/capability "read-rbel" line)
-                  (std/json/decode-tagged line))
+  (let args (rbel/capability "read-rbel" line)
     (unless (and args (identical? (first args) 'array)) (error 'invalid-command))
     (rest args)))
 ; Resolve large tagged numbers for delivery and observation references.
@@ -1085,9 +1084,8 @@ respond. When enabled, the host recovers pending and stopped requests
 before it announces that the graph is ready.
 
 ```rbel code=startup
-(define-function launch/write (value rbel)
-  (rbel/write-text (if rbel (rbel/capability "write-rbel" value)
-                         (std/json/encode-tagged value)) rbel/stdout)
+(define-function launch/write (value)
+  (rbel/write-text (rbel/capability "write-rbel" value) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 
 (define-function project/open ((optional role nil) (optional cache))
@@ -1099,7 +1097,7 @@ before it announces that the graph is ready.
     (launch/open enabled cache)
     (set launch/queue nil launch/timers nil)
     (when enabled (launch/recover))
-    (launch/write '(array "ready") (identical? t (rbel/capability "rbel-store" 'null)))
+    (launch/write '(array "ready"))
     (bel/whilet line (rbel/read-line rbel/stdin)
-      (launch/write (launch/request (launch/command line) enabled) (starts-with? line "(")))))
+      (launch/write (launch/request (launch/command line) enabled)))))
 ```

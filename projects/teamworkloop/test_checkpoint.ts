@@ -1,5 +1,5 @@
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
-import { printData } from "./wire.ts";
+import { printData, readData } from "./wire.ts";
 import { checkpoint, commit } from "./codex_checkpoint.ts";
 const here = import.meta.dirname!;
 const root = Deno.makeTempDirSync();
@@ -18,10 +18,10 @@ async function graph(...requests: unknown[][]) {
   const writer = proc.stdin.getWriter();
   const results = [];
   try {
-    check((await reader.read()).value === '["ready"]', "startup");
+    check((await reader.read()).value === '(array "ready")', "startup");
     for (const req of requests) {
-      await writer.write(new TextEncoder().encode(JSON.stringify(req) + "\n"));
-      results.push(JSON.parse((await reader.read()).value!));
+      await writer.write(new TextEncoder().encode(printData(req) + "\n"));
+      results.push(readData<unknown[]>((await reader.read()).value!));
     }
     return results;
   } finally {
@@ -110,7 +110,10 @@ exec "${Deno.execPath()}" run -A "${here}/checkpoint_fixture.ts" "$@"
     1,
     2,
   ], ["undelivered", 65536, 0, "", 1]);
-  check(delivery[1].length === 0, "replayed history behind large cursor");
+  check(
+    Array.isArray(delivery[1]) && delivery[1].length === 0,
+    "replayed history behind large cursor",
+  );
   await deliver("pause");
   const saved = checkpoint(root, 1);
   check(
@@ -137,7 +140,7 @@ exec "${Deno.execPath()}" run -A "${here}/checkpoint_fixture.ts" "$@"
   await deliver();
   const [rows, jobs] = await graph(["history", "dan", "", "", 1], ["jobs"]);
   check(
-    JSON.stringify(rows.map((r: unknown[]) => r[1])) ===
+    JSON.stringify(rows.map((r) => Array.isArray(r) && r[1])) ===
         JSON.stringify([
           "old context",
           "@assistant first question",

@@ -44,7 +44,7 @@ On a read, the native host authenticates the revision header, exact position, or
 
 The harness times the loopback listener and checks the verified-cache marker. The join test measures a single Desktop reader followed by two overlapping readers, then reads as the other identities. Each client subscribes to read positions, stops and progress in Desktop order. Timing starts before the loopback connection and ends at `stops-ready`. Earlier measurements ending at `ready` omit part of the join. The harness compares all four stream digests against full replay forced by a truncated cache. Keep raw logs and digests in the private staging folder. Only share aggregate timings and match results.
 
-The history probe runs one complete catalog and one history query per conversation for a single identity over local pipes. This isolates the worker from Desktop delivery. The benchmark adapts the growth experiment’s loopback harness and uses the profiler’s synthetic workloads.
+The history probe runs one read-only catalog query (`catalog-read`) and one history query per conversation for a single identity over local pipes. This isolates the worker from Desktop delivery. The benchmark adapts the growth experiment’s loopback harness and uses the profiler’s synthetic workloads.
 
 The pairs mode starts two different members together three times on one host. It compares every stream through ready with that member’s digest from the supplied full replay log. Use the control's log to compare builds. Each pair reports two elapsed times in seconds, in input order. Host startup is separate. The join budget is 30 seconds per connection. The diagnostic timeout is longer so that regressions remain measurable.
 

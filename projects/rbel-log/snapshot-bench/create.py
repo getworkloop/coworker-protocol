@@ -40,6 +40,6 @@ r = subprocess.run(
 print(n, round(time.monotonic() - t, 3), r.stderr.decode()[-300:], flush=True)
 assert (
     r.returncode == 0
-    and r.stdout.strip() == b'["ready"]'
+    and r.stdout.strip() == b'(array "ready")'
     and f"snapshot saved {n - 10} ".encode() in r.stderr
 )

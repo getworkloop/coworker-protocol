@@ -1,12 +1,14 @@
 """Separate catalog and history calls on a copy, without Desktop, TLS or a provider."""
 
 from pathlib import Path
-import json
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import time
+
+sys.path.insert(0, str(Path("app").resolve()))
+from store_wire import command, reply
 
 n = int(sys.argv[1])
 with tempfile.TemporaryDirectory() as d:
@@ -38,13 +40,14 @@ with tempfile.TemporaryDirectory() as d:
         try:
 
             def query(*args):
-                p.stdin.write(json.dumps(args).encode() + b"\n")
+                p.stdin.write(command(args).encode() + b"\n")
                 p.stdin.flush()
-                return json.loads(p.stdout.readline())
+                return reply(p.stdout.readline().decode())
 
-            assert json.loads(p.stdout.readline()) == ["ready"]
+            assert reply(p.stdout.readline().decode()) == ["ready"]
             start = time.monotonic()
-            catalog = query("catalog")
+            # "catalog" creates default channels on a fresh graph.
+            catalog = query("catalog-read")
             split = time.monotonic()
             messages = sum(
                 len(query("history", "randall", "", "", r[0])) for r in catalog

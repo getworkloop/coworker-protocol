@@ -8,14 +8,37 @@ the same order before and after reconnecting.
 `deno run -A projects/teamworkloop/io.ts test_chat` from the repository
 root. The test uses a temporary room.
 
+## Read the catalog of a fresh room
+
+The store starts with one conversation. Ask for the catalog without
+creating the default channels.
+
+```rbel code
+(namespace nil)
+(require "~@/projects/teamworkloop/fixtures.rbel.md")
+(let store (open-log (append root "/catalog.sqlite") nil)
+  (assert-equal (query store (arr "catalog-read"))
+                '(array (array 1 "#general" 0 0 "open" 0)))
+  (stop store))
+```
+
+The same JSON line is readable from an older peer and invalid as a
+store greeting. A final RBel greeting confirms the connection stayed open.
+
+```rbel code
+(let peer (io "start" (arr "printf" "%s\\n" "[\"ready\"]" "[\"ready\"]" "(array \"ready\")"))
+  (assert-equal (receive peer) '(array "ready"))
+  (assert-equal (safe (store-reply peer)) nil)
+  (assert-equal (store-reply peer) '(array "ready"))
+  (stop peer))
+```
+
 ## Read saved invitations and timestamps
 
 The invitation contains escaped characters. The log must also preserve
 the timestamp in a form that older hosts can read.
 
 ```rbel code
-(namespace nil)
-(require "~@/projects/teamworkloop/fixtures.rbel.md")
 (io "create" (append root "/escaped.invite")
   "{\"cert\":\"a\\u002bb\",\"token\":\"\\u0061\"}")
 (assert-equal (read-invitation (append root "/escaped.invite")) '(("cert" "a+b") ("token" "a")))
@@ -23,8 +46,8 @@ the timestamp in a form that older hosts can read.
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")
   (let process (open-log db nil)
-    (io "write" process "[\"send\",\"randall\",\"key\",\"\\u0061\",1,1797552000123]")
-    (assert-equal (third (third (second (receive process)))) "a")
+    (let sent (query process (arr "send" "randall" "key" "a" 1 '(number "1797552000123")))
+      (assert-equal (third (third (second sent))) "a"))
     (stop process))
   (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))
     (assert-equal (io "sql" db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" (arr packed))

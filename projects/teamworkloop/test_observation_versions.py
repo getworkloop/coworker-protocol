@@ -5,16 +5,18 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from store_wire import command, replies
+
 app = Path(__file__).resolve().parent
 binary = app.parent / "rbel-log/target/debug/rbel-log"
 
 
 def run(*commands):
     result = subprocess.run([binary, "--project", app, db, "protocol-eng"],
-                            input="".join(json.dumps(row)+"\n" for row in commands),
+                            input="".join(command(row)+"\n" for row in commands),
                             text=True, capture_output=True, timeout=300)
     assert result.returncode == 0, result.stderr
-    ready, *rows = map(json.loads, result.stdout.splitlines())
+    ready, *rows = replies(result.stdout)
     assert ready == ["ready"] and len(rows) == len(commands)
     return rows
 

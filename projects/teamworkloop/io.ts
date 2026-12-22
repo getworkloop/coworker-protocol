@@ -256,7 +256,6 @@ function start(
   inherit = true,
 ) {
   const id = ++serial;
-  if (cmd[1] === "--project") env = { ...env, CWR_RBEL_STORE: "1" };
   const child = spawn(cmd[0], cmd.slice(1), {
     cwd,
     env: inherit ? { ...Deno.env.toObject(), ...env } : env,
