@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import socket
 import sqlite3
+import subprocess
 import ssl
 import time
 import tempfile
@@ -42,6 +43,67 @@ def graph(folder, port):
 
 
 class Protocol(unittest.TestCase):
+    def test_read_positions_across_devices(self):
+        def control(command):
+            subprocess.run(["deno", "run", "-A", APP / "status.ts", folder, command],
+                           check=True, stdout=subprocess.PIPE, timeout=30)
+
+        def subscribe(send, receive):
+            send("subscribe-reads")
+            send("subscribe-stop")
+            positions = {}
+            while (row := json.loads(receive())) != ["stops-ready"]:
+                if row[0] == "read-position":
+                    positions[row[1]] = row[2]
+            return positions[1]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "room"
+            with running(folder, "--control") as port, client(folder, port, "randall") as (_, post, _, _):
+                first, second, third = [post([str(i), "post", 1])[1][2] for i in range(3)]
+                with graph(folder, port) as (send, receive), \
+                        connect(folder, port, "desktop-v2", "dan") as (desktop, reply), \
+                        connect(folder, port, "desktop-v2", "randall") as (other, check):
+                    for read in (reply, check):
+                        while json.loads(read())[0] != "ready":
+                            pass
+                    self.assertEqual(subscribe(desktop, reply), 0)
+                    self.assertEqual(subscribe(other, check), 0)
+                    send("(subscribe-reads)")
+                    send("(subscribe-stop)")
+                    while receive() != "(stops-ready)":
+                        pass
+
+                    send('(request "bad" (read-through (conversation 1)))')
+                    self.assertIn("invalid-request", receive())
+                    send(f'(request "a" (read-through (message {first}) (conversation 1)))')
+                    self.assertEqual(receive(), f'(read-position (conversation 1) (message {first}) (id "a"))')
+                    self.assertEqual(json.loads(reply()), ["read-position", 1, first, None])
+                    desktop(json.dumps(["b", "read", 1, "read-through", second]))
+                    self.assertEqual(json.loads(reply()), ["read-position", 1, second, "b"])
+                    self.assertEqual(receive(), f'(read-position (conversation 1) (message {second}) (id null))')
+                    # A receipt on the other member's socket also detects any leaked updates before it.
+                    other(json.dumps(["c", "read", 1, "read-through", 0]))
+                    self.assertEqual(json.loads(check()), ["read-position", 1, 0, "c"])
+
+                    control("drain")
+                    send(f'(request "d" (read-through (conversation 1) (message {third})))')
+                    self.assertEqual(receive(), f'(read-position (conversation 1) (message {second}) (id "d") (reason "maintenance"))')
+                    desktop(json.dumps(["e", "read", 1, "read-through", third]))
+                    self.assertEqual(json.loads(reply()), ["read-position", 1, second, "e", "maintenance"])
+                    control("resume")
+                    # A JSON object must never bypass the Desktop frame checks.
+                    desktop(json.dumps({"operation": "read-through", "conversation": 1,
+                                        "message": third, "receipt": "fake"}))
+                    with self.assertRaises(EOFError):
+                        reply()
+            with running(folder) as port, connect(folder, port, "desktop-v2", "dan") as (send, receive):
+                while json.loads(receive())[0] != "ready":
+                    pass
+                self.assertEqual(subscribe(send, receive), second)
+                send(json.dumps(["missing", "read", 1, "read-through", third + 999]))
+                self.assertEqual(json.loads(receive()), ["read-position", 1, second, "missing"])
+
     def test_nonpositive_message_numbers(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "room"

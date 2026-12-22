@@ -75,7 +75,7 @@ Completed
   (and (< (length active) 4) (not (get thread active))))
 
 (define-function notify-skipped (thread message)
-  (map stop-peers (function (peer) (send-line peer (array/create "stopped" thread message)))))
+  (map stop-peers (function (peer) (send-event peer "stopped" thread message))))
 
 (define-function check-work ()
   (when enabled
@@ -159,7 +159,7 @@ details. Stopping a job discards its notes. Only the reply closes the request.
       (remember job text activity)
       (map clients (function ((peer name desktop))
         (if (identical? desktop 'v2) (io "progress" peer thread (third job) text activity)
-            (and (not desktop) (= thread 1)) (send-line peer (array/create (append (fourth job) " (working)") text))))))))
+            (and (not desktop) (= thread 1)) (send-event peer (append (fourth job) " (working)") text)))))))
 (export progress)
 ```
 

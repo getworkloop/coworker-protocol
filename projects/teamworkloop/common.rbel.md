@@ -69,6 +69,7 @@ For example, `text/join` asks the adapter to join the parts of a message.
 free for commands.
 
 ```rbel code
+(define-function run-command parts (second (io "run" (prepend parts 'array))))
 (define-function text/join parts (io "join" (prepend parts 'array)))
 (define-function say parts (io "print" (apply text/join parts)))
 ```
@@ -85,6 +86,11 @@ back, a closed connection ends the exchange.
 
 ```rbel code
 (define-function send-line (peer value) (io "frame" peer value))
+(define-function send-event (peer . parts)
+  (send-line peer (prepend parts 'array)))
+(define-function send-welcome (peer version member people enabled . features)
+  (apply send-event (append (list peer version member (prepend people 'array)
+                                  (if enabled t 'false)) features)))
 (def read-peer (peer)
   (let line (io "read" peer)
     (when (identical? line 'null) (error 'disconnected))
@@ -102,6 +108,29 @@ such as `["ready"]` fails before the host sends a command.
     (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
 (define-function store/read--reply (store)
   (rest (rbel/capability "read-call" (read-peer store))))
+```
+
+## What a member asked for
+
+Desktop v2 and RBel clients share the same validation in [io.ts](io.ts).
+The adapter returns one record per request. For example, a read update
+has `operation`, `receipt`, `conversation` and `message` fields. The host
+gets the member from the connection.
+
+Earlier Desktop clients send a receipt and text. Terminal readers send
+only text, so the host supplies a receipt. Both post to conversation 1
+without attachments.
+
+```rbel code
+(define-function client/request (line desktop admission)
+  (if (identical? desktop 'v2)
+      (let request (io "request" line admission)
+        (when (pair? request) (rest request)))
+      (let post (if desktop (safe (decode line))
+                      (array/create (io "random" 16) (io "terminalText" line)))
+        (when (and (pair? post) (identical? (first post) 'array) (= (length post) 3))
+          (record/create "operation" "send" "receipt" (second post) "text" (third post)
+                         "conversation" 1 "files" (array/create))))))
 ```
 
 ## Check paths and message text

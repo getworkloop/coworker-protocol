@@ -94,6 +94,12 @@ Deno.test("RBel data survives a line transport", () => {
 });
 
 Deno.test("Named requests carry one operation and preserve IDs", () => {
+  for (const operation of ["read-through", "stop"]) {
+    assert.deepEqual(
+      readRequest(`(request "r" (${operation} (message 9) (conversation 2)))`),
+      { operation, receipt: "r", conversation: 2, message: 9 },
+    );
+  }
   assert.deepEqual(
     readRequest('(request "c" (create-channel (name "#design")))'),
     ["c", "#design", 1, "create-channel", 0],
