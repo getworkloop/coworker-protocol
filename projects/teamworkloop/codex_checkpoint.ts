@@ -8,7 +8,7 @@ type Thread = {
 
 // Bump when create--hosted-tools changes. Personal actions are optional.
 export function toolVersion(actions: boolean) {
-  return actions ? "discovery-1+actions" : "discovery-1";
+  return actions ? "discovery-2+actions" : "discovery-2";
 }
 
 // Let the worker recover a cached reply or reject a stale request before

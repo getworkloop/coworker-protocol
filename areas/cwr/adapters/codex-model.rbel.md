@@ -1,26 +1,32 @@
 # Codex conversation response
 
-Hello Assistant uses `codex-app-server/operation-runner` below for synthetic delivery and explicit tool calls.
+Hosted chat publishes the final assistant message after the turn succeeds.
+Hello Assistant uses `codex-app-server/operation-runner` for explicit CWR
+operations. Those turns require an accepted operation to finish.
 
-## Text adapter for earlier callers
+## Conversation turns
 
-An optional fourth argument selects the model for this thread. Omit it
-to use the app server default. Each call starts and initializes an app server, then starts a fresh Codex thread.
-The caller supplies the conversation history in the prompt. The adapter collects
-completed assistant messages until the matching turn completes; notifications
-can arrive before the turn-start response. It stops the server after success or
-failure. Calls must be sequential because the app-server connection is shared;
-server requests are not handled yet.
-
-`codex-app-server/reusing-model-turn` instead keeps the initialized server for
-sequential calls, while still starting a fresh thread per turn. Stop it with
-`codex-app-server/stop-model` when finished. A failed turn stops the server;
-the next call starts and initializes another one.
+A tool call must match the active thread and turn. Hosted chat accepts only
+messages marked `final_answer`. Older text threads can omit the phase.
+The app server can send a message or completion before it returns the turn
+ID, so keep the latest answer for each turn until we know which one started.
 
 ```rbel code=codex-model
 (namespace codex-app-server)
 (require "codex-app-server.rbel.md")
-(define-function await-text (thread-id request-id (optional observe))
+(define-function tool-request? (method params thread turn)
+  (and (= method "item/tool/call") turn
+       (= thread (record/get params "threadId"))
+       (= turn (record/get params "turnId"))
+       (not (record/get params "namespace"))
+       (record/get params "callId")))
+
+(define-function reply-message? (item hosted)
+  (and (= (record/get item "type") "agentMessage")
+       (let phase (record/get item "phase")
+         (if hosted (= phase "final_answer") (not (= phase "commentary"))))))
+
+(define-function await-text (thread-id request-id (optional observe) (optional handle-tool))
   (bel/with (turn-id nil completions nil messages nil completed nil
          deadline (rbel/deadline 300))
     (while (not completed)
@@ -29,29 +35,40 @@ the next call starts and initializes another one.
                id (record/get message "id")
                params (record/get message "params"))
           (when observe (observe message))
-          (if (and method id) (error 'codex-server-request-unhandled)
+          (if (and method id)
+                (if (and handle-tool (tool-request? method params thread-id turn-id))
+                    (handle-tool id params)
+                    (error 'codex-server-request-unhandled))
               (and id (= id request-id))
                 (do (set turn-id (record/get (record/get (record/get message "result") "turn") "id"))
                     (if (not turn-id) (error 'codex-turn-start-failed)))
               (and (= (record/get params "threadId") thread-id)
                    (= method "item/completed"))
-                (set messages (prepend messages (list (record/get params "turnId")
-                                          (record/get params "item"))))
+                (let item (record/get params "item")
+                  (when (reply-message? item handle-tool)
+                    (set messages (prepend messages
+                      (list (record/get params "turnId") (record/get item "text"))))))
               (and (= (record/get params "threadId") thread-id)
                    (= method "turn/completed"))
                 (set completions (prepend completions (record/get params "turn"))))))
       (if turn-id
           (set completed (first (bel/some (function (turn) (= (record/get turn "id") turn-id)) completions)))))
     (if (not (= (record/get completed "status") "completed")) (error 'codex-turn-failed))
-    (let entry (first (bel/some (function (entry)
-                       (let item (second entry)
-                         (and (= (first entry) turn-id)
-                              (= (record/get item "type") "agentMessage")
-                              (not (= (record/get item "phase") "commentary"))
-                              (record/get item "text")))) messages))
-      (if (not entry) (error 'codex-missing-assistant-message))
-      (record/get (second entry) "text"))))
+    (let text (record/get messages turn-id)
+      (unless (and text (string? text)) (error 'codex-missing-assistant-message))
+      text)))
 
+```
+
+## Start a fresh text thread
+
+`model-turn` starts and stops the app server for each request. The caller
+supplies conversation history in the prompt and can select a model with
+the fourth argument. For sequential calls, `reusing-model-turn` keeps the
+server open between threads. Call `stop-model` when finished. A failed turn
+stops the server so the next request starts a fresh one.
+
+```rbel code
 (define-function model-turn (key prompt instructions (optional model))
   (try result
     (do (codex-app-server/start)
@@ -212,6 +229,13 @@ show the full CWR outcome.
           (list "contentItems" (wire-array
             (wire-object (list "type" wire-text) (list "text" wire-text))))))))))
 
+(define-function await-chat (thread perform observe)
+  (await-text thread "turn/start" observe
+    (function (rpc params)
+      (acknowledge rpc (safe (perform (record/get params "callId")
+        (record/get params "tool") (record/get params "arguments")))))))
+(export await-chat)
+
 (define-function await-operation (thread perform (optional observe))
   (bel/with (deadline (rbel/deadline 300) turn nil completed nil accepted nil)
     (while (not (and turn completed))
@@ -222,10 +246,7 @@ show the full CWR outcome.
               same (= thread (record/get params "threadId")))
         (when observe (observe message))
         (if (and method rpc)
-              (if (and (= method "item/tool/call") same turn
-                       (= turn (record/get params "turnId"))
-                       (not (record/get params "namespace"))
-                       (record/get params "callId"))
+              (if (tool-request? method params thread turn)
                   (with (name (record/get params "tool")
                           outcome (and (not accepted)
                             (safe (perform (record/get params "callId") name
@@ -354,11 +375,11 @@ reply when a CWR operation fails.
                   answer)))))))))
 (export queued-runner)
 (export with-checkpoint)
-(define-function reply-tools ((optional actions))
-  (let names (if actions '("cwr_reply" "cwr_list_actions" "cwr_invoke_action") '("cwr_reply"))
-    (filter (record/get (working-options "") "dynamicTools")
-      (function (tool) (contains? names (record/get tool "name"))))))
-(export reply-tools)
+(define-function action-tools ()
+  (filter (record/get (working-options "") "dynamicTools")
+    (function (tool)
+      (contains? '("cwr_list_actions" "cwr_invoke_action") (record/get tool "name")))))
+(export action-tools)
 (export operation-result)
 (export await-reply)
 ```

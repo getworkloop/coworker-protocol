@@ -7,6 +7,17 @@ const send = (value: unknown) => console.log(JSON.stringify(value));
 const log = (id: string) => root + "/thread-" + id;
 if (Deno.args[0] !== "app-server") throw Error("Expected app-server");
 let discoveryThread = "";
+function message(
+  threadId: string,
+  text: string,
+  phase = "final_answer",
+  turnId = "turn/start",
+) {
+  send({
+    method: "item/completed",
+    params: { threadId, turnId, item: { type: "agentMessage", phase, text } },
+  });
+}
 function tool(id: number, name: string, args: unknown) {
   send({
     id,
@@ -48,10 +59,11 @@ for await (
       tool(53, "cwr_browse_conversation", { conversation_id, message_id });
     } else {
       const row = page.results[0];
-      tool(54, "cwr_reply", {
-        text: row.author + " " + row.text + " [" + row.conversation_id + "/" +
+      message(
+        discoveryThread,
+        row.author + " " + row.text + " [" + row.conversation_id + "/" +
           row.message_id + "]",
-      });
+      );
       send({
         method: "turn/completed",
         params: {
@@ -115,7 +127,6 @@ for await (
         params.dynamicTools?.map((tool: { name: string }) => tool.name).join(
           ",",
         ) !== [
-          "cwr_reply",
           ...(observe ? ["cwr_list_actions", "cwr_invoke_action"] : []),
           "cwr_list_conversations",
           "cwr_search_conversations",
@@ -391,38 +402,30 @@ for await (
         await new Promise((resolve) => setTimeout(resolve, 25));
       }
     }
-    send({
-      method: "item/completed",
-      params: {
+    if (body === "@assistant missing final") {
+      message(threadId, "Progress only", "commentary");
+      message(threadId, "Private draft", "draft");
+    } else {
+      message(
         threadId,
-        turnId: String(id),
-        item: {
-          type: "agentMessage",
-          phase: "final_answer",
-          text: "Private draft",
-        },
-      },
-    });
-    send({
-      id: 42,
-      method: "item/tool/call",
-      params: {
-        threadId,
-        turnId: String(id),
-        callId: "reply",
-        tool: "cwr_reply",
-        arguments: {
-          text: body === "@assistant invalid reply"
-            ? "invalid\u001breply"
-            : body.startsWith("@assistant\n")
-            ? body
-            : "Reviewed the launch.",
-        },
-      },
-    });
+        body === "@assistant invalid reply"
+          ? "invalid\u001breply"
+          : body.startsWith("@assistant\n")
+          ? body
+          : "Reviewed the launch.",
+      );
+    }
+    message(threadId, "Unrelated turn", "final_answer", "another-turn");
+    message("another-thread", "Unrelated thread");
     send({
       method: "turn/completed",
-      params: { threadId, turn: { id: String(id), status: "completed" } },
+      params: {
+        threadId,
+        turn: {
+          id: String(id),
+          status: body === "@assistant failed turn" ? "failed" : "completed",
+        },
+      },
     });
   }
 }
