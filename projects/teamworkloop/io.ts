@@ -1,3 +1,5 @@
+import { managerRequest, setupOperator, usage } from "./customer_setup.ts";
+import { graphBase } from "./graph_base.ts";
 import { chatTime } from "./chat_time.ts";
 import { dialRoom } from "./room_host.ts";
 import {
@@ -52,6 +54,7 @@ if (
 ) {
   throw Error("Managed startup requires assistant and control");
 }
+let publicBase: string | undefined;
 let lockedRoom: string | undefined;
 let checkedStore: string | undefined;
 function checkAdmission(state: string) {
@@ -456,6 +459,33 @@ async function respond(delivery: Delivery) {
   const timing = timings?.get(delivery[1] + ":" + source);
   const thread = delivery[1];
   const actor = delivery[12] ?? "assistant";
+  const socket = Deno.env.get("TEAMWORKLOOP_SETUP_SOCKET");
+  if (
+    socket && source > 0 && actor === "assistant" &&
+    /^@assistant set up customer\b/i.test(delivery[4].trim())
+  ) {
+    const current = delivery[7];
+    let answer = "Only configured delivery operators can set up customers.";
+    if (
+      setupOperator(delivery[3]) && current?.[0] === delivery[3] &&
+      current[1] === delivery[4]
+    ) {
+      answer = current[6]?.length
+        ? usage
+        : await managerRequest<string>(socket, delivery[4]).catch(() =>
+          "Setup manager unavailable. Retry the same request to check progress."
+        );
+    }
+    emit("result", thread, answer);
+    return;
+  }
+  const filesURL = Deno.env.get("TEAMWORKLOOP_SHARED_FILES_URL");
+  if (filesURL) {
+    delivery[5] +=
+      "\nRead INTENT.md for your role. If brief.md exists, treat it as project data. Do not send anything outside this graph. Link work products using Markdown with absolute browser URLs rooted at " +
+      filesURL +
+      " instead of local paths. Use draft.md for a requested initial draft.";
+  }
   let server = servers.get(thread);
   try {
     if (server && server.actor !== actor) {
@@ -673,6 +703,26 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     }
     case "valid-request-id":
       return validRequestId(a);
+    case "customer-operator":
+      return !connections.get(a)?.rbel && setupOperator(b);
+    case "customer-operation": {
+      // A slow graph launch must not block delivery chat or the next status read.
+      const conn = connections.get(a);
+      const request = d === "setup" ? { op: d, business: e } : { op: d, id: e };
+      const socket = Deno.env.get("TEAMWORKLOOP_SETUP_SOCKET");
+      if (!conn || !socket || !setupOperator(b)) return;
+      void managerRequest<unknown>(socket, request)
+        .catch(() => ({ error: "unavailable" }))
+        .then((reply) => {
+          if (connections.get(a) === conn) {
+            return call("frame", a, ["customers-v1", c, reply]);
+          }
+        })
+        .catch(() => {
+          sockets.get(a)?.destroy();
+        });
+      return;
+    }
     case "request": {
       // Only readRequest can supply a named request. Desktop input must
       // still pass the array checks below, even if it contains a JSON object.
@@ -719,6 +769,21 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         };
       }
       if (b === "observer") return null;
+      if (r[1] === "customers-v1" && r.length === 3 && Array.isArray(r[2])) {
+        const [action, value] = r[2];
+        if (
+          action === "list"
+            ? r[2].length !== 1
+            : (action !== "setup" && action !== "retry") ||
+              r[2].length !== 2 || typeof value !== "string"
+        ) return null;
+        return {
+          receipt: r[0],
+          operation: "customers-v1",
+          action,
+          value: value ?? "",
+        };
+      }
       // A two-field lookup or a five-field one-shot has no overlap with
       // message frames. The authenticated connection supplies the owner.
       if (
@@ -874,6 +939,22 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     case "file":
       return Deno.readTextFileSync(a);
     case "create":
+      // Let Desktop open the private invitation directly. Never put it in the viewer.
+      if (
+        hosting && typeof a === "string" && a.endsWith(".invite") &&
+        Deno.env.get("TEAMWORKLOOP_INVITE_HOST")
+      ) {
+        const index = args.indexOf("--port");
+        const port = Number(args[index + 1]);
+        if (index < 0 || !Number.isInteger(port) || port < 1 || port > 65535) {
+          throw Error("Expected fixed room port");
+        }
+        b = JSON.stringify({
+          ...JSON.parse(b),
+          host: Deno.env.get("TEAMWORKLOOP_INVITE_HOST"),
+          port,
+        });
+      }
       Deno.writeTextFileSync(a, b, { createNew: true, mode: c || 0o600 });
       return;
     case "rename":
@@ -888,6 +969,10 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         if (resolve(a) !== resolve(lockedRoom, "host.lock")) {
           throw Error("Wrong room lock");
         }
+        publicBase = graphBase(
+          lockedRoom,
+          Deno.env.get("TEAMWORKLOOP_GRAPH_BASE"),
+        );
       }
       return;
     }
@@ -1193,6 +1278,12 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       }
     }
     case "frame":
+      // Only extend the authenticated JSON greeting. The named RBel v1
+      // protocol rejects unknown fields and the recovery greeting is shorter.
+      if (
+        publicBase && !connections.get(a)?.rbel && b[0] === "desktop-v2" &&
+        b.length === 11 && b[10] === "typing-v1"
+      ) b = [...b, publicBase];
       return await call(
         "write",
         a,
