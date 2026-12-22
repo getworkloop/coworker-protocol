@@ -4,17 +4,18 @@ Place `INTENT.md` at the root of the workspace, area, or project it guides.
 Use `INTENT.protected.rbel.md` instead when changing the intent should require
 [code owner review](../../config/ci.rbel.md#code-owner-review). Keep one
 intent at that location and update links when changing its name.
-Use the [template](../../resources/templates/INTENT.md). Keep the two required
-sections and omit optional sections that add nothing to a coworker’s decisions.
+
+Every intent must include all ten headings in the [template](../../resources/templates/INTENT.md),
+even for a short task. Keep each section as brief as the work allows.
+If a section has nothing to add, keep its heading and say so briefly.
+For example, under Constraints you might write “No additional constraints
+beyond the parent intent.”
 
 ## Required headings
 
 - **Purpose** explains why the work matters and who benefits.
 - **Desired outcome** describes what a coworker could observe if the work
   succeeds. For ongoing work, describe the condition to maintain.
-
-## Optional headings
-
 - **Context** supplies relevant facts, current conditions, and gaps in knowledge.
 - **Constraints** sets boundaries, including decisions that require authorization.
 - **Judgment** helps coworkers weigh tradeoffs and decide when to seek advice.
