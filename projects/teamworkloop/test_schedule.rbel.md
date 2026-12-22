@@ -8,7 +8,7 @@ Supply absolute times to the store so no clock sleeps are needed.
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
 (set nl (list \lf))
 (io "create" (append root "/codex")
-  (cat "#!/bin/sh" nl "exec deno run -A '" project "/fake_codex.ts' \"$@\"" nl) 448)
+  (text/join "#!/bin/sh" nl "exec deno run -A '" project "/fake_codex.ts' \"$@\"" nl) 448)
 (start-room t)
 (define-function connect-v2 (name (optional endpoint port))
   (let (peer token) (dial "127.0.0.1" endpoint (invite name) 'false)
@@ -18,14 +18,14 @@ Supply absolute times to the store so no clock sleeps are needed.
     peer))
 (set socket (connect-v2 "randall")
      due (decode "4102444800000")
-     create (arr "release" "schedule" 1 due "check the build"))
+     create (array/create "release" "schedule" 1 due "check the build"))
 (define-function send (request)
   (send-line socket request)
   (receive socket))
 (set receipt (send create))
-(assert-equal receipt (arr "schedule" "release" "pending" due 1 "check the build" 'null 'null))
+(assert-equal receipt (array/create "schedule" "release" "pending" due 1 "check the build" 'null 'null))
 (assert-equal (send create) receipt)
-(assert-equal (send (arr "release" "schedule" 1 due "different")) '(array "conflict" "release"))
+(assert-equal (send (array/create "release" "schedule" 1 due "different")) '(array "conflict" "release"))
 (stop socket)
 (set socket (connect-v2 "dan"))
 (assert-equal (send '(array "release" "cancel-schedule")) '(array "conflict" "release"))
@@ -33,11 +33,11 @@ Supply absolute times to the store so no clock sleeps are needed.
 (stop server)
 
 (set database (path "launch.sqlite"))
-(define-function reopen () (set room (open-log database "assistant")))
-(define-function request args (query room (apply arr args)))
+(define-function reopen () (set room (store/open database "assistant")))
+(define-function request args (store/query room (apply array/create args)))
 (define-function status (key) (fourth (request "get-schedule" "randall" key)))
 (reopen)
-(assert-equal (request "next-time") (arr due))
+(assert-equal (request "next-time") (array/create due))
 (assert-equal (request "wake" (decode "4102444799999")) '(array))
 (assert-equal (request "jobs") '(array))
 (assert-equal (length (request "wake" due)) 2)
@@ -117,16 +117,16 @@ the control socket reports the log is frozen.
 ```rbel code
 (set clock (append root "/clock.ts"))
 (io "create" clock
-  (cat "Date.now = () => { try { Deno.statSync(import.meta.dirname + '/tomorrow'); return 4102531200000; }"
+  (text/join "Date.now = () => { try { Deno.statSync(import.meta.dirname + '/tomorrow'); return 4102531200000; }"
        " catch { return 4102444790000; } };" nl "await import('" driver "');" nl))
-(set control-host (io "start" (arr "deno" "run" "-A" clock "chat" "host" folder "--port" "0"
+(set control-host (io "start" (array/create "deno" "run" "-A" clock "chat" "host" folder "--port" "0"
                               "--assistant" "--control") project env)
      control-port (io "replace" (io "read" control-host) "Listening on 127.0.0.1 " "")
      socket (connect-v2 "randall" control-port))
-(assert-equal (fourth (send (arr "drain-test" "schedule" 1 due "morning"))) "pending")
+(assert-equal (fourth (send (array/create "drain-test" "schedule" 1 due "morning"))) "pending")
 (stop socket)
 (define-function control (action)
-  (let (_ code output errors) (io "run" (arr "deno" "run" "-A" (append project "/status.ts") folder action))
+  (let (_ code output errors) (io "run" (array/create "deno" "run" "-A" (append project "/status.ts") folder action))
     (unless (= code 0) (error errors))
     (decode output)))
 (set drained (control "drain"))
@@ -155,7 +155,7 @@ the control socket reports the log is frozen.
 (request "schedule" "dan" "other" "run elsewhere" 2 3 1)
 (stop room)
 (start-room t)
-(assert-equal (io "read" server) (cat "Started " (second held)))
+(assert-equal (io "read" server) (text/join "Started " (second held)))
 (set concurrent (io "read" server))
 (unless (starts-with? concurrent "Started ") (error 'blocked-other-room))
 (assert-equal (io "read" server) (io "replace" concurrent "Started" "Completed"))
@@ -203,10 +203,10 @@ the control socket reports the log is frozen.
 (io "create" (append restricted "/cwr.rbel.md")
   (io "replace" (io "file" (append project "/cwr.rbel.md"))
     "worker assistant (read-resource reply_to--message" "worker assistant (read-resource"))
-(set room (io "start" (arr binary "--project" restricted database "assistant")))
+(set room (io "start" (array/create binary "--project" restricted database "assistant")))
 (assert-equal (receive room) '(array "ready"))
 (assert-equal (request "schedule" "randall" "new" "new" 1 30 1) '(array "conflict" "new"))
-(assert-equal (request "chat-schedule" (second pending-chat) (arr "3 pm UTC" 30 "check") 15) '(array))
+(assert-equal (request "chat-schedule" (second pending-chat) (array/create "3 pm UTC" 30 "check") 15) '(array))
 (map ordered (function (job) (assert-equal (request "start-scheduled" (second job)) '(array))))
 (assert-equal (request "wake" 20) '(array))
 (assert-equal (map '("first" "second" "later") status) '("skipped" "skipped" "skipped"))
@@ -229,15 +229,15 @@ has been cancelled. Only an actual timer callback can wake this host.
 ```rbel code
 (set live-clock (append root "/live.ts"))
 (io "create" live-clock
-  (cat "Date.now = () => { try { Deno.statSync(import.meta.dirname + '/again'); return 4102444801000; } catch {}"
+  (text/join "Date.now = () => { try { Deno.statSync(import.meta.dirname + '/again'); return 4102444801000; } catch {}"
        " try { Deno.statSync(import.meta.dirname + '/advance'); return 4102444800000; }"
        " catch { return 4102444799000; } };" nl "await import('" driver "');" nl))
-(set live-host (io "start" (arr "deno" "run" "-A" live-clock "chat" "host" folder "--port" "0"
+(set live-host (io "start" (array/create "deno" "run" "-A" live-clock "chat" "host" folder "--port" "0"
                                 "--assistant") project env)
      live-port (io "replace" (io "read" live-host) "Listening on 127.0.0.1 " "")
      socket (connect-v2 "randall" live-port))
-(assert-equal (fourth (send (arr "live" "schedule" 1 due "live timer"))) "pending")
-(assert-equal (fourth (send (arr "early" "schedule" 1 (decode "4102444799500") "earlier"))) "pending")
+(assert-equal (fourth (send (array/create "live" "schedule" 1 due "live timer"))) "pending")
+(assert-equal (fourth (send (array/create "early" "schedule" 1 (decode "4102444799500") "earlier"))) "pending")
 (assert-equal (fourth (send '(array "early" "cancel-schedule"))) "cancelled")
 (stop socket)
 (io "create" (append root "/advance") "")
@@ -246,7 +246,7 @@ has been cancelled. Only an actual timer callback can wake this host.
 (assert-equal (io "read" live-host) (io "replace" started "Started" "Completed"))
 ; Start from an empty timer again. No cancellation or restart can rearm it.
 (set socket (connect-v2 "randall" live-port))
-(assert-equal (fourth (send (arr "only" "schedule" 1 (decode "4102444801000") "creation only"))) "pending")
+(assert-equal (fourth (send (array/create "only" "schedule" 1 (decode "4102444801000") "creation only"))) "pending")
 (stop socket)
 (io "create" (append root "/again") "")
 (set started (io "read" live-host))

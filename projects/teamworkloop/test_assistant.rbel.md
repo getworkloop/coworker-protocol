@@ -8,7 +8,7 @@ the host has stopped, then verify that exactly one reply survives restart.
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
 (set nl (list \lf))
 (io "create" (append root "/codex")
-  (cat "#!/bin/sh" nl "exec deno run -A '" project "/fake_codex.ts' \"$@\" block" nl) 448)
+  (text/join "#!/bin/sh" nl "exec deno run -A '" project "/fake_codex.ts' \"$@\" block" nl) 448)
 (start-room t)
 (set laptop (join-person "randall")
      initial '("randall> ignore @assistant" "randall> @assistant review the launch"))
@@ -52,7 +52,7 @@ after joining. Existing participants retain their own authorized histories.
 
 ```rbel code
 (define-function expand-room (name)
-  (let (_ status output errors) (io "run" (arr "deno" "run" "-A" driver "add_member" folder name))
+  (let (_ status output errors) (io "run" (array/create "deno" "run" "-A" driver "add_member" folder name))
     (unless (= 0 status) (error errors))))
 (expand-room "justin")
 (start-room t)

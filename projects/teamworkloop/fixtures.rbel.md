@@ -10,11 +10,11 @@ output. The adapter removes fixtures and stops children on exit.
 (set root (io "temp") folder (append root "/room")
      driver (append project "/io.ts")
      env (list 'object (list "TEAMWORKLOOP_CODEX_HOME" root)
-               (list "PATH" (cat root ":" (io "env" "PATH")))))
+               (list "PATH" (text/join root ":" (io "env" "PATH")))))
 (define-function assert-equal (actual expected)
   (unless (= actual expected) (error (list 'unexpected actual 'wanted expected))))
 (define-function start-chat args
-  (io "start" (append (arr "deno" "run" "-A" driver "chat") args) project env))
+  (io "start" (append (array/create "deno" "run" "-A" driver "chat") args) project env))
 (define-function start-room (assistant)
   (set server (apply start-chat (append (list "host" folder "--port" "0")
                                       (when assistant '("--assistant")))))
