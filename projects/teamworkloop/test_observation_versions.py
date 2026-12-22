@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from store_wire import command, replies
+from store_wire import command, replies, reply
 
 app = Path(__file__).resolve().parent
 binary = app.parent / "rbel-log/target/debug/rbel-log"
@@ -83,6 +83,32 @@ with tempfile.TemporaryDirectory() as root:
     for row in run([read[0], "randall", *read[2:]], [save[0], "randall", *save[2:]]):
         assert row[0] == "observation-error" and row[2] == "denied"
     print("Passed edited-message retry, stale write, empty jobs, audience, absent rubric, resource access and join cutoff")
+
+
+# A Desktop observation read must still work after a long conversation.
+# Keep the original message and grades while newer records accumulate.
+with tempfile.TemporaryDirectory() as root:
+    db = Path(root) / "history.sqlite"
+    read = ["observations", "jose", "read", [2], 1]
+    _, original = run(["send", "randall", "post", "Original", 1, 1], read)
+    first = ["observations", "jose", "first", [2, original[2], 1, None], 1]
+    last = ["observations", "assistant", "last", [2, original[2], 2, "Verified"], 1]
+    posts = [["send", "randall", f"post-{i}", f"{i} " + "history " * 64, 1, i + 2]
+             for i in range(100)]
+    older, *_, newer = run(first, *posts, last)
+    # Start the deadline after replay. A scan of every message body used
+    # to block other Desktop requests until the host timed out.
+    with subprocess.Popen([binary, "--project", app, db, "protocol-eng"],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as host:
+        assert reply(host.stdout.readline().removesuffix("\n")) == ["ready"]
+        try:
+            output, _ = host.communicate((command(read) + "\n") * 3, timeout=30)
+        except subprocess.TimeoutExpired:
+            host.kill()
+            raise
+        assert host.returncode == 0
+        assert [row[5] for row in replies(output)] == [[newer[2], older[2]]] * 3
+    print("Passed observation order after 100 posts and restart")
 
 
 # Reproduce a saved assistant edit from before personal integrations were
