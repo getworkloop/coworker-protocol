@@ -148,8 +148,10 @@ without interrupting the worker again.
   (send-line peer (array/create "stops-ready")))
 
 (define-function stop-response (peer name receipt n source)
-  (let result (store/query-fields store "stop" "member" name "conversation" n
-                      "message" source "receipt" receipt)
+  (let result (if (> source 0)
+                  (store/query-fields store "stop" "member" name "conversation" n
+                    "message" source "receipt" receipt)
+                  (array/create "denied"))
     (if (= "stopped" (second result))
         (do (worker/interrupt n source) (publish-schedules)
             (map stop-peers (function (socket) (send-line socket (array/create "stopped" n source))))
@@ -162,7 +164,8 @@ without interrupting the worker again.
 ## Keep a reader’s devices in sync
 
 When someone reads through a message on one device, the host sends the
-updated position to that person’s subscribed connections. The receipt
+updated position to that person’s subscribed connections. A nonpositive
+message number leaves the position unchanged. The receipt
 goes back to the device that advanced the position.
 
 ```rbel code
@@ -172,8 +175,9 @@ goes back to the device that advanced the position.
     (send-line peer (array/create "read-position" n through)))))
 
 (define-function advance-read (peer name n id receipt)
-  (let through (second (store/query-fields store "read-through"
-                       "member" name "conversation" n "message" id))
+  (let through (second (if (> id 0)
+                       (store/query-fields store "read-through" "member" name "conversation" n "message" id)
+                       (store/query-fields store "read-position" "member" name "conversation" n)))
     (map clients (function ((socket member desktop))
       (when (and (= name member) (contains? read-peers socket))
         (send-line socket (array/create "read-position" n through (if (= peer socket) receipt 'null))))))))
