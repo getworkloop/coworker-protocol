@@ -1,11 +1,52 @@
 import { strict as assert } from "node:assert";
-import { printData, readData } from "./wire.ts";
+import {
+  printData,
+  printValue,
+  readCall,
+  readData,
+  storeCommand,
+} from "./wire.ts";
 import {
   printEvent,
   readEvent,
   readRequest,
   request,
 } from "./graph_protocol.ts";
+
+Deno.test("Private pipes carry operations and plain lists", () => {
+  assert.deepEqual(readCall("(ready)"), ["ready"]);
+  assert.deepEqual(readCall("(messages)"), ["messages"]);
+  assert.equal(storeCommand(["catalog-read"]), "(catalog-read)");
+  assert.equal(
+    storeCommand(["history", { member: "dan", conversation: 2 }]),
+    '(history (member "dan") (conversation 2))',
+  );
+  assert.equal(
+    storeCommand(["read-through", {
+      member: "dan",
+      conversation: 2,
+      message: 9,
+    }]),
+    '(read-through (member "dan") (conversation 2) (message 9))',
+  );
+  assert.throws(() => storeCommand(["read-through", "dan", 9, "", 2]));
+  const row = ["", [], null, false, 1797552000123, "one\r\ntwo", {
+    files: [[]],
+  }];
+  const line = `(messages ${printValue(row)})`;
+  assert(!line.includes("(array"));
+  assert.deepEqual(readCall(line), ["messages", row]);
+  for (
+    const invalid of [
+      '(array "ready")',
+      '("ready")',
+      "(messages (array))",
+      "(ready) (jobs)",
+    ]
+  ) {
+    assert.throws(() => readCall(invalid));
+  }
+});
 
 Deno.test("RBel data survives a line transport", () => {
   const value = [
