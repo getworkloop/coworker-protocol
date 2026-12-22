@@ -134,6 +134,17 @@ class Log(unittest.TestCase):
         self.run_doc('(show (= (log/read "log" 0) (list 1 nil)))', "t")
         self.run_doc('(show (log/read "log" 1))', "nil")
 
+    def test_append_unary_ids_across_printer_limit(self):
+        # Legacy wire IDs arrive as unary numbers. The old decimal printer
+        # scanned the ID and base 10 together, stalling above 4096 cells.
+        ids = (4086, 4087, 4089, -4087)
+        for position, n in enumerate(ids):
+            self.run_doc(f'(show (log/append "log" {position} (json/decode "{n}")))',
+                         str(position + 1))
+        with sqlite3.connect(self.root / "log.db") as db:
+            rows = db.execute("SELECT entry FROM log ORDER BY position").fetchall()
+        self.assertEqual(rows, [(f'["integer","{n}"]',) for n in ids])
+
     def test_recovered_wire_ids(self):
         # The compatibility functions exercise the same tagged protocol on
         # older hosts. Also check the schema reader against the same IDs.
