@@ -9,11 +9,11 @@ publish the new file after CWR verifies every reader's history.
 (require "~@/projects/teamworkloop/common.rbel.md")
 (define-function histories (db role people)
   (let p (store/open db role)
-    (unless (= '(array) (store/query p "next")) (error 'pending-response))
+    (when (store/query p "next") (error 'pending-response))
     (let rows (map people (function (person)
-                (apply array/create (apply append
-                  (map (rest (store/query p "directory")) (function (room)
-                    (rest (store/query-fields p "history" "member" person "conversation" (second room)))))))))
+                (apply append
+                  (map (store/query p "directory") (function (room)
+                    (store/query-fields p "history" "member" person "conversation" (second room)))))))
       (io "stop" p)
       rows)))
 (define-function tag (name) (array/create "symbol" name))
@@ -65,7 +65,7 @@ publish the new file after CWR verifies every reader's history.
         (io "sql" stage "UPDATE log SET entry=? WHERE position=1"
           (array/create (encode (packed (tag "cwr-log-v1") (tag "launch") (second target)))))
         (io "sql" stage "INSERT INTO log(entry) VALUES (?)" (array/create (encode change))))
-      (unless (= (histories stage (first target) (fourth target)) (append before '((array))))
+      (unless (= (histories stage (first target) (fourth target)) (append before (list nil)))
         (error 'history-mismatch))
       (issue--invitation name)
       (io "rename" stage dest)

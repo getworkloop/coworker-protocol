@@ -17,10 +17,10 @@ of an already answered mention keeps its saved cursor.
 (define-function deliver (thread message author question actor)
   (let (_ through mode) (io "delivery-plan" folder thread message actor)
     (if (= mode "defer") (io "defer" thread)
-        (let (_ instructions messages question-row parent-row model version)
+        (let (instructions messages question-row parent-row model version)
              (store/query store "undelivered" through message mode thread actor)
-          (io "codex" (array/create folder thread message author question instructions messages
-                           question-row parent-row model version mode actor))))))
+          (deliver-to-codex folder thread message author question instructions messages
+                           question-row parent-row model version mode actor)))))
 ```
 
 ## Take the next request
@@ -51,7 +51,7 @@ Completed
 ; A running mention is also a durable job. An interrupted slot has
 ; lost its key but retains its nonzero source until its result arrives.
 (define-function counts ()
-  (array/create (if enabled (second (store/query store "job-count")) 0)
+  (list (if enabled (first (store/query store "job-count")) 0)
        (length active)
        (length (filter active (function (job) (second job))))
        (length (filter active (function (job)
@@ -79,16 +79,16 @@ Completed
 
 (define-function check-work ()
   (when enabled
-    (map (rest (store/query store "jobs" "worker"))
+    (map (store/query store "jobs" "worker")
       (function ((_ key question author thread message scheduled posted files actor))
         (when (available thread)
           (let plan (when (and (= actor "assistant") (not (identical? scheduled t))) (io "chat-time" question posted files))
             (if (rest plan)
                 (let result (store/query store "chat-schedule" key plan (io "now"))
-                  (if (rest result) (do (broadcast result nil nil thread) (schedules-changed))
+                  (if result (do (broadcast result nil nil thread) (schedules-changed))
                       (notify-skipped thread message)))
                 (or (not (identical? scheduled t))
-                    (second (store/query store "start-scheduled" key)))
+                    (first (store/query store "start-scheduled" key)))
                 (do (when (identical? scheduled t) (bel/push thread scheduled-threads))
                     (start-job thread key message author question actor))
                 (do (notify-skipped thread message) (publish-schedules)))))))
@@ -128,7 +128,7 @@ CWR to read only if the conversation still has the same active request.
   (let job (get thread active)
     (io "discovered" thread
       (if (and (second job) (= source (third job)))
-          (store/query store "discover" (second job) name args thread)
+          (first (store/query store "discover" (second job) name args thread))
           'null))))
 (export discover)
 ```
@@ -141,7 +141,7 @@ details. Stopping a job discards its notes. Only the reply closes the request.
 
 ```rbel code=reply
 (define-function remember (job text activity)
-  (with (detail (and (pair? activity) (identical? (first activity) 'array))
+  (with (detail (activity? activity)
           notes (first (drop job 4)) count (or (first (drop job 5)) 0))
     (with (coworker (and detail (= (third activity) "coworker"))
            note (if detail (io "activity-note" activity)
@@ -179,12 +179,12 @@ I couldn't finish this request. Please mention me again to retry.
              answer (if valid raw (io "trim" retry-message)))
         (let work (when (drop job 4)
           (let (notes count) (drop job 4)
-            (append (array/create "work-v1" count) (if (drop notes 32)
+            (work-summary count (if (drop notes 32)
               (bel/cons "Earlier updates omitted." (reverse (take notes 31)))
               (reverse notes)))))
           (broadcast (apply store/query (append (list store "reply" key answer (io "now"))
             (if valid (when work (list 1 work))
-                  (list 1 (or work (array/create)) "failed")))) nil nil thread))
+                  (list 1 (or work (work-summary nil nil)) "failed")))) nil nil thread))
         (say (io "trim" completed-label) " " key))))
   (when (contains? scheduled-threads thread)
     (set scheduled-threads (filter scheduled-threads (function (n) (not (= n thread)))))

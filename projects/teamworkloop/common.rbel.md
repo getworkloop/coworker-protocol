@@ -88,6 +88,8 @@ back, a closed connection ends the exchange.
 (define-function send-line (peer value) (io "frame" peer value))
 (define-function send-event (peer . parts)
   (send-line peer (prepend parts 'array)))
+(define-function resume-post (deliveries n)
+  (io "resume-post" (prepend deliveries 'array) n))
 (define-function send-welcome (peer version member people enabled . features)
   (apply send-event (append (list peer version member (prepend people 'array)
                                   (if enabled t 'false)) features)))
@@ -108,6 +110,25 @@ such as `["ready"]` fails before the host sends a command.
     (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
 (define-function store/read--reply (store)
   (rest (rbel/capability "read-call" (read-peer store))))
+```
+
+## Worker and operator messages
+
+A worker delivery holds the conversation, its history and the current
+request together. The host also expects one list of counts for each
+maintenance decision. Keep the ordering and encoding here so a worker
+can count jobs without handling the transport format.
+
+```rbel code
+(define-function deliver-to-codex parts (io "codex" (prepend parts 'array)))
+(define-function transition (id admission frozen counts)
+  (io "transition" id admission frozen (prepend counts 'array)))
+(define-function report-status (id admission counts frozen)
+  (io "status" id admission (prepend counts 'array) frozen))
+(define-function activity? (value)
+  (and (pair? value) (identical? (first value) 'array)))
+(define-function work-summary (count notes)
+  (if count (append (array/create "work-v1" count) notes) (array/create)))
 ```
 
 ## What a member asked for
@@ -234,8 +255,13 @@ uses the operation name to track writes awaiting acknowledgement.
 `store/query-fields` names the arguments when their roles matter. For
 example, the member comes from the authenticated connection.
 
+The caller gets the values after the operation name. An empty history
+returns `nil`. A read position is a single value, so the caller takes
+`first`. When another process needs the whole reply as one field,
+`store/frame` preserves the distinction between an empty list and text.
+
 ```rbel code
-(def exchange (store command writer)
+(define-function exchange (store command writer)
   (let operation (first command)
     (io "write" store (rbel/capability writer (prepend command 'array)) operation)
     (let (kind . values) (store/read--reply store)
@@ -244,9 +270,11 @@ example, the member comes from the authenticated connection.
                           (= operation "read-through") "read-position"
                           operation))
         (error 'unexpected-store-reply))
-      (if (= operation "discover") (first values) (prepend values 'array)))))
+      values)))
 (define-function store/query (store . command)
   (exchange store command "write-call"))
+(define-function store/frame (store . command)
+  (prepend (exchange store command "write-call") 'array))
 (define-function store/query-fields (store . command)
   (exchange store command "write-fields"))
 ```
@@ -282,7 +310,7 @@ This example closes the disposable store after reading the reply.
   (let catalog (store/query store "catalog-read")
     (io "stop" store)
     catalog))
-=> (array (array 1 "#general" 0 0 "open" 0))
+=> ((array 1 "#general" 0 0 "open" 0))
 ```
 
 After [building the host](README.md#start-the-host), run the

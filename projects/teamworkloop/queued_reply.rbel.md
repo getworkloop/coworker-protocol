@@ -17,13 +17,13 @@ a network listener.
 (define-function save-thread (room id through protocol answer)
   (io "save-checkpoint" folder room id through (array/create protocol (or answer 'null))))
 (set run (codex-app-server/queued-runner load-thread save-thread))
-(let job (second (request "jobs"))
+(let job (first (request "jobs"))
   (when job
     (let (_ key question author room source) job
       (let answer
         (run room source
           (function (through)
-            (let (_ instructions messages current parent model version)
+            (let (instructions messages current parent model version)
                  (request "undelivered" through source "" room)
               (record/create 'invocation_ref key 'messages (append (rest messages) (list current)))))
           "Read cwr_deliver. Reply to the last message by calling cwr_reply once."
