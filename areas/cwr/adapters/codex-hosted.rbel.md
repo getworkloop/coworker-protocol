@@ -246,7 +246,7 @@ out of commentary itself.
              method (record/get event "method") done (= method "item/completed"))
         (if (= (record/get event "id") "turn/start")
             (do (set turn (record/get (record/get (record/get event "result") "turn") "id"))
-                (when turn (emit "interrupt" (codex-app-server/operation-line "turn/interrupt"
+                (when turn (emit "interrupt" (codex-app-server/encode--operation "turn/interrupt"
                   (record/create "threadId" thread "turnId" turn)))))
             (and turn (= (record/get params "threadId") thread)
                  (= (record/get params "turnId") turn)

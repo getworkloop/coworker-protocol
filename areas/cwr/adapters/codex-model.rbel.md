@@ -165,14 +165,14 @@ interrupt request to send only if the user stops the turn.
 (define-function operation-send (message schema)
   (codex-app-server/write-line (json/encode message schema)))
 
-(define-function operation-line (method params)
+(define-function encode--operation (method params)
   (json/encode (record/create "id" method "method" method "params" params)
                operation-schema))
 
 (define-function operation-request (method params)
-  (codex-app-server/write-line (operation-line method params)))
+  (codex-app-server/write-line (encode--operation method params)))
 
-(export operation-line)
+(export encode--operation)
 (export operation-request)
 
 (define-function operation-result (method)

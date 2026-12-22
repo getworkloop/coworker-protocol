@@ -17,7 +17,7 @@ starting Codex.
                            codex-app-server/response-schema)
            '(("result" (("ok" t) ("a" (1 nil nil)))))))
     (error 'codex-response-json-mismatch))
-(unless (= (codex-app-server/operation-line "turn/start"
+(unless (= (codex-app-server/encode--operation "turn/start"
              (record/create "threadId" "abc" "input" nil))
            "{\"id\":\"turn/start\",\"method\":\"turn/start\",\"params\":{\"threadId\":\"abc\",\"input\":[]}}")
   (error 'codex-empty-input-mismatch))
