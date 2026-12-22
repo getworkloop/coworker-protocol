@@ -104,7 +104,9 @@
          (fn (value)
            (if (compact value) (append (cadr (car (cdr (cdr (cddr value))))) nil)
                (and (foreign value) (part 'integer value)) (formatting value)
-               (and (rbel/integer/reference-number value) (int value)) (formatting value)
+               (and (rbel/integer/reference-number value) (int value))
+                 ; Bel counts any proper numerator list. The exact formatter expects only t cells.
+                 (onerr (prs value) (formatting value))
                (err 'expected-integer)))
        rbel/integer/public-number
          (fn (value) (or (foreign value) (rbel/integer/reference-number value)))

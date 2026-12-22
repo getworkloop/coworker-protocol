@@ -146,6 +146,10 @@ class Log(unittest.TestCase):
             rows = db.execute("SELECT entry FROM log ORDER BY position").fetchall()
         self.assertEqual(rows, [(f'["integer","{n}"]',) for n in ids])
 
+    def test_unary_integer_counts_non_t_cells(self):
+        self.run_doc("""(show (log/append "log" 0 '(lit num (+ (a b) (t)) (+ nil (t)))))""", "1")
+        self.run_doc('(show (second (log/read "log" 0)))', "2")
+
     def test_recovered_wire_ids(self):
         # The compatibility functions exercise the same tagged protocol on
         # older hosts. Also check the schema reader against the same IDs.
