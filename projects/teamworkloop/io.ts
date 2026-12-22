@@ -558,7 +558,7 @@ async function respond(delivery: Delivery) {
     emit("result", thread, null);
   }
 }
-// Arguments are JSON values supplied by the local RBel program.
+// The local program supplies one RBel call. Each client adapter owns its external format.
 // deno-lint-ignore no-explicit-any
 async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
   switch (op) {

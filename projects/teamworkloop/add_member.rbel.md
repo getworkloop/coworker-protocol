@@ -16,9 +16,15 @@ publish the new file after CWR verifies every reader's history.
                     (store/query-fields p "history" "member" person "conversation" (second room)))))))
       (io "stop" p)
       rows)))
-(define-function tag (name) (host/sequence (list "symbol" name)))
-(define-function number-tag (n) (host/sequence (list "integer" (rbel/integer/to-text n))))
-(define-function packed values (host/sequence (prepend values "list")))
+```
+
+The SQLite log stores the original tagged JSON records. Match that
+format for the new revision so existing readers can replay both versions.
+
+```rbel code
+(define-function tag (name) (list 'array "symbol" name))
+(define-function number-tag (n) (list 'array "integer" (rbel/integer/to-text n)))
+(define-function packed values (append '(array "list") values))
 (set current nil version nil)
 (define-function scan (change)
   (let (_ kind op stamp rows sends) change

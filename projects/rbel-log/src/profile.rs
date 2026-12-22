@@ -33,13 +33,14 @@ fn echo_timings() {
         Ok("0".into())
     });
     let times = events.clone();
-    host.bind("log", move |input| {
+    host.bind_value("log", move |input| {
+        let args = storage_args(input).map_err(|e| e.to_string())?;
         let start = Instant::now();
-        let value = request(&db, input).map_err(|e| e.to_string())?;
-        if input.starts_with(r#"["append","#) {
+        let value = request(&db, &args).map_err(|e| e.to_string())?;
+        if args.first().is_some_and(|op| op == "append") {
             times.borrow_mut().extend([start, Instant::now()]);
         }
-        Ok(value.to_string())
+        Ok(value)
     });
     // Keep the codec intact and delimit packing and the nested JSON encoding.
     let mut codec = include_str!("../log.rbel.md").to_owned();

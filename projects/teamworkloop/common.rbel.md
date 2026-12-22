@@ -17,22 +17,21 @@ The first word tells the receiver what to do. `(catalog-read)` asks for
 the conversations already in a room. `(conversations)` is a reply with
 no rows. Neither side needs a label for the container.
 
-The evaluator’s host interface still expects tagged values in memory.
-`host/sequence` marks a list at that boundary so an empty list stays
-distinct from empty text. The private writer uses the first item as the
-operation and leaves the tag off the wire.
+The private writer takes an ordinary list. Its first item names the
+operation. RBel represents both empty text and the empty list as `nil`,
+so use the symbol `empty-list` when a field must carry `()`. An empty
+string still travels as `""`.
 
 ```rbel code
 (namespace nil)
 (define-function fourth (items) (third (rest items)))
-(define-function host/sequence (items) (prepend items 'array))
 ```
 
 ```rbel example=catalog-command
-(rbel/capability "write-call" (host/sequence '("catalog-read")))
+(rbel/capability "write-call" '("catalog-read"))
 => "(catalog-read)"
 
-(rbel/capability "write-call" (host/sequence '("conversations")))
+(rbel/capability "write-call" '("conversations"))
 => "(conversations)"
 ```
 
@@ -58,7 +57,7 @@ the named value.
 
 ```rbel code
 (define-function io parts
-  (rbel/write-text (rbel/capability "write-call" (host/sequence parts)) rbel/stdout)
+  (rbel/write-text (rbel/capability "write-call" parts) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout)
   (rbel/capability "read-value" (or (rbel/read-line rbel/stdin) (error 'adapter-closed))))
 (define-function field (object key) (second (get key (rest object))))
@@ -73,13 +72,13 @@ the arguments after the statement as query parameters.
 
 ```rbel code
 (define-function start-process (command . options)
-  (apply io (append (list "start" (host/sequence command)) options)))
+  (apply io (append (list "start" command) options)))
 (define-function run-process (command . options)
-  (apply io (append (list "run" (host/sequence command)) options)))
+  (apply io (append (list "run" command) options)))
 (define-function run-command parts (second (run-process parts)))
 (define-function sql (database statement . parameters)
-  (io "sql" database statement (host/sequence parameters)))
-(define-function text/join parts (io "join" (host/sequence parts)))
+  (io "sql" database statement (or parameters 'empty-list)))
+(define-function text/join parts (io "join" (or parts 'empty-list)))
 (define-function say parts (io "print" (apply text/join parts)))
 ```
 
@@ -96,11 +95,11 @@ back, a closed connection ends the exchange.
 ```rbel code
 (define-function send-line (peer value) (io "frame" peer value))
 (define-function send-event (peer . parts)
-  (send-line peer (host/sequence parts)))
+  (send-line peer parts))
 (define-function resume-post (deliveries n)
-  (io "resume-post" (host/sequence deliveries) n))
+  (io "resume-post" (or deliveries 'empty-list) n))
 (define-function send-welcome (peer version member people enabled . features)
-  (apply send-event (append (list peer version member (host/sequence people)
+  (apply send-event (append (list peer version member (or people 'empty-list)
                                   (if enabled t 'false)) features)))
 (define-function read-peer (peer)
   (let line (io "read" peer)
@@ -118,7 +117,7 @@ such as `["ready"]` fails before the host sends a command.
   (let line (read-peer peer)
     (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
 (define-function store/read--reply (store)
-  (rest (rbel/capability "read-call" (read-peer store))))
+  (rbel/capability "read-call" (read-peer store)))
 ```
 
 ## Worker and operator messages
@@ -129,15 +128,15 @@ maintenance decision. Keep the ordering and encoding here so a worker
 can count jobs without handling the transport format.
 
 ```rbel code
-(define-function deliver-to-codex parts (io "codex" (host/sequence parts)))
+(define-function deliver-to-codex parts (io "codex" parts))
 (define-function transition (id admission frozen counts)
-  (io "transition" id admission frozen (host/sequence counts)))
+  (io "transition" id admission frozen counts))
 (define-function report-status (id admission counts frozen)
-  (io "status" id admission (host/sequence counts) frozen))
+  (io "status" id admission counts frozen))
 (define-function activity? (value)
   (and (pair? value) (identical? (first value) 'array)))
 (define-function work-summary (count notes)
-  (host/sequence (when count (append (list "work-v1" count) notes))))
+  (or (when count (append (list "work-v1" count) notes)) 'empty-list))
 ```
 
 ## What a member asked for
@@ -154,7 +153,7 @@ without attachments.
 ```rbel code
 (define-function initial-post (receipt text)
   (record/create "operation" "send" "receipt" receipt "text" text
-                 "conversation" 1 "files" (host/sequence nil)))
+                 "conversation" 1 "files" 'empty-list))
 (define-function client/request (line desktop admission)
   (if (identical? desktop 'v2)
       (let request (io "request" line admission)
@@ -170,8 +169,8 @@ An earlier client sends no files. The attachment field still needs to
 reach the store as an empty collection.
 
 ```rbel example=empty-attachments
-(encode (record/get (initial-post "r1" "hello") "files"))
-=> "[]"
+(rbel/capability "write-call" (list "files" (record/get (initial-post "r1" "hello") "files")))
+=> "(files ())"
 ```
 
 ## Check paths and message text
@@ -283,7 +282,7 @@ returns `nil`. A read position is a single value, so the caller takes
 ```rbel code
 (define-function exchange (store command writer)
   (let operation (first command)
-    (io "write" store (rbel/capability writer (host/sequence command)) operation)
+    (io "write" store (rbel/capability writer command) operation)
     (let (kind . values) (store/read--reply store)
       (unless (= kind (if (= operation "history") "messages"
                           (= operation "catalog-read") "conversations"
@@ -294,14 +293,14 @@ returns `nil`. A read position is a single value, so the caller takes
 (define-function store/query (store . command)
   (exchange store command "write-call"))
 (define-function store/frame (store . command)
-  (host/sequence (exchange store command "write-call")))
+  (or (exchange store command "write-call") 'empty-list))
 (define-function store/query-fields (store . command)
   (exchange store command "write-fields"))
 ```
 
 ```rbel example=mark-read
 (rbel/capability "write-fields"
-  (host/sequence '("read-through" "member" "dan" "conversation" 2 "message" 9)))
+  '("read-through" "member" "dan" "conversation" 2 "message" 9))
 => "(read-through (member \"dan\") (conversation 2) (message 9))"
 ```
 

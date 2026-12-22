@@ -18,7 +18,7 @@ that envelope, message text and discovery results are RBel data.
 (namespace codex-app-server)
 (require "~@/areas/cwr/adapters/codex-model.rbel.md")
 (define-function emit values
-  (rbel/write-text (rbel/capability "write-call" (prepend values 'array)) rbel/stdout)
+  (rbel/write-text (rbel/capability "write-call" values) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 (define-function outbound (line) (emit "write" line))
 ; Use the native tagged decoder for long tool results and resumed threads.

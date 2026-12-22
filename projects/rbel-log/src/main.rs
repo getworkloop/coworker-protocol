@@ -1,8 +1,7 @@
 mod wire;
 mod snapshot;
-use rbel_host::RbelHost;
+use rbel_host::{RbelHost, RbelValue as Value};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
-use serde_json::{json, Value};
 use std::io::{self, IsTerminal};
 use std::{env, error::Error, path::Path, thread, time::Duration};
 
@@ -10,9 +9,18 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 const NEXT: &str = "SELECT position, entry FROM log WHERE position > ? ORDER BY position LIMIT 1";
 
-fn request(db: &Connection, input: &str) -> Result<Value> {
-    let args: Vec<String> = serde_json::from_str(input)?;
-    let [op, cursor, rest @ ..] = args.as_slice() else {
+// The log codec also runs under the TypeScript host. Keep its existing
+// record layout while passing the values to SQLite without JSON transport.
+fn storage_args(input: Value) -> Result<Vec<String>> {
+    let values = input.items()?;
+    if values.first().and_then(Value::as_symbol) != Some("array") {
+        return Err("expected storage arguments".into());
+    }
+    values[1..].iter().map(|value| Ok(value.as_text()?)).collect()
+}
+
+fn request(db: &Connection, args: &[String]) -> Result<Value> {
+    let [op, cursor, rest @ ..] = args else {
         return Err("missing log operation or position".into());
     };
     let after = cursor.parse::<i64>()?;
@@ -28,7 +36,7 @@ fn request(db: &Connection, input: &str) -> Result<Value> {
                     row.get(0)
                 })?;
             if head != after {
-                return Ok(json!("stale"));
+                return Ok(Value::text("stale"));
             }
             let next = head.checked_add(1).ok_or("log is full")?;
             tx.execute(
@@ -36,7 +44,7 @@ fn request(db: &Connection, input: &str) -> Result<Value> {
                 params![next, entry],
             )?;
             tx.commit()?;
-            Ok(json!(next.to_string()))
+            Ok(Value::text(&next.to_string()))
         }
         ("read" | "follow", []) => {
             loop {
@@ -47,10 +55,14 @@ fn request(db: &Connection, input: &str) -> Result<Value> {
                     })
                     .optional()?;
                 if let Some((pos, entry)) = next {
-                    return Ok(json!([pos.to_string(), entry]));
+                    return Ok(Value::list(vec![
+                        Value::symbol("array"),
+                        Value::text(&pos.to_string()),
+                        Value::text(&entry),
+                    ]));
                 }
                 if op == "read" {
-                    return Ok(Value::Null);
+                    return Ok(Value::symbol("null"));
                 }
                 thread::sleep(Duration::from_millis(20));
             }
@@ -61,9 +73,8 @@ fn request(db: &Connection, input: &str) -> Result<Value> {
 
 // A project can durably choose a value once, independently of its reply.
 // Concurrent or restarted writers all receive the winning value.
-fn records(db: &Connection, input: &str) -> Result<Value> {
-    let args: Vec<String> = serde_json::from_str(input)?;
-    let [op, collection, rest @ ..] = args.as_slice() else {
+fn records(db: &Connection, args: &[String]) -> Result<Value> {
+    let [op, collection, rest @ ..] = args else {
         return Err("missing record operation or collection".into());
     };
     db.execute_batch("CREATE TABLE IF NOT EXISTS records (
@@ -74,7 +85,11 @@ fn records(db: &Connection, input: &str) -> Result<Value> {
         ("list", []) => {
             let mut stmt = db.prepare("SELECT value FROM records WHERE collection=? ORDER BY rowid")?;
             let rows = stmt.query_map([collection], |row| row.get::<_, String>(0))?;
-            Ok(json!(rows.collect::<rusqlite::Result<Vec<_>>>()?))
+            let mut values = vec![Value::symbol("array")];
+            for row in rows {
+                values.push(Value::text(&row?));
+            }
+            Ok(Value::list(values))
         }
         ("get", [key]) | ("put", [key, _]) => {
             if let [_, value] = rest {
@@ -84,11 +99,12 @@ fn records(db: &Connection, input: &str) -> Result<Value> {
                     params![collection, key, value],
                 )?;
             }
-            Ok(json!(db.query_row(
+            let value = db.query_row(
                 "SELECT value FROM records WHERE collection=? AND key=?",
                 params![collection, key],
                 |row| row.get::<_, String>(0),
-            ).optional()?))
+            ).optional()?;
+            Ok(value.map_or_else(|| Value::symbol("null"), |text| Value::text(&text)))
         }
         _ => Err("invalid record request".into()),
     }
@@ -150,25 +166,23 @@ fn main() -> Result<()> {
                 return Err("usage: cwr --graph DATABASE graph run FILE".into());
             };
             let source = std::fs::read_to_string(file)?;
-            let reply = host.eval_text_json("graph-terminal/run-file", &source)?;
-            println!("{}", if rbel_output { wire::render(&reply)? } else { reply });
+            let reply = host.eval_text_value("graph-terminal/run-file", &source)?;
+            println!("{}", if rbel_output { wire::render(&reply)? } else { reply.to_json()? });
             return Ok(());
         }
-        host.eval_json("(do (set graph-args nil) \"ok\")")?;
+        host.eval_value("(do (set graph-args nil) \"ok\")")?;
         for arg in command {
-            host.eval_text_json(
+            host.eval_text_value(
                 "(fn (arg) (set graph-args (bel/cons arg graph-args)) \"ok\")",
                 arg.to_str().ok_or("expected UTF-8 arguments")?,
             )?;
         }
-        // Keep the result on the host's JSON bridge in both modes. Rendering
-        // the whole roster with the general REPL printer dominates list time.
         if json_output || rbel_output {
-            let reply = host.eval_json("(graph-terminal/run (reverse graph-args) t)")?;
-            println!("{}", if rbel_output { wire::render(&reply)? } else { reply });
+            let reply = host.eval_value("(graph-terminal/run (reverse graph-args) t)")?;
+            println!("{}", if rbel_output { wire::render(&reply)? } else { reply.to_json()? });
         } else {
-            let text = host.eval_json("(graph-terminal/run (reverse graph-args) nil)")?;
-            println!("{}", serde_json::from_str::<String>(&text)?);
+            let text = host.eval_value("(graph-terminal/run (reverse graph-args) nil)")?;
+            println!("{}", text.as_text()?);
         }
         return Ok(());
     }
@@ -199,14 +213,16 @@ fn initialize(
     wire::bind(host);
     if document.is_none() {
         let store = db.clone();
-        host.bind("records", move |input| {
-            records(&store, input).map(|v| v.to_string()).map_err(|e| e.to_string())
+        host.bind_value("records", move |input| {
+            storage_args(input)
+                .and_then(|args| records(&store, &args))
+                .map_err(|e| e.to_string())
         });
     }
     let cache_db = db.clone();
-    host.bind("log", move |input| {
-        request(&db, input)
-            .map(|v| v.to_string())
+    host.bind_value("log", move |input| {
+        storage_args(input)
+            .and_then(|args| request(&db, &args))
             .map_err(|e| e.to_string())
     });
     host.load_document_source(Path::new("log.rbel.md"), include_str!("../log.rbel.md"))?;

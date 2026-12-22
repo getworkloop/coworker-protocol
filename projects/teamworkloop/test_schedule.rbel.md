@@ -206,7 +206,7 @@ the control socket reports the log is frozen.
 (set room (start-process (list binary "--project" restricted database "assistant")))
 (assert-equal (store/read--reply room) '("ready"))
 (assert-equal (request "schedule" "randall" "new" "new" 1 30 1) '("conflict" "new"))
-(assert-equal (request "chat-schedule" (second pending-chat) (host/sequence (list "3 pm UTC" 30 "check")) 15) nil)
+(assert-equal (request "chat-schedule" (second pending-chat) (list "3 pm UTC" 30 "check") 15) nil)
 (map ordered (function (job) (assert-equal (request "start-scheduled" (second job)) nil)))
 (assert-equal (request "wake" 20) nil)
 (assert-equal (map '("first" "second" "later") status) '("skipped" "skipped" "skipped"))

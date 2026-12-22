@@ -68,9 +68,9 @@ checks that a returning client sees the same messages in the same order.
 ```rbel code
 (define-function history-for (name n) (store/query-fields store "history" "member" name "conversation" n))
 (define-function typing-room (row)
-  (let n (second row)
+  (let n (first row)
     (set typing-rooms (filter typing-rooms (function (id) (not (= id n)))))
-    (when (= "open" (first (drop row 5))) (set typing-rooms (bel/cons n typing-rooms)))))
+    (when (= "open" (first (drop row 4))) (set typing-rooms (bel/cons n typing-rooms)))))
 (define-function relay-typing (peer name n state)
   (when (and (= admission "running") (contains? typing-peers peer) (contains? typing-rooms n))
     (map clients (function ((socket person mode))
@@ -121,9 +121,9 @@ that requested the change gets its receipt or learns of a conflict.
 
 ```rbel code
 (define-function change-room (peer name receipt n op request)
-  (let row (store/frame store op name receipt (record/get request "title") n
+  (let row (store/query store op name receipt (record/get request "title") n
                         (record/get request "source"))
-      (if (rest row)
+      (if row
         (do (typing-room row)
             (map clients (function ((socket person mode))
               (when (identical? mode 'v2)
@@ -331,7 +331,7 @@ reply, keep references and action names as text and give each field a name.
 ```rbel code
 (define-function rbel-roster (roster)
   (prepend
-    (map (rest roster) (function (member)
+    (map roster (function (member)
       (record/create 'ref (record/get (rest member) "ref")
                      'actions (rest (record/get (rest member) "actions")))))
     'coworkers))
@@ -439,10 +439,10 @@ processing the first client event.
             (if (contains? observers peer) (post (list peer "assistant" 'v2) line)
                 (and client (identical? (third client) 'v2)
                      (contains? '("list-coworkers" "(list-coworkers)") line))
-                (let roster (store/frame store "list-coworkers" (second client))
+                (let roster (store/query store "list-coworkers" (second client))
                   (if (= line "(list-coworkers)")
                       (io "write" peer (to-text (rbel-roster roster)))
-                      (send-event peer "coworkers" roster)))
+                      (send-event peer "coworkers" (or roster 'empty-list))))
                 (and client (identical? (third client) 'v2) (starts-with? line "(request"))
                 (io "write" peer (to-text (reply--duplicate line (second client))))
                 (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)

@@ -182,6 +182,16 @@ The new store rejects those command formats. See the
   accepts the flag after the database path.
 
 Existing invitations, saved graphs, checkpoints, recovery files and JSON
-diagnostics retain their formats. The embedded evaluator’s host callback
-interface uses JSON internally. Rebuild the log binary together with the
-host documents so the new RBel data capabilities are available.
+diagnostics retain their formats. Keep JSON Schema checks where an adapter
+reads or writes a JSON contract, such as an invitation or a Codex request.
+
+The [native host](../../coworkers/rbel-bootstrap/native.rs) passes RBel
+values directly to the reader and writer. For example, the store gives
+the writer `("ready")` and the host reads `(ready)` back as `("ready")`.
+Neither step serializes JSON. RBel uses `nil` for both empty text and
+an empty list. In an outgoing field, `empty-list` selects `()` and `nil`
+selects `""`. Readers still mark nested lists for existing consumers.
+
+Rebuild the log binary and update the host documents together. The
+private capability signatures changed even though the pipe format stayed
+the same.

@@ -207,3 +207,46 @@ Deno.test("The log host and the RBel reader agree with the client", async () => 
     await Deno.remove(folder, { recursive: true });
   }
 });
+
+Deno.test("Native calls and a Deno reply share one private pipe", async () => {
+  const folder = await Deno.makeTempDir();
+  try {
+    const path = folder + "/private.rbel.md";
+    await Deno.writeTextFile(
+      path,
+      [
+        "```rbel code",
+        "(namespace nil)",
+        "(define-function emit parts",
+        '  (rbel/write-text (rbel/capability "write-call" parts) rbel/stdout)',
+        "  (rbel/write-text (list \\lf) rbel/stdout))",
+        '(emit "ready")',
+        '(let request (rbel/capability "read-call" (rbel/read-line rbel/stdin))',
+        "  (unless (= request '(\"catalog-read\")) (error 'unexpected-call))",
+        '  (emit "conversations" (list 1 "#general" 0 0 "open" 0)))',
+        '(emit "result" (rbel/capability "read-value" (rbel/read-line rbel/stdin)))',
+        "```",
+      ].join("\n"),
+    );
+    const host = new Deno.Command(
+      import.meta.dirname + "/../rbel-log/target/debug/rbel-log",
+      { args: [":memory:", path], stdin: "piped", stdout: "piped" },
+    ).spawn();
+    const reply = ["", [], null, false, true, 1797552000123, { files: [[]] }];
+    const writer = host.stdin.getWriter();
+    const lines = [storeCommand(["catalog-read"]), printValue(reply), ""];
+    await writer.write(new TextEncoder().encode(lines.join("\n")));
+    await writer.close();
+    const output = await host.output();
+    assert(output.success);
+    const [ready, catalog, result, end] = new TextDecoder().decode(
+      output.stdout,
+    ).split("\n");
+    assert.equal(ready, "(ready)");
+    assert.equal(catalog, '(conversations (1 "#general" 0 0 "open" 0))');
+    assert.deepEqual(readCall(result), ["result", reply]);
+    assert.equal(end, "");
+  } finally {
+    await Deno.remove(folder, { recursive: true });
+  }
+});
