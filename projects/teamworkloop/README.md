@@ -1,5 +1,7 @@
 # Talk in the launch conversation
 
+[Set up a customer from a delivery graph](graph_manager.md) · opt-in prototype for disposable graphs.
+
 Randall and Dan can join from separate terminals. One host runs CWR and
 keeps the SQLite log. Each terminal shows the saved conversation, then
 prints new messages as they arrive. The conversation stays open when

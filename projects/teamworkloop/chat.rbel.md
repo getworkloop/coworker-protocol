@@ -97,7 +97,10 @@ checks that a returning client sees the same messages in the same order.
             (apply send-welcome
               (append (list peer "desktop-v2" name people enabled
                             "progress" "stop" "create-channel" "read-positions" "attachments-v1")
-                      (when live (list (first catalog) "typing-v1"))))
+                      (when live
+                        (list (if (and enabled (identical? t (io "customer-operator" peer name)))
+                                  (append (first catalog) (list "customers-v1"))
+                                  (first catalog)) "typing-v1"))))
             (when live (set typing-rooms (map (filter (rest (second catalog))
               (function (row) (= "open" (first (drop row 5))))) (function (row) (second row)))))
             (let delta (and resume (identical? t (io "resume-plan" peer name (third resume))))
@@ -279,6 +282,10 @@ Observers can only submit observations. A member can still fetch files
 during a drain and stop pending work until the host freezes. Read updates
 return the saved position while maintenance is in progress.
 
+A configured delivery operator can list, set up or retry a customer. Check
+the authenticated member on each request. Only the requesting connection
+receives the result. See [customer setup](graph_manager.md).
+
 ```rbel code
 (define-function post ((peer name desktop) line)
   (with (request (client/request line desktop (if (contains? observers peer) "observer" admission))
@@ -294,6 +301,11 @@ return the saved position while maintenance is in progress.
         (= op "file")
         (io "file-response" peer receipt (record/get request "index")
           (store/frame store "files" name (record/get request "message") "" n))
+        (= op "customers-v1")
+        (if (and enabled (= admission "running") (identical? t (io "customer-operator" peer name)))
+            (io "customer-operation" peer name receipt
+                (record/get request "action") (record/get request "value"))
+            (send-event peer "customers-v1" receipt 'null))
         (contains? '("schedule" "get-schedule" "cancel-schedule") op)
         (if (and enabled (= admission "running")
                  (or (not (= op "schedule")) (trim--printable-text text)))
