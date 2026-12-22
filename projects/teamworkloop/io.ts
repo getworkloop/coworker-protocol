@@ -560,7 +560,7 @@ async function respond(delivery: Delivery) {
 }
 // Arguments are JSON values supplied by the local RBel program.
 // deno-lint-ignore no-explicit-any
-async function call(op: string, ...[a, b, c, d, e]: any[]) {
+async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
   switch (op) {
     case "load-checkpoint": {
       const state = checkpoint(a, b);
@@ -577,8 +577,8 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       commit(a, b, {
         id: c,
         through: d,
-        protocol: e[0] === "cwr" ? "cwr" : undefined,
-        reply: e[1] ?? undefined,
+        protocol: e === "cwr" ? "cwr" : undefined,
+        reply: f ?? undefined,
       });
       return;
     case "delivery-plan":

@@ -244,6 +244,42 @@ A matching retry returns the saved reference. A new message must wait
 until the host resumes.
 
 ```rbel code
+(define-function post-message (peer name desktop receipt n text files)
+  (if (and (not desktop) (not (= admission "running"))) (io "stop" peer)
+      (and (string? receipt) receipt (identical? t (io "limit" receipt 64))
+           (identical? t (io "printable" receipt)) (trim--printable-text text))
+      (with (trimmed (io "trim" text)
+              mention (when enabled (io "mention" trimmed))
+              addressed (and mention (not (= mention "")))
+              key (if desktop (text/join "desktop:" receipt) receipt)
+              response (if (= admission "running")
+                          (store/query store (if addressed "ask" "send") name key text n (io "now") files (or mention ""))
+                          (store/query store "lookup-send" name key text n 0 files))
+              ask (= (first response) "queued")
+              result (if ask (rest (second response)) response))
+        (if (= (first result) "replay") (send-event peer "replay" receipt (second result))
+            (= (first result) "maintenance") (send-event peer "conflict" receipt "maintenance")
+            (= (first result) "conflict") (send-event peer "conflict" receipt)
+            (do
+              ; Mark new work before delivery so a view attaching on the
+              ; message can take the same pending snapshot as a reconnect.
+              (when ask
+                (let (_ author body quote ref source . timing) (third (first result))
+                  (worker/accepted n (fourth ref))
+                  (map stop-peers (function (socket)
+                    (send-event socket "pending" n (fourth ref))))))
+              (broadcast result peer receipt n)
+              (when enabled (worker/posted n ask)))))
+      (io "stop" peer)))
+```
+
+## Which requests can the host accept?
+
+Observers can only submit observations. A member can still fetch files
+during a drain and stop pending work until the host freezes. Read updates
+return the saved position while maintenance is in progress.
+
+```rbel code
 (define-function post ((peer name desktop) line)
   (with (request (client/request line desktop (if (contains? observers peer) "observer" admission))
          op (record/get request "operation")
@@ -281,36 +317,9 @@ until the host resumes.
           (if (= admission "running") (advance-read peer name n (record/get request "message") receipt)
               (let current (first (store/query-fields store "read-position" "member" name "conversation" n))
                 (send-event peer "read-position" n current receipt "maintenance"))))
-        (not (= op "send"))
-        (if (= admission "running") (change-room peer name receipt n op request)
-            (send-event peer "conflict" receipt "maintenance"))
-        (and (not desktop) (not (= admission "running"))) (io "stop" peer)
-        (and (string? receipt) receipt (identical? t (io "limit" receipt 64))
-             (identical? t (io "printable" receipt)) (trim--printable-text text))
-      (with (trimmed (io "trim" text)
-              mention (when enabled (io "mention" trimmed))
-              addressed (and mention (not (= mention "")))
-              key (if desktop (text/join "desktop:" receipt) receipt)
-              files (record/get request "files")
-              response (if (= admission "running")
-                          (store/query store (if addressed "ask" "send") name key text n (io "now") files (or mention ""))
-                          (store/query store "lookup-send" name key text n 0 files))
-              ask (= (first response) "queued")
-              result (if ask (rest (second response)) response))
-        (if (= (first result) "replay") (send-event peer "replay" receipt (second result))
-            (= (first result) "maintenance") (send-event peer "conflict" receipt "maintenance")
-            (= (first result) "conflict") (send-event peer "conflict" receipt)
-            (do
-              ; Mark new work before delivery so a view attaching on the
-              ; message can take the same pending snapshot as a reconnect.
-              (when ask
-                (let (_ author body quote ref source . timing) (third (first result))
-                  (worker/accepted n (fourth ref))
-                  (map stop-peers (function (socket)
-                    (send-event socket "pending" n (fourth ref))))))
-              (broadcast result peer receipt n)
-              (when enabled (worker/posted n ask)))))
-      (io "stop" peer))))
+        (= op "send") (post-message peer name desktop receipt n text (record/get request "files"))
+        (= admission "running") (change-room peer name receipt n op request)
+        (send-event peer "conflict" receipt "maintenance"))))
 ```
 
 ## Read the roster in RBel

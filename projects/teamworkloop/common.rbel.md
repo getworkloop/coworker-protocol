@@ -25,7 +25,8 @@ operation and leaves the tag off the wire.
 ```rbel code
 (namespace nil)
 (define-function fourth (items) (third (rest items)))
-(define-function array/create values (prepend values 'array))
+(define-function host/sequence (items) (prepend items 'array))
+(define-function array/create values (host/sequence values))
 ```
 
 ```rbel example=catalog-command
@@ -58,7 +59,7 @@ the named value.
 
 ```rbel code
 (define-function io parts
-  (rbel/write-text (rbel/capability "write-call" (prepend parts 'array)) rbel/stdout)
+  (rbel/write-text (rbel/capability "write-call" (host/sequence parts)) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout)
   (rbel/capability "read-value" (or (rbel/read-line rbel/stdin) (error 'adapter-closed))))
 (define-function field (object key) (second (get key (rest object))))
@@ -66,11 +67,12 @@ the named value.
 
 For example, `text/join` asks the adapter to join the parts of a message.
 `say` prints that text on the operator’s terminal, leaving the private pipe
-free for commands.
+free for commands. `run-command` passes the program and its arguments
+to Deno as one list.
 
 ```rbel code
-(define-function run-command parts (second (io "run" (prepend parts 'array))))
-(define-function text/join parts (io "join" (prepend parts 'array)))
+(define-function run-command parts (second (io "run" (host/sequence parts))))
+(define-function text/join parts (io "join" (host/sequence parts)))
 (define-function say parts (io "print" (apply text/join parts)))
 ```
 
@@ -87,13 +89,13 @@ back, a closed connection ends the exchange.
 ```rbel code
 (define-function send-line (peer value) (io "frame" peer value))
 (define-function send-event (peer . parts)
-  (send-line peer (prepend parts 'array)))
+  (send-line peer (host/sequence parts)))
 (define-function resume-post (deliveries n)
-  (io "resume-post" (prepend deliveries 'array) n))
+  (io "resume-post" (host/sequence deliveries) n))
 (define-function send-welcome (peer version member people enabled . features)
-  (apply send-event (append (list peer version member (prepend people 'array)
+  (apply send-event (append (list peer version member (host/sequence people)
                                   (if enabled t 'false)) features)))
-(def read-peer (peer)
+(define-function read-peer (peer)
   (let line (io "read" peer)
     (when (identical? line 'null) (error 'disconnected))
     line))
@@ -120,11 +122,11 @@ maintenance decision. Keep the ordering and encoding here so a worker
 can count jobs without handling the transport format.
 
 ```rbel code
-(define-function deliver-to-codex parts (io "codex" (prepend parts 'array)))
+(define-function deliver-to-codex parts (io "codex" (host/sequence parts)))
 (define-function transition (id admission frozen counts)
-  (io "transition" id admission frozen (prepend counts 'array)))
+  (io "transition" id admission frozen (host/sequence counts)))
 (define-function report-status (id admission counts frozen)
-  (io "status" id admission (prepend counts 'array) frozen))
+  (io "status" id admission (host/sequence counts) frozen))
 (define-function activity? (value)
   (and (pair? value) (identical? (first value) 'array)))
 (define-function work-summary (count notes)
@@ -245,7 +247,7 @@ an assistant.
 ```rbel code
 (define-function store/open (database role)
   (let command (append (list binary "--project" project database) (when role (list role)))
-    (let store (io "start" (prepend command 'array))
+    (let store (io "start" (host/sequence command))
       (unless (= (store/read--reply store) '("ready")) (error 'room-not-ready))
       store)))
 ```
@@ -263,7 +265,7 @@ returns `nil`. A read position is a single value, so the caller takes
 ```rbel code
 (define-function exchange (store command writer)
   (let operation (first command)
-    (io "write" store (rbel/capability writer (prepend command 'array)) operation)
+    (io "write" store (rbel/capability writer (host/sequence command)) operation)
     (let (kind . values) (store/read--reply store)
       (unless (= kind (if (= operation "history") "messages"
                           (= operation "catalog-read") "conversations"
@@ -274,7 +276,7 @@ returns `nil`. A read position is a single value, so the caller takes
 (define-function store/query (store . command)
   (exchange store command "write-call"))
 (define-function store/frame (store . command)
-  (prepend (exchange store command "write-call") 'array))
+  (host/sequence (exchange store command "write-call")))
 (define-function store/query-fields (store . command)
   (exchange store command "write-fields"))
 ```

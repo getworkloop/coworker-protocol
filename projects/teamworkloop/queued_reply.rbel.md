@@ -15,7 +15,7 @@ a network listener.
 (define-function request args (apply store/query (prepend args store)))
 (define-function load-thread (room) (rest (io "load-checkpoint" folder room)))
 (define-function save-thread (room id through protocol answer)
-  (io "save-checkpoint" folder room id through (array/create protocol (or answer 'null))))
+  (io "save-checkpoint" folder room id through protocol (or answer 'null)))
 (set run (codex-app-server/queued-runner load-thread save-thread))
 (let job (first (request "jobs"))
   (when job
