@@ -95,13 +95,22 @@ the caller gets back?
   A single hyphen joins words within the verb or object.
 - Use `object/verb` when the module already names the object.
   `record/create` creates a record and `record/get` reads a field.
-- Give values names like `booking-calendar`. Use `def` and `set` for private
-  helpers in a default or named namespace. Export only shared names.
-  When the actor is clear, `define--availability-calendar` is enough.
+- When the actor is clear, `define--availability-calendar` is enough.
+  Give the resulting value a name like `booking-calendar`.
 
 These are naming conventions. The evaluator treats the separators as
 part of the name. Keep familiar language operations like `map` and
 `first` short.
+
+## Define functions and macros
+
+Use `define-function` for named functions, including private helpers.
+Use `function` for anonymous functions and `define-macro` for macros.
+The short forms `def`, `fn` and `mac` still work. In new code and examples,
+use the [full names](rbel.rbel.md#define-functions-and-macros).
+
+Use `set` to bind a value. In a default or named namespace, export only
+the names other modules need.
 
 ## Name predicates as questions
 
@@ -155,8 +164,8 @@ For example, `bel/car` and `bel/cdr` read the two parts of a pair, and
 `bel/map` can map over several lists at once.
 
 ```rbel example=upcoming-meetings
-(bel/with (upcoming? (fn (meeting) (record/get meeting 'upcoming))
-       duration (fn (meeting) (record/get meeting 'minutes)))
+(bel/with (upcoming? (function (meeting) (record/get meeting 'upcoming))
+           duration (function (meeting) (record/get meeting 'minutes)))
   (pipeline (list (record/create 'upcoming nil 'minutes 15)
                   (record/create 'upcoming t 'minutes 30)
                   (record/create 'upcoming t 'minutes 60))
@@ -184,7 +193,7 @@ A transcript stores the newest line first. To add a line, `prepend`
 puts it before the existing lines and leaves the original list intact.
 
 ```rbel code=add-transcript-line
-(def add-transcript-line (transcript line)
+(define-function add-transcript-line (transcript line)
   (prepend transcript line))
 ```
 
@@ -192,7 +201,7 @@ The prompt shows the newest line. Since `first` returns `nil` for an empty
 list, the prompt can use the same lookup before and after the first entry.
 
 ```rbel code=latest-transcript-line
-(def latest-transcript-line (transcript)
+(define-function latest-transcript-line (transcript)
   (first transcript))
 ```
 
