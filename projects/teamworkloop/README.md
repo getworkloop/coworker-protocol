@@ -178,7 +178,9 @@ installation while stopped. Never point a managed room at a legacy release.
 ### Optional startup snapshots for managed launch-v4 rooms on macOS
 
 Keep `refresh_snapshot.py` with a copy of the updated `switch.py` outside the
-release directories. Use the same user and home directory as the host. Use
+release directories. Update this script before switching to the RBel-only
+store. It recognizes both the new greeting and the older JSON greeting
+during rollback. Use the same user and home directory as the host. Use
 a unique immutable release path for each build. The stable operator that
 launches the service also needs the updated `serve` function.
 

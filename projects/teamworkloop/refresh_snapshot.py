@@ -52,7 +52,9 @@ def worker(root, copy, stage, build):
         input=b"", capture_output=True, env=env, cwd=stage, timeout=1800,
     )
     marker = b"snapshot saved " if build else b"snapshot verified"
-    require(result.returncode == 0 and result.stdout.strip() == b'["ready"]'
+    # The operator also verifies older releases during a rollback.
+    ready = result.stdout.strip() in (b'(array "ready")', b'["ready"]')
+    require(result.returncode == 0 and ready
             and marker in result.stderr, "Snapshot worker failed verification")
     return round(time.monotonic() - start, 3)
 
