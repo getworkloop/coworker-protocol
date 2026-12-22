@@ -39,7 +39,7 @@ Build the [host](README.md#start-the-host) first. From the repository root run
 deno run -A projects/teamworkloop/test_graph_manager.ts
 ```
 
-This starts real disposable hosts on loopback with a [test viewer](test_graph_viewer.ts). It checks operator access, blocks B’s viewer port once, checks retry, joins all three graphs and restarts the manager. The first address-in-use diagnostic is intentional. No model calls are needed.
+This starts real disposable hosts on loopback with a [test viewer](test_graph_viewer.ts). It checks operator access, blocks B’s viewer port, then simulates a failed certificate request. Both startup errors are intentional. The test restores OpenSSL, retries, joins all three graphs and restarts the manager. No model calls are needed.
 
 To test the Engineering viewer, pass its absolute module path as the first argument. It requires Python 3. To include three real Codex turns, also pass an approved Codex home as the second argument. This uses account quota and permits workspace writes.
 
@@ -59,6 +59,8 @@ TEAMWORKLOOP_SETUP_SOCKET="$PRIVATE_ROOT/setup.sock" \
 TEAMWORKLOOP_SETUP_OPERATORS=randall,dan \
 deno run -A projects/teamworkloop/io.ts chat host "$DELIVERY_ROOM" --assistant --port 23999
 ```
+
+An interrupted first start can leave a private sibling directory named `room.setup-*` containing unfinished credentials. Keep it private. Retry uses a fresh directory.
 
 The default bind and links are loopback only. A trusted Mesh installation can specify a private interface IPv4 address and its reachable DNS name after the first port. Both the host and viewer must be reachable from the client. Do not expose the viewer to the public network. Treat the manager directory as private. Distribute only the individual invitation from the graph's room directory through an authorized private channel. No invitation is sent by setup.
 

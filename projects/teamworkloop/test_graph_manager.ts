@@ -79,7 +79,7 @@ const startManager = () =>
     String(port),
     bind,
     "localhost",
-  ]);
+  ], { PATH: root + ":" + Deno.env.get("PATH") });
 async function page(url: string, expected: string) {
   const response = await fetch(url);
   assert.equal(response.status, 200);
@@ -198,6 +198,16 @@ try {
     "role",
     "state",
   ]);
+  // B now has a free port, but its first certificate request fails.
+  const openssl = join(root, "openssl");
+  Deno.writeTextFileSync(openssl, "#!/bin/sh\nexit 1\n", { mode: 0o700 });
+  try {
+    const failed = await customers("randall", "retry", id);
+    assert.match(failed.message, /incomplete at B/);
+    assert.equal((await inventory())[0].graphs[1].state, "failed");
+  } finally {
+    Deno.removeSync(openssl);
+  }
   const { message: result }: { message: string } = await customers(
     "randall",
     "retry",

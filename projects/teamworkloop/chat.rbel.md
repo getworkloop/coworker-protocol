@@ -395,12 +395,21 @@ Echo the ID with either the new reference or the reason for a conflict.
 
 ## Host
 
+Create the certificate and both invitations in a private sibling directory.
+Publish the room with one rename so a failed first start leaves the room
+path free for a retry. Keep an existing room and its invitations intact.
+
 Open the latest revision and recover any unanswered request before
 processing the first client event.
 
 ```rbel code
 (define-function serve (bind port)
-  (unless (path/exists? folder) (initialize))
+  (unless (path/exists? folder)
+    (let destination folder
+      (set folder (append destination ".setup-" (io "random" 8)))
+      (initialize)
+      (io "rename" folder destination)
+      (set folder destination)))
   (io "lock" (path "host.lock"))
   (let room (or (find (reverse rooms) (function (r) (path/exists? (path (third r))))) (first rooms))
     (when (and (not enabled) (not (= room (first rooms)))) (error 'assistant-required))
