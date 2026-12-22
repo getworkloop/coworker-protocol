@@ -50,7 +50,7 @@ with tempfile.TemporaryDirectory() as d:
             catalog = query("catalog-read")
             split = time.monotonic()
             messages = sum(
-                len(query("history", "randall", "", "", r[0])) for r in catalog
+                len(query("history", {"member": "randall", "conversation": r[0]})) for r in catalog
             )
             end = time.monotonic()
             print(

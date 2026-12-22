@@ -42,6 +42,31 @@ def graph(folder, port):
 
 
 class Protocol(unittest.TestCase):
+    def test_nonpositive_message_numbers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp) / "room"
+            with running(folder) as port:
+                for protocol in ("desktop-v2", "cwr-rbel-v1"):
+                    with self.subTest(protocol=protocol), connect(folder, port, protocol, "dan") as (send, receive):
+                        named = protocol == "cwr-rbel-v1"
+                        while receive() != ("(ready)" if named else '["ready"]'):
+                            pass
+                        send("(subscribe-reads)" if named else "subscribe-reads")
+                        send("(subscribe-stop)" if named else "subscribe-stop")
+                        while receive() != ("(stops-ready)" if named else '["stops-ready"]'):
+                            pass
+                        for number in (0, -1, 999):
+                            if named:
+                                send(f'(request "r" (read-through (conversation 1) (message {number})))')
+                                self.assertEqual(receive(), '(read-position (conversation 1) (message 0) (id "r"))')
+                                send(f'(request "s" (stop (conversation 1) (message {number})))')
+                                self.assertEqual(receive(), '(stop-result (id "s") (status "denied"))')
+                            else:
+                                send(json.dumps(["r", "read", 1, "read-through", number]))
+                                self.assertEqual(json.loads(receive()), ["read-position", 1, 0, "r"])
+                                send(json.dumps(["s", "stop", 1, "stop", number]))
+                                self.assertEqual(json.loads(receive()), ["stop-result", "s", "denied"])
+
     def test_requests(self):
         duplicate, edit, roster = (APP.parent / "runtime-coworkers/builder.rbel").read_text().splitlines()
         with tempfile.TemporaryDirectory() as tmp:

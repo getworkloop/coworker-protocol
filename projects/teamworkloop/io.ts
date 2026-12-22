@@ -1,7 +1,13 @@
 import { chatTime } from "./chat_time.ts";
 import { dialRoom } from "./room_host.ts";
 import { printEvent, readRequest } from "./graph_protocol.ts";
-import { printData, readData } from "./wire.ts";
+import {
+  printData,
+  printValue,
+  readCall,
+  readData,
+  storeCommand,
+} from "./wire.ts";
 import { MentionTiming } from "./latency.ts";
 import { activityNote } from "./activity.ts";
 import { ReplayWindow } from "./resume.ts";
@@ -220,11 +226,12 @@ function mark(peer: number, window: ReplayWindow) {
 // directly to Desktop v2 frames, omitting quoted text and live receipts.
 async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
   const rbel = connections.get(socketId(socket))?.rbel;
-  const rows = readData(reply);
-  if (!Array.isArray(rows)) throw Error("Invalid history");
+  const [kind, ...rows] = readCall(reply);
+  if (kind !== "messages") throw Error("Invalid history");
   let batch = "", count = 0;
   for (const row of rows) {
     if (socket.destroyed) return;
+    if (!Array.isArray(row)) throw Error("Invalid history row");
     batch += messageLine(room, row, rbel);
     if (++count === 32 || batch.length >= 65536) {
       // Yield under pressure without waiting indefinitely on a slow reader.
@@ -1085,7 +1092,7 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
       return;
     case "desktop-history": {
       if (a !== watched || !children.has(a)) throw Error("Expected store");
-      const request = printData(["history", c, "", "", d]);
+      const request = storeCommand(["history", { member: c, conversation: d }]);
       await call("write", a, request, "history");
       const reply = await call("read", a);
       if (!reply) throw Error("History unavailable");
@@ -1167,9 +1174,9 @@ async function call(op: string, ...[a, b, c, d, e]: any[]) {
 try {
   prepareWorker();
   for await (const line of createInterface({ input: app.stdout })) {
-    const [op, ...params] = readData<[string, ...unknown[]]>(line);
+    const [op, ...params] = readCall(line);
     const value = await call(op, ...params);
-    app.stdin.write(printData(value ?? null) + "\n");
+    app.stdin.write(printValue(value ?? null) + "\n");
   }
   Deno.exitCode = app.exitCode ??
     await new Promise<number>((ok) =>

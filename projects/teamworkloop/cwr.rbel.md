@@ -726,15 +726,12 @@ can repeat this check for the same pending response.
 
 ## Route a host command
 
-The store writes `(array "ready")` at startup. Each command and reply
-is one line of RBel data. The first item selects the operation.
-The data reader preserves tagged timestamps.
+The store greets the host with `(ready)`. Each command starts with the
+operation name. Read it as data, without evaluating the form.
 
 ```rbel code=commands
 (define-function launch/command (line)
-  (let args (rbel/capability "read-rbel" line)
-    (unless (and args (identical? (first args) 'array)) (error 'invalid-command))
-    (rest args)))
+  (rest (rbel/capability "read-call" line)))
 ; Resolve large tagged numbers for delivery and observation references.
 (define-function launch/message-id (value)
   (if (and (pair? value) (identical? (first value) 'number))
@@ -973,11 +970,45 @@ audience. CWR only needs the number and title from each directory entry.
 
 ## Dispatch the command
 
-For a discovery request, the host sends the job key, tool name, arguments
-and conversation number in that order. A rejected read returns `null`.
+The host supplies the authenticated member. Named fields keep a message
+ID distinct from a conversation ID even when their order changes.
+Reject missing or extra fields before looking up a session or writing.
+
+```rbel code=reading
+(def launch/named-command (op args)
+  (let (record . extra) args
+    (unless (and (not extra) (pair? record) (identical? (first record) 'object))
+      (error 'invalid-command))
+    (with (fields (rest record)
+           member (record/get fields "member")
+           conversation (launch/message-id (record/get fields "conversation"))
+           message (launch/message-id (record/get fields "message"))
+           needs-message (contains? '("read-through" "stop") op))
+      (unless (and (= (length fields) (if (= op "stop") 4 needs-message 3 2))
+                   (string? member) member
+                   (integer? conversation) (> conversation 0)
+                   (or (not needs-message) (and (integer? message) (> message 0))))
+        (error 'invalid-command))
+      (if (= op "history")
+          (launch/history member (cwr/create--ref launch/instance 'conversation conversation))
+          (= op "stop")
+          (let receipt (record/get fields "receipt")
+            (unless (and (string? receipt) receipt) (error 'invalid-command))
+            (launch/stop member (cwr/create--ref launch/instance 'conversation conversation) message receipt))
+          (list 'array (launch/position member conversation message))))))
+```
+
+Other operations keep their argument order. For discovery, the host
+sends the job key, tool name, arguments and conversation number.
+A rejected discovery returns `null`.
 
 ```rbel code=dispatch
 (define-function launch/request (args enabled)
+  (if (or (contains? '("read-through" "read-position" "history") (first args))
+          (and enabled (= (first args) "stop")))
+      (launch/named-command (first args) (rest args))
+      (launch/positional args enabled)))
+(define-function launch/positional (args enabled)
   (let (op name key text . rest) (append args '(nil nil nil nil))
     (with (n (if (contains? '("observations" "worker-action" "undelivered" "discover") op)
                  (launch/message-id (or (first rest) 1)) (or (first rest) 1))
@@ -1030,19 +1061,15 @@ and conversation number in that order. A rejected read returns `null`.
         (= op "positions")
         (bel/cons 'array (map (launch/directory) (function ((room . metadata))
           (list 'array room (launch/position name room nil)))))
-        (= op "read-position") (list 'array (launch/position name n nil))
         (= op "lookup-send")
         (or (launch/receipt name key text target (when (bel/cdr (third rest)) (third rest)))
             '(array "maintenance"))
-        (= op "read-through") (list 'array (launch/position name n key))
         (= op "files")
         (let ref (cwr/create--ref launch/instance 'message key)
           (or (safe
                 (when (and (get n (launch/directory)) (contains? (launch/visible name target) ref))
                   (record/get (cwr/read--resource (launch/session name launch/sessions) ref) 'files)))
               '(array)))
-        (= op "history")
-        (launch/history name target)
         (or (= op "send") (and enabled (= op "ask")))
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))
@@ -1064,7 +1091,6 @@ and conversation number in that order. A rejected read returns `null`.
           (filter launch/stopped (function ((_ thread source who receipt))
             (contains? (launch/visible name (cwr/create--ref launch/instance 'conversation thread))
                        (cwr/create--ref launch/instance 'message source)))))
-        (and enabled (= op "stop")) (launch/stop name target key text)
         (and enabled (= op "job-count")) (list 'array (length launch/queue))
         (and enabled (= op "jobs"))
         (bel/cons 'array (map launch/queue (function (work)
@@ -1084,8 +1110,12 @@ respond. When enabled, the host recovers pending and stopped requests
 before it announces that the graph is ready.
 
 ```rbel code=startup
-(define-function launch/write (value)
-  (rbel/write-text (rbel/capability "write-rbel" value) rbel/stdout)
+(define-function launch/write (operation values)
+  (let kind (if (= operation "history") "messages"
+                (= operation "catalog-read") "conversations"
+                (= operation "read-through") "read-position"
+                operation)
+    (rbel/write-text (rbel/capability "write-call" (prepend (prepend values kind) 'array)) rbel/stdout))
   (rbel/write-text (list \lf) rbel/stdout))
 
 (define-function project/open ((optional role nil) (optional cache))
@@ -1097,7 +1127,10 @@ before it announces that the graph is ready.
     (launch/open enabled cache)
     (set launch/queue nil launch/timers nil)
     (when enabled (launch/recover))
-    (launch/write '(array "ready"))
+    (launch/write "ready" nil)
     (bel/whilet line (rbel/read-line rbel/stdin)
-      (launch/write (launch/request (launch/command line) enabled)))))
+      (let command (launch/command line)
+        (let result (launch/request command enabled)
+          (launch/write (first command)
+            (if (= (first command) "discover") (list result) (rest result))))))))
 ```

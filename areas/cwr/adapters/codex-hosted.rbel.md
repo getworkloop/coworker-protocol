@@ -18,7 +18,7 @@ that envelope, message text and discovery results are RBel data.
 (namespace codex-app-server)
 (require "~@/areas/cwr/adapters/codex-model.rbel.md")
 (define-function emit values
-  (rbel/write-text (rbel/capability "write-rbel" (bel/cons 'array values)) rbel/stdout)
+  (rbel/write-text (rbel/capability "write-call" (prepend values 'array)) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 (define-function outbound (line) (emit "write" line))
 ; Use the native tagged decoder for long tool results and resumed threads.
@@ -278,7 +278,7 @@ actions before forwarding an action request.
   (unless (identical? actions t) (error 'unsupported-operation))
   (emit "action" name (or (record/get args "address") 'null)
         (or (record/get args "input") 'null) (length args))
-  (let (_ status result) (rbel/capability "read-rbel" (rbel/read-line rbel/stdin))
+  (let (_ status result) (rbel/capability "read-value" (rbel/read-line rbel/stdin))
     (record/create 'status_code status 'result result)))
 
 (define-function respond (thread protocol current actions)
@@ -356,5 +356,5 @@ checkpoint available for the next attempt.
               (emit "save" active-thread source protocol answer)
               answer))))))
 (bel/whilet line (rbel/read-line rbel/stdin)
-  (emit "result" (serve-delivery (rbel/capability "read-rbel" line))))
+  (emit "result" (serve-delivery (rbel/capability "read-value" line))))
 ```

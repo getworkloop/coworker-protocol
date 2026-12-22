@@ -179,7 +179,7 @@ installation while stopped. Never point a managed room at a legacy release.
 
 Keep `refresh_snapshot.py` with a copy of the updated `switch.py` outside the
 release directories. Update this script before switching to the RBel-only
-store. It recognizes both the new greeting and the older JSON greeting
+store. It recognizes `(ready)` and the earlier tagged and JSON greetings
 during rollback. Use the same user and home directory as the host. Use
 a unique immutable release path for each build. The stable operator that
 launches the service also needs the updated `serve` function.

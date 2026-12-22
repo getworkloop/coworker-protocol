@@ -18,7 +18,7 @@ of an already answered mention keeps its saved cursor.
   (let (_ through mode) (io "delivery-plan" folder thread message actor)
     (if (= mode "defer") (io "defer" thread)
         (let (_ instructions messages question-row parent-row model version)
-             (store/query store (array/create "undelivered" through message mode thread actor))
+             (store/query store "undelivered" through message mode thread actor)
           (io "codex" (array/create folder thread message author question instructions messages
                            question-row parent-row model version mode actor))))))
 ```
@@ -51,7 +51,7 @@ Completed
 ; A running mention is also a durable job. An interrupted slot has
 ; lost its key but retains its nonzero source until its result arrives.
 (define-function counts ()
-  (array/create (if enabled (second (store/query store '(array "job-count"))) 0)
+  (array/create (if enabled (second (store/query store "job-count")) 0)
        (length active)
        (length (filter active (function (job) (second job))))
        (length (filter active (function (job)
@@ -79,16 +79,16 @@ Completed
 
 (define-function check-work ()
   (when enabled
-    (map (rest (store/query store '(array "jobs" "worker")))
+    (map (rest (store/query store "jobs" "worker"))
       (function ((_ key question author thread message scheduled posted files actor))
         (when (available thread)
           (let plan (when (and (= actor "assistant") (not (identical? scheduled t))) (io "chat-time" question posted files))
             (if (rest plan)
-                (let result (store/query store (array/create "chat-schedule" key plan (io "now")))
+                (let result (store/query store "chat-schedule" key plan (io "now"))
                   (if (rest result) (do (broadcast result nil nil thread) (schedules-changed))
                       (notify-skipped thread message)))
                 (or (not (identical? scheduled t))
-                    (second (store/query store (array/create "start-scheduled" key))))
+                    (second (store/query store "start-scheduled" key)))
                 (do (when (identical? scheduled t) (bel/push thread scheduled-threads))
                     (start-job thread key message author question actor))
                 (do (notify-skipped thread message) (publish-schedules)))))))
@@ -128,7 +128,7 @@ CWR to read only if the conversation still has the same active request.
   (let job (get thread active)
     (io "discovered" thread
       (if (and (second job) (= source (third job)))
-          (store/query store (array/create "discover" (second job) name args thread))
+          (store/query store "discover" (second job) name args thread)
           'null))))
 (export discover)
 ```
@@ -182,7 +182,7 @@ I couldn't finish this request. Please mention me again to retry.
             (append (array/create "work-v1" count) (if (drop notes 32)
               (bel/cons "Earlier updates omitted." (reverse (take notes 31)))
               (reverse notes)))))
-          (broadcast (store/query store (append (array/create "reply" key answer (io "now"))
+          (broadcast (apply store/query (append (list store "reply" key answer (io "now"))
             (if valid (when work (list 1 work))
                   (list 1 (or work (array/create)) "failed")))) nil nil thread))
         (say (io "trim" completed-label) " " key))))

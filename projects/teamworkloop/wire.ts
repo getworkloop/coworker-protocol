@@ -4,6 +4,15 @@ function quote(s: string) {
   return '"' + s.replace(/["\\]/g, "\\$&") + '"';
 }
 export function printData(value: unknown): string {
+  return render(value, false);
+}
+
+// Private pipes carry lists directly. Public clients still use tagged data.
+export function printValue(value: unknown): string {
+  return render(value, true);
+}
+
+function render(value: unknown, internal: boolean): string {
   if (value == null) return "null";
   if (typeof value === "boolean") return value ? "t" : "false";
   if (typeof value === "string") {
@@ -14,14 +23,19 @@ export function printData(value: unknown): string {
     return "(text " + parts.join(" ") + ")";
   }
   if (typeof value === "number" && Number.isFinite(value)) {
+    if (internal && Number.isSafeInteger(value)) return String(value);
     return '(number "' + value + '")';
   }
   if (Array.isArray(value)) {
-    return "(array" + value.map((x) => " " + printData(x)).join("") + ")";
+    const items = value.map((item) => render(item, internal));
+    if (!internal) items.unshift("array");
+    return "(" + items.join(" ") + ")";
   }
   if (typeof value === "object") {
     return "(object" + Object.entries(value).filter(([, v]) => v !== undefined)
-      .map(([k, v]) => " (" + printData(k) + " " + printData(v) + ")").join(
+      .map(([k, v]) =>
+        " (" + render(k, internal) + " " + render(v, internal) + ")"
+      ).join(
         "",
       ) +
       ")";
@@ -72,20 +86,28 @@ export function head(form: Form): string {
   return form[0].description!;
 }
 export function data(form: Form): unknown {
+  return decode(form, false);
+}
+
+function decode(form: Form, internal: boolean): unknown {
   if (typeof form === "symbol") throw Error("Unexpected symbol");
   if (!Array.isArray(form)) return form;
+  if (internal && typeof form[0] !== "symbol") {
+    return form.map((item) => decode(item, true));
+  }
   const fields = form.slice(1);
   switch (head(form)) {
     case "array":
+      if (internal) throw Error("Unexpected array tag");
       return fields.map(data);
     case "object": {
       const entries = fields.map((pair) => {
         if (!Array.isArray(pair) || pair.length !== 2) {
           throw Error("Expected a pair");
         }
-        const key = data(pair[0]);
+        const key = decode(pair[0], internal);
         if (typeof key !== "string") throw Error("Invalid field name");
-        return [key, data(pair[1])];
+        return [key, decode(pair[1], internal)];
       });
       const result = Object.fromEntries(entries);
       if (Object.keys(result).length !== entries.length) {
@@ -115,4 +137,43 @@ export function data(form: Form): unknown {
 }
 export function readData<T = unknown>(line: string): T {
   return data(readForm(line)) as T;
+}
+
+// A name is data. Only the receiving dispatcher decides what to do with it.
+export function readCall<
+  T extends [string, ...unknown[]] = [string, ...unknown[]],
+>(line: string): T {
+  const form = readForm(line);
+  const operation = head(form);
+  if (
+    !Array.isArray(form) || !/^[a-zA-Z][a-zA-Z0-9-]*$/.test(operation) ||
+    operation === "array"
+  ) {
+    throw Error("Invalid operation");
+  }
+  return [operation, ...form.slice(1).map((value) => decode(value, true))] as T;
+}
+
+export function storeCommand([op, ...args]: unknown[]): string {
+  if (
+    typeof op !== "string" || !/^[a-z][a-z0-9-]*$/.test(op) || op === "array"
+  ) {
+    throw Error("Invalid store operation");
+  }
+  if (["history", "read-position", "read-through", "stop"].includes(op)) {
+    const [fields] = args;
+    if (
+      args.length !== 1 || !fields || typeof fields !== "object" ||
+      Array.isArray(fields)
+    ) {
+      throw Error("Expected named store fields");
+    }
+    let line = "(" + op;
+    for (const [key, value] of Object.entries(fields)) {
+      if (!/^[a-z][a-z0-9-]*$/.test(key)) throw Error("Invalid field name");
+      line += ` (${key} ${printValue(value)})`;
+    }
+    return line + ")";
+  }
+  return "(" + [op, ...args.map(printValue)].join(" ") + ")";
 }

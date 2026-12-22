@@ -66,7 +66,7 @@ The [delivery test](test_chat.rbel.md#replay-a-batch-and-one-more-message)
 checks that a returning client sees the same messages in the same order.
 
 ```rbel code
-(define-function history-for (name n) (rest (store/query store (array/create "history" name "" "" n))))
+(define-function history-for (name n) (rest (store/query-fields store "history" "member" name "conversation" n)))
 (define-function typing-room (row)
   (let n (second row)
     (set typing-rooms (filter typing-rooms (function (id) (not (= id n)))))
@@ -93,7 +93,7 @@ checks that a returning client sees the same messages in the same order.
         (io "authenticated" peer (if (identical? desktop 'v2) t 'false))
         (if (identical? desktop 'v2)
           (with (live (= admission "running")
-                 catalog (store/query store (array/create (if live "desktop-catalog" "catalog-read") name))
+                 catalog (store/query store (if live "desktop-catalog" "catalog-read") name)
                  welcome (array/create "desktop-v2" name (bel/cons 'array people) (if enabled t 'false)
                               "progress" "stop" "create-channel" "read-positions" "attachments-v1"))
             (send-line peer (if live (append welcome (list (second catalog) "typing-v1")) welcome))
@@ -122,7 +122,7 @@ that requested the change gets its receipt or learns of a conflict.
 ```rbel code
 (define-function change-room (peer name request)
   (let (_ receipt title n op source) request
-    (let row (store/query store (array/create op name receipt title n source))
+    (let row (store/query store op name receipt title n source)
       (if (rest row)
         (do (typing-room row)
             (map clients (function ((socket person mode))
@@ -141,14 +141,17 @@ without interrupting the worker again.
 ```rbel code
 (define-function subscribe-stop (peer name)
   (set stop-peers (bel/cons peer stop-peers))
-  (map (rest (store/query store (array/create "stops" name))) (function ((_ n source who receipt))
+  (map (rest (store/query store "stops" name)) (function ((_ n source who receipt))
     (send-line peer (array/create "stopped" n source))))
-  (map (rest (store/query store (array/create "pending" name))) (function ((_ n source))
+  (map (rest (store/query store "pending" name)) (function ((_ n source))
     (send-line peer (array/create "pending" n source))))
   (send-line peer (array/create "stops-ready")))
 
 (define-function stop-response (peer name receipt n source)
-  (let result (store/query store (array/create "stop" name source receipt n))
+  (let result (if (> source 0)
+                  (store/query-fields store "stop" "member" name "conversation" n
+                    "message" source "receipt" receipt)
+                  (array/create "denied"))
     (if (= "stopped" (second result))
         (do (worker/interrupt n source) (publish-schedules)
             (map stop-peers (function (socket) (send-line socket (array/create "stopped" n source))))
@@ -161,17 +164,20 @@ without interrupting the worker again.
 ## Keep a reader’s devices in sync
 
 When someone reads through a message on one device, the host sends the
-updated position to that person’s subscribed connections. The receipt
+updated position to that person’s subscribed connections. A nonpositive
+message number leaves the position unchanged. The receipt
 goes back to the device that advanced the position.
 
 ```rbel code
 (define-function subscribe-reads (peer name)
   (set read-peers (bel/cons peer read-peers))
-  (map (rest (store/query store (array/create "positions" name))) (function ((_ n through))
+  (map (rest (store/query store "positions" name)) (function ((_ n through))
     (send-line peer (array/create "read-position" n through)))))
 
 (define-function advance-read (peer name n id receipt)
-  (let through (second (store/query store (array/create "read-through" name id "" n)))
+  (let through (second (if (> id 0)
+                       (store/query-fields store "read-through" "member" name "conversation" n "message" id)
+                       (store/query-fields store "read-position" "member" name "conversation" n)))
     (map clients (function ((socket member desktop))
       (when (and (= name member) (contains? read-peers socket))
         (send-line socket (array/create "read-position" n through (if (= peer socket) receipt 'null))))))))
@@ -191,11 +197,11 @@ operator can use for the switch.
 (define-function settle (counts)
   (let (_ jobs slots mentions interrupted waiting) counts
     (when (and (= admission "draining") (= jobs 0) (= slots 0) (= waiting 0))
-      (set frozen (second (store/query store '(array "log-position"))) admission "drained"))))
+      (set frozen (second (store/query store "log-position")) admission "drained"))))
 (define-function check-drain ()
   (when (= admission "draining") (settle (worker/counts))))
 (define-function schedule-snapshot (peer name)
-  (send-line peer (array/create "schedules" (store/query store (array/create "schedules" name)))))
+  (send-line peer (array/create "schedules" (store/query store "schedules" name))))
 
 (define-function publish-schedules ()
   (map schedule-peers (function ((peer name)) (schedule-snapshot peer name))))
@@ -206,11 +212,11 @@ operator can use for the switch.
 
 (define-function arm ()
   (io "arm" (if (and enabled (= admission "running"))
-                (second (store/query store '(array "next-time"))) 'null)))
+                (second (store/query store "next-time")) 'null)))
 
 (define-function wake ()
   (when (and enabled (= admission "running"))
-    (let rows (rest (store/query store (array/create "wake" (io "now"))))
+    (let rows (rest (store/query store "wake" (io "now")))
       (map rows (function ((_ n source deliveries))
         (map stop-peers (function (peer) (send-line peer (array/create "pending" n source))))
         (broadcast deliveries nil nil n)))
@@ -248,18 +254,18 @@ until the host resumes.
     (if (and receipt (identical? desktop 'v2) (= 6 (length request))
              (= "observations" (first (drop request 4))))
         (send-line peer (if (= admission "running")
-          (store/query store (array/create "observations" name receipt (first (drop request 5)) n))
+          (store/query store "observations" name receipt (first (drop request 5)) n)
           (array/create "observation-error" receipt "maintenance")))
         (contains? observers peer) (io "stop" peer)
         (and receipt (identical? desktop 'v2) (= 7 (length request)))
         (io "file-response" peer receipt (first (drop request 6))
-          (store/query store (array/create "files" name (first (drop request 5)) "" n)))
+          (store/query store "files" name (first (drop request 5)) "" n))
         (and receipt (identical? desktop 'v2) (= 6 (length request)))
         (let op (first (drop request 4))
           (if (contains? '("schedule" "get-schedule" "cancel-schedule") op)
               (if (and enabled (= admission "running") (or (not (= op "schedule")) (trim--printable-text text)))
-                  (do (send-line peer (store/query store (array/create op name receipt text n
-                                         (first (drop request 5)) (io "now"))))
+                  (do (send-line peer (store/query store op name receipt text n
+                                         (first (drop request 5)) (io "now")))
                       (unless (= op "get-schedule") (schedules-changed)))
                   (send-line peer (array/create "conflict" receipt)))
               (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
@@ -267,7 +273,7 @@ until the host resumes.
                 (send-line peer
                   (if (not (= admission "running")) (array/create "conflict" receipt "maintenance")
                       (identical? source 'null) (array/create "conflict" receipt "invalid-coworker")
-                      (store/query store (array/create op name receipt text source)))))
+                      (store/query store op name receipt text source))))
               (= op "typing") (relay-typing peer name n text)
               (= op "stop")
               (when (contains? stop-peers peer)
@@ -277,7 +283,7 @@ until the host resumes.
               (= op "read-through")
               (when (contains? read-peers peer)
                 (if (= admission "running") (advance-read peer name n (first (drop request 5)) receipt)
-                    (let current (second (store/query store (array/create "read-position" name "" "" n)))
+                    (let current (second (store/query-fields store "read-position" "member" name "conversation" n))
                       (send-line peer (array/create "read-position" n current receipt "maintenance")))))
               (= admission "running") (change-room peer name request)
               (send-line peer (array/create "conflict" receipt "maintenance"))))
@@ -290,8 +296,8 @@ until the host resumes.
               key (if desktop (text/join "desktop:" receipt) receipt)
               files (if (= 5 (length request)) (first (drop request 4)) (array/create))
               response (if (= admission "running")
-                          (store/query store (array/create (if addressed "ask" "send") name key text n (io "now") files (or mention "")))
-                          (store/query store (array/create "lookup-send" name key text n 0 files)))
+                          (store/query store (if addressed "ask" "send") name key text n (io "now") files (or mention ""))
+                          (store/query store "lookup-send" name key text n 0 files))
               ask (= (second response) "queued")
               result (if ask (third response) response))
         (if (= (second result) "replay") (send-line peer (array/create "replay" receipt (third result)))
@@ -350,9 +356,9 @@ handles retries even if the client reconnects with a different format.
         (not (and checked (identical? (first checked) 'duplicate-coworker)))
         (array/create "conflict" key "invalid-coworker")
         (let fields (rest checked)
-          (store/query store (array/create "duplicate-coworker" name key
+          (store/query store "duplicate-coworker" name key
                             (symbol-to-text (record/get fields 'name))
-                            (symbol-to-text (record/get fields 'from))))))))
+                            (symbol-to-text (record/get fields 'from)))))))
 ```
 
 Echo the ID with either the new reference or the reason for a conflict.
@@ -394,7 +400,7 @@ processing the first client event.
     (set observer-token (record/get (read-invitation (invite "assistant-observer")) "token")))
   (io "watch" store)
   (when (= admission "restarting")
-    (unless (and (= frozen (second (store/query store '(array "log-position"))))
+    (unless (and (= frozen (second (store/query store "log-position")))
                  (= 0 (second (worker/counts))))
       (error 'unexpected-recovery-state)))
   (when (or (contains? arguments "--status") (contains? arguments "--control"))
@@ -414,7 +420,7 @@ processing the first client event.
           (io "action-result" peer
             (if (and (= admission "running") (contains? arguments "--actions")
                      (worker/active-source peer (second line)))
-                (store/query store (array/create "worker-action" "assistant" (second line) line peer))
+                (store/query store "worker-action" "assistant" (second line) line peer)
                 (array/create 403 "denied")))
           (= kind "ignored") nil
           (= kind "scheduled") (wake)
@@ -427,7 +433,7 @@ processing the first client event.
             (if (contains? observers peer) (post (list peer "assistant" 'v2) line)
                 (and client (identical? (third client) 'v2)
                      (contains? '("list-coworkers" "(list-coworkers)") line))
-                (let roster (store/query store (array/create "list-coworkers" (second client)))
+                (let roster (store/query store "list-coworkers" (second client))
                   (if (= line "(list-coworkers)")
                       (io "write" peer (to-text (rbel-roster roster)))
                       (send-line peer (array/create "coworkers" roster))))

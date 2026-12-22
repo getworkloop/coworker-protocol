@@ -1,4 +1,4 @@
-import { printData } from "./wire.ts";
+import { printValue } from "./wire.ts";
 import { startTestRoom } from "./test_room.ts";
 import { WorkerTransport } from "./worker_transport.ts";
 import { MentionTiming } from "./latency.ts";
@@ -19,7 +19,7 @@ async function checkAttachmentFailure(folder: string) {
     },
     () => Promise.resolve(null),
     () => {},
-    () => Promise.resolve(printData(["write", request])),
+    () => Promise.resolve(`(write ${printValue(request)})`),
     () => {
       throw failure;
     },
