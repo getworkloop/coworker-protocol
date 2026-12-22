@@ -29,10 +29,10 @@ the tag off the command and `emit` ends the line.
 ```rbel code
 (namespace codex-app-server)
 (require "~@/areas/cwr/adapters/codex-model.rbel.md")
-(def emit values
+(define-function emit values
   (rbel/write-text (rbel/capability "write-call" (prepend values 'array)) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
-(def send--line (line) (emit "write" line))
+(define-function send--line (line) (emit "write" line))
 ```
 
 ```rbel example=host-command
@@ -47,7 +47,7 @@ it translates Codex’s JSON-RPC responses into RBel. For other fields,
 treats false and null as absent.
 
 ```rbel code
-(def decode--fields (value)
+(define-function decode--fields (value)
   (if (and (pair? value) (identical? (first value) 'object))
       (map (rest value) (function ((key field)) (list key (if (= key "input") field (decode--fields field)))))
       (or (identical? value 'null) (identical? value 'false)) nil
@@ -64,7 +64,7 @@ to send and receive messages. If the host closes the connection, the
 worker ends the exchange.
 
 ```rbel code
-(def receive--line (deadline)
+(define-function receive--line (deadline)
   (emit "read")
   (let line (or (rbel/read-line rbel/stdin) (error 'transport-closed))
     (decode--fields (std/json/decode-tagged line))))
@@ -82,7 +82,7 @@ requires. The host identifies the request and
 the conversation where it arrived.
 
 ```rbel code
-(def create--read-tool (name description fields required)
+(define-function create--read-tool (name description fields required)
   (list 'object (list "name" name) (list "description" description)
     (list "inputSchema"
       (list 'object '("type" "object") '("additionalProperties" false)
@@ -98,7 +98,7 @@ New threads get these tools alongside `cwr_reply` and any personal
 actions the host enables. Resumed threads keep their original tools.
 
 ```rbel code
-(def create--hosted-tools (actions)
+(define-function create--hosted-tools (actions)
   (with (room '("conversation_id" (object ("type" "integer") ("minimum" 1)))
          offset '("offset" (object ("type" "integer") ("minimum" 1)))
          message '("message_id" (object ("type" "integer") ("minimum" 1))))
@@ -120,7 +120,7 @@ starting conversation. The worker checks that each field belongs to
 the selected tool. Large numbers can arrive with a `number` tag.
 
 ```rbel code
-(def valid-read-field? (field name)
+(define-function valid-read-field? (field name)
   (let (key value) field
     (if (= key "query")
         (and (= name "cwr_search_conversations") (string? value) value (<= (length value) 128))
@@ -143,7 +143,7 @@ The worker sends the tool name and arguments to the host in a
 A response of `null` leaves Codex with no result to cite.
 
 ```rbel code
-(def read--conversations (name args)
+(define-function read--conversations (name args)
   (unless (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
                             "cwr_browse_conversation") name)
                (all? args (function (field) (valid-read-field? field name))))
@@ -162,7 +162,7 @@ the Codex client matches a response to the outstanding request by
 using the method name as the request ID.
 
 ```rbel code
-(def create--rpc-line (method params)
+(define-function create--rpc-line (method params)
   (std/json/encode-tagged (list 'object (list "method" method)
     (list "id" method) (list "params" (prepend params 'object)))))
 ```
@@ -176,7 +176,7 @@ writable workspace, the worker excludes the system and environment
 temporary directories from the default writable paths.
 
 ```rbel code
-(def connect--thread (saved instructions cwd writable model actions)
+(define-function connect--thread (saved instructions cwd writable model actions)
   (let method (if saved "thread/resume" "thread/start")
     (send--line (create--rpc-line method
       (append (list (list "developerInstructions" instructions)
@@ -203,10 +203,10 @@ hashes so it can supply the authorized image data.
 Codex expects `image_url` for an earlier image and `url` for a new one.
 
 ```rbel code
-(def supported-image? (file)
+(define-function supported-image? (file)
   (contains? '("image/png" "image/jpeg" "image/gif" "image/webp") (third file)))
 
-(def create--image (file history)
+(define-function create--image (file history)
   (list 'object (list "type" (if history "input_image" "image"))
     (list (if history "image_url" "url")
       (list 'object (list "attachment" (first (drop file 4)))))))
@@ -225,7 +225,7 @@ The underscore skips the row’s list tag. The remaining names give
 the fields in order.
 
 ```rbel code
-(def create--content (row history)
+(define-function create--content (row history)
   (let (_ author text quote ref source time files) row
     (with (message (rbel/capability "write-rbel"
                      (list 'object (list "author" author) (list "text" text)))
@@ -242,7 +242,7 @@ a thread, the worker marks the coworker’s own words as assistant
 output so Codex can distinguish that quotation from a new request.
 
 ```rbel code
-(def create--history-item (row actor)
+(define-function create--history-item (row actor)
   (if (= actor (second row))
       (list 'object '("type" "message") '("role" "assistant")
         (list "content" (list 'array (list 'object '("type" "output_text")
@@ -262,7 +262,7 @@ A replacement thread can take 32 posts at a time because the host
 can discard the whole replacement if it fails.
 
 ```rbel code
-(def inject--history (thread rows upgrade actor)
+(define-function inject--history (thread rows upgrade actor)
   (unless upgrade
     (set rows (filter rows (function (row) (not (= actor (second row)))))))
   (while rows
@@ -285,7 +285,7 @@ both the start of the new agent and the completion of the request
 that started it. The thread ID identifies the coworker in both events.
 
 ```rbel code
-(def delegated-thread (item done)
+(define-function delegated-thread (item done)
   (let kind (record/get item "type")
     (if (and (= kind "subAgentActivity") (= (record/get item "kind") "started"))
         (record/get item "agentThreadId")
@@ -300,7 +300,7 @@ exits with a nonzero code counts as failed even if Codex says it
 completed. If someone stopped it, the report says “stopped”.
 
 ```rbel code
-(def activity-state (status code done)
+(define-function activity-state (status code done)
   (if (not done) "running"
       (contains? '("cancelled" "canceled" "interrupted") status) "stopped"
       (or (contains? '("failed" "declined" "error") status)
@@ -321,7 +321,7 @@ reporter remembers those numbers and the coworkers it has announced
 for one turn. Only the categories below appear in activity reports.
 
 ```rbel code
-(def create--activity-reporter ()
+(define-function create--activity-reporter ()
   (bel/with (ids nil agents nil)
     (function (item done)
       (let agent (delegated-thread item done)
@@ -361,7 +361,7 @@ commentary goes to the room verbatim, so the coworker must keep
 private details out of its updates.
 
 ```rbel code
-(def create--turn-observer (thread)
+(define-function create--turn-observer (thread)
   (bel/with (turn nil report (create--activity-reporter))
     (function (event)
       (with (params (record/get event "params") item (record/get params "item")
@@ -386,7 +386,7 @@ The worker passes the action name, address, input and argument count
 to the host so it can check the call against the active request.
 
 ```rbel code
-(def perform--action (name args actions)
+(define-function perform--action (name args actions)
   (unless (identical? actions t) (error 'unsupported-operation))
   (emit "action" name (or (record/get args "address") 'null)
         (or (record/get args "input") 'null) (length args))
@@ -400,7 +400,7 @@ conversations or request an action. The Codex client waits for
 Older threads return their answer as text.
 
 ```rbel code
-(def respond (thread protocol current actions)
+(define-function respond (thread protocol current actions)
   (send--line (create--rpc-line "turn/start"
     (list (list "threadId" thread) (list "input" (create--content current nil)))))
   (let watch (create--turn-observer thread)
@@ -421,7 +421,7 @@ message numbers and to treat retrieved posts as history. Older text
 threads retain their original instructions.
 
 ```rbel code
-(def thread-instructions (instructions protocol)
+(define-function thread-instructions (instructions protocol)
   (if (= protocol "text") instructions
       (append instructions (list \lf)
         "Publish the final answer exactly once with cwr_reply. "
@@ -441,7 +441,7 @@ replacement thread has a complete answer.
 
 ```rbel code
 (set active-thread nil)
-(def open--thread (fields saved protocol upgrade)
+(define-function open--thread (fields saved protocol upgrade)
   (unless active-thread
     (codex-app-server/initialize t)
     (set active-thread (connect--thread saved
@@ -462,7 +462,7 @@ position to supply the posts the coworker missed. The third part of
 each message reference gives its number in the conversation.
 
 ```rbel code
-(def message-number (row)
+(define-function message-number (row)
   (let (_ author text quote ref source time files) row
     (third (rest ref))))
 ```
@@ -481,7 +481,7 @@ Except during replacement, the worker asks the host to save the new
 position once Codex accepts the history.
 
 ```rbel code
-(def catch-up (fields thread through protocol upgrade)
+(define-function catch-up (fields thread through protocol upgrade)
   (with (rows (rest (record/get fields "messages"))
          parent (record/get fields "parent")
          actor (or (record/get fields "actor") "assistant"))
@@ -503,7 +503,7 @@ returning it. A crash before the save can cause Codex to repeat the
 work.
 
 ```rbel code
-(def answer--request (fields thread source protocol)
+(define-function answer--request (fields thread source protocol)
   (if (= source 0) ""
       (let answer (respond thread protocol (record/get fields "current") (record/get fields "actions"))
         (unless (and answer (string? answer)) (error 'missing-reply))
@@ -524,7 +524,7 @@ tools. Replacing a thread requires an existing checkpoint, a fresh
 worker and a request that needs a reply.
 
 ```rbel code
-(def serve--delivery (input)
+(define-function serve--delivery (input)
   (with (fields (rest input)
          state (record/get fields "checkpoint")
          room (record/get fields "room")
