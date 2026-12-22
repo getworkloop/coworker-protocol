@@ -2,6 +2,7 @@
 
 use super::{build_whole, fixed_fields, named, trusted_unit, try_whole_add, whole_length};
 use super::{Evaluator, Rc, Scope, Value, identical};
+use crate::eval::planner::{CounterPlan, CounterStep};
 use crate::eval::library::closure_regions::bounded_list;
 
 #[path = "loop_dispatch.rs"]
@@ -14,13 +15,33 @@ pub(in super::super::super) struct AccumulatorLoop {
     parameters: Vec<Rc<str>>,
     counter: usize,
     body: LoopNode,
-    increments: Vec<Value>,
+    plan: CounterPlan,
     direct: Option<LoopNode<dispatch::Expression>>,
+}
+
+// Both dispatch paths use the same checked update. None means the original
+// argument is still live, even after any number of skipped rows.
+#[derive(Clone, Copy)]
+struct Counter {
+    initial: usize,
+    result: Option<usize>,
+}
+
+impl Counter {
+    fn advance(&mut self, step: CounterStep, increments: &[usize]) -> Option<()> {
+        if let CounterStep::Add(index) = step {
+            let current = self.result.unwrap_or(self.initial);
+            let next = current.checked_add(increments[index])?;
+            if next > MAX_WHOLE { return None; }
+            self.result = Some(next);
+        }
+        Some(())
+    }
 }
 
 enum LoopNode<Operand = Value> {
     Branch { test: Operand, yes: Box<LoopNode<Operand>>, no: Box<LoopNode<Operand>> },
-    Repeat { next: Vec<(usize, Operand)>, increment: usize },
+    Repeat { next: Vec<(usize, Operand)>, step: CounterStep },
     ReturnCounter,
     Return(Value),
 }
@@ -90,33 +111,52 @@ impl AccumulatorLoop {
         let (parameters, body) = recursive_closure(lowered)?;
 
         for (counter, name) in parameters.iter().enumerate() {
-            let mut increments = Vec::new();
+            let mut plan = CounterPlan::default();
             let mut budget = 1024;
             if let Some(body) = LoopNode::compile(&body, name, counter, parameters.len(),
-                                                  plus, &mut increments, &mut budget) {
-                if !increments.is_empty() {
-                    let direct = dispatch::lower(evaluator, &body, &parameters);
-                    return Some(Self { parameters, counter, body, increments, direct });
+                                                  plus, &mut plan, &mut budget) {
+                let direct = dispatch::lower(evaluator, &body, &parameters);
+                if plan.select(direct.is_some()) {
+                    return Some(Self { parameters, counter, body, plan, direct });
                 }
             }
         }
         None
     }
 
+    fn inputs(&self, args: &[Value]) -> Option<(Counter, Vec<usize>)> {
+        if args.len() != self.parameters.len() { return None; }
+        let initial = whole_length(&args[self.counter], MAX_WHOLE)?;
+        let increments = self.plan.increments.iter()
+            .map(|value| whole_length(value, MAX_WHOLE)).collect::<Option<_>>()?;
+        Some((Counter { initial, result: None }, increments))
+    }
+
+    // The slot interpreter only reads pairs, tests identity and updates
+    // integers. It cannot call Bel or consult the character table. Never
+    // evaluate an arbitrary return form or retry in the evaluator here.
+    #[cfg(rbel_startup_images)]
+    pub(in crate::eval) fn direct_count(&self, evaluator: &Evaluator, args: &[Value]) -> Option<Value> {
+        if !self.plan.conditional { return None; }
+        let direct = self.direct.as_ref()?;
+        let unit = trusted_unit(evaluator)?;
+        let (counter, increments) = self.inputs(args)?;
+        let dispatch::Exit::Counter(result) = direct.execute(args, counter, &increments)? else {
+            return None;
+        };
+        Some(self.finish(result, &args[self.counter], unit))
+    }
+
     pub(in super::super) fn run(&self, evaluator: &mut Evaluator, args: &[Value],
                                captures: &Scope, depth: usize) -> Option<Value> {
-        if args.len() != self.parameters.len() || depth >= 1900 {
-            return None;
-        }
+        if depth >= 1900 { return None; }
         let unit = trusted_unit(evaluator)?;
+        let (mut counter, increments) = self.inputs(args)?;
         let initial = &args[self.counter];
-        let mut counter = whole_length(initial, MAX_WHOLE)?;
-        let increments: Vec<_> = self.increments.iter()
-            .map(|value| whole_length(value, MAX_WHOLE)).collect::<Option<_>>()?;
         if let Some(direct) = &self.direct {
             match direct.execute(args, counter, &increments) {
                 Some(dispatch::Exit::Counter(result)) => {
-                    return Some(result.map_or_else(|| initial.clone(), |count| build_whole(count, unit)));
+                    return Some(self.finish(result, initial, unit));
                 }
                 Some(dispatch::Exit::Other(form, args)) => {
                     let scope = self.bind_slots(&args, captures);
@@ -126,7 +166,6 @@ impl AccumulatorLoop {
             }
         }
 
-        let mut changed = false;
         let mut scope = self.bind_slots(args, captures);
 
         let mut position = &self.body;
@@ -137,23 +176,33 @@ impl AccumulatorLoop {
                     let condition = evaluator.eval(test.clone(), &scope, depth + 1).ok()?;
                     position = if matches!(condition, Value::Nil) { no } else { yes };
                 }
-                LoopNode::Repeat { next, increment } => {
+                LoopNode::Repeat { next, step } => {
                     // Evaluate new arguments against the old scope before writing slots.
                     for (index, form) in next {
                         let value = evaluator.eval(form.clone(), &scope, depth + 1).ok()?;
                         next_values.push((*index, value));
                     }
-                    counter = counter.checked_add(increments[*increment]).filter(|&value| value <= MAX_WHOLE)?;
-                    changed = true;
+                    counter.advance(*step, &increments)?;
                     for (index, value) in next_values.drain(..) {
                         scope.insert(self.parameters[index].clone(), value);
                     }
                     position = &self.body;
                 }
-                LoopNode::ReturnCounter => return Some(if changed { build_whole(counter, unit) } else { initial.clone() }),
+                LoopNode::ReturnCounter => return Some(self.finish(counter.result, initial, unit)),
                 LoopNode::Return(value) => return evaluator.eval(value.clone(), &scope, depth).ok(),
             }
         }
+    }
+
+    fn finish(&self, result: Option<usize>, initial: &Value, unit: Value) -> Value {
+        #[cfg(rbel_startup_images)]
+        if self.plan.conditional {
+            if let Some(mut stats) = crate::eval::planner_stats::collect() {
+                stats.conditional_counts += 1;
+            }
+        }
+        // Carrying an argument through a loop must preserve its identity.
+        result.map_or_else(|| initial.clone(), |count| build_whole(count, unit))
     }
 
     #[cfg(test)]
@@ -219,7 +268,7 @@ fn parameters(value: &Value) -> Option<Vec<Rc<str>>> {
 
 impl LoopNode {
     fn compile(form: &Value, name: &str, slot: usize, arity: usize, plus: &Value,
-               increments: &mut Vec<Value>, budget: &mut usize) -> Option<Self> {
+               plan: &mut CounterPlan, budget: &mut usize) -> Option<Self> {
         *budget = budget.checked_sub(1)?;
         if named(form, name) {
             return Some(Self::ReturnCounter);
@@ -229,8 +278,8 @@ impl LoopNode {
                 if !independent(&test, name, budget) {
                     return None;
                 }
-                let yes = Box::new(Self::compile(&yes, name, slot, arity, plus, increments, budget)?);
-                let no = Box::new(Self::compile(&no, name, slot, arity, plus, increments, budget)?);
+                let yes = Box::new(Self::compile(&yes, name, slot, arity, plus, plan, budget)?);
+                let no = Box::new(Self::compile(&no, name, slot, arity, plus, plan, budget)?);
                 return Some(Self::Branch { test, yes, no });
             }
         }
@@ -240,18 +289,23 @@ impl LoopNode {
                 if call.len() != arity + 2 || !named(&call[1], SELF) {
                     return None;
                 }
-                let [operator, left, right] = fixed_fields(&call[slot + 2])?;
-                if !identical(&quoted(&operator)?, plus) {
-                    return None;
-                }
-                let increment = if named(&left, name) {
-                    quoted(&right)?
-                } else if named(&right, name) {
-                    quoted(&left)?
+                let argument = &call[slot + 2];
+                let increment = if named(argument, name) {
+                    None
                 } else {
-                    return None;
+                    let [operator, left, right] = fixed_fields(argument)?;
+                    if !identical(&quoted(&operator)?, plus) {
+                        return None;
+                    }
+                    Some(if named(&left, name) {
+                        quoted(&right)?
+                    } else if named(&right, name) {
+                        quoted(&left)?
+                    } else {
+                        return None;
+                    })
                 };
-
+                let step = plan.step(increment)?;
                 let mut next = Vec::with_capacity(arity.saturating_sub(1));
                 for (index, value) in call.into_iter().skip(2).enumerate() {
                     if index != slot {
@@ -261,9 +315,7 @@ impl LoopNode {
                         next.push((index, value));
                     }
                 }
-                let index = increments.len();
-                increments.push(increment);
-                return Some(Self::Repeat { next, increment: index });
+                return Some(Self::Repeat { next, step });
             }
         }
         independent(form, name, budget).then(|| Self::Return(form.clone()))
@@ -305,6 +357,17 @@ fn independent(form: &Value, name: &str, budget: &mut usize) -> bool {
 mod tests {
     use super::*;
     use crate::Reader;
+
+    #[test]
+    fn conditional_counter_checks_limits_and_distinguishes_adding_zero() {
+        let mut counter = Counter { initial: MAX_WHOLE, result: None };
+        counter.advance(CounterStep::Keep, &[]).unwrap();
+        assert_eq!(counter.result, None);
+        counter.advance(CounterStep::Add(0), &[0]).unwrap();
+        assert_eq!(counter.result, Some(MAX_WHOLE));
+        assert!(counter.advance(CounterStep::Add(0), &[1]).is_none());
+        assert_eq!(counter.result, Some(MAX_WHOLE));
+    }
 
     #[test]
     fn closure_without_restored_metadata_uses_its_body() {

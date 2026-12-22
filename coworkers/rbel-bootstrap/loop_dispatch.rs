@@ -1,6 +1,6 @@
 //! Direct parameter slots and pure operations inside certified accumulator loops.
 
-use super::{LoopNode, MAX_WHOLE, SELF, parameters as closure_parameters, quoted, recursive_closure};
+use super::{Counter, LoopNode, SELF, parameters as closure_parameters, quoted, recursive_closure};
 use super::{Evaluator, Rc, Value, bounded_list, fixed_fields, identical, named};
 use super::super::Primitive;
 use super::super::super::pair_field;
@@ -43,11 +43,11 @@ fn lower_loop(body: &LoopNode, parameters: &[Rc<str>], no: &Value, budget: &mut 
             yes: Box::new(lower_loop(yes, parameters, no, budget)?),
             no: Box::new(lower_loop(otherwise, parameters, no, budget)?),
         },
-        LoopNode::Repeat { next, increment } => LoopNode::Repeat {
+        LoopNode::Repeat { next, step } => LoopNode::Repeat {
             next: next.iter().map(|(slot, value)| Some((*slot,
                 Expression::lower(value, parameters, no, false, budget)?,
             ))).collect::<Option<_>>()?,
-            increment: *increment,
+            step: *step,
         },
         LoopNode::ReturnCounter => LoopNode::ReturnCounter,
         LoopNode::Return(value) => LoopNode::Return(value.clone()),
@@ -55,29 +55,27 @@ fn lower_loop(body: &LoopNode, parameters: &[Rc<str>], no: &Value, budget: &mut 
 }
 
 impl LoopNode<Expression> {
-    pub(super) fn execute(&self, args: &[Value], mut count: usize, increments: &[usize]) -> Option<Exit> {
+    pub(super) fn execute(&self, args: &[Value], mut count: Counter, increments: &[usize]) -> Option<Exit> {
         let mut slots = empty_slots();
         let mut pending = empty_slots();
         slots[..args.len()].clone_from_slice(args);
-        let mut updated = false;
         let mut next_node = self;
         loop {
             match next_node {
                 LoopNode::Branch { test, yes, no } => {
                     next_node = if matches!(test.evaluate(&slots)?, Value::Nil) { no } else { yes };
                 }
-                LoopNode::Repeat { next, increment } => {
+                LoopNode::Repeat { next, step } => {
                     for (index, expression) in next {
                         pending[*index] = expression.evaluate(&slots)?;
                     }
-                    count = count.checked_add(increments[*increment]).filter(|&value| value <= MAX_WHOLE)?;
-                    updated = true;
+                    count.advance(*step, increments)?;
                     for (index, _) in next {
                         std::mem::swap(&mut slots[*index], &mut pending[*index]);
                     }
                     next_node = self;
                 }
-                LoopNode::ReturnCounter => return Some(Exit::Counter(updated.then_some(count))),
+                LoopNode::ReturnCounter => return Some(Exit::Counter(count.result)),
                 LoopNode::Return(form) => return Some(Exit::Other(form.clone(), slots)),
             }
         }
