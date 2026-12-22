@@ -29,7 +29,7 @@ pub(super) fn encode_tagged(value: &Value) -> Result<Value, String> {
     Ok(text_value(&text))
 }
 
-fn decode(text: &str) -> Result<Value, String> {
+pub(super) fn decode(text: &str) -> Result<Value, String> {
     let mut reader = Parser(text.chars().peekable());
     let value = reader.value(0)?;
     if reader.peek().is_some() {

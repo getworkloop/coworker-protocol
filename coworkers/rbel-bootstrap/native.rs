@@ -20,6 +20,10 @@ impl RbelHost {
 }
 
 impl RbelValue {
+    /// Decode a JSON document at an external boundary using the host codec.
+    pub fn from_json(text: &str) -> Result<Self, String> {
+        super::json::decode(text).map(Self)
+    }
     /// Encode only for callers that explicitly request JSON output.
     pub fn to_json(&self) -> Result<String, String> {
         bel_text(super::json::encode_tagged(&self.0)?)
