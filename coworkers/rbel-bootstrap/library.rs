@@ -1722,6 +1722,16 @@ impl Evaluator {
                 }
                 return Ok(Value::Nil);
             };
+            // Only a completed scalar result is independent of the public
+            // lookup graph. All other exits still need the ordinary guard.
+            #[cfg(rbel_startup_images)]
+            if let Value::Closure(closure) = &target {
+                if let Some(value) = closure.accumulator.as_ref()
+                    .and_then(|plan| plan.direct_count(self, &region_args))
+                {
+                    return Ok(list([value]));
+                }
+            }
             if !opaque && self.character_guard.as_ref().is_some_and(|guard|
                 !guard.region_avoids_lookup(&Value::Pair(pair.clone()), args, &self.globals)) {
                 return Ok(Value::Nil);

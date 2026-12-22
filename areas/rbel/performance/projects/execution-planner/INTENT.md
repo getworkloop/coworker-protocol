@@ -77,6 +77,13 @@ number of remaining probes is unknown. The initial heuristic waits until
 scans have visited twice the 64-cell limit before building an index.
 The RBel examples below cover a wider range of computations.
 
+## Counting matching rows
+
+[Count open requests](conditional-count.rbel.md) compares two loops over the
+same rows. The first can keep the count in a machine integer until it returns.
+The second tests the current count on every row, so the rule must decline.
+Run both with planning enabled and disabled to check the difference.
+
 ## First experiment
 
 Find the first ten distinct email addresses of active employees who were

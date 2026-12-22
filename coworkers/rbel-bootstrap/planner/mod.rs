@@ -30,3 +30,6 @@ pub(super) use repeated_search::RepeatedSearch;
 mod pair;
 #[cfg(rbel_startup_images)]
 pub(super) use pair::{binary, Binary, PairOrder};
+
+mod counter;
+pub(super) use counter::{CounterPlan, CounterStep};

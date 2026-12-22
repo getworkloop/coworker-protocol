@@ -1465,6 +1465,66 @@ mod tests {
         crate::assert_value(&error, "caught");
     }
 
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn conditional_counter_preserves_skips_identity_and_fallback() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = evaluator();
+        evaluate(&mut e, "(define-function count-open (rows n)
+            (if (bel/no rows) n
+                (bel/id (bel/car (bel/car rows)) 'open)
+                  (count-open (bel/cdr rows) (+ n 1))
+                (count-open (bel/cdr rows) n)))");
+        let source = evaluate(&mut e, "count-open");
+        let globe = e.globals["globe"].clone();
+        let target = e.pure_public_closure(&source, &globe).expect("compiled count");
+        let Value::Closure(closure) = &target else { panic!("expected closure") };
+        assert_eq!(closure.accumulator.is_some(), crate::eval::planner::enabled());
+        let initial = crate::eval::integer_value(7);
+        for rows in ["nil", "'((closed) (closed))"] {
+            let rows = evaluate(&mut e, rows);
+            let result = e.call(target.clone(), vec![rows, initial.clone()], &Scope::default(), 0).unwrap();
+            assert!(identical(&result, &initial));
+        }
+        let mixed = "'((closed) (open) (closed) (open) (closed))";
+        if crate::eval::planner::enabled() {
+            // Check public dispatch, not just the compiler's private target.
+            let rows = evaluate(&mut e, mixed);
+            let call = [source.clone(), list([rows, initial.clone()]), Value::Nil, globe.clone()];
+            let [count] = base::fields(&e.fast_library(&call).unwrap()).expect("planned count");
+            assert_eq!(crate::eval::integer(&count), Some(9));
+            // A malformed row after an increment must decline before returning
+            // an answer. The normal evaluator still reports the original error.
+            let bad = evaluate(&mut e, "'((open) invalid)");
+            let call = [source, list([bad, initial.clone()]), Value::Nil, globe];
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
+        }
+        crate::assert_value(&evaluate(&mut e,
+            "(bel/onerr 'caught (count-open '((open) invalid) 0))"), "caught");
+        for (start, expected) in [(7, 9), (-3, -1)] {
+            let result = evaluate(&mut e, &format!("(count-open {mixed} {start})"));
+            assert_eq!(crate::eval::integer(&result), Some(expected));
+        }
+        // A changed public operation must take effect even after warming the loop.
+        evaluate(&mut e, "(set + (function (a b) 'changed))");
+        crate::assert_value(&evaluate(&mut e, "(count-open '((open) (closed)) 0)"), "changed");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn conditional_counter_declines_observable_intermediates() {
+        let mut e = evaluator();
+        evaluate(&mut e, "(define-function observe-count (xs n)
+            (if (bel/no xs) n
+                (bel/id n (bel/car xs)) (observe-count (bel/cdr xs) (+ n 1))
+                (observe-count (bel/cdr xs) n)))");
+        let source = evaluate(&mut e, "observe-count");
+        let globe = e.globals["globe"].clone();
+        let target = e.pure_public_closure(&source, &globe).expect("ordinary compiled loop");
+        let Value::Closure(closure) = &target else { panic!("expected closure") };
+        assert!(closure.accumulator.is_none());
+    }
+
     #[test]
     fn scalar_accumulator_preserves_identity_and_declines_escapes() {
         let mut e = evaluator();

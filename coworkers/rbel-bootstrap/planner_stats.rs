@@ -4,6 +4,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 #[derive(Default)]
 pub(super) struct Stats {
+    pub conditional_counts: usize,
     pub row_builds: usize,
     pub row_probes: usize,
     pub attempts: usize,
@@ -32,9 +33,9 @@ pub(crate) struct Report;
 impl Drop for Report {
     fn drop(&mut self) {
         if let Some(s) = collect() {
-            eprintln!("rbel-planner attempts={} candidates={} no_capture={} disabled={} short={} fallback={} builds={} declines={} indexed_probes={} skipped_cells={} selection_ns={} build_ns={} row_builds={} row_probes={}",
+            eprintln!("rbel-planner attempts={} candidates={} no_capture={} disabled={} short={} fallback={} builds={} declines={} indexed_probes={} skipped_cells={} selection_ns={} build_ns={} row_builds={} row_probes={} conditional_counts={}",
                 s.attempts, s.candidates, s.no_capture, s.disabled, s.short, s.fallback,
-                s.builds, s.declines, s.indexed_probes, s.skipped_cells, s.selection_ns, s.build_ns, s.row_builds, s.row_probes);
+                s.builds, s.declines, s.indexed_probes, s.skipped_cells, s.selection_ns, s.build_ns, s.row_builds, s.row_probes, s.conditional_counts);
         }
     }
 }

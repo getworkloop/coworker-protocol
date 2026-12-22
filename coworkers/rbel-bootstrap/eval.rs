@@ -14,7 +14,7 @@ mod character_guard;
 #[cfg(any(rbel_startup_images, rbel_compile_builder))]
 #[path = "library.rs"]
 mod library;
-#[cfg(rbel_startup_images)]
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
 #[path = "planner/mod.rs"]
 mod planner;
 #[cfg(rbel_startup_images)]
