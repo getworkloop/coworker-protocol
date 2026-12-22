@@ -11,8 +11,9 @@ Suppose a tool result contains the word `read`. The host should never
 mistake that text for a request to read another line. Only `emit` writes
 commands to the host. To send a line to Codex, `outbound` wraps it in a
 `write` command. To receive a line, `inbound` asks the host to `read`
-and decodes the reply as JSON. The provider requires JSON-RPC. Inside
-that envelope, message text and discovery results are RBel data.
+and returns the line to the [app server adapter](codex-app-server.rbel.md).
+The adapter asks the host to decode the JSON-RPC envelope. Inside it,
+message text and discovery results are RBel data.
 
 ```rbel code
 (namespace codex-app-server)
@@ -21,17 +22,9 @@ that envelope, message text and discovery results are RBel data.
   (rbel/write-text (rbel/capability "write-call" values) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout))
 (define-function outbound (line) (emit "write" line))
-; Use the native tagged decoder for long tool results and resumed threads.
-; Preserve array tags for the receiver list on a successful spawn.
-(define-function unpack (value)
-  (if (and (pair? value) (identical? (first value) 'object))
-      (map (rest value) (function ((key field)) (list key (if (= key "input") field (unpack field)))))
-      (or (identical? value 'null) (identical? value 'false)) nil
-      value))
 (define-function inbound (deadline)
   (emit "read")
-  (let line (or (rbel/read-line rbel/stdin) (error 'transport-closed))
-    (unpack (std/json/decode-tagged line))))
+  (or (rbel/read-line rbel/stdin) (error 'transport-closed)))
 (codex-app-server/use-transport outbound inbound)
 
 ```
@@ -77,14 +70,14 @@ Only search accepts a query. A list can resume at a conversation, while
 search and browse can also resume inside a message.
 
 ```rbel code
-(def valid-read-field? (field name)
+(define-function valid-read-field? (field name)
   (let (key value) field
     (if (= key "query")
         (and (= name "cwr_search_conversations") (string? value) value (<= (length value) 128))
         (and (or (= key "conversation_id")
                  (and (not (= name "cwr_list_conversations"))
                       (contains? '("message_id" "offset") key)))
-             (or (integer? value) (and (pair? value) (identical? (first value) 'number)))))))
+             (integer? value)))))
 
 (def read--conversations (name args)
   (unless (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
@@ -191,7 +184,9 @@ activity without displaying the provider’s ID.
         (and done (= kind "collabAgentToolCall") (= (record/get item "tool") "spawnAgent")
              (= (record/get item "status") "completed"))
         (let receivers (record/get item "receiverThreadIds")
-          (when (and (pair? receivers) (identical? (first receivers) 'array)) (second receivers))))))
+          (when (and (pair? receivers)
+                     (all? receivers (function (id) (and id (string? id)))))
+            (first receivers))))))
 
 ; Only public categories and exit codes may leave the worker. Number items
 ; locally so provider IDs, arguments, output and paths stay private.
@@ -265,11 +260,15 @@ chat turn it publishes the final assistant message. Discovery and optional
 personal actions return their own results while the turn is in progress.
 Commentary stays in progress updates. Older text threads have no tools.
 
+After checking the thread and turn, the worker gives the host the action
+name and call ID. The [host](../../../projects/teamworkloop/worker_transport.ts)
+takes the input from that same Codex request. This keeps an empty object,
+an empty list, false and null distinct even though RBel reads them as nil.
+
 ```rbel code
-(def perform--action (name args actions)
+(define-function perform--action (call name actions)
   (unless (identical? actions t) (error 'unsupported-operation))
-  (emit "action" name (or (record/get args "address") 'null)
-        (or (record/get args "input") 'null) (length args))
+  (emit "action" name call)
   (let (_ status result) (rbel/capability "read-value" (rbel/read-line rbel/stdin))
     (record/create 'status_code status 'result result)))
 
@@ -281,7 +280,7 @@ Commentary stays in progress updates. Older text threads have no tools.
         (codex-app-server/await-chat thread
           (function (call name args)
             (if (contains? '("cwr_list_actions" "cwr_invoke_action") name)
-                (perform--action name args actions)
+                (perform--action call name actions)
                 (read--conversations name args)))
           watch))))
 

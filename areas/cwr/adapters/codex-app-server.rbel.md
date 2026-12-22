@@ -99,11 +99,11 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
   (codex-app-server/write-line (json/encode message message-schema)))
 
 (define-function receive (deadline)
-  (if hosted-input (hosted-input deadline)
-    (let line (subprocess/read-line (second codex-app-server/server) deadline)
-      (if (identical? line 'timeout) (error 'codex-app-server-timed-out)
-          (not line) (error 'codex-app-server-closed)
-          (json/decode line response-schema)))))
+  (let line (if hosted-input (hosted-input deadline)
+                (subprocess/read-line (second codex-app-server/server) deadline))
+    (if (identical? line 'timeout) (error 'codex-app-server-timed-out)
+        (not line) (error 'codex-app-server-closed)
+        (json/decode line response-schema))))
 
 ; Use qualified calls so dynamic transport overrides reach every request.
 (define-function initialize ((optional experimental))

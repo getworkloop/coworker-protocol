@@ -32,6 +32,31 @@ export function usableText(value: unknown) {
   return printable(value) && value.trim().length > 0;
 }
 
+// RBel has checked the thread and turn. Only the matching provider request
+// can supply action input, including values that would collapse to nil.
+function actionArguments(
+  line: string | undefined,
+  name: string,
+  call: unknown,
+) {
+  if (!line || typeof call !== "string" || !call) return;
+  const { method, params } = JSON.parse(line);
+  if (
+    method !== "item/tool/call" || params?.tool !== name ||
+    params.callId !== call
+  ) return;
+  const args = params.arguments;
+  if (!args || typeof args !== "object" || Array.isArray(args)) return;
+  const count = Object.keys(args).length;
+  if (name === "cwr_list_actions" && count === 0) return [null, null];
+  const { address, input } = args;
+  if (
+    name === "cwr_invoke_action" && count === 2 &&
+    typeof address === "string" && input && typeof input === "object" &&
+    !Array.isArray(input)
+  ) return [address, input];
+}
+
 export class WorkerTransport {
   private cancellation?: string;
   constructor(
@@ -104,6 +129,7 @@ export class WorkerTransport {
         upgrade,
       }),
     );
+    let providerLine: string | undefined;
     while (true) {
       const line = await this.output();
       if (!line) throw Error("Worker stopped");
@@ -112,13 +138,10 @@ export class WorkerTransport {
       );
       switch (op) {
         case "action": {
-          const [address, input, count] = args;
-          const list = value === "cwr_list_actions" && count === 0;
-          const invoke = value === "cwr_invoke_action" && count === 2 &&
-            typeof address === "string" && input && typeof input === "object" &&
-            !Array.isArray(input);
-          const result = actions && source > 0 && version && (list || invoke)
-            ? await actions(room, [source, version, address, input])
+          const request = actionArguments(providerLine, value, args[0]);
+          providerLine = undefined;
+          const result = actions && source > 0 && version && request
+            ? await actions(room, [source, version, ...request])
             : [400, "invalid-action-request"];
           this.input(printValue(result));
           break;
@@ -145,6 +168,7 @@ export class WorkerTransport {
           const response = await this.receive();
           if (!response) throw Error("Provider disconnected");
           timing?.observe("read", response);
+          providerLine = response;
           this.input(response);
           break;
         }

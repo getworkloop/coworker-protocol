@@ -754,6 +754,7 @@ an edit and a join cutoff only in its own temporary database.
 
 ```sh
 cargo build --locked --manifest-path projects/rbel-log/Cargo.toml --config 'profile.dev.package.rbel-host.opt-level=3'
+deno run -A projects/teamworkloop/test_hosted_input.ts
 deno run -A projects/teamworkloop/test_observations.ts
 deno run -A projects/teamworkloop/test_observations.ts --worker
 python3 projects/teamworkloop/test_observation_versions.py
