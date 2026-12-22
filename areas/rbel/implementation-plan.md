@@ -27,9 +27,10 @@ These are naming conventions for ordinary symbols in a shared global environment
 
 [Document scope](./rbel.rbel.md#choosing-what-a-document-shares) keeps new
 names private to one load. A named namespace publishes explicit exports.
-For example, the JSON library declares `(namespace std)` and exports
-`json/decode` so callers can use `std/json/decode`. Only the [language entry point](rbel.rbel.md#default-vocabulary) uses
-`(namespace nil)` in this area. Define unqualified RBel names there.
+For example, the record library declares `(namespace record)` and exports
+`get` so callers can use `record/get`. The [JSON entry points](stdlib/json-aliases.rbel.md)
+install qualified names for the host codec and the RBel fallback.
+Define unqualified RBel names in the [language entry point](rbel.rbel.md#default-vocabulary).
 
 Verify that replacing an export at the REPL changes calls inside previously
 loaded functions and that private helpers stay local across repeated loads.

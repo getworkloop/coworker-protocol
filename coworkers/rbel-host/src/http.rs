@@ -1,5 +1,5 @@
 //! An HTTP capability with a host-supplied transport and destination policy.
-use super::schema::Schema;
+use rbel_host::JsonSchema;
 use rbel_host::{RbelHost, RbelValue as Value};
 use reqwest::{
     blocking::{Client, RequestBuilder},
@@ -95,7 +95,7 @@ pub fn bind(host: &mut RbelHost, send: impl Fn(Request) -> Result<Reply, String>
         let response_schema = args
             .remove("response-schema")
             .as_ref()
-            .map(Schema::read)
+            .map(JsonSchema::read)
             .transpose()?;
         let (method, body) = match method.as_str() {
             "GET" => (Method::GET, None),
@@ -103,7 +103,7 @@ pub fn bind(host: &mut RbelHost, send: impl Fn(Request) -> Result<Reply, String>
                 let value = args.remove("body").ok_or("missing POST body")?;
                 let body = if let Some(schema) = args.remove("request-schema") {
                     headers.insert(CONTENT_TYPE, "application/json".parse().unwrap());
-                    Schema::read(&schema)?.encode(&value)?.to_string()
+                    JsonSchema::read(&schema)?.encode(&value)?
                 } else {
                     value.as_text()?
                 };
@@ -121,11 +121,7 @@ pub fn bind(host: &mut RbelHost, send: impl Fn(Request) -> Result<Reply, String>
             body,
         })?;
         let body = match response_schema {
-            Some(schema) if reply.status.is_success() => {
-                let json = serde_json::from_str(&reply.body)
-                    .map_err(|e| format!("invalid JSON response: {e}"))?;
-                schema.decode(&json)?
-            }
+            Some(schema) if reply.status.is_success() => schema.decode(&reply.body)?,
             _ => Value::text(&reply.body),
         };
         let mut headers = Vec::new();

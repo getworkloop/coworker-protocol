@@ -1,5 +1,4 @@
 mod http;
-mod schema;
 #[cfg(test)]
 mod tests;
 

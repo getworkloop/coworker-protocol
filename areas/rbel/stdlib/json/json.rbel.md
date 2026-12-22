@@ -1,5 +1,10 @@
 # JSON in RBel
 
+For applications use the [host JSON interface](../json-aliases.rbel.md).
+This document implements the RBel reader and schema checks used by the
+fallback. The original std/json names remain available for programs that
+customize the reader or apply conversion functions.
+
 Suppose a service sends `false` for a flag and `null` for a missing
 note. Both become `nil` in ordinary RBel data. How can the program
 send them back with their original meanings?
@@ -160,9 +165,44 @@ escape readers are in use. Custom readers still receive their usual inputs.
 Read one ordinary or escaped character and return the remaining input.
 
 ```rbel code=json-string-character
+(define-function json/reader/hex-quad (digits)
+  ; Keep arithmetic compact while accumulating four hexadecimal digits.
+  (with (code (rbel/integer/from-text "65536") count 4)
+    (while (> count 0)
+      (if (not digits) (bel/err 'invalid-unicode-escape))
+      (let n (rbel/char-codepoint (first digits))
+        (set code (+ (* code 16)
+                     (if (and (>= n 48) (<= n 57)) (- n 48)
+                         (and (>= n 65) (<= n 70)) (- n 55)
+                         (and (>= n 97) (<= n 102)) (- n 87)
+                         (bel/err 'invalid-unicode-escape)))))
+      (set digits (rest digits) count (- count 1)))
+    (- code (rbel/integer/from-text "4294967296"))))
+(export json/reader/hex-quad)
+
+(define-function json/reader/unicode (digits)
+  (with (code (std/json/reader/hex-quad digits)
+         tail (drop digits 4)
+         high-start (rbel/integer/from-text "55296")
+         low-start (rbel/integer/from-text "56320")
+         limit (rbel/integer/from-text "57344"))
+    (if (and (>= code high-start) (< code low-start))
+        (do (if (not (= (take tail 2) "\\u")) (bel/err 'missing-low-surrogate))
+            (let low (std/json/reader/hex-quad (drop tail 2))
+              (if (or (< low low-start) (>= low limit)) (bel/err 'invalid-low-surrogate))
+              (set code (+ (rbel/integer/from-text "65536")
+                           (* (- code high-start) (rbel/integer/from-text "1024"))
+                           (- low low-start))
+                   tail (drop tail 6))))
+        (and (>= code low-start) (< code limit)) (bel/err 'unexpected-low-surrogate))
+    (list (rbel/char-from-codepoint code) tail)))
+(export json/reader/unicode)
+
 (def json/reader/string-character (text (o controls))
   (let character (bel/car text)
-    (if (bel/id character (bel/car "\\"))
+    (if (and (bel/id character (bel/car "\\")) (bel/id (second text) \u))
+        (std/json/reader/unicode (drop text 2))
+        (bel/id character (bel/car "\\"))
         (if (bel/cdr text)
             (list (std/json/reader/string-escape (second text)) (drop text 2))
             (bel/err 'invalid-json-string))
@@ -780,6 +820,7 @@ constraints rather than silently ignoring them, including in nested schemas.
 ```rbel code=json-reader-check-schema
 (def json/reader/check-properties (properties)
   (if (not (list? properties)) (bel/err 'invalid-json-schema-properties))
+  (if (duplicates (map properties first)) (bel/err 'duplicate-json-schema-property))
   (each property properties
     (if (not (and (list? property)
                  (= (bel/len property) 2)
@@ -796,6 +837,7 @@ constraints rather than silently ignoring them, including in nested schemas.
 (def json/reader/check-schema (schema)
   (if (bel/in schema t 'false) (set schema nil))
   (if (not (list? schema)) (bel/err 'invalid-json-schema))
+  (if (duplicates (map schema first)) (bel/err 'duplicate-json-schema-keyword))
   (each entry schema
     (if (not (and (list? entry) (= (bel/len entry) 2)))
         (bel/err 'invalid-json-schema-entry))
@@ -1312,7 +1354,7 @@ point in its JSON spelling.
         (if (not (= denominator 1)) (bel/err 'nonterminating-json-number))
         (while (not (integer? scaled))
           (set scaled (* scaled 10) places (+ places 1)))
-        (let digits (std/json/encode-tagged (abs scaled))
+        (let digits (rbel/integer/to-text (abs scaled))
           (while (<= (bel/len digits) places) (set digits (bel/join \0 digits)))
           (list 'number
                 (append (if (< value 0) "-" nil)

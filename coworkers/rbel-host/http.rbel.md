@@ -21,8 +21,8 @@ For example, a service that returns a list of names can use this call.
 ```text
 (http/get url
   (list 'response-schema
-    (list (std/json/schema/types/array)
-          (std/json/schema/items (std/json/schema/types/string)))))
+    (list (json/schema/types/array)
+          (json/schema/items (json/schema/types/string)))))
 ```
 
 ## Send a body
@@ -46,13 +46,11 @@ supply a host that also accepts GET.
 
 ## Which schemas work here?
 
-This example supports `type`, `properties`, `required` and `items` for
-strings, booleans, null, integers, objects and arrays. Supply a type for
-each value you send. For example, the host encodes `nil` as `""`, `[]`,
-`{}`, `false` or `null` according to the field's type. Unsupported rules
-raise an error before the host sends the request.
+HTTP uses the [same codec](../rbel-bootstrap/json_schema.rs) as
+`json/encode` and `json/decode`. The host checks `type`, `properties`,
+`required` and `items`. It rejects unsupported rules before sending a
+request. A schema distinguishes `nil` as an empty string, array, object,
+false or null. Large integers and finite decimals stay exact.
 
-Request integers must fit in a signed 64-bit value. Typed response integers
-use the host's small integer range (−65,535 to 65,535). In fields without
-a schema, the host returns numbers outside that range and fractions as
-text. For other formats, omit the schema to keep the original body.
+For instance, decoding `9007199254740993` with an integer schema yields
+the same RBel number whether it came from a file or an HTTP response.

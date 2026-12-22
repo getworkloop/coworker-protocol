@@ -809,6 +809,9 @@ impl Primitive {
                 };
                 if let Some(callback) = evaluator.capabilities.get(name.as_str()).cloned() {
                     callback(second.clone()).map_err(|error| format!("host capability {name}: {error}"))
+                } else if matches!(name.as_str(), "json/encode" | "json/decode") {
+                    super::super::trace::observe(evaluator.trace.as_ref(), &name, ||
+                        super::super::json::schema::call(&name, second))
                 } else {
                     #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
                     { super::super::wasm_host::call(&name, second.clone()) }
@@ -1183,6 +1186,28 @@ fn exact_value(value: &exact_arithmetic::Complex) -> Value {
     }
     list([symbol("lit"), symbol("num"), symbol("foreign"), symbol("exact"),
           list([symbol("foreign-exact"), component(&value.real), component(&value.imaginary)])])
+}
+
+pub(crate) fn json_number(text: &str, integer: bool) -> Result<Value> {
+    use exact_arithmetic::{Complex, Rational};
+    let real = Rational::from_decimal(text, 100_000).ok_or("JSON number exceeds arithmetic limits")?;
+    let (negative, digits, denominator) = real.parts();
+    if denominator == "1" {
+        let signed = if negative { format!("-{digits}") } else { digits };
+        if let Ok(n @ -999..=999) = signed.parse::<i64>() {
+            return Ok(super::integer_value(n));
+        }
+        return Ok(list([symbol("lit"), symbol("num"), symbol("foreign"), symbol("integer"),
+            list([symbol("foreign-integer"), text_value(&signed)])]));
+    }
+    if integer { return Err("expected an integer".into()); }
+    Ok(exact_value(&Complex { real, imaginary: Rational::from_parts(false, "0", "1").unwrap() }))
+}
+
+pub(crate) fn json_number_text(value: &Value) -> Result<String> {
+    let number = exact_number(value, 100_000).ok_or("expected JSON number")?;
+    if number.imaginary.parts().1 != "0" { return Err("expected real number".into()); }
+    number.real.finite_decimal_text().ok_or_else(|| "nonterminating JSON number".into())
 }
 
 // Incrementing a compact checkpoint can produce a foreign exact value.

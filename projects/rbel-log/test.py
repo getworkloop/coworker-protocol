@@ -140,7 +140,7 @@ class Log(unittest.TestCase):
         # scanned the ID and base 10 together, stalling above 4096 cells.
         ids = (4086, 4087, 4089, -4087)
         for position, n in enumerate(ids):
-            self.run_doc(f'(show (log/append "log" {position} (json/decode "{n}")))',
+            self.run_doc(f'(show (log/append "log" {position} (deprecated/json/decode "{n}")))',
                          str(position + 1))
         with closing(sqlite3.connect(self.root / "log.db")) as db:
             rows = db.execute("SELECT entry FROM log ORDER BY position").fetchall()
@@ -158,8 +158,8 @@ class Log(unittest.TestCase):
                 self.run_doc(f"""(show (log/append "log" {position}
                     (rbel/integer/from-text "{n}")))""", str(position + 1))
                 setup = f"""(with (saved (second (log/read "log" {position}))
-                                   wire (json/decode "{n}")
-                                   command (std/json/decode "[{n}]" (list (std/json/schema/types/array))))"""
+                                   wire (deprecated/json/decode "{n}")
+                                   command (json/decode "[{n}]" (list (json/schema/types/array))))"""
                 with self.subTest(check="version"):
                     self.run_doc(setup + """
                       (let rows (list (list (list 'id saved) (rbel/integer/from-text "12346") nil 'future)
@@ -171,7 +171,7 @@ class Log(unittest.TestCase):
                                  "current", timeout=180)
                 with self.subTest(check="json"):
                     self.run_doc(setup + """
-                      (show (json/encode (list 'array saved wire))))""",
+                      (show (deprecated/json/encode (list 'array saved wire))))""",
                                  f"[{n},{n}]", timeout=60)
 
     def test_list_tags(self):
@@ -195,9 +195,9 @@ class Log(unittest.TestCase):
             db.execute("CREATE TABLE log (position INTEGER PRIMARY KEY, entry TEXT NOT NULL) STRICT")
             db.execute("INSERT INTO log VALUES (1, ?)", (entry,))
         self.run_doc("""(show (log/append "log" 1 (second (log/read "log" 0))))""", "2")
-        self.run_doc("""(show (std/json/encode (second (log/read "log" 1))
-            (list (std/json/schema/types/array)
-                  (std/json/schema/items (std/json/schema/types/integer)))))""",
+        self.run_doc("""(show (json/encode (second (log/read "log" 1))
+            (list (json/schema/types/array)
+                  (json/schema/items (json/schema/types/integer)))))""",
                      "[0,-17,-10000,9007199254740993]")
         with sqlite3.connect(path) as db:
             self.assertEqual(db.execute("SELECT entry FROM log WHERE position=2").fetchone(), (entry,))

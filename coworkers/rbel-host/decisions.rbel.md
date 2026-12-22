@@ -21,33 +21,33 @@ delivery question and the response schema to read the choice.
 
 ```rbel code
 (set ready-properties
-  (std/json/schema/properties
-    (std/json/schema/property "type" (std/json/schema/types/string))
-    (std/json/schema/property "instructions" (std/json/schema/types/string))
-    (std/json/schema/property "criteria" (std/json/schema/types/object)
-      (std/json/schema/properties
-        (std/json/schema/property "yes" (std/json/schema/types/string))
-        (std/json/schema/property "no" (std/json/schema/types/string))))))
+  (json/schema/properties
+    (json/schema/property "type" (json/schema/types/string))
+    (json/schema/property "instructions" (json/schema/types/string))
+    (json/schema/property "criteria" (json/schema/types/object)
+      (json/schema/properties
+        (json/schema/property "yes" (json/schema/types/string))
+        (json/schema/property "no" (json/schema/types/string))))))
 
 (set delivery-schema
-  (list (std/json/schema/types/object)
-    (std/json/schema/properties
-      (std/json/schema/property "model" (std/json/schema/types/string))
-      (std/json/schema/property "state" (std/json/schema/types/object)
-        (std/json/schema/properties
-          (std/json/schema/property "text" (std/json/schema/types/string))))
-      (std/json/schema/property "questions" (std/json/schema/types/object)
-        (std/json/schema/properties
-          (std/json/schema/property "ready" (std/json/schema/types/object) ready-properties))))))
+  (list (json/schema/types/object)
+    (json/schema/properties
+      (json/schema/property "model" (json/schema/types/string))
+      (json/schema/property "state" (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "text" (json/schema/types/string))))
+      (json/schema/property "questions" (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "ready" (json/schema/types/object) ready-properties))))))
 
 (set decision-schema
-  (list (std/json/schema/types/object)
-    (std/json/schema/properties
-      (std/json/schema/property "answers" (std/json/schema/types/object)
-        (std/json/schema/properties
-          (std/json/schema/property "ready" (std/json/schema/types/object)
-            (std/json/schema/properties
-              (std/json/schema/property "choice" (std/json/schema/types/string)))))))))
+  (list (json/schema/types/object)
+    (json/schema/properties
+      (json/schema/property "answers" (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "ready" (json/schema/types/object)
+            (json/schema/properties
+              (json/schema/property "choice" (json/schema/types/string)))))))))
 
 (define-function decide-delivery ()
   (http/post "https://openrouter.ai/api/alpha/decisions" delivery-request
@@ -65,14 +65,14 @@ the output as a list so the caller can count the items.
   (http/post "https://openrouter.ai/api/v1/responses"
     '(("model" "openai/gpt-6-luna") ("input" "Reply with exactly OK."))
     (list 'request-schema
-      (list (std/json/schema/types/object)
-        (std/json/schema/properties
-          (std/json/schema/property "model" (std/json/schema/types/string))
-          (std/json/schema/property "input" (std/json/schema/types/string)))))
+      (list (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "model" (json/schema/types/string))
+          (json/schema/property "input" (json/schema/types/string)))))
     (list 'response-schema
-      (list (std/json/schema/types/object)
-        (std/json/schema/properties
-          (std/json/schema/property "output" (std/json/schema/types/array)))))))
+      (list (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "output" (json/schema/types/array)))))))
 ```
 
 ## Try both examples offline

@@ -286,7 +286,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     let yaml = value(&mut evaluator, "(std/yaml/encode 'null)").unwrap();
     assert_eq!(super::document_repl::bel_text(yaml).unwrap(), "null\n");
     super::assert_value(&value(&mut evaluator, "(deprecated/json/decode \"[true]\")").unwrap(), "(array t)");
-    super::assert_value(&value(&mut evaluator, "(json/decode \"[true]\")").unwrap(), "(array t)");
+    super::assert_value(&value(&mut evaluator, "(json/decode \"[true]\")").unwrap(), "(t)");
     // Bel is reused. Explicit local library definitions still record their
     // assignments over the bundled standard library installed at startup.
     let mut affected_field = false;

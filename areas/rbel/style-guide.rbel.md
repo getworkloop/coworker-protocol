@@ -195,8 +195,11 @@ schema so it can encode the request just before sending it and decode the
 reply on arrival. The [HTTP example](../../coworkers/rbel-host/http.rbel.md)
 shows how to supply a response schema for a GET request.
 
-Use [the RBel JSON library](stdlib/json/json.rbel.md) when the program
-itself needs to read or produce JSON text and the host cannot do that work.
+When the program itself reads or writes JSON text, use
+[json/decode and json/encode](stdlib/json-aliases.rbel.md). A host
+without a native JSON codec can install the slower RBel implementation
+with `(slow-json/install)` at startup. Keep application calls the same on
+both hosts. A malformed response should fail once.
 
 ## Let examples carry the explanation
 

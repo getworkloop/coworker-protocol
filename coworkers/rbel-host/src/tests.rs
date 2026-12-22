@@ -45,7 +45,7 @@ fn responses() {
     );
     assert!(example("responses", "not JSON")
         .unwrap_err()
-        .contains("invalid JSON response"));
+        .contains("invalid JSON"));
     assert!(example("responses", r#"{"output":false}"#)
         .unwrap_err()
         .contains("response did not match schema"));
@@ -121,8 +121,8 @@ fn get_text_json_and_rate_limit() {
     assert_eq!(
         host.eval_printed(
             r#"(record/get (http/get "https://example.test/names"
-        (list 'response-schema (list (std/json/schema/types/array)
-          (std/json/schema/items (std/json/schema/types/string))))) 'body)"#
+        (list 'response-schema (list (json/schema/types/array)
+          (json/schema/items (json/schema/types/string))))) 'body)"#
         )
         .unwrap(),
         r#"("Ada" "Lin")"#
@@ -130,7 +130,7 @@ fn get_text_json_and_rate_limit() {
     let reply = host
         .eval_value(
             r#"(http/get "https://example.test/limit"
-        (list 'response-schema (list (std/json/schema/types/array))))"#,
+        (list 'response-schema (list (json/schema/types/array))))"#,
         )
         .unwrap();
     let reply = fields(&reply).unwrap();
@@ -190,4 +190,95 @@ fn reject_bad_requests_before_sending() {
         .err()
         .unwrap();
     assert!(error.contains("missing required property"), "{error}");
+}
+
+#[test]
+fn direct_and_http_use_the_same_schema() {
+    let mut host = with_http(|request| {
+        let body = request.body.unwrap();
+        assert_eq!(body, "[9007199254740993,70000,0.125]");
+        Ok(Reply {
+            status: StatusCode::OK,
+            headers: HeaderMap::new(),
+            body,
+        })
+    });
+    let result = host
+        .eval_printed(
+            r#"(with
+        (schema (list (json/schema/types/array) (json/schema/items (json/schema/types/number)))
+         text "[9007199254740993,70000,0.125]")
+        (let numbers (json/decode text schema)
+          (let reply (http/post "https://example.test" numbers
+                       (list 'request-schema schema) (list 'response-schema schema))
+            (list (= numbers (record/get reply 'body))
+                  (= text (json/encode (record/get reply 'body) schema))))))"#,
+        )
+        .unwrap();
+    assert_eq!(result, "(t t)");
+}
+
+#[test]
+fn shared_json_contract() {
+    let mut host = RbelHost::new().unwrap();
+    for implementation in ["native", "slow-json"] {
+        if implementation == "slow-json" {
+            host.bind_value("json/encode", |_| panic!("fallback called native writer"));
+            host.bind_value("json/decode", |_| panic!("fallback called native reader"));
+            host.eval_value(
+                r#"(do (slow-json/install)
+                (set std/json/encode-tagged (function args (error 'native-writer))
+                     std/json/decode-tagged (function args (error 'native-reader))))"#,
+            )
+            .unwrap();
+        }
+        for (expression, expected) in [
+            (
+                r#"(map '("string" "array" "object" "boolean" "null")
+                (function (kind) (json/encode nil (list (json/schema/type kind)))))"#,
+                r#"("\"\"" "[]" "{}" "false" "null")"#,
+            ),
+            (
+                r#"(json/decode "{\"z\":1,\"a\":true,\"z\":false}")"#,
+                r#"(("z" nil) ("a" t))"#,
+            ),
+            (r#"(json/decode "\"\\u0041\\ud83d\\ude00\"")"#, "\"A😀\""),
+            (
+                r#"(json/encode (list \lf \tab \😀) (list (json/schema/types/string)))"#,
+                r#""\"\\n\\t😀\"""#,
+            ),
+            (
+                r#"(let schema (list (json/schema/types/array)
+                                    (json/schema/items (json/schema/types/number)))
+                  (json/encode (json/decode "[9007199254740993,-1.25e2,0.5]" schema) schema))"#,
+                r#""[9007199254740993,-125,0.5]""#,
+            ),
+            (
+                r#"(let schema '(("type" "object") ("required" ("active"))
+                       ("properties" (("active" (("type" "boolean"))))))
+                 (json/encode (json/decode "{\"active\":false}" schema) schema))"#,
+                r#""{\"active\":false}""#,
+            ),
+        ] {
+            assert_eq!(
+                host.eval_printed(expression).unwrap(),
+                expected,
+                "{implementation}: {expression}"
+            );
+        }
+        for expression in [
+            r#"(json/decode "[] true")"#,
+            r#"(json/decode "false" '(("type" "null")))"#,
+            r#"(json/decode "{}" '(("required" ("name"))))"#,
+            r#"(json/decode "[]" '(("items" (("unexpected" "keyword")))))"#,
+            r#"(json/encode '(("a" nil) ("a" nil))
+                 '(("type" "object") ("properties" (("a" (("type" "null")))))))"#,
+            r#"(json/encode 1/3 '(("type" "number")))"#,
+        ] {
+            assert!(
+                host.eval_value(expression).is_err(),
+                "{implementation}: {expression}"
+            );
+        }
+    }
 }
