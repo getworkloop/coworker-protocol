@@ -149,9 +149,11 @@ implementations.
 - The terminal sends `terminal-rbel-v1` and the token, then one RBel text
   value per message. The host sends RBel arrays for history and new posts.
 - The chat host, store, I/O adapter and hosted worker exchange RBel data.
-  Direct store tools should wait for `(array "ready")`, send a line such as
-  `(array "catalog")`, and read one RBel reply. The store no longer accepts
-  JSON commands. See the [Python test helpers](store_wire.py).
+  Direct store tools wait for `(array "ready")`, send a line such as
+  `(array "catalog-read")`, and read one RBel reply. This lists conversations
+  without creating channels. The store no longer accepts JSON commands.
+  Tools that support older releases can select the codec from the greeting.
+  Older stores start with `["ready"]` by default. See the [Python test helpers](store_wire.py).
   Worker deliveries name the checkpoint, model, instructions and context.
   Codex still receives JSON-RPC. Its message text and conversation discovery
   results contain RBel.

@@ -14,7 +14,7 @@ here = Path(__file__).resolve().parent
 exe = here / "target/debug/rbel-log"
 app = here.parent / "teamworkloop"
 sys.path.insert(0, str(app))
-from store_wire import command, reply
+from store_wire import command, replies
 
 people = ("randall", "dan", "justin", "jose")
 
@@ -35,7 +35,7 @@ def run(db, commands, mode="", project=app, role="launch", cache_dir=None):
         timeout=90,
     )
     assert not result.returncode, result.stderr[-300:]
-    rows = [reply(line) for line in result.stdout.splitlines()]
+    rows = list(replies(result.stdout))
     assert rows[0] == ["ready"] and len(rows) == len(commands) + 1
     if mode == "disabled":
         assert "snapshot " not in result.stderr, result.stderr

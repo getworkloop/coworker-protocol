@@ -23,8 +23,8 @@ the timestamp in a form that older hosts can read.
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")
   (let process (open-log db nil)
-    (io "write" process "(array \"send\" \"randall\" \"key\" \"a\" (number \"1\") (number \"1797552000123\"))")
-    (assert-equal (third (third (second (receive process)))) "a")
+    (let sent (query process (arr "send" "randall" "key" "a" 1 '(number "1797552000123")))
+      (assert-equal (third (third (second sent))) "a"))
     (stop process))
   (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))
     (assert-equal (io "sql" db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" (arr packed))

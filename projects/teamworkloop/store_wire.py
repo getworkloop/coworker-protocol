@@ -70,3 +70,8 @@ def reply(line):
     if next(tokens, None) is not None:
         raise ValueError("Extra store data")
     return result
+
+
+def replies(stdout):
+    """Only LF ends a frame. Other Unicode line separators are message text."""
+    return map(reply, stdout.removesuffix("\n").split("\n"))

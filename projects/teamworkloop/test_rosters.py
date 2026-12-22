@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from store_wire import command, reply
+from store_wire import command, replies
 
 APP = Path(__file__).resolve().parent
 BINARY = APP.parent / "rbel-log/target/debug/rbel-log"
@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as folder:
     for role, owner in [("protocol-prod", "dan"), ("protocol-eng", "randall")]:
         db = Path(folder) / (role + ".sqlite")
         names = [owner, "jose"]
-        messages = [owner, 'José "hello" \\ test\r\nnext']
+        messages = [owner, 'José "hello" \\ test\r\nnext\u2028line']
         sends = [["send", name, name, body, 1, 1797552000123]
                  for name, body in zip(names, messages)]
         run(db, role, sends).check_returncode()
@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as folder:
         assert run(db, "assistant", []).returncode != 0
         result = run(db, role, [["history", name, "", "", 1] for name in names])
         result.check_returncode()
-        ready, first, second = map(reply, result.stdout.splitlines())
+        ready, first, second = replies(result.stdout)
         assert ready == ["ready"]
         assert first == second and [row[1] for row in first] == messages
         print(role, "verified both authors, replay and rejection of the default roster")
