@@ -104,21 +104,30 @@ can reach the CWR callback.
 (set wire-text '(("type" "string")))
 (set wire-bool '(("type" "boolean")))
 (set wire-empty '(("type" "array")))
+(set wire-index (wire-object (list "type" wire-text) (list "minimum" '(("type" "integer")))))
 (set wire-tool
   (wire-object (list "name" wire-text) (list "description" wire-text)
     (list "inputSchema"
       (wire-object (list "type" wire-text)
         (list "properties" (wire-object (list "address" (wire-object (list "type" wire-text)))
           (list "input" (wire-object (list "type" wire-text) (list "additionalProperties" wire-bool)))
-          (list "text" (wire-object (list "type" wire-text)))))
+          (list "text" (wire-object (list "type" wire-text)))
+          (list "conversation_id" wire-index) (list "message_id" wire-index)
+          (list "offset" wire-index)
+          (list "query" (wire-object (list "type" wire-text)
+            (list "minLength" '(("type" "integer"))) (list "maxLength" '(("type" "integer")))))))
         (list "required" (wire-array wire-text)) (list "additionalProperties" wire-bool)))))
 (set operation-schema
   (wire-object (list "id" wire-text) (list "method" wire-text)
     (list "params"
       (wire-object (list "threadId" wire-text) (list "baseInstructions" wire-text)
+        (list "developerInstructions" wire-text) (list "cwd" wire-text)
+        (list "model" wire-text) (list "ephemeral" wire-bool)
         (list "sandbox" wire-text) (list "approvalPolicy" wire-text)
         (list "environments" wire-empty) (list "runtimeWorkspaceRoots" wire-empty)
         (list "config" (wire-object
+          (list "sandbox_workspace_write.exclude_slash_tmp" wire-bool)
+          (list "sandbox_workspace_write.exclude_tmpdir_env_var" wire-bool)
           (list "features.shell_tool" wire-bool) (list "features.unified_exec" wire-bool)
           (list "features.multi_agent" wire-bool) (list "features.apps" wire-bool)
           (list "web_search" wire-text)))
@@ -135,6 +144,8 @@ can reach the CWR callback.
 (define-function operation-request (method params)
   (operation-send (list (list "id" method) (list "method" method)
                         (list "params" params)) operation-schema))
+
+(export operation-request)
 
 (define-function operation-result (method)
   (with (deadline (rbel/deadline 300) message (codex-app-server/receive deadline))
@@ -344,13 +355,9 @@ reply when a CWR operation fails.
 (export queued-runner)
 (export with-checkpoint)
 (define-function reply-tools ((optional actions))
-  (let tools (record/get (working-options "") "dynamicTools")
-    (std/json/decode-tagged
-      (std/json/encode
-        (filter tools (function (tool)
-          (contains? (if actions '("cwr_reply" "cwr_list_actions" "cwr_invoke_action") '("cwr_reply"))
-                     (record/get tool "name"))))
-        (wire-array wire-tool)))))
+  (let names (if actions '("cwr_reply" "cwr_list_actions" "cwr_invoke_action") '("cwr_reply"))
+    (filter (record/get (working-options "") "dynamicTools")
+      (function (tool) (contains? names (record/get tool "name"))))))
 (export reply-tools)
 (export operation-result)
 (export await-reply)
