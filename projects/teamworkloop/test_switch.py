@@ -429,7 +429,7 @@ def check(root):
 
         missing_stop = stage(root, "missing-stop")
         chat = missing_stop / "projects/teamworkloop/chat.rbel.md"
-        stops = '(rest (store/query store (array/create "stops" name)))'
+        stops = '(rest (store/query store "stops" name))'
         assert stops in chat.read_text()
         chat.write_text(chat.read_text().replace(stops, f"(rest {stops})"))
         request(room, "drain")

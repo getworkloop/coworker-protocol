@@ -99,7 +99,7 @@ def check(folder):
 
     jobs = run(db, [["catalog"], ask("a"), ["jobs"]])[0][-1]
     jobs = run(db, [["reply", jobs[0][0], "answer", 0], ask("b"), ["jobs"]])[0][-1]
-    stop = ["stop", "randall", jobs[0][-1], "stop-b", 1]
+    stop = ["stop", {"member": "randall", "message": jobs[0][-1], "receipt": "stop-b", "conversation": 1}]
     send = ["send", "randall", "c", "saved", 1, 0]
     assert run(db, [stop, ask("pending"), send])[0][0] == ["stopped"]
     old = entries(db)
@@ -121,13 +121,13 @@ def check(folder):
     before = entries(db)
     read = [["catalog"], ["jobs"], ["stops", "randall"], ["pending", "randall"]]
     for person in people:
-        read.extend([["history", person, "", "", 1], ["positions", person]])
+        read.extend([["history", {"member": person, "conversation": 1}], ["positions", person]])
     expected = run(db, read)[0]
     assert expected[4][0][1] == "before membership"
     assert expected[10] == expected[4][1:]
     assert len(expected[1]) == len(expected[2]) == len(expected[3]) == 1
     assert run(db, read, "verified")[0] == expected
-    denied = ["stop", "dan", expected[1][0][-1], "not-owner", 1]
+    denied = ["stop", {"member": "dan", "message": expected[1][0][-1], "receipt": "not-owner", "conversation": 1}]
     assert run(db, [denied], "verified")[0] == [["denied"]]
     retry = ["send", "randall", "retry-alias", "saved", 1, 0]
     assert [x[0] for x in run(db, [retry, stop, send], "verified")[0]] == ["replay"] * 3
@@ -221,7 +221,7 @@ def check_history_access(folder):
     ask = ["ask", "randall", "q", "restricted source", 1, 0]
     jobs = run(db, [["catalog"], ask, ["jobs"]])[0][-1]
     run(db, [["reply", jobs[0][0], "answer", 0]])
-    history = ["history", "dan", "", "", 1]
+    history = ["history", {"member": "dan", "conversation": 1}]
     source, reply = run(db, [history])[0][0]
     assert reply[2] == source[1] and reply[4] == source[3]
     key = ["list", ["symbol", "launch"], ["symbol", "message"],
@@ -241,7 +241,7 @@ def check_history_access(folder):
                             if field[1] == ["symbol", "message_refs"] and field[2] and key in field[2]:
                                 field[2].remove(key)
             c.execute("update log set entry=? where position=?", (json.dumps(entry), pos))
-    allowed = ["history", "randall", "", "", 1]
+    allowed = ["history", {"member": "randall", "conversation": 1}]
     assert run(db, [allowed])[0] == [[reply]]
     (folder / "key").write_bytes(os.urandom(32))
     run(db, [], "saved")
@@ -254,7 +254,7 @@ def check_history_access(folder):
             input=command(history) + "\n", capture_output=True, text=True, timeout=90,
         )
         assert result.returncode and "resource-unavailable" in result.stderr
-        assert result.stdout.splitlines() == ['(array "ready")']
+        assert result.stdout.splitlines() == ['(ready)']
         if cached:
             assert "snapshot verified" in result.stderr
     print("Denied unreadable quote with and without snapshot")

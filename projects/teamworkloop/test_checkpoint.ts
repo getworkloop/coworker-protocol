@@ -1,5 +1,5 @@
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
-import { printData, readData } from "./wire.ts";
+import { printValue, readCall, storeCommand } from "./wire.ts";
 import { checkpoint, commit } from "./codex_checkpoint.ts";
 const here = import.meta.dirname!;
 const root = Deno.makeTempDirSync();
@@ -18,10 +18,15 @@ async function graph(...requests: unknown[][]) {
   const writer = proc.stdin.getWriter();
   const results = [];
   try {
-    check((await reader.read()).value === '(array "ready")', "startup");
+    check((await reader.read()).value === "(ready)", "startup");
     for (const req of requests) {
-      await writer.write(new TextEncoder().encode(printData(req) + "\n"));
-      results.push(readData<unknown[]>((await reader.read()).value!));
+      await writer.write(new TextEncoder().encode(storeCommand(req) + "\n"));
+      const [kind, ...values] = readCall((await reader.read()).value!);
+      check(
+        kind === (req[0] === "history" ? "messages" : req[0]),
+        "store reply",
+      );
+      results.push(values);
     }
     return results;
   } finally {
@@ -39,7 +44,7 @@ async function replay(source: unknown, through: unknown, error?: string) {
     stdout: "piped",
     stderr: "piped",
   }).spawn();
-  const line = printData({
+  const line = printValue({
     checkpoint: ["fixture", through, "cwr", "saved"],
     cwd: root,
     writable: false,
@@ -61,7 +66,7 @@ async function replay(source: unknown, through: unknown, error?: string) {
   check(
     error
       ? !result.success && !output && diagnostic.includes(error)
-      : result.success && output === printData(["result", "saved"]),
+      : result.success && output === '(result "saved")',
     "replay " + line + output + diagnostic,
   );
 }
@@ -138,7 +143,10 @@ exec "${Deno.execPath()}" run -A "${here}/checkpoint_fixture.ts" "$@"
     "wrong thread wrote checkpoint",
   );
   await deliver();
-  const [rows, jobs] = await graph(["history", "dan", "", "", 1], ["jobs"]);
+  const [rows, jobs] = await graph(["history", {
+    member: "dan",
+    conversation: 1,
+  }], ["jobs"]);
   check(
     JSON.stringify(rows.map((r) => Array.isArray(r) && r[1])) ===
         JSON.stringify([

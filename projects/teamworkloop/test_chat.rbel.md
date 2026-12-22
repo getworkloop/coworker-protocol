@@ -17,7 +17,7 @@ creating the default channels.
 (namespace nil)
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
 (let store (store/open (append root "/catalog.sqlite") nil)
-  (assert-equal (store/query store (array/create "catalog-read"))
+  (assert-equal (store/query store "catalog-read")
                 '(array (array 1 "#general" 0 0 "open" 0)))
   (stop store))
 ```
@@ -26,10 +26,10 @@ The same JSON line is readable from an older peer and invalid as a
 store greeting. A final RBel greeting confirms the connection stayed open.
 
 ```rbel code
-(let peer (io "start" (array/create "printf" "%s\\n" "[\"ready\"]" "[\"ready\"]" "(array \"ready\")"))
+(let peer (io "start" (array/create "printf" "%s\\n" "[\"ready\"]" "[\"ready\"]" "(ready)"))
   (assert-equal (receive peer) '(array "ready"))
   (assert-equal (safe (store/read--reply peer)) nil)
-  (assert-equal (store/read--reply peer) '(array "ready"))
+  (assert-equal (store/read--reply peer) '("ready"))
   (stop peer))
 ```
 
@@ -46,7 +46,7 @@ the timestamp in a form that older hosts can read.
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")
   (let process (store/open db nil)
-    (let sent (store/query process (array/create "send" "randall" "key" "a" 1 '(number "1797552000123")))
+    (let sent (store/query process "send" "randall" "key" "a" 1 '(number "1797552000123"))
       (assert-equal (third (third (second sent))) "a"))
     (stop process))
   (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))

@@ -12,7 +12,7 @@ a network listener.
 (set folder (io "resolve" (first arguments)))
 (io "lock" (path "host.lock"))
 (set store (store/open (path "launch.sqlite") "assistant"))
-(define-function request args (store/query store (apply array/create args)))
+(define-function request args (apply store/query (prepend args store)))
 (define-function load-thread (room) (rest (io "load-checkpoint" folder room)))
 (define-function save-thread (room id through protocol answer)
   (io "save-checkpoint" folder room id through (array/create protocol (or answer 'null))))

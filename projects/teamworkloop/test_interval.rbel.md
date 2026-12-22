@@ -5,7 +5,7 @@
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
 (set database (append root "/interval.sqlite"))
 (define-function reopen () (set room (store/open database "assistant")))
-(define-function request args (store/query room (apply array/create args)))
+(define-function request args (apply store/query (prepend args room)))
 (define-function job () (second (request "jobs")))
 (reopen)
 (set posted (decode "1797880620000")

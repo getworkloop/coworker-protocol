@@ -137,23 +137,42 @@ Escape a quote or backslash with a backslash. A multiline string can use
 `(text "first" lf "second")`. The `cr` and `lf` parts preserve carriage returns
 and line feeds separately.
 
-A collection uses `(array ...)` or `(object ("key" value) ...)`. The values
-`t`, `false`, `null` and `""` are distinct. Graph requests accept integer IDs.
-Internal pipes use decimal text such as `(number "1797552000123")` so
-timestamps survive a round trip without expanding into large integers in
-the language reader. See the [TypeScript](wire.ts) and [Rust](../rbel-log/src/wire.rs)
-implementations.
+The existing client data format uses `(array ...)` and
+`(object ("key" value) ...)`. The values `t`, `false`, `null` and `""` are
+distinct. Graph requests accept integer IDs.
+
+## Talk directly to the store
+
+Use the matching host binary, documents and adapter together. On their
+private pipes, a command starts with the operation name. Lists use plain
+parentheses, including `()` for an empty list. Integers travel as decimal
+digits. The [TypeScript](wire.ts) and [Rust](../rbel-log/src/wire.rs)
+readers treat the input as data.
+
+A fresh store sends `(ready)`. Wait for it before sending any command.
+Read one reply per command. This example uses a disposable room.
+
+| Command | Reply |
+| --- | --- |
+| `(catalog-read)` | `(conversations (1 "#general" 0 0 "open" 0))` |
+| `(history (member "dan") (conversation 1))` | `(messages)` |
+
+The host takes the member from the authenticated connection. After
+message 9 appears in conversation 2, the host can send
+`(read-through (member "dan") (conversation 2) (message 9))`.
+The store returns `(read-position 9)` if it advances to 9. Field order
+does not matter for `history`, `read-position`, `read-through` and `stop`.
+Other commands such as `send` still take positional arguments.
+
+Older releases greeted direct tools with `["ready"]` or `(array "ready")`.
+The new store rejects those command formats. See the
+[Python fixtures](store_wire.py) and [read checks](test_rosters.py).
 
 ## Other connections
 
 - The terminal sends `terminal-rbel-v1` and the token, then one RBel text
   value per message. The host sends RBel arrays for history and new posts.
 - The chat host, store, I/O adapter and hosted worker exchange RBel data.
-  Direct store tools wait for `(array "ready")`, send a line such as
-  `(array "catalog-read")`, and read one RBel reply. This lists conversations
-  without creating channels. The store no longer accepts JSON commands.
-  Tools that support older releases can select the codec from the greeting.
-  Older stores start with `["ready"]` by default. See the [Python test helpers](store_wire.py).
   Worker deliveries name the checkpoint, model, instructions and context.
   Codex still receives JSON-RPC. Its message text and conversation discovery
   results contain RBel.

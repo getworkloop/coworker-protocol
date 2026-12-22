@@ -1,4 +1,4 @@
-import { printData, readData } from "./wire.ts";
+import { printData, printValue, readCall } from "./wire.ts";
 import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
 
@@ -86,7 +86,7 @@ export class WorkerTransport {
       for (const [, type, , hash] of row?.[6] ?? []) allowed.set(hash, type);
     }
     this.input(
-      printData({
+      printValue({
         checkpoint: state
           ? [state.id, state.through, state.protocol ?? "text", state.reply]
           : [],
@@ -107,7 +107,7 @@ export class WorkerTransport {
     while (true) {
       const line = await this.output();
       if (!line) throw Error("Worker stopped");
-      const [op, value, ...args] = readData<[string, string, ...unknown[]]>(
+      const [op, value, ...args] = readCall<[string, string, ...unknown[]]>(
         line,
       );
       switch (op) {
@@ -120,7 +120,7 @@ export class WorkerTransport {
           const result = actions && source > 0 && version && (list || invoke)
             ? await actions(room, [source, version, address, input])
             : [400, "invalid-action-request"];
-          this.input(printData(result));
+          this.input(printValue(result));
           break;
         }
         case "write": {

@@ -48,10 +48,10 @@ class Snapshots(unittest.TestCase):
             result = run.return_value
             result.returncode = 0
             result.stderr = b"snapshot verified"
-            for greeting in (b'(array "ready")\n', b'["ready"]\n'):
+            for greeting in (b'(ready)\n', b'(array "ready")\n', b'["ready"]\n'):
                 result.stdout = greeting
                 manager.worker(self.root, self.path, self.cache, False)
-            result.stdout = b'(array "ready")\nextra\n'
+            result.stdout = b'(ready)\nextra\n'
             with self.assertRaisesRegex(RuntimeError, "Snapshot worker failed"):
                 manager.worker(self.root, self.path, self.cache, False)
 

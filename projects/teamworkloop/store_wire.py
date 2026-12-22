@@ -3,34 +3,55 @@
 import re
 
 
-def command(value):
+def data(value):
     if value is None:
         return "null"
     if isinstance(value, bool):
         return "t" if value else "false"
     if isinstance(value, int):
-        return f'(number "{value}")'
+        return str(value)
     if isinstance(value, str):
         if "\n" in value or "\r" in value:
             parts = re.split(r"([\r\n])", value)
             return "(text " + " ".join(
-                command(s) if i % 2 == 0 else "lf" if s == "\n" else "cr"
+                data(s) if i % 2 == 0 else "lf" if s == "\n" else "cr"
                 for i, s in enumerate(parts)
             ) + ")"
         return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
     if isinstance(value, (tuple, list)):
-        return "(array" + "".join(" " + command(item) for item in value) + ")"
+        return "(" + " ".join(map(data, value)) + ")"
     if isinstance(value, dict):
         return "(object" + "".join(
-            f" ({command(key)} {command(item)})" for key, item in value.items()
+            f" ({data(key)} {data(item)})" for key, item in value.items()
         ) + ")"
     raise TypeError(type(value))
 
 
+def command(request):
+    op, *args = request
+    if not re.fullmatch("[a-z][a-z0-9-]*", op) or op == "array":
+        raise ValueError("Expected an operation")
+    if op in ("history", "read-position", "read-through", "stop"):
+        fields, = args
+        if not all(re.fullmatch("[a-z][a-z0-9-]*", key) for key in fields):
+            raise ValueError("Invalid field name")
+        return "(" + op + "".join(
+            f" ({key} {data(value)})" for key, value in fields.items()
+        ) + ")"
+    return "(" + " ".join([op, *map(data, args)]) + ")"
+
+
 def reply(line):
-    """Read the store's arrays, objects, text, tagged integers and literal values."""
+    """Read one named reply, preserving nested lists and empty strings."""
     tokens = iter(re.findall(r'"(?:[^"\\]|\\["\\])*"|[()]|[^\s()"]+|"', line))
-    literals = {"t": True, "false": False, "null": None, "lf": "\n", "cr": "\r"}
+    literals = {"t": True, "false": False, "null": None}
+
+    def values(item):
+        fields = []
+        while item != ")":
+            fields.append(read(item))
+            item = next(tokens)
+        return fields
 
     def read(token):
         if token in literals:
@@ -38,7 +59,7 @@ def reply(line):
         if token.startswith('"') and len(token) >= 2:
             return re.sub(r'\\(["\\])', r'\1', token[1:-1])
         if token != "(":
-            raise ValueError("Expected store data")
+            return int(token)
         kind = next(tokens)
         if kind == "object":
             result = {}
@@ -52,24 +73,25 @@ def reply(line):
                 if next(tokens) != ")":
                     raise ValueError("Expected end of field")
             return result
-        fields = []
-        while (item := next(tokens)) != ")":
-            fields.append(read(item))
-        if kind == "array":
-            return fields
-        if kind == "number" and len(fields) == 1:
-            return int(fields[0])
         if kind == "text":
-            return "".join(fields)
-        raise ValueError("Unexpected store form")
+            parts = [read(next(tokens))]
+            while (separator := next(tokens)) != ")":
+                parts += [{"lf": "\n", "cr": "\r"}[separator], read(next(tokens))]
+            return "".join(parts)
+        return values(kind)
 
     try:
-        result = read(next(tokens))
+        if next(tokens) != "(":
+            raise ValueError("Expected reply")
+        kind = next(tokens)
+        if not re.fullmatch("[a-z][a-z0-9-]*", kind) or kind == "array":
+            raise ValueError("Invalid reply name")
+        result = values(next(tokens))
     except StopIteration:
         raise ValueError("Incomplete store reply") from None
     if next(tokens, None) is not None:
         raise ValueError("Extra store data")
-    return result
+    return [kind, *result] if kind == "ready" else result
 
 
 def replies(stdout):

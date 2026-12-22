@@ -11,13 +11,16 @@ file, socket or child process as data. Keep older formats where clients
 and saved invitations need them. Use RBel throughout the private store
 connection.
 
-## Build a request
+## Name the operation
 
-An RBel call puts the function first. In `(array/create "catalog-read")`,
-`array/create` puts the symbol `array` before its arguments. The tag lets
-the adapter distinguish an empty array from empty text. When the parts
-already form a list, `prepend` adds the tag in one step. To read an item
-by position, `fourth` extends the familiar `first`, `second`, `third` sequence.
+The first word tells the receiver what to do. `(catalog-read)` asks for
+the conversations already in a room. `(conversations)` is a reply with
+no rows. Neither side needs a label for the container.
+
+The evaluator’s host interface still expects tagged values in memory.
+`array/create` marks a list at that boundary so an empty list stays
+distinct from empty text. The private writer uses the first item as the
+operation and leaves the tag off the wire.
 
 ```rbel code
 (namespace nil)
@@ -26,38 +29,38 @@ by position, `fourth` extends the familiar `first`, `second`, `third` sequence.
 ```
 
 ```rbel example=catalog-command
-(array/create "catalog-read")
-=> (array "catalog-read")
+(rbel/capability "write-call" (array/create "catalog-read"))
+=> "(catalog-read)"
 
-(array/create)
-=> (array)
+(rbel/capability "write-call" (array/create "conversations"))
+=> "(conversations)"
 ```
 
-Older peers and saved files use JSON. Decoding a JSON array adds the
-same `array` tag. Encoding it removes the tag again.
+Older clients and saved files use JSON. For those callers, decoding
+and encoding must preserve the difference between `[]` and `""`.
 
 ```rbel code
 (define-function encode (value) (std/json/encode-tagged value))
 (define-function decode (value) (std/json/decode-tagged value))
 ```
 
-```rbel example=older-greeting
-(decode "[\"ready\"]")
-=> (array "ready")
+```rbel example=older-peer
+(encode (decode "[]"))
+=> "[]"
 ```
 
 ## Ask Deno to do the work
 
-`io` writes one array to the adapter and reads one reply. The newline
+`io` sends one operation to the adapter and reads one reply. The newline
 ends the request. If the adapter closes the pipe, there is no reply to
 decode. For an object reply, `field` skips the object tag and looks up
 the named value.
 
 ```rbel code
 (define-function io parts
-  (rbel/write-text (rbel/capability "write-rbel" (prepend parts 'array)) rbel/stdout)
+  (rbel/write-text (rbel/capability "write-call" (prepend parts 'array)) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout)
-  (rbel/capability "read-rbel" (or (rbel/read-line rbel/stdin) (error 'adapter-closed))))
+  (rbel/capability "read-value" (or (rbel/read-line rbel/stdin) (error 'adapter-closed))))
 (define-function field (object key) (second (get key (rest object))))
 ```
 
@@ -98,7 +101,7 @@ such as `["ready"]` fails before the host sends a command.
   (let line (read-peer peer)
     (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
 (define-function store/read--reply (store)
-  (rbel/capability "read-rbel" (read-peer store)))
+  (rest (rbel/capability "read-call" (read-peer store))))
 ```
 
 ## Check paths and message text
@@ -185,7 +188,7 @@ room certificate and generate a fresh token.
 
 ## Open the store and ask for the catalog
 
-`store/open` returns a process handle once the store sends `(array "ready")`.
+`store/open` returns a process handle once the store sends `(ready)`.
 The role selects the room configuration. Pass `nil` for a room without
 an assistant.
 
@@ -193,18 +196,36 @@ an assistant.
 (define-function store/open (database role)
   (let command (append (list binary "--project" project database) (when role (list role)))
     (let store (io "start" (prepend command 'array))
-      (unless (= (store/read--reply store) '(array "ready")) (error 'room-not-ready))
+      (unless (= (store/read--reply store) '("ready")) (error 'room-not-ready))
       store)))
 ```
 
-`store/query` sends one command and waits for its reply. In
-`(array "catalog-read")`, the second item names the operation. The
-adapter uses that name to track writes still awaiting a reply.
+`store/query` sends one command and waits for its reply. The adapter
+uses the operation name to track writes awaiting acknowledgement.
+`store/query-fields` names the arguments when their roles matter. For
+example, the member comes from the authenticated connection.
 
 ```rbel code
-(define-function store/query (store request)
-  (io "write" store (rbel/capability "write-rbel" request) (second request))
-  (store/read--reply store))
+(def exchange (store command writer)
+  (let operation (first command)
+    (io "write" store (rbel/capability writer (prepend command 'array)) operation)
+    (let (kind . values) (store/read--reply store)
+      (unless (= kind (if (= operation "history") "messages"
+                          (= operation "catalog-read") "conversations"
+                          (= operation "read-through") "read-position"
+                          operation))
+        (error 'unexpected-store-reply))
+      (if (= operation "discover") (first values) (prepend values 'array)))))
+(define-function store/query (store . command)
+  (exchange store command "write-call"))
+(define-function store/query-fields (store . command)
+  (exchange store command "write-fields"))
+```
+
+```rbel example=mark-read
+(rbel/capability "write-fields"
+  (array/create "read-through" "member" "dan" "conversation" 2 "message" 9))
+=> "(read-through (member \"dan\") (conversation 2) (message 9))"
 ```
 
 ## Connect with an invitation
@@ -222,13 +243,14 @@ identify the member in the first message.
 
 ## Try a fresh room
 
-Open a disposable database and list its conversations without creating
-channels. The only row describes `#general`. Stop the process after
-reading the reply.
+A fresh store sends `(ready)`. The host asks for `(catalog-read)` and
+gets `(conversations (1 "#general" 0 0 "open" 0))`. The host checks the
+reply name, then hands the rows to its caller in the evaluator’s format.
+This example closes the disposable store after reading the reply.
 
 ```rbel example=fresh-catalog
 (let store (store/open (append (io "temp") "/catalog.sqlite") nil)
-  (let catalog (store/query store (array/create "catalog-read"))
+  (let catalog (store/query store "catalog-read")
     (io "stop" store)
     catalog))
 => (array (array 1 "#general" 0 0 "open" 0))
