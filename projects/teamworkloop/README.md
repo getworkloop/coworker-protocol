@@ -158,9 +158,12 @@ managed startup guard and a hosted worker that can resume CWR checkpoints.
 Include the matching `areas/cwr/adapters/` directory
 in each release so the host can start assistant turns after recovery.
 Preserve the service account, worker policy, runtime
-environment and credentials. Keep the operator script and Deno outside
-both release directories. The operator has access to every invitation
-and the full database. Keep backups and tickets private.
+environment and credentials. Keep Deno outside both release directories.
+Copy [switch.py](switch.py) and [store_wire.py](store_wire.py) together
+to a stable directory outside both releases. Switch and rollback use this
+reader even when the selected release cannot start. The launcher and
+remote probe still work with just `switch.py`. The operator has access to
+every invitation and the full database. Keep backups and tickets private.
 
 For a new managed room, link `$ROOM/current` to the absolute path of the
 first release root. Set the LaunchAgent's `KeepAlive` to true and use
@@ -244,7 +247,9 @@ python3 /path/to/switch.py switch "$ROOM" "$TICKET" "$NEXT" "$PROBE_HOST" "$PORT
 ```
 
 Use the same version of `switch.py` for the operator, remote probe and any
-rollback of that switch. Keep it available until the graph has reopened.
+rollback of that switch. Keep both operator files until the graph has reopened.
+The operator reads [RBel replies](rbel-protocol.md#other-connections) from
+the host. Tickets and recovery files keep their JSON format.
 Both managed releases must support `attachments-v1`. The operator checks
 for that capability before sealing the drain.
 

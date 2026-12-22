@@ -176,9 +176,13 @@ The new store rejects those command formats. See the
   Worker deliveries name the checkpoint, model, instructions and context.
   Codex still receives JSON-RPC. Its message text and conversation discovery
   results contain RBel.
-- The status tool reads RBel from `s.rbel` and control replies from `c.rbel`.
-  Older release tools can still use `status.sock` and `control.sock`.
-  Put `--rbel` before the room path for RBel output. The [graph CLI](../../coworkers/cwr/README.md#run-a-file-of-rbel-requests)
+- The status tool and [release operator](switch.py) read RBel status from
+  `s.rbel` and control replies from `c.rbel`. They connect to the older
+  `status.sock` or `control.sock` only when the RBel socket is missing
+  or refuses the connection. They never resend a command after a bad reply.
+  Control commands stay binary and exit still returns `exiting`.
+  For RBel output from the status tool, put `--rbel` before the room path.
+  The [graph CLI](../../coworkers/cwr/README.md#run-a-file-of-rbel-requests)
   accepts the flag after the database path.
 
 Existing invitations, saved graphs, checkpoints, recovery files and JSON

@@ -1,4 +1,4 @@
-"""RBel data used by the disposable store fixtures. See wire.ts for the host codec."""
+"""RBel data for the release operator and store fixtures. See wire.ts for the host codec."""
 
 import re
 
@@ -43,6 +43,15 @@ def command(request):
 
 def reply(line):
     """Read one named reply, preserving nested lists and empty strings."""
+    return _frame(line, named=True)
+
+
+def status_record(line):
+    """Read the object printed by status.ts, including decimal integer fields."""
+    return _frame(line, named=False)
+
+
+def _frame(line, *, named):
     tokens = iter(re.findall(r'"(?:[^"\\]|\\["\\])*"|[()]|[^\s()"]+|"', line))
     literals = {"t": True, "false": False, "null": None}
 
@@ -61,6 +70,13 @@ def reply(line):
         if token != "(":
             return int(token)
         kind = next(tokens)
+        if kind == "number" and not named:
+            number = read(next(tokens))
+            if not isinstance(number, str) or not re.fullmatch(r"-?[0-9]+", number):
+                raise ValueError("Expected integer")
+            if next(tokens) != ")":
+                raise ValueError("Expected end of number")
+            return int(number)
         if kind == "object":
             result = {}
             while (item := next(tokens)) != ")":
@@ -81,17 +97,24 @@ def reply(line):
         return values(kind)
 
     try:
-        if next(tokens) != "(":
-            raise ValueError("Expected reply")
-        kind = next(tokens)
-        if not re.fullmatch("[a-z][a-z0-9-]*", kind) or kind == "array":
-            raise ValueError("Invalid reply name")
-        result = values(next(tokens))
+        if named:
+            if next(tokens) != "(":
+                raise ValueError("Expected reply")
+            kind = next(tokens)
+            if not re.fullmatch("[a-z][a-z0-9-]*", kind) or kind == "array":
+                raise ValueError("Invalid reply name")
+            result = values(next(tokens))
+            if kind == "ready":
+                result.insert(0, kind)
+        else:
+            result = read(next(tokens))
+            if not isinstance(result, dict):
+                raise ValueError("Expected status record")
     except StopIteration:
-        raise ValueError("Incomplete store reply") from None
+        raise ValueError("Incomplete RBel reply") from None
     if next(tokens, None) is not None:
-        raise ValueError("Extra store data")
-    return [kind, *result] if kind == "ready" else result
+        raise ValueError("Extra RBel data")
+    return result
 
 
 def replies(stdout):
