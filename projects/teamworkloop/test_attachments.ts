@@ -53,10 +53,15 @@ try {
     );
     await (await branch.sendMessage("@assistant inspect")).completion;
     const injection = JSON.parse(Deno.readTextFileSync(root + "/injected"));
+    const history = injection.items[0];
+    const url = "data:image/png;base64," + image;
     check(
       injection.thread ===
           JSON.parse(Deno.readTextFileSync(root + "/last")).threadId &&
-        JSON.stringify(injection.items).includes(image),
+        history.role === "user" && history.content.length === 2 &&
+        history.content[0].type === "input_text" &&
+        history.content[1].type === "input_image" &&
+        history.content[1].image_url === url,
       "branch context",
     );
     await (await branch.sendMessage(
@@ -65,7 +70,12 @@ try {
       undefined,
       files,
     )).completion;
-    check(Deno.readTextFileSync(root + "/direct").includes(image), "mention");
+    const input = JSON.parse(Deno.readTextFileSync(root + "/direct"));
+    check(
+      input.length === 2 && input[0].type === "text" &&
+        input[1].type === "image" && input[1].url === url,
+      "mention",
+    );
   } finally {
     await room.close();
   }

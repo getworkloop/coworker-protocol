@@ -104,10 +104,6 @@ Codex to resume the saved thread and checks the returned ID before
 sending any messages. A different ID stops the delivery.
 
 ```rbel code
-(define-function rpc-line (method params)
-  (std/json/encode-tagged (list 'object (list "method" method)
-    (list "id" method) (list "params" (bel/cons 'object params)))))
-
 (define-function connect-thread (saved instructions cwd writable model actions)
   (let method (if saved "thread/resume" "thread/start")
     (codex-app-server/operation-request method
@@ -142,16 +138,15 @@ request in an answer cannot become a new user message.
 ; the provider. Large base64 strings never pass through the interpreter.
 (define-function content (row history)
   (let (_ author text quote ref source time files) row
-    (bel/cons 'array
-      (bel/cons (list 'object (list "type" (if history "input_text" "text"))
-                  (list "text" (rbel/capability "write-rbel"
-                    (list 'object (list "author" author) (list "text" text)))))
-        (map (filter (rest files) (function (file)
-               (contains? '("image/png" "image/jpeg" "image/gif" "image/webp") (third file))))
-          (function (file)
-            (list 'object (list "type" (if history "input_image" "image"))
-              (list (if history "image_url" "url")
-                (list 'object (list "attachment" (first (drop file 4))))))))))))
+    (let images (filter (rest files) (function (file)
+                   (contains? '("image/png" "image/jpeg" "image/gif" "image/webp") (third file))))
+      (prepend
+        (map images (function (file)
+          (record/create "type" (if history "input_image" "image")
+            (if history "image_url" "url") (record/create "attachment" (first (drop file 4))))))
+        (record/create "type" (if history "input_text" "text")
+          "text" (rbel/capability "write-rbel"
+            (list 'object (list "author" author) (list "text" text))))))))
 ```
 
 Codex accepts earlier assistant replies as `output_text`. A replacement
@@ -160,22 +155,20 @@ Keep ordinary history in one request so a retry cannot repeat a batch
 that succeeded before the cursor advanced.
 
 ```rbel code
-(def create--history-item (row actor)
+(define-function create--history-item (row actor)
   (if (= actor (second row))
-      (list 'object '("type" "message") '("role" "assistant")
-        (list "content" (list 'array (list 'object '("type" "output_text")
-                                          (list "text" (third row))))))
-      (list 'object '("type" "message") '("role" "user")
-        (list "content" (content row t)))))
+      (record/create "type" "message" "role" "assistant"
+        "content" (list (record/create "type" "output_text" "text" (third row))))
+      (record/create "type" "message" "role" "user" "content" (content row t))))
 
 (define-function inject-history (thread rows upgrade actor)
   (unless upgrade
     (set rows (filter rows (function (row) (not (= actor (second row)))))))
   (while rows
     (let batch (if upgrade (take rows 32) rows)
-      (outbound (rpc-line "thread/inject_items"
-        (list (list "threadId" thread)
-              (list "items" (prepend (map batch (function (row) (create--history-item row actor))) 'array)))))
+      (codex-app-server/operation-request "thread/inject_items"
+        (record/create "threadId" thread
+          "items" (map batch (function (row) (create--history-item row actor)))))
       (codex-app-server/operation-result "thread/inject_items"))
     (set rows (when upgrade (drop rows 32)))))
 
@@ -253,8 +246,8 @@ out of commentary itself.
              method (record/get event "method") done (= method "item/completed"))
         (if (= (record/get event "id") "turn/start")
             (do (set turn (record/get (record/get (record/get event "result") "turn") "id"))
-                (when turn (emit "interrupt" (rpc-line "turn/interrupt"
-                  (list (list "threadId" thread) (list "turnId" turn))))))
+                (when turn (emit "interrupt" (codex-app-server/encode--operation "turn/interrupt"
+                  (record/create "threadId" thread "turnId" turn)))))
             (and turn (= (record/get params "threadId") thread)
                  (= (record/get params "turnId") turn)
                  (or done (= method "item/started")))
@@ -281,8 +274,8 @@ Commentary stays in progress updates. Older text threads have no tools.
     (record/create 'status_code status 'result result)))
 
 (define-function respond (thread protocol current actions)
-  (outbound (rpc-line "turn/start"
-    (list (list "threadId" thread) (list "input" (content current nil)))))
+  (codex-app-server/operation-request "turn/start"
+    (record/create "threadId" thread "input" (content current nil)))
   (let watch (observe-turn thread)
     (if (= protocol "text") (codex-app-server/await-text thread "turn/start" watch)
         (codex-app-server/await-chat thread
