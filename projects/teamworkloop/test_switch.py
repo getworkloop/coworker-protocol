@@ -2,6 +2,7 @@
 
 from contextlib import closing, contextmanager
 import hashlib
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ import sys
 import tempfile
 import time
 import uuid
+from unittest.mock import patch
 
 from switch import check_download, request, select, staged, switch
 
@@ -40,6 +42,7 @@ def service(root, room, port):
     domain = "gui/" + str(os.getuid())
     entry = root / "switch.py"
     shutil.copy2(APP / "switch.py", entry)
+    shutil.copy2(APP / "store_wire.py", root)
     agent = root / (label + ".plist")
     worker = root / "codex"
     fake = shlex.join([DENO, "run", "-A", str(root / "old/projects/teamworkloop/fake_codex.ts")])
@@ -187,9 +190,33 @@ def verify_restore(room, backup, database):
         ]
 
 
+def check_control_reply(room):
+    # A failed read cannot tell us whether the host applied the command.
+    for invalid in (b"", b"(object", b'{"graph":"wrong socket"}'):
+        with patch("switch.socket.socket") as socket_factory:
+            client = socket_factory.return_value.__enter__.return_value
+            client.makefile.return_value = BytesIO(invalid)
+            try:
+                request(room, "drain")
+                raise AssertionError("Accepted an invalid control reply")
+            except (ConnectionResetError, ValueError):
+                pass
+            socket_factory.assert_called_once()
+            client.connect.assert_called_once_with(str(room / "c.rbel"))
+            client.sendall.assert_called_once_with(bytes([1]))
+
+
 def check(root):
     room = root / "room"
+    check_control_reply(room)
     old, new, broken = [stage(root, name) for name in ("old", "new", "broken")]
+    # Upgrade from a JSON-only release, then return to it with stale RBel
+    # sockets left by the new host. The new host sends only RBel replies.
+    for release, enabled in ((old, "false"), (new, "true")):
+        status = release / "projects/teamworkloop/status.ts"
+        listeners = "for (const rbel of [true, false])"
+        assert listeners in status.read_text()
+        status.write_text(status.read_text().replace(listeners, f"for (const rbel of [{enabled}])"))
     chat = broken / "projects/teamworkloop/chat.rbel.md"
     delivery = '(io "desktop-history" store peer name (second row))'
     assert delivery in chat.read_text()

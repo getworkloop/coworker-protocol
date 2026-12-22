@@ -2,7 +2,7 @@
 
 import argparse
 import base64
-from contextlib import closing
+from contextlib import closing, contextmanager
 import fcntl
 import hashlib
 import hmac
@@ -79,10 +79,30 @@ def serve(room, deno, args):
     )
 
 
-def request(room, action="status", ticket=None):
+@contextmanager
+def operator_socket(room, control):
+    # Only retry the connection. A command may already have taken effect
+    # if the host disconnects or returns an invalid reply.
     with socket.socket(socket.AF_UNIX) as client:
         client.settimeout(30)
-        client.connect(str(room / ("status.sock" if action == "status" else "control.sock")))
+        try:
+            client.connect(str(room / ("c.rbel" if control else "s.rbel")))
+        except (FileNotFoundError, ConnectionRefusedError):
+            pass
+        else:
+            yield client, True
+            return
+    with socket.socket(socket.AF_UNIX) as client:
+        client.settimeout(30)
+        client.connect(str(room / ("control.sock" if control else "status.sock")))
+        yield client, False
+
+
+def request(room, action="status", ticket=None):
+    # The launcher and remote Desktop probe can still run as standalone scripts.
+    from store_wire import status_record
+
+    with operator_socket(room, action != "status") as (client, rbel):
         if action in ("drain", "resume"):
             client.sendall(bytes([1 if action == "drain" else 2]))
         elif ticket:
@@ -103,7 +123,7 @@ def request(room, action="status", ticket=None):
             return
         if not line:
             raise ConnectionResetError("Host disconnected")
-        status = json.loads(line)
+        status = status_record(line.decode("utf-8")) if rbel else json.loads(line)
         require(status["graph"] == str(room), "Wrong graph")
         if ticket:
             require(
