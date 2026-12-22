@@ -34,7 +34,7 @@ class Terminal(unittest.TestCase):
         self.outputs = []
         for name in (".github/workflows/rbel-tests.yml", "infra/github/ci.json",
                      ".github/workflows/jev-shadow.yml", ".github/workflows/link-stack.yml",
-                     ".github/CODEOWNERS", "infra/github/rulesets.tf.json",
+                     ".github/workflows/rbel-timing.yml", ".github/CODEOWNERS", "infra/github/rulesets.tf.json",
                      "areas/rbel/integrations/typescript/build-wasm.sh",
                      "experiments/async-host/wrangler.toml", "site/site.json"):
             path = self.root / name
