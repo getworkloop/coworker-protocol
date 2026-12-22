@@ -32,8 +32,8 @@ try {
     await pair.close();
   }
 
-  // Simulate the previous reply-only and text-only hosts.
-  const old = { ...saved(room), tools: undefined };
+  // Simulate the previous discovery tools with explicit replies and a text-only host.
+  const old = { ...saved(room), tools: "discovery-1" };
   commit(folder, room, old);
   const previous = saved(room);
   const text = { id: saved(legacy).id, through: saved(legacy).through };
@@ -53,7 +53,15 @@ try {
     const transcript = root + "/thread-" + previous.id;
     const before = Deno.readTextFileSync(transcript);
     Deno.writeTextFileSync(root + "/reuse-id", previous.id);
-    for (const request of ["reuse id", "fail", "invalid reply"]) {
+    for (
+      const request of [
+        "reuse id",
+        "fail",
+        "invalid reply",
+        "missing final",
+        "failed turn",
+      ]
+    ) {
       const failed = await (await chat.sendMessage("@assistant " + request))
         .completion;
       assert.match(failed.text, /mention me again/);

@@ -107,14 +107,17 @@ class Invitation(unittest.TestCase):
                     self.assertIn(row.split("(ref ")[1].split(")")[0], reply.split("(source ")[1])
                     last = json.loads((root / "last").read_text())
                     self.assertEqual(last["threadId"], sessions.setdefault(actor, last["threadId"]))
-                    self.assertEqual("Build things." in (root / "request").read_text(), actor == "builder")
+                    instructions = (root / "request").read_text()
                     if actor == "builder":
+                        self.assertEqual(instructions, "Build things.")
                         self.assertIn("Shared after joining", last["seen"])
                         self.assertNotIn("Before invitation", last["seen"])
                         self.assertNotIn("outside", last["seen"])
                         self.assertNotIn("before joining", last["seen"])
                         if i == 2:
                             self.assertIn("Reviewed the launch.", last["seen"])
+                    else:
+                        self.assertNotIn("Build things.", instructions)
                 self.assertNotEqual(sessions["assistant"], sessions["builder"])
                 self.assertEqual(len((root / "calls").read_text().splitlines()), 3 * (phase + 1))
 

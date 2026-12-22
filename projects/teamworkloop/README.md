@@ -972,6 +972,15 @@ All members are trusted with what the assistant remembers, including
 messages from before they joined. Desktop still shows new members only
 messages posted since joining. Existing decision files stay untouched.
 
+## How a chat reply reaches the room
+
+The hosted adapter passes the coworker’s instructions through unchanged.
+For a successful turn, it publishes the last completed `final_answer` from
+the matching thread and turn. Commentary is visible to the room as progress.
+Tool results, failed turns and interrupted turns cannot supply the answer.
+Discovery and personal actions remain available during chat. An action’s
+result comes from the action itself, independently of the chat reply.
+
 ## Find an earlier decision
 
 In an existing or new conversation, ask “@assistant what did we decide about graph
