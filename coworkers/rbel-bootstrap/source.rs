@@ -14,7 +14,6 @@ const BUNDLED: &[(&str, &str)] = &[
     ("rbel.rbel.md", include_str!("../../areas/rbel/rbel.rbel.md")),
     ("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md")),
     ("stdlib/record.rbel.md", include_str!("../../areas/rbel/stdlib/record.rbel.md")),
-    ("stdlib/deprecated-json.rbel.md", include_str!("../../areas/rbel/stdlib/deprecated-json.rbel.md")),
     ("stdlib/json-aliases.rbel.md", include_str!("../../areas/rbel/stdlib/json-aliases.rbel.md")),
     ("stdlib/json/json.rbel.md", include_str!("../../areas/rbel/stdlib/json/json.rbel.md")),
     ("stdlib/json/schema.rbel.md", include_str!("../../areas/rbel/stdlib/json/schema.rbel.md")),

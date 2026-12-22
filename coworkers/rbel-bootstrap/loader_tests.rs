@@ -272,7 +272,6 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     files.write("bel.rbel.md", include_str!("../../areas/rbel/bel.rbel.md"));
     files.write("stdlib.rbel.md", include_str!("../../areas/rbel/stdlib.rbel.md"));
     files.write("stdlib/record.rbel.md", include_str!("../../areas/rbel/stdlib/record.rbel.md"));
-    files.write("stdlib/deprecated-json.rbel.md", include_str!("../../areas/rbel/stdlib/deprecated-json.rbel.md"));
     files.write("stdlib/json-aliases.rbel.md", include_str!("../../areas/rbel/stdlib/json-aliases.rbel.md"));
     files.write("subprocess.rbel.md", include_str!("../../areas/rbel/subprocess.rbel.md"));
     files.write("stdlib/json/json.rbel.md", include_str!("../../areas/rbel/stdlib/json/json.rbel.md"));
@@ -282,11 +281,10 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     let path = files.shared_document("caller.rbel.md", "(bel/load \"rbel.rbel.md\")");
     let mut evaluator = run_with_recorded_warnings(&path);
     super::assert_value(&value(&mut evaluator, "(record/get '((name useful)) 'name)").unwrap(), "useful");
-    super::assert_value(&value(&mut evaluator, "(std/json/decode \"true\")").unwrap(), "t");
+    super::assert_value(&value(&mut evaluator, "(slow-json/decode \"true\")").unwrap(), "t");
     let yaml = value(&mut evaluator, "(std/yaml/encode 'null)").unwrap();
     assert_eq!(super::document_repl::bel_text(yaml).unwrap(), "null\n");
-    super::assert_value(&value(&mut evaluator, "(deprecated/json/decode \"[true]\")").unwrap(), "(array t)");
-    super::assert_value(&value(&mut evaluator, "(json/decode \"[true]\")").unwrap(), "(array t)");
+    super::assert_value(&value(&mut evaluator, "(json/decode \"[true]\")").unwrap(), "(t)");
     // Bel is reused. Explicit local library definitions still record their
     // assignments over the bundled standard library installed at startup.
     let mut affected_field = false;
@@ -300,7 +298,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
                 let super::Value::Symbol(name) = &event[0] else { panic!("expected a binding name") };
                 entry_names.insert(name.to_string());
             }
-            Some("record.rbel.md" | "deprecated-json.rbel.md" | "json-aliases.rbel.md"
+            Some("record.rbel.md" | "json-aliases.rbel.md"
                 | "stdlib.rbel.md" | "subprocess.rbel.md" | "json.rbel.md" | "schema.rbel.md" | "toml.rbel.md" | "yaml.rbel.md") => {}
             _ => panic!("unexpected assignment from {path}"),
         }

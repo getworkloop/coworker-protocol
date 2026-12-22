@@ -24,7 +24,7 @@ that reading a line and decoding it are distinguishable.
              (if (identical? line 'timeout) (error 'codex-app-server-timed-out)
                  (not line) (error 'codex-app-server-closed))
              (codex-probe/trace "decode-start")
-             (let message (std/json/decode line)
+             (let message (json/decode line)
                (codex-probe/trace "decode-done")
                message)))
       (do (codex-probe/trace "model-start")

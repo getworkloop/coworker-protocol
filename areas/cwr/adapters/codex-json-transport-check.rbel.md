@@ -4,9 +4,8 @@ A local scripted server checks the JSONL messages and returns a completion
 before the turn-start response. This exercises the schema encoder, decoder,
 and subprocess transport without contacting Codex.
 
-Run this check in its own RBel process. A dynamic binding around the entire
-turn slows down JSON decoding. Replace the launcher for one turn and restore
-it even if the exchange fails.
+Run this check in its own RBel process. Replace the launcher for one turn
+and restore it even if the exchange fails.
 
 ```rbel code=check
 (require "codex-model.rbel.md")

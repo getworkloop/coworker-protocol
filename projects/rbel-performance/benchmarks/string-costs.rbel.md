@@ -1,4 +1,4 @@
-# JSON string reader costs
+# JSON string reader costs with `slow-json/decode`
 
 Use these checked probes to separate control table construction from
 scanning and the rest of a one-character decode. The first case keeps
@@ -34,6 +34,6 @@ comparing every row with the prepared prefix.
 ```
 
 ```rbel id=decode-one example calls=5
-(std/json/decode bench/quoted-a)
+(slow-json/decode bench/quoted-a)
 => "a"
 ```

@@ -1,4 +1,6 @@
-//! Translation between JSON text and tagged Bel data.
+//! One JSON parser for the ordinary schema interface and legacy tagged interchange.
+#[path = "json_schema.rs"]
+pub(crate) mod schema;
 use super::{
     document_repl::bel_text,
     eval::{integer, integer_value, list, proper_list, symbol, text_value},
@@ -30,7 +32,19 @@ pub(super) fn encode_tagged(value: &Value) -> Result<Value, String> {
 }
 
 fn decode(text: &str) -> Result<Value, String> {
-    let mut reader = Parser(text.chars().peekable());
+    parse(text, Representation::Tagged)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Representation {
+    // Existing consumers expect sorted fields and tagged wire numbers.
+    Tagged,
+    // Preserve field order and numeric spellings until schema validation.
+    Schema,
+}
+
+fn parse(text: &str, representation: Representation) -> Result<Value, String> {
+    let mut reader = Parser(text.chars().peekable(), representation);
     let value = reader.value(0)?;
     if reader.peek().is_some() {
         return Err("unexpected text after JSON value".into());
@@ -38,7 +52,7 @@ fn decode(text: &str) -> Result<Value, String> {
     Ok(value)
 }
 
-struct Parser<'a>(Peekable<Chars<'a>>);
+struct Parser<'a>(Peekable<Chars<'a>>, Representation);
 
 impl Parser<'_> {
     fn peek(&mut self) -> Option<char> {
@@ -61,6 +75,9 @@ impl Parser<'_> {
             Some('f') => self.literal("false", "false"),
             Some('-' | '0'..='9') => {
                 let text = self.number()?;
+                if self.1 == Representation::Schema {
+                    return Ok(list([symbol("number"), text_value(&text)]));
+                }
                 if let Ok(n) = text.parse::<i64>() {
                     if n.unsigned_abs() <= MAX_BEL_INTEGER {
                         return Ok(integer_value(n));
@@ -108,7 +125,7 @@ impl Parser<'_> {
             }
         }
         self.0.next();
-        if object {
+        if object && self.1 == Representation::Tagged {
             // JSON object member order carries no meaning. Keep duplicate keys
             // so a contract can reject them, with their order preserved.
             entries.sort_by(|left, right| left.0.cmp(&right.0));
@@ -249,7 +266,7 @@ fn encode(value: &Value, output: &mut String, depth: usize) -> Result<(), String
                         return Err("expected (number text)".into());
                     };
                     let text = bel_text(text.clone())?;
-                    let mut reader = Parser(text.chars().peekable());
+                    let mut reader = Parser(text.chars().peekable(), Representation::Tagged);
                     let number = reader.number()?;
                     if reader.0.next().is_some() {
                         return Err("invalid JSON number".into());

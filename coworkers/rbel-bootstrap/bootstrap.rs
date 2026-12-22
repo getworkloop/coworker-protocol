@@ -1,6 +1,7 @@
 mod data_cache;
 mod native;
 pub use native::RbelValue;
+pub use json::schema::JsonSchema;
 /// An embedded RBel evaluator with host-supplied capabilities.
 /// Each host owns its evaluator and registrations; callbacks are not stored in startup images.
 pub struct RbelHost {

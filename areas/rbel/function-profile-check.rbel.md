@@ -8,13 +8,13 @@ a call ends in an error.
 
 ```rbel code
 (namespace trace-check)
-(def inner (value) (list value))
-(def forward (value) (trace-check/inner value))
-(def outer ()
+(define-function inner (value) (list value))
+(define-function forward (value) (trace-check/inner value))
+(define-function outer ()
   (list (trace-check/inner 'one) (trace-check/inner 'two)))
-(def descend (n)
+(define-function descend (n)
   (if (= n 0) 'done (trace-check/descend (- n 1))))
-(def fail () (err 'synthetic-failure))
+(define-function fail () (error 'synthetic-failure))
 (export inner)
 (export forward)
 (export outer)

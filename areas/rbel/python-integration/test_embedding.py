@@ -1,6 +1,5 @@
 """Exercise the Python RBel and CWR embeddings using a built Wasm bridge."""
 import importlib.util
-import json
 import os
 from pathlib import Path
 
@@ -16,13 +15,12 @@ def fail(request):
     calls.append(request)
     raise ValueError("offline")
 host = RbelHost(wasm, {"echo": lambda value: value, "fail": fail})
-assert host.eval('(rbel/capability "echo" (deprecated/json/decode "null"))') is None
+assert host.eval('(rbel/capability "echo" (quote null))') is None
 message = "A newline:\nA unicode rocket: 🚀"
-encoded = json.dumps(json.dumps(message, ensure_ascii=False), ensure_ascii=False)
-assert host.eval('(rbel/capability "echo" (deprecated/json/decode ' + encoded + '))') == message
+assert host.eval_text('(function (value) (rbel/capability "echo" value))', message) == message
 for name, expected in [("missing", "missing host capability"), ("fail", "offline")]:
     try:
-        host.eval('(rbel/capability "' + name + '" (deprecated/json/decode "null"))')
+        host.eval('(rbel/capability "' + name + '" (quote null))')
     except ValueError as error:
         assert expected in str(error), str(error)
     else:
@@ -30,13 +28,13 @@ for name, expected in [("missing", "missing host capability"), ("fail", "offline
 assert calls == [None], calls
 
 # Text supplied as data retains code-like content, Unicode and NUL bytes.
-receiver = "(fn (text) text)"
+receiver = "(function (text) text)"
 text = '\"); (err "never evaluate this")\n café 🚀\0\\'
 # Exercise both Python input forms and a receiver that does real work.
 assert host.eval_text(receiver, text) == text
 assert host.eval_text(receiver, text.encode("utf-8")) == text
-assert host.eval_text('(fn (text) (rbel/capability "echo" text))', text) == text
-assert host.eval_text("(fn (text) (not text))", "") is True
+assert host.eval_text('(function (text) (rbel/capability "echo" text))', text) == text
+assert host.eval_text("(function (text) (not text))", "") is True
 try:
     host.eval_text(receiver, b"\xff")
 except ValueError as error:
@@ -47,7 +45,7 @@ assert host.eval_text(receiver, text) == text
 
 # A reused evaluator shares bindings across expression and data calls.
 session = RbelHost(wasm, {}, reuse_evaluator=True)
-define = "(do (def bridge/receive (text) (join \\! text)) t)"
+define = "(do (define-function bridge/receive (text) (prepend text \\!)) t)"
 assert session.eval(define) is True
 assert session.eval_text("bridge/receive", "ok") == "!ok"
 try:
@@ -75,20 +73,22 @@ first = """````text
 ```
 ````
 ```rbel type=code
-(def doc/base () 40)
+(namespace nil)
+(define-function doc/base () 40)
 ```
 ```rbel code pending
 (err 'pending)
 ```
 """
 second = """```rbel code
-(def doc/answer () (+ (doc/base) 2))
+(namespace nil)
+(define-function doc/answer () (+ (doc/base) 2))
 ```
 """
 assert host.eval_documents([("first.rbel.md", first), ("second.rbel.md", second)],
                            "(doc/answer)") == 42
 try:
-    host.eval_documents([("broken.rbel.md", "```rbel code\n(def doc/a () 1)")], "1")
+    host.eval_documents([("broken.rbel.md", "```rbel code\n(define-function doc/a () 1)")], "1")
 except ValueError as error:
     assert "broken.rbel.md" in str(error) and "unclosed" in str(error)
 else:
@@ -105,4 +105,12 @@ assert runtime.decisions("https://example.test/decisions", {"model": "jev", "que
 assert requests[0]["body"] == {"model": "test-model", "input": "hello"}
 assert requests[1]["endpoint"] == "https://example.test/decisions"
 assert requests[1]["body"]["model"] == "jev"
+assert requests[1]["body"]["questions"] == {}
+assert "cwr/argument" not in runtime.host.capabilities
+try:
+    runtime.run_adapter("missing/function", "unused")
+except ValueError:
+    assert "cwr/argument" not in runtime.host.capabilities
+else:
+    raise AssertionError("missing function unexpectedly succeeded")
 print("EMBEDDING_TESTS_OK")

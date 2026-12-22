@@ -3,7 +3,7 @@
 mod startup_image;
 #[path = "base.rs"]
 mod base;
-pub(super) use base::exact_integer_text;
+pub(super) use base::{exact_integer_text, json_number, json_number_text};
 #[path = "report_text.rs"]
 mod report_text;
 #[path = "stack.rs"]

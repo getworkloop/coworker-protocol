@@ -182,6 +182,25 @@ Callers can then keep both versions and compare them. If a meeting lasts
 30 minutes, `(record/with meeting 'minutes 60)` returns an hour-long meeting.
 The original `meeting` still lasts 30 minutes.
 
+## Keep JSON at the boundary
+
+Pass records and lists directly between RBel functions and host capabilities.
+Encoding and decoding JSON in RBel can be slow, especially in a loop.
+Each round trip builds text and then parses it to recover values the caller
+already had.
+
+When an external service requires JSON, describe its fields with a
+[schema](stdlib/json/schema.rbel.md). Give the host the value and the
+schema so it can encode the request just before sending it and decode the
+reply on arrival. The [HTTP example](../../coworkers/rbel-host/http.rbel.md)
+shows how to supply a response schema for a GET request.
+
+When the program itself reads or writes JSON text, use
+[json/decode and json/encode](stdlib/json-aliases.rbel.md). A host
+without a native JSON codec can install the slower RBel implementation
+with `(slow-json/install)` at startup. Keep application calls the same on
+both hosts. A malformed response should fail once.
+
 ## Let examples carry the explanation
 
 Put small, runnable examples beside the concepts and definitions they

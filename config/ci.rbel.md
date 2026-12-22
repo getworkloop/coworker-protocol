@@ -94,15 +94,15 @@ looks like a boolean. Build its properties from the validated job IDs.
 
 ```rbel code=encode
 (define-function ci/job-property (job)
-  (std/json/schema/property (first job) (std/json/schema/types/string)))
+  (json/schema/property (first job) (json/schema/types/string)))
 
 (define-function ci/schema ()
-  (list (std/json/schema/types/object)
-        (std/json/schema/properties
-          (std/json/schema/property "workflow" (std/json/schema/types/string))
-          (std/json/schema/property "jobs"
-            (std/json/schema/types/object)
-            (apply std/json/schema/properties
+  (list (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "workflow" (json/schema/types/string))
+          (json/schema/property "jobs"
+            (json/schema/types/object)
+            (apply json/schema/properties
                    (map ci/jobs ci/job-property))))))
 ```
 
@@ -906,7 +906,7 @@ compares all seven files in check mode or stages them for replacement with rollb
 (define-function ci/outputs ()
   (ci/validate)
   (list (list "infra/github/ci.json"
-              (append (std/json/encode ci/names (ci/schema)) (list \lf)))
+              (append (json/encode ci/names (ci/schema)) (list \lf)))
         (list ".github/workflows/rbel-tests.yml"
               (ci/render (ci/workflow)))
         (list ".github/workflows/jev-shadow.yml"

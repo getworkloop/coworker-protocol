@@ -156,7 +156,7 @@ can reach the CWR callback.
         (list "input" wire-empty)))))
 
 (define-function operation-send (message schema)
-  (codex-app-server/write-line (std/json/encode message schema)))
+  (codex-app-server/write-line (json/encode message schema)))
 
 (define-function operation-request (method params)
   (operation-send (list (list "id" method) (list "method" method)

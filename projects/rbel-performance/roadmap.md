@@ -24,7 +24,7 @@ The [Echo performance plan](echo-performance.md) extends graph access coverage w
 
 ## 1. JSON decoding
 
-Decode the complete sanitized response with `std/json/decode` and its schema in **1 ms or less**. Keep the [small values](../../areas/rbel/benchmark-json-decode-micro.rbel.md) and [notification](../../areas/rbel/benchmark-json-decode.rbel.md) as independent checks.
+Decode the complete sanitized response with the host `json/decode` and its schema in **1 ms or less**. Keep the [RBel fallback for small values](../../areas/rbel/benchmark-json-decode-micro.rbel.md) and [notification](../../areas/rbel/benchmark-json-decode.rbel.md) as independent checks.
 
 | Benchmark | Dec 11 ms | Target ms |
 | --- | ---: | ---: |
