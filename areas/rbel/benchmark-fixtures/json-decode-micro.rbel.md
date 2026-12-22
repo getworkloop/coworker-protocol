@@ -9,12 +9,12 @@ The [benchmark](../benchmark-json-decode-micro.rbel.md) loads these inputs befor
      json-short-string "\"a\""
      json-longer-string "\"abcdefgh\""
      json-one-field "{\"a\":true}"
-     json-boolean-schema (list (std/json/schema/types/boolean))
-     json-object-schema (list (std/json/schema/types/object))
+     json-boolean-schema (list (json/schema/types/boolean))
+     json-object-schema (list (json/schema/types/object))
      json-property-schema
-       (list (std/json/schema/types/object)
-             (std/json/schema/properties
-               (std/json/schema/property "a" (std/json/schema/types/boolean)))))
+       (list (json/schema/types/object)
+             (json/schema/properties
+               (json/schema/property "a" (json/schema/types/boolean)))))
 (export empty-json-object)
 (export json-true)
 (export json-short-string)

@@ -88,12 +88,12 @@ checks, not a list of files to copy into production.
 ```rbel code=output
 (define-function site/property (entry)
   (let (name value) entry
-    (let text (std/json/schema/types/string)
-      (if (string? value) (std/json/schema/property name text)
+    (let text (json/schema/types/string)
+      (if (string? value) (json/schema/property name text)
           (string? (first value))
-            (std/json/schema/property name (std/json/schema/types/array) (std/json/schema/items text))
-          (std/json/schema/property name (std/json/schema/types/array)
-            (std/json/schema/items (std/json/schema/types/array) (std/json/schema/items text)))))))
+            (json/schema/property name (json/schema/types/array) (json/schema/items text))
+          (json/schema/property name (json/schema/types/array)
+            (json/schema/items (json/schema/types/array) (json/schema/items text)))))))
 
 (define-function site/check-pages (pages seen)
   (when pages
@@ -104,9 +104,9 @@ checks, not a list of files to copy into production.
 
 (define-function site/outputs ()
   (site/check-pages site/pages nil)
-  (let schema (list (std/json/schema/types/object)
-                     (apply std/json/schema/properties (map site/settings site/property)))
-    (list (list "site/site.json" (append (std/json/encode site/settings schema) (list \lf))))))
+  (let schema (list (json/schema/types/object)
+                     (apply json/schema/properties (map site/settings site/property)))
+    (list (list "site/site.json" (append (json/encode site/settings schema) (list \lf))))))
 
 (set site/result (config/document "site/site.rbel.md" site/outputs))
 ```

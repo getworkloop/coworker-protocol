@@ -43,6 +43,10 @@ the timestamp in a form that older hosts can read.
   "{\"cert\":\"a\\u002bb\",\"token\":\"\\u0061\"}")
 (assert-equal (read-invitation (append root "/escaped.invite")) '(("cert" "a+b") ("token" "a")))
 
+(io "create" (append root "/invalid.invite")
+  "{\"cert\":\"a\",\"token\":false}")
+(assert-equal (safe (read-invitation (append root "/invalid.invite"))) nil)
+
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")
   (let process (store/open db nil)

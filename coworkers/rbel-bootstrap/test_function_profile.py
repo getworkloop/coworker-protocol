@@ -107,9 +107,15 @@ class FunctionProfile(unittest.TestCase):
             self.assertEqual(len(rows), 2)
             self.assertNotEqual(rows[0][1], rows[1][1])
 
+    def test_host_json_does_not_run_the_rbel_reader(self):
+        _, functions, _ = self.profile("json/decode,std/json/reader/node",
+                                       "(trace-check/decode)", "trace-check-ok", CODEX_FIXTURE)
+        self.assertEqual(functions["json/decode"][:2], (1, 1))
+        self.assertEqual(functions.get("std/json/reader/node", (0, 0))[:2], (0, 0))
+
     def test_synthetic_codex_response(self):
         names = "std/json/decode,std/json/reader/node,std/json/reader/node-value,std/json/reader/check-schema,record/get"
-        end, functions, rows = self.profile(names, "(trace-check/decode)", "trace-check-ok", CODEX_FIXTURE)
+        end, functions, rows = self.profile(names, "(trace-check/decode slow-json/decode)", "trace-check-ok", CODEX_FIXTURE)
         self.assertIn("inconsistent=false", end)
         self.assertEqual(functions["std/json/decode"][:2], (1, 1))
         self.assertEqual(functions["std/json/reader/node"][:2], (5, 5))

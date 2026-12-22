@@ -59,33 +59,33 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
 
 ```rbel code=codex-messages
 (set message-schema
-  (list (std/json/schema/types/object)
-    (std/json/schema/properties
-      (std/json/schema/property "id" (std/json/schema/types/string))
-      (std/json/schema/property "method" (std/json/schema/types/string))
-      (std/json/schema/property "params" (std/json/schema/types/object)
-        (std/json/schema/properties
-          (std/json/schema/property "capabilities" (std/json/schema/types/object)
-            (std/json/schema/properties
-              (std/json/schema/property "experimentalApi" (std/json/schema/types/boolean))))
-          (std/json/schema/property "clientInfo" (std/json/schema/types/object)
-            (std/json/schema/properties
-              (std/json/schema/property "name" (std/json/schema/types/string))
-              (std/json/schema/property "version" (std/json/schema/types/string))))
-          (std/json/schema/property "model" (std/json/schema/types/string))
-          (std/json/schema/property "threadId" (std/json/schema/types/string))
-          (std/json/schema/property "turnId" (std/json/schema/types/string))
-          (std/json/schema/property "input" (std/json/schema/types/array)
-            (std/json/schema/items (std/json/schema/types/object)
-              (std/json/schema/properties
-                (std/json/schema/property "type" (std/json/schema/types/string))
-                (std/json/schema/property "text" (std/json/schema/types/string))
-                (std/json/schema/property "text_elements" (std/json/schema/types/array))))))))))
+  (list (json/schema/types/object)
+    (json/schema/properties
+      (json/schema/property "id" (json/schema/types/string))
+      (json/schema/property "method" (json/schema/types/string))
+      (json/schema/property "params" (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "capabilities" (json/schema/types/object)
+            (json/schema/properties
+              (json/schema/property "experimentalApi" (json/schema/types/boolean))))
+          (json/schema/property "clientInfo" (json/schema/types/object)
+            (json/schema/properties
+              (json/schema/property "name" (json/schema/types/string))
+              (json/schema/property "version" (json/schema/types/string))))
+          (json/schema/property "model" (json/schema/types/string))
+          (json/schema/property "threadId" (json/schema/types/string))
+          (json/schema/property "turnId" (json/schema/types/string))
+          (json/schema/property "input" (json/schema/types/array)
+            (json/schema/items (json/schema/types/object)
+              (json/schema/properties
+                (json/schema/property "type" (json/schema/types/string))
+                (json/schema/property "text" (json/schema/types/string))
+                (json/schema/property "text_elements" (json/schema/types/array))))))))))
 
 ; Responses and notifications have different bodies. The thread and turn
 ; handlers check the fields they use.
 (set response-schema
-  (list (std/json/schema/types/object)))
+  (list (json/schema/types/object)))
 
 (set hosted-output nil hosted-input nil)
 (define-function use-transport (output input)
@@ -96,14 +96,14 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
       (do (rbel/write-text line (third codex-app-server/server))
           (rbel/write-text (list \lf) (third codex-app-server/server)))))
 (define-function send (message)
-  (codex-app-server/write-line (std/json/encode message message-schema)))
+  (codex-app-server/write-line (json/encode message message-schema)))
 
 (define-function receive (deadline)
   (if hosted-input (hosted-input deadline)
     (let line (subprocess/read-line (second codex-app-server/server) deadline)
       (if (identical? line 'timeout) (error 'codex-app-server-timed-out)
           (not line) (error 'codex-app-server-closed)
-          (std/json/decode line response-schema)))))
+          (json/decode line response-schema)))))
 
 ; Use qualified calls so dynamic transport overrides reach every request.
 (define-function initialize ((optional experimental))
@@ -130,7 +130,7 @@ arrays are ordinary RBel lists; the schema distinguishes an empty object from
 an empty array.
 
 ```rbel example=encode-initialize
-(std/json/encode
+(json/encode
   '(("id" "initialize") ("method" "initialize")
     ("params" (("clientInfo" (("name" "rbel") ("version" "0.1.0"))))))
   codex-app-server/message-schema)

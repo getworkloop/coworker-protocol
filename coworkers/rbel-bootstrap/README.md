@@ -155,12 +155,12 @@ versus 1.63 seconds. Results depend on the machine and workload. See the
 
 Set `RBEL_FUNCTION_PROFILE` to a new output path and `RBEL_PROFILE_NAMES` to a
 comma-separated list of global function names. For example, this checks a
-synthetic Codex initialization response using the adapter's response schema:
+synthetic Codex initialization response using the RBel fallback reader:
 
 ```sh
 RBEL_FUNCTION_PROFILE=/tmp/rbel-functions.tsv \
 RBEL_PROFILE_NAMES=std/json/decode,std/json/reader/node,std/json/reader/node-value,std/json/reader/check-schema,record/get \
-  ./coworkers/bin/rbel --eval-with areas/cwr/adapters/codex-function-trace-check.rbel.md '(trace-check/decode)'
+  ./coworkers/bin/rbel --eval-with areas/cwr/adapters/codex-function-trace-check.rbel.md '(trace-check/decode slow-json/decode)'
 ```
 
 Choose a new filename for each process. The runtime refuses to overwrite an

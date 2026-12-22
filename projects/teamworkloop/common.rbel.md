@@ -228,11 +228,11 @@ for the host and the token for that member.
 (define-function path (file) (append folder "/" file))
 (define-function invite (name) (path (append name ".invite")))
 (set invitation-schema
-  (list (std/json/schema/types/object)
-        (std/json/schema/properties
-          (std/json/schema/property "cert" (std/json/schema/types/string))
-          (std/json/schema/property "token" (std/json/schema/types/string)))
-        (std/json/schema/required "cert" "token")))
+  (list (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "cert" (json/schema/types/string))
+          (json/schema/property "token" (json/schema/types/string)))
+        (json/schema/required "cert" "token")))
 ```
 
 Existing invitations can contain JSON Unicode escapes. Decode them
@@ -241,18 +241,12 @@ room certificate and generate a fresh token.
 
 ```rbel code
 (define-function read-invitation (file)
-  (let ticket (decode (io "file" file))
-    (unless (and ticket (identical? (first ticket) 'object)) (error 'invalid-invitation))
-    (let fields (rest ticket)
-      (std/json/check-required fields invitation-schema)
-      (unless (and (string? (record/get fields "cert")) (string? (record/get fields "token")))
-        (error 'invalid-invitation))
-      fields)))
+  (json/decode (io "file" file) invitation-schema))
 (define-function issue--invitation (name)
   (io "create" (invite name)
-    (std/json/encode (list (list "cert" (io "file" (path "host.pem")))
-                           (list "token" (io "random" 32)))
-                     invitation-schema)))
+    (json/encode (list (list "cert" (io "file" (path "host.pem")))
+                       (list "token" (io "random" 32)))
+                 invitation-schema)))
 ```
 
 ## Open the store and ask for the catalog
