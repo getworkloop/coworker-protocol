@@ -26,7 +26,7 @@ The same JSON line is readable from an older peer and invalid as a
 store greeting. A final RBel greeting confirms the connection stayed open.
 
 ```rbel code
-(let peer (io "start" (array/create "printf" "%s\\n" "[\"ready\"]" "[\"ready\"]" "(ready)"))
+(let peer (start-process (list "printf" "%s\\n" "[\"ready\"]" "[\"ready\"]" "(ready)"))
   (assert-equal (receive peer) '(array "ready"))
   (assert-equal (safe (store/read--reply peer)) nil)
   (assert-equal (store/read--reply peer) '("ready"))
@@ -50,7 +50,7 @@ the timestamp in a form that older hosts can read.
       (assert-equal (third (third (first sent))) "a"))
     (stop process))
   (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))
-    (assert-equal (io "sql" db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" (array/create packed))
+    (assert-equal (sql db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" packed)
                   '(array (object ("ok" 1))))))
 ```
 
@@ -122,7 +122,7 @@ reference. Dan can use the same request ID for a different message.
 (assert-equal (length saved) (+ 1 (length history)))
 (assert-equal (fourth (rest latest)) "saved")
 (send-line sender '(array "request-1" "saved"))
-(assert-equal (receive sender) (array/create "replay" "request-1" (third latest)))
+(assert-equal (row-fields (receive sender)) (list "replay" "request-1" (third latest)))
 (send-line sender '(array "request-1" "changed"))
 (assert-equal (receive sender) '(array "conflict" "request-1"))
 (send-line observer '(array "request-1" "saved"))

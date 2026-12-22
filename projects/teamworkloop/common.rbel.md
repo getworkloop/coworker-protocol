@@ -18,7 +18,7 @@ the conversations already in a room. `(conversations)` is a reply with
 no rows. Neither side needs a label for the container.
 
 The evaluator’s host interface still expects tagged values in memory.
-`array/create` marks a list at that boundary so an empty list stays
+`host/sequence` marks a list at that boundary so an empty list stays
 distinct from empty text. The private writer uses the first item as the
 operation and leaves the tag off the wire.
 
@@ -26,14 +26,13 @@ operation and leaves the tag off the wire.
 (namespace nil)
 (define-function fourth (items) (third (rest items)))
 (define-function host/sequence (items) (prepend items 'array))
-(define-function array/create values (host/sequence values))
 ```
 
 ```rbel example=catalog-command
-(rbel/capability "write-call" (array/create "catalog-read"))
+(rbel/capability "write-call" (host/sequence '("catalog-read")))
 => "(catalog-read)"
 
-(rbel/capability "write-call" (array/create "conversations"))
+(rbel/capability "write-call" (host/sequence '("conversations")))
 => "(conversations)"
 ```
 
@@ -68,10 +67,18 @@ the named value.
 For example, `text/join` asks the adapter to join the parts of a message.
 `say` prints that text on the operator’s terminal, leaving the private pipe
 free for commands. `run-command` passes the program and its arguments
-to Deno as one list.
+to Deno as one list. `start-process` returns a handle for a running
+program. `run-process` waits for its exit status and output. `sql` binds
+the arguments after the statement as query parameters.
 
 ```rbel code
-(define-function run-command parts (second (io "run" (host/sequence parts))))
+(define-function start-process (command . options)
+  (apply io (append (list "start" (host/sequence command)) options)))
+(define-function run-process (command . options)
+  (apply io (append (list "run" (host/sequence command)) options)))
+(define-function run-command parts (second (run-process parts)))
+(define-function sql (database statement . parameters)
+  (io "sql" database statement (host/sequence parameters)))
 (define-function text/join parts (io "join" (host/sequence parts)))
 (define-function say parts (io "print" (apply text/join parts)))
 ```
@@ -130,7 +137,7 @@ can count jobs without handling the transport format.
 (define-function activity? (value)
   (and (pair? value) (identical? (first value) 'array)))
 (define-function work-summary (count notes)
-  (if count (append (array/create "work-v1" count) notes) (array/create)))
+  (host/sequence (when count (append (list "work-v1" count) notes))))
 ```
 
 ## What a member asked for
@@ -145,15 +152,26 @@ only text, so the host supplies a receipt. Both post to conversation 1
 without attachments.
 
 ```rbel code
+(define-function initial-post (receipt text)
+  (record/create "operation" "send" "receipt" receipt "text" text
+                 "conversation" 1 "files" (host/sequence nil)))
 (define-function client/request (line desktop admission)
   (if (identical? desktop 'v2)
       (let request (io "request" line admission)
         (when (pair? request) (rest request)))
-      (let post (if desktop (safe (decode line))
-                      (array/create (io "random" 16) (io "terminalText" line)))
+      desktop
+      (let post (safe (decode line))
         (when (and (pair? post) (identical? (first post) 'array) (= (length post) 3))
-          (record/create "operation" "send" "receipt" (second post) "text" (third post)
-                         "conversation" 1 "files" (array/create))))))
+          (initial-post (second post) (third post))))
+      (initial-post (io "random" 16) (io "terminalText" line))))
+```
+
+An earlier client sends no files. The attachment field still needs to
+reach the store as an empty collection.
+
+```rbel example=empty-attachments
+(encode (record/get (initial-post "r1" "hello") "files"))
+=> "[]"
 ```
 
 ## Check paths and message text
@@ -247,7 +265,7 @@ an assistant.
 ```rbel code
 (define-function store/open (database role)
   (let command (append (list binary "--project" project database) (when role (list role)))
-    (let store (io "start" (host/sequence command))
+    (let store (start-process command)
       (unless (= (store/read--reply store) '("ready")) (error 'room-not-ready))
       store)))
 ```
@@ -283,7 +301,7 @@ returns `nil`. A read position is a single value, so the caller takes
 
 ```rbel example=mark-read
 (rbel/capability "write-fields"
-  (array/create "read-through" "member" "dan" "conversation" 2 "message" 9))
+  (host/sequence '("read-through" "member" "dan" "conversation" 2 "message" 9)))
 => "(read-through (member \"dan\") (conversation 2) (message 9))"
 ```
 

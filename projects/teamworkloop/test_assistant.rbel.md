@@ -52,7 +52,7 @@ after joining. Existing participants retain their own authorized histories.
 
 ```rbel code
 (define-function expand-room (name)
-  (let (_ status output errors) (io "run" (array/create "deno" "run" "-A" driver "add_member" folder name))
+  (let (_ status output errors) (run-process (list "deno" "run" "-A" driver "add_member" folder name))
     (unless (= 0 status) (error errors))))
 (expand-room "justin")
 (start-room t)
