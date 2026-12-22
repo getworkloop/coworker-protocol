@@ -304,6 +304,25 @@ After building the host, run `deno run -A projects/teamworkloop/test_prestart.ts
 from the repository root on a system with `pgrep`. The test uses disposable
 rooms and a fake provider.
 
+## Diagnose a stalled graph store
+
+After the store is ready, each command still awaiting a reply after 10 seconds
+produces one `slow_store` warning on host stderr. Check `operation`, `pid` and
+`elapsedMs` to see what is holding up the shared request loop. The warning
+omits request and reply contents. It does not change the five-minute timeout.
+
+On macOS set `TEAMWORKLOOP_STORE_SAMPLE=1` before starting the host to
+automatically sample the store for one second on the first warning per host
+process. Look for `store_sample` and its local `path`, or `store_sample_failed`.
+Sampling runs separately from the request. Keep the host log and sample
+private. The report can include local paths and symbols. Remove its temporary
+directory after inspection. Other platforms and hosts without this setting
+only log the warning. Nothing is written to graph history.
+
+After building the host, run `deno run -A projects/teamworkloop/test_slow_store.ts`
+from the repository root. It pauses a disposable store, verifies the warning
+and, on macOS, the sample, then checks that messages still arrive.
+
 ## Diagnose a slow assistant mention
 
 Set `TEAMWORKLOOP_MENTION_TIMING=1` in the host environment before launch.

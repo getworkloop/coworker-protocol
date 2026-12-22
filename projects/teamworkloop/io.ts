@@ -12,6 +12,7 @@ import {
   readData,
   storeCommand,
 } from "./wire.ts";
+import { watchStore } from "./slow_store.ts";
 import { MentionTiming } from "./latency.ts";
 import { activityNote } from "./activity.ts";
 import { ReplayWindow } from "./resume.ts";
@@ -298,6 +299,7 @@ function start(
   return id;
 }
 let watched = -1;
+let storeTimer: ReturnType<typeof watchStore> | undefined;
 let snapshotStartup = "unknown";
 // Host queries are serialized. Treat unknown store operations as possible
 // writes until the store acknowledges them.
@@ -1180,9 +1182,15 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       return;
     }
     case "read": {
-      const reply = await read(a, b);
-      if (a === watched && reply !== null) pendingWrites = 0;
-      return reply;
+      if (a !== watched) return await read(a, b);
+      try {
+        const reply = await read(a, b);
+        if (reply !== null) pendingWrites = 0;
+        return reply;
+      } finally {
+        clearTimeout(storeTimer);
+        storeTimer = undefined;
+      }
     }
     case "frame":
       return await call(
@@ -1200,6 +1208,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         if (managed?.position) throw Error("Write refused during recovery");
         pendingWrites++;
       }
+      if (p?.pid && a === watched) storeTimer = watchStore(c, p.pid);
       if (p) p.stdin.write(b + "\n");
       else {
         const s = sockets.get(a);
