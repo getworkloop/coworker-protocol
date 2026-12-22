@@ -2,14 +2,14 @@
 
 Hosted chat publishes the final assistant message after the turn succeeds.
 Hello Assistant uses `codex-app-server/operation-runner` for explicit CWR
-operations. Those turns require an accepted operation to finish.
+operations. A successful turn also needs CWR to accept `cwr_reply`.
 
 ## Conversation turns
 
 A tool call must match the active thread and turn. Hosted chat accepts only
 messages marked `final_answer`. Older text threads can omit the phase.
 The app server can send a message or completion before it returns the turn
-ID, so keep the latest answer for each turn until we know which one started.
+ID. The order of these events must not change the reply.
 
 ```rbel code=codex-model
 (namespace codex-app-server)
@@ -25,15 +25,24 @@ ID, so keep the latest answer for each turn until we know which one started.
   (and (= (record/get item "type") "agentMessage")
        (let phase (record/get item "phase")
          (if hosted (= phase "final_answer") (not (= phase "commentary"))))))
+```
 
+### Match the answer to the turn
+
+Before `turn/start` returns its ID, save answers and completions newest first.
+When the ID arrives, look up the latest match in each list and discard the lists.
+From then on, only a matching event can change the answer or finish the turn.
+The [event checks](codex-manual-events-check.rbel.md) exercise both arrival orders.
+
+```rbel code=await-text
 (define-function await-text (thread-id request-id (optional observe) (optional handle-tool))
-  (bel/with (turn-id nil completions nil messages nil completed nil
-         deadline (rbel/deadline 300))
+  (bel/with (turn-id nil text nil completed nil
+             early-answers nil early-completions nil deadline (rbel/deadline 300))
     (while (not completed)
       (let message (codex-app-server/receive deadline)
         (bel/with (method (record/get message "method")
-               id (record/get message "id")
-               params (record/get message "params"))
+                   id (record/get message "id")
+                   params (record/get message "params"))
           (when observe (observe message))
           (if (and method id)
                 (if (and handle-tool (tool-request? method params thread-id turn-id))
@@ -41,23 +50,25 @@ ID, so keep the latest answer for each turn until we know which one started.
                     (error 'codex-server-request-unhandled))
               (and id (= id request-id))
                 (do (set turn-id (record/get (record/get (record/get message "result") "turn") "id"))
-                    (if (not turn-id) (error 'codex-turn-start-failed)))
-              (and (= (record/get params "threadId") thread-id)
-                   (= method "item/completed"))
-                (let item (record/get params "item")
+                    (unless turn-id (error 'codex-turn-start-failed))
+                    (set text (record/get early-answers turn-id))
+                    (set completed (record/get early-completions turn-id))
+                    (set early-answers nil)
+                    (set early-completions nil))
+              (and (= method "item/completed") (= (record/get params "threadId") thread-id))
+                (with (item (record/get params "item") turn (record/get params "turnId"))
                   (when (reply-message? item handle-tool)
-                    (set messages (prepend messages
-                      (list (record/get params "turnId") (record/get item "text"))))))
-              (and (= (record/get params "threadId") thread-id)
-                   (= method "turn/completed"))
-                (set completions (prepend completions (record/get params "turn"))))))
-      (if turn-id
-          (set completed (first (bel/some (function (turn) (= (record/get turn "id") turn-id)) completions)))))
-    (if (not (= (record/get completed "status") "completed")) (error 'codex-turn-failed))
-    (let text (record/get messages turn-id)
-      (unless (and text (string? text)) (error 'codex-missing-assistant-message))
-      text)))
-
+                    (if (not turn-id)
+                          (set early-answers (prepend early-answers (list turn (record/get item "text"))))
+                        (= turn turn-id) (set text (record/get item "text")))))
+              (and (= method "turn/completed") (= (record/get params "threadId") thread-id))
+                (with (result (record/get params "turn") turn (record/get result "id"))
+                  (if (not turn-id)
+                        (set early-completions (prepend early-completions (list turn result)))
+                      (= turn turn-id) (set completed result)))))))
+    (unless (= (record/get completed "status") "completed") (error 'codex-turn-failed))
+    (unless (and text (string? text)) (error 'codex-missing-assistant-message))
+    text))
 ```
 
 ## Start a fresh text thread
