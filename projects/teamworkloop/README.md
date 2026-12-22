@@ -41,6 +41,23 @@ key and plaintext SQLite log on the host. Each invitation includes the
 TLS certificate for this room, valid for 30 days. This demo has no
 certificate renewal or individual invitation revocation.
 
+## Give a graph a public name
+
+Set `TEAMWORKLOOP_GRAPH_BASE=cwp://com.example/graphs/g7` on the host
+process to enable message links. Choose a unique name for each graph.
+The authority uses lowercase dotted labels. The graph ID starts with a
+lowercase letter or digit and can also contain underscores and hyphens.
+
+The host saves the name in the room's `graph-base` file under the room
+lock. Keep it through address or certificate changes. Later starts may
+omit the variable. A conflicting name stops startup. Give an independent
+copy its own name before serving it.
+
+The authenticated JSON desktop-v2 greeting appends the base after
+`typing-v1` when configured. Unconfigured rooms and the named RBel
+protocol keep their existing greetings. The name grants no access and
+does not specify a transport. Desktop resolves links in open graphs.
+
 ## Inspect a running graph
 
 Add `--status` when starting a host to enable local, read-only inspection.

@@ -53,6 +53,10 @@ resource itself. When a path follows the name, the resource resolves it.
 For example, `~runtime/invocations/edit` asks the resource bound to
 `runtime` to resolve `invocations/edit`.
 
+The [message read example](../cwr/message-ref.rbel.md) follows
+`~randall/messages/42` and then the returned CWP ref. Only the host knows
+whether the binding reads locally or over HTTPS, including the port.
+
 The resource determines which operations it supports. A directory can
 resolve a child such as `~adapters/software.rbel.md`. RBel's `require` needs
 an executable document, so it never picks an entry point for a directory.

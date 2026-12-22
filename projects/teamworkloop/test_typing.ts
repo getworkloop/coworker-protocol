@@ -4,6 +4,7 @@ import { strict as assert } from "node:assert";
 
 const root = await Deno.makeTempDir();
 const folder = root + "/room";
+const base = "cwp://com.example/graphs/g7";
 const host = new Deno.Command(Deno.execPath(), {
   args: [
     "run",
@@ -15,6 +16,7 @@ const host = new Deno.Command(Deno.execPath(), {
     "--port",
     "0",
   ],
+  env: { TEAMWORKLOOP_GRAPH_BASE: base },
   stdout: "piped",
 }).spawn();
 const reader = (stream: ReadableStream<Uint8Array>) =>
@@ -26,7 +28,7 @@ try {
     (await reader(host.stdout).read()).value?.split(" ").at(-1),
   );
   assert(port > 0);
-  async function join(name: string, legacy = false) {
+  const join = async (name: string, legacy = false) => {
     const { token, cert } = JSON.parse(
       await Deno.readTextFile(folder + "/" + name + ".invite"),
     );
@@ -41,14 +43,16 @@ try {
     const next = async () =>
       (legacy ? JSON.parse : readEvent)((await frames.read()).value!);
     await send((legacy ? "desktop-v2 " : "cwr-rbel-v1 ") + token);
-    assert.equal((await next()).at(-1), "typing-v1");
+    const greeting = await next();
+    if (legacy) assert.equal(greeting.pop(), base);
+    assert.equal(greeting.at(-1), "typing-v1");
     for (;;) {
       const [kind] = await next();
       if (kind === "ready") break;
       assert.equal(kind, "conversation");
     }
     return { send, next };
-  }
+  };
   const viewer = await join("randall");
   const older = await join("randall", true);
   const sender = await join("dan");
