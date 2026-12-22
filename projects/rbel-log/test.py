@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 HOST = Path(sys.argv.pop(1)).resolve() if len(sys.argv) > 1 else (
@@ -141,7 +142,7 @@ class Log(unittest.TestCase):
         for position, n in enumerate(ids):
             self.run_doc(f'(show (log/append "log" {position} (json/decode "{n}")))',
                          str(position + 1))
-        with sqlite3.connect(self.root / "log.db") as db:
+        with closing(sqlite3.connect(self.root / "log.db")) as db:
             rows = db.execute("SELECT entry FROM log ORDER BY position").fetchall()
         self.assertEqual(rows, [(f'["integer","{n}"]',) for n in ids])
 
