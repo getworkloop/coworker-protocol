@@ -1,6 +1,6 @@
 # [Name] intent
 
-<!-- Keep Purpose and Desired outcome. Remove unused optional sections. -->
+<!-- Keep all ten headings. If a section has nothing to add, say so briefly. -->
 
 ## Purpose
 

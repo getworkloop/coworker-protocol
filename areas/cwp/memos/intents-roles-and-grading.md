@@ -18,24 +18,13 @@ People, AI, and software use their judgment to apply it within the authority
 they hold. Assigning a role or stating a desired outcome grants no additional
 authority.
 
-Two headings are required. **Purpose** explains why the work matters.
-**Desired outcome** describes what success looks like. A short strategic intent
-can be complete in two sentences.
+Every intent includes all ten headings in the [template](../../../resources/templates/INTENT.md).
+Keep the Appendix last. The rest of the intent should make sense on its own.
 
-> **Purpose**
->
-> Give Randall uninterrupted time to work through difficult problems.
->
-> **Desired outcome**
->
-> Randall can count on a two-hour block of uninterrupted work each morning.
-
-Use any of the eight optional headings that help a coworker make a decision.
-Omit empty sections. Keep the Appendix last and make the intent understandable
-without it.
-
-| Optional heading | Question it answers |
+| Required heading | Question it answers |
 | --- | --- |
+| Purpose | Who benefits and why does the work matter? |
+| Desired outcome | What would success look like? |
 | Context | What circumstances matter here? |
 | Constraints | What boundaries must coworkers respect? |
 | Judgment | How should coworkers weigh competing priorities? |
@@ -47,8 +36,8 @@ without it.
 
 ### A tactical intent for scheduling customer calls
 
-The following example shows how a coworker could apply the focus-time strategy
-to a recurring responsibility.
+Suppose Randall wants two uninterrupted hours each morning for focused work.
+Here is how a coworker could apply that strategy when scheduling calls.
 
 > **Purpose**
 >
@@ -60,8 +49,8 @@ to a recurring responsibility.
 >
 > **Context**
 >
-> The parent intent is “Protect Randall’s morning focus time” above. Customers
-> sometimes have only one business day to make a decision.
+> The parent intent protects two hours each morning for Randall’s focused work.
+> Customers sometimes have only one business day to make a decision.
 >
 > **Constraints**
 >
@@ -90,6 +79,10 @@ to a recurring responsibility.
 >
 > Stop scheduling once everyone confirms, Randall withdraws the request,
 > or the decision deadline passes.
+>
+> **Appendix**
+>
+> No supporting material.
 
 A deadline can pass with no booking. The work has ended and the desired
 outcome went unmet. A separate completion section would repeat the success

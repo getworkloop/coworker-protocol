@@ -15,7 +15,7 @@ locations, and line numbers in implementation notes.
 
 ## Updating an existing intent
 
-Keep the meaning when moving guidance to the current headings.
+Preserve the meaning when moving guidance into the ten required sections.
 
 | Earlier heading | Where the guidance belongs |
 | --- | --- |
@@ -26,13 +26,15 @@ Keep the meaning when moving guidance to the current headings.
 | Verification Steps | Measures for evidence, Constraints for mandatory methods |
 | Activation / Revalidation | Activation for when to begin, Revalidation for review triggers, Deactivation for when to stop |
 
-Keep Purpose, Constraints, and Appendix where applicable. Preserve any explicit
-pause and clarify whether it affects related work. A paused project might
-resume when a customer requests a trial. A change to the trial deadline might
-prompt review. Withdrawal of the request might end the trial.
+Preserve any explicit pause and clarify whether it affects related work.
+A paused project might resume when a customer requests a trial. A change to
+the trial deadline might prompt review. Withdrawal of the request might end
+the trial.
 
 ## Review before sharing
 
 Read the purpose and outcome together. Can another coworker tell why the
 work matters and recognize success? Check that the boundaries, evidence,
-and timing agree. Remove empty headings and repeated guidance.
+and timing agree. Check for all ten headings, with Appendix last. Remove
+repeated guidance. If a section has nothing to add, a short statement such
+as “No supporting material” under Appendix is enough.
