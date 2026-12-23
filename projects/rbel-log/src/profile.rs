@@ -69,9 +69,9 @@ fn echo_timings() {
     host.load_document(Path::new("cwr.rbel.md")).unwrap();
     host.eval_printed("(project/open)").unwrap();
     if mode == "ram" {
-        host.eval_printed("(do (set runner/sync (fn () nil) runner/edit (fn (edit) (let (value entry) (graph-log/stage runner/draft (cwr/get--graph-state runner/graph) edit) (xar (cadr runner/graph) (cwr/get--graph-state runner/draft)) value))) nil)").unwrap();
+        host.eval_printed("(do (set runner/sync (function () nil) runner/edit (function (edit) (let (value entry) (graph-log/stage runner/draft (cwr/get--graph-state runner/graph) edit) (bel/xar (second runner/graph) (cwr/get--graph-state runner/draft)) value))) nil)").unwrap();
     }
-    host.eval_printed("(do (set bench-echo (cadr (car runner/workers)) bench-mirror (cadr (cadr runner/workers))) nil)").unwrap();
+    host.eval_printed("(do (set bench-echo (second (first runner/workers)) bench-mirror (second (second runner/workers))) nil)").unwrap();
     for n in 1..=count {
         events.borrow_mut().clear();
         scans.borrow_mut().clear();
