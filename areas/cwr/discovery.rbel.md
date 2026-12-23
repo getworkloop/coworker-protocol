@@ -26,6 +26,33 @@ to last week’s decision. Both records must include everyone in the audience.
       (third (rest row)))))
 ```
 
+## Read a conversation and its origin
+
+Use a trusted directory row and the audience of the answer. The session
+must be able to read each record too. A later invite can expose the current
+purpose without exposing the message that started the branch.
+
+```rbel code
+(define-function read--conversation-metadata (session audience row)
+  (with (access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+         actor (first access) graph (second access)
+         checkpoint (first (cwr/get--graph-state graph))
+         (number title parent source . rest-row) row
+         data (read--shared-record graph actor audience (cwr/create--ref graph 'conversation number) checkpoint))
+    (when data
+      (with (origin (when (and parent (> parent 0)) (cwr/create--ref graph 'conversation parent))
+             visible (and origin (read--shared-record graph actor audience origin checkpoint))
+             message (when (and visible source (> source 0))
+                       (read--shared-record graph actor audience (cwr/create--ref graph 'message source) checkpoint)))
+        (record/create 'conversation number 'title title
+          'parent (if visible parent 0)
+          'source (if (and message (= origin (record/get message 'conversation_ref))) source 0)
+          'about (record/get data 'about "")
+          'revision (record/get data 'about_revision 0)
+          'editor (record/get data 'about_editor ""))))))
+(export read--conversation-metadata)
+```
+
 ## Find a phrase in a long message
 
 `(find--phrase "the decision" "decision")` returns the text starting at

@@ -293,6 +293,29 @@ records which channels the host can offer when someone joins.
     (if since (filter refs (function (ref) (> (third ref) since))) refs)))
 ```
 
+## Read or edit About
+
+Only authenticated room members have management sessions. Read the current
+revision inside the serialized edit. A negative expected revision selects
+a read. Only the requesting connection receives the result.
+
+```rbel code=metadata
+(def launch/metadata (name key target text expected)
+  (with (row (get (third target) (launch/directory))
+         session (find launch/sessions (function (s) (= name (launch/name s))))
+         data (and session row (cwr/read--conversation-metadata session nil row))
+         current (record/get data 'revision)
+         write (>= expected 0))
+    (if (not data) (list "conversation-metadata-error" key "denied")
+        (and write (not (= current expected))) (list "conversation-metadata-error" key "stale")
+        (with (revision (if write (+ current 1) current)
+               about (if write text (record/get data 'about))
+               editor (if write name (record/get data 'editor)))
+          (when write (launch-store/save--about launch/draft target about revision editor))
+          (list "conversation-metadata" key (third target) (second row)
+                (record/get data 'parent) (record/get data 'source) about revision editor t)))))
+```
+
 ## Private read positions
 
 Each authenticated member advances only through messages visible to them.
@@ -405,12 +428,26 @@ Desktop to keep every post visible. The request key stays on the host.
                   (list "BRANCH" "attach" "rename")))))
     nil))
 
-(define-function launch/catalog ()
+; Desktop also receives origin IDs during replay and live branch changes.
+; The directory is shared by the human roster, earlier posts are not.
+(def launch/member-row (name row)
+  (let (id title parent source state announcement . actions) row
+    (if (and name (> source 0))
+        (with (session (launch/session name launch/sessions)
+               data (cwr/read--conversation-metadata session nil row)
+               posted (and (> announcement 0)
+                           (safe (cwr/read--resource session
+                             (cwr/create--ref launch/instance 'message announcement)))))
+          (append (list id title (record/get data 'parent 0) (record/get data 'source 0)
+                        state (if posted announcement 0)) actions))
+        row)))
+
+(define-function launch/catalog ((optional name))
   (when (= 1 (length (launch/directory)))
     (launch/insert "" "success" "#customer-success" 0 0))
   (when (= 2 (length (launch/directory)))
     (launch/insert "" "engineering" "#engineering" 0 0))
-  (map (launch/directory) launch/public))
+  (map (launch/directory) (function (row) (launch/member-row name (launch/public row)))))
 ```
 
 ## Recognize a retry
@@ -1377,7 +1414,9 @@ value selects the conversation and defaults to room 1.
     (with (n (if (contains? '("observations" "reactions" "worker-action" "undelivered" "discover") op)
                  (launch/message-id (or (first extra) 1)) (or (first extra) 1))
            target (cwr/create--ref launch/instance 'conversation n))
-    (if (and enabled (= op "worker-action"))
+    (if (= op "conversation-metadata")
+        (launch/edit (function () (launch/metadata name key target text (second extra))))
+        (and enabled (= op "worker-action"))
         (launch/worker-command target text)
         (= op "reactions")
         (launch/reaction-command name key target text)
@@ -1400,14 +1439,16 @@ value selects the conversation and defaults to room 1.
         (contains? '("duplicate-coworker" "edit-coworker") op)
         (launch/change-coworker op name key text (first extra))
         (= op "directory") (map (launch/directory) launch/public)
-        (= op "catalog-read") (map (launch/directory) launch/history-row)
+        (= op "member-row") (launch/member-row name key)
+        (= op "catalog-read")
+        (map (launch/directory) (function (row) (launch/member-row name (launch/history-row row))))
         (= op "reaction-history") (launch/reaction-history name)
         (= op "desktop-catalog")
-        (list (append (list "capabilities-v1" "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1" "attach" "create-channel" "create" "rename" "archive"
+        (list (append (list "capabilities-v1" "conversation-metadata-v1" "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker"
                              "rbel-list-coworkers" "rbel-duplicate-coworker")
                              (when enabled '("invite-coworker" "schedule-clock-v1")))
-                     (launch/catalog))
+                     (launch/catalog name))
         (= op "catalog") (launch/catalog)
         (= op "create-channel") (launch/public (launch/create name key text 0 0 nil))
         (or (= op "create") (= op "ensure-branch"))

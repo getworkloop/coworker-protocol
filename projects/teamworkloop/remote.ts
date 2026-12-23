@@ -16,6 +16,17 @@ type Message = {
   replyToMessageRef: Ref<"message"> | null;
 };
 
+export type ConversationMetadata = {
+  conversation: number;
+  title: string;
+  parent: number;
+  source: number;
+  about: string;
+  revision: number;
+  editor: string;
+  canEdit: boolean;
+};
+
 export async function connectRoom(
   invitePath: string,
   hostname: string,
@@ -108,12 +119,48 @@ export async function connectRoom(
     ).catch(() => close(disconnected));
     return pending.promise;
   }
+  let supportsMetadata = false;
+  const metadata = new Map<
+    string,
+    ReturnType<typeof Promise.withResolvers<ConversationMetadata>>
+  >();
+  function fetchMetadata(
+    conversation: number,
+    change?: { about: string; revision: number },
+  ) {
+    if (closed || !supportsMetadata) {
+      return Promise.reject(Error("Conversation metadata unavailable"));
+    }
+    if (
+      change &&
+      (Array.from(change.about).length > 4096 ||
+        !Number.isSafeInteger(change.revision) || change.revision < 0)
+    ) {
+      return Promise.reject(Error("Invalid About edit"));
+    }
+    const id = crypto.randomUUID();
+    const pending = Promise.withResolvers<ConversationMetadata>();
+    metadata.set(id, pending);
+    void write(
+      graphRequest(
+        id,
+        change ? "set-conversation-about" : "read-conversation-metadata",
+        { conversation, ...change },
+      ),
+    )
+      .catch(() => close(disconnected));
+    return pending.promise;
+  }
   let closed = false;
   function close(error?: Error) {
     if (closed) return;
     closed = true;
     for (const pending of downloads.values()) pending.reject(disconnected);
     downloads.clear();
+    for (const pending of metadata.values()) {
+      pending.reject(error ?? disconnected);
+    }
+    metadata.clear();
     for (const read of reads.values()) read.reject(error ?? disconnected);
     reads.clear();
     for (const c of listeners) error ? c.error(error) : c.close();
@@ -144,6 +191,48 @@ export async function connectRoom(
     (source: number, text: string, activity?: unknown) => void
   >();
   function append(frame: unknown[]) {
+    if (
+      frame[0] === "conversation-metadata" ||
+      frame[0] === "conversation-metadata-error"
+    ) {
+      const [
+        ,
+        id,
+        conversation,
+        title,
+        parent,
+        source,
+        about,
+        revision,
+        editor,
+        canEdit,
+      ] = frame;
+      if (typeof id !== "string") throw disconnected;
+      const pending = metadata.get(id);
+      if (!pending) throw disconnected;
+      if (frame[0] === "conversation-metadata-error") {
+        pending.reject(Error(String(conversation)));
+      } else {
+        if (
+          typeof conversation !== "number" || typeof title !== "string" ||
+          typeof parent !== "number" || typeof source !== "number" ||
+          typeof about !== "string" || typeof revision !== "number" ||
+          typeof editor !== "string" || typeof canEdit !== "boolean"
+        ) throw disconnected;
+        pending.resolve({
+          conversation,
+          title,
+          parent,
+          source,
+          about,
+          revision,
+          editor,
+          canEdit,
+        });
+      }
+      metadata.delete(id);
+      return;
+    }
     if (supportsReads && frame[0] === "read-position") {
       const [, room, id, receipt] = frame;
       if (
@@ -303,6 +392,9 @@ export async function connectRoom(
       announcementId: undefined as number | undefined,
       archived: false,
       capabilities: undefined as string[] | undefined,
+      readMetadata: () => fetchMetadata(n),
+      setAbout: (about: string, revision: number) =>
+        fetchMetadata(n, { about, revision }),
       rename(title: string, request: string = crypto.randomUUID()) {
         return edit(request, title, n, "rename");
       },
@@ -465,6 +557,8 @@ export async function connectRoom(
     ) {
       throw disconnected;
     }
+    supportsMetadata = capabilities?.includes("conversation-metadata-v1") ??
+      false;
     supportsFiles = files === "attachments-v1";
     supportsReads = reads === "read-positions";
     if (supportsReads) await write("(subscribe-reads)");

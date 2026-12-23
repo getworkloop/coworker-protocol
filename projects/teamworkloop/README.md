@@ -18,6 +18,8 @@ client.
 
 See [channels and threads](channels-and-threads.md) for the connected Desktop workflow.
 
+See [conversation metadata](conversation-metadata.md) for reading a branch origin and editing About.
+
 ## Start the host
 
 Use Deno 2.9 or newer on macOS or Linux and build the RBel log host on

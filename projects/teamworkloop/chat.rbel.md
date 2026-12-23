@@ -199,7 +199,8 @@ that requested the change gets its receipt or learns of a conflict.
         (do (typing-room row)
             (map clients (function ((socket person mode))
               (when (identical? mode 'v2)
-                (send-event socket "conversation" row (if (= socket peer) receipt 'null))))))
+                (let visible (if (> (third (rest row)) 0) (store/query store "member-row" person row) row)
+                  (send-event socket "conversation" visible (if (= socket peer) receipt 'null)))))))
         (send-event peer "conflict" receipt))))
 ```
 
@@ -416,6 +417,11 @@ toggle sees the latest value.
             (handle-observation peer name receipt (record/get request "observation") n)
             (send-event peer "observation-error" receipt "maintenance"))
         (or (not op) (contains? observers peer)) (io "stop" peer)
+        (= op "conversation-metadata")
+        (if (= admission "running")
+            (send-line peer (store/frame store op name receipt (record/get request "about") n
+                                         (record/get request "revision")))
+            (send-event peer "conversation-metadata-error" receipt "maintenance"))
         (= op "reactions")
         (if (= admission "running")
             (with (payload (record/get request "reaction")
