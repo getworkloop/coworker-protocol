@@ -72,14 +72,14 @@ parsing the YAML implementation.
 ```
 
 ```rbel example=yaml-types
-(= (std/yaml/encode '(object ("on" "true") ("steps" (array))))
+(= (std/yaml/encode '(("on" "true") ("steps" empty-list)))
    (append "\"on\": \"true\"" (list \lf) "\"steps\": []" (list \lf)))
 => t
 ```
 
 ## TOML output
 
-[Encode an ordered object](stdlib/toml.rbel.md) with `std/toml/encode`.
+[Encode an ordered record](stdlib/toml.rbel.md) with `std/toml/encode`.
 Load the writer on first use, just like the YAML writer.
 
 ```rbel code
@@ -94,7 +94,7 @@ Load the writer on first use, just like the YAML writer.
 ```
 
 ```rbel example=toml-types
-(= (std/toml/encode '(object ("name" "demo") ("build" (object ("debug" false)))))
+(= (std/toml/encode '(("name" "demo") ("build" (("debug" false)))))
    (append "name = \"demo\"" (list \lf \lf) "[build]" (list \lf) "debug = false" (list \lf)))
 => t
 ```

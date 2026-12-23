@@ -12,6 +12,8 @@ from pathlib import Path
 
 from ruamel.yaml import YAML
 
+from input_values import expression
+
 HERE = Path(__file__).resolve().parent
 CLI = Path("tmp/rbel").resolve()
 
@@ -25,12 +27,10 @@ def run(document):
 
 
 def encode(data):
-    # Supply tagged RBel values via the JSON bridge. Only RBel emits YAML.
-    literal = json.dumps(json.dumps(data, ensure_ascii=False), ensure_ascii=False)
     with tempfile.TemporaryDirectory() as directory:
         doc = Path(directory) / "input.rbel.md"
         doc.write_text(f"""```rbel code
-(set input (std/json/decode-tagged {literal}))
+(set input {expression(data)})
 (set written (rbel/write-text (std/yaml/encode input) rbel/stdout))
 ```
 """)
@@ -156,7 +156,7 @@ class TestYaml(unittest.TestCase):
                 self.check_types(value)
 
     def test_integer_representations(self):
-        numbers = """(list 'array (rbel/integer/from-text "12345678901234567890")
+        numbers = """(list (rbel/integer/from-text "12345678901234567890")
                                  (+ (rbel/decimal/from-text "1.0") 1)
                                  (rbel/decimal/from-text "-2.0"))"""
         expression = f"(rbel/write-text (std/yaml/encode {numbers}) rbel/stdout)"
@@ -177,12 +177,12 @@ class TestYaml(unittest.TestCase):
 
     def test_invalid(self):
         for value, error in [
-            ("""'(object ("x" "") ("x" 2))""", "duplicate-yaml-key"),
-            ("'(object (1 2))", "invalid-yaml-field"),
-            ("""'(object ("x" 1 2))""", "invalid-yaml-field"),
-            ("'(array unknown)", "unsupported-yaml-value"),
+            ("""'(("x" "") ("x" 2))""", "duplicate-yaml-key"),
+            ("'((\"key\" 1) (1 2))", "invalid-yaml-field"),
+            ("""'(("x" 1 2))""", "invalid-yaml-field"),
+            ("'(unknown)", "unsupported-yaml-value"),
             ('(rbel/decimal/from-text "0.5")', "unsupported-yaml-value"),
-            ("(list (first (nth chars 134)))", "unsupported-yaml-character"),
+            ("(list (rbel/char-from-codepoint 133))", "unsupported-yaml-character"),
         ]:
             result = subprocess.run(
                 [CLI, "--eval", f"(std/yaml/encode {value})"],

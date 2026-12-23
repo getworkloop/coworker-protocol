@@ -51,8 +51,8 @@ file and substitutes a one-line script with a final newline.
   (if (not rbel/args) bench/source
       (= rbel/args '("--short")) (append "pass" (list \lf))
       (err "Expected no arguments or --short")))
-(set bench/step (list 'object (list "run" bench/script)))
-(set bench/job (list 'object (list "steps" (list 'array bench/step))))
-(set bench/workflow (list 'object (list "jobs" (list 'object (list "link" bench/job)))))
+(set bench/step (list (list "run" bench/script)))
+(set bench/job (list (list "steps" (list bench/step))))
+(set bench/workflow (list (list "jobs" (list (list "link" bench/job)))))
 (set bench/written (rbel/write-text (std/yaml/encode bench/workflow) rbel/stdout))
 ```

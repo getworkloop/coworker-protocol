@@ -2,10 +2,10 @@
 
 Use [`(std/yaml/encode value)`](../stdlib.rbel.md#yaml-output) to produce one YAML document with a final
 newline. Preserve types first, then field order and readable scripts.
-Use the same explicit shapes as the JSON writer at the output boundary.
-An ordered `(object (key value) ...)` holds unique string keys and an
-`(array item ...)` holds a sequence. Empty text is `nil`, an empty mapping
-is `(object)` and an empty sequence is `(array)`. Scalars also include
+Use ordered records for mappings and ordinary lists for sequences.
+A list beginning with a text-keyed field is a mapping. Keep that rule in
+mind when representing rows of two strings. Use `empty-record` for `{}`,
+`empty-list` for `[]` and `nil` for empty text. Scalars also include
 integers, `t`, `false` and `null`. This subset has no aliases or tags.
 
 ## Scalars
@@ -28,7 +28,7 @@ nonempty lines. Leave the final line feed to the enclosing node.
 ```rbel code=yaml-text
 (namespace std)
 (def yaml/excluded-characters ()
-  (std/json/decode-tagged (append "\"\\u007f"
+  (json/decode (append "\"\\u007f"
               "\\u0080\\u0081\\u0082\\u0083\\u0084\\u0085\\u0086\\u0087"
               "\\u0088\\u0089\\u008a\\u008b\\u008c\\u008d\\u008e\\u008f"
               "\\u0090\\u0091\\u0092\\u0093\\u0094\\u0095\\u0096\\u0097"
@@ -41,7 +41,7 @@ nonempty lines. Leave the final line feed to the enclosing node.
       (error 'unsupported-yaml-character)))
 
 (def quote-text (value)
-  (std/json/encode-tagged value))
+  (json/encode value '(("type" "string"))))
 
 (def block? (text)
   (and (contains? text \lf)
@@ -87,13 +87,12 @@ a long prefix through the recursive fallback for `append`.
 
 ; A collection can contain another collection.
 (set yaml/node nil)
-(def children (value indent excluded)
-  (bel/withs (object (bel/caris value 'object)
-          seen nil)
+(def children (value mapping indent excluded)
+  (let seen nil
     (join-children
-      (map (bel/cdr value)
+      (map value
         (fn (item)
-          (if object
+          (if mapping
               (do (if (not (and (list? item) (= (bel/len item) 2) (string? (bel/car item))))
                       (error 'invalid-yaml-field))
                   (check-text (bel/car item) excluded)
@@ -107,24 +106,28 @@ a long prefix through the recursive fallback for `append`.
       nil)))
 
 (def yaml/node (value indent prefix excluded)
-  (bel/withs (object (bel/caris value 'object)
-          collection (or object (bel/caris value 'array))
+  (bel/withs (collection (and (pair? value) (not (string? value))
+                               (not (number? value)))
+          mapping (and collection (pair? (first value)) (string? (first (first value))))
           child (if prefix (append indent "  ") indent)
           line (list \lf))
     (if (and collection (not (list? value))) (error 'invalid-yaml-collection))
-    (if (and collection (bel/cdr value))
+    (if collection
         (append indent prefix (if prefix line)
-                (children value child excluded))
+                (children value mapping child excluded))
         (append indent prefix (if prefix " ")
-                (if collection (if object "{}" "[]")
+                (if (identical? value 'empty-record) "{}"
+                    (identical? value 'empty-list) "[]"
                     (string? value)
                     (let quoted (quote-text value)
                       (check-text value excluded)
                       (if (block? value)
                           (literal value (append indent "  "))
                           quoted))
-                    (bel/in value t 'false 'null) (quote-text value)
-                    (integer? value) (quote-text (std/json/writer/integer value))
+                    (identical? value t) "true"
+                    (identical? value 'false) "false"
+                    (identical? value 'null) "null"
+                    (integer? value) (json/encode value '(("type" "integer")))
                     (error 'unsupported-yaml-value))
                 line))))
 (export yaml/node)

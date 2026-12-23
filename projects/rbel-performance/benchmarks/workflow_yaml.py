@@ -1,12 +1,13 @@
 # /// script
 # dependencies = ["ruamel.yaml==0.19.1"]
 # ///
-"""Compare the same workflow in source order, sorted order and via std/json/decode-tagged."""
+"""Compare the same workflow in source order, sorted order and with host-decoded strings."""
 
 import argparse
 import hashlib
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import tempfile
 import time
@@ -18,12 +19,12 @@ CASES = ("source", "sorted", "bridge")
 
 
 def literal(value):
-    """Construct the tagged values used by the YAML writer without JSON decoding."""
+    """Construct the records and lists used by the YAML writer without JSON decoding."""
     if isinstance(value, dict):
         fields = [f"({literal(k)} {literal(v)})" for k, v in value.items()]
-        return "(object " + " ".join(fields) + ")"
+        return "(" + " ".join(fields) + ")" if fields else "empty-record"
     if isinstance(value, list):
-        return "(array " + " ".join(map(literal, value)) + ")"
+        return "(" + " ".join(map(literal, value)) + ")" if value else "empty-list"
     if value is True:
         return "t"
     return json.dumps(value, ensure_ascii=False).replace("\\n", "\n")
@@ -31,9 +32,8 @@ def literal(value):
 
 def document(case, workflow):
     if case == "bridge":
-        # Match experiments/rbel-yaml/check.py, including JSON whitespace.
-        text = json.dumps(json.dumps(workflow, ensure_ascii=False), ensure_ascii=False)
-        expr = f"(std/json/decode-tagged {text})"
+        helper = Path(__file__).resolve().parents[3] / "experiments/rbel-yaml/input_values.py"
+        expr = runpy.run_path(str(helper))["expression"](workflow)
     else:
         expr = "'" + literal(workflow)
     return f"""```rbel code
@@ -96,7 +96,7 @@ def main():
         results = {}
         for case in args.case or CASES:
             path = directory / f"{case}.rbel.md"
-            path.write_text(document(case, ordered if case == "sorted" else workflow))
+            path.write_text(document(case, workflow if case == "source" else ordered))
             if not args.emit:
                 results[case] = measure(args.binary.resolve(), path,
                                         workflow if case == "source" else ordered)

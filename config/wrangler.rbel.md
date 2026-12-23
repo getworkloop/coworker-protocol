@@ -16,8 +16,7 @@ date as a string, so keep the quotes when updating it.
 (namespace nil)
 (set wrangler/generator (require "generate.rbel.md"))
 (set wrangler/worker
-  '(object
-     ("name" "rbel-async-spike")
+  '(("name" "rbel-async-spike")
      ("main" "worker.mjs")
      ("compatibility_date" "2026-04-01")))
 ```

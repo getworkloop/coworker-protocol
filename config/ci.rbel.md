@@ -116,15 +116,15 @@ and `ci/step` when a label helps someone find a failure in the log.
 
 ```rbel code=steps
 (define-function ci/checkout (depth)
-  (list 'object
+  (list
      '("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
-     (list "with" (list 'object '("persist-credentials" false) (list "fetch-depth" depth)))))
+     (list "with" (list '("persist-credentials" false) (list "fetch-depth" depth)))))
 
 (define-function ci/run (command)
-  (list 'object (list "run" command)))
+  (list (list "run" command)))
 
 (define-function ci/step (label command)
-  (list 'object (list "name" label) (list "run" command)))
+  (list (list "name" label) (list "run" command)))
 ```
 
 Build the site before testing the Cloudflare configuration. Keep the
@@ -159,11 +159,11 @@ compiler and source checks ahead of the longer native suite.
                              (json/schema/items (json/schema/types/string))))))
 
 (set ci/plan
-  (list 'object '("name" "Select PR checks") '("id" "plan")
+  (list '("name" "Select PR checks") '("id" "plan")
     '("if" "github.event_name == 'pull_request' && github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && vars.JEV_ACTIVE == 'true' && vars.JEV_CHECKS != 'false'")
     '("continue-on-error" t)
     '("timeout-minutes" 1)
-    (list "env" (list 'object
+    (list "env" (list
       (list "CHECK_CATALOG" ci/catalog)
       '("GH_TOKEN" "${{ github.token }}")))
     '("run" "python3 -B coworkers/test-selection/checks.py --apply")))
@@ -172,10 +172,9 @@ compiler and source checks ahead of the longer native suite.
   (append step (list (list "if" (append "steps.plan.outcome != 'success' || steps.plan.outputs." key " != 'skip'")))))
 
 (set ci/terraform
-  (list 'array (ci/checkout 2) ci/plan
-    '(object
-       ("uses" "hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd")
-       ("with" (object ("terraform_version" "1.17.1") ("terraform_wrapper" false))))
+  (list (ci/checkout 2) ci/plan
+    '(("uses" "hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd")
+       ("with" (("terraform_version" "1.17.1") ("terraform_wrapper" false))))
     (ci/optional "github" (ci/run "terraform -chdir=infra/github fmt -check"))
     (ci/optional "github" (ci/run "terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly"))
     (ci/optional "github" (ci/run "terraform -chdir=infra/github validate"))
@@ -199,7 +198,7 @@ pull requests. On `main` the runner executes the full suite.
     "if [ ! -x /bin/zsh ]; then sudo apt-get update && sudo apt-get install -y zsh; fi"))
 
 (set ci/native
-  (list 'array (ci/checkout 2)
+  (list (ci/checkout 2)
     (ci/step "Verify PGO training checksums"
       "cd coworkers/rbel-bootstrap/pgo && sha256sum -c SHA256SUMS")
     ci/zsh
@@ -219,9 +218,8 @@ python3 -m unittest discover -s projects/bel-source-completion -p 'test_compare*
       "export RBEL_IMAGE_CACHE=$RUNNER_TEMP/images
 sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel-tests\" --test
 sh coworkers/rbel-bootstrap/build.sh \"$RUNNER_TEMP/rbel\" --no-pgo"))
-    (ci/optional "suite" '(object ("name" "Run RBel tests")
-       ("env" (object
-         ("GH_TOKEN" "${{ github.token }}")
+    (ci/optional "suite" '(("name" "Run RBel tests")
+       ("env" (("GH_TOKEN" "${{ github.token }}")
          ("JEV_ACTIVE" "${{ vars.JEV_ACTIVE == 'true' && github.event.pull_request.head.repo.full_name == github.repository }}")))
        ("run" "export RBEL_NATIVE_TESTS=$RUNNER_TEMP/rbel-tests
 python3 -B coworkers/test-selection/active.py \"$RUNNER_TEMP/rbel\"")))))
@@ -232,10 +230,9 @@ so the script can skip the build when its inputs are unchanged.
 
 ```rbel code=default-build
 (set ci/default-build
-  (list 'array (ci/checkout 2) ci/zsh
-    '(object
-       ("name" "Smoke-test the default launcher when build inputs change")
-       ("env" (object ("BASE_SHA" "${{ github.event.pull_request.base.sha || github.event.before }}")))
+  (list (ci/checkout 2) ci/zsh
+    '(("name" "Smoke-test the default launcher when build inputs change")
+       ("env" (("BASE_SHA" "${{ github.event.pull_request.base.sha || github.event.before }}")))
        ("run" "sh config/check-default-build.sh \"$BASE_SHA\""))))
 ```
 
@@ -244,21 +241,21 @@ build in the advisory job. Keep the launchers newer than the fresh checkout.
 
 ```rbel code=reference
 (set ci/configuration
-  (list 'array (ci/checkout 1) ci/zsh
+  (list (ci/checkout 1) ci/zsh
     (ci/step "Build CWR and the RBel CLI without PGO"
       "sh coworkers/cwr/build.sh")
-    '(object ("id" "config") ("name" "Check generated repository configuration")
+    '(("id" "config") ("name" "Check generated repository configuration")
        ("run" "coworkers/bin/cwr config check"))
-    '(object ("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
+    '(("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
        ("continue-on-error" t)
-       ("with" (object ("name" "reference-tools") ("path" "tmp/cwr
+       ("with" (("name" "reference-tools") ("path" "tmp/cwr
 tmp/cwr-rbel") ("overwrite" t) ("retention-days" 1))))))
 
 (set ci/reference
-  (list 'array (ci/checkout 2) ci/zsh ci/plan
-    '(object ("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
+  (list (ci/checkout 2) ci/zsh ci/plan
+    '(("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
        ("id" "tools") ("continue-on-error" t)
-       ("with" (object ("name" "reference-tools") ("path" "tmp"))))
+       ("with" (("name" "reference-tools") ("path" "tmp"))))
     (ci/step "Prepare reference tools"
       "if [[ '${{ steps.tools.outcome }}' == success ]]; then
   chmod +x tmp/cwr tmp/cwr-rbel
@@ -284,8 +281,7 @@ to GitHub as soon as all three required jobs finish.
 
 ```rbel code=merge-check
 (set ci/merge-check
-  '(array (object
-    ("name" "Check results")
+  '((("name" "Check results")
     ("run" "test '${{ needs.native-suite.result }}' = success && test '${{ needs.default-build.result }}' = success && test '${{ needs.configuration.result }}' = success"))))
 ```
 
@@ -297,9 +293,8 @@ late retries. Only this job can write releases. It runs no repository code.
 
 ```rbel code=release
 (set ci/release
-  '(array (object
-    ("name" "Publish a stable release if the tested commit advances the latest release")
-    ("env" (object ("GH_TOKEN" "${{ github.token }}")))
+  '((("name" "Publish a stable release if the tested commit advances the latest release")
+    ("env" (("GH_TOKEN" "${{ github.token }}")))
     ("run" "set -euo pipefail
 latest=$(gh api \"repos/$GITHUB_REPOSITORY/releases/latest\" --jq .tag_name)
 status=$(gh api \"repos/$GITHUB_REPOSITORY/compare/$latest...$GITHUB_SHA\" --jq .status)
@@ -321,19 +316,19 @@ options. A missing timeout leaves the GitHub default in place.
   (list
     (list "terraform" nil ci/terraform)
     (list "native-suite" 45 ci/native
-      '("permissions" (object ("contents" "read") ("actions" "read") ("pull-requests" "read"))))
+      '("permissions" (("contents" "read") ("actions" "read") ("pull-requests" "read"))))
     (list "default-build" 20 ci/default-build)
     (list "native-tests" 5 ci/merge-check
-      '("needs" (array "native-suite" "default-build" "configuration"))
+      '("needs" ("native-suite" "default-build" "configuration"))
       '("if" "always()"))
     (list "configuration" 20 ci/configuration)
     (list "reference-behavior" 20 ci/reference
-      '("needs" (array "configuration")))
+      '("needs" ("configuration")))
     (list "release" 5 ci/release
       '("if" "github.event_name == 'push' && github.ref == 'refs/heads/main'")
-      '("needs" (array "native-tests" "terraform" "reference-behavior"))
+      '("needs" ("native-tests" "terraform" "reference-behavior"))
       '("concurrency" "rbel-stable-release")
-      '("permissions" (object ("contents" "write"))))))
+      '("permissions" (("contents" "write"))))))
 ```
 
 Check both directions. A typo can leave one ID without a job and another
@@ -362,18 +357,18 @@ Preserve job-specific options such as permissions and dependencies.
 ```rbel code=assemble-workflow
 (define-function ci/create--job ((key minutes steps . options))
   (list key
-    (append (list 'object (list "name" (record/get ci/jobs key))
+    (append (list (list "name" (record/get ci/jobs key))
                   '("runs-on" "ubuntu-latest"))
             options
             (when minutes (list (list "timeout-minutes" minutes)))
             (list (list "steps" steps)))))
 
 (define-function ci/workflow ()
-  (list 'object
+  (list
     (list "name" ci/title)
-    '("on" (object ("pull_request" null) ("push" (object ("branches" (array "main"))))))
-    '("permissions" (object ("contents" "read") ("actions" "read")))
-    (list "jobs" (prepend (map ci/specs ci/create--job) 'object))))
+    '("on" (("pull_request" null) ("push" (("branches" ("main"))))))
+    '("permissions" (("contents" "read") ("actions" "read")))
+    (list "jobs" (map ci/specs ci/create--job))))
 ```
 
 ## Jev test selection
@@ -388,16 +383,12 @@ keeps selection and replay connected.
 
 ```rbel code=jev-events
 (set ci/jev-events
-  (list "on" (list 'object
-    '("pull_request" (object
-      ("paths" (array "coworkers/test-selection/**" ".github/workflows/jev-shadow.yml"))))
-    (list "workflow_run" (list 'object
-      (list "workflows" (list 'array ci/title))
-      '("types" (array "requested" "completed"))))
-    '("workflow_dispatch" (object
-      ("inputs" (object
-        ("run_id" (object
-          ("description" "Completed RBel PR run ID, checks:RUN_ID or benchmark")
+  (list "on" (list
+    '("pull_request" (("paths" ("coworkers/test-selection/**" ".github/workflows/jev-shadow.yml"))))
+    (list "workflow_run" (list
+      (list "workflows" (list ci/title))
+      '("types" ("requested" "completed"))))
+    '("workflow_dispatch" (("inputs" (("run_id" (("description" "Completed RBel PR run ID, checks:RUN_ID or benchmark")
           ("required" t)
           ("type" "string"))))))))))
 ```
@@ -406,16 +397,11 @@ A PR that edits Jev runs its unit tests without access to the model.
 
 ```rbel code=jev-tests
 (set ci/jev-tests
-  '("test" (object
-    ("if" "github.event_name == 'pull_request'")
+  '("test" (("if" "github.event_name == 'pull_request'")
     ("runs-on" "ubuntu-latest")
-    ("steps" (array
-        (object
-          ("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
-          ("with" (object
-              ("persist-credentials" false))))
-        (object
-          ("run" "python3 -B -m unittest discover -s coworkers/test-selection")))))))
+    ("steps" ((("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
+          ("with" (("persist-credentials" false))))
+        (("run" "python3 -B -m unittest discover -s coworkers/test-selection")))))))
 ```
 
 Check out `main` and read the proposed change as data. A benchmark uses
@@ -423,16 +409,12 @@ known failures instead of a PR, so it skips preparation.
 
 ```rbel code=jev-prepare
 (set ci/jev-prepare
-  '((object
-      ("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
-      ("with" (object
-        ("ref" "refs/heads/main")
+  '((("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
+      ("with" (("ref" "refs/heads/main")
         ("persist-credentials" false))))
-    (object
-      ("name" "Read the tested change without executing PR code")
+    (("name" "Read the tested change without executing PR code")
       ("if" "env.BENCHMARK != 'true'")
-      ("env" (object
-          ("GH_TOKEN" "${{ github.token }}")
+      ("env" (("GH_TOKEN" "${{ github.token }}")
           ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
       ("run" "args=()
 if [[ \"$PICK\" == true ]]; then args+=(--pick); else args+=(--current); fi
@@ -444,8 +426,7 @@ back to the full suite so a model outage cannot skip tests.
 
 ```rbel code=jev-score
 (set ci/jev-score
-  '((object
-      ("name" "Install pinned 1Password CLI")
+  '((("name" "Install pinned 1Password CLI")
       ("if" "vars.OPENROUTER_API_KEY_REF != ''")
       ("working-directory" "${{ runner.temp }}")
       ("run" "curl --fail --silent --show-error --proto '=https' --tlsv1.2 -o op.zip \\
@@ -453,18 +434,14 @@ back to the full suite so a model outage cannot skip tests.
 echo '299f113a8591dc088b659ff1bf47252d7261856518d37999ac2440724025dce8  op.zip' | sha256sum --check
 unzip -q op.zip op
 "))
-    (object
-      ("name" "Score verified synthetic failures")
+    (("name" "Score verified synthetic failures")
       ("if" "env.BENCHMARK == 'true'")
-      ("env" (object
-          ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
+      ("env" (("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
           ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
       ("run" "\"$RUNNER_TEMP/op\" run -- env -u OP_SERVICE_ACCOUNT_TOKEN python3 -B coworkers/test-selection/benchmark.py --live"))
-    (object
-      ("name" "Select tests or replay a completed suite")
+    (("name" "Select tests or replay a completed suite")
       ("if" "env.BENCHMARK != 'true'")
-      ("env" (object
-          ("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
+      ("env" (("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
           ("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
       ("run" "dir=\"$RUNNER_TEMP/replay\"
 input=\"$dir/suite.log\"
@@ -487,12 +464,10 @@ reports how many failures the selection would have missed.
 
 ```rbel code=jev-report
 (set ci/jev-report
-  '((object
-      ("name" "Publish selection for the PR runner")
+  '((("name" "Publish selection for the PR runner")
       ("if" "env.PICK == 'true'")
       ("run" "python3 -B coworkers/test-selection/active.py publish \"$RUNNER_TEMP/replay\""))
-    (object
-      ("name" "Log replay counts")
+    (("name" "Log replay counts")
       ("if" "env.BENCHMARK != 'true'")
       ("run" "jq -c '{live: (.fallback == null and .requests > 0), requests, cost,
   decisions: (.choices | length), selected: (.selected | length),
@@ -509,17 +484,17 @@ a run or start a benchmark.
 
 ```rbel code=jev-replay
 (set ci/jev-steps
-  (prepend (append ci/jev-prepare ci/jev-score ci/jev-report) 'array))
+  (append ci/jev-prepare ci/jev-score ci/jev-report))
 
 (set ci/jev-replay
-  (list "replay" (list 'object
+  (list "replay" (list
     '("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' && ((github.event_name == 'workflow_dispatch' && !startsWith(inputs.run_id, 'checks:')) ||
  (github.event.workflow_run.event == 'pull_request' &&
   github.event.workflow_run.head_repository.full_name == github.repository &&
   ((vars.JEV_ACTIVE == 'true' && github.event.action == 'requested') ||
    (vars.JEV_ACTIVE != 'true' && vars.JEV_SHADOW_ENABLED == 'true' && github.event.action == 'completed' &&
     contains(fromJSON('[\"success\",\"failure\"]'), github.event.workflow_run.conclusion)))))")
-    '("env" (object ("BENCHMARK" "${{ github.event_name == 'workflow_dispatch' && inputs.run_id == 'benchmark' }}")
+    '("env" (("BENCHMARK" "${{ github.event_name == 'workflow_dispatch' && inputs.run_id == 'benchmark' }}")
                    ("PICK" "${{ github.event.action == 'requested' }}")))
     '("runs-on" "ubuntu-latest")
     '("timeout-minutes" 8)
@@ -535,7 +510,7 @@ Keep configuration and integrity checks mandatory. Only requested runs publish a
 
 ```rbel code=check-shadow
 (set ci/check-shadow
-  (list "check-shadow" (list 'object
+  (list "check-shadow" (list
     '("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main' &&
  ((github.event_name == 'workflow_dispatch' && startsWith(inputs.run_id, 'checks:')) ||
  (github.event.action == 'requested' && vars.JEV_ACTIVE == 'true' && vars.JEV_CHECKS != 'false' &&
@@ -544,17 +519,17 @@ Keep configuration and integrity checks mandatory. Only requested runs publish a
     '("runs-on" "ubuntu-latest")
     '("timeout-minutes" 5)
     '("environment" "agents")
-    (list "steps" (list 'array
+    (list "steps" (list
       (first ci/jev-prepare)
-      '(object ("name" "Prepare PR check selection or replay")
-        ("env" (object ("GH_TOKEN" "${{ github.token }}")
+      '(("name" "Prepare PR check selection or replay")
+        ("env" (("GH_TOKEN" "${{ github.token }}")
                        ("RUN_ID" "${{ inputs.run_id || github.event.workflow_run.id }}")))
         ("run" "mode=--checks
 if [[ '${{ github.event.action }}' == requested ]]; then mode=--pick; fi
 python3 -I coworkers/test-selection/prepare.py $mode \"${RUN_ID#checks:}\" \"$RUNNER_TEMP/checks\""))
       (first ci/jev-score)
-      (list 'object '("name" "Score Jev check groups")
-        (list "env" (list 'object
+      (list '("name" "Score Jev check groups")
+        (list "env" (list
           (list "CHECK_CATALOG" ci/catalog)
           '("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
           '("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
@@ -573,18 +548,18 @@ only GitHub metadata and logs. Run the reporter from the trusted default branch.
 
 ```rbel code=check-feedback
 (set ci/feedback
-  (list "check-feedback" (list 'object
+  (list "check-feedback" (list
     '("if" "github.repository == 'getworkloop/coworker-protocol' && github.event_name == 'workflow_run' &&
       github.event.action == 'completed' && github.event.workflow_run.head_repository.full_name == github.repository &&
       (github.event.workflow_run.event == 'pull_request' ||
        (github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main'))")
-    '("permissions" (object ("contents" "read") ("actions" "read") ("pull-requests" "read")))
+    '("permissions" (("contents" "read") ("actions" "read") ("pull-requests" "read")))
     '("runs-on" "ubuntu-latest")
     '("timeout-minutes" 5)
-    (list "steps" (list 'array
+    (list "steps" (list
       (first ci/jev-prepare)
-      (list 'object '("name" "Report check selection and merge timing")
-        (list "env" (list 'object
+      (list '("name" "Report check selection and merge timing")
+        (list "env" (list
           (list "FEEDBACK_CATALOG" ci/catalog)
           '("GH_TOKEN" "${{ github.token }}")
           '("RUN_ID" "${{ github.event.workflow_run.id }}")
@@ -595,12 +570,12 @@ only GitHub metadata and logs. Run the reporter from the trusted default branch.
 
 ```rbel code=jev
 (define-function ci/jev ()
-  (list 'object
+  (list
     '("name" "Jev test selection trial")
     '("run-name" "Jev ${{ github.event.action }} ${{ github.event.workflow_run.id || inputs.run_id || github.run_id }}")
     ci/jev-events
-    '("permissions" (object ("contents" "read") ("actions" "read")))
-    (list "jobs" (list 'object ci/jev-tests ci/jev-replay ci/check-shadow ci/feedback))))
+    '("permissions" (("contents" "read") ("actions" "read")))
+    (list "jobs" (list ci/jev-tests ci/jev-replay ci/check-shadow ci/feedback))))
 ```
 
 ## Link dependent pull requests
@@ -660,30 +635,29 @@ changed before looking up the stack.
 
 ```rbel code=link-step
 (set ci/link-step
-  (list 'object
+  (list
     '("name" "Append an unambiguous child to the current stack tip")
     '("shell" "python")
-    '("env" (object ("GH_TOKEN" "${{ github.token }}")))
+    '("env" (("GH_TOKEN" "${{ github.token }}")))
     (list "run" ci/link-script)))
 
 (set ci/link-job
-  (list 'object
+  (list
     '("if" "github.event.pull_request.head.repo.id == github.event.repository.id && (github.event.action != 'edited' || github.event.changes.base.ref.from != '')")
     '("runs-on" "ubuntu-latest")
     '("timeout-minutes" 2)
-    (list "steps" (list 'array ci/link-step))))
+    (list "steps" (list ci/link-step))))
 ```
 
 The link workflow needs write access to update pull requests.
 
 ```rbel code=link-stack
 (define-function ci/link-stack ()
-  (list 'object
+  (list
     '("name" "Link dependent pull requests")
-    '("on" (object
-      ("pull_request" (object ("types" (array "opened" "reopened" "edited"))))))
-    '("permissions" (object ("pull-requests" "write")))
-    (list "jobs" (list 'object (list "link" ci/link-job)))))
+    '("on" (("pull_request" (("types" ("opened" "reopened" "edited"))))))
+    '("permissions" (("pull-requests" "write")))
+    (list "jobs" (list (list "link" ci/link-job)))))
 ```
 
 ## Code owner review
@@ -875,36 +849,35 @@ each comparison. This experiment has no release step or merge requirement.
 
 ```rbel code=timing
 (define-function ci/timing-upload (label path)
-  (list 'object
+  (list
     '("uses" "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02")
-    (list "with" (list 'object (list "name" (append "timing-" label))
+    (list "with" (list (list "name" (append "timing-" label))
       (list "path" path) '("if-no-files-found" "error") '("retention-days" 3)
       '("overwrite" t)))))
 
 (set ci/timing-download
-  '(object
-    ("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
-    ("with" (object ("pattern" "timing-*") ("merge-multiple" t) ("path" "tmp/timing")))))
+  '(("uses" "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093")
+    ("with" (("pattern" "timing-*") ("merge-multiple" t) ("path" "tmp/timing")))))
 
 (define-function ci/timing-workers (needs labels)
-  (list 'object '("runs-on" "ubuntu-latest") (list "needs" needs)
+  (list '("runs-on" "ubuntu-latest") (list "needs" needs)
     '("timeout-minutes" 45)
-    (list "strategy" (list 'object '("fail-fast" false)
-      (list "matrix" (list 'object (list "sample" labels)))))
-    (list "steps" (list 'array (ci/checkout 1) ci/timing-download
+    (list "strategy" (list '("fail-fast" false)
+      (list "matrix" (list (list "sample" labels)))))
+    (list "steps" (list (ci/checkout 1) ci/timing-download
       (ci/run "chmod +x tmp/timing/rbel tmp/timing/rbel-tests")
       (ci/run "python3 config/time_suite.py ${{ matrix.sample }}")
       (ci/timing-upload "${{ matrix.sample }}" "tmp/timing/${{ matrix.sample }}.json")))))
 
 (define-function ci/timing ()
-  (list 'object
+  (list
     '("name" "Measure RBel suite")
-    '("on" (object ("workflow_dispatch" null)))
-    '("permissions" (object ("contents" "read")))
-    (list "jobs" (list 'object
-      (list "build" (list 'object '("runs-on" "ubuntu-latest")
+    '("on" (("workflow_dispatch" null)))
+    '("permissions" (("contents" "read")))
+    (list "jobs" (list
+      (list "build" (list '("runs-on" "ubuntu-latest")
         '("if" "github.ref == 'refs/heads/main'") '("timeout-minutes" 30)
-        (list "steps" (list 'array (ci/checkout 1)
+        (list "steps" (list (ci/checkout 1)
           (ci/step "Build the native harness and CLI once"
             "mkdir -p tmp/timing
 start=$(date +%s.%N)
@@ -913,11 +886,11 @@ sh coworkers/rbel-bootstrap/build.sh tmp/timing/rbel-tests --test
 sh coworkers/rbel-bootstrap/build.sh tmp/timing/rbel --no-pgo
 printf '{\"started\":%s,\"finished\":%s}' \"$start\" \"$(date +%s.%N)\" > tmp/timing/build.json")
           (ci/timing-upload "tools" "tmp/timing/")))))
-      (list "baseline" (ci/timing-workers "build" '(array "full-1" "full-2" "full-3")))
-      (list "split" (ci/timing-workers "baseline" '(array "split-1" "split-2")))
-      (list "report" (list 'object '("runs-on" "ubuntu-latest") '("needs" "split")
+      (list "baseline" (ci/timing-workers "build" '("full-1" "full-2" "full-3")))
+      (list "split" (ci/timing-workers "baseline" '("split-1" "split-2")))
+      (list "report" (list '("runs-on" "ubuntu-latest") '("needs" "split")
         '("timeout-minutes" 5)
-        (list "steps" (list 'array (ci/checkout 1) ci/timing-download
+        (list "steps" (list (ci/checkout 1) ci/timing-download
           (ci/run "chmod +x tmp/timing/rbel
 python3 config/time_suite.py report >> \"$GITHUB_STEP_SUMMARY\"")))))))))
 ```
