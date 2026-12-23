@@ -182,6 +182,20 @@ class Roster(unittest.TestCase):
             self.assertIn('("instructions" "Run the tests after each change.")',
                           run("show-coworker", "builder"))
 
+    def test_declared_numeric_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = (HERE / "cwr.rbel.md").read_text()
+            (root / "cwr.rbel.md").write_text(project.replace('(model "A")', '(model 7)'))
+
+            def show(flag):
+                return subprocess.check_output(
+                    [CLI, "--graph", ":memory:", flag, "graph", "show-coworker", "assistant"],
+                    cwd=root, text=True)
+
+            self.assertEqual(json.loads(show("--json"))["integrations"][0]["model"], 7)
+            self.assertIn('("model" (number "7"))', show("--rbel"))
+
     def test_json_batch(self):
         with tempfile.TemporaryDirectory() as folder:
             db = Path(folder) / "batch.sqlite"

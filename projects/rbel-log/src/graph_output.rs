@@ -44,9 +44,12 @@ fn public_value(value: &Value, depth: usize) -> Result<Value, String> {
                     Value::list(actions)
                 }
                 "integrations" => public_value(item, depth + 1)?,
-                "instructions" | "model" if item.as_text()?.is_empty() => Value::symbol("null"),
-                _ if item.is_text() => item.clone(),
-                _ => return Err(format!("expected text for graph field {name}")),
+                // A provider declaration can supply a non-text model. Only
+                // nil (also empty text in RBel) denotes a missing setting.
+                "instructions" | "model" if item.as_text().is_ok_and(|s| s.is_empty()) => {
+                    Value::symbol("null")
+                }
+                _ => item.clone(),
             };
             fields.push(Value::list(vec![Value::text(name), output]));
         }
