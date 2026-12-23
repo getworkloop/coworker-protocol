@@ -44,7 +44,7 @@ async function replay(source: unknown, through: unknown, error?: string) {
     stdout: "piped",
     stderr: "piped",
   }).spawn();
-  const line = printValue({
+  const delivery = {
     checkpoint: ["fixture", through, "cwr", "saved"],
     cwd: root,
     writable: false,
@@ -56,7 +56,8 @@ async function replay(source: unknown, through: unknown, error?: string) {
     current: [],
     parent: [],
     actions: false,
-  });
+  };
+  const line = printValue(Object.entries(delivery));
   const input = worker.stdin.getWriter();
   await input.write(new TextEncoder().encode(line + "\n"));
   await input.close();
