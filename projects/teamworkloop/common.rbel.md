@@ -147,30 +147,27 @@ The adapter returns one record per request. For example, a read update
 has `operation`, `receipt`, `conversation` and `message` fields. The host
 gets the member from the connection.
 
-Earlier Desktop clients send a receipt and text. Terminal readers send
-only text, so the host supplies a receipt. Both post to conversation 1
-without attachments.
+Desktop v1 sends a receipt and text. The adapter always treats that
+text as a message, even when it names a v2 command. Terminal readers
+send only text, so the host supplies a receipt. Both post to
+conversation 1 without attachments.
 
 ```rbel code
-(define-function initial-post (receipt text)
-  (record/create "operation" "send" "receipt" receipt "text" text
-                 "conversation" 1 "files" 'empty-list))
 (define-function client/request (line desktop admission)
-  (if (identical? desktop 'v2)
-      (let request (io "request" line admission)
+  (if desktop
+      (let request (if (identical? desktop 'v2)
+                       (io "request" line admission)
+                       (io "desktop-v1-request" line))
         (when (pair? request) (rest request)))
-      desktop
-      (let post (safe (decode line))
-        (when (and (pair? post) (identical? (first post) 'array) (= (length post) 3))
-          (initial-post (second post) (third post))))
-      (initial-post (io "random" 16) (io "terminalText" line))))
+      (record/create "operation" "send" "receipt" (io "random" 16)
+                     "text" (io "terminalText" line) "conversation" 1 "files" 'empty-list)))
 ```
 
-An earlier client sends no files. The attachment field still needs to
-reach the store as an empty collection.
+The attachment field reaches the store as an empty collection.
 
 ```rbel example=empty-attachments
-(rbel/capability "write-call" (list "files" (record/get (initial-post "r1" "hello") "files")))
+(let post (client/request "[\"r1\",\"hello\"]" t "running")
+  (rbel/capability "write-call" (list "files" (record/get post "files"))))
 => "(files ())"
 ```
 
