@@ -11,6 +11,7 @@ drive the assistant session. The worker may restart between turns.
 ```rbel code=launch
 (namespace nil)
 (require "~@/pack.rbel.md")
+(require "~@/directory.rbel.md")
 ```
 
 ## Store replies
@@ -190,11 +191,6 @@ so the reader’s access also matters when looking up the original message.
 (define-function launch/ref (ref)
   (list (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
 
-; Older logs saved the collection marker on both the file list and each row.
-(define-function launch/files (message)
-  (let files (record/get message 'files)
-    (if (and files (identical? (first files) 'array)) (map (rest files) rest) files)))
-
 (define-function launch/read (session ref)
   (launch/read-with (function (key) (cwr/read--resource session key)) ref
                     (cwr/read--resource session ref)))
@@ -204,7 +200,7 @@ so the reader’s access also matters when looking up the original message.
           row (list (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (read-data source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) 'empty-list)
-                      (or (record/get message 'posted_ms) 0) (or (launch/files message) 'empty-list))
+                      (or (record/get message 'posted_ms) 0) (or (launch-store/message-files message) 'empty-list))
                 (let work (record/get message 'work_updates)
                   (if version (list (or work 'null) version) work (list work))))))
 
@@ -246,9 +242,6 @@ Channels share a human roster. Each channel can invite its own responders. The [
 records which channels the host can offer when someone joins.
 
 ```rbel code=directory
-(require "~@/directory.rbel.md")
-
-
 (def launch/directory-ref ()
   (or (record/get (launch/saved launch/draft launch/thread) 'directory_ref) launch/thread))
 
@@ -427,7 +420,7 @@ Only a queued response triggers a pending event for connected clients.
     (when previous
         (let (id thread original receipt) previous
           (if (and (= thread target) (= original text)
-                   (= files (launch/files (cwr/read--resource session (record/get receipt 'message_ref)))))
+                   (= files (launch-store/message-files (cwr/read--resource session (record/get receipt 'message_ref)))))
               (list "replay" (launch/ref (record/get receipt 'message_ref)))
               '("conflict"))))))
 
@@ -1258,7 +1251,7 @@ A rejected discovery returns `null`.
         (let ref (cwr/create--ref launch/instance 'message key)
           (safe
             (when (and (get n (launch/directory)) (contains? (launch/visible name target) ref))
-              (launch/files (cwr/read--resource (launch/session name launch/sessions) ref)))))
+              (launch-store/message-files (cwr/read--resource (launch/session name launch/sessions) ref)))))
         (or (= op "send") (and enabled (= op "ask")))
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))
