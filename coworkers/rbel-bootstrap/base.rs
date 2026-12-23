@@ -1194,11 +1194,7 @@ pub(crate) fn json_number(text: &str, integer: bool) -> Result<Value> {
     let (negative, digits, denominator) = real.parts();
     if denominator == "1" {
         let signed = if negative { format!("-{digits}") } else { digits };
-        if let Ok(n @ -999..=999) = signed.parse::<i64>() {
-            return Ok(super::integer_value(n));
-        }
-        return Ok(list([symbol("lit"), symbol("num"), symbol("foreign"), symbol("integer"),
-            list([symbol("foreign-integer"), text_value(&signed)])]));
+        return Ok(super::integer_from_digits(&signed));
     }
     if integer { return Err("expected an integer".into()); }
     Ok(exact_value(&Complex { real, imaginary: Rational::from_parts(false, "0", "1").unwrap() }))

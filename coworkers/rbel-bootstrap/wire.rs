@@ -16,13 +16,64 @@ pub fn bind(host: &mut crate::RbelHost) {
 }
 
 pub(crate) fn bind_private(host: &mut crate::RbelHost) {
+    host.bind_value("write-datum", |value| {
+        let mut text = String::new();
+        write_datum(&value, &mut text, 0)?;
+        Ok(Value::text(&text))
+    });
+    host.bind_value("read-datum", |input| parse(&input.as_text()?, Input::Datum));
     host.bind_value("read-value", |input| parse(&input.as_text()?, Input::Value));
     host.bind_value("read-call", |input| parse(&input.as_text()?, Input::Call));
     host.bind_value("write-call", |input| call(input, false));
     host.bind_value("write-fields", |input| call(input, true));
 }
 
+// Saved data can contain symbols, including names reserved by the private
+// call protocol. No word here names an operation. Only lists, text, symbols
+// and exact integers are accepted, and no input is evaluated.
+fn write_datum(value: &Value, out: &mut String, depth: usize) -> Result<(), String> {
+    if depth > 120 {
+        return Err("nested RBel data too deep".into());
+    }
+    if matches!(value.0, crate::Value::Nil) {
+        out.push_str("()");
+    } else if value.is_text() {
+        quote(&value.as_text()?, out);
+    } else if let Some(name) = value.as_symbol() {
+        if plain_symbol(name) {
+            out.push_str(name);
+        } else {
+            delimited(name, out, '¦');
+        }
+    } else if let Some(n) = value.integer_text() {
+        out.push_str(&n);
+    } else {
+        let items = value.items()?;
+        if items.first().and_then(Value::as_symbol) == Some("lit") {
+            return Err("expected an integer or ordinary data".into());
+        }
+        out.push('(');
+        for (i, item) in items.iter().enumerate() {
+            if i != 0 {
+                out.push(' ');
+            }
+            write_datum(item, out, depth + 1)?;
+        }
+        out.push(')');
+    }
+    Ok(())
+}
+
+fn plain_symbol(name: &str) -> bool {
+    name != "nil"
+        && name.starts_with(|c: char| c.is_ascii_alphabetic())
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"_-/".contains(&b))
+}
+
 enum Input {
+    Datum,
     Tagged,
     Value,
     Call,
@@ -33,10 +84,10 @@ fn parse(text: &str, format: Input) -> Result<Value, String> {
         rest: text,
         private: !matches!(format, Input::Tagged),
     };
-    let value = if matches!(format, Input::Call) {
-        parser.call()?
-    } else {
-        parser.value(0)?
+    let value = match format {
+        Input::Call => parser.call()?,
+        Input::Datum => parser.datum(0)?,
+        _ => parser.value(0)?,
     };
     if !parser.rest.trim().is_empty() {
         return Err("extra RBel data".into());
@@ -86,14 +137,18 @@ fn call(input: Value, named_fields: bool) -> Result<Value, String> {
 }
 
 fn quote(s: &str, out: &mut String) {
-    out.push('"');
+    delimited(s, out, '"');
+}
+
+fn delimited(s: &str, out: &mut String, delimiter: char) {
+    out.push(delimiter);
     for c in s.chars() {
-        if matches!(c, '"' | '\\') {
+        if c == delimiter || c == '\\' {
             out.push('\\');
         }
         out.push(c);
     }
-    out.push('"');
+    out.push(delimiter);
 }
 
 fn string(s: &str, out: &mut String) {
@@ -300,13 +355,48 @@ impl<'a> Reader<'a> {
             .then_some(())
             .ok_or_else(|| format!("expected {prefix}"))
     }
+    fn datum(&mut self, depth: usize) -> Result<Value, String> {
+        if depth > 120 {
+            return Err("nested RBel data too deep".into());
+        }
+        self.rest = self.rest.trim_start();
+        if self.eat("(") {
+            let mut items = Vec::new();
+            while !self.eat(")") {
+                items.push(self.datum(depth + 1)?);
+            }
+            return Ok(Value::list(items));
+        }
+        if self.rest.starts_with('"') {
+            return Ok(Value::text(&self.quoted()?));
+        }
+        if self.rest.starts_with('¦') {
+            return Ok(Value::symbol(&self.delimited('¦')?));
+        }
+        let word = self.word();
+        if plain_symbol(word) {
+            return Ok(Value::symbol(word));
+        }
+        let digits = word.strip_prefix('-').unwrap_or(word);
+        if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return Err("expected saved RBel data".into());
+        }
+        if digits.starts_with('0') && word != "0" {
+            return Err("expected canonical decimal digits".into());
+        }
+        Ok(Value(crate::eval::integer_from_digits(word)))
+    }
+
     fn quoted(&mut self) -> Result<String, String> {
-        self.expect("\"")?;
+        self.delimited('"')
+    }
+    fn delimited(&mut self, delimiter: char) -> Result<String, String> {
+        self.expect(&delimiter.to_string())?;
         let mut chars = self.rest.chars();
         let mut result = String::new();
         while let Some(c) = chars.next() {
             match c {
-                '"' => {
+                c if c == delimiter => {
                     self.rest = chars.as_str();
                     return Ok(result);
                 }
@@ -393,6 +483,25 @@ impl<'a> Reader<'a> {
 mod tests {
     use super::*;
     use crate::RbelHost;
+
+    #[test]
+    fn saved_values_keep_text_symbols_and_lists_distinct() {
+        for text in [
+            r#"((score -3) (reason "Good choice."))"#,
+            r#"(array object text null t false "t" "array" () (()))"#,
+            r#"(¦two words¦ ¦123¦ ¦a\¦b¦ ¦x\\y¦ "a \"quote\" and a \\")"#,
+            r#"(0 999 -1000 4087 123456789012345678901234567890)"#,
+            "(error \"never run this\")",
+        ] {
+            let value = parse(text, Input::Datum).unwrap();
+            let mut saved = String::new();
+            write_datum(&value, &mut saved, 0).unwrap();
+            assert_eq!(saved, text);
+        }
+        for bad in ["(", "1 2", "1.5", "-0", "00", "¦missing", "[x]", "(a . b)"] {
+            assert!(parse(bad, Input::Datum).is_err(), "{bad}");
+        }
+    }
 
     #[test]
     fn native_calls_and_deno_replies() {

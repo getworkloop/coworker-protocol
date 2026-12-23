@@ -1204,6 +1204,16 @@ pub(super) fn unsigned_value(n: u32) -> Value {
     integer_value(i64::from(n))
 }
 
+// Callers supply canonical signed decimal digits. Saved data and JSON
+// use the same compact representation beyond three digits.
+pub(super) fn integer_from_digits(signed: &str) -> Value {
+    if let Ok(n @ -999..=999) = signed.parse::<i64>() {
+        return integer_value(n);
+    }
+    list([symbol("lit"), symbol("num"), symbol("foreign"), symbol("integer"),
+        list([symbol("foreign-integer"), text_value(signed)])])
+}
+
 pub(super) fn integer_value(n: i64) -> Value {
     let truth = Value::truth(true);
     let numerator = Value::list((0..n.unsigned_abs()).map(|_| truth.clone()), Value::Nil);
