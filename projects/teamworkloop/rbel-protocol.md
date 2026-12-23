@@ -151,7 +151,9 @@ private pipes, a command starts with the operation name. Lists use plain
 parentheses, including `()` for an empty list. Integers travel as decimal
 digits. Private fractions and exponents also use bare tokens. The host
 reads them as exact values and writes terminating decimals. The Deno
-adapter uses JavaScript numbers and rejects unsafe integer values.
+adapter rejects unsafe integers and decimals whose value changes when
+JavaScript prints them again. For example, `0.10` can return as `0.1`,
+but `1e-400` would become zero and is rejected.
 The RBel reader keeps editable unary integers through magnitude
 65,535 and returns compact integers for larger values. A quoted ID stays
 text. Saved room timestamps retain their older spelling for replay.
@@ -209,4 +211,5 @@ at every depth. For example, `(messages ("dan" "hello"))` becomes
 `("messages" ("dan" "hello"))` in RBel.
 
 Rebuild the log binary and update the host documents together. The
-private readers now return ordinary lists. The pipe format stayed the same.
+private readers accept ordinary lists and bare numbers. Tagged arrays,
+objects and numbers are reserved for the public data format.
