@@ -14,18 +14,12 @@ drive the assistant session. The worker may restart between turns.
 (require "~@/directory.rbel.md")
 ```
 
-## Store replies
-
-A handler returns ordinary lists. An empty history needs no values,
-so the writer sends `(messages)`. Within a message, `empty-list` tells
-the writer to send `()` for missing files and `""` means empty text.
-
 ## Coworker sessions
 
-```rbel code
+The host polls for pending work. Keep the assistant session name that
+existing logs use, and give the worker the selected provider’s instructions.
 
-; The host polls CWR for pending work. Keep the session name recorded in
-; existing logs and pass the selected provider's instructions to the worker.
+```rbel code=queued-assistant
 (define-function launch/queued (coworker)
   (with (route (record/get coworker 'default_integration)
           integration (get route (record/get coworker 'integrations)))
@@ -37,13 +31,23 @@ the writer to send `()` for missing files and `""` means empty text.
                    'integration_instructions (record/create 'assistant instructions)
                    'integration_preferences (record/create 'assistant
                      (record/get (record/get coworker 'integration_preferences) route))))))
+```
 
+Each member has a separate route for personal actions. Ordinary messages
+still go to their default chat integration.
 
-; A personal software integration executes only its owner's actions.
-; Keep the normal chat integration as the default for messages.
+```rbel code=personal-route
 (define-function launch/route (actor)
   (text-to-symbol (append (symbol-to-text actor) "/observe")))
+```
 
+### Grade the version a member saw
+
+If a message changes while someone is scoring it, the score could describe
+the wrong text. Check the caller, visibility and current version before
+saving the grade. Return both the grade and the version it describes.
+
+```rbel code=grades
 (define-function launch/save-grade (session invocation input)
   (with (actor (first (cwr/resolve--session session))
          data (cwr/read--resource session invocation)
@@ -73,7 +77,15 @@ the writer to send `()` for missing files and `""` means empty text.
     'output_valid (function (i answer)
       (and (identical? 'grade (second (record/get answer 'grade_ref)))
            (= (record/get i 'version_ref) (record/get answer 'version_ref))))))
+```
 
+### React to a message
+
+A member can add or remove their own emoji. Check the caller and the
+message’s visibility again when the action runs. The checkpoint in the
+receipt tells the client which change it can expect to see.
+
+```rbel code=reaction-contract
 (set launch/reaction-contract
   (record/create 'capability 'react--message
     'description "Add or remove your own emoji reaction on the active message. Only when explicitly asked."
@@ -102,7 +114,14 @@ the writer to send `()` for missing files and `""` means empty text.
                      'audience_ref target 'reaction (record/create 'emoji (record/get input 'emoji)))
                    (cwr/get--session-grants session))
       (record/create 'checkpoint_ref (record/get receipt 'checkpoint_ref)))))
+```
 
+### Install missing actions
+
+A room can reopen with actions already installed. Keep those bindings and
+add only the missing actions to each coworker’s personal route.
+
+```rbel code=personal-actions
 (define-function launch/personal (w)
   (with (route (launch/route (record/get w 'ref))
          installed (record/get w 'actions)
@@ -116,7 +135,15 @@ the writer to send `()` for missing files and `""` means empty text.
           (unless (get route (record/get w 'integrations)) (list (list route 'cwr/adapters/software 'action))))
         'action_bindings (append (record/get w 'action_bindings)
           (map missing (function ((action contract handler)) (list route action handler)))))))))
+```
 
+## Give each session its permissions
+
+The roster determines who can read and post. Each personal route can run
+actions for its owner. Enabling the assistant adds a worker that can
+answer requests. The host alone gets the grant to create conversations.
+
+```rbel code=room-grants
 (define-function launch/graph (enabled)
   (with (declared (teamworkloop/pack launch/people enabled)
           base (if enabled
@@ -154,7 +181,13 @@ the writer to send `()` for missing files and `""` means empty text.
       (list '(rbel-session session nil)
             (list 'cwr/adapters/software 'action
               (function (handler session invocation input) (handler session invocation input)))))))
+```
 
+Readers use the committed graph. Writers and action executors use a draft
+so their changes can commit together. Create the first conversation only
+when the log is empty.
+
+```rbel code=open-sessions
 (define-function launch/open (enabled (optional cache))
   (with (graph (launch/graph enabled)
           draft (list (first graph) (list (cwr/get--graph-state graph)))
@@ -179,7 +212,6 @@ the writer to send `()` for missing files and `""` means empty text.
       (when (= 0 (first (cwr/get--graph-state draft)))
         (cwr/create--conversation (first launch/writers)
           (cwr/get--graph-resource-ref draft 'threads)))))))
-
 ```
 
 ## Read each message as its recipient
@@ -233,7 +265,6 @@ so the reader’s access also matters when looking up the original message.
         (list (launch/name reader)
               (launch/read-with (function (key) (cwr/read--resource reader key)) ref
                                 (record/get receipt 'data) (record/get receipt 'version_ref)))))))
-
 ```
 
 ## Find the shared channel directory
@@ -380,7 +411,6 @@ Desktop to keep every post visible. The request key stays on the host.
   (when (= 2 (length (launch/directory)))
     (launch/insert "" "engineering" "#engineering" 0 0))
   (map (launch/directory) launch/public))
-
 ```
 
 ## Recognize a retry
@@ -430,7 +460,6 @@ Only a queued response triggers a pending event for connected clients.
         (when work (set launch/queue (append launch/queue (list work))))
         (let deliveries (launch/deliver source)
           (if work (list "queued" deliveries) deliveries)))))
-
 ```
 
 ## Recover unanswered requests
@@ -495,7 +524,6 @@ work and the writer publishes the reply inside the graph transaction.
             (or (record/get message 'posted_ms) 0)
             (if (record/get message 'files) t 'false)
             (symbol-to-text actor)))))
-
 ```
 
 ## Remember who stopped a response
@@ -545,7 +573,6 @@ receipt so the caller can retry the stop even after the host restarts.
       (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
       (let outcome (cwr/read--resource reader (cwr/await--outcome reader work))
         (launch/deliver (record/get (record/get outcome 'result) 'reply_message_ref))))))
-
 ```
 
 ## One scheduled turn for the room assistant
@@ -554,7 +581,11 @@ The authenticated actor and client key identify one immutable instruction.
 The host owns the timer. Only the graph decides whether a wake is due.
 The in-memory index contains pending refs only and is rebuilt on open.
 
-```rbel code
+A schedule can outlive a member’s access. Before accepting work, check
+that the member can still request a response, that both participants can
+read the room and that the assistant can answer there.
+
+```rbel code=schedule-access
 (define-function launch/ms (value)
   (if (integer? value) value (rbel/integer/from-text (second value))))
 
@@ -583,8 +614,15 @@ The in-memory index contains pending refs only and is rebuilt on open.
            (contains? (record/get fixture 'manual_integrations) '(assistant assistant))
            (record/get (record/get fixture 'execution_grants) '(assistant assistant))
            (record/get (record/get fixture 'actions) '(assistant respond_to--message))))))
+```
 
-; Use the checkpoint that set the current deadline to break ties on replay.
+### Decide when to wake
+
+Replace the old timer whenever a schedule changes. Only pending schedules
+need a timer. If two deadlines tie, the checkpoint that set each deadline
+determines their order, even after a restart.
+
+```rbel code=timer-index
 (define-function launch/index (ref)
   (set launch/timers (filter launch/timers (function (row) (not (= ref (first row))))))
   (let (_ version readers data)
@@ -600,14 +638,20 @@ The in-memory index contains pending refs only and is rebuilt on open.
     (map launch/timers (function ((ref due version))
       (when (or (not earliest) (< due earliest)) (set earliest due))))
     (list (or earliest 'null))))
+```
 
+### Save or cancel a schedule
+
+A new schedule starts pending. Only its owner can cancel it through chat
+in the original room. Cancelling a series prevents future runs. A response
+already in the queue has its own Stop command.
+
+```rbel code=schedule-changes
 (define-function launch/create-schedule (ref name target due instruction (optional interval))
   (launch-store/save--schedule launch/draft ref
     (record/create 'name name 'target target 'coworker 'assistant 'instruction instruction
                    'revision 1 'interval (when interval (list 'number interval)) 'due due 'status "pending")))
 
-; Cancelling the series leaves an admitted response alone. Stop still
-; applies to that response. Only the owner may cancel in its original room.
 (define-function launch/cancellable? (data)
   (or (= "pending" (record/get data 'status))
       (and (record/get data 'interval)
@@ -620,9 +664,13 @@ The in-memory index contains pending refs only and is rebuilt on open.
         (do (launch-store/save--schedule launch/draft ref (record/with data 'status "cancelled"))
             (list (append "Cancelled future runs of " key ".") ref))
         (list "No matching active schedule of yours in this conversation."))))
+```
 
-; A chat confirmation and the schedule it describes share one log batch.
-; Only the original response supplies the caller, source and destination.
+Save the chat confirmation and its schedule in one log batch. The original
+request identifies the caller and room. Its message number supplies the
+key, so a retry refers to the same schedule.
+
+```rbel code=schedule-from-chat
 (define-function launch/chat-schedule (job target plan)
   (with (actor (record/get job 'caller_ref)
          name (symbol-to-text actor)
@@ -647,7 +695,13 @@ The in-memory index contains pending refs only and is rebuilt on open.
                           " (conversation " (rbel/integer/to-text (third target)) "). Schedule " key "."
                           (if (drop plan 3) (append " To cancel, send @assistant cancel schedule " key ".") ""))
                   ref)))))
+```
 
+A direct host command supplies its own key. Reusing it to create a schedule
+succeeds only if the destination, deadline and instruction still match.
+A lookup leaves the timer alone.
+
+```rbel code=schedule-command
 (define-function launch/schedule (op name key text target due now)
   (with (member (launch/session name launch/sessions)
          actor (first (cwr/resolve--session member))
@@ -671,9 +725,16 @@ The in-memory index contains pending refs only and is rebuilt on open.
               (third (record/get data 'target)) (record/get data 'instruction)
               (or (record/get data 'source) 'null) (or (record/get data 'reason) 'null)))
         (list "conflict" key))))
+```
 
-; The log may retry this closure. Change the queue and timer index only
-; after the batch containing the source, request and receipt commits.
+### Turn a deadline into a message
+
+Check the deadline and access again inside the transaction. If access has
+lapsed, record a skip. Otherwise save the message, response request and
+schedule together. Each occurrence of a series gets its own request key
+based on the scheduled time.
+
+```rbel code=admit-schedule
 (define-function launch/admit (ref now)
   (let data (launch/saved launch/draft ref)
     (when (and (= "pending" (record/get data 'status))
@@ -697,7 +758,12 @@ The in-memory index contains pending refs only and is rebuilt on open.
               (launch-store/save--schedule launch/draft ref
                 (record/with data 'status "queued" 'source (third source) 'response work))
               (list target source work)))))))
+```
 
+The log can retry the transaction. Update the in-memory queue and timer
+index only after it commits so a retry cannot queue the same work twice.
+
+```rbel code=wake
 (define-function launch/wake (now)
   (let result nil
     (map (sort launch/timers launch/earlier) (function ((ref due version))
@@ -711,15 +777,17 @@ The in-memory index contains pending refs only and is rebuilt on open.
     (reverse result)))
 ```
 
-Recheck at the point a worker slot becomes available. A restarted worker
-can repeat this check for the same pending response.
+### List a member’s schedules
 
-```rbel code
+Pending schedules have timers. A series can also have a response in the
+queue, so follow that response back to its schedule. Show only the
+member’s own cancellable schedules in rooms they can still read.
+
+```rbel code=list-schedules
 (define-function launch/origin (work)
   (let source (record/get (launch/saved launch/instance work) 'source_message_ref)
     (record/get (cwr/read--resource launch/assistant source) 'schedule_ref)))
 
-; Return only this actor’s pending schedules and active series.
 (define-function launch/schedules (name)
   (with (member (launch/session name launch/sessions)
          refs (append (map launch/timers first)
@@ -733,9 +801,15 @@ can repeat this check for the same pending response.
                          (record/get data 'due) (or (record/get data 'interval) 0)
                          (record/get data 'status)) rows))))))
     rows))
+```
 
-; If a 3:17 hourly run ends at 5:40, the next slot is 6:17.
-; A clock adjustment must never repeat the current slot.
+### Keep the original cadence
+
+Suppose an hourly run due at 3:17 finishes at 5:40. Skip the missed
+slots and run again at 6:17. Even if the clock moves backwards, advance
+at least one interval past the current deadline.
+
+```rbel code=next-slot
 (define-function launch/next-slot (data time)
   (with (step (launch/ms (record/get data 'interval))
          due (launch/ms (record/get data 'due))
@@ -743,8 +817,32 @@ can repeat this check for the same pending response.
          now (if (< finished due) due finished)
          next (+ now (- step (mod (- now due) step))))
     (list 'number (rbel/integer/to-text next))))
+```
 
-; Return a ref only when the committed reply must rearm a timer.
+Here the clock starts at 9:00. A job due every ten minutes finishes at 9:23.
+The next deadline is 9:30, or 1,800,000 milliseconds after 9:00.
+In the second case the clock reads 9:09:50 when the 9:10 run finishes.
+The next deadline is still 9:20. The host passes large millisecond values
+as decimal text paired with the symbol `number`.
+
+```rbel example=missed-slots
+(launch/next-slot
+  (record/create 'due 0 'interval '(number "600000"))
+  '(number "1380000"))
+=> (number "1800000")
+
+(launch/next-slot
+  (record/create 'due '(number "600000") 'interval '(number "600000"))
+  '(number "590000"))
+=> (number "1200000")
+```
+
+The [interval test](test_interval.rbel.md) follows the hourly example
+through a restart. When a reply commits, return the schedule reference
+only if the host needs to set another timer. A cancelled series stays
+cancelled even if its last response finishes later.
+
+```rbel code=mark-schedule
 (define-function launch/mark (work status (optional time))
   (let ref (launch/origin work)
     (when ref
@@ -759,9 +857,15 @@ can repeat this check for the same pending response.
                 (record/with data 'status status 'reason "destination or access unavailable")
                 (record/with data 'status status)))
           (when repeat? ref))))))
+```
 
-; A revoked caller cannot authorize Stop. Close the pending response as
-; its executor and exclude the source from future provider history.
+### Check access when a worker is free
+
+A worker may restart or a member may lose access while a response waits.
+If the member can no longer authorize Stop, the executor closes the
+response and keeps the source out of future assistant context.
+
+```rbel code=start-scheduled
 (define-function launch/skip (work)
   (let job (launch/saved launch/instance work)
     (launch/edit (function ()
@@ -803,7 +907,6 @@ operation name. Read it as data, without evaluating the form.
          (and row (not (record/get (first (drop row 3)) 'handled_locally))
               (or (not audience)
                   (all? audience (function (person) (contains? (third row) person))))))))
-
 ```
 
 A resumed thread receives missed messages its own coworker can read.
@@ -852,7 +955,6 @@ Other sessions can register coworkers while the connection stays open.
         (function ((ref actions))
           (record/create "actions" (or (map actions symbol-to-text) 'empty-list)
                          "ref" (symbol-to-text ref))))))
-
 ```
 
 The host supplies the authenticated member and checks the edit fields.
@@ -882,7 +984,6 @@ Translate the Desktop field names into the settings CWR uses.
             (error result))
         (list (if duplicate "coworker-created" "coworker-edited")
               key (record/create "ref" (symbol-to-text result))))))))
-
 ```
 
 ## Invite a coworker
@@ -906,6 +1007,10 @@ the whole draft. The same request ID returns the original receipt.
 
 ## Run a member's personal action
 
+The authenticated writer identifies the actor. Send the request to that
+actor’s personal route and read the result as the writer. When an
+assistant acts during a turn, keep the parent invocation on the request.
+
 ```rbel code=personal-action
 (define-function launch/run-personal (name writer action key input parent)
   (with (actor (first (cwr/resolve--session writer))
@@ -916,9 +1021,16 @@ the whole draft. The same request ID returns the original receipt.
          executor (launch/session name launch/executors)
          outcome (cwr/run--invocation executor invocation (list route)))
     (record/get (cwr/read--resource writer outcome) 'result)))
+```
 
-; Resolve the actor from the authenticated host session. A receipt lives on
-; the grade itself, so the log cannot commit one without the other.
+### Read or record an observation
+
+A message ID alone asks for the current version and its grades. To add a
+grade, send the version, score and optional reason too. The grade stores
+its own receipt. Check for an exact retry before rejecting a stale version
+so someone who lost the reply can still recover it.
+
+```rbel code=observe
 (define-function launch/observation-row (ref data)
   (list (launch/ref ref) (symbol-to-text (record/get data 'grader_ref))
         (record/get data 'version_ref) (record/get data 'score)
@@ -965,15 +1077,21 @@ the whole draft. The same request ID returns the original receipt.
                        saved (or (record/get result 'grade_ref) (error 'missing-grade)))
                   (list "observed" key
                         (launch/observation-row saved (cwr/read--resource writer saved))))))))))
+```
 
+### Rebuild reaction history
+
+Return the author and emoji for each reaction a member can see. An older
+room may have reactions without a per-message index. In that case read
+each visible post in the room.
+
+```rbel code=reaction-history
 (define-function launch/reaction-entries (writer source)
   (map (cwr/list--reactions writer source)
     (function (data)
       (list (symbol-to-text (record/get data 'author_ref))
             (record/get (record/get data 'reaction) 'emoji)))))
 
-; Check visibility once per room. Older rooms have no index, so read
-; each visible post when the room has reactions but no groups.
 (define-function launch/room-reactions (writer n)
   (with (target (cwr/create--ref launch/instance 'conversation n)
          thread (cwr/read--resource writer target)
@@ -993,8 +1111,13 @@ the whole draft. The same request ID returns the original receipt.
   (let writer (launch/session name launch/writers)
     (map (launch/directory)
       (function (row) (launch/room-reactions writer (first row))))))
+```
 
-; Check the source before reading a snapshot or returning a prior receipt.
+Check that the message is visible in the requested room even on a retry.
+A message ID alone reads the reactions. Adding an operation and emoji
+runs the action and returns its checkpoint.
+
+```rbel code=reactions
 (define-function launch/reactions (name key target payload (optional parent))
   (with ((raw-id . args) payload
          source (cwr/create--ref launch/instance 'message (launch/message-id raw-id))
@@ -1010,7 +1133,6 @@ the whole draft. The same request ID returns the original receipt.
                checkpoint (record/get result 'checkpoint_ref))
           (unless checkpoint (error 'permission-denied))
           (list "reacted" key checkpoint)))))
-
 ```
 
 ## Offer personal actions for the active mention
@@ -1111,7 +1233,6 @@ during the same turn.
             (launch/worker-observation source version input key target parent)
             '(400 "invalid-input"))
         '(403 "unavailable"))))
-
 ```
 
 ## Find the conversation that asked the question
@@ -1131,7 +1252,6 @@ carries that empty record as `empty-list`.
                    (= target (record/get data 'conversation_ref)))
           (cwr/discover--conversations (launch/reader (record/get data 'executor_ref)) target (record/get data 'source_message_ref)
             (map (launch/directory) (function (row) (take row 2))) name fields))))))
-
 ```
 
 ## Dispatch the command
@@ -1174,6 +1294,13 @@ A rejected discovery returns `null`.
           (and enabled (= (first args) "stop")))
       (launch/named-command (first args) (rest args))
       (launch/positional args enabled)))
+```
+
+The remaining commands share positional slots. For a send, the first
+four values are the operation, sender, request key and text. The next
+value selects the conversation and defaults to room 1.
+
+```rbel code=positional
 (define-function launch/positional (args enabled)
   (let (op name key text . extra) (append args '(nil nil nil nil))
     (with (n (if (contains? '("observations" "reactions" "worker-action" "undelivered" "discover") op)
@@ -1282,7 +1409,27 @@ A rejected discovery returns `null`.
             (launch/skip (find launch/queue (function (ref) (= name (to-text ref))))))
         (and enabled (= op "reply")) (launch/reply name key text (second extra) (third extra))
         (error 'invalid-command)))))
+```
 
+## Write the reply
+
+A handler returns ordinary lists. An empty history needs no values,
+so the writer sends `(messages)`. Within a message, `empty-list` tells
+the writer to send `()` for missing files and `""` means empty text.
+
+```rbel example=empty-history
+(rbel/capability "write-call" '("messages"))
+=> "(messages)"
+```
+
+```rbel code=write-reply
+(define-function launch/write (operation values)
+  (let kind (if (= operation "history") "messages"
+                (= operation "catalog-read") "conversations"
+                (= operation "read-through") "read-position"
+                operation)
+    (rbel/write-text (rbel/capability "write-call" (prepend values kind)) rbel/stdout))
+  (rbel/write-text (list \lf) rbel/stdout))
 ```
 
 ## Open the graph before accepting work
@@ -1292,14 +1439,6 @@ respond. When enabled, the host recovers pending and stopped requests
 before it announces that the graph is ready.
 
 ```rbel code=startup
-(define-function launch/write (operation values)
-  (let kind (if (= operation "history") "messages"
-                (= operation "catalog-read") "conversations"
-                (= operation "read-through") "read-position"
-                operation)
-    (rbel/write-text (rbel/capability "write-call" (prepend values kind)) rbel/stdout))
-  (rbel/write-text (list \lf) rbel/stdout))
-
 (define-function project/open ((optional role nil) (optional cache))
   (set launch/people (if (identical? role 'protocol-prod) '(dan jose)
                          (identical? role 'protocol-eng) '(randall jose)
