@@ -1468,7 +1468,7 @@ impl Evaluator {
         if matches!(op, "+" | "-") {
             let values = closure_regions::bounded_list(args.clone(), 2)?;
             self.check_whole_order(globe)?;
-            return base::aot::counted_sum(self, &values, op == "-");
+            return base::aot::whole_arithmetic(self, &values, op);
         }
         let mut values = closure_regions::bounded_list(args.clone(), 128)?;
         // Match rbel/whole-order by reversing only the private argument vector.
@@ -1816,6 +1816,12 @@ impl Evaluator {
             return result;
         }
         let mut args = proper_list(args.clone())?;
+        #[cfg(rbel_startup_images)]
+        if matches!(name.as_ref(), "mod" | "/") && self.check_whole_order(globe).is_some() {
+            if let Some(answer) = base::aot::whole_arithmetic(self, &args, &name) {
+                return Ok(list([answer]));
+            }
+        }
         #[cfg(rbel_startup_images)]
         if name.as_ref() == "<=" {
             if let Some(answer) = self.whole_comparison(&args, globe) {
@@ -2764,6 +2770,42 @@ mod tests {
         let args = call(&add, n(2049), n(2049));
         evaluate(&mut e, "(set + (fn args 'changed))");
         assert!(matches!(e.fast_library(&args).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn whole_division_and_remainder_keep_fraction_and_error_fallbacks() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let divide = evaluate(&mut e, "/");
+        let modulo = evaluate(&mut e, "mod");
+        let globe = e.globals["globe"].clone();
+        let n = crate::eval::integer_value;
+        for (name, a, b, expected) in [("mod", 998, 7, 4), ("mod", 129, 2, 1),
+                                       ("mod", 998, 1, 0), ("/", 998, 2, 499),
+                                       ("/", 0, 7, 0), ("/", 129, 129, 1)] {
+            let args = [n(a), n(b)];
+            let direct = base::aot::whole_arithmetic(&e, &args, name).unwrap();
+            assert_eq!(base::aot::whole_length(&direct, 1000), Some(expected));
+            let op = if name == "mod" { &modulo } else { &divide };
+            let call = [op.clone(), list(args), Value::Nil, globe.clone()];
+            let [answer] = base::fields(&e.fast_library(&call).unwrap()).expect("expected whole result");
+            assert_eq!(base::aot::whole_length(&answer, 1000), Some(expected));
+            if expected == 1 {
+                let [_, _, real, _] = base::fields(&answer).unwrap();
+                let [_, units, _] = base::fields(&real).unwrap();
+                assert!(identical(&units, &e.globals["i1"]));
+            }
+        }
+        for op in ["/", "mod"] {
+            for args in [[n(5), n(0)], [n(-5), n(2)], [n(5), symbol("bad")]] {
+                assert!(base::aot::whole_arithmetic(&e, &args, op).is_none());
+            }
+        }
+        assert!(base::aot::whole_arithmetic(&e, &[n(5), n(2)], "/").is_none());
+        let form = crate::document_repl::read_one(&mut e, "(/ 5 2)").unwrap();
+        let fraction = crate::document_repl::read_one(&mut e, "5/2").unwrap();
+        assert!(crate::eval::structurally_equal(&e.evaluate_bel(form).unwrap(), &fraction));
     }
 
     #[test]
