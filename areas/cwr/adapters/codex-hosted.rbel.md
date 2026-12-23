@@ -1,9 +1,21 @@
-# Hosted Codex worker
+# Codex in TeamWorkloop conversations
 
-The [host](../../../projects/teamworkloop/io.ts) starts a separate RBel
-worker for each active conversation. The worker decides which messages
-to send to Codex and when to ask for a reply. The host runs the processes,
-handles files and saves the worker’s progress so it can resume a thread.
+A team can work with Codex in the conversation it already shares.
+Anyone in the room can mention `@assistant`, see the answer and follow
+up. The [TeamWorkloop host](../../../projects/teamworkloop/io.ts) runs
+Codex for the room.
+
+This adapter gives Codex the messages it missed, lets it look up
+earlier decisions and brings its reply back to the conversation.
+Keeping conversations separate matters more than reusing a thread.
+If Codex resumes the wrong thread, the adapter stops before sending
+any messages.
+
+## One shared place to ask
+
+People can ask questions without setting up individual Codex sessions.
+The host runs this adapter in a worker assigned to one coworker in
+one conversation.
 
 When delivery resumes, first check for a saved answer, then reuse the
 saved thread if its tools still fit the request. Start a replacement
@@ -35,7 +47,7 @@ message text and discovery results are RBel data.
 (codex-app-server/use-transport outbound inbound)
 ```
 
-## Read the graph during a turn
+## Which earlier decisions can Codex use?
 
 To find a decision, Codex can search for a phrase and then browse from
 the conversation and message numbers in a result. The host supplies the
@@ -95,7 +107,7 @@ search and browse can also resume inside a message.
       (record/create 'status_code 200 'complete t 'output_text line))))
 ```
 
-## Start or resume a thread
+## Keeping conversations separate
 
 A new conversation needs a thread ID. After a restart the worker asks
 Codex to resume the saved thread and checks the returned ID before
@@ -119,12 +131,16 @@ sending any messages. A different ID stops the delivery.
       id)))
 ```
 
-## Give Codex the messages it missed
+## What Codex sees in a post
+
+People can refer to an image in an earlier post or attach one to a
+new question. The host supplies the file name, media type, size and
+hash. The worker selects supported images and gives the host their
+hashes so it can supply the authorized image data.
 
 The host supplies earlier messages separately from the current request.
 Both carry the author and text. History uses `input_text` and the current
-request uses `text`. For images, the worker passes a reference so the
-host can supply the authorized image.
+request uses `text`.
 
 A resumed thread already holds its own replies. A replacement thread needs
 the assistant’s earlier answers too. Keep their original role so a quoted
@@ -133,18 +149,34 @@ request in an answer cannot become a new user message.
 ```rbel code
 ; The parent substitutes only authorized image handles before writing to
 ; the provider. Large base64 strings never pass through the interpreter.
+(define-function supported-image? (file)
+  (contains? '("image/png" "image/jpeg" "image/gif" "image/webp") (second file)))
+
+(define-function create--image (file history)
+  (record/create "type" (if history "input_image" "image")
+    (if history "image_url" "url") (record/create "attachment" (first (drop file 3)))))
+```
+
+```rbel example=image-handle
+(create--image '("plan.png" "image/png" "42" "hash") t)
+=> (object ("type" "input_image") ("image_url" (object ("attachment" "hash"))))
+```
+
+To keep track of who said what, the worker puts the author and text
+together before any images.
+
+```rbel code
 (define-function content (row history)
   (let (author text quote ref source time files) row
-    (let images (filter (when (pair? files) files) (function (file)
-                   (contains? '("image/png" "image/jpeg" "image/gif" "image/webp") (second file))))
+    (let images (filter (when (pair? files) files) supported-image?)
       (prepend
-        (map images (function (file)
-          (record/create "type" (if history "input_image" "image")
-            (if history "image_url" "url") (record/create "attachment" (first (drop file 3))))))
+        (map images (function (file) (create--image file history)))
         (record/create "type" (if history "input_text" "text")
           "text" (rbel/capability "write-rbel"
             (list 'object (list "author" author) (list "text" text))))))))
 ```
+
+## Who said what in earlier messages?
 
 Codex accepts earlier assistant replies as `output_text`. A replacement
 can replay 32 posts at a time because failure discards the new thread.
@@ -197,6 +229,23 @@ running to failed, with exit code 1. The command line, output and
 provider ID stay private.
 
 ```rbel code
+(define-function activity-state (status code done)
+  (if (not done) "running"
+      (contains? '("cancelled" "canceled" "interrupted") status) "stopped"
+      (or (contains? '("failed" "declined" "error") status)
+          (and (integer? code) (not (= code 0)))) "failed"
+      "completed"))
+```
+
+```rbel example=command-status
+(activity-state "completed" 1 t)
+=> "failed"
+
+(activity-state "interrupted" 1 t)
+=> "stopped"
+```
+
+```rbel code
 (define-function activity-reporter ()
   (bel/with (ids nil agents nil)
     (function (item done)
@@ -219,11 +268,7 @@ provider ID stay private.
         (when (and label id (string? id))
           (unless (get id ids)
             (set ids (prepend ids (list id (+ 1 (length ids))))))
-          (let state (if (not done) "running"
-                          (contains? '("cancelled" "canceled" "interrupted") status) "stopped"
-                          (or (contains? '("failed" "declined" "error") status)
-                              (and (integer? code) (not (= code 0)))) "failed"
-                          "completed")
+          (let state (activity-state status code done)
             (emit "progress" (append label " " state)
               (list (second (get id ids)) (second category) label state
                     (if (integer? code) code 'null)))))))))
@@ -324,11 +369,20 @@ checkpoint available for the next attempt.
   (when (and saved (not (= active-thread saved))) (error 'wrong-codex-thread)))
 ```
 
+## Messages between mentions
+
+People can keep talking between mentions. The host uses the saved
+position to supply the posts the coworker missed. The third part of
+each message reference gives its number in the conversation.
+
 Include the parent only at the start of history, when replacing a thread
 or when the parent has attachments. Advance the saved message number
 only after ordinary replay succeeds.
 
 ```rbel code
+(define-function message-number (row)
+  (let (author text quote ref source time files) row (third ref)))
+
 (define-function replay--history (fields through protocol upgrade)
   (with (messages (record/get fields "messages") parent (record/get fields "parent")
          rows (when (pair? messages) messages)
@@ -337,8 +391,13 @@ only after ordinary replay succeeds.
     (inject-history active-thread (if include-parent (prepend rows parent) rows)
                     upgrade (or (record/get fields "actor") "assistant"))
     (when (and rows (not upgrade))
-      (let last-id (third (first (drop (first (reverse rows)) 3)))
+      (let last-id (message-number (first (reverse rows)))
         (emit "save" active-thread last-id protocol)))))
+```
+
+```rbel example=history-position
+(message-number '("member" "Hello" null ("room" "message" 8) null 0 nil))
+=> 8
 ```
 
 The checkpoint lookup runs before either step. A cached reply skips
