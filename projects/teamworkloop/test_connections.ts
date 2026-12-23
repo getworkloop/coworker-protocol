@@ -22,10 +22,20 @@ const reader = (stream: ReadableStream<Uint8Array>) =>
     .getReader();
 const output = reader(host.stdout);
 const logs = reader(host.stderr);
-async function expect(event: string, stage?: string, id?: number) {
+async function expect(
+  event: string,
+  stage?: string,
+  id?: number,
+  expectedLine?: string,
+) {
   const line = (await logs.read()).value;
   assert(line, "missing " + event);
-  const { connection, time, historyMs, ...fields } = JSON.parse(line);
+  const { connection, time, historyMs, firstLine, invitationMs, ...fields } =
+    JSON.parse(line);
+  assert.equal(firstLine, expectedLine);
+  if (expectedLine) {
+    assert(Number.isInteger(invitationMs) && invitationMs >= 0);
+  } else assert.equal(invitationMs, undefined);
   assert(Number.isSafeInteger(connection));
   if (id !== undefined) assert.equal(connection, id);
   assert.equal(new Date(time).toISOString(), time);
@@ -65,12 +75,17 @@ try {
   const idle = await tls(await dial());
   await idle.handshake();
   const idleId = await expect("invitation_timeout");
-  await expect("disconnected", "invitation", idleId);
+  await expect("disconnected", "invitation", idleId, "none");
   idle.close();
   const early = await tls(await dial());
   await early.handshake();
   early.close();
-  await expect("disconnected", "invitation");
+  await expect("disconnected", "invitation", undefined, "none");
+  const partial = await tls(await dial());
+  await partial.write(new TextEncoder().encode("desktop-v2 private-fragment"));
+  await partial.closeWrite();
+  await expect("disconnected", "invitation", undefined, "partial");
+  partial.close();
   const rejected = await tls(await dial());
   await send(rejected, "desktop-v2 private-invalid-token");
   const rejectedId = await expect("rejected");

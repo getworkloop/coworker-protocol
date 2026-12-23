@@ -398,7 +398,18 @@ a successful connection might produce these events.
 - On `socket_error` or `disconnected`, check `stage` for the last host
   state (`invitation`, `rejected`, `history`, or `ready`).
 
-These events omit addresses, identities, tokens, and message contents.
+For a disconnect at `invitation`, `invitationMs` measures time since TLS
+completed. Check `firstLine` to see how far the first request got.
+
+- `none` means the host saw no decoded text.
+- `partial` means text arrived but the host never queued a complete line.
+- `queued` means a complete line was waiting for the interpreter. Check for
+  slow store operations at the same time.
+- `dispatched` means the interpreter took the line but the host had no
+  authentication result when the socket closed.
+
+A disconnect alone cannot distinguish a Desktop cancellation from a network
+interruption. These events omit addresses, identities, tokens, and message contents.
 Run `deno run -A projects/teamworkloop/test_connections.ts` after building
 the host to exercise the diagnostics with a temporary room.
 

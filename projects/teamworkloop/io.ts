@@ -119,6 +119,7 @@ const connections = new Map<
   number,
   {
     stage: Stage;
+    firstLine?: "partial" | "queued" | "dispatched";
     since: number;
     desktop?: boolean;
     rbel?: boolean;
@@ -141,9 +142,16 @@ function diagnostic(
   stage?: Stage,
   historyMs?: number,
 ) {
+  const pending = event === "disconnected" && stage === "invitation"
+    ? connections.get(connection)
+    : undefined;
   console.error(JSON.stringify({
     time: new Date().toISOString(),
     connection,
+    firstLine: pending ? pending.firstLine ?? "none" : undefined,
+    invitationMs: pending
+      ? Math.round(performance.now() - pending.since)
+      : undefined,
     event,
     stage,
     historyMs,
@@ -177,6 +185,10 @@ function lines(socket: TLSSocket, live: boolean) {
   socket.setEncoding("utf8");
   socket.on("data", (part: string) => {
     buffer += part;
+    const state = connections.get(id);
+    if (state?.stage === "invitation" && !state.firstLine && part.length) {
+      state.firstLine = "partial";
+    }
     let end;
     while ((end = buffer.indexOf("\n")) >= 0) {
       if (end > 16 * 1024 * 1024) {
@@ -185,6 +197,7 @@ function lines(socket: TLSSocket, live: boolean) {
       }
       if (++pending >= 128) socket.pause();
       socket.setTimeout(0);
+      if (state?.firstLine === "partial") state.firstLine = "queued";
       emit("line", id, buffer.slice(0, end).replace(/\r$/, ""));
       buffer = buffer.slice(end + 1);
     }
@@ -1168,6 +1181,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         const peer = Number(row[1]);
         sockets.get(peer)?.emit("consumed");
         const state = connections.get(peer);
+        if (state?.firstLine === "queued") state.firstLine = "dispatched";
         const line = row[2];
         if (
           state?.stage === "invitation" && typeof line === "string" &&
