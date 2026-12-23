@@ -31,12 +31,14 @@ overhead. Other work includes sending, admission and completion.
   history and rechecks the current state of matching past admissions.
   Each current-state lookup searches the version list again. This gives
   quadratic work for a growing history of completed Echo requests.
-- [Packing](log.rbel.md#L15) walks Bel values and adds type tags. The
+- At the measured revision, packing walked Bel values and added type tags. The
   conversation records include a growing list of message references.
   JSON measures encoding the tagged data. The SQLite host time includes
   request parsing, checking the log position, insertion and commit.
   Times sum the three writes within each request. The CSV also separates
   writer preparation, the host call boundary and return from the writer.
+  The current [log codec](log.rbel.md#preserve-data) performs both steps in
+  one host call. New runs leave Pack blank and report the total in JSON.
 - Separate probes after turn one in memory took 0.61 ms for the Echo
   transform, 1.18 ms for authorization and 1.79 ms for a conversation read
   including authorization. These include evaluator entry and printing.

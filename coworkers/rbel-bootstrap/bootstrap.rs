@@ -149,6 +149,7 @@ mod document;
 mod document_repl;
 mod eval;
 mod json;
+mod log_entry;
 mod source;
 mod streams;
 mod subprocess;

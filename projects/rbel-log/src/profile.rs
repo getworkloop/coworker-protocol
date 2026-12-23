@@ -42,20 +42,16 @@ fn echo_timings() {
         }
         Ok(value)
     });
-    // Keep the codec intact and delimit packing and the nested JSON encoding.
+    // Measure one host encoding call. The historical pack column stays empty.
     let mut codec = include_str!("../log.rbel.md").to_owned();
     if mode == "timed" {
-        let original = "(std/json/encode-tagged (pack value))";
-        assert!(codec.contains(original));
+        let original = "(encode--entry value)";
+        assert_eq!(codec.matches(original).count(), 1);
         codec = codec.replace(original, r#"(do (rbel/capability "mark" 0)
-            (let packed (pack value)
+            (let encoded (encode--entry value)
               (rbel/capability "mark" 0)
-              (let encoded (std/json/encode-tagged packed)
-                (rbel/capability "mark" 0)
-                encoded)))"#);
-    }
-    if mode == "timed" {
-        codec = codec.replace("(def append (cap expected value)", "(def append (cap expected value) (rbel/capability \"mark\" 0)")
+              encoded))"#)
+            .replace("(define-function append (cap expected value)", "(define-function append (cap expected value) (rbel/capability \"mark\" 0)")
             .replace("(if (= result", "(rbel/capability \"mark\" 0) (if (= result");
     }
     host.load_document_source(Path::new("log.rbel.md"), &codec).unwrap();
@@ -80,7 +76,7 @@ fn echo_timings() {
         events.borrow_mut().clear();
         scans.borrow_mut().clear();
         let ask = measure(&mut host, r#"(ask 'echo "hello")"#, "\"HELLO\"");
-        let mut parts = [0.; 6];
+        let mut parts = [0.; 5];
         let mut lookup = 0.;
         if mode == "timed" {
             let scan_times = scans.borrow();
@@ -89,8 +85,8 @@ fn echo_timings() {
                 lookup += pair[1].duration_since(pair[0]).as_secs_f64() * 1000.;
             }
             let stamps = events.borrow();
-            assert_eq!(stamps.len(), 2 * 7);
-            for write in stamps.chunks_exact(7) {
+            assert_eq!(stamps.len(), 2 * 6);
+            for write in stamps.chunks_exact(6) {
                 for (i, pair) in write.windows(2).enumerate() {
                     parts[i] += pair[1].duration_since(pair[0]).as_secs_f64() * 1000.;
                 }
@@ -101,7 +97,7 @@ fn echo_timings() {
         let read = measure(&mut host, "(do (cwr/read--resource bench-echo runner/thread '(echo)) nil)", "nil");
         let scan = measure(&mut host, "(cwr/next--response bench-echo '(echo))", "nil");
         let other = measure(&mut host, "(cwr/next--response bench-mirror '(mirror))", "nil");
-        println!("ROW {mode},{n},{ask},{echo},{auth},{read},{scan},{other},{lookup},{},{},{},{},{},{}",
-                 parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]);
+        println!("ROW {mode},{n},{ask},{echo},{auth},{read},{scan},{other},{lookup},{},,{},{},{},{}",
+                 parts[0], parts[1], parts[2], parts[3], parts[4]);
     }
 }
