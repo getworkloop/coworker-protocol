@@ -1,3 +1,4 @@
+import { strict as assert } from "node:assert";
 import { startTestRoom } from "./test_room.ts";
 
 const root = Deno.makeTempDirSync();
@@ -23,6 +24,63 @@ try {
       throw Error("Evidence leaked via prompt");
     }
     console.log(answer.text);
+
+    const parent = await a.createChannel!("#coworkers", crypto.randomUUID());
+    const parentId = parent.ref[2];
+    const source = await parent.sendMessage("Start discovery here");
+    const sourceId = source.messageRef[2];
+    const branches: (typeof parent)[] = [];
+    for (
+      const title of [
+        "invocation context",
+        "conversation metadata",
+        "desktop experience",
+        "coworker discovery tools",
+        "end-to-end verification",
+      ]
+    ) {
+      branches.push(await a.createConversation(title, parentId, sourceId));
+    }
+    await a.createConversation(branches[3].title, a.conversations[0].ref[2]);
+    async function navigate(room: typeof parent) {
+      const reply = await (await room.sendMessage("@assistant navigate"))
+        .completion;
+      return JSON.parse(reply.text);
+    }
+    async function checkBranches() {
+      assert.deepEqual(await navigate(parent), {
+        conversation: { conversation_id: parentId, title: parent.title },
+        results: branches.map((branch) => ({
+          conversation_id: branch.ref[2],
+          title: branch.title,
+        })),
+        next: null,
+      });
+    }
+    await checkBranches();
+    const branch = branches[3];
+    await branch.rename("Renamed");
+    await checkBranches();
+    const evidence = await navigate(branch);
+    assert.deepEqual(JSON.parse(Deno.readTextFileSync(root + "/origin")), {
+      conversation: {
+        conversation_id: branch.ref[2],
+        title: "Renamed",
+        parent_conversation_id: parentId,
+        parent_title: parent.title,
+        source_message_id: sourceId,
+      },
+      results: [],
+      next: null,
+    });
+    assert.deepEqual(evidence.results[0], {
+      conversation_id: parentId,
+      title: parent.title,
+      message_id: sourceId,
+      author: "randall",
+      text: "Start discovery here",
+    });
+    console.log("Five empty branches, rename and source citation passed");
   } finally {
     await pair.close();
   }

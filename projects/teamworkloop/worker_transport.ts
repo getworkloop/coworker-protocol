@@ -7,6 +7,7 @@ type Fields = [string, string | number][];
 // that means no matching rows or no continuation.
 export type DiscoveryPage = (
   | ["results", Fields[] | ""]
+  | ["conversation", Fields]
   | ["next", Fields | ""]
 )[];
 

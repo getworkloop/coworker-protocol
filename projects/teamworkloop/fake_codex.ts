@@ -36,6 +36,40 @@ for await (
     .pipeThrough(new TextLineStream())
 ) {
   const { id, method, params, result } = JSON.parse(line);
+  if (discoveryThread && !method && [55, 56].includes(id)) {
+    assert.ok(result.success);
+    type Row = [string, string | number][];
+    const raw = Object.fromEntries(
+      readValue<[string, unknown][]>(result.contentItems[0].text),
+    ) as {
+      conversation?: Row;
+      results: Row[];
+      next: Row | null;
+    };
+    const page = {
+      conversation: raw.conversation && Object.fromEntries(raw.conversation),
+      results: raw.results.map((row) => Object.fromEntries(row)),
+      next: raw.next && Object.fromEntries(raw.next),
+    };
+    if (id === 55 && page.conversation?.source_message_id) {
+      Deno.writeTextFileSync(root + "/origin", JSON.stringify(page));
+      tool(56, "cwr_browse_conversation", {
+        conversation_id: page.conversation.parent_conversation_id,
+        message_id: page.conversation.source_message_id,
+      });
+      continue;
+    }
+    message(discoveryThread, JSON.stringify(page));
+    send({
+      method: "turn/completed",
+      params: {
+        threadId: discoveryThread,
+        turn: { id: "turn/start", status: "completed" },
+      },
+    });
+    discoveryThread = "";
+    continue;
+  }
   if (discoveryThread && !method && [51, 52, 53, 54].includes(id)) {
     if (!result.success) throw Error("discovery failed at " + id);
     const text = result.contentItems[0].text.trimEnd();
@@ -149,6 +183,7 @@ for await (
         ) !== [
           ...(observe ? ["cwr_list_actions", "cwr_invoke_action"] : []),
           "cwr_list_conversations",
+          "cwr_navigate_conversation",
           "cwr_search_conversations",
           "cwr_browse_conversation",
         ].join(",")
@@ -172,6 +207,11 @@ for await (
         "conversation_id",
       ]);
       const index = { type: "integer", minimum: 1 };
+      assert.deepEqual(schemas.get("cwr_navigate_conversation")?.required, []);
+      assert.deepEqual(schemas.get("cwr_navigate_conversation")?.properties, {
+        conversation_id: index,
+        branch_id: index,
+      });
       assert.deepEqual(schemas.get("cwr_search_conversations")?.properties, {
         query: { type: "string", minLength: 1, maxLength: 128 },
         conversation_id: index,
@@ -333,6 +373,11 @@ for await (
       });
     }
     const body = post.text;
+    if (body === "@assistant navigate") {
+      discoveryThread = threadId;
+      tool(55, "cwr_navigate_conversation", {});
+      continue;
+    }
     if (body === "@assistant find the decision") {
       discoveryThread = threadId;
       tool(51, "cwr_list_conversations", {});

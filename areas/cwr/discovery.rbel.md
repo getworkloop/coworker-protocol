@@ -8,7 +8,7 @@ leaves that evidence out, even if it answers the question.
 Call `cwr/discover--conversations` to list conversations, search for a
 phrase or read from a message. The [host](../../projects/teamworkloop/cwr.rbel.md)
 supplies the session, the conversation where the question arrived, the
-request message and a directory of conversation numbers and public titles.
+request message and a directory of conversation numbers, titles, parent IDs and source message IDs.
 The assistant chooses the operation, search phrase and starting position.
 
 ## Who can read the evidence?
@@ -83,7 +83,7 @@ ends on the next page. The second result gives the next offset, or
 
 ## Cite a message or continue reading
 
-A title alone identifies a conversation. A message adds its number,
+Conversation IDs survive title changes. A message adds its number,
 author and excerpt so the assistant can cite the original post.
 
 ```rbel code
@@ -204,7 +204,7 @@ fills, the first readable conversation marks where to resume.
          read-message (function (key ref anchor)
                         (read--visible-message key ref source read-shared anchor)))
     (while (and directory (not (record/get page 'next)))
-      (with ((number title) (first directory)
+      (with ((number title . metadata) (first directory)
              ref (cwr/create--ref graph 'conversation number)
              thread (read-shared ref))
         (if (not thread) (when room (error 'unavailable))
@@ -216,6 +216,45 @@ fills, the first readable conversation marks where to resume.
         (set room nil position '(nil 0) directory (unless browse (rest directory)))))
     (record/create "results" (reverse (record/get page 'rows))
                    "next" (record/get page 'next))))
+```
+
+## Navigate from a conversation
+
+With no arguments, `cwr_navigate_conversation` starts where the request
+arrived. Supply `conversation_id` to inspect another readable conversation.
+The `conversation` record survives an empty page. Its parent and source
+are optional. A source must also be a browsable post in that parent.
+Omission leaves the relationship unknown to this audience.
+
+Filter by the stored parent before paging. Only readable direct children
+appear in `results`. Pass all of `next` back to continue the same listing.
+
+```rbel code
+(def visible--origin (entry directory graph read-shared source)
+  (with (parent (third entry) post (third (rest entry))
+         row (and parent (> parent 0) (get parent directory))
+         ref (and row (cwr/create--ref graph 'conversation parent))
+         thread (and ref (read-shared ref)))
+    (when thread
+      (let key (and post (> post 0) (cwr/create--ref graph 'message post))
+        (append (record/create "parent_conversation_id" parent "parent_title" (take (second row) 160))
+          (when (and key (contains? (record/get thread 'message_refs) key)
+                     (read--visible-message key ref source read-shared nil))
+            (record/create "source_message_id" post)))))))
+
+(def navigate--conversation (directory graph read-shared source number cursor)
+  (let entry (get number directory)
+    (unless (and entry (read-shared (cwr/create--ref graph 'conversation number)))
+      (error 'unavailable))
+    (with (children (filter directory (function (row) (= number (third row))))
+           page (collect--conversations children graph read-shared source nil nil cursor '(nil 0))
+           next (record/get page "next"))
+      (record/create "conversation"
+        (append (create--discovery-row number (second entry) nil nil nil)
+                (visible--origin entry directory graph read-shared source))
+        "results" (record/get page "results")
+        "next" (when next (record/create "conversation_id" number
+                                         "branch_id" (record/get next "conversation_id")))))))
 ```
 
 ## Ask about an earlier decision
@@ -233,6 +272,8 @@ only makes sense within a specific message.
          audience (third (cwr/read--record graph actor origin checkpoint))
          request (third (rest (cwr/read--record graph actor source checkpoint)))
          read-shared (function (ref) (read--shared-record graph actor audience ref checkpoint))
+         navigate (= mode "cwr_navigate_conversation")
+         cursor (read--position args "branch_id")
          search (= mode "cwr_search_conversations")
          browse (= mode "cwr_browse_conversation")
          query (record/get args "query")
@@ -240,13 +281,16 @@ only makes sense within a specific message.
          anchor (read--position args "message_id")
          offset (or (read--position args "offset") 0))
     (unless (and (= origin (record/get request 'conversation_ref))
-                 (or search browse (= mode "cwr_list_conversations"))
+                 (or navigate search browse (= mode "cwr_list_conversations"))
+                 (or navigate (not cursor))
                  (or (not anchor) search browse)
                  (or (= offset 0) anchor)
                  (or room (not (or browse anchor)))
                  (if search (and query (string? query) (<= (length query) 128)) (not query)))
       (error 'invalid-discovery))
-    (collect--conversations directory graph read-shared source browse query room (list anchor offset))))
+    (if navigate
+        (navigate--conversation directory graph read-shared source (or room (third origin)) cursor)
+        (collect--conversations directory graph read-shared source browse query room (list anchor offset)))))
 (export discover--conversations)
 ```
 

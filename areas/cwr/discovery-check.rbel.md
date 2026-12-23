@@ -96,6 +96,28 @@ hidden ID fails just like a request for an unknown ID such as 99.
 (check (= (to-text '(launch response 6)) "(launch response 6)"))
 ```
 
+## Navigate without revealing a restricted origin
+
+Use the same reader and audience as the decision example. A visible
+branch can have a private parent, an older source, no source, or a
+source that belongs elsewhere. Only the shared decision yields a post ID.
+
+```rbel code
+(define-function origin-for (parent post)
+  (record/get (cwr/discover--conversations reader '(demo conversation 1) '(demo message 9)
+    (list (list 1 "branch" parent post) '(2 "secret" 0 0) '(3 "project" 0 0))
+    "cwr_navigate_conversation" nil) "conversation"))
+(set branch-info '(("conversation_id" 1) ("title" "branch")))
+(set with-parent (append branch-info '(("parent_conversation_id" 3) ("parent_title" "project"))))
+(check (= (origin-for 2 4) branch-info))
+(each post '(0 4 5 9 10 99)
+  (check (= (origin-for 3 post) with-parent)))
+(check (= (origin-for 3 6) (append with-parent '(("source_message_id" 6)))))
+(each id '(2 99)
+  (check (not (safe (discover reader "cwr_navigate_conversation"
+                       (list (list "conversation_id" id)))))))
+```
+
 ## Skip a private conversation between pages
 
 The first eight titles fill the page. Conversation 2 comes next in the
@@ -109,7 +131,7 @@ the last entry, the first page already contains every visible title.
   (record/create 'ref 'demo 'runtime_ref 'local 'bindings '((assistant worker))
     'grants '((g assistant (read-resource)))
     'resources (prepend
-      (map titles (function ((id title))
+      (map (prepend titles '(12 "twelve")) (function ((id title))
         (list (list 'demo 'conversation id) '((message_refs nil))
               (if (= id 2) '(a assistant) '(a b assistant)))))
       '((demo message 11) ((conversation_ref (demo conversation 1))) (a b assistant))))))
@@ -124,6 +146,28 @@ the last entry, the first page already contains every visible title.
 (check (= (list-titles titles resume)
           '(("results" ((("conversation_id" 3) ("title" "project")))) ("next" nil))))
 (check (identical? (record/get (list-titles (take titles 9) nil) "next") nil))
+```
+
+## Continue through direct branches only
+
+Conversation 2 is private and sits just beyond the first page. Never
+issue its ID as a cursor or accept it as a starting point.
+
+```rbel code
+(define-function navigate (args)
+  (cwr/discover--conversations directory-reader '(demo conversation 1) '(demo message 11)
+    (prepend (map titles (function ((id title)) (list id title (if (= id 1) 0 1) 0)))
+             '(12 "twelve" 1 0))
+    "cwr_navigate_conversation" args))
+(set branches (navigate nil))
+(check (= (length (record/get branches "results")) 8))
+(set continuation (record/get branches "next"))
+(check (= continuation '(("conversation_id" 1) ("branch_id" 3))))
+(check (= (navigate continuation)
+          '(("conversation" (("conversation_id" 1) ("title" "group")))
+            ("results" ((("conversation_id" 3) ("title" "project")))) ("next" nil))))
+(each id '(1 2 99)
+  (check (not (safe (navigate (list (list "branch_id" id)))))))
 ```
 
 ## Resume at the next visible message

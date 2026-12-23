@@ -142,7 +142,7 @@ interrupt request to send only if the user stops the turn.
           (list "input" (wire-object (list "type" wire-text) (list "additionalProperties" wire-bool)))
           (list "text" (wire-object (list "type" wire-text)))
           (list "conversation_id" wire-index) (list "message_id" wire-index)
-          (list "offset" wire-index)
+          (list "offset" wire-index) (list "branch_id" wire-index)
           (list "query" (wire-object (list "type" wire-text)
             (list "minLength" '(("type" "integer"))) (list "maxLength" '(("type" "integer")))))))
         (list "required" (wire-array wire-text)) (list "additionalProperties" wire-bool)))))

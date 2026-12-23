@@ -123,7 +123,20 @@ try {
   pair = await startTestRoom(root);
   try {
     const branch = pair.a.conversations.find((c) => c.ref[2] === room)!;
-    await (await branch.sendMessage("@assistant next")).completion;
+    // The active audience now includes Justin, who cannot read the source.
+    const navigation = await (await branch.sendMessage("@assistant navigate"))
+      .completion;
+    const parent = pair.a.conversations[0];
+    assert.deepEqual(JSON.parse(navigation.text), {
+      conversation: {
+        conversation_id: room,
+        title: branch.title,
+        parent_conversation_id: parent.ref[2],
+        parent_title: parent.title,
+      },
+      results: [],
+      next: null,
+    });
     assert.equal(last().threadId, id);
     assert.equal(last().seen.split("silent context").length, 2);
     const chat = pair.b.conversations[1];
