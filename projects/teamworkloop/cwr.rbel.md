@@ -860,11 +860,15 @@ In the second case the clock reads 9:09:50 when the 9:10 run finishes.
 The next deadline is still 9:20.
 
 ```rbel example=missed-slots
-(launch/next-slot (record/create 'due 0 'interval 600000) 1380000)
-=> 1800000
+(let step (rbel/integer/from-text "600000")
+  (rbel/integer/to-text
+    (launch/next-slot (record/create 'due 0 'interval step) (rbel/integer/from-text "1380000"))))
+=> "1800000"
 
-(launch/next-slot (record/create 'due 600000 'interval 600000) 590000)
-=> 1200000
+(let step (rbel/integer/from-text "600000")
+  (rbel/integer/to-text
+    (launch/next-slot (record/create 'due step 'interval step) (rbel/integer/from-text "590000"))))
+=> "1200000"
 ```
 
 The [interval test](test_interval.rbel.md) follows the hourly example

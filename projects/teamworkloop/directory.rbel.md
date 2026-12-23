@@ -71,8 +71,9 @@ Keep that spelling in saved records so a room can move back to an older
 host. The private reader gives us integers for new posts.
 
 ```rbel code
+(set last-unary (rbel/integer/from-text "65535"))
 (define-function saved-time (time)
-  (if (and (integer? time) (or (> time 65535) (< time -65535)))
+  (if (and (integer? time) (or (> time last-unary) (< time (- 0 last-unary))))
       (list 'number (rbel/integer/to-text time))
       time))
 
