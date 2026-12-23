@@ -699,12 +699,17 @@ expected type, converts the children and applies any `on-read` function.
         (bel/err "Expected a comma or closing brace after the object field"))))
 (export json/reader/node-object-items)
 
+(define-function json/reader/nullable-string? (kind)
+  (or (= kind '("string" "null")) (= kind '("null" "string"))))
+(export json/reader/nullable-string?)
+
 (def json/reader/node-value (node (o schema) (o conversion))
   (if (bel/id schema 'false) (bel/err 'json-schema-mismatch))
   (if (bel/id schema t) (set schema nil))
   (bel/withs ((kind raw) node
           expected (record/get schema "type"))
     (if (and expected (not (= expected kind))
+             (not (and (std/json/reader/nullable-string? expected) (bel/in kind "null" "string")))
              (not (and (= expected "integer") (= kind "number")
                       (or (rbel/integer/compact? raw) (integer? raw)))))
         (bel/err 'json-schema-mismatch))
@@ -814,6 +819,10 @@ An empty object also becomes `nil`.
 
 ### Supported schema checks
 
+A type of `["string", "null"]` accepts either value in either schema order.
+Both null and empty text decode to nil. Encoding nil with this union writes null.
+Use the single type `"string"` when nil should produce empty text.
+
 The reader currently understands type, items, properties, and required. Reject other
 constraints rather than silently ignoring them, including in nested schemas.
 
@@ -843,7 +852,8 @@ constraints rather than silently ignoring them, including in nested schemas.
         (bel/err 'invalid-json-schema-entry))
     (let (key value) entry
       (if (= key "type")
-          (if (not (bel/in value "null" "boolean" "string" "number" "integer" "array" "object"))
+          (if (not (or (std/json/reader/nullable-string? value)
+                       (bel/in value "null" "boolean" "string" "number" "integer" "array" "object")))
               (bel/err 'unsupported-json-schema-type))
           (= key "items") (std/json/reader/check-schema value)
           (= key "properties") (std/json/reader/check-properties value)
@@ -868,7 +878,9 @@ Encoding still requires enough type information to choose a JSON representation.
       (map (std/json/last-fields (bel/cdr value))
            (fn ((key item))
              (list key
-               (if (= key "items") (std/json/schema/external item)
+               (if (and (= key "type") (bel/id (type item) 'pair) (bel/id (bel/car item) 'array))
+                   (bel/cdr item)
+                   (= key "items") (std/json/schema/external item)
                    (= key "properties")
                    (do (if (not (and (bel/id (type item) 'pair) (bel/id (bel/car item) 'object)))
                            (bel/err 'invalid-json-schema-properties))
@@ -1304,6 +1316,8 @@ The schema selects how to turn an RBel value into a JSON value.
   (if (bel/id schema 'false) (bel/err 'json-schema-mismatch))
   (if (bel/id schema t) (set schema nil))
   (let type (record/get schema "type")
+    (if (std/json/reader/nullable-string? type)
+        (set type (if value "string" "null")))
     (if (= type "string")
         (if (string? value) value (bel/err 'json-schema-mismatch))
         (= type "boolean")
