@@ -23,7 +23,9 @@ with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
 import json, sys
 from pathlib import Path
 args = json.load(sys.stdin)
-if len(args) == 2:
+if args == ["invalid reply"]:
+    print('["answer",false]')
+elif len(args) == 2:
     assert "coworkers/bin/rbel run projects/echo" in args[1]
     assert "Echo demo" in args[0]
     marker = Path(__file__).with_name("interrupted")
@@ -51,6 +53,10 @@ else:
 
     start("docs")
     if not live:
+        invalid = subprocess.run(
+            [CLI, "run", PROJECT, "console"], env=dict(env, RBEL_MODEL=model),
+            input='(guide/decide "invalid reply")\n', capture_output=True, text=True, timeout=60)
+        assert invalid.returncode and "did not match schema" in invalid.stderr, invalid
         failed = start("guide", stderr=subprocess.PIPE)
         request = subprocess.check_output(
             [CLI, "run", PROJECT, "console"], env=env, text=True, timeout=60,

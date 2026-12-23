@@ -1,6 +1,6 @@
 mod wire;
 mod snapshot;
-use rbel_host::{RbelHost, RbelValue as Value};
+use rbel_host::{JsonSchema, RbelHost, RbelValue as Value};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::io::{self, IsTerminal};
 use std::{env, error::Error, path::Path, thread, time::Duration};
@@ -232,9 +232,16 @@ fn initialize(
         if !Path::new(&program).is_absolute() {
             return Err("RBEL_MODEL requires an absolute executable path".into());
         }
-        host.bind("model", move |input| {
+        // Only the executable sees JSON. Both pipes carry a list of strings.
+        let kind = |name: &str| Value::list(vec![Value::text("type"), Value::text(name)]);
+        let texts = JsonSchema::read(&Value::list(vec![
+            kind("array"),
+            Value::list(vec![Value::text("items"), Value::list(vec![kind("string")])]),
+        ]))?;
+        host.bind_value("model", move |input| {
             use std::io::Write;
             use std::process::{Command, Stdio};
+            let input = texts.encode(&input)?;
             let mut child = Command::new(&program)
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
@@ -246,7 +253,8 @@ fn initialize(
                 return Err(format!("model exited with {}", output.status));
             }
             sent.map_err(|e| e.to_string())?;
-            String::from_utf8(output.stdout).map_err(|e| e.to_string())
+            let reply = std::str::from_utf8(&output.stdout).map_err(|e| e.to_string())?;
+            texts.decode(reply)
         });
     }
     if startup.is_empty() {

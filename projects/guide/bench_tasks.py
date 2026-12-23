@@ -37,10 +37,10 @@ def measure(host, root, helper):
 
         # Two setup records and four per request. Decode outside the timed region.
         query('(do (set changes (map (list 6 7 8 9) '
-              '(fn (pos) (second (log/read "log" pos))))) (length changes))', "4")
+              '(function (pos) (second (log/read "log" pos))))) (length changes))', "4")
         ready = time.monotonic()
-        query('(map (list 10 11 12 13) (fn (pos) '
-              '(log/append "log" pos (pop changes))))', "(11 12 13 14)")
+        query('(bel/map (function (pos change) (log/append "log" pos change)) '
+              '(list 10 11 12 13) changes)', "(11 12 13 14)")
         written = time.monotonic()
 
     with closing(sqlite3.connect(db)) as conn:

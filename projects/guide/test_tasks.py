@@ -1,8 +1,9 @@
 """Crash after committing a task but before the worker can acknowledge it."""
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 import os
 from pathlib import Path
 import select
+import sqlite3
 import subprocess
 import tempfile
 
@@ -32,7 +33,7 @@ print('["task", "buy milk"]')
     (root / "cwr.rbel.md").write_text((PROJECT / "cwr.rbel.md").read_text() + r"""
 ```rbel code=pause
 (set original-save tasks/save)
-(def tasks/save (title key)
+(define-function tasks/save (title key)
   (let saved (original-save title key)
     (rbel/write-text (append "saved" (list \lf)) rbel/stdout)
     (rbel/read-line rbel/stdin)
@@ -73,6 +74,11 @@ print('["task", "buy milk"]')
     assert query("(tasks)") == '=> ("buy milk")'
     assert query("(map (history) first)") == "=> (console)"
     print("Task persisted before either reply", flush=True)
+
+    # Keep the route readable by earlier Guide builds.
+    with closing(sqlite3.connect(env["RBEL_LOG"])) as db:
+        routes = db.execute("SELECT value FROM records WHERE collection='routes'").fetchall()
+    assert routes == [('["task","buy milk"]',)], routes
 
     # No model is available on recovery. The stored decision must suffice.
     recovered = start("guide")
