@@ -16,7 +16,15 @@ const runtime = await RbelRuntime.create(wasm, files)
 assert.ok(WebAssembly.Module.exports(new WebAssembly.Module(wasm))
   .some(item => item.name === 'rbel_document_repl_texts' && item.kind === 'function'))
 assert.throws(() => runtime.documentReplSubmit('nil'), /not initialized/)
-const view = runtime.documentReplInit('~@/nested/page.bel')
+const {parse, stringify} = JSON
+let view
+try {
+  JSON.parse = JSON.stringify = () => { throw Error('JSON during REPL source load') }
+  view = runtime.documentReplInit('~@/nested/page.bel')
+} finally {
+  JSON.parse = parse
+  JSON.stringify = stringify
+}
 assert.deepEqual(view, {prompt:'rbel example> ', editing:''})
 assert.equal(runtime.documentReplSubmit('(list').editing, '(list')
 assert.deepEqual(runtime.documentReplSubmit('"café 🚀"'), {

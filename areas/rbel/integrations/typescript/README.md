@@ -9,6 +9,12 @@ nested imports and bundled bindings such as `~cwr`. If a document is missing,
 the error includes its resolved path. See [how sessions isolate workspace
 state](intent.rbel.md).
 
+The browser and TypeScript hosts call `rbel_enable_text_sources` before the
+first load when the module exports it. Each `read-source` key and file is a
+single UTF-8 field prefixed with `s`. An empty file has just the prefix.
+A directory has zero reply bytes. Missing paths return an error. A successful
+`rbel_load` returns zero bytes. Earlier modules and hosts keep the JSON format.
+
 ## Build and verify
 
 From the repository root with Python 3 and Rust's `wasm32-wasip1` target available, run these commands. The [build script](build-wasm.rbel.md) writes the module outside the checkout.

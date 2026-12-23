@@ -42,6 +42,11 @@ impl RbelHost {
     /// to the backing store. A missing key never falls back to the local disk.
     pub fn use_source_capability(&mut self) -> Result<(), String> {
         let callback = self.evaluator.capabilities.get("read-source").cloned();
+        #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+        if callback.is_none() && wasm_host::text_sources_enabled() {
+            self.evaluator.document.reader = Some(Rc::new(wasm_host::read_source));
+            return Ok(());
+        }
         #[cfg(not(all(target_os = "wasi", rbel_wasm_embed)))]
         if callback.is_none() { return Err("missing host capability: read-source".into()); }
         self.evaluator.document.reader = Some(Rc::new(move |key| {

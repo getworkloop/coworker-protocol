@@ -3,6 +3,7 @@ use super::{document_repl, eval, json, RbelHost, Value};
 use std::cell::{Cell, RefCell};
 
 thread_local! {
+    static TEXT_SOURCES: Cell<bool> = const { Cell::new(false) };
     static REUSE_EVALUATOR: Cell<bool> = const { Cell::new(false) };
     // Keep an oversized successful evaluation until the host copies it.
     // Re-evaluating to size the buffer could repeat a committed operation.
@@ -59,6 +60,34 @@ pub(super) fn call(name: &str, request: Value) -> Result<Value, String> {
         let value = json::request(&eval::list([eval::symbol("encode"), request]))?;
         document_repl::bel_text(value)?.into_bytes()
     };
+    let response = exchange(name, &encoded)?;
+    if texts { return text_reply(&response).map_err(|error| format!("host capability {name}: {error}")); }
+    let text = std::str::from_utf8(&response).map_err(|_| "host returned invalid UTF-8")?;
+    json::request(&eval::list([eval::symbol("decode"), eval::text_value(text)]))
+        .map_err(|error| format!("host capability {name} returned invalid JSON: {error}"))
+}
+
+// A host opts in before loading its first document. Older clients still send JSON.
+// The single-text prefix distinguishes an empty file from a directory (no bytes).
+#[no_mangle]
+pub extern "C" fn rbel_enable_text_sources() {
+    TEXT_SOURCES.with(|enabled| enabled.set(true));
+}
+
+pub(super) fn text_sources_enabled() -> bool {
+    TEXT_SOURCES.with(Cell::get)
+}
+
+pub(super) fn read_source(key: &str) -> Result<Option<String>, String> {
+    let response = exchange("read-source", format!("s{key}").as_bytes())?;
+    match response.as_slice() {
+        [] => Ok(None),
+        [b's', text @ ..] => Ok(Some(std::str::from_utf8(text).map_err(|_| "invalid UTF-8 source")?.to_owned())),
+        _ => Err("invalid source reply".into()),
+    }
+}
+
+fn exchange(name: &str, encoded: &[u8]) -> Result<Vec<u8>, String> {
     let mut response = vec![0_u8; 1_048_576];
     let mut n = unsafe { imported_call(name.as_ptr(), name.len(), encoded.as_ptr(), encoded.len(),
                           response.as_mut_ptr(), response.len()) };
@@ -72,13 +101,12 @@ pub(super) fn call(name: &str, request: Value) -> Result<Value, String> {
     if n == i32::MIN { return Err("host response too large".into()); }
     let length = n.unsigned_abs() as usize;
     if length > response.len() { return Err("host response too large".into()); }
-    if texts && n >= 0 {
-        return text_reply(&response[..length]).map_err(|error| format!("host capability {name}: {error}"));
+    response.truncate(length);
+    if n < 0 {
+        let text = std::str::from_utf8(&response).map_err(|_| "host returned invalid UTF-8")?;
+        return Err(format!("host capability {name}: {text}"));
     }
-    let text = std::str::from_utf8(&response[..length]).map_err(|_| "host returned invalid UTF-8")?;
-    if n < 0 { return Err(format!("host capability {name}: {text}")); }
-    json::request(&eval::list([eval::symbol("decode"), eval::text_value(text)]))
-        .map_err(|error| format!("host capability {name} returned invalid JSON: {error}"))
+    Ok(response)
 }
 
 #[no_mangle]
@@ -125,7 +153,8 @@ pub unsafe extern "C" fn rbel_load(input: *const u8, size: usize,
         let entry = std::str::from_utf8(std::slice::from_raw_parts(input, size))
             .map_err(|_| "invalid UTF-8 source path")?;
         host.load_document(std::path::Path::new(entry))?;
-        Ok("null".into())
+        // A successful text load only acknowledges completion.
+        Ok(if text_sources_enabled() { String::new() } else { "null".into() })
     });
     write_result(result, output, capacity)
 }
