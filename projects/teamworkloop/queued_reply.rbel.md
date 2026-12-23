@@ -23,7 +23,7 @@ a network listener.
       (let answer
         (run room source
           (function (through)
-            (let (instructions messages current parent model version)
+            (let (instructions messages current parent model version context)
                  (request "undelivered" through source "" room)
               (record/create 'invocation_ref key 'messages (append (list-values messages) (list current)))))
           "Read cwr_deliver. Reply to the last message by calling cwr_reply once."
