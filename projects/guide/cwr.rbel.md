@@ -32,21 +32,17 @@ at least one word. Once Docs supplies the manual, only an answer is valid.
 
 ## Keep the first decision
 
-The records store holds JSON text so earlier decisions remain readable.
-Two workers can choose at the same time. Both use the decision returned
-by the store, even when another worker saved it first.
+The host stores the list in the same format as earlier decisions. A
+concurrent worker may have saved a different decision first. Always use
+the choice returned by the store.
 
 ```rbel code=routes
-(set guide/route-schema '(("type" "array") ("items" (("type" "string")))))
-
 (define-function guide/saved (key)
-  (let saved (rbel/capability "records" (list "get" "routes" key))
-    (unless (identical? saved 'null) (json/decode saved guide/route-schema))))
+  (let saved (rbel/capability "records" (list "get-list" "routes" key))
+    (unless (identical? saved 'null) saved)))
 
 (define-function guide/save (key choice)
-  (with (encoded (json/encode choice guide/route-schema)
-          stored (rbel/capability "records" (list "put" "routes" key encoded)))
-    (json/decode stored guide/route-schema)))
+  (rbel/capability "records" (list "put-list" "routes" key choice)))
 
 (define-function guide/choose (question key)
   (or (guide/saved key) (guide/save key (guide/decide question))))
