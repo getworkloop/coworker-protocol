@@ -246,6 +246,15 @@ def run(i, case):
                 p.wait()
 
 
+if mode == "inputs":
+    subprocess.run(
+        [host, ":memory:", Path(__file__).with_name("wire.rbel.md")],
+        check=True,
+        timeout=12,
+        stdout=subprocess.DEVNULL,
+    )
+
+
 print(
     "pass", "op", "x", "batch", "ms", "calls", "requested", "live", "status", sep="\t"
 )
