@@ -112,8 +112,15 @@ read or exit promise and returns control to Bel at most 25 ms into each
 wait, subject to host scheduling. Other runnable Bel threads can then run.
 Keep waits outside atomic sections such as the right hand side of `set`.
 This is cooperative scheduling. CPU work and writes under backpressure
-can still delay other threads. With a rebuilt Wasm module, the bridge resizes the buffer for a successful
-encoded host response, including a JSON-wrapped line. If a line exceeds 1 MiB of UTF-8 before encoding, the host cancels that pipe even when the reader has already timed out.
+can still delay other threads.
+
+Rebuild Wasm with the matching TypeScript bridge. Subprocess calls use
+lists of UTF-8 strings. The host returns each line in a one-item list
+and sends status words separately. If a child writes `eof` and exits
+without a newline, the first read returns `"eof"` and the next returns
+`nil`. The bridge can resize its buffer for a completed reply without
+repeating the read. The host cancels the pipe if a line exceeds 1 MiB
+of UTF-8, even when the reader has already timed out.
 
 ## Verify the process host
 

@@ -59,6 +59,26 @@ Deno.test("hosted pipes preserve partial lines, Unicode, deadlines, EOF and exit
   }
 });
 
+Deno.test("a final line that names a pipe status is still text", async () => {
+  const vm = await create();
+  try {
+    for (const line of ["pending", "timeout", "eof"]) {
+      await vm.eval(start);
+      await vm.evalText(
+        "(function (text) (do (rbel/write-text text (third child)) (bel/cls (third child)) t))",
+        line,
+      );
+      assert.equal(await vm.eval(read), line);
+      assert.equal(await vm.eval("(not " + read + ")"), true);
+      await vm.eval(
+        "(do (bel/cls (second child)) (subprocess/wait (first child)) t)",
+      );
+    }
+  } finally {
+    await vm.close();
+  }
+});
+
 Deno.test("a timed-out reader rejects oversized unterminated lines", async () => {
   const host = denoSubprocessHost((exe) => exe === "/bin/cat");
   try {

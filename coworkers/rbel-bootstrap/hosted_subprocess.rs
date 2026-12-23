@@ -4,11 +4,7 @@ use super::*;
 use crate::streams::Streams;
 
 pub(crate) fn call(op: &str, args: &[&str]) -> Result<Value, String> {
-    let request = list(
-        [symbol("array"), text_value(op)]
-            .into_iter()
-            .chain(args.iter().map(|arg| text_value(arg))),
-    );
+    let request = list(std::iter::once(op).chain(args.iter().copied()).map(text_value));
     crate::wasm_host::call("subprocess", request)
 }
 
@@ -26,7 +22,7 @@ fn launch(streams: &mut Streams, args: &[Value]) -> Result<Value, String> {
     }
     let args = words.iter().map(String::as_str).collect::<Vec<_>>();
     let response = proper_list(call("start", &args)?)?;
-    let [_, process, out, input, err] = response.as_slice() else {
+    let [process, out, input, err] = response.as_slice() else {
         return Err("invalid subprocess handles".into());
     };
     Ok(list([
@@ -49,10 +45,10 @@ fn read(key: &str, deadline: &Value) -> Result<Value, String> {
         _ => return Err("expected deadline or nil".into()),
     };
     let result = call("read-line", &[key, &ms])?;
-    if let [Value::Symbol(tag), line] = proper_list(result.clone())?.as_slice() {
-        if tag.as_ref() == "array" {
-            return Ok(line.clone());
-        }
+    // A completed line is a one-item list, even if its text is "eof".
+    // Status strings are bare character lists.
+    if let [line @ (Value::Pair(_) | Value::Nil)] = proper_list(result.clone())?.as_slice() {
+        return Ok(line.clone());
     }
     match bel_text(result)?.as_str() {
         "pending" => Ok(symbol("pending")),
