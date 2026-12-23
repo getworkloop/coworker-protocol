@@ -159,6 +159,9 @@ class Roster(unittest.TestCase):
             self.assertEqual(show("assistant")["integrations"][0]["instructions"], "New pack default")
             self.assertNotIn("reviewer", [row["ref"] for row in run("list-coworkers")])
 
+    def test_graph_records(self):
+        self.check_fixture("graph-replies.rbel.md", "records")
+
     def test_rbel_replies(self):
         with tempfile.TemporaryDirectory() as folder:
             db = Path(folder) / "graph.sqlite"
@@ -172,8 +175,42 @@ class Roster(unittest.TestCase):
             ref = '(object ("ref" "builder"))'
             self.assertEqual(replies, f"(array {ref} {ref} {roster})")
             self.assertIn('("ref" "builder")', roster)
+            self.assertIn('(object ("actions" (array)) ("ref" "person"))', roster)
+            person = run("show-coworker", "person")
+            self.assertIn('("instructions" null)', person)
+            self.assertIn('("model" null)', person)
             self.assertIn('("instructions" "Run the tests after each change.")',
                           run("show-coworker", "builder"))
+
+    def test_declared_numeric_model(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            project = (HERE / "cwr.rbel.md").read_text()
+            (root / "cwr.rbel.md").write_text(project.replace('(model "A")', '(model 7)'))
+
+            def show(flag):
+                return subprocess.check_output(
+                    [CLI, "--graph", ":memory:", flag, "graph", "show-coworker", "assistant"],
+                    cwd=root, text=True)
+
+            self.assertEqual(json.loads(show("--json"))["integrations"][0]["model"], 7)
+            self.assertIn('("model" (number "7"))', show("--rbel"))
+
+    def test_json_batch(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = Path(folder) / "batch.sqlite"
+
+            def run(*args):
+                return json.loads(subprocess.check_output(
+                    [CLI, "--graph", db, "--json", "graph", *args], cwd=HERE, text=True))
+
+            replies = run("run", "builder.rbel")
+            roster = run("list-coworkers")
+            self.assertEqual(replies, [{"ref": "builder"}, {"ref": "builder"}, roster])
+            self.assertEqual(roster[0], {"ref": "person", "actions": []})
+            route, = run("show-coworker", "person")["integrations"]
+            self.assertIsNone(route["instructions"])
+            self.assertIsNone(route["model"])
 
     def test_request_file(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -17,9 +17,8 @@ and `nil` in plain text.
 
 ```rbel code
 (namespace graph-terminal)
-(define-function json-member ((name actions))
-  (list 'object (list "ref" (symbol-to-text name))
-                (list "actions" (prepend (map actions symbol-to-text) 'array))))
+(define-function roster-member ((name actions))
+  (record/create 'ref (symbol-to-text name) 'actions (map actions symbol-to-text)))
 
 (define-function list-text (items)
   (if items
@@ -62,31 +61,35 @@ setting the coworker leaves unspecified.
 ```rbel code
 (define-function describe (session name)
   (let worker (cwr/read--resource session name)
-    (list 'object (list "ref" (symbol-to-text name))
-      (list "default" (symbol-to-text (record/get worker 'default_integration)))
-      (list "integrations" (bel/cons 'array
+    (record/create
+      'ref (symbol-to-text name)
+      'default (symbol-to-text (record/get worker 'default_integration))
+      'integrations
         (map (record/get worker 'integrations)
           (function ((route adapter mode))
-            (list 'object (list "ref" (symbol-to-text route))
-              (list "adapter" (symbol-to-text adapter))
-              (list "instructions" (or (record/get (record/get worker 'integration_instructions) route) 'null))
-              (list "model" (or (record/get (record/get (record/get worker 'integration_preferences) route) 'model) 'null))))))))))
+            (let preferences (record/get (record/get worker 'integration_preferences) route)
+              (record/create
+                'ref (symbol-to-text route)
+                'adapter (symbol-to-text adapter)
+                'instructions (record/get (record/get worker 'integration_instructions) route)
+                'model (record/get preferences 'model))))))))
 ```
 
 ## Run one CLI command
 
 Listing returns the roster. Showing a coworker returns its settings.
-Duplicating or editing a coworker returns its reference.
+Duplicating or editing a coworker returns its reference. The host formats
+these records and lists for JSON and public RBel clients. By default,
+the CLI prints a plain roster or reference and shows settings as JSON.
 
 ```rbel code
-(define-function run (args json)
+(define-function run (args structured)
   (if (= args '("list-coworkers"))
       (let roster (cwr/list--coworkers (project/graph-session))
-        (if json (prepend (map roster json-member) 'array)
+        (if structured (map roster roster-member)
             (list-text (map roster text-member))))
       (and (= (length args) 2) (= (first args) "show-coworker") (second args))
-      (let info (describe (project/graph-session) (text-to-symbol (second args)))
-        (if json info (std/json/encode-tagged info)))
+      (describe (project/graph-session) (text-to-symbol (second args)))
       (and (= (second args) "--name") (third args)
            (or (and (= (first args) "duplicate-coworker") (= (length args) 5)
                     (= (first (drop args 3)) "--from") (first (drop args 4)))
@@ -95,7 +98,7 @@ Duplicating or editing a coworker returns its reference.
              result (if (= (first args) "duplicate-coworker")
                       (cwr/duplicate--coworker (project/graph-session) name (text-to-symbol (first (drop args 4))))
                       (cwr/edit--coworker (project/graph-session) name (edits (drop args 3)))))
-        (if json (list 'object (list "ref" (symbol-to-text result))) (symbol-to-text result)))
+        (if structured (record/create 'ref (symbol-to-text result)) (symbol-to-text result)))
       (error "expected list-coworkers, show-coworker NAME, duplicate-coworker --name NAME --from SOURCE or edit-coworker --name NAME with --default, --instructions or --model")))
 (export run)
 ```
@@ -207,9 +210,9 @@ If Builder already exists, for example, duplication fails and the CLI
 skips the remaining requests. Earlier successful writes stay committed.
 
 ```rbel code
-(def execute--request ((op . fields) session)
+(define-function execute--request ((op . fields) session)
   (if (identical? op 'list-coworkers)
-      (prepend (map (cwr/list--coworkers session) json-member) 'array)
+      (map (cwr/list--coworkers session) roster-member)
       (let name (record/get fields 'name)
         (if (identical? op 'duplicate-coworker)
             (cwr/duplicate--coworker session name (record/get fields 'from))
@@ -217,12 +220,12 @@ skips the remaining requests. Earlier successful writes stay committed.
               (map (record/without fields 'name)
                 (function ((key value))
                   (list (if (identical? key 'default) 'default_integration key) value)))))
-        (list 'object (list "ref" (symbol-to-text name))))))
+        (record/create 'ref (symbol-to-text name)))))
 
 (define-function run-file (source)
   (with (requests (read-requests source)
          session (project/graph-session))
-    (prepend (map requests (function (request) (execute--request request session))) 'array)))
+    (map requests (function (request) (execute--request request session)))))
 (export run-file)
 ```
 
