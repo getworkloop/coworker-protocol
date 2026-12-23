@@ -149,7 +149,7 @@ distinct. Graph requests accept integer IDs.
 Use the matching host binary, documents and adapter together. On their
 private pipes, a command starts with the operation name. Lists use plain
 parentheses, including `()` for an empty list. Integers travel as decimal
-digits. The [TypeScript](wire.ts) and [Rust](../rbel-log/src/wire.rs)
+digits. The [TypeScript](wire.ts) and [Rust](../../coworkers/rbel-bootstrap/wire.rs)
 readers treat the input as data.
 
 A fresh store sends `(ready)`. Wait for it before sending any command.

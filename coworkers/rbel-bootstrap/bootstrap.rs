@@ -1,5 +1,6 @@
 mod data_cache;
 mod native;
+pub mod wire;
 pub use native::RbelValue;
 pub use json::schema::JsonSchema;
 /// An embedded RBel evaluator with host-supplied capabilities.
@@ -703,11 +704,17 @@ fn load_document(path: &str, args: &[String], report: impl FnMut(&mut eval::Eval
 fn evaluate_document(
     label: &str,
     document: &str,
-    mut evaluator: eval::Evaluator,
+    evaluator: eval::Evaluator,
     report: impl FnMut(&mut eval::Evaluator, Value) -> Result<(), String>,
 ) -> Result<eval::Evaluator, String> {
-    document::run_source(&mut evaluator, std::path::Path::new(label), document, report)?;
-    Ok(evaluator)
+    let mut host = RbelHost {
+        evaluator,
+        #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
+        spike_output: None,
+    };
+    wire::bind_private(&mut host);
+    document::run_source(&mut host.evaluator, std::path::Path::new(label), document, report)?;
+    Ok(host.evaluator)
 }
 
 fn run_stdin() -> Result<(), String> {

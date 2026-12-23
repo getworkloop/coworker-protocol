@@ -1,6 +1,6 @@
 //! Private calls and nested values use ordinary RBel lists. Public clients
 //! keep their tagged format. No received name is evaluated.
-use rbel_host::RbelValue as Value;
+use crate::RbelValue as Value;
 use std::{collections::BTreeMap, fmt::Write};
 
 pub fn render(value: &Value) -> Result<String, String> {
@@ -9,9 +9,13 @@ pub fn render(value: &Value) -> Result<String, String> {
     Ok(line)
 }
 
-pub fn bind(host: &mut rbel_host::RbelHost) {
+pub fn bind(host: &mut crate::RbelHost) {
     host.bind_value("write-rbel", |value| Ok(Value::text(&render(&value)?)));
     host.bind_value("read-rbel", |input| parse(&input.as_text()?, Input::Tagged));
+    bind_private(host);
+}
+
+pub(crate) fn bind_private(host: &mut crate::RbelHost) {
     host.bind_value("read-value", |input| parse(&input.as_text()?, Input::Value));
     host.bind_value("read-call", |input| parse(&input.as_text()?, Input::Call));
     host.bind_value("write-call", |input| call(input, false));
@@ -388,7 +392,7 @@ impl<'a> Reader<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rbel_host::RbelHost;
+    use crate::RbelHost;
 
     #[test]
     fn native_calls_and_deno_replies() {

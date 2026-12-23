@@ -41,9 +41,15 @@ def command(request):
     return "(" + " ".join([op, *map(data, args)]) + ")"
 
 
+def read_call(line):
+    """Return the operation followed by its arguments, without evaluation."""
+    return _frame(line, named=True)
+
+
 def reply(line):
     """Read one named reply, preserving nested lists and empty strings."""
-    return _frame(line, named=True)
+    frame = read_call(line)
+    return frame if frame[0] == "ready" else frame[1:]
 
 
 def status_record(line):
@@ -103,9 +109,7 @@ def _frame(line, *, named):
             kind = next(tokens)
             if not re.fullmatch("[a-z][a-z0-9-]*", kind) or kind == "array":
                 raise ValueError("Invalid reply name")
-            result = values(next(tokens))
-            if kind == "ready":
-                result.insert(0, kind)
+            result = [kind, *values(next(tokens))]
         else:
             result = read(next(tokens))
             if not isinstance(result, dict):

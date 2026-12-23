@@ -1,7 +1,9 @@
 # Rehearse the blind comparison offline
 
 Use a fresh temporary database. The answers here are scripted test
-fixtures. They carry a test identity, never Randall's.
+fixtures. They carry a test identity, never Randall's. Include a quoted
+reason with a line break to check that the archive returns the exact
+text the reviewer supplied.
 
 ```rbel code=blind-check
 (namespace scenarios)
@@ -21,15 +23,20 @@ fixtures. They carry a test identity, never Randall's.
       (error 'unknown-role)))
 (define-function office/test--batch (path)
   (scenarios/office/save--comparison path '("test") 1 pretend)
-  (let item (cwr/next--case path t)
+  (with (item (cwr/next--case path t)
+         reason (append "Would regret \"this\"" (list \lf) "twice."))
     (scenarios/office/check--result 'blind-until-finished
       (list (= item (cwr/next--case path)) (length item)
             (safe (cwr/read--experiment path))
             (safe (cwr/answer--case path item 'test-human 4))) '(t 2 nil nil))
-    (cwr/answer--case path item 'test-human -3 "Would regret this.")
+    (cwr/answer--case path item 'test-human -3 reason)
     (scenarios/office/check--result 'cannot-reuse-reply
-      (safe (cwr/answer--case path item 'test-human 1)) nil))
-  (cwr/answer--case path (cwr/next--case path) 'test-human 0)
+      (safe (cwr/answer--case path item 'test-human 1)) nil)
+    (cwr/answer--case path (cwr/next--case path) 'test-human 0)
+    (let cases (record/get (cwr/read--experiment path) 'cases)
+      (unless (contains? (map cases (function (row)
+                 (record/get (record/get row 'human) 'reason))) reason)
+        (error 'changed-review-reason))))
   (scenarios/office/check--result 'two-distinct-outcomes (cwr/next--case path) nil)
   (cwr/regrade--experiment path 'test-grader 'second-v1
     (function (packet) (record/create 'score (if (record/get packet 'decision) -1 0))))
