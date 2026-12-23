@@ -1284,17 +1284,88 @@ Reject missing or extra fields before looking up a session or writing.
           (list (launch/position member conversation message))))))
 ```
 
-Other operations keep their argument order. For discovery, the host
-sends the job key, tool name, arguments and conversation number.
-A rejected discovery returns `null`.
+### Report action failures to the caller
 
-```rbel code=dispatch
-(define-function launch/request (args enabled)
-  (if (or (contains? '("read-through" "read-position" "history") (first args))
-          (and enabled (= (first args) "stop")))
-      (launch/named-command (first args) (rest args))
-      (launch/positional args enabled)))
+A missing message and a hidden one look the same to the caller. Translate
+those failures to `denied` and let unexpected errors propagate. Workers
+receive a status code. Members receive the operation and request key so
+they can match the error to the action.
+
+```rbel code=action-commands
+(define-function launch/access-denied? (reason)
+  (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) reason))
+
+(define-function launch/worker-command (target text)
+  (launch/edit (function ()
+    (try result (launch/worker-action target text)
+      (if (identical? result 'request-id-conflict) '(409 "request-id-conflict")
+          (launch/access-denied? result)
+          '(403 "denied") (error result))
+      result))))
+
+(define-function launch/reaction-command (name key target text)
+  (launch/edit (function ()
+    (try result (launch/reactions name key target text)
+      (if (identical? result 'request-id-conflict) (list "reaction-error" key "request-id-conflict")
+          (launch/access-denied? result)
+          (list "reaction-error" key "denied") (error result))
+      result))))
+
+(define-function launch/observation-access (name target text)
+  (try row (let reader (launch/session name launch/sessions)
+             (let ref (cwr/create--ref launch/instance 'message text)
+               (when (contains? (launch/session-visible reader target) ref)
+                 (cwr/read--resource reader ref))))
+    (if (launch/access-denied? row)
+        '("denied") (error row))
+    (if row '("visible") '("denied"))))
+
+(define-function launch/observation-command (name key target text enabled)
+  (launch/edit (function ()
+    (try result (launch/observe name key target text enabled)
+      (if (launch/access-denied? result)
+          (list "observation-error" key "denied") (error result))
+      result))))
 ```
+
+### Send to an open conversation
+
+Both `send` and `ask` need an open room. Only `ask` selects a recipient.
+An omitted recipient means the room assistant.
+
+```rbel code=send-command
+(define-function launch/send-command (op name key text n target extra)
+  (let row (get n (launch/directory))
+    (if (and row (= "open" (third (drop row 2))))
+      (let recipient (when (= op "ask") (text-to-symbol (or (first (drop extra 3)) "assistant")))
+        (launch/send name key text recipient target (second extra)
+                     (when (pair? (third extra)) (third extra))))
+      '("conflict"))))
+```
+
+### Show pending and stopped responses
+
+A member can see a response in these lists only while they can see its
+source message. Check each source against its own conversation.
+
+```rbel code=visible-work
+(define-function launch/visible-pending (name)
+  (map (filter launch/queue (function (ref)
+    (let data (launch/saved launch/instance ref)
+      (contains? (launch/visible name (record/get data 'conversation_ref))
+                 (record/get data 'source_message_ref)))))
+    (function (ref)
+      (let data (launch/saved launch/instance ref)
+        (list (third (record/get data 'conversation_ref))
+                     (third (record/get data 'source_message_ref)))))))
+
+(define-function launch/visible-stops (name)
+  (filter launch/stopped (function ((thread source who receipt))
+    (contains? (launch/visible name (cwr/create--ref launch/instance 'conversation thread))
+               (cwr/create--ref launch/instance 'message source)))))
+```
+
+### Route positional commands
 
 The remaining commands share positional slots. For a send, the first
 four values are the operation, sender, request key and text. The next
@@ -1307,33 +1378,13 @@ value selects the conversation and defaults to room 1.
                  (launch/message-id (or (first extra) 1)) (or (first extra) 1))
            target (cwr/create--ref launch/instance 'conversation n))
     (if (and enabled (= op "worker-action"))
-        (launch/edit (function ()
-          (try result (launch/worker-action target text)
-            (if (identical? result 'request-id-conflict) '(409 "request-id-conflict")
-                (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
-                '(403 "denied") (error result))
-            result)))
+        (launch/worker-command target text)
         (= op "reactions")
-        (launch/edit (function ()
-          (try result (launch/reactions name key target text)
-            (if (identical? result 'request-id-conflict) (list "reaction-error" key "request-id-conflict")
-                (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
-                (list "reaction-error" key "denied") (error result))
-            result)))
+        (launch/reaction-command name key target text)
         (= op "observation-access")
-        (try row (let reader (launch/session name launch/sessions)
-                   (let ref (cwr/create--ref launch/instance 'message text)
-                     (when (contains? (launch/session-visible reader target) ref)
-                       (cwr/read--resource reader ref))))
-          (if (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) row)
-              '("denied") (error row))
-          (if row '("visible") '("denied")))
+        (launch/observation-access name target text)
         (= op "observations")
-        (launch/edit (function ()
-          (try result (launch/observe name key target text enabled)
-            (if (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
-                (list "observation-error" key "denied") (error result))
-            result)))
+        (launch/observation-command name key target text enabled)
         (= op "log-position") (list (launch/sync))
         (and enabled (= op "start-scheduled")) (launch/start-scheduled name)
         (and enabled (= op "schedules")) (launch/schedules name)
@@ -1380,26 +1431,12 @@ value selects the conversation and defaults to room 1.
             (when (and (get n (launch/directory)) (contains? (launch/visible name target) ref))
               (launch-store/message-files (cwr/read--resource (launch/session name launch/sessions) ref)))))
         (or (= op "send") (and enabled (= op "ask")))
-        (let row (get n (launch/directory))
-          (if (and row (= "open" (third (drop row 2))))
-            (let recipient (when (= op "ask") (text-to-symbol (or (first (drop extra 3)) "assistant")))
-              (launch/send name key text recipient target (second extra)
-                           (when (pair? (third extra)) (third extra))))
-            '("conflict")))
+        (launch/send-command op name key text n target extra)
         (and enabled (= op "next")) (if launch/queue '(t) nil)
         (and enabled (= op "pending"))
-        (map (filter launch/queue (function (ref)
-          (let data (launch/saved launch/instance ref)
-            (contains? (launch/visible name (record/get data 'conversation_ref))
-                       (record/get data 'source_message_ref)))))
-          (function (ref)
-            (let data (launch/saved launch/instance ref)
-              (list (third (record/get data 'conversation_ref))
-                           (third (record/get data 'source_message_ref))))))
+        (launch/visible-pending name)
         (and enabled (= op "stops"))
-          (filter launch/stopped (function ((thread source who receipt))
-            (contains? (launch/visible name (cwr/create--ref launch/instance 'conversation thread))
-                       (cwr/create--ref launch/instance 'message source))))
+        (launch/visible-stops name)
         (and enabled (= op "job-count")) (list (length launch/queue))
         (and enabled (= op "jobs"))
         (map launch/queue (function (work)
@@ -1409,6 +1446,18 @@ value selects the conversation and defaults to room 1.
             (launch/skip (find launch/queue (function (ref) (= name (to-text ref))))))
         (and enabled (= op "reply")) (launch/reply name key text (second extra) (third extra))
         (error 'invalid-command)))))
+```
+
+The operation selects the named or positional form. For discovery, the
+host sends the job key, tool name, arguments and conversation number.
+A rejected discovery returns `null`.
+
+```rbel code=dispatch
+(define-function launch/request (args enabled)
+  (if (or (contains? '("read-through" "read-position" "history") (first args))
+          (and enabled (= (first args) "stop")))
+      (launch/named-command (first args) (rest args))
+      (launch/positional args enabled)))
 ```
 
 ## Write the reply
