@@ -1,5 +1,6 @@
 """Exercise the Python RBel and CWR embeddings using a built Wasm bridge."""
 import importlib.util
+import json
 import os
 from pathlib import Path
 
@@ -99,7 +100,11 @@ spec = importlib.util.spec_from_file_location("cwr", ROOT / "areas/cwr/python/cw
 cwr = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(cwr)
 requests = []
-runtime = cwr.CwrRuntime(wasm, lambda request: (requests.append(request) or {"ok": True}))
+def post_json(endpoint, body):
+    requests.append({"endpoint": endpoint, "body": json.loads(body)})
+    return '{"ok":true}'
+
+runtime = cwr.CwrRuntime(wasm, post_json)
 assert runtime.responses("https://example.test/responses", "test-model", "hello") == {"ok": True}
 assert runtime.decisions("https://example.test/decisions", {"model": "jev", "questions": {}}) == {"ok": True}
 assert requests[0]["body"] == {"model": "test-model", "input": "hello"}
@@ -119,4 +124,12 @@ except ValueError:
     assert "cwr/argument" not in runtime.host.capabilities
 else:
     raise AssertionError("missing function unexpectedly succeeded")
+# Uninspected fields must reach the next reader without rounding or reformatting.
+raw = '{ "score":1.00000000000000001, "small":1e-400 }'
+def echo_body(endpoint, body):
+    assert body == raw
+    return body
+
+passthrough = cwr.CwrRuntime(wasm, echo_body)
+assert passthrough.run_adapter("cwr/adapters/openresponses/post", "https://example.test", raw) == raw
 print("EMBEDDING_TESTS_OK")

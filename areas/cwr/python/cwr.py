@@ -8,15 +8,15 @@ ROOT = Path(__file__).resolve().parents[3]
 
 class CwrRuntime:
     """Run an RBel workflow with CWR adapters and host-provided HTTP."""
-    def __init__(self, wasm, http, *, reuse_evaluator=False):
+    def __init__(self, wasm, post_json, *, reuse_evaluator=False):
+        """post_json(endpoint, body_text) returns the provider response as text."""
         spec = importlib.util.spec_from_file_location("rbel_host", ROOT / "areas/rbel/python-integration/rbel_host.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
 
         def post(arguments):
             endpoint, payload = arguments
-            response = http({"endpoint": endpoint, "body": json.loads(payload)})
-            return json.dumps(response, ensure_ascii=False, allow_nan=False)
+            return post_json(endpoint, payload)
 
         self.host = module.RbelHost(wasm, {"http": post}, reuse_evaluator=reuse_evaluator)
         self.reuse_evaluator = reuse_evaluator
@@ -73,7 +73,7 @@ class CwrRuntime:
 
     def decisions(self, endpoint, request):
         return json.loads(self.run_adapter("cwr/adapters/openrouter/request--decisions",
-                                           endpoint, json.dumps(request, ensure_ascii=False)))
+                                           endpoint, json.dumps(request, ensure_ascii=False, allow_nan=False)))
 
     def run_adapter(self, function, *args):
         return self.run(ROOT / "areas/cwr/adapters/openresponses.rbel.md", function, *args)

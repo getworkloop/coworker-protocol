@@ -22,10 +22,10 @@ TOKEN = secrets.token_urlsafe(24)
 
 
 def api(path, payload, key):
-    req = urllib.request.Request('https://openrouter.ai/api/' + path, data=json.dumps(payload).encode(), headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
+    req = urllib.request.Request('https://openrouter.ai/api/' + path, data=payload.encode("utf-8"), headers={'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json'})
     try:
         with urllib.request.urlopen(req, timeout=120) as response:
-            return json.load(response)
+            return response.read().decode("utf-8")
     except urllib.error.HTTPError as e:
         raise ValueError(f'OpenRouter returned HTTP {e.code}; check your key, model access, and account balance.') from e
     except (urllib.error.URLError, TimeoutError) as e:
@@ -41,19 +41,19 @@ class ReviewSession:
         wasm = Path(os.environ.get('VOICE_RBEL_WASM', str(Path.home() / '.cache/rbel/rbel-python-bridge.wasm'))).expanduser()
         if not wasm.is_file():
             raise ValueError('Build the RBel Wasm host first; see the writing-graders README.')
-        def http(request):
+        def post_json(endpoint, body):
             endpoints = {
                 'https://openrouter.ai/api/v1/responses': 'v1/responses',
                 'https://openrouter.ai/api/alpha/decisions': 'alpha/decisions',
             }
-            path = endpoints.get(request.get('endpoint'))
+            path = endpoints.get(endpoint)
             if path is None:
                 raise ValueError('Unsupported model endpoint.')
-            return api(path, request['body'], key)
+            return api(path, body, key)
         spec = importlib.util.spec_from_file_location('cwr', ROOT / 'areas/cwr/python/cwr.py')
         cwr = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cwr)
-        self.runtime = cwr.CwrRuntime(wasm, http, reuse_evaluator=reuse_evaluator)
+        self.runtime = cwr.CwrRuntime(wasm, post_json, reuse_evaluator=reuse_evaluator)
 
     def assess(self, text):
         result = self.runtime.run_text(HERE / 'active-voice.rbel.md', 'voice/assess', text, SEGMENTER,
