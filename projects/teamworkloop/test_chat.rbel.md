@@ -111,6 +111,24 @@ and after the host restarts.
 (expect-lines randall history)
 ```
 
+## Interpret a Desktop v1 post
+
+A v1 client can send a v2 command name as text. A third field cannot
+select a different conversation.
+
+```rbel code
+(let post (client/request "[\"café\",\"get-schedule\"]" t "running")
+  (assert-equal (record/get post "operation") "send")
+  (assert-equal (record/get post "receipt") "café")
+  (assert-equal (record/get post "text") "get-schedule")
+  (assert-equal (record/get post "conversation") 1)
+  (assert-equal (record/get post "files") 'empty-list))
+(assert-equal (client/request "[\"r\",\"hello\",2]" t "running") nil)
+(assert-equal (client/request "[\"r\",false]" t "running") nil)
+(assert-equal (client/request "{\"operation\":\"send\"}" t "running") nil)
+(assert-equal (client/request "[" t "running") nil)
+```
+
 ## Retry a send after restart
 
 Randall loses the Desktop receipt after Dan sees the message. When

@@ -741,6 +741,27 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         });
       return;
     }
+    case "desktop-v1-request": {
+      // In v1 even "get-schedule" is message text. Receipts may include
+      // printable Unicode, so the v2 ASCII restriction does not apply.
+      let post;
+      try {
+        post = JSON.parse(a);
+      } catch {
+        return null;
+      }
+      if (
+        !Array.isArray(post) || post.length !== 2 ||
+        !printable(post[0]) || !printable(post[1])
+      ) return null;
+      return {
+        operation: "send",
+        receipt: post[0],
+        text: post[1],
+        conversation: 1,
+        files: [],
+      };
+    }
     case "request": {
       // Only readRequest can supply a named request. Desktop input must
       // still pass the array checks below, even if it contains a JSON object.
