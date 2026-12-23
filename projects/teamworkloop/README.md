@@ -1075,6 +1075,33 @@ Tool results, failed turns and interrupted turns cannot supply the answer.
 Discovery and personal actions remain available during chat. An action’s
 result comes from the action itself, independently of the chat reply.
 
+## Find branches and their origins
+
+Ask “@assistant which conversations did we branch from here?” Call
+`cwr_navigate_conversation({})` for the active conversation. Its
+`conversation` gives the current title and ID. Each row in `results` is
+a readable direct branch, including ones with no replies. Pass the whole
+`next` object back until it is null. A rename changes the title only.
+
+For example, if a branch has ID 42, call
+`cwr_navigate_conversation({"conversation_id":42})` or use `{}` from
+inside it. If `conversation` includes `parent_conversation_id` 7 and
+`source_message_id` 23, read the source with
+`cwr_browse_conversation({"conversation_id":7,"message_id":23})`.
+Use the parent ID alone with navigation to see siblings. A missing
+source or parent tells you nothing about restricted history. Never
+infer it from titles or nearby IDs.
+
+### What a hosted coworker can discover
+
+| Question | Available to the hosted coworker | Elsewhere in the system |
+| --- | --- | --- |
+| Which graph? | Reads stay in the active graph. Conversation and message IDs are local to it. Discovery has no graph directory or graph identity lookup. | The [host](cwr.rbel.md) binds the session and active request. |
+| Which conversations and posts? | List readable IDs and titles, navigate relationships, search exact text and browse excerpts with authors. No About field. | The host directory also records status and creation details. |
+| Who participates? | A post identifies its author. Discovery has no membership list. | The [pack](pack.rbel.md) sets initial participants. Record readers can differ by post. |
+| Which other coworkers and actions? | With personal actions enabled, `cwr_list_actions` describes the responder’s available actions. No graph roster tool. | [Desktop and CLI](#read-the-same-roster-in-rbel) expose registered coworkers and actions. |
+| What may I do here? | No general permission query. Discovery checks the responder’s read grant and the audience for every lookup. Action requests have their own checks. | [Desktop capabilities](#read-graph-capabilities) describe supported operations. [CWR](../../areas/cwr/runtime.rbel.md) checks grants and resource access. |
+
 ## Find an earlier decision
 
 In an existing or new conversation, ask “@assistant what did we decide about graph
@@ -1100,6 +1127,8 @@ deno run -A projects/teamworkloop/test_discovery.ts
 The first checks access and pagination. The second runs two TLS clients
 and a scripted Codex app-server against a disposable graph. It verifies
 the cited post came from a tool call and was absent from the new prompt.
+It also creates five empty branches and an unrelated namesake, repeats
+navigation after a rename, then follows the branch back to its source.
 
 ## Upgrade tools in an existing conversation
 

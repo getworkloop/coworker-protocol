@@ -1296,7 +1296,7 @@ during the same turn.
 ## Find the conversation that asked the question
 
 The host looks up the pending job to identify the request and its
-audience. CWR only needs the number and title from each directory entry.
+audience. Pass only the number, title, parent and source from each directory entry.
 Listing conversations can start without any fields. The private pipe
 carries that empty record as `empty-list`.
 
@@ -1309,7 +1309,8 @@ carries that empty record as `empty-list`.
         (when (and (identical? 'pending (record/get data 'state))
                    (= target (record/get data 'conversation_ref)))
           (cwr/discover--conversations (launch/reader (record/get data 'executor_ref)) target (record/get data 'source_message_ref)
-            (map (launch/directory) (function (row) (take row 2))) name fields))))))
+            (map (launch/directory) (function (row) (take row 4))) name fields))))))
+
 ```
 
 ## Dispatch the command

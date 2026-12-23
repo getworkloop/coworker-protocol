@@ -54,7 +54,7 @@ the conversation and message numbers in a result. The host supplies the
 active request. [CWR](../discovery.rbel.md) decides which posts everyone
 in that conversation can read.
 
-New threads get the three read tools. The host
+New threads get the four read tools. The host
 can also enable personal actions. Resuming a thread restores its original tools.
 The worker combines tool definitions as RBel records. The app server
 adapter encodes the complete request when it writes to Codex.
@@ -73,6 +73,9 @@ adapter encodes the complete request when it writes to Codex.
       (list
         (create--read-tool "cwr_list_conversations"
           "List readable conversations. Pass next fields to continue." (list room) nil)
+        (create--read-tool "cwr_navigate_conversation"
+          "Inspect the current conversation or supply conversation_id. Results are direct branches, including empty ones. Pass next fields to continue. Browse the visible origin using parent_conversation_id as conversation_id and source_message_id as message_id."
+          (list room '("branch_id" (("type" "integer") ("minimum" 1)))) nil)
         (create--read-tool "cwr_search_conversations"
           "Find a case-sensitive literal in earlier titles and messages. Repeat query with next fields until next is null."
           (list '("query" (("type" "string") ("minLength" 1) ("maxLength" 128))) room message offset)
@@ -104,13 +107,14 @@ a failed tool call to Codex.
     (if (= key "query")
         (and (= name "cwr_search_conversations") (string? value) value (<= (length value) 128))
         (and (or (= key "conversation_id")
-                 (and (not (= name "cwr_list_conversations"))
+                 (and (= name "cwr_navigate_conversation") (= key "branch_id"))
+                 (and (contains? '("cwr_search_conversations" "cwr_browse_conversation") name)
                       (contains? '("message_id" "offset") key)))
              (integer? value)))))
 
 (define-function read--conversations (call name args)
   (unless (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
-                            "cwr_browse_conversation") name)
+                            "cwr_browse_conversation" "cwr_navigate_conversation") name)
                (all? args (function (field) (valid-read-field? field name))))
     (error 'invalid-read))
   (emit "discover" name call)
