@@ -1,5 +1,5 @@
-//! Private calls are ordinary RBel lists. Keep the existing nested data layout
-//! on input for clients and saved records. No received name is evaluated.
+//! Private calls and nested values use ordinary RBel lists. Public clients
+//! keep their tagged format. No received name is evaluated.
 use rbel_host::RbelValue as Value;
 use std::{collections::BTreeMap, fmt::Write};
 
@@ -353,11 +353,16 @@ impl<'a> Reader<'a> {
             return self.string().map(|s| Value::text(&s));
         }
         if self.eat(if self.private { "(" } else { "(array" }) {
-            // Existing consumers destructure nested rows and Deno values
-            // with a leading marker. The call itself has no such marker.
-            let mut items = vec![Value::symbol("array")];
+            let mut items = Vec::new();
+            if !self.private {
+                items.push(Value::symbol("array"));
+            }
             while !self.eat(")") {
                 items.push(self.value(depth + 1)?);
+            }
+            // Nil already represents empty text in RBel.
+            if items.is_empty() {
+                return Ok(Value::symbol("empty-list"));
             }
             return Ok(Value::list(items));
         }
@@ -439,8 +444,37 @@ mod tests {
             )
             .unwrap();
         assert_eq!(
-            render(&reply).unwrap(),
-            r#"(array "" (array) null false (number "1797552000123"))"#
+            call(Value::list(vec![Value::text("send"), reply]), false)
+                .unwrap()
+                .as_text()
+                .unwrap(),
+            r#"(send ("" () null false 1797552000123))"#
+        );
+    }
+
+    #[test]
+    fn private_lists_have_no_marker_and_public_lists_keep_theirs() {
+        for value in [
+            parse(r#"("first" ("" () null))"#, Input::Value).unwrap(),
+            parse(r#"(send ("first" ("" () null)))"#, Input::Call)
+                .unwrap()
+                .items()
+                .unwrap()[1]
+                .clone(),
+        ] {
+            let row = value.items().unwrap();
+            assert_eq!(row.len(), 2);
+            assert_eq!(row[0].as_text().unwrap(), "first");
+            let fields = row[1].items().unwrap();
+            assert_eq!(fields.len(), 3);
+            assert_eq!(fields[0].as_text().unwrap(), "");
+            assert_eq!(fields[1].as_symbol(), Some("empty-list"));
+            assert_eq!(fields[2].as_symbol(), Some("null"));
+        }
+        let public = r#"(array "first" (array "" (array) null))"#;
+        assert_eq!(
+            render(&parse(public, Input::Tagged).unwrap()).unwrap(),
+            public
         );
     }
 

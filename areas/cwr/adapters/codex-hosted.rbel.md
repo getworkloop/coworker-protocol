@@ -130,13 +130,13 @@ request in an answer cannot become a new user message.
 ; The parent substitutes only authorized image handles before writing to
 ; the provider. Large base64 strings never pass through the interpreter.
 (define-function content (row history)
-  (let (_ author text quote ref source time files) row
-    (let images (filter (rest files) (function (file)
-                   (contains? '("image/png" "image/jpeg" "image/gif" "image/webp") (third file))))
+  (let (author text quote ref source time files) row
+    (let images (filter (when (pair? files) files) (function (file)
+                   (contains? '("image/png" "image/jpeg" "image/gif" "image/webp") (second file))))
       (prepend
         (map images (function (file)
           (record/create "type" (if history "input_image" "image")
-            (if history "image_url" "url") (record/create "attachment" (first (drop file 4))))))
+            (if history "image_url" "url") (record/create "attachment" (first (drop file 3))))))
         (record/create "type" (if history "input_text" "text")
           "text" (rbel/capability "write-rbel"
             (list 'object (list "author" author) (list "text" text))))))))
@@ -149,14 +149,14 @@ that succeeded before the cursor advanced.
 
 ```rbel code
 (define-function create--history-item (row actor)
-  (if (= actor (second row))
+  (if (= actor (first row))
       (record/create "type" "message" "role" "assistant"
-        "content" (list (record/create "type" "output_text" "text" (third row))))
+        "content" (list (record/create "type" "output_text" "text" (second row))))
       (record/create "type" "message" "role" "user" "content" (content row t))))
 
 (define-function inject-history (thread rows upgrade actor)
   (unless upgrade
-    (set rows (filter rows (function (row) (not (= actor (second row)))))))
+    (set rows (filter rows (function (row) (not (= actor (first row)))))))
   (while rows
     (let batch (if upgrade (take rows 32) rows)
       (codex-app-server/operation-request "thread/inject_items"
@@ -271,7 +271,7 @@ also keeps empty objects, empty lists, false and null distinct.
 (define-function perform--action (call name actions)
   (unless (identical? actions t) (error 'unsupported-operation))
   (emit "action" name call)
-  (let (_ status result) (rbel/capability "read-value" (rbel/read-line rbel/stdin))
+  (let (status result) (rbel/capability "read-value" (rbel/read-line rbel/stdin))
     (record/create 'status_code status 'result result)))
 
 (define-function respond (thread protocol current actions)
@@ -317,7 +317,7 @@ checkpoint available for the next attempt.
          current (record/get fields "current") parent (record/get fields "parent")
          actions (record/get fields "actions")
          upgrade (identical? (record/get fields "upgrade") t))
-    (codex-app-server/with-checkpoint (function (id) (rest state)) room source
+    (codex-app-server/with-checkpoint (function (id) (when (pair? state) state)) room source
       (function (saved protocol through)
         (when upgrade
           (unless (and saved (not active-thread) (not (= source 0))) (error 'invalid-upgrade))
@@ -326,15 +326,15 @@ checkpoint available for the next attempt.
           (codex-app-server/initialize t)
           (set active-thread (connect-thread saved instructions
             cwd (identical? write-mode t) model actions))
-          (when (and upgrade (= active-thread (second state))) (error 'wrong-codex-thread))
+          (when (and upgrade (= active-thread (first state))) (error 'wrong-codex-thread))
           (unless (or saved upgrade) (emit "save" active-thread 0 protocol)))
         (when (and saved (not (= active-thread saved))) (error 'wrong-codex-thread))
-        (with (rows (rest messages)
+        (with (rows (when (pair? messages) messages)
                include-parent (and (= through 0)
-                 (if upgrade (rest parent) (rest (first (drop parent 7))))))
+                 (and (pair? parent) (or upgrade (pair? (first (drop parent 6)))))))
           (inject-history active-thread (if include-parent (prepend rows parent) rows) upgrade (or (record/get fields "actor") "assistant"))
           (when (and rows (not upgrade))
-            (let last-id (third (rest (first (drop (first (reverse rows)) 4))))
+            (let last-id (third (first (drop (first (reverse rows)) 3)))
               (emit "save" active-thread last-id protocol))))
         (if (= source 0) ""
             (let answer (respond active-thread protocol current actions)

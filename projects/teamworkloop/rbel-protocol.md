@@ -197,8 +197,10 @@ values directly to the reader and writer. For example, the store gives
 the writer `("ready")` and the host reads `(ready)` back as `("ready")`.
 Neither step serializes JSON. RBel uses `nil` for both empty text and
 an empty list. In an outgoing field, `empty-list` selects `()` and `nil`
-selects `""`. Readers still mark nested lists for existing consumers.
+selects `""`. The private reader returns those same values and keeps
+`null` as a separate symbol. A nonempty list starts with its first item
+at every depth. For example, `(messages ("dan" "hello"))` becomes
+`("messages" ("dan" "hello"))` in RBel.
 
 Rebuild the log binary and update the host documents together. The
-private capability signatures changed even though the pipe format stayed
-the same.
+private readers now return ordinary lists. The pipe format stayed the same.
