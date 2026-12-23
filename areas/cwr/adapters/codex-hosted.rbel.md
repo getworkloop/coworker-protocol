@@ -312,13 +312,44 @@ checkpoint available for the next attempt.
 
 ```rbel code
 (set active-thread nil)
+(define-function ensure--thread (fields saved protocol upgrade)
+  (unless active-thread
+    (codex-app-server/initialize t)
+    (set active-thread (connect-thread saved (record/get fields "instructions")
+      (record/get fields "cwd") (identical? (record/get fields "writable") t)
+      (record/get fields "model") (record/get fields "actions")))
+    (when (and upgrade (= active-thread (first (record/get fields "checkpoint"))))
+      (error 'wrong-codex-thread))
+    (unless (or saved upgrade) (emit "save" active-thread 0 protocol)))
+  (when (and saved (not (= active-thread saved))) (error 'wrong-codex-thread)))
+```
+
+Include the parent only at the start of history, when replacing a thread
+or when the parent has attachments. Advance the saved message number
+only after ordinary replay succeeds.
+
+```rbel code
+(define-function replay--history (fields through protocol upgrade)
+  (with (messages (record/get fields "messages") parent (record/get fields "parent")
+         rows (when (pair? messages) messages)
+         include-parent (and (= through 0) (pair? parent)
+                             (or upgrade (pair? (first (drop parent 6))))))
+    (inject-history active-thread (if include-parent (prepend rows parent) rows)
+                    upgrade (or (record/get fields "actor") "assistant"))
+    (when (and rows (not upgrade))
+      (let last-id (third (first (drop (first (reverse rows)) 3)))
+        (emit "save" active-thread last-id protocol)))))
+```
+
+The checkpoint lookup runs before either step. A cached reply skips
+the callback. A history update ends before `respond`.
+
+```rbel code
 (define-function serve-delivery (input)
   (with (fields (rest input)
-         state (record/get fields "checkpoint") cwd (record/get fields "cwd")
-         write-mode (record/get fields "writable") model (record/get fields "model")
+         state (record/get fields "checkpoint")
          room (record/get fields "room") source (record/get fields "source")
-         instructions (record/get fields "instructions") messages (record/get fields "messages")
-         current (record/get fields "current") parent (record/get fields "parent")
+         current (record/get fields "current")
          actions (record/get fields "actions")
          upgrade (identical? (record/get fields "upgrade") t))
     (codex-app-server/with-checkpoint (function (id) (when (pair? state) state)) room source
@@ -326,20 +357,8 @@ checkpoint available for the next attempt.
         (when upgrade
           (unless (and saved (not active-thread) (not (= source 0))) (error 'invalid-upgrade))
           (set saved nil protocol "cwr" through 0))
-        (unless active-thread
-          (codex-app-server/initialize t)
-          (set active-thread (connect-thread saved instructions
-            cwd (identical? write-mode t) model actions))
-          (when (and upgrade (= active-thread (first state))) (error 'wrong-codex-thread))
-          (unless (or saved upgrade) (emit "save" active-thread 0 protocol)))
-        (when (and saved (not (= active-thread saved))) (error 'wrong-codex-thread))
-        (with (rows (when (pair? messages) messages)
-               include-parent (and (= through 0)
-                 (and (pair? parent) (or upgrade (pair? (first (drop parent 6)))))))
-          (inject-history active-thread (if include-parent (prepend rows parent) rows) upgrade (or (record/get fields "actor") "assistant"))
-          (when (and rows (not upgrade))
-            (let last-id (third (first (drop (first (reverse rows)) 3)))
-              (emit "save" active-thread last-id protocol))))
+        (ensure--thread fields saved protocol upgrade)
+        (replay--history fields through protocol upgrade)
         (if (= source 0) ""
             (let answer (respond active-thread protocol current actions)
               (unless (and answer (string? answer)) (error 'missing-reply))

@@ -95,6 +95,31 @@ through each subscriber’s own session, even on retry.
         (send-event socket "reaction-state" n source (third result)))))))
 ```
 
+Desktop v2 gets a catalog before any messages. During maintenance the
+host reads the saved catalog and omits live capabilities.
+
+```rbel code
+(define-function replay--desktop (peer name resume)
+  (with (live (= admission "running")
+         catalog (store/query store (if live "desktop-catalog" "catalog-read") name)
+         conversations (if live (list-values (second catalog)) catalog))
+    (apply send-welcome
+      (append (list peer "desktop-v2" name people enabled
+                    "progress" "stop" "create-channel" "read-positions" "attachments-v1")
+              (when live
+                (list (if (and enabled (identical? t (io "customer-operator" peer name)))
+                          (append (first catalog) (list "customers-v1"))
+                          (first catalog)) "typing-v1"))))
+    (when live (set typing-rooms (map (filter conversations
+      (function (row) (= "open" (first (drop row 4))))) first)))
+    (let delta (and resume (identical? t (io "resume-plan" peer name (second resume))))
+      (map conversations (function (row)
+        (send-event peer "conversation" row 'null)
+        (unless delta (io "desktop-history" store peer name (first row)))))
+      (when resume (io "resume-finish" peer name)))
+    (send-event peer "ready")))
+```
+
 For example, if a reader reconnects after message 12, the host can
 send just the missing messages when it accepts the resume plan.
 Otherwise it sends the full visible history. In both cases the host
@@ -117,24 +142,7 @@ adds the connection to `clients` only after it finishes the replay.
       (do
         (io "authenticated" peer (if (identical? desktop 'v2) t 'false))
         (if (identical? desktop 'v2)
-          (with (live (= admission "running")
-                 catalog (store/query store (if live "desktop-catalog" "catalog-read") name)
-                 conversations (if live (list-values (second catalog)) catalog))
-            (apply send-welcome
-              (append (list peer "desktop-v2" name people enabled
-                            "progress" "stop" "create-channel" "read-positions" "attachments-v1")
-                      (when live
-                        (list (if (and enabled (identical? t (io "customer-operator" peer name)))
-                                  (append (first catalog) (list "customers-v1"))
-                                  (first catalog)) "typing-v1"))))
-            (when live (set typing-rooms (map (filter conversations
-              (function (row) (= "open" (first (drop row 4))))) first)))
-            (let delta (and resume (identical? t (io "resume-plan" peer name (second resume))))
-              (map conversations (function (row)
-                (send-event peer "conversation" row 'null)
-                (unless delta (io "desktop-history" store peer name (first row)))))
-              (when resume (io "resume-finish" peer name)))
-            (send-event peer "ready"))
+          (replay--desktop peer name resume)
           (let history (history-for name 1)
             (if desktop (send-welcome peer "desktop-v1" name people enabled (length history))
                 (send-event peer "joined" name))
@@ -325,6 +333,37 @@ A configured delivery operator can list, set up or retry a customer. Check
 the authenticated member on each request. Only the requesting connection
 receives the result. See [customer setup](graph_manager.md).
 
+Schedule changes refresh subscribers. Coworker changes require a valid
+payload. Remaining room changes wait until maintenance ends.
+
+```rbel code
+(define-function handle--management-request (peer name receipt n op request)
+  (let text (record/get request "text")
+    (if (= op "customers-v1")
+        (if (and enabled (= admission "running") (identical? t (io "customer-operator" peer name)))
+            (io "customer-operation" peer name receipt
+                (record/get request "action") (record/get request "value"))
+            (send-event peer "customers-v1" receipt 'null))
+        (contains? '("schedule" "get-schedule" "cancel-schedule") op)
+        (if (and enabled (= admission "running")
+                 (or (not (= op "schedule")) (trim--printable-text text)))
+            (do (send-line peer (store/frame store op name receipt text n
+                                   (record/get request "due") (io "now")))
+                (unless (= op "get-schedule") (schedules-changed)))
+            (send-event peer "conflict" receipt))
+        (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
+        (let payload (record/get request "payload")
+          (if (not (= admission "running")) (send-event peer "conflict" receipt "maintenance")
+              (identical? payload 'null) (send-event peer "conflict" receipt "invalid-coworker")
+              (send-line peer (store/frame store op name receipt (record/get request "coworker") payload))))
+        (= admission "running") (change-room peer name receipt n op request)
+        (send-event peer "conflict" receipt "maintenance"))))
+```
+
+Check the observer restriction before dispatching member requests.
+For a reaction, send the new state before the receipt so a second
+toggle sees the latest value.
+
 ```rbel code
 (define-function post ((peer name desktop) line)
   (with (request (client/request line desktop (if (contains? observers peer) "observer" admission))
@@ -348,23 +387,6 @@ receives the result. See [customer setup](graph_manager.md).
         (= op "file")
         (io "file-response" peer receipt (record/get request "index")
           (store/frame store "files" name (record/get request "message") "" n))
-        (= op "customers-v1")
-        (if (and enabled (= admission "running") (identical? t (io "customer-operator" peer name)))
-            (io "customer-operation" peer name receipt
-                (record/get request "action") (record/get request "value"))
-            (send-event peer "customers-v1" receipt 'null))
-        (contains? '("schedule" "get-schedule" "cancel-schedule") op)
-        (if (and enabled (= admission "running")
-                 (or (not (= op "schedule")) (trim--printable-text text)))
-            (do (send-line peer (store/frame store op name receipt text n
-                                   (record/get request "due") (io "now")))
-                (unless (= op "get-schedule") (schedules-changed)))
-            (send-event peer "conflict" receipt))
-        (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
-        (let payload (record/get request "payload")
-          (if (not (= admission "running")) (send-event peer "conflict" receipt "maintenance")
-              (identical? payload 'null) (send-event peer "conflict" receipt "invalid-coworker")
-              (send-line peer (store/frame store op name receipt (record/get request "coworker") payload))))
         (= op "typing") (relay-typing peer name n (record/get request "state"))
         (= op "stop")
         (when (contains? stop-peers peer)
@@ -377,8 +399,7 @@ receives the result. See [customer setup](graph_manager.md).
               (let current (first (store/query-fields store "read-position" "member" name "conversation" n))
                 (send-event peer "read-position" n current receipt "maintenance"))))
         (= op "send") (post-message peer name desktop receipt n text (record/get request "files"))
-        (= admission "running") (change-room peer name receipt n op request)
-        (send-event peer "conflict" receipt "maintenance"))))
+        (handle--management-request peer name receipt n op request))))
 ```
 
 ## Read the roster in RBel
@@ -440,6 +461,104 @@ Echo the ID with either the new reference or the reason for a conflict.
         '(conflict (reason "invalid-request")))))
 ```
 
+## Handle Desktop commands
+
+Desktop v2 supports roster queries and live subscriptions. A new reaction
+subscriber receives the visible history once. Other lines go through
+the usual request checks.
+
+```rbel code
+(define-function handle--desktop-line (client line)
+  (let (peer name mode) client
+    (if (contains? '("list-coworkers" "(list-coworkers)") line)
+        (let roster (store/query store "list-coworkers" name)
+          (if (= line "(list-coworkers)")
+              (io "write" peer (to-text (rbel-roster roster)))
+              (send-event peer "coworkers" (or roster 'empty-list))))
+        (starts-with? line "(request")
+        (io "write" peer (to-text (reply--duplicate line name)))
+        (= line "subscribe-progress") (io "subscribe" peer)
+        (and (= line "subscribe-reactions")
+             (not (get peer reaction-peers)))
+        (do (set reaction-peers (prepend reaction-peers (list peer name)))
+            (map (store/query store "reaction-history" name)
+              (function (room) (map (list-values room) (function (frame) (send-line peer frame))))))
+        (= line "subscribe-typing")
+        (unless (contains? typing-peers peer) (set typing-peers (prepend typing-peers peer)))
+        (and (= line "subscribe-reads")
+             (not (contains? read-peers peer))) (subscribe-reads peer name)
+        (and enabled (= line "subscribe-schedules")
+             (not (get peer schedule-peers)))
+        (do (set schedule-peers (prepend schedule-peers (list peer name)))
+            (schedule-snapshot peer name))
+        (and enabled (= line "subscribe-stop")
+             (not (contains? stop-peers peer))) (subscribe-stop peer name)
+        (post client line))))
+```
+
+## Route a line by connection
+
+An observer can only post observations. Check that role before handling
+member commands. During a restart only a probe can open a new connection.
+
+```rbel code
+(define-function handle--line (peer line)
+  (let client (get peer clients)
+    (if (contains? observers peer) (post (list peer "assistant" 'v2) line)
+        (and client (identical? (third client) 'v2)) (handle--desktop-line client line)
+        client (post client line)
+        (= admission "running") (accept-peer peer line)
+        (= admission "restarting")
+        (let probe (io "probe" line)
+          (if (string? probe) (accept-peer peer probe) (io "stop" peer)))
+        (io "stop" peer))))
+```
+
+## Handle worker actions
+
+Only the active request can act for the assistant. Return the result to
+the worker before sharing a successful reaction with subscribers.
+
+```rbel code
+(define-function handle--worker-action (peer line)
+  (let reply
+    (if (and (= admission "running") (contains? arguments "--actions")
+             (worker/active-source peer (first line)))
+        (store/frame store "worker-action" "assistant" (first line) line peer)
+        'null)
+    (io "action-result" peer reply)
+    (when (and (pair? reply) (= 200 (first reply)) (= "@assistant--react--message" (third line)))
+      (share-reactions peer (first line)))))
+```
+
+## Dispatch one host event
+
+Closing a connection removes all its subscriptions. Worker completion
+can finish a drain. Lines from clients go through the connection checks
+above.
+
+```rbel code
+(define-function handle--event (kind peer line extra)
+  (if (= kind "closed")
+      (set observers (filter observers (function (p) (not (= p peer))))
+           typing-peers (filter typing-peers (function (p) (not (= p peer))))
+           read-peers (filter read-peers (function (p) (not (= p peer))))
+           reaction-peers (filter reaction-peers (function (row) (not (= peer (first row)))))
+           schedule-peers (filter schedule-peers (function (row) (not (= peer (first row)))))
+           stop-peers (filter stop-peers (function (p) (not (= p peer))))
+           clients (filter clients (function (c) (not (= peer (first c))))))
+      (= kind "action")
+      (handle--worker-action peer line)
+      (= kind "ignored") nil
+      (= kind "scheduled") (wake)
+      (= kind "operator") (operator peer line)
+      (= kind "discover") (worker/discover peer line (first extra) (second extra))
+      (= kind "result") (do (worker/finish peer line) (check-drain))
+      (= kind "progress") (worker/progress peer line (first extra))
+      (= kind "exit") (error 'log-stopped)
+      (handle--line peer line)))
+```
+
 ## Start the host and handle one event at a time
 
 Create the certificate and both invitations in a private sibling directory.
@@ -487,62 +606,7 @@ already in `clients`.
   (unless (= admission "restarting") (worker/check-work) (when enabled (arm)))
   (while t
     (let (kind peer line . extra) (append (io "event") (list nil nil))
-      (if (= kind "closed")
-          (set observers (filter observers (function (p) (not (= p peer))))
-               typing-peers (filter typing-peers (function (p) (not (= p peer))))
-               read-peers (filter read-peers (function (p) (not (= p peer))))
-               reaction-peers (filter reaction-peers (function (row) (not (= peer (first row)))))
-               schedule-peers (filter schedule-peers (function (row) (not (= peer (first row)))))
-               stop-peers (filter stop-peers (function (p) (not (= p peer))))
-               clients (filter clients (function (c) (not (= peer (first c))))))
-          (= kind "action")
-          (let reply
-            (if (and (= admission "running") (contains? arguments "--actions")
-                     (worker/active-source peer (first line)))
-                (store/frame store "worker-action" "assistant" (first line) line peer)
-                'null)
-            (io "action-result" peer reply)
-            (when (and (pair? reply) (= 200 (first reply)) (= "@assistant--react--message" (third line)))
-              (share-reactions peer (first line))))
-          (= kind "ignored") nil
-          (= kind "scheduled") (wake)
-          (= kind "operator") (operator peer line)
-          (= kind "discover") (worker/discover peer line (first extra) (second extra))
-          (= kind "result") (do (worker/finish peer line) (check-drain))
-          (= kind "progress") (worker/progress peer line (first extra))
-          (= kind "exit") (error 'log-stopped)
-          (let client (get peer clients)
-            (if (contains? observers peer) (post (list peer "assistant" 'v2) line)
-                (and client (identical? (third client) 'v2)
-                     (contains? '("list-coworkers" "(list-coworkers)") line))
-                (let roster (store/query store "list-coworkers" (second client))
-                  (if (= line "(list-coworkers)")
-                      (io "write" peer (to-text (rbel-roster roster)))
-                      (send-event peer "coworkers" (or roster 'empty-list))))
-                (and client (identical? (third client) 'v2) (starts-with? line "(request"))
-                (io "write" peer (to-text (reply--duplicate line (second client))))
-                (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)
-                (and client (identical? (third client) 'v2) (= line "subscribe-reactions")
-                     (not (get peer reaction-peers)))
-                (do (set reaction-peers (prepend reaction-peers (list peer (second client))))
-                    (map (store/query store "reaction-history" (second client))
-                      (function (room) (map (list-values room) (function (frame) (send-line peer frame))))))
-                (and client (identical? (third client) 'v2) (= line "subscribe-typing"))
-                (unless (contains? typing-peers peer) (set typing-peers (prepend typing-peers peer)))
-                (and client (identical? (third client) 'v2) (= line "subscribe-reads")
-                     (not (contains? read-peers peer))) (subscribe-reads peer (second client))
-                (and enabled client (identical? (third client) 'v2) (= line "subscribe-schedules")
-                     (not (get peer schedule-peers)))
-                (do (set schedule-peers (prepend schedule-peers (list peer (second client))))
-                    (schedule-snapshot peer (second client)))
-                (and enabled client (identical? (third client) 'v2) (= line "subscribe-stop")
-                     (not (contains? stop-peers peer))) (subscribe-stop peer (second client))
-                client (post client line)
-                (= admission "running") (accept-peer peer line)
-                (= admission "restarting")
-                (let probe (io "probe" line)
-                  (if (string? probe) (accept-peer peer probe) (io "stop" peer)))
-                (io "stop" peer)))))))
+      (handle--event kind peer line extra))))
 ```
 
 ## Terminal client
