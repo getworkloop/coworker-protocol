@@ -199,7 +199,7 @@ activity without displaying the provider’s ID.
           (let n (+ 1 (length ids))
             (set ids (bel/cons (list n n) ids))
             (emit "progress" "Delegated to a coworker"
-              (list 'array n "coworker" "Delegated to a coworker" "completed" 'null)))))
+              (list n "coworker" "Delegated to a coworker" "completed" 'null)))))
       (with (kind (record/get item "type") id (record/get item "id")
              category (get kind '(("commandExecution" "command" "Command")
                  ("fileChange" "file" "File change") ("mcpToolCall" "tool" "Tool call")
@@ -218,7 +218,7 @@ activity without displaying the provider’s ID.
                               (and (integer? code) (not (= code 0)))) "failed"
                           "completed")
             (emit "progress" (append label " " state)
-              (list 'array (second (get id ids)) (second category) label state
+              (list (second (get id ids)) (second category) label state
                     (if (integer? code) code 'null)))))))))
 
 ```
