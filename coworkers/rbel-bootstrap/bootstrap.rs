@@ -124,10 +124,15 @@ impl RbelHost {
 
     /// Supply text as data and keep the native result.
     pub fn eval_text_value(&mut self, receiver: &str, text: &str) -> Result<RbelValue, String> {
+        self.eval_text_arguments(receiver, &[text])
+    }
+
+    fn eval_text_arguments(&mut self, receiver: &str, texts: &[&str]) -> Result<RbelValue, String> {
         let receiver = document_repl::read_one(&mut self.evaluator, receiver)?;
-        // Construct a quoted argument directly, without putting the text in source.
-        let argument = eval::list([eval::symbol("quote"), eval::text_value(text)]);
-        self.evaluator.evaluate_bel(eval::list([receiver, argument])).map(RbelValue)
+        // Construct quoted arguments directly, without putting any text in source.
+        let arguments = texts.iter().map(|text| eval::list([eval::symbol("quote"), eval::text_value(text)]));
+        let call = eval::list(std::iter::once(receiver).chain(arguments));
+        self.evaluator.evaluate_bel(call).map(RbelValue)
     }
 
 

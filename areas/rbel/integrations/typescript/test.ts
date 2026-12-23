@@ -62,6 +62,10 @@ test("text stays data, examples stay inert, and state is private", async () => {
   vm.load("echo.rbel.md");
   const data = '"); (err "oops")\n café 🚀\0';
   assert.equal(vm.evalText("test/echo", data), data);
+  assert.deepEqual(
+    vm.evalText("(function (a b c) (list 'array a b c))", data, "", "終"),
+    [data, "", "終"],
+  );
   const other = await RBel.create(wasm);
   assert.throws(() => other.evalText("test/echo", data), /test\/echo/);
   other.close();
@@ -107,7 +111,10 @@ test("a large eval result is transferred without repeating the operation", async
 });
 
 test("require shares resolved host paths and bel/load refreshes them", async () => {
-  const sources = new Map([["pkg/value.bel", "(namespace nil) (set answer 1)"]]);
+  const sources = new Map([[
+    "pkg/value.bel",
+    "(namespace nil) (set answer 1)",
+  ]]);
   const vm = await RBel.create(wasm, sources);
   try {
     vm.eval('(require "pkg/value.bel")');
@@ -123,7 +130,10 @@ test("require shares resolved host paths and bel/load refreshes them", async () 
 });
 
 test("vm.load leaves a relative origin without keeping the entry active", async () => {
-  const sources = new Map([["pkg/value.bel", "(namespace nil) (set answer 1)"]]);
+  const sources = new Map([[
+    "pkg/value.bel",
+    "(namespace nil) (set answer 1)",
+  ]]);
   const vm = await RBel.create(wasm, sources);
   try {
     vm.load("pkg/value.bel");
