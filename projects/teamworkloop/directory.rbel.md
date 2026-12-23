@@ -68,9 +68,19 @@ and any older directory fields intact when the host commits an edit.
 A post keeps its timestamp and any attached files with the message.
 Older hosts replay large millisecond values as a symbol and decimal text.
 Keep that spelling in saved records so a room can move back to an older
-host. The private reader gives us integers for new posts.
+host. Readers restore integers before history or scheduling uses a timestamp.
 
 ```rbel code
+(define-function read-time (time)
+  (if (or (not time) (integer? time)) time
+      (and (pair? time) (identical? (first time) 'number))
+      (rbel/integer/from-text (second time))
+      (error 'invalid-saved-time)))
+
+(define-function posted-time (message)
+  (read-time (record/get message 'posted_ms)))
+(export posted-time)
+
 (set last-unary (rbel/integer/from-text "65535"))
 (define-function saved-time (time)
   (if (and (integer? time) (or (> time last-unary) (< time (- 0 last-unary))))
@@ -117,15 +127,21 @@ Only the reader who advanced a read position can see that position.
 ```
 
 A schedule belongs to its requester. Only its labeled source and reply
-become shared with conversation readers when it runs.
+become shared with conversation readers when it runs. The log carries
+intervals as decimal text with a number marker even for short intervals.
+Read both times together so updates and retries use the same units.
 
 ```rbel code
+(define-function read--schedule (data)
+  (record/with data 'due (read-time (record/get data 'due))
+                    'interval (read-time (record/get data 'interval))))
+(export read--schedule)
+
 (define-function save--schedule (instance ref data)
   (with (state (cwr/get--graph-state instance) next (+ 1 (first state))
          interval (record/get data 'interval)
          saved (record/with data 'due (saved-time (record/get data 'due))
-                 'interval (if (integer? interval)
-                               (list 'number (rbel/integer/to-text interval)) interval)))
+                 'interval (when interval (list 'number (rbel/integer/to-text interval)))))
     (commit--checkpoint instance next
       (list (list ref next (list (first (third ref))) saved)) (third state))
     data))

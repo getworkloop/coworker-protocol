@@ -54,6 +54,16 @@ the timestamp in a form that older hosts can read.
   "{\"cert\":\"a\",\"token\":false}")
 (assert-equal (safe (read-invitation (append root "/invalid.invite"))) nil)
 
+; Legacy records and new values agree before the adapter writes a reply.
+(require "~@/projects/teamworkloop/directory.rbel.md")
+(let time (rbel/integer/from-text "1797552000123")
+  (assert-equal (launch-store/posted-time '((posted_ms (number "1797552000123")))) time)
+  (assert-equal (launch-store/posted-time (record/create 'posted_ms time)) time)
+  (let data (launch-store/read--schedule '((due (number "1797552000123")) (interval (number "10"))))
+    (assert-equal (record/get data 'due) time)
+    (assert-equal (record/get data 'interval) 10))
+  (assert-equal (record/get (launch-store/read--schedule '((due 1))) 'interval) nil))
+
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")
   (let process (store/open db nil)
