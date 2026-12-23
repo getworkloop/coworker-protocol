@@ -1856,6 +1856,26 @@ mod tests {
 
     #[cfg(rbel_startup_images)]
     #[test]
+    fn mixed_version_scan_returns_first_visible_row() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let key = |id| list([symbol("message"), id]);
+        let query = key(crate::eval::integer_value(4087));
+        let row = |id: i64, version| list([key(base::json_number(&id.to_string(), true).unwrap()),
+                                           crate::eval::integer_value(version)]);
+        let visible = row(4087, 2);
+        let rows = list((4000..4087).map(|id| row(id, 1))
+            .chain([row(4087, 3), visible.clone(), row(4087, 1)]));
+        for (bound, expected) in [(2, visible), (0, Value::Nil)] {
+            let found = e.find_under_bound(rows.clone(), 2, &query,
+                &crate::eval::integer_value(bound), &Value::Nil, &globe).unwrap();
+            assert!(identical(&found, &expected));
+        }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
     fn raw_future_reads_final_private_invocation_for_ordinary_writers() {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let read = |text: &str| crate::Reader::new(text).read_one().unwrap();

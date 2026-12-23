@@ -521,3 +521,33 @@ fn compact_marks_release_shared_cells_on_success_decline_and_budget_exhaustion()
     assert_eq!(std::rc::Rc::strong_count(cell), count);
     assert!(!contains_compact_candidate(&graph));
 }
+
+#[cfg(rbel_startup_images)]
+#[test]
+fn mixed_version_keys_reuse_numerators_and_follow_alias_edits() {
+    use super::{fields, version_key_equal, UnaryLengths};
+    let mut cache = UnaryLengths::default();
+    let id = crate::eval::integer_value(4097);
+    let [_, _, real, _] = fields(&id).unwrap();
+    let [_, Value::Pair(root), _] = fields(&real).unwrap() else { unreachable!() };
+    let key = |n| list([symbol("message"), n]);
+    let query = key(id);
+    for n in 4080..=4097 {
+        let row = key(compact(&n.to_string()));
+        assert_eq!(version_key_equal(&query, &row, &mut cache), Some(n == 4097));
+    }
+    assert_eq!(cache.entries[&std::rc::Rc::as_ptr(&root)].1, 4097);
+    assert_eq!(cache.length(&root), None);
+    let alias = root.borrow().1.clone();
+    let Value::Pair(second) = &alias else { unreachable!() };
+    let tail = second.borrow().1.clone();
+    second.borrow_mut().1 = Value::Nil;
+    assert_eq!(version_key_equal(&key(compact("2")), &query, &mut cache), Some(true));
+    second.borrow_mut().0 = symbol("bad");
+    assert_eq!(version_key_equal(&query, &key(compact("2")), &mut cache), None);
+    *second.borrow_mut() = (symbol("t"), alias.clone());
+    let cyclic = version_key_equal(&query, &key(compact("2")), &mut cache);
+    second.borrow_mut().1 = tail;
+    assert_eq!(cyclic, None);
+    assert_eq!(version_key_equal(&query, &key(compact("4097")), &mut cache), Some(true));
+}

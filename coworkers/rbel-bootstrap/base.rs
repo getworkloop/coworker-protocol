@@ -1138,7 +1138,7 @@ fn exact_number(value: &Value, max_decimal_power: usize) -> Option<exact_arithme
     }
     let zero = || Rational::from_parts(false, "0", "1").unwrap();
     if is_valid_compact(value) {
-        let text = comparison_integer_text(value)?;
+        let text = comparison_integer_text(value, None)?;
         let (negative, digits) = text.strip_prefix('-').map_or((false, text.as_str()), |s| (true, s));
         return Some(Complex { real: Rational::from_parts(negative, digits, "1")?, imaginary: zero() });
     }
@@ -1507,16 +1507,19 @@ pub(super) fn is_valid_compact_decimal(value: &Value) -> bool {
 }
 
 // Return exact text for either integer representation; ordinary numbers are mutable.
-fn comparison_integer_text(value: &Value) -> Option<String> {
+fn comparison_integer_text(value: &Value, mut cache: Option<&mut UnaryLengths>) -> Option<String> {
     if let Some(text) = compact_integer_text(value) { return Some(text); }
     let [lit, num, real, imaginary] = fields(value)?;
     if !compact_named(&lit, "lit") || !compact_named(&num, "num") { return None; }
-    fn component(value: &Value) -> Option<(bool, usize)> {
+    fn component(value: &Value, cache: Option<&mut UnaryLengths>) -> Option<(bool, usize)> {
         let [sign, mut numerator, denominator] = fields(value)?;
         let negative = if compact_named(&sign, "-") { true }
             else if compact_named(&sign, "+") { false } else { return None; };
         let [one] = fields(&denominator)?;
         if !compact_named(&one, "t") { return None; }
+        if let (Some(lengths), Value::Pair(root)) = (cache, &numerator) {
+            return Some((negative, lengths.length_with_limit(root, usize::MAX)?));
+        }
         let mut seen = std::collections::HashSet::new();
         let mut count = 0usize;
         while let Value::Pair(pair) = numerator {
@@ -1529,14 +1532,14 @@ fn comparison_integer_text(value: &Value) -> Option<String> {
         if !matches!(numerator, Value::Nil) { return None; }
         Some((negative, count))
     }
-    let (negative, magnitude) = component(&real)?;
-    if component(&imaginary)?.1 != 0 { return None; }
+    let (negative, magnitude) = component(&real, cache.as_deref_mut())?;
+    if component(&imaginary, cache)?.1 != 0 { return None; }
     Some(if negative && magnitude != 0 { format!("-{magnitude}") } else { magnitude.to_string() })
 }
 
 fn comparison_numeric_value(value: &Value) -> Option<decimal_equality::Decimal> {
     if let Some(decimal) = decimal_descriptor(value) { return Some(decimal); }
-    if let Some(text) = comparison_integer_text(value) { return decimal_equality::Decimal::from_json(&text); }
+    if let Some(text) = comparison_integer_text(value, None) { return decimal_equality::Decimal::from_json(&text); }
     fn count(mut value: Value) -> Option<usize> {
         let mut seen = std::collections::HashSet::new();
         let mut count = 0usize;
@@ -1609,6 +1612,12 @@ pub(super) struct UnaryLengths {
 
 impl UnaryLengths {
     pub(super) fn length(&mut self, root: &Rc<Pair>) -> Option<usize> {
+        self.length_with_limit(root, UNARY_LIMIT)
+    }
+
+    // Mixed version keys already admit arbitrarily long numerators. Keep
+    // ordinary equality and indexing bounded even after a mixed cache hit.
+    fn length_with_limit(&mut self, root: &Rc<Pair>, limit: usize) -> Option<usize> {
         #[cfg(rbel_startup_images)]
         let revision = crate::UNARY_WRITES.get();
         #[cfg(not(rbel_startup_images))]
@@ -1618,9 +1627,15 @@ impl UnaryLengths {
             self.revision = revision;
         }
         let address = Rc::as_ptr(root);
-        if let Some((_, n)) = self.entries.get(&address) { return Some(*n); }
+        if let Some((_, n)) = self.entries.get(&address) { return (*n <= limit).then_some(*n); }
         let mut cursor = root.clone();
-        for n in 1..=UNARY_LIMIT {
+        let mut checkpoint = None;
+        for n in 1..=limit {
+            if limit == usize::MAX {
+                let address = Rc::as_ptr(&cursor);
+                if checkpoint == Some(address) { return None; }
+                if n.is_power_of_two() { checkpoint = Some(address); }
+            }
             cursor.character_watch.set(cursor.character_watch.get() | crate::UNARY_WATCH);
             let parts = cursor.borrow();
             if !compact_named(&parts.0, "t") { return None; }
@@ -1679,7 +1694,7 @@ fn scan_pairs<const VERSION_KEY: bool>(left: &Value, right: &Value, cache: &mut 
             if foreign(&left) || foreign(&right) {
                 if !VERSION_KEY { return None; }
                 // Decline decimals, malformed descriptors and cyclic numbers.
-                return Some(comparison_integer_text(a)? == comparison_integer_text(b)?);
+                return Some(comparison_integer_text(a, Some(cache))? == comparison_integer_text(b, Some(cache))?);
             }
             if compact_named(&left.0, "t") && compact_named(&right.0, "t") {
                 return Some(cache.length(x)? == cache.length(y)?);
