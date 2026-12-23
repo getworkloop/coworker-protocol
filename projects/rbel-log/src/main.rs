@@ -64,16 +64,27 @@ fn request(db: &Connection, args: &[String]) -> Result<Value> {
     }
 }
 
+fn string_list_schema() -> std::result::Result<JsonSchema, String> {
+    let kind = |name: &str| Value::list(vec![Value::text("type"), Value::text(name)]);
+    JsonSchema::read(&Value::list(vec![
+        kind("array"),
+        Value::list(vec![Value::text("items"), Value::list(vec![kind("string")])]),
+    ]))
+}
+
 // A project can durably choose a value once, independently of its reply.
 // Concurrent or restarted writers all receive the winning value.
-fn records(db: &Connection, args: &[String]) -> Result<Value> {
-    let [op, collection, rest @ ..] = args else {
+fn records(db: &Connection, input: Value) -> Result<Value> {
+    let args = input.items()?;
+    let [op, collection, rest @ ..] = args.as_slice() else {
         return Err("missing record operation or collection".into());
     };
     db.execute_batch("CREATE TABLE IF NOT EXISTS records (
         collection TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL,
         UNIQUE(collection, key)
     ) STRICT;")?;
+    let op = op.as_text()?;
+    let collection = collection.as_text()?;
     match (op.as_str(), rest) {
         ("list", []) => {
             let mut stmt = db.prepare("SELECT value FROM records WHERE collection=? ORDER BY rowid")?;
@@ -84,8 +95,17 @@ fn records(db: &Connection, args: &[String]) -> Result<Value> {
             }
             Ok(Value::list(values))
         }
-        ("get", [key]) | ("put", [key, _]) => {
+        ("get" | "get-list", [key]) | ("put" | "put-list", [key, _]) => {
+            let key = key.as_text()?;
+            // Earlier projects stored lists as JSON text. Decode the winning
+            // row even if another worker committed it before this put.
+            let schema = op.ends_with("-list").then(string_list_schema).transpose()?;
+
             if let [_, value] = rest {
+                let value = match &schema {
+                    Some(schema) => schema.encode(value)?,
+                    None => value.as_text()?,
+                };
                 db.execute(
                     "INSERT INTO records(collection,key,value) VALUES (?,?,?)
                      ON CONFLICT(collection,key) DO NOTHING",
@@ -97,7 +117,11 @@ fn records(db: &Connection, args: &[String]) -> Result<Value> {
                 params![collection, key],
                 |row| row.get::<_, String>(0),
             ).optional()?;
-            Ok(value.map_or_else(|| Value::symbol("null"), |text| Value::text(&text)))
+            match (value, schema) {
+                (None, _) => Ok(Value::symbol("null")),
+                (Some(text), Some(schema)) => Ok(schema.decode(&text)?),
+                (Some(text), None) => Ok(Value::text(&text)),
+            }
         }
         _ => Err("invalid record request".into()),
     }
@@ -211,9 +235,7 @@ fn initialize(
     if document.is_none() {
         let store = db.clone();
         host.bind_value("records", move |input| {
-            storage_args(input)
-                .and_then(|args| records(&store, &args))
-                .map_err(|e| e.to_string())
+            records(&store, input).map_err(|e| e.to_string())
         });
     }
     let cache_db = db.clone();
@@ -237,11 +259,7 @@ fn initialize(
             return Err("RBEL_MODEL requires an absolute executable path".into());
         }
         // Only the executable sees JSON. Both pipes carry a list of strings.
-        let kind = |name: &str| Value::list(vec![Value::text("type"), Value::text(name)]);
-        let texts = JsonSchema::read(&Value::list(vec![
-            kind("array"),
-            Value::list(vec![Value::text("items"), Value::list(vec![kind("string")])]),
-        ]))?;
+        let texts = string_list_schema()?;
         host.bind_value("model", move |input| {
             use std::io::Write;
             use std::process::{Command, Stdio};
@@ -279,3 +297,24 @@ fn initialize(
 
 #[cfg(test)]
 mod profile;
+
+#[test]
+fn record_lists_preserve_existing_decisions() -> Result<()> {
+    let db = Connection::open_in_memory()?;
+    let request = |op: &str, key: &str, item: Option<Value>| {
+        let mut args = vec![Value::text(op), Value::text("routes"), Value::text(key)];
+        args.extend(item);
+        records(&db, Value::list(args))
+    };
+    assert_eq!(request("get-list", "a", None)?.as_symbol(), Some("null"));
+    request("put", "a", Some(Value::text(r#"["docs"]"#)))?;
+    let choice = || Value::list(vec![Value::text("task"), Value::text("buy milk")]);
+    let winner = request("put-list", "a", Some(choice()))?;
+    assert_eq!(storage_args(winner)?, ["docs"]);
+    assert_eq!(storage_args(request("get-list", "a", None)?)?, ["docs"]);
+    request("put-list", "b", Some(choice()))?;
+    assert_eq!(request("get", "b", None)?.as_text()?, r#"["task","buy milk"]"#);
+    request("put", "c", Some(Value::text("[false]")))?;
+    assert!(request("get-list", "c", None).is_err());
+    Ok(())
+}
