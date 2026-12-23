@@ -1673,6 +1673,19 @@ impl Evaluator {
             (if map_scan { self.library.map_compact.check(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
              else { super::base::contains_compact_candidate(args) }) {
+            // The shared scan can run out of fuel on two ordinary counts.
+            // Check each operand with the same cycle-safe walk as version bounds.
+            #[cfg(rbel_startup_images)]
+            if target.as_ref().is_some_and(|(name, _)| name.as_ref() == "<=")
+                && self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
+                && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
+            {
+                if let Some(values) = closure_regions::bounded_list(args.clone(), 128) {
+                    if let Some(answer) = self.whole_comparison_with_limit(&values, globe, usize::MAX) {
+                        return Ok(list([answer]));
+                    }
+                }
+            }
             // A compact decline never enters region preparation. Keep
             // opaque operands private and avoid a second input walk.
             #[cfg(rbel_startup_images)]
@@ -2701,6 +2714,36 @@ mod tests {
         evaluate(&mut e, "(set <= (fn args 'changed))");
         assert!(e.whole_comparison(&args, &globe).is_none());
         crate::assert_value(&evaluate(&mut e, "(<= nil t t)"), "changed");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn inclusive_order_checks_each_large_operand_before_fallback() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = evaluate(&mut e, "<=");
+        let globe = e.globals["globe"].clone();
+        let call = |args| [op.clone(), list(args), Value::Nil, globe.clone()];
+        let n = crate::eval::integer_value;
+        for (a, b, expected) in [(2048, 2049, "(t)"), (2049, 2048, "(nil)"),
+                                 (3100, 3100, "(t)"), (4097, 4096, "(nil)")] {
+            let args = call(vec![n(a), n(b)]);
+            assert!(base::contains_compact_candidate(&args[1]));
+            crate::assert_value(&e.fast_library(&args).unwrap(), expected);
+        }
+        let compact = evaluate(&mut e, r#"(rbel/integer/from-text "3101")"#);
+        let range = call(vec![n(0), n(3100), compact]);
+        crate::assert_value(&e.fast_library(&range).unwrap(), "(t)");
+        // A false comparison cannot authorize skipping an invalid operand.
+        let malformed = call(vec![n(3100), n(3098), symbol("bad")]);
+        assert!(matches!(e.fast_library(&malformed).unwrap(), Value::Nil));
+        let registry = value_for(&symbol("bel/comfns"), globe).unwrap();
+        let Value::Pair(head) = &registry else { unreachable!() };
+        let tail = head.borrow().1.clone();
+        head.borrow_mut().1 = registry.clone();
+        let changed = e.fast_library(&range).unwrap();
+        head.borrow_mut().1 = tail;
+        assert!(matches!(changed, Value::Nil));
     }
 
     #[test]
