@@ -13,19 +13,19 @@ a network listener.
 (io "lock" (path "host.lock"))
 (set store (store/open (path "launch.sqlite") "assistant"))
 (define-function request args (apply store/query (prepend args store)))
-(define-function load-thread (room) (rest (io "load-checkpoint" folder room)))
+(define-function load-thread (room) (list-values (io "load-checkpoint" folder room)))
 (define-function save-thread (room id through protocol answer)
   (io "save-checkpoint" folder room id through protocol (or answer 'null)))
 (set run (codex-app-server/queued-runner load-thread save-thread))
 (let job (first (request "jobs"))
   (when job
-    (let (_ key question author room source) job
+    (let (key question author room source) job
       (let answer
         (run room source
           (function (through)
             (let (instructions messages current parent model version)
                  (request "undelivered" through source "" room)
-              (record/create 'invocation_ref key 'messages (append (rest messages) (list current)))))
+              (record/create 'invocation_ref key 'messages (append (list-values messages) (list current)))))
           "Read cwr_deliver. Reply to the last message by calling cwr_reply once."
           (function (call name args) (error 'unsupported-operation)))
         (unless (= (second arguments) "pause")

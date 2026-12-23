@@ -16,9 +16,11 @@ creating the default channels.
 ```rbel code
 (namespace nil)
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
+(assert-equal (rbel/capability "read-value" "((\"first\" \"\") () null)")
+              '(("first" nil) empty-list null))
 (let store (store/open (append root "/catalog.sqlite") nil)
   (assert-equal (store/query store "catalog-read")
-                '((array 1 "#general" 0 0 "open" 0)))
+                '((1 "#general" 0 0 "open" 0)))
   (stop store))
 ```
 
@@ -51,11 +53,11 @@ the timestamp in a form that older hosts can read.
 (let db (append root "/timestamp.sqlite")
   (let process (store/open db nil)
     (let sent (store/query process "send" "randall" "key" "a" 1 '(number "1797552000123"))
-      (assert-equal (third (third (first sent))) "a"))
+      (assert-equal (second (second (first sent))) "a"))
     (stop process))
   (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))
     (assert-equal (sql db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" packed)
-                  '(array (object ("ok" 1))))))
+                  '((object ("ok" 1))))))
 ```
 
 ## Reject an unknown member

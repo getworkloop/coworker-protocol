@@ -190,6 +190,11 @@ so the reader’s access also matters when looking up the original message.
 (define-function launch/ref (ref)
   (list (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
 
+; Older logs saved the collection marker on both the file list and each row.
+(define-function launch/files (message)
+  (let files (record/get message 'files)
+    (if (and files (identical? (first files) 'array)) (map (rest files) rest) files)))
+
 (define-function launch/read (session ref)
   (launch/read-with (function (key) (cwr/read--resource session key)) ref))
 
@@ -199,7 +204,7 @@ so the reader’s access also matters when looking up the original message.
           row (list (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (read-data source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) 'empty-list)
-                      (or (record/get message 'posted_ms) 0) (or (record/get message 'files) 'empty-list))
+                      (or (record/get message 'posted_ms) 0) (or (launch/files message) 'empty-list))
                 (let work (record/get message 'work_updates) (when work (list work))))))
 
 (define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
@@ -414,7 +419,7 @@ Only a queued response triggers a pending event for connected clients.
     (when previous
         (let (id thread original receipt) previous
           (if (and (= thread target) (= original text)
-                   (= files (record/get (cwr/read--resource session (record/get receipt 'message_ref)) 'files)))
+                   (= files (launch/files (cwr/read--resource session (record/get receipt 'message_ref)))))
               (list "replay" (launch/ref (record/get receipt 'message_ref)))
               '("conflict"))))))
 
@@ -625,21 +630,21 @@ The in-memory index contains pending refs only and is rebuilt on open.
          posted (record/get original 'posted_ms)
          key (append "chat:" (rbel/integer/to-text (third source)))
          ref (cwr/create--ref launch/instance 'schedule (list actor key))
-         due (third plan)
+         due (second plan)
          room (get (third target) (launch/directory)))
     ; Codex did not answer this turn. Keep both halves in public history,
     ; but never inject the already handled request as unanswered context.
     (launch-store/handled launch/draft source)
-    (if (= "cancel" (second plan)) (launch/cancel-chat actor target (first (drop plan 3)))
-        (not due) (list (second plan))
+    (if (= "cancel" (first plan)) (launch/cancel-chat actor target (first (drop plan 2)))
+        (not due) (list (first plan))
         (or (not posted) (<= (launch/ms due) (launch/ms posted)))
         (list "Nothing scheduled. That time has passed. Please specify a future time, for example 3 pm Eastern tomorrow.")
         (or (not (launch/allowed name target)) (launch/saved launch/draft ref))
         (list "I couldn't save a schedule in this conversation.")
-        (do (launch/create-schedule ref name target due (first (drop plan 3)) (first (drop plan 4)))
-            (list (append (if (drop plan 4) "Scheduled @assistant " "Scheduled @assistant for ") (second plan) " in " (second room)
+        (do (launch/create-schedule ref name target due (first (drop plan 2)) (first (drop plan 3)))
+            (list (append (if (drop plan 3) "Scheduled @assistant " "Scheduled @assistant for ") (first plan) " in " (second room)
                           " (conversation " (rbel/integer/to-text (third target)) "). Schedule " key "."
-                          (if (drop plan 4) (append " To cancel, send @assistant cancel schedule " key ".") ""))
+                          (if (drop plan 3) (append " To cancel, send @assistant cancel schedule " key ".") ""))
                   ref)))))
 
 (define-function launch/schedule (op name key text target due now)
@@ -1067,7 +1072,7 @@ call ID so a later removal can follow an add on the same turn.
               (list 409 (third response)))))))
 
 (define-function launch/worker-action (target payload)
-  (with ((_ raw-source raw-version address input . calls) payload
+  (with ((raw-source raw-version address input . calls) payload
          source (launch/message-id raw-source) version (launch/message-id raw-version)
          actor (first (cwr/resolve--session launch/assistant))
          parent (find launch/queue (function (ref)
@@ -1169,14 +1174,14 @@ A rejected discovery returns `null`.
             result)))
         (= op "reactions")
         (launch/edit (function ()
-          (try result (launch/reactions name key target (rest text))
+          (try result (launch/reactions name key target text)
             (if (identical? result 'request-id-conflict) (list "reaction-error" key "request-id-conflict")
                 (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
                 (list "reaction-error" key "denied") (error result))
             result)))
         (= op "observations")
         (launch/edit (function ()
-          (try result (launch/observe name key target (rest text) enabled)
+          (try result (launch/observe name key target text enabled)
             (if (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
                 (list "observation-error" key "denied") (error result))
             result)))
@@ -1218,19 +1223,19 @@ A rejected discovery returns `null`.
         (map (launch/directory) (function ((room . metadata))
           (list room (launch/position name room nil))))
         (= op "lookup-send")
-        (or (launch/receipt name key text target (when (bel/cdr (third extra)) (third extra)))
+        (or (launch/receipt name key text target (when (pair? (third extra)) (third extra)))
             '("maintenance"))
         (= op "files")
         (let ref (cwr/create--ref launch/instance 'message key)
           (safe
             (when (and (get n (launch/directory)) (contains? (launch/visible name target) ref))
-              (rest (record/get (cwr/read--resource (launch/session name launch/sessions) ref) 'files)))))
+              (launch/files (cwr/read--resource (launch/session name launch/sessions) ref)))))
         (or (= op "send") (and enabled (= op "ask")))
         (let row (get n (launch/directory))
           (if (and row (= "open" (third (drop row 2))))
             (let recipient (when (= op "ask") (text-to-symbol (or (first (drop extra 3)) "assistant")))
               (launch/send name key text recipient target (second extra)
-                           (when (bel/cdr (third extra)) (third extra))))
+                           (when (pair? (third extra)) (third extra))))
             '("conflict")))
         (and enabled (= op "next")) (if launch/queue '(t) nil)
         (and enabled (= op "pending"))

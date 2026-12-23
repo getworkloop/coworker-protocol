@@ -52,10 +52,13 @@ and encoding must preserve the difference between `[]` and `""`.
 
 `io` sends one operation to the adapter and reads one reply. The newline
 ends the request. If the adapter closes the pipe, there is no reply to
-decode. For an object reply, `field` skips the object tag and looks up
-the named value.
+decode. The reader keeps `""`, `()` and `null` distinct as `nil`, `empty-list`
+and `null`. Use `list-values` when consuming a list locally. For an object
+reply, `field` skips the object tag and looks up the named value.
 
 ```rbel code
+(define-function list-values (value)
+  (unless (identical? value 'empty-list) value))
 (define-function io parts
   (rbel/write-text (rbel/capability "write-call" parts) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout)
@@ -75,7 +78,7 @@ the arguments after the statement as query parameters.
   (apply io (append (list "start" command) options)))
 (define-function run-process (command . options)
   (apply io (append (list "run" command) options)))
-(define-function run-command parts (second (run-process parts)))
+(define-function run-command parts (first (run-process parts)))
 (define-function sql (database statement . parameters)
   (io "sql" database statement (or parameters 'empty-list)))
 (define-function text/join parts (io "join" (or parts 'empty-list)))
@@ -133,8 +136,6 @@ can count jobs without handling the transport format.
   (io "transition" id admission frozen counts))
 (define-function report-status (id admission counts frozen)
   (io "status" id admission counts frozen))
-(define-function activity? (value)
-  (and (pair? value) (identical? (first value) 'array)))
 (define-function work-summary (count notes)
   (or (when count (append (list "work-v1" count) notes)) 'empty-list))
 ```
@@ -205,7 +206,7 @@ and uses the first row for a new room.
 ```rbel code
 (set project (io "root")
      binary (append project "/../rbel-log/target/debug/rbel-log")
-     arguments (rest (io "args"))
+     arguments (list-values (io "args"))
      rooms '(("assistant" "launch-v2" "launch.sqlite" ("randall" "dan"))
              ("team" "launch-v3" "launch-v3.sqlite" ("randall" "dan" "justin"))
              ("launch" "launch-v4" "launch-v4.sqlite" ("randall" "dan" "justin" "jose"))
@@ -323,7 +324,7 @@ This example closes the disposable store after reading the reply.
   (let catalog (store/query store "catalog-read")
     (io "stop" store)
     catalog))
-=> ((array 1 "#general" 0 0 "open" 0))
+=> ((1 "#general" 0 0 "open" 0))
 ```
 
 After [building the host](README.md#start-the-host), run the

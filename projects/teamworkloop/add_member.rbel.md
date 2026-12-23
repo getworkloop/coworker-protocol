@@ -13,7 +13,7 @@ publish the new file after CWR verifies every reader's history.
     (let rows (map people (function (person)
                 (apply append
                   (map (store/query p "directory") (function (room)
-                    (store/query-fields p "history" "member" person "conversation" (second room)))))))
+                    (store/query-fields p "history" "member" person "conversation" (first room)))))))
       (io "stop" p)
       rows)))
 ```
@@ -35,10 +35,10 @@ format for the new revision so existing readers can replay both versions.
         (when (= (fourth ref) (tag "conversation"))
           (set current (put ref (list row) current)))))))))
 (define-function inspect-log (db revision)
-  (let header (decode (field (second (sql db "SELECT entry FROM log WHERE position=1")) "entry"))
+  (let header (decode (field (first (sql db "SELECT entry FROM log WHERE position=1")) "entry"))
     (unless (= header (packed (tag "cwr-log-v1") (tag "launch") revision))
       (error 'unexpected-log-revision)))
-  (map (rest (sql db "SELECT entry FROM log WHERE position>1 ORDER BY position"))
+  (map (list-values (sql db "SELECT entry FROM log WHERE position>1 ORDER BY position"))
     (function (item)
       (let entry (decode (field item "entry"))
         (if (= (third entry) (tag "batch")) (map (rest (drop entry 2)) scan) (scan entry))))))

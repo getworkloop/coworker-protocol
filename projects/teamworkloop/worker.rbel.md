@@ -15,7 +15,7 @@ of an already answered mention keeps its saved cursor.
 ```rbel code=delivery
 (namespace worker)
 (define-function deliver (thread message author question actor)
-  (let (_ through mode) (io "delivery-plan" folder thread message actor)
+  (let (through mode) (io "delivery-plan" folder thread message actor)
     (if (= mode "defer") (io "defer" thread)
         (let (instructions messages question-row parent-row model version)
              (store/query store "undelivered" through message mode thread actor)
@@ -80,10 +80,10 @@ Completed
 (define-function check-work ()
   (when enabled
     (map (store/query store "jobs" "worker")
-      (function ((_ key question author thread message scheduled posted files actor))
+      (function ((key question author thread message scheduled posted files actor))
         (when (available thread)
           (let plan (when (and (= actor "assistant") (not (identical? scheduled t))) (io "chat-time" question posted files))
-            (if (rest plan)
+            (if (pair? plan)
                 (let result (store/query store "chat-schedule" key plan (io "now"))
                   (if result (do (broadcast result nil nil thread) (schedules-changed))
                       (notify-skipped thread message)))
@@ -141,9 +141,9 @@ details. Stopping a job discards its notes. Only the reply closes the request.
 
 ```rbel code=reply
 (define-function remember (job text activity)
-  (with (detail (activity? activity)
+  (with (detail (pair? activity)
           notes (first (drop job 4)) count (or (first (drop job 5)) 0))
-    (with (coworker (and detail (= (third activity) "coworker"))
+    (with (coworker (and detail (= (second activity) "coworker"))
            note (if detail (io "activity-note" activity)
                     (when (io "trim" text) (take text 2048))))
       (when (or coworker note)
