@@ -13,7 +13,15 @@ const files = new Map([
   ['nested/pkg/part.bel', '(namespace part) (set value 2) (export value)'],
 ])
 const runtime = await RbelRuntime.create(wasm, files)
-runtime.documentReplInit('~@/nested/page.bel')
+assert.ok(WebAssembly.Module.exports(new WebAssembly.Module(wasm))
+  .some(item => item.name === 'rbel_document_repl_texts' && item.kind === 'function'))
+assert.throws(() => runtime.documentReplSubmit('nil'), /not initialized/)
+const view = runtime.documentReplInit('~@/nested/page.bel')
+assert.deepEqual(view, {prompt:'rbel example> ', editing:''})
+assert.equal(runtime.documentReplSubmit('(list').editing, '(list')
+assert.deepEqual(runtime.documentReplSubmit('"café 🚀"'), {
+  ...view, action:'newline', lines:['=> "café 🚀"'],
+})
 const submit = expression => runtime.documentReplSubmit(expression).lines.join('\n')
 assert.match(submit('(require "./pkg")'), /Source unavailable/)
 assert.equal(submit('(require "./pkg/MAIN.rbel.md")'), '=> nil')

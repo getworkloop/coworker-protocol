@@ -539,42 +539,84 @@ fn browser_event(session: &mut BrowserRepl, kind: &str, data: Value) -> Result<(
     Ok((action.to_string(), output))
 }
 
+fn browser_init(input: &[u8]) -> Result<(String, String), String> {
+    let source = std::str::from_utf8(input).map_err(|_| "invalid UTF-8 source")?;
+    let mut host = RbelHost::new()?;
+    if let Some(entry) = source.strip_prefix("file\0") {
+        host.use_source_capability()?;
+        host.load_document(std::path::Path::new(entry))?;
+    } else {
+        host.load_document_source(std::path::Path::new("page.rbel.md"), source)?;
+    }
+    let origin = super::source::Source::bundled("repl-start.rbel.md")?;
+    let (evaluator, state) = document_repl::prepare(host.evaluator, origin, "```rbel example\n")?;
+    let mut session = BrowserRepl { evaluator, state };
+    let (prompt, editing) = browser_view(&mut session)?;
+    BROWSER_REPL.with(|slot| *slot.borrow_mut() = Some(session));
+    Ok((prompt, editing))
+}
+
+struct BrowserEvent { action: String, prompt: String, editing: String, lines: Vec<String> }
+
+fn browser_submit(input: &[u8]) -> Result<BrowserEvent, String> {
+    let text = std::str::from_utf8(input).map_err(|_| "invalid UTF-8 input")?.replace("\r\n", "\n").replace('\r', "\n");
+    BROWSER_REPL.with(|slot| {
+        let mut session = slot.try_borrow_mut().map_err(|_| "REPL is busy")?;
+        let session = session.as_mut().ok_or("REPL is not initialized")?;
+        // Replace the editor buffer through the REPL's own input events.
+        while !browser_view(session)?.1.is_empty() { browser_event(session, "backspace", Value::Nil)?; }
+        let bytes = super::eval::list(text.bytes().map(|byte| Value::Character(char::from(byte))).collect::<Vec<_>>());
+        browser_event(session, "paste", bytes)?;
+        let (action, lines) = browser_event(session, "enter", Value::Nil)?;
+        let (prompt, editing) = browser_view(session)?;
+        Ok(BrowserEvent { action, prompt, editing, lines })
+    })
+}
+
+// Each field is a little-endian UTF-8 byte count followed by the text.
+// Init returns prompt and editing. Submit prepends action and appends each line.
+#[no_mangle]
+pub unsafe extern "C" fn rbel_document_repl_texts(init: u32, input: *const u8, size: usize, output: *mut u8, capacity: usize) -> i32 {
+    let input = std::slice::from_raw_parts(input, size);
+    let result = (|| -> Result<Vec<u8>, String> {
+        let mut bytes = Vec::new();
+        let mut field = |text: String| {
+            bytes.extend_from_slice(&(text.len() as u32).to_le_bytes());
+            bytes.extend_from_slice(text.as_bytes());
+        };
+        match init {
+            1 => {
+                let (prompt, editing) = browser_init(input)?;
+                field(prompt);
+                field(editing);
+            }
+            0 => {
+                let event = browser_submit(input)?;
+                field(event.action);
+                field(event.prompt);
+                field(event.editing);
+                for line in event.lines { field(line); }
+            }
+            _ => return Err("invalid REPL operation".into()),
+        }
+        Ok(bytes)
+    })();
+    transfer(result, output, capacity)
+}
+
+// Cached site clients still call the original JSON exports.
 #[no_mangle]
 pub unsafe extern "C" fn rbel_document_repl_init(input: *const u8, size: usize, output: *mut u8, capacity: usize) -> i32 {
-    let result = (|| -> Result<String, String> {
-        let source = std::str::from_utf8(std::slice::from_raw_parts(input, size)).map_err(|_| "invalid UTF-8 source")?;
-        let mut host = RbelHost::new()?;
-        if let Some(entry) = source.strip_prefix("file\0") {
-            host.use_source_capability()?;
-            host.load_document(std::path::Path::new(entry))?;
-        } else {
-            host.load_document_source(std::path::Path::new("page.rbel.md"), source)?;
-        }
-        let origin = super::source::Source::bundled("repl-start.rbel.md")?;
-        let (evaluator, state) = document_repl::prepare(host.evaluator, origin, "```rbel example\n")?;
-        let mut session = BrowserRepl { evaluator, state };
-        let (prompt, editing) = browser_view(&mut session)?;
-        BROWSER_REPL.with(|slot| *slot.borrow_mut() = Some(session));
-        Ok(format!("{{\"prompt\":{},\"editing\":{}}}", json_string(&prompt), json_string(&editing)))
-    })();
+    let result = browser_init(std::slice::from_raw_parts(input, size)).map(|(prompt, editing)| {
+        format!("{{\"prompt\":{},\"editing\":{}}}", json_string(&prompt), json_string(&editing))
+    });
     write_result(result, output, capacity)
 }
 
 #[no_mangle]
 pub unsafe extern "C" fn rbel_document_repl_submit(input: *const u8, size: usize, output: *mut u8, capacity: usize) -> i32 {
-    let result = (|| -> Result<String, String> {
-        let text = std::str::from_utf8(std::slice::from_raw_parts(input, size)).map_err(|_| "invalid UTF-8 input")?.replace("\r\n", "\n").replace('\r', "\n");
-        BROWSER_REPL.with(|slot| {
-            let mut session = slot.try_borrow_mut().map_err(|_| "REPL is busy")?;
-            let session = session.as_mut().ok_or("REPL is not initialized")?;
-            // Replace the editor buffer through the REPL's own input events.
-            while !browser_view(session)?.1.is_empty() { browser_event(session, "backspace", Value::Nil)?; }
-            let bytes = super::eval::list(text.bytes().map(|byte| Value::Character(char::from(byte))).collect::<Vec<_>>());
-            browser_event(session, "paste", bytes)?;
-            let (action, lines) = browser_event(session, "enter", Value::Nil)?;
-            let (prompt, editing) = browser_view(session)?;
-            Ok(format!("{{\"action\":{},\"prompt\":{},\"editing\":{},\"lines\":[{}]}}", json_string(&action), json_string(&prompt), json_string(&editing), lines.iter().map(|v| json_string(v)).collect::<Vec<_>>().join(",")))
-        })
-    })();
+    let result = browser_submit(std::slice::from_raw_parts(input, size)).map(|BrowserEvent { action, prompt, editing, lines }| {
+        format!("{{\"action\":{},\"prompt\":{},\"editing\":{},\"lines\":[{}]}}", json_string(&action), json_string(&prompt), json_string(&editing), lines.iter().map(|v| json_string(v)).collect::<Vec<_>>().join(","))
+    });
     write_result(result, output, capacity)
 }
