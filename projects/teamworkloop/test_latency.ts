@@ -48,6 +48,7 @@ const root = Deno.makeTempDirSync();
 const log: string[] = [];
 try {
   await checkAttachmentFailure(root);
+  Deno.env.delete("TEAMWORKLOOP_MENTION_TIMING");
   const pair = await startTestRoom(root, false, (line) => log.push(line));
   try {
     const chat = pair.a.conversations[0];
@@ -105,4 +106,23 @@ try {
   }
 } finally {
   Deno.removeSync(root, { recursive: true });
+}
+
+const disabled = Deno.makeTempDirSync();
+try {
+  Deno.env.set("TEAMWORKLOOP_MENTION_TIMING", "0");
+  log.length = 0;
+  const pair = await startTestRoom(disabled, false, (line) => log.push(line));
+  try {
+    const chat = pair.a.conversations[0];
+    const reply = await (await chat.sendMessage("@assistant delay")).completion;
+    if (reply.text !== "Reviewed the launch.") throw Error("Lost reply");
+  } finally {
+    await pair.close();
+  }
+  if (log.some((line) => line.includes("mention-latency"))) {
+    throw Error("Mention timing logged despite opt-out");
+  }
+} finally {
+  Deno.removeSync(disabled, { recursive: true });
 }

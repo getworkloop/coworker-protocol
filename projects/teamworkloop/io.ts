@@ -421,7 +421,7 @@ function messageRequest(request: MessageRequest, admission: string) {
   // Both legacy sentinels mean there is no target message.
   return message === -1 ? { ...request, message: 0 } : request;
 }
-const timings = Deno.env.get("TEAMWORKLOOP_MENTION_TIMING") === "1"
+const timings = Deno.env.get("TEAMWORKLOOP_MENTION_TIMING") !== "0"
   ? new Map<string, MentionTiming>()
   : undefined;
 function finishTiming(

@@ -32,7 +32,7 @@ exec deno run -A "${import.meta.dirname}/fake_codex.ts" "$@"
     ],
     env: {
       TEAMWORKLOOP_CODEX_HOME: root,
-      TEAMWORKLOOP_MENTION_TIMING: diagnostic ? "1" : "0",
+      ...(diagnostic ? {} : { TEAMWORKLOOP_MENTION_TIMING: "0" }),
       PATH: root + ":" + Deno.env.get("PATH"),
     },
     stdout: "piped",

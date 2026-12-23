@@ -349,9 +349,11 @@ and, on macOS, the sample, then checks that messages still arrive.
 
 ## Diagnose a slow assistant mention
 
-Set `TEAMWORKLOOP_MENTION_TIMING=1` in the host environment before launch.
-Unset it on the next launch to disable. Keep stderr in the operator's
-restricted logs. The host writes no timing records into the graph.
+The host logs mention timing by default. Set `TEAMWORKLOOP_MENTION_TIMING=0`
+before launch to disable it. Unset the variable or set it to `1` to re-enable
+timing on the next launch. Keep stderr in the operator's restricted logs.
+Timing records include thread and message IDs and exclude message text.
+The host writes no timing records into the graph.
 
 Group `mention-latency` JSON lines by host run, `thread` and `source`.
 At acceptance, `busy` means this conversation has an occupied slot and
