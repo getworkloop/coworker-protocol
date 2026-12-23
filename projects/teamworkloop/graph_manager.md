@@ -10,6 +10,11 @@ Send this message in the enabled delivery graph if everyone there may see the bu
 
 The reply lists Operations (C), Product (B) and Delivery (A). Open the role link for the purpose and connection details or **Files** for the shared folder. Graph IDs identify graphs. They do not grant access or enroll a device. A teammate joins in Desktop with their own private invitation. Once the team has added a product brief in B, try “@assistant What did we agree to deliver? Please draft it and link the result for review.”
 
+The delivery host and manager use RBel calls over the private Unix socket.
+Update both together. The socket accepts `(list)`, `(setup "Fieldstone Trial")`,
+`(retry "customer-id")` and `(message "@assistant set up customer Fieldstone Trial")`.
+Desktop requests and existing customer files keep their JSON format.
+
 ## Set up privately over the delivery connection
 
 An authenticated JSON desktop-v2 connection advertises `customers-v1` in its actions for a configured operator while the assistant is enabled and the host is running. The host checks the operator and admission state again on each request. The client can send these lines without creating a chat post.

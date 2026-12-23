@@ -99,6 +99,23 @@ try {
   assert.equal(parseSetup("@assistant set up customer ../oops | hi"), null);
   const manager = await startManager();
   assert.equal(manager.line, "Ready " + dir + "/setup.sock");
+  async function privateCall(request: string) {
+    using connection = await Deno.connect({
+      transport: "unix",
+      path: dir + "/setup.sock",
+    });
+    await connection.writable.getWriter().write(
+      new TextEncoder().encode(request + "\n"),
+    );
+    const lines = connection.readable.pipeThrough(new TextDecoderStream())
+      .pipeThrough(new TextLineStream());
+    return (await lines.getReader().read()).value;
+  }
+  assert.equal(
+    await privateCall('(setup "Unexpected" "extra")'),
+    '(("error" "invalid"))',
+  );
+  assert.equal(await privateCall("(list)"), '(("customers" ()))');
   const delivery = join(root, "delivery");
   const host = await start([
     app + "/io.ts",
