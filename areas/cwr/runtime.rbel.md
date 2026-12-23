@@ -730,51 +730,137 @@ Earlier messages keep their original readers, including on a retry.
                       (third (get--session-binding session)) target request key))))))))
 ```
 
-A read receipt identifies the version @gm saw. A reaction records the emoji
-@gm chose. Both are published to the conversation and can be read through
-the refs stored there.
+A read receipt identifies the version @gm saw. The conversation's
+`reaction_refs` lists the active reactions. Each session can add or remove
+its own reaction using the source message, its conversation as `audience_ref`
+and the exact `reaction.emoji` string. Grant `add-reaction` and
+`remove-reaction` independently.
+
+A new request records a completed invocation even if the desired state
+already holds. Add returns the active ref. Remove returns the removed ref
+or nil if absent. Earlier checkpoints and receipts remain readable.
+Retrying a request returns the original receipt without changing the current
+reactions. No message or response request is created.
+
+### Find reactions on one message
+
+Keep the conversation's ordered list for existing readers. Group the same
+refs by message so an ordinary read or write only opens reactions on its
+source. Older logs have just the ordered list. Derive the groups from it
+and save them with the next reaction change, without rewriting history.
+
+```rbel code=reaction-groups
+(define-function group-reactions (instance latest refs groups)
+  (if (not refs) groups
+      (let data (third (rest (find--record instance (first refs) latest)))
+        (group-reactions instance latest (rest refs)
+          (append--ref groups (record/get data 'source_message_ref) (first refs))))))
+
+(define-function reaction-groups (instance latest thread)
+  (if (get 'reactions_by_message thread) (record/get thread 'reactions_by_message)
+      (group-reactions instance latest (record/get thread 'reaction_refs) nil)))
+
+(define-function matching-reactions (instance latest refs actor emoji)
+  (filter refs (function (ref)
+    (let data (third (rest (find--record instance ref latest)))
+      (and (= actor (record/get data 'author_ref))
+           (= emoji (record/get (record/get data 'reaction) 'emoji)))))))
+
+(define-function change-reactions (thread groups source added removed)
+  (let update (function (refs)
+                (if added (append refs (list added))
+                    (filter refs (function (ref) (not (contains? removed ref))))))
+    (let current (update (record/get groups source))
+      (record/with thread 'reaction_refs (update (record/get thread 'reaction_refs))
+        'reactions_by_message (if current (put source (list current) groups)
+                                  (record/without groups source))))))
+```
+
+A participant can read a new post without access to earlier reactions in
+the same conversation. Check access to the post first, then return only
+the reactions on that post that the participant can read. Older writers
+could save the same reaction twice. Show it once and keep both refs for
+removal.
+
+```rbel code=list-message-reactions
+(define-function list--reactions (session source)
+  (with ((actor instance) (authorize--operation session 'read-resource (get--session-grants session))
+         latest (first (get--graph-state instance))
+         message (third (rest (read--record instance actor source latest)))
+         audience (record/get message 'conversation_ref)
+         thread (third (rest (read--record instance actor audience latest)))
+         groups (reaction-groups instance latest thread))
+    (let visible (filter (map (record/get groups source)
+              (function (ref)
+                (let (key version readers data) (find--record instance ref latest)
+                  (when (and (contains? readers actor) (= source (record/get data 'source_message_ref)))
+                    data)))) (function (data) data))
+      (bel/dedup visible (function (a b)
+        (and (= (record/get a 'author_ref) (record/get b 'author_ref))
+             (= (record/get (record/get a 'reaction) 'emoji)
+                (record/get (record/get b 'reaction) 'emoji))))))))
+(export list--reactions)
+```
+
+### Commit message activity
+
+A new member may see the conversation without seeing earlier messages.
+Share a reaction and its operation records only with current members who
+could read the source. Keep the conversation itself open to all members.
+
+Even when the active list stays the same, commit the invocation outcome
+and request receipt together so an earlier retry cannot undo a later edit.
 
 ```rbel code=demo-message-activity
 (define-function record--message-activity (instance actor operation source request key)
-  (let (latest records requests) (get--graph-state instance)
-    (let (ref version readers message) (read--record instance actor source latest)
-      (bel/with (audience (record/get request 'audience_ref)
-             reaction (record/get request 'reaction)
-             source-version (record/get request 'source_version_ref)
-             read-receipt (identical? operation 'publish-read-receipt))
-        (let emoji (record/get reaction 'emoji)
-          (if (not (and (pair? source) (identical? (second source) 'message)
-                       (= audience (record/get message 'conversation_ref))
-                       (if read-receipt (= source-version version)
-                           (and emoji (string? emoji)))))
-              (error 'invalid-message-activity)
-              (let (ref version members thread) (read--record instance actor audience latest)
-                (let checkpoint (+ latest 1)
-                  (bel/with (activity (create--ref instance
-                                    (if read-receipt 'read-receipt 'reaction) checkpoint)
-                         invocation (create--ref instance operation checkpoint)
-                         outcome (create--ref instance 'message-activity-outcome checkpoint))
-                    (let result (list
-                            (list (if read-receipt 'read_receipt_ref 'reaction_ref) activity))
-                      (let receipt
-                           (append result (list (list 'invocation_ref invocation)
-                                                (list 'checkpoint_ref checkpoint)))
-                        (commit--checkpoint instance checkpoint
-                          (list
-                            (list activity checkpoint members
-                              (list (list 'author_ref actor)
-                                    (list 'audience_ref audience)
-                                    (list 'source_message_ref source)
-                                    (if read-receipt (list 'source_version_ref source-version)
-                                        (list 'reaction reaction))))
-                            (list audience checkpoint members
-                              (append--ref thread
-                                (if read-receipt 'read_receipt_refs 'reaction_refs) activity))
-                            (list invocation checkpoint members (create--completed-invocation outcome))
-                            (list outcome checkpoint members
-                              (create--outcome 200 invocation checkpoint result)))
-                          (prepend requests (list key (list source request) receipt)))
-                        receipt)))))))))))
+  (with (state (get--graph-state instance)
+         latest (first state)
+         checkpoint (+ latest 1)
+         row (read--record instance actor source latest)
+         message (third (rest row))
+         audience (record/get request 'audience_ref)
+         reaction (record/get request 'reaction)
+         emoji (record/get reaction 'emoji)
+         source-version (record/get request 'source_version_ref)
+         read-receipt (identical? operation 'publish-read-receipt)
+         removing (identical? operation 'remove-reaction))
+    (unless (and (pair? source) (identical? (second source) 'message)
+                 (= audience (record/get message 'conversation_ref))
+                 (if read-receipt (= source-version (second row))
+                     (and emoji (string? emoji))))
+      (error 'invalid-message-activity))
+    (let (ref version members thread) (read--record instance actor audience latest)
+      (with (readers (if read-receipt members
+                     (filter members (function (member) (contains? (third row) member))))
+             groups (unless read-receipt (reaction-groups instance latest thread))
+             matches (matching-reactions instance latest (record/get groups source) actor emoji)
+             creating (not (or removing matches))
+             activity (if creating
+                          (create--ref instance (if read-receipt 'read-receipt 'reaction) checkpoint)
+                          (first matches))
+             invocation (create--ref instance operation checkpoint)
+             outcome (create--ref instance 'message-activity-outcome checkpoint)
+             result (list (list (if read-receipt 'read_receipt_ref 'reaction_ref) activity))
+             receipt (append result (list (list 'invocation_ref invocation)
+                                          (list 'checkpoint_ref checkpoint)))
+             updated (if read-receipt (append--ref thread 'read_receipt_refs activity)
+                         creating (change-reactions thread groups source activity nil)
+                         (and removing matches) (change-reactions thread groups source nil matches))
+             changes (append
+               (when creating
+                 (list (list activity checkpoint readers
+                   (list (list 'author_ref actor)
+                         (list 'audience_ref audience)
+                         (list 'source_message_ref source)
+                         (if read-receipt (list 'source_version_ref source-version)
+                             (list 'reaction reaction))))))
+               (when updated (list (list audience checkpoint members updated)))))
+        (commit--checkpoint instance checkpoint
+          (append changes
+            (list (list invocation checkpoint readers (create--completed-invocation outcome))
+                  (list outcome checkpoint readers (create--outcome 200 invocation checkpoint result))))
+          (prepend (third state) (list key (list source request) receipt)))
+        receipt))))
 
 (define-function publish--message-activity (session operation source request grants)
   (let (actor instance) (authorize--operation session operation grants)
@@ -787,6 +873,9 @@ the refs stored there.
 
 (define-function add--reaction (session source request grants)
   (publish--message-activity session 'add-reaction source request grants))
+(define-function remove--reaction (session source request grants)
+  (publish--message-activity session 'remove-reaction source request grants))
+(export remove--reaction)
 (export publish--read-receipt)
 (export add--reaction)
 ```

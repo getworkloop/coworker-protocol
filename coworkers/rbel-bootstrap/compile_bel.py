@@ -1529,7 +1529,7 @@ PRS_IMAGE_SOURCES = {
     'areas/cwp/cwp.rbel.md': '7c5a8c8c49878fa7eab7a1df78d7e66a9c06c5203c096d3d952ecfd6de055ed0',
     'areas/cwp/declarations.rbel.md': '6c2bc2f27ed88c416f852fca629ec1973ac25a8d1caada1bc70523c4841eeee9',
     'areas/cwp/pack-composition.rbel.md': '80128e8905beaaafbbbf66748922f843a9c98fcf174c123a16939a2760b1a589',
-    'areas/cwr/runtime.rbel.md': '43931cd791f328c5a05d0f90de9745c247d7f448acb2c7eaf87840f245010b1b',
+    'areas/cwr/runtime.rbel.md': 'ed2001ebe13338686e48c9e0aee4bf3186dfda1658686aa3b273a6accd407ccf',
     'areas/cwr/builtin.rbel.md': '09c93796cd2dfa5c34d7ab7ec9817071269ff89d2ab4f463604f6436da571a8a',
     'areas/cwr/discovery.rbel.md': '9d8091615888aef510c4e439fa7edc3fb11aa141221bd2582d67d2e422690b9f',
     'areas/cwr/adapters/software.rbel.md': 'b955b637cd4be2ecce0494b8e3227c7b4b78b403322f30453e3ae80f72abf9a3',
