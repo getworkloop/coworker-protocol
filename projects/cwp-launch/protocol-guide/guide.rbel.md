@@ -51,7 +51,7 @@ These names select the public documents supplied with each question.
 Guide can explain itself because this file is one of them.
 
 ```rbel code=sources
-(set sources '(array "introduction" "framework" "rbel" "cwp" "cwr" "guide"))
+(set sources '("introduction" "framework" "rbel" "cwp" "cwr" "guide"))
 ```
 
 ## What can Guide read?
@@ -85,14 +85,15 @@ read. Try removing the grant and restarting. Guide cannot load its brief.
     (grants ((consult guide (read-resource))))))
 (set graph (cwr/create--graph pack 'guide setup '((local session nil))))
 (set session (cwr/open--session graph 'guide))
-(def load-brief ()
+(define-function load-brief ()
   (let data (cwr/read--resource session (cwr/get--graph-resource-ref graph 'brief))
-    (std/json/encode-tagged (list 'array intent data))))
+    (json/encode (prepend data intent) '(("type" "array") ("items" (("type" "string")))))))
 (export load-brief)
 ```
 
 The host runs `(guide/load-brief)` once at local startup or when preparing
-the hosted version. Each turn sends those instructions, the named public
+the hosted version. The first string gives Guide its instructions. The
+remaining strings name the documents in reading order. Each turn sends those instructions, the named public
 documents, the recent conversation and the question to Gemini. Visitor
 messages are never evaluated as code. The browser links citations back
 to the documents. CWR checks access to the reading list.

@@ -22,7 +22,7 @@ export async function prepare(source = read('guide')) {
   const [line] = runtime.documentReplSubmit('(guide/load-brief)').lines
   if (!line?.startsWith('=> "')) throw Error('Guide could not read its brief. '+line)
   // The REPL prints the JSON result as an RBel string literal.
-  const [instructions, names] = JSON.parse(JSON.parse(line.slice(3)))
+  const [instructions, ...names] = JSON.parse(JSON.parse(line.slice(3)))
   const docs = names.map(name => {
     if (!Object.hasOwn(files,name)) throw Error('Unknown public source: '+name)
     const text = name === 'guide' ? source : read(name)
