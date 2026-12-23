@@ -228,12 +228,16 @@ fn trusted_unit(evaluator: &Evaluator) -> Option<Value> {
 
 // The reference + produces a fresh unary spine ending in the shared i1 cell.
 fn build_whole(total: usize, unit: Value) -> Value {
+    build_integer("+", total, unit)
+}
+
+fn build_integer(sign: &str, total: usize, unit: Value) -> Value {
     let numerator = if total == 0 {
         Value::Nil
     } else {
         Value::list(std::iter::repeat_n(symbol("t"), total - 1), unit.clone())
     };
-    let real = list([symbol("+"), numerator, unit.clone()]);
+    let real = list([symbol(sign), numerator, unit.clone()]);
     let imaginary = list([symbol("+"), Value::Nil, unit]);
     list([symbol("lit"), symbol("num"), real, imaginary])
 }
@@ -250,7 +254,8 @@ pub(in crate::eval) fn whole_arithmetic(e: &Evaluator, args: &[Value], op: &str)
     let right = whole_length(b, usize::MAX)?;
     let count = match op {
         "+" => left.checked_add(right)?,
-        "-" => left.checked_sub(right)?,
+        "-" if left < right => return Some(build_integer("-", right - left, unit)),
+        "-" => left - right,
         "mod" => left.checked_rem(right)?,
         // A fraction still needs the ordinary rational representation.
         "/" if left.checked_rem(right)? == 0 => left / right,

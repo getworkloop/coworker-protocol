@@ -2747,14 +2747,16 @@ mod tests {
         let call = |op: &Value, left, right| [op.clone(), list([left, right]), Value::Nil, globe.clone()];
         let n = crate::eval::integer_value;
         for (op, left, right, total) in [(&add, 2049, 2049, 4098), (&add, 1, 4097, 4098),
-                                        (&sub, 3100, 3100, 0), (&sub, 4097, 4096, 1)] {
+                                        (&sub, 3100, 3100, 0), (&sub, 4097, 4096, 1),
+                                        (&sub, 3100, 3101, -1), (&sub, 0, 4097, -4097)] {
             let args = call(op, n(left), n(right));
             assert!(base::contains_compact_candidate(&args[1]));
-            let [value] = base::fields(&e.fast_library(&args).unwrap()).expect("expected a whole result");
-            assert_eq!(base::aot::whole_length(&value, usize::MAX), Some(total));
+            let [value] = base::fields(&e.fast_library(&args).unwrap()).expect("expected an integer result");
+            assert_eq!(crate::eval::integer(&value), Some(total));
             let [_, _, real, imaginary] = base::fields(&value).unwrap();
-            if total == 1 {
-                let [_, numerator, _] = base::fields(&real).unwrap();
+            let [sign, numerator, _] = base::fields(&real).unwrap();
+            crate::assert_value(&sign, if total < 0 { "-" } else { "+" });
+            if total.abs() == 1 {
                 assert!(identical(&numerator, &e.globals["i1"]));
             }
             for part in [real, imaginary] {
@@ -2763,7 +2765,7 @@ mod tests {
             }
         }
         let compact = evaluate(&mut e, r#"(rbel/integer/from-text "4097")"#);
-        for args in [call(&sub, n(2049), n(2050)), call(&add, n(4097), compact),
+        for args in [call(&sub, n(4097), n(-1)), call(&add, n(4097), compact),
                      call(&add, n(4097), symbol("bad")), call(&add, n(4097), n(-1))] {
             assert!(matches!(e.fast_library(&args).unwrap(), Value::Nil));
         }
