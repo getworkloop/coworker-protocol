@@ -461,7 +461,7 @@ function validObservation(score: unknown, reason: unknown) {
         reason.length <= 2000));
 }
 function actionRequest(room: number, row: unknown[], call: unknown) {
-  const [, , address, input] = row;
+  const [source, version, address, input] = row;
   if (address === "@assistant--react--message") {
     const { operation, emoji } = input as Record<string, unknown>;
     if (
@@ -479,11 +479,12 @@ function actionRequest(room: number, row: unknown[], call: unknown) {
   }
   return new Promise<unknown[]>((resolve) => {
     pendingActions.set(room, resolve);
-    emit(
-      "action",
-      room,
-      address === "@assistant--react--message" ? [...row, call] : row,
-    );
+    const fields = input === null
+      ? null
+      : Object.entries(input as Record<string, unknown>);
+    const payload = [source, version, address, fields];
+    if (address === "@assistant--react--message") payload.push(call);
+    emit("action", room, payload);
   });
 }
 async function respond(delivery: Delivery) {

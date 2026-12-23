@@ -164,16 +164,45 @@ def check_upgrade(root, has_observations):
     assert pending == jobs and delivery[-2] == "example"
     saved, = run(["observations", "assistant", "check", [source, delivery[-1], 1, None], 1])
     assert saved[0] == "observed"
-    def change(op, call):
+
+    def action(address, fields, *calls):
         return ["worker-action", "assistant", source,
-                [source, delivery[-1], "@assistant--react--message",
-                 {"operation": op, "emoji": "👀"}, call], 1]
+                [source, delivery[-1], address, fields, *calls], 1]
+
+    observe = "@assistant--observe--resource"
+    react = "@assistant--react--message"
+    submit = action(observe, [["score", 2], ["reason", "Verified"]])
+    offers, invalid, scored, retried, history = run(
+        action(None, None),
+        action(observe, [["score", 1], ["score", 2]]),
+        submit, submit, ["observations", "assistant", "history", [source], 1])
+    assert offers[0] == 200
+    # The private pipe carries each offer and its nested fields as pairs.
+    observation, reaction = (dict(row) for row in offers[1])
+    assert observation["address"] == observe and reaction["address"] == react
+    for offer in (observation, reaction):
+        assert offer["message"] == source and offer["version"] == delivery[-1]
+        assert offer["progress"] is None
+    score = dict(dict(observation["input"])["score"])
+    assert score == {"type": "integer", "minimum": -3, "maximum": 3, "required": True}
+    assert dict(dict(reaction["input"])["operation"])["enum"] == ["add", "remove"]
+    assert dict(observation["output"]) == {"grade_ref": "resource", "version_ref": "integer"}
+    assert dict(reaction["output"]) == {"checkpoint_ref": "integer"}
+    assert invalid == [400, "invalid-input"]
+    latest, earlier = history[5]
+    assert earlier == saved[2] and latest[3:] == [2, "Verified"]
+    assert scored == retried and scored[0] == 200
+    assert dict(scored[1]) == {"grade_ref": latest[0], "version_ref": latest[2]}
+
+    def change(op, call):
+        return action(react, [["operation", op], ["emoji", "👀"]], call)
+
     add = change("add", "ack")
     remove = change("remove", "undo")
     read = ["reactions", "randall", "check", [source], 1]
     added, active, undone, replay, after, pending = run(add, read, remove, add, read, ["jobs"])
     assert added[0] == undone[0] == 200 and added == replay
-    assert isinstance(added[1]["checkpoint_ref"], int)
+    assert isinstance(dict(added[1])["checkpoint_ref"], int)
     assert active[2] == [["assistant", "👀"]] and after[2] == [] and pending == jobs
     print("Passed assistant action upgrade, add, remove and retry with prior observations =", has_observations)
 
