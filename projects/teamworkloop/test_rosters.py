@@ -36,6 +36,8 @@ def check_read_position(db, role, owner, message):
     for bad in (
         f'(array "read-through" "{owner}" 2 "" 1)',
         f'(read-through (member "{owner}") (conversation 1))',
+        f'(read-through (member "{owner}") (conversation 1) (message {message}) (extra 1))',
+        f'(read-through (member "{owner}") (conversation 1) (message {message}) 2)',
         f'(read-through (member "{owner}") (conversation 1) (message "2"))',
         f'(read-through (member "{owner}") (conversation 1) (message 2) (message 3))',
     ):
