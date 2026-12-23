@@ -103,6 +103,7 @@ const posts: unknown[] = [];
 const actions: unknown[] = [];
 const updates: unknown[] = [];
 const results: boolean[] = [];
+const graph = "cwp://com.example/graphs/test";
 const lookups: unknown[] = [];
 const client = new WorkerTransport(
   folder,
@@ -136,6 +137,7 @@ const client = new WorkerTransport(
         : null,
     );
   },
+  graph,
 );
 try {
   const answer = await client.deliver(
@@ -151,6 +153,9 @@ try {
       undefined,
       null,
       3,
+      "resume",
+      "reviewer",
+      ['Review "A"', "mention", []],
     ],
     (text, detail) => updates.push([text, detail]),
     undefined,
@@ -175,7 +180,17 @@ try {
     },
     {
       type: "text",
-      text: printValue([["author", "alice"], ["text", mention]]),
+      text: printValue([["author", "alice"], ["text", mention], [
+        "invocation",
+        Object.entries({
+          graph,
+          coworker: "reviewer",
+          conversation_id: 1,
+          title: 'Review "A"',
+          message_id: 2,
+          trigger: "mention",
+        }),
+      ]]),
     },
   ]);
   assert.deepEqual(actions, [

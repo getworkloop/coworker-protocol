@@ -225,9 +225,16 @@ for await (
     if (input.length > 1) {
       Deno.writeTextFileSync(root + "/direct", JSON.stringify(input));
     }
-    const post = Object.fromEntries(
-      readValue<[string, string][]>(input[0].text),
-    );
+    type Fields = [string, string | number | Fields][];
+    const post = Object.fromEntries(readValue<Fields>(input[0].text)) as {
+      text: string;
+      invocation?: Fields;
+    };
+    const invocation: Record<string, unknown> | undefined = post.invocation &&
+      Object.fromEntries(post.invocation);
+    if (Array.isArray(invocation?.parent)) {
+      invocation.parent = Object.fromEntries(invocation.parent);
+    }
     if (post.text === "@assistant fail") {
       Deno.exit(1);
     }
@@ -235,7 +242,7 @@ for await (
       root + "/last",
       JSON.stringify({
         threadId,
-        input: post,
+        input: { ...post, invocation },
         seen: Deno.readTextFileSync(log(threadId)),
       }),
     );

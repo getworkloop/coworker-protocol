@@ -34,6 +34,7 @@ export type Delivery = [
   number?,
   ("upgrade" | "resume")?,
   string?,
+  [string, "mention" | "schedule", [] | [number, string, number], string?]?,
 ];
 
 export function checkpointKey(room: number, actor = "assistant") {
@@ -94,6 +95,7 @@ export class WorkerTransport {
       name: string,
       args: [string, unknown][],
     ) => Promise<DiscoveryPage | null>,
+    private graph?: string,
   ) {}
   private interrupted = false;
   interrupt() {
@@ -117,6 +119,7 @@ export class WorkerTransport {
       version,
       mode,
       actor = "assistant",
+      context,
     ]: Delivery,
     progress: (text: string, activity?: unknown[]) => void,
     timing?: import("./latency.ts").MentionTiming,
@@ -135,7 +138,27 @@ export class WorkerTransport {
     for (const row of [...messages, current, parent]) {
       for (const [, type, , hash] of row?.[6] ?? []) allowed.set(hash, type);
     }
+    const [title, trigger, parentInfo, about] = context ?? [];
+    const [id, parentTitle, sourceId] = parentInfo ?? [];
     const delivery = {
+      invocation: source && trigger
+        ? {
+          graph: this.graph,
+          coworker: actor,
+          conversation_id: room,
+          title,
+          message_id: source,
+          trigger,
+          about: about || undefined,
+          parent: id
+            ? {
+              conversation_id: id,
+              title: parentTitle,
+              message_id: sourceId || undefined,
+            }
+            : undefined,
+        }
+        : undefined,
       checkpoint: state
         ? [state.id, state.through, state.protocol ?? "text", state.reply]
         : [],
