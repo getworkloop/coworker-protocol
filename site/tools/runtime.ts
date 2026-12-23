@@ -51,6 +51,7 @@ export class RbelRuntime {
   private documentReplCall(name: 'rbel_document_repl_init' | 'rbel_document_repl_submit', value: string): unknown {
     const e = this.instance.exports as unknown as {
       memory: WebAssembly.Memory; rbel_alloc(n: number): number; rbel_free(p: number, n: number): void;
+      rbel_document_repl_texts?(init: number, p: number, n: number, o: number, cap: number): number;
       rbel_document_repl_init(p: number, n: number, o: number, cap: number): number;
       rbel_document_repl_submit(p: number, n: number, o: number, cap: number): number;
     };
@@ -58,11 +59,30 @@ export class RbelRuntime {
     const ptr = e.rbel_alloc(input.length + capacity);
     try {
       new Uint8Array(e.memory.buffer, ptr, input.length).set(input);
-      const length = e[name](ptr, input.length, ptr + input.length, capacity);
+      // Guide can load an older deployed Wasm. Choose before changing REPL state.
+      const init = name === 'rbel_document_repl_init';
+      const texts = e.rbel_document_repl_texts;
+      const length = texts ? texts(Number(init), ptr, input.length, ptr + input.length, capacity)
+                           : e[name](ptr, input.length, ptr + input.length, capacity);
       if (length === -2147483648) throw new Error('RBel input or output exceeded its limit');
-      const result = new TextDecoder('utf-8', {fatal:true}).decode(new Uint8Array(e.memory.buffer, ptr + input.length, Math.abs(length)));
-      if (length < 0) throw new Error(result);
-      return JSON.parse(result);
+      const bytes = new Uint8Array(e.memory.buffer, ptr + input.length, Math.abs(length));
+      const decoder = new TextDecoder('utf-8', {fatal:true, ignoreBOM:true});
+      if (length < 0) throw new Error(decoder.decode(bytes));
+      if (!texts) return JSON.parse(decoder.decode(bytes));
+      const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+      const fields: string[] = [];
+      for (let offset = 0; offset < length;) {
+        if (length - offset < 4) throw new Error('Missing REPL field length');
+        const size = view.getUint32(offset, true);
+        offset += 4;
+        if (size > length - offset) throw new Error('Truncated REPL field');
+        fields.push(decoder.decode(bytes.subarray(offset, offset + size)));
+        offset += size;
+      }
+      if (init && fields.length === 2) return {prompt: fields[0], editing: fields[1]};
+      if (init || fields.length < 3) throw new Error('Invalid REPL reply');
+      const [action, prompt, editing, ...lines] = fields;
+      return {action, prompt, editing, lines};
     } finally { e.rbel_free(ptr, input.length + capacity); }
   }
 
