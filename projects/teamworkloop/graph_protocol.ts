@@ -81,6 +81,7 @@ export function readRequest(line: string): string | unknown[] | MessageRequest {
       "subscribe-progress",
       "subscribe-stop",
       "subscribe-typing",
+      "subscribe-reactions",
     ].includes(kind)
   ) return kind;
   if (kind === "typing") {
@@ -236,6 +237,7 @@ const events: Record<string, string[]> = {
   "coworker-invited": ["id", "ref", "conversation"],
   "coworker-created": ["id", "ref"],
   "coworker-edited": ["id", "ref"],
+  "reaction-state": ["conversation", "message", "entries"],
   reactions: ["id", "entries"],
   reacted: ["id", "checkpoint"],
   "reaction-error": ["id", "reason"],

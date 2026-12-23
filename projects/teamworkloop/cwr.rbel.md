@@ -955,6 +955,34 @@ the whole draft. The same request ID returns the original receipt.
                   (list "observed" key
                         (launch/observation-row saved (cwr/read--resource writer saved))))))))))
 
+(define-function launch/reaction-entries (writer source)
+  (map (cwr/list--reactions writer source)
+    (function (data)
+      (list (symbol-to-text (record/get data 'author_ref))
+            (record/get (record/get data 'reaction) 'emoji)))))
+
+; Check visibility once per room. Older rooms have no index, so read
+; each visible post when the room has reactions but no groups.
+(define-function launch/room-reactions (writer n)
+  (with (target (cwr/create--ref launch/instance 'conversation n)
+         thread (cwr/read--resource writer target)
+         index (get 'reactions_by_message thread)
+         visible (when (record/get thread 'reaction_refs)
+                   (launch/session-visible writer target)))
+    (or (filter (map visible (function (source)
+      (when (or (not index) (get source (second index)))
+        (try entries (launch/reaction-entries writer source)
+          (unless (contains? '(resource-unavailable unknown-resource permission-denied inaccessible-resource) entries)
+            (error entries))
+          (when entries
+            (list "reaction-state" n (third source) entries))))))
+      (function (item) item)) 'empty-list)))
+
+(define-function launch/reaction-history (name)
+  (let writer (launch/session name launch/writers)
+    (map (launch/directory)
+      (function (row) (launch/room-reactions writer (first row))))))
+
 ; Check the source before reading a snapshot or returning a prior receipt.
 (define-function launch/reactions (name key target payload (optional parent))
   (with ((raw-id . args) payload
@@ -964,12 +992,7 @@ the whole draft. The same request ID returns the original receipt.
                  (= target (record/get (cwr/read--resource writer source) 'conversation_ref)))
       (error 'hidden))
     (if (not args)
-        (list "reactions" key
-          (or (map
-            (cwr/list--reactions writer source)
-            (function (data)
-              (list (symbol-to-text (record/get data 'author_ref))
-                    (record/get (record/get data 'reaction) 'emoji)))) 'empty-list))
+        (list "reactions" key (or (launch/reaction-entries writer source) 'empty-list))
         (with (input (record/create 'subject_ref source 'conversation_ref target
                        'operation (first args) 'emoji (second args))
                result (launch/run-personal name writer 'react--message key input parent)
@@ -1173,8 +1196,9 @@ A rejected discovery returns `null`.
         (launch/change-coworker op name key text (first extra))
         (= op "directory") (map (launch/directory) launch/public)
         (= op "catalog-read") (map (launch/directory) launch/history-row)
+        (= op "reaction-history") (launch/reaction-history name)
         (= op "desktop-catalog")
-        (list (append (list "capabilities-v1" "observations-v1" "reactions-v1" "attach" "create-channel" "create" "rename" "archive"
+        (list (append (list "capabilities-v1" "observations-v1" "reactions-v1" "reaction-stream-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker"
                              "rbel-list-coworkers" "rbel-duplicate-coworker")
                              (when enabled '("invite-coworker" "schedule-clock-v1")))

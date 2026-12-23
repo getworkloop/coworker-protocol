@@ -238,6 +238,12 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(request(["ack", "reactions", [1, new, "add", "👀"]])[0], "reacted")
                 self.assertEqual(request(read), ["reactions", "read", [["jose", "👀"]]])
 
+            # On reconnect, only the post written after joining has a snapshot.
+            with running(folder) as port, client(folder, port, "jose") as (_, request, _, _):
+                snapshot = json.loads(request("subscribe-reactions"))
+                self.assertEqual(snapshot, ["reaction-state", 1, new, [["jose", "👀"]]])
+                self.assertEqual(request(read), ["reactions", "read", [["jose", "👀"]]])
+
     def test_rbel_duplicate(self):
         source = APP.parent / "runtime-coworkers/builder.rbel"
         duplicate = source.read_text().splitlines()[0]

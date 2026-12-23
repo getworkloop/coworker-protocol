@@ -653,6 +653,14 @@ can compare the same history before and after a switch.
 
 ### React to a visible message
 
+With `reaction-stream-v1`, send `subscribe-reactions` once per Desktop v2
+connection after history. RBel clients send `(subscribe-reactions)`.
+The host sends nonempty snapshots for visible messages, then sends a
+replacement for just the changed message after a person or assistant reacts.
+For example, `["reaction-state",1,5,[["dan","👀"]]]` applies to message 5
+in room 1. An empty list clears that message. Start with an empty cache
+on reconnect. Clients that do not subscribe receive no new frames.
+
 On a desktop-v2 session with `reactions-v1`, send a request ID, the
 operation name and a list starting with conversation and message IDs.
 For example, Randall adds 👀 to message 5 in conversation 1, reads the
