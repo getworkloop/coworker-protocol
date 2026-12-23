@@ -16,13 +16,33 @@ async function runtimeBytes() {
   return response.arrayBuffer()
 }
 
+// Read only the string and list of strings that Guide exports. The REPL
+// wraps lists between items and preserves real newlines inside strings.
+export function readBrief(intent, sources) {
+  const invalid = () => new Error('Guide could not read its brief. '+(sources ?? ''))
+  const instructions = /^=> "((?:[^"\\]|\\["\\])*)"$/.exec(intent)
+  if (!instructions || !sources?.startsWith('=> (') || !sources.endsWith(')')) throw invalid()
+  const unquote = text => text.replace(/\\(["\\])/g, '$1')
+  const names = []
+  const string = /\s*"((?:[^"\\]|\\["\\])*)"/gy
+  let at = 4
+  while (at < sources.length - 1) {
+    string.lastIndex = at
+    const match = string.exec(sources)
+    if (!match) throw invalid()
+    names.push(unquote(match[1]))
+    at = string.lastIndex
+  }
+  if (!names.length) throw invalid()
+  return [unquote(instructions[1]), ...names]
+}
+
 export async function prepare(source = read('guide')) {
   const runtime = await RbelRuntime.create(await runtimeBytes(), new Map([['guide.rbel.md', source]]))
   runtime.documentReplInit('~@/guide.rbel.md')
-  const [line] = runtime.documentReplSubmit('(guide/load-brief)').lines
-  if (!line?.startsWith('=> "')) throw Error('Guide could not read its brief. '+line)
-  // The REPL prints the JSON result as an RBel string literal.
-  const [instructions, ...names] = JSON.parse(JSON.parse(line.slice(3)))
+  const result = expression => runtime.documentReplSubmit(expression).lines[0]
+  const sources = result('(guide/load-sources)')
+  const [instructions, ...names] = readBrief(result('guide/intent'), sources)
   const docs = names.map(name => {
     if (!Object.hasOwn(files,name)) throw Error('Unknown public source: '+name)
     const text = name === 'guide' ? source : read(name)
