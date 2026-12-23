@@ -1,20 +1,22 @@
-# Serve or join a launch conversation
+# Launch chat
 
-When someone reconnects, which message comes after the saved history?
-The host finishes sending the history and registers the connection for
-live messages before it handles another send. Even a busy room preserves
-that order. The TLS adapter queues incoming lines while the host works.
+The chat host checks access first, then sends saved messages in order
+before it admits a returning reader to live delivery.
+The TLS adapter queues incoming lines while the host works.
 
 [Start the host or join a room](README.md) through [io.ts](io.ts).
 The first time the host opens a room, it creates a certificate and
-issues invitations.
+issues invitations. RBel puts the operation first, so `(io "mkdir" folder)`
+asks the host to create the room directory.
 
 ```rbel code
 (namespace nil)
 (require "~@/projects/teamworkloop/common.rbel.md")
 (require "~@/areas/cwr/adapters/graph-terminal.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
-(set nl (list \lf) clients nil observers nil observer-token nil reaction-peers nil typing-peers nil typing-rooms nil read-peers nil stop-peers nil schedule-peers nil)
+(set nl (list \lf) clients nil observers nil observer-token nil
+     reaction-peers nil typing-peers nil typing-rooms nil
+     read-peers nil stop-peers nil schedule-peers nil)
 (define-function initialize ()
   (io "mkdir" folder)
   (io "create" (path "openssl.cnf")
@@ -59,29 +61,46 @@ Desktop v2 receives each conversation in the member’s catalog, followed
 by its messages. The store checks access to messages and quoted sources.
 The adapter batches the authorized rows for delivery.
 
-All channels and branches share the same human participants. Typing
-updates follow the live catalog as conversations open and close.
-
 The [delivery test](test_chat.rbel.md#replay-a-batch-and-one-more-message)
 checks that a returning client sees the same messages in the same order.
 
 ```rbel code
 (define-function history-for (name n) (store/query-fields store "history" "member" name "conversation" n))
+```
+
+All channels and branches share the same human participants. When a
+conversation closes, remove it from the list of rooms that relay typing
+updates. Other devices belonging to the sender skip the update too.
+
+```rbel code
 (define-function typing-room (row)
   (let n (first row)
     (set typing-rooms (filter typing-rooms (function (id) (not (= id n)))))
-    (when (= "open" (first (drop row 4))) (set typing-rooms (bel/cons n typing-rooms)))))
+    (when (= "open" (first (drop row 4))) (set typing-rooms (prepend typing-rooms n)))))
 (define-function relay-typing (peer name n state)
   (when (and (= admission "running") (contains? typing-peers peer) (contains? typing-rooms n))
     (map clients (function ((socket person mode))
       (when (and (not (= person name)) (contains? typing-peers socket))
         (send-event socket "typing" n name (if (= state "start") t 'false)))))))
-; Read through each subscriber's own session, even on retry.
+```
+
+Two subscribers may have access to different messages. Read reactions
+through each subscriber’s own session, even on retry.
+
+```rbel code
 (define-function share-reactions (n source)
   (map reaction-peers (function ((socket person))
     (let result (store/query store "reactions" person "" (list source) n)
       (when (= "reactions" (first result))
         (send-event socket "reaction-state" n source (third result)))))))
+```
+
+For example, if a reader reconnects after message 12, the host can
+send just the missing messages when it accepts the resume plan.
+Otherwise it sends the full visible history. In both cases the host
+adds the connection to `clients` only after it finishes the replay.
+
+```rbel code
 (define-function accept-peer (peer input)
   (with (resume (and resumable (= admission "running") (starts-with? input "resume-v1 ")
                      (let login (io "resume-login" input) (when (pair? login) login)))
@@ -93,7 +112,7 @@ checks that a returning client sees the same messages in the same order.
         (do (io "authenticated" peer t)
             (send-event peer "observations-v1" "assistant")
             (io "ready" peer)
-            (set observers (bel/cons peer observers)))
+            (set observers (prepend observers peer)))
         (not name) (do (io "rejected" peer) (io "stop" peer))
       (do
         (io "authenticated" peer (if (identical? desktop 'v2) t 'false))
@@ -121,7 +140,7 @@ checks that a returning client sees the same messages in the same order.
                 (send-event peer "joined" name))
             (map history (function (row) (send-message peer row desktop 'null 1)))))
         (io "ready" peer)
-        (set clients (bel/cons (list peer name desktop) clients))))))
+        (set clients (prepend clients (list peer name desktop)))))))
 ```
 
 ## Share a conversation change
@@ -150,7 +169,7 @@ without interrupting the worker again.
 
 ```rbel code
 (define-function subscribe-stop (peer name)
-  (set stop-peers (bel/cons peer stop-peers))
+  (set stop-peers (prepend stop-peers peer))
   (map (store/query store "stops" name) (function ((n source who receipt))
     (send-event peer "stopped" n source)))
   (map (store/query store "pending" name) (function ((n source))
@@ -167,7 +186,6 @@ without interrupting the worker again.
             (send-event peer "stop-result" receipt "stopped"))
         (= "replay" status) (send-event peer "stop-result" receipt "stopped")
         (send-event peer "stop-result" receipt "denied"))))
-
 ```
 
 ## Keep a reader’s devices in sync
@@ -179,7 +197,7 @@ goes back to the device that advanced the position.
 
 ```rbel code
 (define-function subscribe-reads (peer name)
-  (set read-peers (bel/cons peer read-peers))
+  (set read-peers (prepend read-peers peer))
   (map (store/query store "positions" name) (function ((n through))
     (send-event peer "read-position" n through))))
 
@@ -190,7 +208,6 @@ goes back to the device that advanced the position.
     (map clients (function ((socket member desktop))
       (when (and (= name member) (contains? read-peers socket))
         (send-event socket "read-position" n through (if (= peer socket) receipt 'null)))))))
-
 ```
 
 ## Finish pending work before a restart
@@ -209,6 +226,15 @@ operator can use for the switch.
       (set frozen (first (store/query store "log-position")) admission "drained"))))
 (define-function check-drain ()
   (when (= admission "draining") (settle (worker/counts))))
+```
+
+## Wake the host for scheduled messages
+
+Each subscriber gets a schedule for their own account. When a schedule
+changes, refresh those views and set the timer for the next delivery.
+During a drain, clear the timer so no new scheduled work starts.
+
+```rbel code
 (define-function schedule-snapshot (peer name)
   (send-event peer "schedules" (store/frame store "schedules" name)))
 
@@ -231,7 +257,14 @@ operator can use for the switch.
         (broadcast deliveries nil nil n)))
       (when rows (worker/check-work)))
     (schedules-changed)))
+```
 
+## Switch hosts
+
+The operator can resume delivery or request a switch. A sealed host
+stays closed to new work. Reopening clears the saved log position.
+
+```rbel code
 (define-function operator (id action)
   (if (and (= action "drain") (= admission "running")) (set admission "draining")
       (and (= action "resume") (not (= admission "restarting"))) (set admission "running" frozen 'null))
@@ -243,7 +276,6 @@ operator can use for the switch.
             (= decision "open") (set admission "running" frozen 'null))))
     (when (contains? '("resume" "switch" "drain") action) (arm))
     (report-status id admission counts frozen)))
-
 ```
 
 ## Handle a request during maintenance
@@ -408,14 +440,18 @@ Echo the ID with either the new reference or the reason for a conflict.
         '(conflict (reason "invalid-request")))))
 ```
 
-## Host
+## Start the host and handle one event at a time
 
 Create the certificate and both invitations in a private sibling directory.
 Publish the room with one rename so a failed first start leaves the room
 path free for a retry. Keep an existing room and its invitations intact.
 
 Open the latest revision and recover any unanswered request before
-processing the first client event.
+processing the first client event. The host handles one event at a time
+so a new post cannot slip between replay and live delivery. If a post
+arrives while `accept-peer` sends history, the TLS adapter queues it.
+By the time `broadcast` handles the post, the returning reader is
+already in `clients`.
 
 ```rbel code
 (define-function serve (bind port)
@@ -488,16 +524,16 @@ processing the first client event.
                 (and client (identical? (third client) 'v2) (= line "subscribe-progress")) (io "subscribe" peer)
                 (and client (identical? (third client) 'v2) (= line "subscribe-reactions")
                      (not (get peer reaction-peers)))
-                (do (set reaction-peers (bel/cons (list peer (second client)) reaction-peers))
+                (do (set reaction-peers (prepend reaction-peers (list peer (second client))))
                     (map (store/query store "reaction-history" (second client))
                       (function (room) (map (list-values room) (function (frame) (send-line peer frame))))))
                 (and client (identical? (third client) 'v2) (= line "subscribe-typing"))
-                (unless (contains? typing-peers peer) (set typing-peers (bel/cons peer typing-peers)))
+                (unless (contains? typing-peers peer) (set typing-peers (prepend typing-peers peer)))
                 (and client (identical? (third client) 'v2) (= line "subscribe-reads")
                      (not (contains? read-peers peer))) (subscribe-reads peer (second client))
                 (and enabled client (identical? (third client) 'v2) (= line "subscribe-schedules")
                      (not (get peer schedule-peers)))
-                (do (set schedule-peers (bel/cons (list peer (second client)) schedule-peers))
+                (do (set schedule-peers (prepend schedule-peers (list peer (second client))))
                     (schedule-snapshot peer (second client)))
                 (and enabled client (identical? (third client) 'v2) (= line "subscribe-stop")
                      (not (contains? stop-peers peer))) (subscribe-stop peer (second client))
@@ -534,6 +570,25 @@ Wait for admission before accepting keyboard input.
                 (say author "> " text))
               (do (when (= kind "closed") (io "warn" "Host disconnected. Rejoin to read saved messages."))
                   (set running nil))))))))
+```
+
+## Try a reconnect
+
+After [building the host](README.md#start-the-host), run the first command
+in one terminal and the second in another on the same machine.
+
+```sh
+deno run -A projects/teamworkloop/io.ts chat host "$HOME/.teamworkloop-launch"
+deno run -A projects/teamworkloop/io.ts chat join 127.0.0.1 "$HOME/.teamworkloop-launch/randall.invite"
+```
+
+Send a line, wait for it to appear, then quit the client and run the
+join command again. The saved line should appear before any new messages.
+
+The commands share a default port. For `--port 9000`, `bel/mem` returns
+the arguments starting at `--port`, so `second` reads `9000`.
+
+```rbel code
 (define-function option (flag default) (or (second (bel/mem flag arguments)) default))
 (let port (option "--port" "8142")
   (if (and (= (first arguments) "host") (second arguments))

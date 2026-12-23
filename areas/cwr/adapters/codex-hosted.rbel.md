@@ -1,15 +1,22 @@
-# How a conversation reaches Codex
+# Hosted Codex worker
 
 The [host](../../../projects/teamworkloop/io.ts) starts a separate RBel
 worker for each active conversation. The worker decides which messages
 to send to Codex and when to ask for a reply. The host runs the processes,
 handles files and saves the worker’s progress so it can resume a thread.
 
+When delivery resumes, first check for a saved answer, then reuse the
+saved thread if its tools still fit the request. Start a replacement
+only when the host requests an upgrade.
+
 ## Keep provider data separate from host commands
 
 Suppose a tool result contains the word `read`. The host should never
 mistake that text for a request to read another line. Only `emit` writes
-commands to the host. To send a line to Codex, `outbound` wraps it in a
+commands to the host. RBel puts the function first, so the call
+`(emit "write" line)` passes two arguments to `emit`.
+
+To send a line to Codex, `outbound` wraps it in a
 `write` command. To receive a line, `inbound` asks the host to `read`
 and returns the line to the [app server adapter](codex-app-server.rbel.md).
 The adapter asks the host to decode the JSON-RPC envelope. Inside it,
@@ -26,7 +33,6 @@ message text and discovery results are RBel data.
   (emit "read")
   (or (rbel/read-line rbel/stdin) (error 'transport-closed)))
 (codex-app-server/use-transport outbound inbound)
-
 ```
 
 ## Read the graph during a turn
@@ -62,7 +68,6 @@ adapter encodes the complete request when it writes to Codex.
         (create--read-tool "cwr_browse_conversation"
           "Read message excerpts from a conversation starting at message_id if supplied. Pass next fields to continue."
           (list room message offset) '("conversation_id"))))))
-
 ```
 
 The worker checks the tool name and fields before forwarding the request.
@@ -112,7 +117,6 @@ sending any messages. A different ID stops the delivery.
     (let id (record/get (record/get (codex-app-server/operation-result method) "thread") "id")
       (unless (and id (string? id) (or (not saved) (= id saved))) (error 'wrong-codex-thread))
       id)))
-
 ```
 
 ## Give Codex the messages it missed
@@ -164,19 +168,16 @@ that succeeded before the cursor advanced.
           "items" (map batch (function (row) (create--history-item row actor)))))
       (codex-app-server/operation-result "thread/inject_items"))
     (set rows (when upgrade (drop rows 32)))))
-
 ```
 
 ## Show progress without exposing tool output
 
-A person watching the conversation can see that a command failed and
-what exit code it returned. The activity report leaves out the command
-line and its output. A local number connects the start and end of each
-activity without displaying the provider’s ID.
+Codex can report the same handoff twice, once when the coworker starts
+and again when the spawn request completes. `delegated` returns the
+coworker’s thread ID in either case. Waiting for a reply or following
+up with that coworker leaves the handoff count unchanged.
 
 ```rbel code
-; A spawn receipt and a sub-agent start may describe the same coworker.
-; Keep the thread reference private. A wait or a follow-up is not a new handoff.
 (define-function delegated (item done)
   (let kind (record/get item "type")
     (if (and (= kind "subAgentActivity") (= (record/get item "kind") "started"))
@@ -187,17 +188,23 @@ activity without displaying the provider’s ID.
           (when (and (pair? receivers)
                      (all? receivers (function (id) (and id (string? id)))))
             (first receivers))))))
+```
 
-; Only public categories and exit codes may leave the worker. Number items
-; locally so provider IDs, arguments, output and paths stay private.
+The reporter remembers each private thread ID for one turn so the room
+sees one handoff. It also gives each activity a local number. For example,
+if command 3 exits with code 1, the room sees command 3 change from
+running to failed, with exit code 1. The command line, output and
+provider ID stay private.
+
+```rbel code
 (define-function activity-reporter ()
   (bel/with (ids nil agents nil)
     (function (item done)
       (let agent (delegated item done)
         (when (and (string? agent) agent (not (contains? agents agent)))
-          (set agents (bel/cons agent agents))
+          (set agents (prepend agents agent))
           (let n (+ 1 (length ids))
-            (set ids (bel/cons (list n n) ids))
+            (set ids (prepend ids (list n n)))
             (emit "progress" "Delegated to a coworker"
               (list n "coworker" "Delegated to a coworker" "completed" 'null)))))
       (with (kind (record/get item "type") id (record/get item "id")
@@ -211,7 +218,7 @@ activity without displaying the provider’s ID.
              code (when (and done (= kind "commandExecution")) (record/get item "exitCode")))
         (when (and label id (string? id))
           (unless (get id ids)
-            (set ids (bel/cons (list id (+ 1 (length ids))) ids)))
+            (set ids (prepend ids (list id (+ 1 (length ids))))))
           (let state (if (not done) "running"
                           (contains? '("cancelled" "canceled" "interrupted") status) "stopped"
                           (or (contains? '("failed" "declined" "error") status)
@@ -220,7 +227,6 @@ activity without displaying the provider’s ID.
             (emit "progress" (append label " " state)
               (list (second (get id ids)) (second category) label state
                     (if (integer? code) code 'null)))))))))
-
 ```
 
 ## Follow the active turn
@@ -250,7 +256,6 @@ out of commentary itself.
                      (= (record/get item "phase") "commentary"))
                 (emit "progress" (record/get item "text"))
                 (report item done)))))))
-
 ```
 
 ## Ask for a reply
@@ -285,7 +290,6 @@ also keeps empty objects, empty lists, false and null distinct.
                 (perform--action call name actions)
                 (read--conversations call name args)))
           watch))))
-
 ```
 
 ## Resume from the last saved message
@@ -341,6 +345,19 @@ checkpoint available for the next attempt.
               (unless (and answer (string? answer)) (error 'missing-reply))
               (emit "save" active-thread source protocol answer)
               answer))))))
+```
+
+## Retry a delivery
+
+Suppose message 42 asks for a reply. The worker saves the answer with
+source 42 before it emits the result. If the host misses that result
+and sends 42 again with the saved checkpoint, it gets the same answer.
+Run `deno run -A projects/teamworkloop/io.ts test_assistant` from the
+repository root after [building the host](../../../projects/teamworkloop/README.md#start-the-host).
+
+`bel/whilet` binds each input line to `line` and stops at end of input.
+
+```rbel code
 (bel/whilet line (rbel/read-line rbel/stdin)
   (emit "result" (serve-delivery (rbel/capability "read-value" line))))
 ```
