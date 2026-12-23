@@ -59,7 +59,9 @@ class TestYaml(unittest.TestCase):
     def test_workflow(self):
         result = self.check_types(self.original)
         self.assertEqual(result, encode(self.original))
-        self.assertEqual(result.count(b'"run": |2+'), 2)
+        scripts = (step.get("run", "") for job in self.original["jobs"].values()
+                   for step in job.get("steps", []))
+        self.assertEqual(result.count(b'"run": |2+'), sum(s.endswith("\n") for s in scripts))
         lint(result)
 
     def test_required_configuration_check(self):
