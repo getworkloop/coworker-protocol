@@ -316,6 +316,8 @@ class Discovery(unittest.TestCase):
                 edit = ["edit-1", "edit-coworker", "reviewer",
                         {"instructions": "Check restart", "model": "recording-model"}]
                 edited = ["coworker-edited", "edit-1", {"ref": "reviewer"}]
+                self.assertEqual(dan([*edit[:3], [["model", "unexpected"]]]),
+                                 ["conflict", "edit-1", "invalid-coworker"])
                 self.assertEqual(dan(edit), edited)
                 saved = entries()
                 self.assertEqual(saved[:-2], before)

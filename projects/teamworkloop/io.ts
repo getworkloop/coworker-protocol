@@ -907,7 +907,11 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           receipt: r[0],
           operation: r[1],
           coworker: r[2],
-          payload: valid && ok ? payload : null,
+          payload: !valid || !ok
+            ? null
+            : r[1] === "edit-coworker"
+            ? Object.entries(payload)
+            : payload,
         };
       }
       if (!Number.isSafeInteger(r[2]) || r[2] < 1) return null;
@@ -1351,22 +1355,31 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         storeTimer = undefined;
       }
     }
-    case "frame":
+    case "frame": {
+      const connection = connections.get(a);
+      // Terminal messages can start with an author named like an event.
+      if (connection?.desktop) {
+        if (b[0] === "coworkers") b[1] = b[1].map(Object.fromEntries);
+        if (b[0] === "coworker-created" || b[0] === "coworker-edited") {
+          b[2] = Object.fromEntries(b[2]);
+        }
+      }
       // Only extend the authenticated JSON greeting. The named RBel v1
       // protocol rejects unknown fields and the recovery greeting is shorter.
       if (
-        publicBase && !connections.get(a)?.rbel && b[0] === "desktop-v2" &&
+        publicBase && !connection?.rbel && b[0] === "desktop-v2" &&
         b.length === 11 && b[10] === "typing-v1"
       ) b = [...b, publicBase];
       return await call(
         "write",
         a,
-        connections.get(a)?.rbel
+        connection?.rbel
           ? printEvent(b)
-          : connections.get(a)?.terminal
+          : connection?.terminal
           ? printData(b)
           : JSON.stringify(b),
       );
+    }
     case "write": {
       const p = children.get(a);
       if (p && a === watched && !readOnly.has(c)) {
