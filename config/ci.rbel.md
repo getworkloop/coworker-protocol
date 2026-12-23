@@ -132,26 +132,31 @@ compiler and source checks ahead of the longer native suite.
 
 ```rbel code=jobs
 (set ci/checks
-  '(array
-    (array "integrity" "PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source" "always"
+  '(("integrity" "PGO checksums, launcher modes, compiler fingerprint, performance runner and Bel source" "always"
       "Verify PGO training checksums" "Test launcher and build modes" "Check compiler fingerprint"
       "Check performance experiment runner" "Check published Bel source")
-    (array "default" "Default launcher build input smoke test" "always" "Smoke-test the default launcher when build inputs change")
-    (array "config" "Build CWR and RBel and verify generated repository configuration" "always"
+    ("default" "Default launcher build input smoke test" "always" "Smoke-test the default launcher when build inputs change")
+    ("config" "Build CWR and RBel and verify generated repository configuration" "always"
       "Build CWR and the RBel CLI without PGO" "Check generated repository configuration")
-    (array "native-build" "Compile Rust RBel runner, embedded sources and native harness" "optional" "Build test runner and native checks")
-    (array "suite" "RBel language examples and native Rust runtime behavior" "native-build" "Run RBel tests" "Run native tests")
-    (array "documents" "RBel configuration generator arguments and read-only mode" "config" "Test document arguments and read-only checks")
-    (array "actions" "Local CWR actions and coworker protocol integration" "config" "Test local CWR actions")
-    (array "reference" "Bel public bindings, library semantics and streams" "config" "Check reference library and streams")
-    (array "website" "Build site with WebAssembly RBel runtime" "optional"
+    ("native-build" "Compile Rust RBel runner, embedded sources and native harness" "optional" "Build test runner and native checks")
+    ("suite" "RBel language examples and native Rust runtime behavior" "native-build" "Run RBel tests" "Run native tests")
+    ("documents" "RBel configuration generator arguments and read-only mode" "config" "Test document arguments and read-only checks")
+    ("actions" "Local CWR actions and coworker protocol integration" "config" "Test local CWR actions")
+    ("reference" "Bel public bindings, library semantics and streams" "config" "Check reference library and streams")
+    ("website" "Build site with WebAssembly RBel runtime" "optional"
       "Run npm --prefix site ci --ignore-scripts" "Run rustup target add wasm32-wasip1" "Run npm --prefix site run build")
-    (array "loader" "Browser loader and WebAssembly runtime" "website" "Run node site/test-loader.mjs")
-    (array "github" "GitHub Terraform repository rules and rendered CI" "optional"
+    ("loader" "Browser loader and WebAssembly runtime" "website" "Run node site/test-loader.mjs")
+    ("github" "GitHub Terraform repository rules and rendered CI" "optional"
       "Run terraform -chdir=infra/github fmt -check" "Run terraform -chdir=infra/github init -backend=false -input=false -lockfile=readonly" "Run terraform -chdir=infra/github validate")
-    (array "cloudflare" "Cloudflare Terraform deploys built website" "website"
+    ("cloudflare" "Cloudflare Terraform deploys built website" "website"
       "Run terraform -chdir=infra/cloudflare fmt -check" "Run terraform -chdir=infra/cloudflare init -backend=false -input=false -lockfile=readonly"
       "Run terraform -chdir=infra/cloudflare validate" "Run terraform -chdir=infra/cloudflare test")))
+
+(set ci/catalog
+  (json/encode ci/checks
+    (list (json/schema/types/array)
+          (json/schema/items (json/schema/types/array)
+                             (json/schema/items (json/schema/types/string))))))
 
 (set ci/plan
   (list 'object '("name" "Select PR checks") '("id" "plan")
@@ -159,7 +164,7 @@ compiler and source checks ahead of the longer native suite.
     '("continue-on-error" t)
     '("timeout-minutes" 1)
     (list "env" (list 'object
-      (list "CHECK_CATALOG" (std/json/encode-tagged ci/checks))
+      (list "CHECK_CATALOG" ci/catalog)
       '("GH_TOKEN" "${{ github.token }}")))
     '("run" "python3 -B coworkers/test-selection/checks.py --apply")))
 
@@ -550,7 +555,7 @@ python3 -I coworkers/test-selection/prepare.py $mode \"${RUN_ID#checks:}\" \"$RU
       (first ci/jev-score)
       (list 'object '("name" "Score Jev check groups")
         (list "env" (list 'object
-          (list "CHECK_CATALOG" (std/json/encode-tagged ci/checks))
+          (list "CHECK_CATALOG" ci/catalog)
           '("OP_SERVICE_ACCOUNT_TOKEN" "${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}")
           '("OPENROUTER_API_KEY" "${{ vars.OPENROUTER_API_KEY_REF }}")))
         '("run" "score=(python3 -B coworkers/test-selection/checks.py \"$RUNNER_TEMP/checks\")
@@ -580,7 +585,7 @@ only GitHub metadata and logs. Run the reporter from the trusted default branch.
       (first ci/jev-prepare)
       (list 'object '("name" "Report check selection and merge timing")
         (list "env" (list 'object
-          (list "FEEDBACK_CATALOG" (std/json/encode-tagged ci/checks))
+          (list "FEEDBACK_CATALOG" ci/catalog)
           '("GH_TOKEN" "${{ github.token }}")
           '("RUN_ID" "${{ github.event.workflow_run.id }}")
           '("ATTEMPT" "${{ github.event.workflow_run.run_attempt }}")))
@@ -755,14 +760,14 @@ methods and force pushes.
 (set ci/main "refs/heads/main")
 
 (define-function ci/create--bypass (mode)
-  (list 'object
+  (list
     (list "actor_id" ci/team-id)
     '("actor_type" "Team")
     (list "bypass_mode" mode)))
 
 (define-function ci/create--conditions (ref)
-  (let branches (list 'object (list "include" (list 'array ref)) '("exclude" (array)))
-    (list 'object (list "ref_name" branches))))
+  (let branches (list (list "include" (list ref)) '("exclude" nil))
+    (list (list "ref_name" branches))))
 ```
 
 Each ruleset names its branches and bypass mode alongside the rule.
@@ -770,7 +775,7 @@ Keep Terraform's deletion protection on every ruleset.
 
 ```rbel code=ruleset
 (define-function ci/create--ruleset (name ref mode rules enforcement)
-  (list 'object
+  (list
     (list "name" name)
     '("repository" "coworker-protocol")
     '("target" "branch")
@@ -778,7 +783,7 @@ Keep Terraform's deletion protection on every ruleset.
     (list "bypass_actors" (ci/create--bypass mode))
     (list "conditions" (ci/create--conditions ref))
     (list "rules" rules)
-    '("lifecycle" (object ("prevent_destroy" t)))))
+    '("lifecycle" (("prevent_destroy" t)))))
 ```
 
 ### Required check and linear history
@@ -793,14 +798,13 @@ check reports on a fresh PR. Jev can stay off independently.
 
 ```rbel code=existing-rules
 (set ci/native-check
-  '(object
-    ("required_status_checks" (object
-      ("strict_required_status_checks_policy" false)
-      ("required_check" (object
-        ("context" "${jsondecode(file(\"${path.module}/ci.json\")).jobs[\"native-tests\"]}")
+  '(("required_status_checks"
+     (("strict_required_status_checks_policy" nil)
+      ("required_check"
+       (("context" "${jsondecode(file(\"${path.module}/ci.json\")).jobs[\"native-tests\"]}")
         ("integration_id" "15368")))))))
 
-(set ci/linear-history '(object ("required_linear_history" t)))
+(set ci/linear-history '(("required_linear_history" t)))
 ```
 
 ### Approval on protected paths
@@ -810,11 +814,10 @@ approvals lets unrelated PRs merge without waiting for a reviewer.
 
 ```rbel code=owner-review
 (set ci/owner-review
-  '(object
-    ("pull_request" (object
-      ("required_approving_review_count" 0)
+  '(("pull_request"
+     (("required_approving_review_count" 0)
       ("require_code_owner_review" t)
-      ("allowed_merge_methods" (array "squash"))))))
+      ("allowed_merge_methods" ("squash"))))))
 ```
 
 ### Terraform resources
@@ -824,7 +827,7 @@ existing rulesets even if their GitHub display names change.
 
 ```rbel code=rulesets
 (set ci/policies
-  (list 'object
+  (list
     (list "native_tests"
       (ci/create--ruleset "RBel native tests" ci/main "always" ci/native-check "disabled"))
     (list "linear_all_branches"
@@ -833,8 +836,33 @@ existing rulesets even if their GitHub display names change.
       (ci/create--ruleset "Code owner review" ci/main "pull_request" ci/owner-review "active"))))
 
 (define-function ci/rulesets ()
-  (let resources (list 'object (list "github_repository_ruleset" ci/policies))
-    (list 'object (list "resource" resources))))
+  (let resources (list (list "github_repository_ruleset" ci/policies))
+    (list (list "resource" resources))))
+```
+
+The GitHub provider expects actor and integration IDs as strings, a
+numeric review count and lists of branch patterns and merge methods.
+Name the list and boolean fields here so an empty exclusion list and
+a disabled setting stay distinct when both are `nil`.
+
+```rbel code=ruleset-json
+(define-function ci/ruleset-property ((name value))
+  (if (contains? '("include" "exclude" "allowed_merge_methods") name)
+      (json/schema/property name (json/schema/types/array)
+                            (json/schema/items (json/schema/types/string)))
+      (contains? '("strict_required_status_checks_policy" "prevent_destroy"
+                   "required_linear_history" "require_code_owner_review") name)
+      (json/schema/property name (json/schema/types/boolean))
+      (= name "required_approving_review_count")
+      (json/schema/property name (json/schema/types/integer))
+      (string? value) (json/schema/property name (json/schema/types/string))
+      (json/schema/property name (json/schema/types/object)
+        (apply json/schema/properties (map value ci/ruleset-property)))))
+
+(define-function ci/encode-rulesets (rulesets)
+  (json/encode rulesets
+    (list (json/schema/types/object)
+          (apply json/schema/properties (map rulesets ci/ruleset-property)))))
 ```
 
 ## Manual suite timing
@@ -917,7 +945,7 @@ compares all seven files in check mode or stages them for replacement with rollb
               (ci/render (ci/timing)))
         (list ".github/CODEOWNERS" (ci/codeowners))
         (list "infra/github/rulesets.tf.json"
-              (append (std/json/encode-tagged (ci/rulesets)) (list \lf)))))
+              (append (ci/encode-rulesets (ci/rulesets)) (list \lf)))))
 
 (set ci/result (config/document "config/ci.rbel.md" ci/outputs))
 ```
