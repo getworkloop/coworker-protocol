@@ -13,6 +13,8 @@ import unittest
 import uuid
 from contextlib import contextmanager
 
+from store_wire import data, reply as read_reply
+
 APP = Path(__file__).resolve().parent
 CLI = APP.parents[1] / "coworkers/bin/cwr"
 
@@ -93,9 +95,9 @@ def local_client(root, db):
 
 def run_file(source, welcome, request):
     host = APP.parent / "rbel-log/target/debug/rbel-log"
-    frames = json.loads(subprocess.check_output(
+    frames = read_reply(subprocess.check_output(
         [host, ":memory:", APP / "coworker-requests.rbel.md"],
-        input=json.dumps(source.read_bytes().decode("utf-8"), ensure_ascii=False) + "\n",
+        input=data(source.read_bytes().decode("utf-8")) + "\n",
         cwd=APP.parents[1], text=True))
     events = {"duplicate-coworker": "coworker-created", "edit-coworker": "coworker-edited"}
     replies = []
@@ -106,6 +108,8 @@ def run_file(source, welcome, request):
             reply = request()
             prefix = ["coworkers"]
         else:
+            if op == "edit-coworker":
+                args[1] = dict(args[1])
             request_id = uuid.uuid4().hex
             reply = request([request_id, op, *args])
             prefix = [events[op], request_id]
