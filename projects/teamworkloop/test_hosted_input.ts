@@ -73,6 +73,7 @@ const events = [
   invoke(8, {}, "cwr_list_conversations", {}),
   invoke(9, { conversation_id: 99 }, "cwr_browse_conversation"),
   invoke(10, { query: "absent" }, "cwr_search_conversations"),
+  invoke(11, {}, "cwr_list_conversations"),
   spawn([]),
   spawn("private-string"),
   spawn({ id: "private-object" }),
@@ -182,8 +183,9 @@ try {
     [1, 2, 3, address, {}],
   ]);
   assert.deepEqual(lookups, [
-    ["cwr_browse_conversation", { conversation_id: 99 }],
-    ["cwr_search_conversations", { query: "absent" }],
+    ["cwr_browse_conversation", [["conversation_id", 99]]],
+    ["cwr_search_conversations", [["query", "absent"]]],
+    ["cwr_list_conversations", []],
   ]);
   assert.deepEqual(results, [
     true,
@@ -196,6 +198,7 @@ try {
     false,
     false,
     true,
+    false,
   ]);
   const label = "Delegated to a coworker";
   assert.deepEqual(updates, [

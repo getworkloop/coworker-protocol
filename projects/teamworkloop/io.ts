@@ -439,7 +439,12 @@ function finishTiming(
 // Serialize graph reads with chat writes through the host event loop.
 // One worker operation can be outstanding per active conversation.
 const discoveries = new Map<number, (result: DiscoveryPage | null) => void>();
-function discover(room: number, source: number, name: string, args: unknown) {
+function discover(
+  room: number,
+  source: number,
+  name: string,
+  args: [string, unknown][],
+) {
   return new Promise<DiscoveryPage | null>((resolve) => {
     discoveries.set(room, resolve);
     emit("discover", room, source, name, args);

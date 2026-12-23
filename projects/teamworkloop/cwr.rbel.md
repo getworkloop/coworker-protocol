@@ -1125,16 +1125,19 @@ during the same turn.
 
 The host looks up the pending job to identify the request and its
 audience. CWR only needs the number and title from each directory entry.
+Listing conversations can start without any fields. The private pipe
+carries that empty record as `empty-list`.
 
 ```rbel code=discovery
-(def launch/discover (key name args target)
-  (let work (find launch/queue (function (ref) (= key (to-text ref))))
-    (when work
+(define-function launch/discover (key name args target)
+  (with (fields (unless (identical? args 'empty-list) args)
+         work (find launch/queue (function (ref) (= key (to-text ref)))))
+    (when (and work (record? fields))
       (let data (launch/saved launch/instance work)
         (when (and (identical? 'pending (record/get data 'state))
                    (= target (record/get data 'conversation_ref)))
           (cwr/discover--conversations (launch/reader (record/get data 'executor_ref)) target (record/get data 'source_message_ref)
-            (map (launch/directory) (function (row) (take row 2))) name (rest args)))))))
+            (map (launch/directory) (function (row) (take row 2))) name fields))))))
 
 ```
 
