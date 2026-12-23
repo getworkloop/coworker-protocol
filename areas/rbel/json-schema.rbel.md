@@ -78,33 +78,53 @@ A result can have the right shape and still exceed the request’s limit.
 => nil
 ```
 
-## Describe the input to a model
+## Read arguments from a model
 
-The JSON Schema uses the same names, minima, and required fields as the
-validator.
+The host checks the JSON object, required fields and integer types while
+it reads the provider message. The provider also needs each minimum and
+a closed set of field names. The host codec supports a smaller set of
+schema keywords, so only the provider declaration includes those rules.
 
 ```rbel code=integer-record-schema
-(def integer-record-schema (fields)
-  (list 'object
-    '("type" "object")
-    '("additionalProperties" false)
-    (list "properties"
-      (prepend (map fields
-             (fn ((name . rules))
-               (if (not (get 'integer rules)) (err 'unsupported-schema-field))
-               (list (symbol-to-text name)
-                 (list 'object '("type" "integer")
-                   (list "minimum" (record/get rules 'minimum))))))
-        'object))
-    (list "required"
-      (prepend (map (filter fields (fn (field) (get 'required (rest field)))) (fn (field) (symbol-to-text (first field))))
-        'array))))
+(define-function integer-record-schema (fields (optional for-decoding))
+  (let properties
+       (map fields (function ((name . rules))
+         (unless (get 'integer rules) (error 'unsupported-schema-field))
+         (list (symbol-to-text name)
+           (if for-decoding '(("type" "integer"))
+               (record/create "type" "integer" "minimum" (record/get rules 'minimum))))))
+    (let schema (record/create "type" "object" "properties" properties
+                  "required" (map (filter fields (function (field) (get 'required (rest field))))
+                                  (function (field) (symbol-to-text (first field)))))
+      (if for-decoding schema (record/with schema "additionalProperties" nil)))))
 (export integer-record-schema)
 ```
 
 ```rbel example=integer-record-schema
-(record/get (rest (json-schema/integer-record-schema
-  '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0)))))
+(record/get (json-schema/integer-record-schema
+  '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0))))
   "required")
-=> (array "sides")
+=> ("sides")
+```
+
+Use the declaration’s symbols and order for the action input. Reject
+unknown names before dropping any fields. Two deliveries with different
+JSON key order then identify the same request.
+
+```rbel code=integer-record-input
+(define-function integer-record-input (fields arguments)
+  (let input nil
+    (each field fields
+      (let entry (get (symbol-to-text (first field)) arguments)
+        (when entry (bel/push (list (first field) (second entry)) input))))
+    (unless (= (length input) (length arguments)) (error 'unknown-tool-argument))
+    (reverse input)))
+(export integer-record-input)
+```
+
+```rbel example=integer-record-input
+(let fields '((sides (integer) (required) (minimum 1)) (seed (integer) (minimum 0)))
+  (json-schema/integer-record-input fields
+    (json/decode "{\"seed\":7,\"sides\":20}" (json-schema/integer-record-schema fields t))))
+=> ((sides 20) (seed 7))
 ```

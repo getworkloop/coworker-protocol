@@ -36,8 +36,9 @@ while the Codex app-server is still stopped.
 ```rbel code=roller-tool-description pending
 (require "play-pocket-monsters.rbel.md")
 (require "~@/areas/cwr/adapters/tools.rbel.md")
+(require "~@/areas/cwr/adapters/codex-app-server.rbel.md")
 
-(if codex/server (err 'roller-expected-stopped-app-server))
+(if codex/server (error 'roller-expected-stopped-app-server))
 
 (set roller-demo/invocation nil)
 (set roller-demo/call-id nil)
@@ -52,16 +53,16 @@ response and tool invocation CWR recorded. On success the callback returns the
 recorded die value as text for Codex.
 
 ```rbel code=request-roll pending
-(def roller-demo/trace (event)
-  (pr "CWR tool call " (to-text event) (list \lf))
-  (if (id 'resolved (car event)) (set roller-demo/invocation (last event))))
+(define-function roller-demo/trace (event)
+  (bel/pr "CWR tool call " (to-text event) (list \lf))
+  (if (identical? 'resolved (first event)) (set roller-demo/invocation (last event))))
 
-(def roller-demo/request (session parent name call-id arguments)
+(define-function roller-demo/request (session parent name call-id input)
   (if (and roller-demo/call-id (not (= roller-demo/call-id call-id)))
       (list nil "Only one roll is available for this response.")
       (do
         (set roller-demo/call-id call-id)
-        (let outcome (safe (cwr/run--model-tool session parent name call-id arguments
+        (let outcome (safe (cwr/run--model-tool session parent name call-id input
                              '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)
                              roller-demo/trace))
           (if (and outcome (= 200 (record/get outcome 'status_code)))
@@ -78,25 +79,25 @@ declaration describes what Codex can send and validates what CWR admits.
 The game master passes the declaration and the roll callback with the prompt.
 
 ```rbel code=codex-roller-turn pending
-(def text-adventuring/codex-tool-turn (session parent source conversation)
-  (withs (tool (cwr/resolve--tool session)
+(define-function text-adventuring/codex-tool-turn (session parent source conversation)
+  (with (tool (cwr/resolve--tool session)
           message (cwr/read--resource session source '(gm-read-grant))
-          schema (json-schema/integer-record-schema (record/get tool 'input))
-          declaration (list 'object '("type" "function")
-                        (list "name" (record/get tool 'name))
-                        '("description" "Roll a die with an optional seed.")
-                        (list "inputSchema" schema))
-          tools (list 'array
-                  (list 'object '("type" "namespace") '("name" "cwp")
-                    '("description" "Coworker Protocol tools")
-                    (list "tools" (list 'array declaration)))))
-    (text-adventuring/codex-live-text
-      (to-text (list pocket-monster/runtime conversation))
-      (append (record/get message 'text)
-              " Use Roller. Reply with exactly the returned die value as digits.")
-      tools
-      (fn (name call-id arguments)
-        (roller-demo/request session parent name call-id arguments)))))
+          fields (record/get tool 'input)
+          declaration (record/create "type" "function" "name" (record/get tool 'name)
+                        "description" "Roll a die with an optional seed."
+                        "inputSchema" (json-schema/integer-record-schema fields))
+          tools (list (record/create "type" "namespace" "name" "cwp"
+                        "description" "Coworker Protocol tools" "tools" (list declaration))))
+    (codex-app-server/with-tool-schema (json-schema/integer-record-schema fields t)
+      (function ()
+        (text-adventuring/codex-live-text
+          (to-text (list pocket-monster/runtime conversation))
+          (append (record/get message 'text)
+                  " Use Roller. Reply with exactly the returned die value as digits.")
+          tools
+          (function (name call-id arguments)
+            (roller-demo/request session parent name call-id
+              (json-schema/integer-record-input fields arguments))))))))
 ```
 
 ## Check the recorded reply
@@ -106,32 +107,32 @@ the recorded die value. The first call omits the seed. The second supplies
 seed 7 on a d20 and returns 8.
 
 ```rbel code=check-roller-reply pending
-(def roller-demo/check (prompt expected-input)
+(define-function roller-demo/check (prompt expected-input)
   (set roller-demo/call-id nil)
   (set roller-demo/invocation nil)
   (set roller-demo/value nil)
   (let reply (pocket-monster/move prompt)
-    (if (not roller-demo/invocation) (err 'missing-roller-invocation))
+    (if (not roller-demo/invocation) (error 'missing-roller-invocation))
     (let session (cwr/open--session pocket-monster/graph 'gm 'gm-codex-integration)
       (let record
            (cwr/read--resource session roller-demo/invocation '(gm-read-grant))
         (if (and (= reply (to-text roller-demo/value))
                  (roller/roll-input-valid (record/get record 'input))
-                 (all? expected-input (fn ((key value)) (= value (record/get (record/get record 'input) key))))
-                 (= (len expected-input) (len (record/get record 'input))))
+                 (all? expected-input (function ((key value)) (= value (record/get (record/get record 'input) key))))
+                 (= (length expected-input) (length (record/get record 'input))))
             "Verified live Codex reply matches CWR's recorded Roller result"
-            (err 'roller-reply-mismatch))))))
+            (error 'roller-reply-mismatch))))))
 ```
 
 ```rbel code=roll-d6-and-d20 pending
 (roller-demo/check "Roll a d6 without a seed." '((sides 6)))
-(let child (car codex/server)
-  (pr "Initialized Codex app-server." (list \lf))
+(let child (first codex/server)
+  (bel/pr "Initialized Codex app-server." (list \lf))
   (roller-demo/check "Roll a d20 with seed 7." '((sides 20) (seed 7)))
-  (if (not (id child (car codex/server))) (err 'roller-app-server-not-reused))
-  (pr "Reused Codex app-server." (list \lf))
+  (if (not (identical? child (first codex/server))) (error 'roller-app-server-not-reused))
+  (bel/pr "Reused Codex app-server." (list \lf))
   (codex/shutdown)
-  (if (or codex/server (id 'running (subprocess/status child)))
-      (err 'roller-app-server-still-running))
+  (if (or codex/server (identical? 'running (subprocess/status child)))
+      (error 'roller-app-server-still-running))
   "Verified Codex app-server shut down")
 ```

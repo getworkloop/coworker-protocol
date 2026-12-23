@@ -125,6 +125,23 @@ Codex's app server is an RPC style server that sends and receives JSONL by defau
 (export initialize)
 ```
 
+A turn with one declared tool can check its arguments while the host
+decodes the event. Only `params.arguments` gets the tool’s schema.
+The binding ends with the turn, including when decoding fails.
+
+```rbel code=tool-arguments
+(define-function with-tool-schema (schema turn)
+  (let previous response-schema
+    (set response-schema
+      (record/create "type" "object" "properties"
+        (record/create "params"
+          (record/create "properties" (record/create "arguments" schema)))))
+    (try result (turn)
+      (do (set response-schema previous) (error result))
+      (do (set response-schema previous) result))))
+(export with-tool-schema)
+```
+
 The message schema describes the fields sent by these examples. Records and
 arrays are ordinary RBel lists; the schema distinguishes an empty object from
 an empty array.
