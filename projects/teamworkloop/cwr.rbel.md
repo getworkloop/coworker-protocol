@@ -938,18 +938,23 @@ operation name. Read it as data, without evaluating the form.
       (rbel/integer/from-text (second value))
       value))
 ; Work updates are for room readers, never input to later assistant turns.
+(define-function launch/shared-data (actor ref audience)
+  (let row (safe (cwr/read--record launch/instance actor ref
+                   (first (cwr/get--graph-state launch/instance))))
+    (when (and row (or (not audience)
+                       (all? audience (function (person) (contains? (third row) person)))))
+      (third (rest row)))))
 (define-function launch/provider-history? (actor ref audience)
   (and (not (find launch/stopped (function (row) (= (second row) (third ref)))))
-       (let row (safe (cwr/read--record launch/instance actor ref
-                        (first (cwr/get--graph-state launch/instance))))
-         (and row (not (record/get (first (drop row 3)) 'handled_locally))
-              (or (not audience)
-                  (all? audience (function (person) (contains? (third row) person))))))))
+       (let data (launch/shared-data actor ref audience)
+         (and data (not (record/get data 'handled_locally))))))
+
 ```
 
 A resumed thread receives missed messages its own coworker can read.
 A replacement thread replays only messages every current participant
-can read, including any quoted parent from another conversation.
+can read. Check the parent and branch source against all current participants
+on every turn, even when the session has already replayed its history.
 
 ```rbel code=undelivered
 (def launch/undelivered (target through-id source-id mode coworker)
@@ -958,8 +963,25 @@ can read, including any quoted parent from another conversation.
          reader (launch/reader actor)
          input (function (ref) (take (launch/read reader ref) 7))
          thread (cwr/read--resource reader target)
-         audience (when (= mode "upgrade") (record/get thread 'participants))
-         refs (record/get thread 'message_refs))
+         participants (record/get thread 'participants)
+         audience (when (= mode "upgrade") participants)
+         checkpoint (first (cwr/get--graph-state launch/instance))
+         current (when (> source 0)
+                   (cwr/read--record launch/instance actor
+                     (cwr/create--ref launch/instance 'message source) checkpoint))
+         refs (record/get thread 'message_refs)
+         directory (launch/directory)
+         row (get (third target) directory)
+         metadata (when row (cwr/read--conversation-metadata reader participants row))
+         parent-id (record/get metadata 'parent)
+         parent (when (and parent-id (> parent-id 0)
+                           (launch/shared-data actor
+                             (cwr/create--ref launch/instance 'conversation parent-id) participants))
+                  (get parent-id directory))
+         origin (record/get metadata 'source)
+         readable (when (and parent (> origin 0))
+                    (let ref (cwr/create--ref launch/instance 'message origin)
+                      (when (launch/provider-history? actor ref participants) ref))))
     (let fresh (filter refs (function (ref)
                    (and (> (third ref) through) (or (= source 0) (< (third ref) source))
                         (launch/provider-history? actor ref audience))))
@@ -967,17 +989,15 @@ can read, including any quoted parent from another conversation.
         (list (record/get settings 'instructions)
           (or (map fresh input) 'empty-list)
           (if (> source 0) (input (cwr/create--ref launch/instance 'message source)) 'empty-list)
-          (let row (get (third target) (launch/directory))
-            (or (when (and (= through 0) (> (third (drop row 1)) 0))
-                  (let parent (cwr/create--ref launch/instance 'message (third (drop row 1)))
-                    (safe (when (launch/provider-history? actor parent audience)
-                            (input parent)))))
-                'empty-list))
+          (or (when (and (= through 0) readable) (safe (input readable))) 'empty-list)
           (or (record/get (record/get settings 'preferences) 'model) 'null)
-          (if (> source 0)
-              (second (cwr/read--record launch/instance actor
-                (cwr/create--ref launch/instance 'message source)
-                (first (cwr/get--graph-state launch/instance)))) 0))))))
+          (if current (second current) 0)
+          (if current
+              (list (second row)
+                    (if (record/get (third (rest current)) 'schedule_ref) "schedule" "mention")
+                    (if parent (list parent-id (second parent) (if readable origin 0)) 'empty-list)
+                    (record/get metadata 'about ""))
+              'empty-list))))))
 ```
 
 ## Find and edit coworkers

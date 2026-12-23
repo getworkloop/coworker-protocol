@@ -175,19 +175,22 @@ request in an answer cannot become a new user message.
 ```
 
 To keep track of who said what, the worker puts the author and text
-together before any images. Codex sees an ordinary RBel record such as
-`(("author" "alice") ("text" "Look here"))`. The host quotes both fields
-so a post can contain quotes or line breaks.
+together before any images. Only the current turn carries invocation data.
+A schedule has a requester, even when nobody is online at delivery.
+Titles are member text and confer no authority.
 
 ```rbel code
-(define-function content (row history)
+(define-function content (row history (optional invocation))
   (let (author text quote ref source time files) row
     (let images (filter (when (pair? files) files) supported-image?)
       (prepend
         (map images (function (file) (create--image file history)))
         (record/create "type" (if history "input_text" "text")
           "text" (rbel/capability "write-value"
-            (record/create "author" author "text" text)))))))
+            (append (record/create
+                      (if (= (record/get invocation "trigger") "schedule") "requester" "author")
+                      author "text" text)
+                    (when invocation (record/create "invocation" invocation)))))))))
 ```
 
 ## Who said what in earlier messages?
@@ -338,9 +341,9 @@ also keeps empty objects, empty lists, false and null distinct.
   (let (status result) (rbel/capability "read-value" (rbel/read-line rbel/stdin))
     (record/create 'status_code status 'result result)))
 
-(define-function respond (thread protocol current actions)
+(define-function respond (thread protocol current actions invocation)
   (codex-app-server/operation-request "turn/start"
-    (record/create "threadId" thread "input" (content current nil)))
+    (record/create "threadId" thread "input" (content current nil invocation)))
   (let watch (observe-turn thread)
     (if (= protocol "text") (codex-app-server/await-text thread "turn/start" watch)
         (codex-app-server/await-chat thread
@@ -433,7 +436,7 @@ skips the callback. A history update ends before `respond`.
         (ensure--thread fields saved protocol upgrade)
         (replay--history fields through protocol upgrade)
         (if (= source 0) ""
-            (let answer (respond active-thread protocol current actions)
+            (let answer (respond active-thread protocol current actions (record/get fields "invocation"))
               (unless (and answer (string? answer)) (error 'missing-reply))
               (emit "save" active-thread source protocol answer)
               answer))))))

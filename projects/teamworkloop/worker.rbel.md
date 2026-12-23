@@ -17,10 +17,10 @@ of an already answered mention keeps its saved cursor.
 (define-function deliver (thread message author question actor)
   (let (through mode) (io "delivery-plan" folder thread message actor)
     (if (= mode "defer") (io "defer" thread)
-        (let (instructions messages question-row parent-row model version)
+        (let (instructions messages question-row parent-row model version context)
              (store/query store "undelivered" through message mode thread actor)
           (deliver-to-codex folder thread message author question instructions messages
-                           question-row parent-row model version mode actor)))))
+                           question-row parent-row model version mode actor context)))))
 ```
 
 ## Take the next request

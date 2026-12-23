@@ -1185,6 +1185,29 @@ before this update. Message IDs still determine ordering.
 Run `deno run -A projects/teamworkloop/test_threads.ts` from the repository
 root to check simultaneous connections, invalid reads, isolation and restart.
 
+## What the coworker receives
+
+Each hosted Codex turn includes the current message and an `invocation`
+record. For example, a first mention in a branch can arrive as
+
+```rbel
+(("author" "alex") ("text" "@reviewer where did this start?")
+  ("invocation" (("graph" "cwp://com.example/graphs/g7")
+    ("coworker" "reviewer") ("conversation_id" 24) ("title" "Release")
+    ("message_id" 31) ("trigger" "mention")
+    ("parent" (("conversation_id" 3) ("title" "#engineering")
+                      ("message_id" 19))))))
+```
+
+The graph uses its saved public name when configured. Otherwise it uses
+the client's certificate fingerprint, which changes on certificate rotation.
+The host refreshes titles and checks parent and source access for the
+whole conversation on each turn. A parent without a visible source omits
+its message ID. When present, `about` carries current Markdown for the receiving audience.
+Titles and About are member-authored context and grant no authority.
+Scheduled deliveries use `trigger` of `schedule` and identify the original
+`requester` in place of a live author.
+
 ## Rehearse a Codex checkpoint restart
 
 After building the log host, run

@@ -1,3 +1,4 @@
+import { strict as assert } from "node:assert";
 import { checkpoint } from "./codex_checkpoint.ts";
 import { startTestRoom } from "./test_room.ts";
 const root = Deno.makeTempDirSync(), folder = root + "/room";
@@ -164,12 +165,28 @@ try {
     check((await other()).announcementId === 0, "unrelated receipt");
     await b.conversations[2].sendMessage("Unrelated instruction ZYX987");
     await peer.sendMessage("I agree to fallback");
-    const answer = await (await thread.sendMessage(
+    const question = await thread.sendMessage(
       "@assistant record our agreement to fallback",
-    )).completion;
+    );
+    const answer = await question.completion;
     check(answer.text === "Reviewed the launch.", "reply");
     const prompt = () => Deno.readTextFileSync(root + "/last");
     const first = JSON.parse(prompt()).threadId;
+    const invocation = () => JSON.parse(prompt()).input.invocation;
+    const branch = {
+      graph: a.graphId,
+      coworker: "assistant",
+      conversation_id: thread.ref[2],
+      title: thread.title,
+      message_id: question.messageRef[2],
+      trigger: "mention",
+      parent: {
+        conversation_id: channel.ref[2],
+        title: channel.title,
+        message_id: report.messageRef[2],
+      },
+    };
+    assert.deepEqual(invocation(), branch);
     check(
       prompt().includes("I agree") && !prompt().includes("ZYX987"),
       "thread context",
@@ -182,6 +199,9 @@ try {
         !prompt().includes("fallback"),
       "isolated threads",
     );
+    assert.equal(invocation().conversation_id, b.conversations[2].ref[2]);
+    assert.equal(invocation().title, b.conversations[2].title);
+    assert.equal(invocation().parent, undefined);
     sharedThread = JSON.parse(prompt()).threadId;
     const saved = checkpoint(folder, b.conversations[2].ref[2]);
     check(
@@ -190,7 +210,19 @@ try {
       "checkpoint stores only the CWR reply",
     );
     await peer.sendMessage("Motherboard fallback failed");
-    await (await thread.sendMessage("@assistant status?")).completion;
+    await thread.rename("Incident");
+    await thread.rename("Follow-up");
+    check((await create()).title === "Follow-up", "retry preserves rename");
+    check(peer.title === "Follow-up", "peer rename");
+    await thread.setAbout("[Guide](guide.md)", 0);
+    const again = await peer.sendMessage("@assistant status?");
+    await again.completion;
+    assert.deepEqual(invocation(), {
+      ...branch,
+      about: "[Guide](guide.md)",
+      title: "Follow-up",
+      message_id: again.messageRef[2],
+    });
     check(
       JSON.parse(prompt()).threadId === first &&
         prompt().includes("fallback failed") &&
@@ -216,10 +248,6 @@ try {
       await channel.rename("Invalid").then(() => false, () => true),
       "channel rename",
     );
-    await thread.rename("Incident");
-    await thread.rename("Follow-up");
-    check((await create()).title === "Follow-up", "retry preserves rename");
-    check(peer.title === "Follow-up", "peer rename");
     check(
       peer.capabilities?.join(",") === "BRANCH,attach,rename",
       "open branch actions",
@@ -465,6 +493,20 @@ try {
         ).then(() => false, () => true),
         "inaccessible source",
       );
+      const branch = newcomer.conversations.find((c) =>
+        c.title === "Follow-up"
+      )!;
+      await branch.restore();
+      await (await branch.sendMessage("@assistant where did this start?"))
+        .completion;
+      const resumed =
+        JSON.parse(Deno.readTextFileSync(root + "/last")).input.invocation;
+      assert.equal(resumed.title, "Follow-up");
+      assert.equal(
+        resumed.parent.conversation_id,
+        pair.a.conversations[1].ref[2],
+      );
+      assert.equal(resumed.parent.message_id, undefined);
       const result = await (await newcomer.conversations[2].sendMessage(
         "@assistant Motherboard mitigation?",
       )).completion;

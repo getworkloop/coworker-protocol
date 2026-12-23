@@ -169,13 +169,13 @@ def check_upgrade(root, has_observations):
     assert len(jobs) == 1
     source = jobs[0][-1]
     pending, delivery = run(["jobs"], ["undelivered", 0, source, "", 1])
-    assert pending == jobs and delivery[-2] == "example"
-    saved, = run(["observations", "assistant", "check", [source, delivery[-1], 1, None], 1])
+    assert pending == jobs and delivery[4] == "example"
+    saved, = run(["observations", "assistant", "check", [source, delivery[5], 1, None], 1])
     assert saved[0] == "observed"
 
     def action(address, fields, *calls):
         return ["worker-action", "assistant", source,
-                [source, delivery[-1], address, fields, *calls], 1]
+                [source, delivery[5], address, fields, *calls], 1]
 
     observe = "@assistant--observe--resource"
     react = "@assistant--react--message"
@@ -189,7 +189,7 @@ def check_upgrade(root, has_observations):
     observation, reaction = (dict(row) for row in offers[1])
     assert observation["address"] == observe and reaction["address"] == react
     for offer in (observation, reaction):
-        assert offer["message"] == source and offer["version"] == delivery[-1]
+        assert offer["message"] == source and offer["version"] == delivery[5]
         assert offer["progress"] is None
     score = dict(dict(observation["input"])["score"])
     assert score == {"type": "integer", "minimum": -3, "maximum": 3, "required": True}

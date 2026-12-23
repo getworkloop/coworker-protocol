@@ -56,6 +56,7 @@ if (
   throw Error("Managed startup requires assistant and control");
 }
 let publicBase: string | undefined;
+let graphId: string;
 let lockedRoom: string | undefined;
 let checkedStore: string | undefined;
 function checkAdmission(state: string) {
@@ -592,6 +593,7 @@ async function respond(delivery: Delivery) {
           () => read(worker, 30 * 60 * 1000),
           (hash) => attachments.read(hash),
           discover,
+          graphId,
         ),
       };
       servers.set(thread, server);
@@ -1127,8 +1129,13 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     }
     case "listen": {
       checkAdmission(e);
+      const cert = Deno.readTextFileSync(c);
+      // Match remote.ts for rooms without a configured public name.
+      graphId = publicBase ?? new Uint8Array(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cert)),
+      ).toHex();
       const server = createServer({
-        cert: Deno.readTextFileSync(c),
+        cert,
         key: Deno.readTextFileSync(d),
         handshakeTimeout: 10000,
       }, (s) => {
