@@ -214,7 +214,7 @@ test("discover, run and replay a clock call under a pending response", async () 
   const { runtime, conversation } = await fixture(
     `
     (set hello/model-turn (fn (k p i perform)
-      (withs (catalog (perform "list" "cwr_list_actions" nil)
+      (with (catalog (perform "list" "cwr_list_actions" nil)
               address (record/get (first (record/get catalog 'result)) 'address)
               args (list (list "address" address) '("input" (("timezone" "Asia/Tokyo"))))
               first-call (perform "clock" "cwr_invoke_action" args)
@@ -247,7 +247,7 @@ test("direct calls validate address and input before reaching the clock", async 
   const { runtime, conversation } = await fixture(
     `
     (set hello/model-turn (fn (k p i perform)
-      (withs (invoke (fn (call address zone)
+      (with (invoke (fn (call address zone)
                        (perform call "cwr_invoke_action"
                          (list (list "address" address)
                                (list "input" (list (list "timezone" zone))))))

@@ -59,7 +59,15 @@ test("restart between admission and execution preserves exactly one reply", asyn
   try {
     const first = await open();
     const chat = await first.createConversation();
-    const receipt = await chat.sendMessage("hello", "one");
+    const text = 'hello "world"\n🚀';
+    const key = 'one\n"key"';
+    const metadata = 'source "β"\nline two';
+    await assert.rejects(
+      chat.sendMessage(text, "\ud800", metadata),
+      /well-formed Unicode/,
+    );
+    const receipt = await chat.sendMessage(text, key, metadata);
+    assert.equal(receipt.message.text, text);
     await first.close();
     await assert.rejects(receipt.completion, /closed/);
     assert.ok(receipt.message.occurredAt);
@@ -69,9 +77,16 @@ test("restart between admission and execution preserves exactly one reply", asyn
     assert.deepEqual(await other.readMessages(), [receipt.message]);
     assert.equal(second.admissions.length, 1);
     assert.equal(second.admissions[0].state, "pending");
-    const retry = await other.sendMessage("hello", "one");
+    const retry = await other.sendMessage(text, key, metadata);
     assert.deepEqual(retry.messageRef, receipt.messageRef);
-    await assert.rejects(other.sendMessage("changed", "one"), /Conflicting/);
+    await assert.rejects(
+      other.sendMessage("changed", key, metadata),
+      /Conflicting/,
+    );
+    await assert.rejects(
+      other.sendMessage(text, key, "changed"),
+      /Conflicting/,
+    );
     second.resume();
     await started.promise;
     const timer = setTimeout(
@@ -79,7 +94,7 @@ test("restart between admission and execution preserves exactly one reply", asyn
       3000,
     );
     try {
-      assert.equal(await other.sendMessage("hello", "one"), retry);
+      assert.equal(await other.sendMessage(text, key, metadata), retry);
       assert.equal(second.admissions[0].state, "running");
     } finally {
       clearTimeout(timer);
