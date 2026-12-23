@@ -1465,7 +1465,7 @@ impl Evaluator {
 
     #[cfg(rbel_startup_images)]
     fn large_whole_call(&mut self, op: &str, args: &Value, globe: &Value) -> Option<Value> {
-        if matches!(op, "+" | "-") {
+        if matches!(op, "+" | "-" | "*") {
             let values = closure_regions::bounded_list(args.clone(), 2)?;
             self.check_whole_order(globe)?;
             return base::aot::whole_arithmetic(self, &values, op);
@@ -1698,7 +1698,7 @@ impl Evaluator {
             #[cfg(rbel_startup_images)]
             let operation = target.as_ref().map(|(name, _)| name.as_ref());
             #[cfg(rbel_startup_images)]
-            if let Some(op @ ("<=" | ">=" | "+" | "-")) = operation {
+            if let Some(op @ ("<=" | ">=" | "+" | "-" | "*")) = operation {
                 if self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
                     && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
                 {
@@ -1824,7 +1824,7 @@ impl Evaluator {
         }
         let mut args = proper_list(args.clone())?;
         #[cfg(rbel_startup_images)]
-        if matches!(name.as_ref(), "mod" | "/") && self.check_whole_order(globe).is_some() {
+        if matches!(name.as_ref(), "mod" | "/" | "*") && self.check_whole_order(globe).is_some() {
             if let Some(answer) = base::aot::whole_arithmetic(self, &args, &name) {
                 return Ok(list([answer]));
             }
@@ -2809,6 +2809,38 @@ mod tests {
         }
         let args = call(&add, n(2049), n(2049));
         evaluate(&mut e, "(set + (fn args 'changed))");
+        assert!(matches!(e.fast_library(&args).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn whole_products_bound_growth_and_preserve_shared_units() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let multiply = evaluate(&mut e, "*");
+        let globe = e.globals["globe"].clone();
+        let n = crate::eval::integer_value;
+        let call = |args| [multiply.clone(), list(args), Value::Nil, globe.clone()];
+        for (a, b) in [(2048, 2), (2, 2049), (4097, 2), (0, 4097), (64, 64), (1, 1)] {
+            let args = [n(a), n(b)];
+            let product = base::aot::whole_arithmetic(&e, &args, "*").unwrap();
+            assert_eq!(crate::eval::integer(&product), Some(a * b));
+            let [answer] = base::fields(&e.fast_library(&call(args)).unwrap()).unwrap();
+            assert_eq!(crate::eval::integer(&answer), Some(a * b));
+            let [_, _, real, _] = base::fields(&answer).unwrap();
+            let [_, mut units, denominator] = base::fields(&real).unwrap();
+            assert!(identical(&denominator, &e.globals["i1"]));
+            for _ in 1..a * b {
+                let Value::Pair(cell) = units else { unreachable!() };
+                units = cell.borrow().1.clone();
+            }
+            if a * b != 0 { assert!(identical(&units, &e.globals["i1"])); }
+        }
+        for args in [[n(64), n(65)], [n(-1), n(2)], [n(0), symbol("bad")]] {
+            assert!(base::aot::whole_arithmetic(&e, &args, "*").is_none());
+        }
+        let args = call([n(2048), n(2)]);
+        evaluate(&mut e, "(set bel/i* (fn args 'changed))");
         assert!(matches!(e.fast_library(&args).unwrap(), Value::Nil));
     }
 
