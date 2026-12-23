@@ -4,6 +4,7 @@ import {
   printValue,
   readCall,
   readData,
+  readValue,
   storeCommand,
 } from "./wire.ts";
 import {
@@ -54,6 +55,10 @@ Deno.test("Private pipes carry operations and plain lists", () => {
 });
 
 Deno.test("Private decimals use ordinary RBel numbers", () => {
+  const nested = [[0.125, -1e-7], [1.25]];
+  assert.deepEqual(readValue(printValue(nested)), nested);
+  assert.deepEqual(readCall("(reply (0.125 1))"), ["reply", [0.125, 1]]);
+  assert.throws(() => readValue("01"));
   assert.equal(printValue([0.125, -1e-7]), "(0.125 -1e-7)");
   assert.deepEqual(readCall("(reply 0.125 -1e-7 1e3)"), [
     "reply",
