@@ -87,12 +87,12 @@ read. Try removing the grant and restarting. Guide cannot load its brief.
 (set session (cwr/open--session graph 'guide))
 (define-function load-brief ()
   (let data (cwr/read--resource session (cwr/get--graph-resource-ref graph 'brief))
-    (json/encode (prepend data intent) '(("type" "array") ("items" (("type" "string")))))))
+    (prepend data intent)))
 (export load-brief)
 ```
 
 The host runs `(guide/load-brief)` once at local startup or when preparing
-the hosted version. The first string gives Guide its instructions. The
+the hosted version. The first string in the list gives Guide its instructions. The
 remaining strings name the documents in reading order. Each turn sends those instructions, the named public
 documents, the recent conversation and the question to Gemini. Visitor
 messages are never evaluated as code. The browser links citations back

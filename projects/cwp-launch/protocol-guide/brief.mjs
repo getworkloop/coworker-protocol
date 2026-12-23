@@ -16,13 +16,30 @@ async function runtimeBytes() {
   return response.arrayBuffer()
 }
 
+// Guide returns a flat list of strings. The REPL can wrap between items
+// and prints actual line breaks inside the instructions.
+export function readBrief(line) {
+  const invalid = () => new Error('Guide could not read its brief. '+line)
+  if (!line?.startsWith('=> (') || !line.endsWith(')')) throw invalid()
+  const string = /\s*"((?:[^"\\]|\\["\\])*)"/gy
+  const fields = []
+  let at = 4
+  while (at < line.length - 1) {
+    string.lastIndex = at
+    const match = string.exec(line)
+    if (!match) throw invalid()
+    fields.push(match[1].replace(/\\(["\\])/g, '$1'))
+    at = string.lastIndex
+  }
+  if (!fields.length) throw invalid()
+  return fields
+}
+
 export async function prepare(source = read('guide')) {
   const runtime = await RbelRuntime.create(await runtimeBytes(), new Map([['guide.rbel.md', source]]))
   runtime.documentReplInit('~@/guide.rbel.md')
   const [line] = runtime.documentReplSubmit('(guide/load-brief)').lines
-  if (!line?.startsWith('=> "')) throw Error('Guide could not read its brief. '+line)
-  // The REPL prints the JSON result as an RBel string literal.
-  const [instructions, ...names] = JSON.parse(JSON.parse(line.slice(3)))
+  const [instructions, ...names] = readBrief(line)
   const docs = names.map(name => {
     if (!Object.hasOwn(files,name)) throw Error('Unknown public source: '+name)
     const text = name === 'guide' ? source : read(name)

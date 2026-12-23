@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {once} from 'node:events'
-import {prepare} from './brief.mjs'
+import {prepare, readBrief} from './brief.mjs'
 import {chat} from '../../../infra/cloudflare/chat.mjs'
 import {localServer} from './serve.mjs'
 
@@ -17,6 +17,13 @@ function request(messages, extra = {}) {
 function model(text) {
   return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:'omit'}, {text}]}}]})
 }
+
+test('The brief preserves literal newlines, quotes and backslashes', () => {
+  assert.deepEqual(readBrief('=> ("a\\"b\\\\c\nd"\n "guide")'), ['a"b\\c\nd','guide'])
+  for (const invalid of ['=> ()','=> ("a" name)','=> ("a" ("b"))','err> denied']) {
+    assert.throws(() => readBrief(invalid), /could not read/)
+  }
+})
 
 test('CWR reads the public source list, honors edits and denies missing grants', async () => {
   const source = readFileSync(new URL('guide.rbel.md',import.meta.url),'utf8')
