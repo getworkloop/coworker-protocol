@@ -132,4 +132,13 @@ def echo_body(endpoint, body):
 
 passthrough = cwr.CwrRuntime(wasm, echo_body)
 assert passthrough.run_adapter("cwr/adapters/openresponses/post", "https://example.test", raw) == raw
+invalid = cwr.CwrRuntime(wasm, lambda endpoint, body: '{"score":' + token + '}')
+for token in ("NaN", "Infinity", "-Infinity", "1e999"):
+    for call, args in [(invalid.responses, ("model", "input")), (invalid.decisions, ({},))]:
+        try:
+            call("https://example.test", *args)
+        except ValueError as error:
+            assert "nonfinite" in str(error)
+        else:
+            raise AssertionError(f"accepted {token}")
 print("EMBEDDING_TESTS_OK")
