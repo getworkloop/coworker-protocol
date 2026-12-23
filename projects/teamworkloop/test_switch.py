@@ -218,7 +218,7 @@ def check(root):
         assert listeners in status.read_text()
         status.write_text(status.read_text().replace(listeners, f"for (const rbel of [{enabled}])"))
     chat = broken / "projects/teamworkloop/chat.rbel.md"
-    delivery = '(io "desktop-history" store peer name (second row))'
+    delivery = '(io "desktop-history" store peer name (first row))'
     assert delivery in chat.read_text()
     chat.write_text(chat.read_text().replace(delivery, "nil"))
     # Exercise the first upgrade from a host that prepends live stops.
