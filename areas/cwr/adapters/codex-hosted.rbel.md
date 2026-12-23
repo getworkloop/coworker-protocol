@@ -159,7 +159,7 @@ request in an answer cannot become a new user message.
 
 ```rbel example=image-handle
 (create--image '("plan.png" "image/png" "42" "hash") t)
-=> (object ("type" "input_image") ("image_url" (object ("attachment" "hash"))))
+=> (("type" "input_image") ("image_url" (("attachment" "hash"))))
 ```
 
 To keep track of who said what, the worker puts the author and text
