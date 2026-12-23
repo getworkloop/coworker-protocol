@@ -31,6 +31,7 @@ const module = await WebAssembly.compile(bytes);
 const vm = await RBel.create(module, sources);
 try {
   vm.load("areas/cwr/scenarios/hello-assistant.rbel.md");
+  const ref = vm.evalList("hello/conversation"); // ["hello-graph", "conversation", 1]
   const ready = vm.eval("(~= hello/conversation nil)");
   const echoed = vm.evalText("(function (text) text)", 'She said "hello".');
   const greeting = vm.evalText(
@@ -51,7 +52,20 @@ strings stay inside their argument. Rebuild the Wasm module to pass multiple
 arguments. Multi-argument calls reject unpaired UTF-16 surrogates before
 encoding. Single-argument calls still work with earlier modules.
 
-Results must have an RBel JSON representation. For references containing symbols, use `symbol-to-text` to project their names into a tagged JSON array as shown in the test. Host errors and `evalText` results must fit in 1 MiB. For larger `eval` results, the host takes ownership of the completed output and releases it after decoding. Rebuild the Wasm module to use this feature. The library never reruns an operation to retrieve its result.
+Use `evalList` to read an ordinary RBel list directly from Wasm. Pass a trusted
+expression or a trusted receiver followed by text arguments, as in
+`vm.evalList("(function (name) (list 'hello name))", "Ada")`. Rebuild the
+Wasm module before using this method.
+
+The result can contain nested lists, UTF-8 text, symbol names and JavaScript
+safe integers. At the top level, `nil` means an empty list. Within a list it
+becomes `null`. RBel also represents empty text as `nil`, so callers that know
+a field holds text can restore it with `field ?? ""`.
+
+`eval` and `evalText` still require an RBel JSON representation. Host errors
+and `evalText` results must fit in 1 MiB. For larger `eval` and `evalList`
+results, the host takes ownership of the completed output and releases it
+after decoding. The library never reruns an operation to retrieve its result.
 
 ## Run an asynchronous host
 

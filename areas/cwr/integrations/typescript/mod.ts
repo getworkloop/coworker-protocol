@@ -43,21 +43,16 @@ export interface Options {
 }
 
 // Project only resources the pack's session can read. Symbols cross as names.
-// RBel nil and the empty string share a representation, so absent links use [].
 const pageSize = 32;
 const projection = `(do
-  (define-function ts-cwr/ref (r) (list 'array (symbol-to-text (first r)) (symbol-to-text (second r)) (third r)))
-  (define-function ts-cwr/refs (session thread)
-    (record/get (cwr/read--resource session thread) 'message_refs))
   (define-function ts-cwr/messages (session thread offset)
-    (bel/cons 'array
-      (map (take (drop (ts-cwr/refs session thread) offset) ${pageSize})
+    (let refs (record/get (cwr/read--resource session thread) 'message_refs)
+      (map (take (drop refs offset) ${pageSize})
         (function (r)
-          (with (m (cwr/read--resource session r)
-                 source (record/get m 'reply_to_message_ref))
-            (list 'array (ts-cwr/ref r) (ts-cwr/ref (record/get m 'conversation_ref))
-              (symbol-to-text (record/get m 'author_ref)) (record/get m 'text)
-              (if source (ts-cwr/ref source) (list 'array)) (or (record/get m 'recorded_ms) 0)))))))
+          (let m (cwr/read--resource session r)
+            (list r (record/get m 'conversation_ref) (record/get m 'author_ref)
+              (record/get m 'text) (record/get m 'reply_to_message_ref)
+              (record/get m 'recorded_ms)))))))
   t)`;
 
 function ref<K extends string>(raw: unknown, kind: K): Ref<K> {
@@ -70,12 +65,17 @@ function ref<K extends string>(raw: unknown, kind: K): Ref<K> {
   return Object.freeze([raw[0], kind, raw[2]] as const);
 }
 
+function sameRef(expected: Ref<string>, actual: unknown) {
+  return Array.isArray(actual) && actual.length === 3 &&
+    expected.every((part, index) => part === actual[index]);
+}
+
 function messages(raw: unknown): readonly Message[] {
   if (!Array.isArray(raw)) throw new Error("Invalid CWR history");
   return raw.map((row) => {
     if (
       !Array.isArray(row) || row.length !== 6 || typeof row[2] !== "string" ||
-      typeof row[3] !== "string" || !Array.isArray(row[4])
+      (row[3] !== null && typeof row[3] !== "string")
     ) {
       throw new Error("Invalid CWR message");
     }
@@ -83,16 +83,16 @@ function messages(raw: unknown): readonly Message[] {
       ref: ref(row[0], "message"),
       conversationRef: ref(row[1], "conversation"),
       authorRef: row[2],
-      text: row[3],
+      text: row[3] ?? "",
       ...(row[5] ? { occurredAt: Number(row[5]) } : {}),
-      replyToMessageRef: row[4].length ? ref(row[4], "message") : null,
+      replyToMessageRef: row[4] === null ? null : ref(row[4], "message"),
     });
   });
 }
 
 type AdmissionRow = [
-  key: string,
-  metadata: string,
+  key: string | null,
+  metadata: string | null,
   conversation: number,
   message: number,
   response: number,
@@ -103,7 +103,7 @@ export class CWR {
   #restore = new Map<number, (row: AdmissionRow) => Receipt>();
   readonly #vm: AsyncRBel;
   #namespace?: string;
-  #conversations = new Map<string, Conversation>();
+  #conversations = new Map<number, Conversation>();
   #listeners = new Map<
     ReadableStreamDefaultController<Message>,
     ConversationRef
@@ -224,7 +224,7 @@ export class CWR {
         for (let i = 0; i < count; i++) {
           await this.#open("(bel/pop ts-cwr/threads)");
         }
-        const rows = await this.#vm.eval(
+        const rows = await this.#vm.evalList(
           `(cwr/local-receipts ${n}/session)`,
         ) as AdmissionRow[];
         for (const row of rows) this.#restore.get(row[2])!(row);
@@ -238,9 +238,11 @@ export class CWR {
   openConversation(id?: ConversationRef): Conversation {
     if (this.#closing) throw new Error("CWR is closed");
     const conversation = id
-      ? this.#conversations.get(JSON.stringify(id))
+      ? this.#conversations.get(id[2])
       : this.#conversations.values().next().value;
-    if (!conversation) throw new Error("Conversation not open in this runtime");
+    if (!conversation || (id && !sameRef(conversation.ref, id))) {
+      throw new Error("Conversation not open in this runtime");
+    }
     return conversation;
   }
 
@@ -258,16 +260,14 @@ export class CWR {
     // Keep the exact runtime reference in RBel, including for new conversations.
     const thread = `ts-cwr/thread-${this.#conversations.size}`;
     const id = ref(
-      await this.#vm.eval(
-        `(do (set ${thread} ${expression}) (ts-cwr/ref ${thread}))`,
-      ),
+      await this.#vm.evalList(`(do (set ${thread} ${expression}) ${thread})`),
       "conversation",
     );
     const read = async (offset = 0) => {
       const rows: Message[] = [];
       while (true) {
         const batch = messages(
-          await this.#vm.eval(
+          await this.#vm.evalList(
             `(ts-cwr/messages ${session} ${thread} ${offset + rows.length})`,
           ),
         );
@@ -287,8 +287,10 @@ export class CWR {
       }
     };
     const restore = (
-      [key, metadata, , source, response, state, recorded]: AdmissionRow,
+      [idKey, savedMetadata, , source, response, state, recorded]: AdmissionRow,
     ) => {
+      const key = idKey ?? "";
+      const metadata = savedMetadata ?? "";
       const message = history.find((m) => m.ref[2] === source);
       if (!message) throw Error("Missing committed prompt");
       const result = Promise.withResolvers<Message>();
@@ -378,7 +380,7 @@ export class CWR {
           return replay() ?? this.#run(async () => {
             const existing = replay();
             if (existing) return existing;
-            const refs = await this.#vm.evalText(
+            const refs = await this.#vm.evalList(
               `(function (text key metadata) (ts-cwr/admit ${thread} text key metadata))`,
               text,
               key,
@@ -396,16 +398,16 @@ export class CWR {
         const accepted = Promise.withResolvers<Receipt>();
         const completion: Promise<Message> = this.#run(async () => {
           // Only this queued operation can own the pending RBel continuation.
-          const admitted = await this.#vm.evalText(
+          const admitted = await this.#vm.evalList(
             `(function (text) (do (set ts-cwr/pending (cwr/admit--prompt ${session} ${thread} text))
-              (ts-cwr/ref (record/get (first ts-cwr/pending) 'message_ref))))`,
+              (record/get (first ts-cwr/pending) 'message_ref)))`,
             text,
           );
           const added = await read(history.length);
           history.push(...added);
           const message = added.at(-1);
           if (
-            !message || JSON.stringify(message.ref) !== JSON.stringify(admitted)
+            !message || !sameRef(message.ref, admitted)
           ) {
             throw new Error("Missing admitted CWR message");
           }
@@ -424,8 +426,7 @@ export class CWR {
             const [reply] = await read(history.length);
             if (
               !reply ||
-              JSON.stringify(reply.replyToMessageRef) !==
-                JSON.stringify(message.ref)
+              !sameRef(message.ref, reply.replyToMessageRef)
             ) {
               throw new Error("Missing CWR reply");
             }
@@ -443,7 +444,7 @@ export class CWR {
         return accepted.promise;
       },
     };
-    this.#conversations.set(JSON.stringify(id), conversation);
+    this.#conversations.set(id[2], conversation);
     return conversation;
   }
 

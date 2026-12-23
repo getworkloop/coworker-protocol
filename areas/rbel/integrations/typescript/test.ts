@@ -33,9 +33,7 @@ test("Hello Assistant keeps the same readable conversation across calls", async 
     ),
     true,
   );
-  const ref =
-    "(list 'array (symbol-to-text (first hello/conversation)) (symbol-to-text (second hello/conversation)) (third hello/conversation))";
-  const first = vm.eval(ref);
+  const first = vm.evalList("hello/conversation");
   assert.deepEqual(first, ["hello-graph", "conversation", 1]);
   assert.equal(
     vm.eval(
@@ -43,8 +41,36 @@ test("Hello Assistant keeps the same readable conversation across calls", async 
     ),
     true,
   );
-  assert.deepEqual(vm.eval(ref), first);
+  assert.deepEqual(vm.evalList("hello/conversation"), first);
   vm.close();
+});
+
+test("list results preserve nested data and transfer a large result once", async () => {
+  const vm = await RBel.create(wasm);
+  try {
+    assert.deepEqual(vm.evalList("nil"), []);
+    assert.throws(() => vm.evalList("1"), /expected a list result/);
+    assert.throws(() => vm.evalList("(list 1/2)"), /safe integer/);
+    assert.throws(
+      () => vm.evalList("(let x (list 1) (bel/xdr x x) x)"),
+      /cyclic list/,
+    );
+    const text = '\uFEFF"()\n\0🚀';
+    assert.deepEqual(
+      vm.evalList("(function (a b) (list 'key (list a b -7) nil))", text, ""),
+      ["key", [text, null, -7], null],
+    );
+    const payload = "🚀".repeat(45000);
+    vm.eval("(do (set calls 0) t)");
+    const result = vm.evalList(
+      "(function (x) (do (set calls (+ calls 1)) (list x x x x x x)))",
+      payload,
+    );
+    assert.deepEqual(result, Array(6).fill(payload));
+    assert.equal(vm.eval("calls"), 1);
+  } finally {
+    vm.close();
+  }
 });
 
 test("text stays data, examples stay inert, and state is private", async () => {
@@ -62,9 +88,9 @@ test("text stays data, examples stay inert, and state is private", async () => {
   vm.load("echo.rbel.md");
   const data = '"); (err "oops")\n café 🚀\0';
   assert.equal(vm.evalText("test/echo", data), data);
-  assert.deepEqual(
-    vm.evalText("(function (a b c) (list 'array a b c))", data, "", "終"),
-    [data, "", "終"],
+  assert.equal(
+    vm.evalText("(function (a b c) (append a b c))", data, "", "終"),
+    data + "終",
   );
   const other = await RBel.create(wasm);
   assert.throws(() => other.evalText("test/echo", data), /test\/echo/);
