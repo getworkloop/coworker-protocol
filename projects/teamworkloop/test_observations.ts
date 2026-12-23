@@ -133,11 +133,18 @@ try {
   let join = await start();
   const user = await join("randall"),
     assistant = await join("assistant-observer");
+  if (worker) await user.send("(subscribe-reactions)");
   const question = await user.request(
     "post",
     "@assistant Restart complete. The recovery log is attached.",
     1,
   );
+  if (worker) {
+    assert.deepEqual(await user.next(), ["reaction-state", 1, question[1][2], [[
+      "assistant",
+      "👀",
+    ]]]);
+  }
   const reply = await user.next();
   assert.equal(reply[2], "assistant");
   if (worker) await assertEqualsAcks();
@@ -146,7 +153,14 @@ try {
   const readReactions = ["recheck", "reactions", [1, q]];
   assert.deepEqual((await user.request(...readReactions))[2], active);
   const add = ["like", "reactions", [1, q, "add", "👀"]];
-  const added = await user.request(...add);
+  const first = await user.request(...add);
+  if (worker) {
+    assert.deepEqual(first, ["reaction-state", 1, q, [...active, [
+      "randall",
+      "👀",
+    ]]]);
+  }
+  const added = worker ? await user.next() : first;
   assert.equal(added[0], "reacted");
   assert.deepEqual((await user.request(...readReactions))[2], [...active, [
     "randall",
