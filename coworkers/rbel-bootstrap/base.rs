@@ -1018,6 +1018,21 @@ pub(super) fn compact_declines_text(input: &Value) -> bool {
 
 pub(super) const UNARY_LIMIT: usize = 4096;
 
+#[test]
+fn scan_counts_shared_pending_units_once_without_expanding() {
+    for length in [4096u16, 4097] {
+        let units = Value::pair(Value::truth(true), Value::Nil);
+        let Value::Pair(root) = &units else { unreachable!() };
+        root.pending_units.set(length - 1);
+        let shared = list([units.clone(), units.clone()]);
+        assert_eq!(contains_compact_candidate(&shared), length > 4096);
+        assert!(!contains_compact_candidate_for_full_traversal(&shared));
+        assert_eq!(root.pending_length(), Some(usize::from(length)));
+        drop(root.borrow());
+        assert_eq!(contains_compact_candidate(&shared), length > 4096);
+    }
+}
+
 fn compact_scan<const TEXT: bool>(
     value: &Value, scan_limit: Option<usize>, seen: &mut ScanMarks,
 ) -> bool {
@@ -1036,13 +1051,24 @@ fn compact_scan<const TEXT: bool>(
         // root counts as one). Map also retains the original argument lists
         // while scanning cloned elements. Only these joins need deduplication.
         if Rc::strong_count(&pair) > 2 && !seen.visit(&pair) { continue; }
+        // An untouched numerator contains only t cells and has no exposed tail.
+        if let Some(length) = pair.pending_length() {
+            if TEXT && ordinary_pairs != 0 { return false; }
+            if scan_limit.is_some() {
+                unary_pairs += length;
+                if unary_pairs > UNARY_LIMIT { return true; }
+            }
+            continue;
+        }
         let (head, tail) = &*pair.borrow();
         if TEXT && ordinary_pairs != 0 && !matches!(head, Value::Character(_)) {
             return false;
         }
         if named(head, "t") {
-            unary_pairs += 1;
-            if scan_limit.is_some() && unary_pairs > UNARY_LIMIT { return true; }
+            if scan_limit.is_some() {
+                unary_pairs += 1;
+                if unary_pairs > UNARY_LIMIT { return true; }
+            }
         } else {
             ordinary_pairs += 1;
             if scan_limit.is_some_and(|limit| ordinary_pairs > limit) { return true; }
@@ -1517,6 +1543,9 @@ fn comparison_integer_text(value: &Value, mut cache: Option<&mut UnaryLengths>) 
             else if compact_named(&sign, "+") { false } else { return None; };
         let [one] = fields(&denominator)?;
         if !compact_named(&one, "t") { return None; }
+        if let Value::Pair(root) = &numerator {
+            if let Some(length) = root.pending_length() { return Some((negative, length)); }
+        }
         if let (Some(lengths), Value::Pair(root)) = (cache, &numerator) {
             return Some((negative, lengths.length_with_limit(root, usize::MAX)?));
         }

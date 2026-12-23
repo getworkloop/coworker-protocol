@@ -31,5 +31,11 @@ mod pair;
 #[cfg(rbel_startup_images)]
 pub(super) use pair::{binary, Binary, PairOrder};
 
+// Private deliveries often carry large message IDs that nobody inspects.
+#[cfg(rbel_startup_images)]
+pub(super) fn defer_units(magnitude: u16) -> bool {
+    magnitude >= 1000 && enabled()
+}
+
 mod counter;
 pub(super) use counter::{CounterPlan, CounterStep};

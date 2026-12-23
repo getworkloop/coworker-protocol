@@ -216,6 +216,8 @@ thread_local! {
 }
 
 struct Pair {
+    // Only a fresh unary numerator may have an unobserved tail.
+    pending_units: Cell<u16>,
     restored: bool,
     parts: RefCell<(Value, Value)>,
     compiled_syntax: Cell<bool>,
@@ -244,8 +246,22 @@ impl Drop for Pair {
 }
 
 impl Pair {
+    // Install the same list once, before any alias can read or edit either field.
+    #[cold]
+    fn expand_units(&self) {
+        let count = self.pending_units.replace(0);
+        let unit = Value::truth(true);
+        self.parts.borrow_mut().1 = Value::list((0..count).map(|_| unit.clone()), Value::Nil);
+    }
+
+    fn pending_length(&self) -> Option<usize> {
+        let count = self.pending_units.get();
+        (count != 0).then_some(usize::from(count) + 1)
+    }
+
     #[inline]
     fn borrow(&self) -> std::cell::Ref<'_, (Value, Value)> {
+        if self.pending_units.get() != 0 { self.expand_units(); }
         self.parts.borrow()
     }
 
@@ -265,6 +281,7 @@ impl Pair {
             eval::note_private_source_write(self);
         }
         eval::stack::invalidate();
+        if self.pending_units.get() != 0 { self.expand_units(); }
         self.parts.borrow_mut()
     }
 
@@ -321,7 +338,7 @@ impl Value {
     }
 
     fn pair_at(car: Self, cdr: Self, source: Option<Rc<source::SourceSite>>) -> Self {
-        Self::Pair(Rc::new(Pair { restored: false, parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), private_source: Cell::new(false), public_syntax: Cell::new(false), library_binding_fields: Cell::new(0), compact_seen: Cell::new(false), character_watch: Cell::new(0), character_revision: Cell::new(0), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
+        Self::Pair(Rc::new(Pair { pending_units: Cell::new(0), restored: false, parts: RefCell::new((car, cdr)), compiled_syntax: Cell::new(false), private_source: Cell::new(false), public_syntax: Cell::new(false), library_binding_fields: Cell::new(0), compact_seen: Cell::new(false), character_watch: Cell::new(0), character_revision: Cell::new(0), host_expansion: RefCell::new(None), stable_expansion_shape: Cell::new(false), source: source.map(std::cell::OnceCell::from).unwrap_or_default() }))
     }
 
     fn list(items: impl DoubleEndedIterator<Item = Self>, tail: Self) -> Self {

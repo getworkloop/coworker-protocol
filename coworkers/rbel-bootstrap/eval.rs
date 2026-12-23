@@ -1217,7 +1217,25 @@ pub(super) fn integer_from_digits(signed: &str) -> Value {
 pub(super) fn integer_value(n: i64) -> Value {
     let truth = Value::truth(true);
     let numerator = Value::list((0..n.unsigned_abs()).map(|_| truth.clone()), Value::Nil);
-    let denominator = list([truth]);
+    integer_parts(n, numerator)
+}
+
+pub(super) fn deferred_integer(n: i64) -> Option<Value> {
+    #[cfg(rbel_startup_images)]
+    if let Ok(count @ 2..) = u16::try_from(n.unsigned_abs()) {
+        if planner::defer_units(count) {
+            let numerator = Value::pair(Value::truth(true), Value::Nil);
+            if let Value::Pair(root) = &numerator {
+                root.pending_units.set(count - 1);
+            }
+            return Some(integer_parts(n, numerator));
+        }
+    }
+    None
+}
+
+fn integer_parts(n: i64, numerator: Value) -> Value {
+    let denominator = list([Value::truth(true)]);
     list([symbol("lit"), symbol("num"),
         list([symbol(if n < 0 { "-" } else { "+" }), numerator, denominator.clone()]),
         list([symbol("+"), Value::Nil, denominator])])
@@ -1233,6 +1251,13 @@ pub(super) fn integer(value: &Value) -> Option<i64> {
         let unit = |value: &Value| matches!(value, Value::Symbol(digit) if digit.as_ref() == "t");
         let denominator = proper_list(denominator.clone()).ok()?;
         if denominator.len() != 1 || !unit(&denominator[0]) { return None; }
+        if let Value::Pair(root) = numerator {
+            if let Some(length) = root.pending_length() {
+                return match sign.as_ref() {
+                    "+" => Some(length as i64), "-" => Some(-(length as i64)), _ => None,
+                };
+            }
+        }
         let digits = proper_list(numerator.clone()).ok()?;
         if !digits.iter().all(unit) { return None; }
         let magnitude = i64::try_from(digits.len()).ok()?;
