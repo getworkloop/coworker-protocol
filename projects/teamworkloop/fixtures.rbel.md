@@ -13,9 +13,29 @@ output. The adapter removes fixtures and stops children on exit.
                         "PATH" (text/join root ":" (io "env" "PATH"))))
 (define-function assert-equal (actual expected)
   (unless (= actual expected) (error (list 'unexpected actual 'wanted expected))))
+```
+
+## Read replies as an older client
+
+Desktop tests read both JSON and RBel replies. Preserve the difference
+between an empty array and empty text so a change to the public format
+fails the test.
+
+```rbel code
+(define-function encode (value) (std/json/encode-tagged value))
+(define-function decode (value) (std/json/decode-tagged value))
+(define-function receive (peer)
+  (let line (read-peer peer)
+    (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
+(define-function field (object key) (second (get key (rest object))))
 (define-function row-fields (row)
   (assert-equal (first row) 'array)
   (rest row))
+```
+
+## Start a room and connect clients
+
+```rbel code
 (define-function start-chat args
   (start-process (append (list "deno" "run" "-A" driver "chat") args) project env))
 (define-function start-room (assistant)

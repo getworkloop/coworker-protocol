@@ -35,27 +35,13 @@ string still travels as `""`.
 => "(conversations)"
 ```
 
-Older clients and saved files use JSON. For those callers, decoding
-and encoding must preserve the difference between `[]` and `""`.
-
-```rbel code
-(define-function encode (value) (std/json/encode-tagged value))
-(define-function decode (value) (std/json/decode-tagged value))
-```
-
-```rbel example=older-peer
-(encode (decode "[]"))
-=> "[]"
-```
-
 ## Ask Deno to do the work
 
 `io` sends one operation to the adapter and reads one reply. The newline
 ends the request. If the adapter closes the pipe, there is no reply to
 decode. The reader keeps `""`, `()` and `null` distinct as `nil`, `empty-list`
-and `null`. Use `list-values` when consuming a list locally. Read request and SQL fields
-with `record/get`. Only `field` handles tagged objects from older clients
-and saved JSON.
+and `null`. Use `list-values` when consuming a list locally and `record/get`
+to read request and SQL fields.
 
 ```rbel code
 (define-function list-values (value)
@@ -64,7 +50,6 @@ and saved JSON.
   (rbel/write-text (rbel/capability "write-call" parts) rbel/stdout)
   (rbel/write-text (list \lf) rbel/stdout)
   (rbel/capability "read-value" (or (rbel/read-line rbel/stdin) (error 'adapter-closed))))
-(define-function field (object key) (second (get key (rest object))))
 ```
 
 For example, `text/join` asks the adapter to join the parts of a message.
@@ -111,15 +96,10 @@ back, a closed connection ends the exchange.
     line))
 ```
 
-Older clients can send JSON. `receive` reads a line starting with `(` as
-RBel and tries JSON otherwise. We control both ends of the store
-connection, so `store/read--reply` accepts only RBel. Even a JSON greeting
-such as `["ready"]` fails before the host sends a command.
+The store accepts only RBel calls and replies. A JSON greeting such as
+`["ready"]` fails before the host sends a command.
 
 ```rbel code
-(define-function receive (peer)
-  (let line (read-peer peer)
-    (if (starts-with? line "(") (rbel/capability "read-rbel" line) (decode line))))
 (define-function store/read--reply (store)
   (rbel/capability "read-call" (read-peer store)))
 ```
