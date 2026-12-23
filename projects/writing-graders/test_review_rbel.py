@@ -6,6 +6,7 @@ import threading
 import urllib.error
 import urllib.request
 from pathlib import Path
+from unittest.mock import patch
 
 import review
 path = "projects/writing-graders/README.md"
@@ -27,7 +28,19 @@ def fake_api(path, payload, key):
         "clause_0": {"type": "choice", "choice": "active"},
         "clause_1": {"type": "choice", "choice": "passive"}}}
 
-review.api = fake_api
+def transport(provider):
+    return lambda path, body, key: json.dumps(provider(path, json.loads(body), key))
+
+body = '{"input":"café 🚀", "value":1e-400}'
+reply = '{"value":1.00000000000000001}\n'
+with patch("urllib.request.urlopen") as send:
+    send.return_value.__enter__.return_value.read.return_value = reply.encode()
+    assert review.api("v1/responses", body, "test-only") == reply
+    sent = send.call_args.args[0]
+    assert sent.data == body.encode()
+    assert sent.get_header("Authorization") == "Bearer test-only"
+
+review.api = transport(fake_api)
 review.DATA = Path(tempfile.mkdtemp(prefix="rbel-review-test-"))
 server = review.ThreadingHTTPServer(("127.0.0.1", 0), review.Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -72,7 +85,7 @@ def nullable_metadata(path, payload, key):
         response.update(id=None, model=None)
     return response
 
-review.api = nullable_metadata
+review.api = transport(nullable_metadata)
 isolated = request("/api/assess", {"path": path, "reuse_evaluator": False})
 assert isolated["provider"]["segmentation_model"] is None
 assert isolated["provider"]["segmentation_response_id"] is None
@@ -94,7 +107,7 @@ def incomplete_api(path, payload, key):
         del response["answers"]["actor_1"]
     return response
 
-review.api = incomplete_api
+review.api = transport(incomplete_api)
 try:
     request("/api/assess", {"path": path})
 except urllib.error.HTTPError as error:

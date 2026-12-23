@@ -1,22 +1,33 @@
 """Experimental Python embedding of CWR model adapters on the RBel VM."""
 import importlib.util
 import json
+import math
 from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 
+def _decode_reply(text):
+    def finite_number(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise ValueError("Provider returned a nonfinite number")
+        return value
+
+    return json.loads(text, parse_float=finite_number, parse_constant=finite_number)
+
+
 class CwrRuntime:
     """Run an RBel workflow with CWR adapters and host-provided HTTP."""
-    def __init__(self, wasm, http, *, reuse_evaluator=False):
+    def __init__(self, wasm, post_json, *, reuse_evaluator=False):
+        """post_json(endpoint, body_text) returns the provider response as text."""
         spec = importlib.util.spec_from_file_location("rbel_host", ROOT / "areas/rbel/python-integration/rbel_host.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
 
         def post(arguments):
             endpoint, payload = arguments
-            response = http({"endpoint": endpoint, "body": json.loads(payload)})
-            return json.dumps(response, ensure_ascii=False, allow_nan=False)
+            return post_json(endpoint, payload)
 
         self.host = module.RbelHost(wasm, {"http": post}, reuse_evaluator=reuse_evaluator)
         self.reuse_evaluator = reuse_evaluator
@@ -68,12 +79,12 @@ class CwrRuntime:
         # prompt adapter has a string schema and cannot infer nested types.
         if not isinstance(input, str):
             body = json.dumps({"model": model, "input": input}, ensure_ascii=False, allow_nan=False)
-            return json.loads(self.run_adapter("cwr/adapters/openresponses/post", endpoint, body))
-        return json.loads(self.run_adapter("cwr/adapters/openresponses/create", endpoint, model, input))
+            return _decode_reply(self.run_adapter("cwr/adapters/openresponses/post", endpoint, body))
+        return _decode_reply(self.run_adapter("cwr/adapters/openresponses/create", endpoint, model, input))
 
     def decisions(self, endpoint, request):
-        return json.loads(self.run_adapter("cwr/adapters/openrouter/request--decisions",
-                                           endpoint, json.dumps(request, ensure_ascii=False)))
+        return _decode_reply(self.run_adapter("cwr/adapters/openrouter/request--decisions",
+                                           endpoint, json.dumps(request, ensure_ascii=False, allow_nan=False)))
 
     def run_adapter(self, function, *args):
         return self.run(ROOT / "areas/cwr/adapters/openresponses.rbel.md", function, *args)

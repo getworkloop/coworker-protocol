@@ -13,6 +13,13 @@ python3 -m venv /tmp/rbel-host-venv
 /tmp/rbel-host-venv/bin/python areas/rbel/python-integration/test_embedding.py
 ```
 
+The experimental Python adapter takes `CwrRuntime(wasm, post_json)`.
+The callback receives the endpoint and the encoded request body as two
+strings and returns the complete JSON response as text. Pass the body
+directly to the HTTP client as UTF-8. The previous callback accepted a
+dictionary. Update custom transports when updating the adapter.
+`responses` and `decisions` still return decoded Python values.
+
 **Owner:** Unassigned; Randall is guiding the direction.
 
 **Next action:** Extend the [continuation spike](../../../experiments/async-host/README.md) to the capability boundary and a real stateful stream, then assess migration scope.

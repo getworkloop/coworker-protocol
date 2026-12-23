@@ -1,7 +1,7 @@
 # JSON POSTs from the Python host
 
-The Python transport accepts an endpoint and a JSON body. It returns the
-complete reply or raises an error. Only decode a reply that RBel will read.
+The Python callback `post_json(endpoint, body_text)` sends the encoded body
+and returns the complete reply as text or raises an error. Only decode a reply that RBel will read.
 The host codecs use the same schemas as the [native HTTP host](../../../coworkers/rbel-host/http.rbel.md).
 
 ```rbel code=python-post
