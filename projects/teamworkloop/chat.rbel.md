@@ -736,7 +736,7 @@ the arguments starting at `--port`, so `second` reads `9000`.
 (define-function option (flag default) (or (second (bel/mem flag arguments)) default))
 (let port (option "--port" "8142")
   (if (and (= (first arguments) "host") (second arguments))
-      (do (set resumable (contains? arguments "--resume-prototype")
+      (do (set resumable (not (contains? arguments "--no-resume-prototype"))
                folder (io "resolve" (second arguments)) enabled (contains? arguments "--assistant"))
           (worker/configure-timing)
           (serve (option "--bind" "127.0.0.1") port))

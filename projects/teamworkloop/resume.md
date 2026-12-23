@@ -10,7 +10,7 @@ The test starts a disposable TLS host with a fake assistant and two ordinary Des
 
 ## Try the protocol
 
-Start the test host with `--resume-prototype`. Use this only with a known supporting host. Leave existing clients on `desktop-v2`. A host without the flag rejects the new greeting. An upgraded client can reconnect with the ordinary Desktop greeting and rebuild its state.
+Hosts accept `resume-v1` by default. Existing clients on `desktop-v2` still receive full history. Start the host with `--no-resume-prototype` to disable resume, including when the old `--resume-prototype` flag is present. Use the opt-out if membership or message visibility can change without restarting the host. When an older or disabled host closes before welcome, reconnect with the ordinary Desktop greeting and rebuild from authorized history.
 
 1. Send `resume-v1 <invitation-token> -` or replace the dash with the last committed cursor. The host checks the invitation before consulting that member’s window.
 2. Read the usual Desktop v2 welcome. Subscribe to reads, stops and progress as usual. After the welcome, expect `["sync","reset"]` for a full rebuild or `["sync","delta"]` to keep the previous messages. Replace the conversation list and refresh subscriptions in either case.
