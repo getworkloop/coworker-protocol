@@ -1,7 +1,8 @@
 import { strict as assert } from "node:assert";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 import { printValue, readValue } from "./wire.ts";
-import { WorkerTransport } from "./worker_transport.ts";
+import { checkpoint } from "./codex_checkpoint.ts";
+import { checkpointKey, WorkerTransport } from "./worker_transport.ts";
 
 // Drive the real worker with scripted app-server events. Capture the value
 // that reaches the action handler before any action-specific validation.
@@ -113,7 +114,13 @@ const client = new WorkerTransport(
     if (reply.method === "thread/inject_items") {
       posts.push(...reply.params.items);
     }
-    if (reply.method === "turn/start") posts.push(...reply.params.input);
+    if (reply.method === "turn/start") {
+      assert.equal(
+        checkpoint(folder, checkpointKey(1, "reviewer"))?.through,
+        1001,
+      );
+      posts.push(...reply.params.input);
+    }
     if (reply.id === 10) {
       assert.equal(
         reply.result.contentItems[0].text.trimEnd(),
@@ -128,7 +135,10 @@ const client = new WorkerTransport(
     void writer.write(new TextEncoder().encode(line + "\n"));
   },
   async () => (await output.read()).value ?? null,
-  () => assert.fail("unexpected attachment"),
+  (hash) => {
+    assert.equal(hash, "history-image");
+    return "aGk=";
+  },
   (_room, _source, name, args) => {
     lookups.push([name, args]);
     return Promise.resolve(
@@ -144,11 +154,19 @@ try {
     [
       folder,
       1,
-      2,
+      1002,
       "",
       "",
       "",
-      [["bob", "", "", ["room", "message", 1], null, 0, []]],
+      [
+        ["eve", "earlier", "", ["room", "message", 1000], null, 0, [[
+          "photo.png",
+          "image/png",
+          "2",
+          "history-image",
+        ]]],
+        ["bob", "", "", ["room", "message", 1001], null, 0, []],
+      ],
       ["alice", mention, "", null, null, 0, []],
       undefined,
       null,
@@ -168,8 +186,23 @@ try {
   assert(delivery);
   const fields = readValue<[string, unknown][]>(delivery);
   assert(Array.isArray(fields));
-  assert.equal(Object.fromEntries(fields).source, 2);
+  const request = Object.fromEntries(fields);
+  assert.equal(request.source, 1002);
+  assert(Array.isArray(request.messages));
+  assert.equal(request.messages[0][3], null);
+  assert.deepEqual(request.messages[1][3], ["room", "message", 1001]);
   assert.deepEqual(posts, [
+    {
+      type: "message",
+      role: "user",
+      content: [
+        {
+          type: "input_text",
+          text: printValue([["author", "eve"], ["text", "earlier"]]),
+        },
+        { type: "input_image", image_url: "data:image/png;base64,aGk=" },
+      ],
+    },
     {
       type: "message",
       role: "user",
@@ -187,15 +220,15 @@ try {
           coworker: "reviewer",
           conversation_id: 1,
           title: 'Review "A"',
-          message_id: 2,
+          message_id: 1002,
           trigger: "mention",
         }),
       ]]),
     },
   ]);
   assert.deepEqual(actions, [
-    [1, 2, 3, address, input],
-    [1, 2, 3, address, {}],
+    [1, 1002, 3, address, input],
+    [1, 1002, 3, address, {}],
   ]);
   assert.deepEqual(lookups, [
     ["cwr_browse_conversation", [["conversation_id", 99]]],

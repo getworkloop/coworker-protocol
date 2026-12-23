@@ -170,7 +170,11 @@ export class WorkerTransport {
       source,
       instructions,
       actor,
-      messages,
+      // Only the last reference advances the replay cursor. Earlier IDs
+      // would each build a list of up to 65,535 cells in the worker.
+      messages: messages.map((row, i) =>
+        i === messages.length - 1 ? row : row.with(3, null)
+      ),
       current: current ?? [],
       parent: parent ?? [],
       actions: Boolean(actions),
