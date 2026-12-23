@@ -6,62 +6,18 @@ Save the position of the last record you have processed to resume after it.
 
 ## Preserve data
 
-Tag symbols, integers, characters and proper lists so they survive a JSON
-round trip alongside strings. Integer digits travel as text. A record that
-looks like a program stays data when read back.
+The host stores one JSON value per SQLite entry. It preserves symbols,
+characters, integers and lists, including timestamps written by older
+hosts. RBel passes the original value and gets it back on read. The host
+never evaluates a saved value.
 
-```rbel code=records
-(namespace log)
-(define-function pack (x)
-  (if (not x) 'null
-      (symbol? x) (list 'array "symbol" (symbol-to-text x))
-      (identical? (type x) 'char) (list 'array "char" (list x))
-      (string? x) x
-      (integer? x) (list 'array "integer" (rbel/integer/to-text x))
-      (list? x) (prepend (prepend (map x pack) "list") 'array)
-      (error 'unsupported-log-value)))
-```
-
-## Read a saved value
-
-The JSON decoder marks an array with the symbol `array`. The first field
-after that marker is the tag. For a list, each remaining field holds one
-element. Call `unpack` on each element so nested lists keep their shape.
-
-```rbel code=unpack
-(def unpack (record)
-  (if (identical? record 'null) nil
-      (string? record) record
-      (not (identical? (first record) 'array)) (error 'invalid-log-record)
-      (with (fields (rest record)
-             tag (first fields))
-        (if (= tag "list") (map (rest fields) unpack)
-            (= tag "symbol") (text-to-symbol (second fields))
-            (= tag "integer") (rbel/integer/from-text (second fields))
-            (= tag "char") (first (second fields))
-            (error 'invalid-log-record)))))
-```
-
-The first `"list"` tells the reader how to interpret the fields. The next
-`"list"` is ordinary text. Adding an array makes the second element a list.
-
-```rbel example=unpack
-(unpack '(array "list" "list" "hello"))
-=> ("list" "hello")
-
-(unpack '(array "list" "list" (array "list" "hello")))
-=> ("list" ("hello"))
-```
-
-## Read and write an entry outside the live log
-
-A room upgrade edits a staged copy of the database. Use the same codec
-for each SQLite entry there as for a live append or read. The caller
-supplies the entry text and handles the database position.
+A room upgrade uses the same codec for a staged copy of the database.
+The caller supplies the entry text and handles the database position.
 
 ```rbel code=entries
-(define-function encode--entry (value) (std/json/encode-tagged (pack value)))
-(define-function decode--entry (text) (unpack (std/json/decode-tagged text)))
+(namespace log)
+(define-function encode--entry (value) (rbel/capability "log/encode-entry" value))
+(define-function decode--entry (text) (rbel/capability "log/decode-entry" text))
 (export encode--entry)
 (export decode--entry)
 ```

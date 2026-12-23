@@ -1,0 +1,213 @@
+//! The SQLite log predates the private wire format. Keep its exact JSON
+//! spelling at the host boundary, including character and symbol records.
+use super::{
+    document_repl::bel_text,
+    eval::{integer_from_digits, list, proper_list, symbol, text_value},
+    json::{decode_tagged, write_string},
+    RbelValue, Value,
+};
+use std::{collections::HashSet, rc::Rc};
+
+// Validate mutable input before converting text or examining the internals
+// of a numeric literal. A repeated tail on one spine is a cycle. Sharing
+// between separate fields is fine.
+fn validate(value: &Value, depth: usize) -> Result<(), String> {
+    // A compact number has a few more levels than its saved digits.
+    if depth > super::json::MAX_DEPTH + 8 {
+        return Err("log entry too deep".into());
+    }
+    let mut seen = HashSet::new();
+    let mut cursor = value.clone();
+    while let Value::Pair(cell) = cursor {
+        if !seen.insert(Rc::as_ptr(&cell)) {
+            return Err("cyclic log entry".into());
+        }
+        let (item, tail) = cell.borrow().clone();
+        if matches!(item, Value::Pair(_)) {
+            validate(&item, depth + 1)?;
+        }
+        cursor = tail;
+    }
+    if !matches!(cursor, Value::Nil) && !seen.is_empty() {
+        return Err("expected a proper list".into());
+    }
+    Ok(())
+}
+
+pub(super) fn encode(value: &Value) -> Result<Value, String> {
+    validate(value, 0)?;
+    let mut out = String::new();
+    write(value, &mut out, 0)?;
+    Ok(text_value(&out))
+}
+
+fn write(value: &Value, out: &mut String, depth: usize) -> Result<(), String> {
+    if depth >= super::json::MAX_DEPTH {
+        return Err("log entry too deep".into());
+    }
+    if matches!(value, Value::Nil) {
+        out.push_str("null");
+        return Ok(());
+    }
+    if let Value::Pair(cell) = value {
+        if matches!(cell.borrow().0, Value::Character(_)) {
+            if let Ok(text) = bel_text(value.clone()) {
+                write_string(&text, out);
+                return Ok(());
+            }
+        }
+    }
+    // Every other value includes at least the tag inside a JSON array.
+    if depth + 1 >= super::json::MAX_DEPTH {
+        return Err("log entry too deep".into());
+    }
+    match value {
+        Value::Symbol(name) => {
+            out.push_str(r#"["symbol","#);
+            write_string(name, out);
+            out.push(']');
+        }
+        Value::Character(ch) => {
+            out.push_str(r#"["char","#);
+            write_string(&ch.to_string(), out);
+            out.push(']');
+        }
+        Value::Pair(_) => {
+            if let Some(digits) = RbelValue(value.clone()).integer_text() {
+                out.push_str(r#"["integer","#);
+                write_string(&digits, out);
+                out.push(']');
+            } else {
+                out.push_str(r#"["list""#);
+                for item in proper_list(value.clone())? {
+                    out.push(',');
+                    write(&item, out, depth + 1)?;
+                }
+                out.push(']');
+            }
+        }
+        _ => return Err("unsupported-log-value".into()),
+    }
+    Ok(())
+}
+
+pub(super) fn decode(text: &Value) -> Result<Value, String> {
+    validate(text, 0)?;
+    unpack(decode_tagged(text)?).map_err(|_| "invalid-log-record".into())
+}
+
+fn unpack(value: Value) -> Result<Value, String> {
+    if matches!(&value, Value::Symbol(name) if name.as_ref() == "null") {
+        return Ok(Value::Nil);
+    }
+    if RbelValue(value.clone()).is_text() {
+        return Ok(value);
+    }
+    let items = proper_list(value)?;
+    let [Value::Symbol(array), kind, fields @ ..] = items.as_slice() else {
+        return Err("invalid log record".into());
+    };
+    if array.as_ref() != "array" {
+        return Err("invalid log record".into());
+    }
+    match (bel_text(kind.clone())?.as_str(), fields) {
+        ("list", values) => Ok(list(
+            values
+                .iter()
+                .cloned()
+                .map(unpack)
+                .collect::<Result<Vec<_>, _>>()?,
+        )),
+        ("symbol", [name]) => {
+            let name = bel_text(name.clone())?;
+            Ok(if name == "nil" {
+                Value::Nil
+            } else {
+                symbol(&name)
+            })
+        }
+        ("char", [text]) => {
+            let text = bel_text(text.clone())?;
+            let mut chars = text.chars();
+            match (chars.next(), chars.next()) {
+                (Some(c), None) => Ok(Value::Character(c)),
+                _ => Err("invalid log character".into()),
+            }
+        }
+        ("integer", [text]) => {
+            let digits = bel_text(text.clone())?;
+            let magnitude = digits.strip_prefix('-').unwrap_or(&digits);
+            if magnitude.is_empty()
+                || !magnitude.bytes().all(|c| c.is_ascii_digit())
+                || (magnitude.starts_with('0') && digits != "0")
+            {
+                return Err("invalid log integer".into());
+            }
+            Ok(integer_from_digits(&digits))
+        }
+        _ => Err("invalid log record".into()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn existing_entries_round_trip_byte_for_byte() {
+        for entry in [
+            r#"null"#,
+            r#""hello\nworld""#,
+            r#"["symbol","t"]"#,
+            r#"["char","🚀"]"#,
+            r#"["integer","-9007199254740993"]"#,
+            r#"["list",["symbol","number"],"1797552000123"]"#,
+            r#"["list",["symbol","cwr-log-v1"],["symbol","launch"],"launch-v3"]"#,
+            r#"["list",["char","a"],["integer","1"],null,["list","list","hello"]]"#,
+        ] {
+            let value = decode(&text_value(entry)).unwrap();
+            assert_eq!(bel_text(encode(&value).unwrap()).unwrap(), entry);
+        }
+    }
+    #[test]
+    fn depth_includes_the_saved_tag() {
+        let mut value = symbol("t");
+        for _ in 0..126 {
+            value = list([value]);
+        }
+        decode(&encode(&value).unwrap()).unwrap();
+        assert!(encode(&list([value])).is_err());
+    }
+
+    #[test]
+    fn cyclic_input_is_rejected_before_text_or_number_conversion() {
+        let cycle = list([Value::Character('x')]);
+        let Value::Pair(cell) = &cycle else {
+            unreachable!()
+        };
+        cell.borrow_mut().1 = cycle.clone();
+        assert!(decode(&cycle).is_err());
+        assert!(encode(&cycle).is_err());
+        assert!(encode(&list([
+            symbol("lit"),
+            symbol("num"),
+            Value::Nil,
+            cycle.clone()
+        ]))
+        .is_err());
+        cell.borrow_mut().1 = Value::Nil;
+    }
+
+    #[test]
+    fn bad_entries_do_not_become_data() {
+        for entry in [
+            r#"{}"#,
+            r#"["integer","01"]"#,
+            r#"["integer","1.0"]"#,
+            r#"["char","ab"]"#,
+            r#"["list",true]"#,
+            r#"["symbol","x","y"]"#,
+        ] {
+            assert!(decode(&text_value(entry)).is_err(), "{entry}");
+        }
+    }
+}

@@ -8,7 +8,7 @@ use super::{
 };
 use std::{fmt::Write, iter::Peekable, str::Chars};
 
-const MAX_DEPTH: usize = 128;
+pub(super) const MAX_DEPTH: usize = 128;
 // Keep wire numbers that would allocate long unary lists in their decimal form.
 const MAX_BEL_INTEGER: u64 = 65_535;
 

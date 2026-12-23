@@ -809,6 +809,10 @@ impl Primitive {
                 };
                 if let Some(callback) = evaluator.capabilities.get(name.as_str()).cloned() {
                     callback(second.clone()).map_err(|error| format!("host capability {name}: {error}"))
+                } else if name == "log/encode-entry" {
+                    super::super::log_entry::encode(second)
+                } else if name == "log/decode-entry" {
+                    super::super::log_entry::decode(second)
                 } else if matches!(name.as_str(), "json/encode" | "json/decode") {
                     super::super::trace::observe(evaluator.trace.as_ref(), &name, ||
                         super::super::json::schema::call(&name, second))
