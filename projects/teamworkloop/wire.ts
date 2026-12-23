@@ -139,6 +139,10 @@ export function readData<T = unknown>(line: string): T {
   return data(readForm(line)) as T;
 }
 
+export function readValue<T = unknown>(line: string): T {
+  return decode(readForm(line), true) as T;
+}
+
 // A name is data. Only the receiving dispatcher decides what to do with it.
 export function readCall<
   T extends [string, ...unknown[]] = [string, ...unknown[]],

@@ -1,5 +1,6 @@
 import { strict as assert } from "node:assert";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
+import { printValue } from "./wire.ts";
 import { WorkerTransport } from "./worker_transport.ts";
 
 // Drive the real worker with scripted app-server events. Capture the value
@@ -60,6 +61,7 @@ function spawn(receiverThreadIds: unknown) {
 const events = [
   { id: "initialize", result: { ready: true } },
   { id: "thread/start", result: { thread: { id: "thread" } } },
+  { id: "thread/inject_items", result: {} },
   { id: "turn/start", result: { turn: { id: "turn" } } },
   invoke(1, { address, input }),
   invoke(2, { address, input: [] }),
@@ -92,6 +94,8 @@ const events = [
     params: { threadId: "thread", turn: { id: "turn", status: "completed" } },
   },
 ];
+const mention = '@assistant "hello"\r\n(write "quoted") 🚀';
+const posts: unknown[] = [];
 const actions: unknown[] = [];
 const updates: unknown[] = [];
 const results: boolean[] = [];
@@ -100,6 +104,10 @@ const client = new WorkerTransport(
   false,
   (line) => {
     const reply = JSON.parse(line);
+    if (reply.method === "thread/inject_items") {
+      posts.push(...reply.params.items);
+    }
+    if (reply.method === "turn/start") posts.push(...reply.params.input);
     if (typeof reply.id === "number") results.push(reply.result.success);
   },
   () => Promise.resolve(events.length ? JSON.stringify(events.shift()) : null),
@@ -119,8 +127,8 @@ try {
       "",
       "",
       "",
-      [],
-      ["alice", "hello", "", null, null, 0, []],
+      [["bob", "", "", ["room", "message", 1], null, 0, []]],
+      ["alice", mention, "", null, null, 0, []],
       undefined,
       null,
       3,
@@ -133,6 +141,20 @@ try {
     },
   );
   assert.equal(answer, "done");
+  assert.deepEqual(posts, [
+    {
+      type: "message",
+      role: "user",
+      content: [{
+        type: "input_text",
+        text: printValue([["author", "bob"], ["text", ""]]),
+      }],
+    },
+    {
+      type: "text",
+      text: printValue([["author", "alice"], ["text", mention]]),
+    },
+  ]);
   assert.deepEqual(actions, [
     [1, 2, 3, address, input],
     [1, 2, 3, address, {}],
