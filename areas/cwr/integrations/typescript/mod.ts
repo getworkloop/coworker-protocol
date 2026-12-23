@@ -53,7 +53,7 @@ const projection = `(do
             (list r (record/get m 'conversation_ref) (record/get m 'author_ref)
               (record/get m 'text) (record/get m 'reply_to_message_ref)
               (record/get m 'recorded_ms)))))))
-  t)`;
+  nil)`;
 
 function ref<K extends string>(raw: unknown, kind: K): Ref<K> {
   if (
@@ -194,7 +194,7 @@ export class CWR {
         throw new Error("Invalid pack namespace");
       }
       await this.#vm.load(path);
-      await this.#vm.eval(projection);
+      await this.#vm.evalList(projection);
       this.#namespace = namespace;
       if (this.#revision) {
         for (
@@ -205,7 +205,7 @@ export class CWR {
           ]
         ) await this.#vm.load(path);
         const n = namespace;
-        const count = await this.#vm.evalText(
+        const [count] = await this.#vm.evalList(
           `(function (revision)
           (do (set ${n}/graph (cwr/create--graph ${n}/pack (record/get ${n}/setup 'owner_ref) ${n}/setup ${n}/adapters))
               (let (actor old route) (cwr/get--session-binding ${n}/session)
@@ -215,7 +215,7 @@ export class CWR {
               (unless ts-cwr/threads (set ts-cwr/threads
                 (list (cwr/create--conversation ${n}/session (cwr/get--graph-resource-ref ${n}/graph 'conversations)))))
               (set ${n}/conversation (first ts-cwr/threads))
-              (length ts-cwr/threads)))`,
+              (list (length ts-cwr/threads))))`,
           this.#revision,
         );
         if (typeof count !== "number" || count < 1) {
@@ -316,11 +316,10 @@ export class CWR {
           this.#run(async () => {
             snapshot = Object.freeze(history.slice());
             try {
-              job.recorded = Number(
-                await this.#vm.eval(
-                  `(cwr/local-run ${session} (list (first ${thread}) 'response ${response}))`,
-                ),
+              const [recorded] = await this.#vm.evalList(
+                `(list (cwr/local-run ${session} (list (first ${thread}) 'response ${response})))`,
               );
+              job.recorded = Number(recorded);
               const added = await read(history.length);
               history.push(...added);
               for (const m of added) publish(m);
@@ -420,8 +419,8 @@ export class CWR {
               completion,
             });
             publish(message);
-            await this.#vm.eval(
-              "(let respond (second ts-cwr/pending) (set ts-cwr/pending nil) (respond) t)",
+            await this.#vm.evalList(
+              "(let respond (second ts-cwr/pending) (set ts-cwr/pending nil) (respond) nil)",
             );
             const [reply] = await read(history.length);
             if (

@@ -102,6 +102,8 @@ test("restart between admission and execution preserves exactly one reply", asyn
     }
     const reply = await retry.completion;
     assert.ok(reply.occurredAt);
+    const recorded = second.admissions[0].recorded;
+    assert.ok(recorded && Number.isSafeInteger(recorded));
     assert.deepEqual(reply.replyToMessageRef, receipt.messageRef);
     await second.close();
     const last = await open();
@@ -111,6 +113,7 @@ test("restart between admission and execution preserves exactly one reply", asyn
       reply,
     ]);
     assert.equal(last.admissions[0].state, "completed");
+    assert.equal(last.admissions[0].recorded, recorded);
     assert.equal(calls, 1);
     await last.close();
     // A pack may explicitly select a non-owner session. Its grants must survive.
