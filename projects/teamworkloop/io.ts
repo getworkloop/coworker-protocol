@@ -511,7 +511,7 @@ async function respond(delivery: Delivery) {
     ) {
       answer = current[6]?.length
         ? usage
-        : await managerRequest<string>(socket, delivery[4]).catch(() =>
+        : await managerRequest(socket, ["message", delivery[4]]).catch(() =>
           "Setup manager unavailable. Retry the same request to check progress."
         );
     }
@@ -752,10 +752,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     case "customer-operation": {
       // A slow graph launch must not block delivery chat or the next status read.
       const conn = connections.get(a);
-      const request = d === "setup" ? { op: d, business: e } : { op: d, id: e };
       const socket = Deno.env.get("TEAMWORKLOOP_SETUP_SOCKET");
       if (!conn || !socket || !setupOperator(b)) return;
-      void managerRequest<unknown>(socket, request)
+      void managerRequest(socket, d === "list" ? ["list"] : [d, e])
         .catch(() => ({ error: "unavailable" }))
         .then((reply) => {
           if (connections.get(a) === conn) {

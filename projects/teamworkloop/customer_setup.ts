@@ -1,4 +1,5 @@
 // Deterministic command in the authenticated delivery graph, never a model tool.
+import { readValue, storeCommand } from "./wire.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 export const usage =
   "Use @assistant set up customer <business> without attachments.";
@@ -23,7 +24,38 @@ export function setupOperator(name: string) {
   return !!Deno.env.get("TEAMWORKLOOP_SETUP_SOCKET") &&
     !!Deno.env.get("TEAMWORKLOOP_SETUP_OPERATORS")?.split(",").includes(name);
 }
-export async function managerRequest<T>(socket: string, text: unknown) {
+type ManagerRequest = ["message", string] | ["list"] | [
+  "setup" | "retry",
+  string,
+];
+
+// Restore Desktop objects only at the fields that hold records. An empty
+// customer list stays a list, and graph titles and URLs stay text.
+type Fields = [string, unknown][];
+function desktopReply(line: string) {
+  const reply = Object.fromEntries(readValue<Fields>(line));
+  if (Array.isArray(reply.customers)) {
+    reply.customers = reply.customers.map((fields: Fields) => {
+      const customer = Object.fromEntries(fields);
+      if (!Array.isArray(customer.graphs)) throw Error("Missing graphs");
+      customer.graphs = customer.graphs.map((graph: Fields) =>
+        Object.fromEntries(graph)
+      );
+      return customer;
+    });
+  }
+  return reply;
+}
+
+export function managerRequest(
+  socket: string,
+  request: ["message", string],
+): Promise<string>;
+export function managerRequest(
+  socket: string,
+  request: ManagerRequest,
+): Promise<string | Record<string, unknown>>;
+export async function managerRequest(socket: string, request: ManagerRequest) {
   const connection = await Deno.connect({ transport: "unix", path: socket });
   const deadline = setTimeout(() => {
     try {
@@ -32,12 +64,15 @@ export async function managerRequest<T>(socket: string, text: unknown) {
   }, 120_000);
   try {
     const writer = connection.writable.getWriter();
-    await writer.write(new TextEncoder().encode(JSON.stringify(text) + "\n"));
+    await writer.write(new TextEncoder().encode(storeCommand(request) + "\n"));
     const lines = connection.readable.pipeThrough(new TextDecoderStream())
       .pipeThrough(new TextLineStream()).getReader();
     const line = (await lines.read()).value;
     if (!line) throw Error("No manager response");
-    return JSON.parse(line) as T;
+    if (request[0] !== "message") return desktopReply(line);
+    const message = readValue(line);
+    if (typeof message !== "string") throw Error("Expected a setup message");
+    return message;
   } finally {
     clearTimeout(deadline);
     try {

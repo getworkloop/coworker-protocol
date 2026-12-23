@@ -1,4 +1,5 @@
 // One local manager per private directory. Only the delivery host gets the socket.
+import { printValue, readCall } from "./wire.ts";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
@@ -285,23 +286,22 @@ async function handle(conn: Deno.UnixConn, manager: Manager) {
   try {
     const reader = conn.readable.pipeThrough(new TextDecoderStream())
       .pipeThrough(new TextLineStream()).getReader();
-    const text = JSON.parse((await reader.read()).value ?? "null");
+    const [op, ...args] = readCall((await reader.read()).value ?? "");
+    const [value] = args;
     let result: unknown;
-    if (typeof text === "string") {
-      result = (await manager.setup(parseSetup(text))).message;
-    } else if (text?.op === "list") result = { customers: manager.list() };
-    else if (text?.op === "retry" && typeof text.id === "string" && text.id) {
-      result = await manager.setup({ id: text.id });
-    } else if (
-      text?.op === "setup" && typeof text.business === "string" &&
-      text.job === undefined
-    ) {
-      result = await manager.setup(
-        parseBusiness(text.business),
-      );
+    if (op === "list" && !args.length) {
+      result = { customers: manager.list() };
+    } else if (args.length !== 1 || typeof value !== "string") {
+      result = { error: "invalid" };
+    } else if (op === "message") {
+      result = (await manager.setup(parseSetup(value))).message;
+    } else if (op === "setup") {
+      result = await manager.setup(parseBusiness(value));
+    } else if (op === "retry" && value) {
+      result = await manager.setup({ id: value });
     } else result = { error: "invalid" };
     await conn.writable.getWriter().write(
-      new TextEncoder().encode(JSON.stringify(result) + "\n"),
+      new TextEncoder().encode(printValue(result) + "\n"),
     );
   } finally {
     try {
