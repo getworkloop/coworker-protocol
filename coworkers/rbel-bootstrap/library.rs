@@ -1465,7 +1465,7 @@ impl Evaluator {
 
     #[cfg(rbel_startup_images)]
     fn large_whole_call(&mut self, op: &str, args: &Value, globe: &Value) -> Option<Value> {
-        if matches!(op, "+" | "-" | "*") {
+        if !matches!(op, "<=" | ">=") {
             let values = closure_regions::bounded_list(args.clone(), 2)?;
             self.check_whole_order(globe)?;
             return base::aot::whole_arithmetic(self, &values, op);
@@ -1698,7 +1698,7 @@ impl Evaluator {
             #[cfg(rbel_startup_images)]
             let operation = target.as_ref().map(|(name, _)| name.as_ref());
             #[cfg(rbel_startup_images)]
-            if let Some(op @ ("<=" | ">=" | "+" | "-" | "*")) = operation {
+            if let Some(op @ ("<=" | ">=" | "+" | "-" | "*" | "/" | "mod")) = operation {
                 if self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
                     && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
                 {
@@ -2855,19 +2855,24 @@ mod tests {
         let n = crate::eval::integer_value;
         for (name, a, b, expected) in [("mod", 998, 7, 4), ("mod", 129, 2, 1),
                                        ("mod", 998, 1, 0), ("/", 998, 2, 499),
-                                       ("/", 0, 7, 0), ("/", 129, 129, 1)] {
+                                       ("/", 0, 7, 0), ("/", 129, 129, 1),
+                                       ("mod", 4096, 7, 1), ("/", 4096, 2, 2048)] {
             let args = [n(a), n(b)];
             let direct = base::aot::whole_arithmetic(&e, &args, name).unwrap();
-            assert_eq!(base::aot::whole_length(&direct, 1000), Some(expected));
+            assert_eq!(base::aot::whole_length(&direct, expected), Some(expected));
             let op = if name == "mod" { &modulo } else { &divide };
             let call = [op.clone(), list(args), Value::Nil, globe.clone()];
             let [answer] = base::fields(&e.fast_library(&call).unwrap()).expect("expected whole result");
-            assert_eq!(base::aot::whole_length(&answer, 1000), Some(expected));
+            assert_eq!(base::aot::whole_length(&answer, expected), Some(expected));
             if expected == 1 {
                 let [_, _, real, _] = base::fields(&answer).unwrap();
                 let [_, units, _] = base::fields(&real).unwrap();
                 assert!(identical(&units, &e.globals["i1"]));
             }
+        }
+        for (op, a, b) in [(&divide, 4097, 2), (&divide, 4097, 0), (&modulo, 4097, 0)] {
+            let call = [op.clone(), list([n(a), n(b)]), Value::Nil, globe.clone()];
+            assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
         }
         for op in ["/", "mod"] {
             for args in [[n(5), n(0)], [n(-5), n(2)], [n(5), symbol("bad")]] {
