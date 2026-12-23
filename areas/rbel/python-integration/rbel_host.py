@@ -4,6 +4,23 @@ import struct
 from pathlib import Path
 import wasmtime
 
+def _text_arguments(frame):
+    """Read the Wasm host's length-prefixed UTF-8 argument list."""
+    offset = 1
+    while offset < len(frame) - 1:
+        if frame[offset:offset + 1] != b"s":
+            raise ValueError("expected a text argument")
+        size, = struct.unpack_from("<I", frame, offset + 1)
+        offset += 5
+        end = offset + size
+        if end >= len(frame):
+            raise ValueError("truncated text argument")
+        yield frame[offset:end].decode()
+        offset = end
+    if frame[offset:] != b")":
+        raise ValueError("invalid text frame")
+
+
 class RbelHost:
     def __init__(self, wasm, capabilities, *, reuse_evaluator=False):
         self.capabilities = dict(capabilities)
@@ -17,10 +34,15 @@ class RbelHost:
             memory = caller.get("memory")
             try:
                 name = bytes(memory.read(caller, name_ptr, name_ptr + name_len)).decode()
-                request = json.loads(bytes(memory.read(caller, req_ptr, req_ptr + req_len)))
+                frame = bytes(memory.read(caller, req_ptr, req_ptr + req_len))
                 if name not in self.capabilities:
                     raise ValueError("missing host capability: " + name)
-                response = json.dumps(self.capabilities[name](request), ensure_ascii=False).encode()
+                if frame.startswith(b"("):
+                    result = self.capabilities[name](list(_text_arguments(frame)))
+                    response = b"s" + result.encode()
+                else:
+                    result = self.capabilities[name](json.loads(frame))
+                    response = json.dumps(result, ensure_ascii=False).encode()
                 failed = False
             except Exception as error:
                 response = (str(error) or type(error).__name__).encode()

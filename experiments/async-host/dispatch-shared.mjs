@@ -130,7 +130,7 @@ try {
   check(ex.spike_host_request_id(host) === secondRequestId, "stale response changed the pending request");
   const secondResult = resume(20);
   check(JSON.stringify(secondResult) === "[10,20,1]", "repeated call or side-effect behavior changed");
-  step = start('(cons \'array (bel/map (fn (x) (rbel/capability "test.echo" x)) \'(1 2)))');
+  step = start('(bel/cons \'array (bel/map (fn (x) (rbel/capability "test.echo" x)) \'(1 2)))');
   check(step.capability === "test.echo" && step.request === 1, "first map callback did not yield");
   step = resume(10);
   check(step.capability === "test.echo" && step.request === 2, "second map callback did not yield");
@@ -169,7 +169,18 @@ try {
   const savedFailure = takeOutput(1024);
   check(savedFailure.count < 0 && savedFailure.output.includes("host capability test.fail: unavailable"),
     "host failure output was not retained");
-  evaluate("(do " + adapterSource + " 0)");
+  // The continuation experiment suspends on a JSON host call. Give the
+  // adapter a POST transport that projects its ordinary request record
+  // onto that ABI using the schema supplied by the adapter.
+  evaluate(`(do
+    (define-function http/post (url body . options)
+      (let schema (record/get options 'request-schema)
+        (let request (record/create "endpoint" url "body" body)
+          (let shape (record/create "type" "object" "properties"
+                        (record/create "endpoint" '(("type" "string")) "body" schema))
+            (record/create 'body
+              (rbel/capability "http" (std/json/writer/value request shape)))))))
+    ${adapterSource} 0)`);
   step = start('(cwr/adapters/openresponses/create "https://example.test/responses" "model" "hello")');
   check(step.capability === "http" && step.request.endpoint === "https://example.test/responses",
     "CWR adapter did not yield its HTTP request");

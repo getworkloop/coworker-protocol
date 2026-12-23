@@ -56,13 +56,14 @@ class ReviewSession:
         self.runtime = cwr.CwrRuntime(wasm, http, reuse_evaluator=reuse_evaluator)
 
     def assess(self, text):
-        result = self.runtime.run_text(HERE / 'active-voice.rbel.md', 'voice/assess', text, SEGMENTER)
+        result = self.runtime.run_text(HERE / 'active-voice.rbel.md', 'voice/assess', text, SEGMENTER,
+                                       result_schema='voice/result-schema')
         candidates = result.get('clauses')
         if not isinstance(candidates, list) or not candidates or len(candidates) > 200:
             raise ValueError('The model must return between 1 and 200 clauses.')
-        jev = result.get('jev_response', {})
+        jev = json.loads(result['jev_response'])
         answers = jev.get('answers', {})
-        clarity = result.get('clarity_response', {})
+        clarity = json.loads(result['clarity_response'])
         actors = clarity.get('answers', {})
         clauses = []
         offset = 0

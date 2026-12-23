@@ -1,5 +1,6 @@
 """Experimental Python embedding of CWR model adapters on the RBel VM."""
 import importlib.util
+import json
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -11,13 +12,21 @@ class CwrRuntime:
         spec = importlib.util.spec_from_file_location("rbel_host", ROOT / "areas/rbel/python-integration/rbel_host.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.host = module.RbelHost(wasm, {"http": http}, reuse_evaluator=reuse_evaluator)
+        self.http = http
+
+        def post(arguments):
+            endpoint, payload = arguments
+            response = http({"endpoint": endpoint, "body": json.loads(payload)})
+            return json.dumps(response, ensure_ascii=False, allow_nan=False)
+
+        self.host = module.RbelHost(wasm, {"http": post}, reuse_evaluator=reuse_evaluator)
         self.reuse_evaluator = reuse_evaluator
         self.loaded_text_program = None
 
     @staticmethod
     def _documents(program):
-        sources = [ROOT / "areas/cwr/adapters/openresponses.rbel.md",
+        sources = [Path(__file__).with_name("http.rbel.md"),
+                   ROOT / "areas/cwr/adapters/openresponses.rbel.md",
                    ROOT / "areas/cwr/adapters/openrouter-decisions.rbel.md", Path(program)]
         return [(str(path), path.read_text(encoding="utf-8")) for path in dict.fromkeys(sources)]
 
@@ -39,23 +48,32 @@ class CwrRuntime:
                 self._documents(program), "(" + function + arguments + ")",
             )
 
-    def run_text(self, program, function, text, *args):
+    def run_text(self, program, function, text, *args, result_schema=None):
         """Run a workflow with text as its first argument."""
         program = Path(program).resolve()
         with self._arguments(args) as arguments:
-            receiver = "(function (text) (" + function + " text" + arguments + "))"
+            call = "(" + function + " text" + arguments + ")"
+            if result_schema:
+                call = "(json/encode " + call + " " + result_schema + ")"
+            receiver = "(function (text) " + call + ")"
             if self.reuse_evaluator and self.loaded_text_program == program:
-                return self.host.eval_text(receiver, text)
-            result = self.host.eval_documents_text(self._documents(program), receiver, text)
-            if self.reuse_evaluator:
-                self.loaded_text_program = program
-            return result
+                result = self.host.eval_text(receiver, text)
+            else:
+                result = self.host.eval_documents_text(self._documents(program), receiver, text)
+                if self.reuse_evaluator:
+                    self.loaded_text_program = program
+            return json.loads(result) if result_schema else result
 
     def responses(self, endpoint, model, input):
-        return self.run_adapter("cwr/adapters/openresponses/create", endpoint, model, input)
+        # Structured input is already a complete Python value. The RBel
+        # prompt adapter has a string schema and cannot infer nested types.
+        if not isinstance(input, str):
+            return self.http({"endpoint": endpoint, "body": {"model": model, "input": input}})
+        return json.loads(self.run_adapter("cwr/adapters/openresponses/create", endpoint, model, input))
 
     def decisions(self, endpoint, request):
-        return self.run_adapter("cwr/adapters/openrouter/request--decisions", endpoint, request)
+        return json.loads(self.run_adapter("cwr/adapters/openrouter/request--decisions",
+                                           endpoint, json.dumps(request, ensure_ascii=False)))
 
     def run_adapter(self, function, *args):
         return self.run(ROOT / "areas/cwr/adapters/openresponses.rbel.md", function, *args)

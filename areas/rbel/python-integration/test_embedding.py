@@ -106,6 +106,12 @@ assert requests[0]["body"] == {"model": "test-model", "input": "hello"}
 assert requests[1]["endpoint"] == "https://example.test/decisions"
 assert requests[1]["body"]["model"] == "jev"
 assert requests[1]["body"]["questions"] == {}
+structured = [{"role": "user", "content": [{"type": "input_text", "text": "café 🚀"}]}]
+assert runtime.responses("https://example.test/responses", "test-model", structured) == {"ok": True}
+assert requests[-1]["body"]["input"] == structured
+prompt = 'a "quote" and a newline\n café 🚀\0'
+assert runtime.responses("https://example.test/responses", "model", prompt) == {"ok": True}
+assert requests[-1]["body"] == {"model": "model", "input": prompt}
 assert "cwr/argument" not in runtime.host.capabilities
 try:
     runtime.run_adapter("missing/function", "unused")
