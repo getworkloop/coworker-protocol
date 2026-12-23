@@ -75,6 +75,31 @@ Deno.test("Private decimals use ordinary RBel numbers", () => {
   assert.equal(readData('(number "0.5")'), 0.5);
 });
 
+Deno.test("Private decimal values must survive a Deno round trip", () => {
+  assert.deepEqual(readValue("(0.10 -1250E-4 1.00e+3 0e-400 5e-324)"), [
+    0.1,
+    -0.125,
+    1000,
+    0,
+    Number.MIN_VALUE,
+  ]);
+  for (
+    const token of [
+      "1e-400",
+      "-1e-400",
+      "1.00000000000000001",
+      "1.2e-323",
+      "0.10000000000000001",
+    ]
+  ) {
+    assert.throws(
+      () => readCall(`(reply (${token}))`),
+      /loses decimal precision/,
+    );
+  }
+  assert.equal(readData('(number "1.00000000000000001")'), 1);
+});
+
 Deno.test("RBel data survives a line transport", () => {
   const value = [
     null,

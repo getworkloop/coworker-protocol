@@ -48,6 +48,20 @@ function render(value: unknown, internal: boolean): string {
 
 export type Form = string | number | boolean | null | symbol | Form[];
 const decimal = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
+// Compare the decimal value before and after a trip through Number.
+// A different exponent or trailing zeros are fine. Losing digits is not.
+function decimalKey(text: string): string {
+  const [mantissa, exponent = "0"] = text.split(/[Ee]/);
+  const [whole, fraction = ""] = mantissa.replace(/^-/, "").split(".");
+  const digits = (whole + fraction).replace(/^0+/, "");
+  if (!digits) return "0";
+  let end = digits.length;
+  while (digits[end - 1] === "0") end--;
+  const power = Number(exponent) - fraction.length + digits.length - end;
+  const sign = mantissa.startsWith("-") ? "-" : "";
+  return sign + digits.slice(0, end) + "e" + power;
+}
+
 export function readForm(line: string, internal = false): Form {
   const token = /\s*(\(|\)|"(?:[^"\\\r\n]|\\["\\])*"|[^\s()"]+)/gy;
   let at = 0;
@@ -78,6 +92,10 @@ export function readForm(line: string, internal = false): Form {
         (Number.isInteger(value) && !Number.isSafeInteger(value))
       ) {
         throw Error("Invalid private number");
+      }
+      const printed = String(value);
+      if (word !== printed && decimalKey(word) !== decimalKey(printed)) {
+        throw Error("Private number loses decimal precision");
       }
       return value;
     }
