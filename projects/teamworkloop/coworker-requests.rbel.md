@@ -16,16 +16,14 @@ each write and sends `list-coworkers` as a plain line.
 (namespace nil)
 (require "~@/areas/cwr/adapters/graph-terminal.rbel.md")
 
-(def create--frame ((op . fields))
-  (if (identical? op 'list-coworkers) '(array "list-coworkers")
-      (list 'array (symbol-to-text op) (symbol-to-text (record/get fields 'name))
+(define-function create--frame ((op . fields))
+  (if (identical? op 'list-coworkers) '("list-coworkers")
+      (list (symbol-to-text op) (symbol-to-text (record/get fields 'name))
         (if (identical? op 'duplicate-coworker) (symbol-to-text (record/get fields 'from))
-            (prepend
-              (map (record/without fields 'name)
-                (function ((key value))
-                  (list (symbol-to-text key)
-                        (if (identical? key 'default) (symbol-to-text value) value))))
-              'object)))))
+            (map (record/without fields 'name)
+              (function ((key value))
+                (list (symbol-to-text key)
+                      (if (identical? key 'default) (symbol-to-text value) value))))))))
 ```
 
 The adapter keeps the destination and source in the same positions
@@ -33,25 +31,25 @@ when the author reverses the fields.
 
 ```rbel example=duplicate-frame
 (create--frame '(duplicate-coworker (from assistant) (name builder)))
-=> (array "duplicate-coworker" "builder" "assistant")
+=> ("duplicate-coworker" "builder" "assistant")
 
 (create--frame '(duplicate-coworker (name builder) (from assistant)))
-=> (array "duplicate-coworker" "builder" "assistant")
+=> ("duplicate-coworker" "builder" "assistant")
 ```
 
 ## Preserve line endings
 
 A bare carriage return inside a comment leaves the rest of the line
 commented out. Converting it to a newline could turn an example into a
-write. The client passes the file to the reader as one JSON string to
-preserve those characters and any line breaks inside instructions.
+write. The client sends the whole file as one [RBel text value](store_wire.py).
+The reader returns one list of requests in file order. Only the desktop
+client turns the edit settings into a JSON object.
 
 ```rbel code
-(let source (std/json/decode-tagged (rbel/read-line rbel/stdin))
-  (rbel/write-text
-    (std/json/encode-tagged
-      (prepend (map (graph-terminal/read-requests source) create--frame) 'array))
-    rbel/stdout))
+(let source (rbel/capability "read-value" (rbel/read-line rbel/stdin))
+  (let frames (map (graph-terminal/read-requests source) create--frame)
+    (rbel/write-text (rbel/capability "write-call" (prepend frames "requests"))
+                     rbel/stdout)))
 ```
 
 The [two-graph test](../../coworkers/cwr/README.md#run-a-file-of-rbel-requests)
