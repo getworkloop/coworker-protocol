@@ -85,15 +85,15 @@ read. Try removing the grant and restarting. Guide cannot load its brief.
     (grants ((consult guide (read-resource))))))
 (set graph (cwr/create--graph pack 'guide setup '((local session nil))))
 (set session (cwr/open--session graph 'guide))
-(define-function load-brief ()
-  (let data (cwr/read--resource session (cwr/get--graph-resource-ref graph 'brief))
-    (prepend data intent)))
-(export load-brief)
+(define-function load-sources ()
+  (cwr/read--resource session (cwr/get--graph-resource-ref graph 'brief)))
+(export load-sources)
+(export intent)
 ```
 
-The host runs `(guide/load-brief)` once at local startup or when preparing
-the hosted version. The first string in the list gives Guide its instructions. The
-remaining strings name the documents in reading order. Each turn sends those instructions, the named public
+The host asks for `(guide/load-sources)` once at local startup or when
+preparing the hosted version. The list names public documents in reading
+order. Each turn sends Guide’s instructions, the named public
 documents, the recent conversation and the question to Gemini. Visitor
 messages are never evaluated as code. The browser links citations back
 to the documents. CWR checks access to the reading list.

@@ -19,9 +19,9 @@ function model(text) {
 }
 
 test('The brief preserves literal newlines, quotes and backslashes', () => {
-  assert.deepEqual(readBrief('=> ("a\\"b\\\\c\nd"\n "guide")'), ['a"b\\c\nd','guide'])
+  assert.deepEqual(readBrief('=> "a\\"b\\\\c\nd"', '=> ("guide")'), ['a"b\\c\nd','guide'])
   for (const invalid of ['=> ()','=> ("a" name)','=> ("a" ("b"))','err> denied']) {
-    assert.throws(() => readBrief(invalid), /could not read/)
+    assert.throws(() => readBrief('=> "instructions"', invalid), /could not read/)
   }
 })
 
