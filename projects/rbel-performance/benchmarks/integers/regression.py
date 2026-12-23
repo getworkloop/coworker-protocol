@@ -150,11 +150,20 @@ def compare(base, new):
             continue
         if a["timeouts"] > b["timeouts"]:
             issues.append((case, "more timeouts", b["timeouts"], a["timeouts"]))
+        # Clearing also releases two warmup batches. A compact value may
+        # need much less space in both phases than the reference did.
+        if "clear_bytes" in b:
+            retained = a.get("growth_bytes", 0) + a.get("clear_bytes", 0)
+            previous = b["growth_bytes"] + b["clear_bytes"]
+            if retained >= max(1048576, 5 * previous):
+                issues.append((case, "bytes after clear", previous, retained))
         for k, v in b.items():
-            if k == "timeouts" or k == "clear_bytes":
+            if k == "timeouts":
                 continue
             if k not in a:
                 issues.append((case, "missing metric", k))
+                continue
+            if k == "clear_bytes":
                 continue
             floor = (
                 50
@@ -168,7 +177,17 @@ def compare(base, new):
     return issues
 
 
-def main():
+def selected_sets(args):
+    if not (args.standard or args.measured):
+        return args.sets or NORMAL + HEAP
+    available = (NORMAL if args.standard else ()) + (HEAP if args.measured else ())
+    for name in args.sets or ():
+        if name not in available:
+            raise ValueError("Missing binary for " + name)
+    return args.sets or available
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--baseline", type=Path, default=HERE / "baseline.tsv")
@@ -176,17 +195,16 @@ def main():
     parser.add_argument("--standard", type=Path)
     parser.add_argument("--measured", type=Path)
     parser.add_argument("--sets", nargs="+", choices=NORMAL + HEAP)
-    args = parser.parse_args()
-    names = args.sets or (
-        NORMAL + HEAP if args.measured or not args.standard else NORMAL
-    )
+    args = parser.parse_args(argv)
+    try:
+        names = selected_sets(args)
+    except ValueError as error:
+        parser.error(str(error))
     if args.standard or args.measured:
         args.output.mkdir(exist_ok=False, parents=True)
         Path("tmp").mkdir(exist_ok=True)
         for name in names:
             binary = args.measured if name in HEAP else args.standard
-            if not binary:
-                parser.error("Missing binary for " + name)
             run(name, binary.resolve(), args.output)
     base = load_baseline(args.baseline, names)
     new = summaries(args.output, names)

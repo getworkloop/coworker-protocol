@@ -1,11 +1,48 @@
 import tempfile
+import argparse
+import contextlib
+import io
 import unittest
 from pathlib import Path
 
-from regression import compare, load_baseline, save_baseline, summaries
+from regression import (
+    HEAP,
+    main,
+    selected_sets,
+    compare,
+    load_baseline,
+    save_baseline,
+    summaries,
+)
 
 
 class RegressionTest(unittest.TestCase):
+    def test_binary_selection(self):
+        args = argparse.Namespace(standard=None, measured="meter", sets=None)
+        self.assertEqual(selected_sets(args), HEAP)
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "results"
+            with (
+                contextlib.redirect_stderr(io.StringIO()),
+                self.assertRaises(SystemExit),
+            ):
+                main(
+                    [str(out), "--standard", "plain", "--sets", "inputs", "heap-inputs"]
+                )
+            self.assertFalse(out.exists())
+
+    def test_retained_after_clear(self):
+        def sample(growth, clear):
+            return {
+                ("heap-retention", "keep/65535"): dict(
+                    timeouts=0, growth_bytes=growth, clear_bytes=clear
+                )
+            }
+
+        baseline = sample(165000000, -187000000)
+        self.assertTrue(compare(baseline, sample(165000000, 0)))
+        self.assertFalse(compare(baseline, sample(20000, -19000)))
+
     def test_limits(self):
         case = ("loops", "counter/0")
         base = {case: dict(ms=1, requested=300000, timeouts=0)}

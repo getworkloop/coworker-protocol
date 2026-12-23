@@ -1,4 +1,4 @@
-"""Current hosted wire, synthetic provider. Run with locked.py in a disposable checkout."""
+"""Saved-thread replay with a scripted provider. Run via regression.py."""
 
 import json
 import os
@@ -54,8 +54,8 @@ def run(i, x, y, n=0):
         for j in range(x - n, x)
     )
     injected = cursor = 0
-    name = "fresh" if not y else "saved" if x > y else "cached" if x == y else "stale"
-    checkpoint = f'("fixture" {y} "cwr" "saved")' if y else "()"
+    assert x > y > 0
+    checkpoint = f'("fixture" {y} "cwr" "saved")'
     line = f'(object ("checkpoint" {checkpoint}) ("cwd" "/tmp") ("writable" false) ("model" "") ("room" 1) ("source" {x}) ("instructions" "hi") ("messages" ({messages})) ("current" ("alice" "hello" "" null null 0 ())) ("parent" ()) ("actions" false))'
     start = clock()
     p = subprocess.Popen(
@@ -77,7 +77,6 @@ def run(i, x, y, n=0):
         for msg in p.stdout:
             msg = msg.strip()
             if msg.startswith("(write "):
-                assert x > y
                 req = json.loads(json.loads(msg[7:-1]))
                 if "method" not in req or "id" not in req:
                     continue
@@ -128,8 +127,6 @@ def run(i, x, y, n=0):
             elif msg == "(read)":
                 print(json.dumps(replies.pop(0)), file=p.stdin, flush=True)
             elif msg.startswith("(save "):
-                if msg == '(save "fixture" 0 "cwr")' and not y:
-                    continue
                 if n and msg == f'(save "fixture" {x - 1} "cwr")':
                     assert injected == 1 and not turns
                     cursor += 1
@@ -138,9 +135,7 @@ def run(i, x, y, n=0):
                 saves += 1
                 assert turns == 1
             elif msg.startswith("(result "):
-                assert (
-                    x == y and turns == saves == 0 and msg == '(result "saved")'
-                ) or (x > y and turns == saves == 1 and msg == '(result "done")'), msg
+                assert turns == saves == 1 and msg == '(result "done")', msg
                 end = clock()
                 if meter:
                     for _ in range(2):
@@ -156,15 +151,11 @@ def run(i, x, y, n=0):
             else:
                 raise ValueError(msg[:100])
         else:
-            err = p.stderr.read()
-            assert x < y and turns == saves == 0 and "stale-codex-request" in err, err[
-                :200
-            ]
-            end = clock()
+            raise RuntimeError(p.stderr.read()[:200] or "missing result")
     except TimeoutError:
         status = "timeout"
     except Exception as e:
-        print(name, x, y, repr(e)[:200], file=sys.stderr, flush=True)
+        print("saved", x, y, repr(e)[:200], file=sys.stderr, flush=True)
         status = "error"
     finally:
         signal.alarm(0)
