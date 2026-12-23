@@ -9,8 +9,11 @@ export function sqliteLog(path: string): Capability {
     db.exec(`PRAGMA busy_timeout=5000;
       PRAGMA synchronous=FULL;
       CREATE TABLE IF NOT EXISTS log(position INTEGER PRIMARY KEY, entry TEXT NOT NULL) STRICT;`);
+    // Deno's SQLite text reader stops at NUL. Read the complete UTF-8 bytes
+    // without changing the TEXT column shared with the native host.
+    const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
     const next = db.prepare(
-      "SELECT CAST(position AS TEXT) AS cursor,entry FROM log WHERE position > CAST(? AS INTEGER) ORDER BY position LIMIT 1",
+      "SELECT CAST(position AS TEXT) AS cursor,CAST(entry AS BLOB) AS entry FROM log WHERE position > CAST(? AS INTEGER) ORDER BY position LIMIT 1",
     );
     const append = db.prepare(`INSERT INTO log(position,entry)
       SELECT CAST(? AS INTEGER)+1,? WHERE (SELECT coalesce(max(position),0) FROM log)=CAST(? AS INTEGER)
@@ -30,7 +33,7 @@ export function sqliteLog(path: string): Capability {
       }
       while (!closed) {
         const row = next.get(pos);
-        if (row) return [row.cursor, row.entry];
+        if (row) return [row.cursor, decoder.decode(row.entry as Uint8Array)];
         if (op === "read") return null;
         await new Promise((resolve) => setTimeout(resolve, 20));
       }

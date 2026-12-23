@@ -26,10 +26,11 @@ Deno.test("hosted pipes preserve partial lines, Unicode, deadlines, EOF and exit
     );
     await vm.eval(start);
     assert.equal(
-      await vm.eval("(id 'running (subprocess/status (first child)))"),
+      await vm.eval("(identical? 'running (subprocess/status (first child)))"),
       true,
     );
-    const write = "(fn (text) (do (rbel/write-text text (third child)) t))";
+    const write =
+      "(function (text) (do (rbel/write-text text (third child)) t))";
     await vm.evalText(write, "\uFEFFhé");
     let ticked = false;
     setTimeout(() => {
@@ -37,7 +38,7 @@ Deno.test("hosted pipes preserve partial lines, Unicode, deadlines, EOF and exit
     }, 50);
     assert.equal(
       await vm.eval(
-        "(id 'timeout (subprocess/read-line (second child) (rbel/deadline 1)))",
+        "(identical? 'timeout (subprocess/read-line (second child) (rbel/deadline 1)))",
       ),
       true,
     );
@@ -45,11 +46,11 @@ Deno.test("hosted pipes preserve partial lines, Unicode, deadlines, EOF and exit
     await vm.evalText(write, "🚀\nsecond\n");
     assert.equal(await vm.eval(read), "\uFEFFhé🚀\n");
     assert.equal(await vm.eval(read), "second\n");
-    await vm.eval("(do (cls (third child)) t)");
+    await vm.eval("(do (bel/cls (third child)) t)");
     assert.equal(await vm.eval("(not " + read + ")"), true);
     assert.equal(
       await vm.eval(
-        "(do (subprocess/wait (first child)) (cls (second child)) (subprocess/status (first child)))",
+        "(do (subprocess/wait (first child)) (bel/cls (second child)) (subprocess/status (first child)))",
       ),
       0,
     );

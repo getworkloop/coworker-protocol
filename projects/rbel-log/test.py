@@ -94,6 +94,13 @@ class Log(unittest.TestCase):
         p.stdin.close()
         self.finish(p)
 
+    def test_plain_log_calls(self):
+        self.run_doc("""(show (rbel/capability "log" '("read" "0")))""", "nil")
+        self.run_doc("""(show (= (rbel/capability "log" '("append" "0" "null")) "1"))""", "t")
+        for op in ("read", "follow"):
+            self.run_doc(f"""(show (rbel/capability "log" '("{op}" "0")))""",
+                         '("1" "null")')
+
     def test_follow_resume_and_catch_up(self):
         reader = self.start("""(show (log/read "log" 0))
                                (show (log/follow "log" 0))

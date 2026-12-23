@@ -9,14 +9,8 @@ type Result<T> = std::result::Result<T, Box<dyn Error>>;
 
 const NEXT: &str = "SELECT position, entry FROM log WHERE position > ? ORDER BY position LIMIT 1";
 
-// The log codec also runs under the TypeScript host. Keep its existing
-// record layout while passing the values to SQLite without JSON transport.
 fn storage_args(input: Value) -> Result<Vec<String>> {
-    let values = input.items()?;
-    if values.first().and_then(Value::as_symbol) != Some("array") {
-        return Err("expected storage arguments".into());
-    }
-    values[1..].iter().map(|value| Ok(value.as_text()?)).collect()
+    input.items()?.iter().map(|value| Ok(value.as_text()?)).collect()
 }
 
 fn request(db: &Connection, args: &[String]) -> Result<Value> {
@@ -56,13 +50,12 @@ fn request(db: &Connection, args: &[String]) -> Result<Value> {
                     .optional()?;
                 if let Some((pos, entry)) = next {
                     return Ok(Value::list(vec![
-                        Value::symbol("array"),
                         Value::text(&pos.to_string()),
                         Value::text(&entry),
                     ]));
                 }
                 if op == "read" {
-                    return Ok(Value::symbol("null"));
+                    return Ok(Value::list(Vec::new()));
                 }
                 thread::sleep(Duration::from_millis(20));
             }
@@ -85,7 +78,7 @@ fn records(db: &Connection, args: &[String]) -> Result<Value> {
         ("list", []) => {
             let mut stmt = db.prepare("SELECT value FROM records WHERE collection=? ORDER BY rowid")?;
             let rows = stmt.query_map([collection], |row| row.get::<_, String>(0))?;
-            let mut values = vec![Value::symbol("array")];
+            let mut values = Vec::new();
             for row in rows {
                 values.push(Value::text(&row?));
             }
