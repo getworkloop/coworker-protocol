@@ -1148,12 +1148,10 @@ ID distinct from a conversation ID even when their order changes.
 Reject missing or extra fields before looking up a session or writing.
 
 ```rbel code=reading
-(def launch/named-command (op args)
-  (let (record . extra) args
-    (unless (and (not extra) (pair? record) (identical? (first record) 'object))
-      (error 'invalid-command))
-    (with (fields (rest record)
-           member (record/get fields "member")
+(define-function launch/named-command (op args)
+  (let (fields . extra) args
+    (unless (and (not extra) (record? fields)) (error 'invalid-command))
+    (with (member (record/get fields "member")
            conversation (launch/message-id (record/get fields "conversation"))
            message (launch/message-id (record/get fields "message"))
            needs-message (contains? '("read-through" "stop") op))

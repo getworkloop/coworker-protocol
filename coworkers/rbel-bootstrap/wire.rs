@@ -297,14 +297,10 @@ fn write(value: &Value, out: &mut String, private: bool, depth: usize) -> Result
     Ok(())
 }
 
-fn record(fields: BTreeMap<String, Value>) -> Value {
-    let mut items = vec![Value::symbol("object")];
-    items.extend(
-        fields
-            .into_iter()
-            .map(|(k, v)| Value::list(vec![Value::text(&k), v])),
-    );
-    Value::list(items)
+fn entries(fields: BTreeMap<String, Value>) -> impl Iterator<Item = Value> {
+    fields
+        .into_iter()
+        .map(|(k, v)| Value::list(vec![Value::text(&k), v]))
 }
 
 #[derive(Clone, Copy)]
@@ -344,7 +340,7 @@ impl<'a> Reader<'a> {
             }
         }
         if !fields.is_empty() {
-            args.push(record(fields));
+            args.push(Value::list(entries(fields).collect()));
         }
         Ok(Value::list(args))
     }
@@ -443,7 +439,11 @@ impl<'a> Reader<'a> {
                 }
                 self.expect(")")?;
             }
-            return Ok(record(fields));
+            return Ok(Value::list(
+                std::iter::once(Value::symbol("object"))
+                    .chain(entries(fields))
+                    .collect(),
+            ));
         }
         if self.eat("(number ") {
             let text = self.quoted()?;
@@ -620,7 +620,13 @@ mod tests {
         .unwrap();
         let line = r#"(read-through (member "dan") (conversation 2) (message 9))"#;
         assert_eq!(call(fields, true).unwrap().as_text().unwrap(), line);
-        let fields = |line| render(&parse(line, Input::Call).unwrap().items().unwrap()[1]).unwrap();
+        let fields = |line| {
+            render_data(&parse(line, Input::Call).unwrap().items().unwrap()[1], true).unwrap()
+        };
+        assert_eq!(
+            fields(line),
+            r#"(("conversation" 2) ("member" "dan") ("message" 9))"#
+        );
         assert_eq!(
             fields(line),
             fields(r#"(read-through (message 9) (member "dan") (conversation 2))"#)
