@@ -2063,7 +2063,7 @@ impl Evaluator {
                 return Ok(result);
             }
         }
-        self.run_step(Step::Eval(form), lexical, depth)
+        self.run_step(Step::Eval(form), lexical, depth, None)
     }
 
     // A public plan may already hold its callable and only immediate
@@ -2906,10 +2906,18 @@ impl Evaluator {
                 }
             }
         }
-        self.run_step(Step::Call(callable, arguments), lexical, depth)
+        self.run_step(Step::Call(callable, arguments), lexical, depth, None)
     }
 
-    fn run_step(&mut self, step: Step, lexical: &Scope, depth: usize) -> Result<Value> {
+    // The public library retries a failed private call in Bel. Only the
+    // original speculative root can replace that recursion with a loop.
+    #[cfg(rbel_startup_images)]
+    pub(super) fn public_unary_call(&mut self, root: &Rc<Closure>, args: Vec<Value>) -> Result<Value> {
+        self.run_step(Step::Call(Value::Closure(root.clone()), args), &Scope::default(), 0, Some(root))
+    }
+
+    fn run_step(&mut self, step: Step, lexical: &Scope, depth: usize,
+                public_root: Option<&Rc<Closure>>) -> Result<Value> {
         let origin = self.origin.clone();
         #[cfg(rbel_startup_images)]
         let scan = self.library.scan.take();
@@ -2918,7 +2926,7 @@ impl Evaluator {
             operand_buffers: None,
             scope: Rc::new(lexical.clone()),
             depth,
-        });
+        }, public_root);
         // Errors can skip pending source restoration frames.
         self.origin = origin;
         // Nested private calls cannot lend a recursion hint to their caller.
@@ -2946,7 +2954,8 @@ impl Evaluator {
         machine.await_step(action, Continuation::RestoreSource(previous))
     }
 
-    fn run_machine(&mut self, mut step: Step, mut machine: Machine) -> Result<Value> {
+    fn run_machine(&mut self, mut step: Step, mut machine: Machine,
+                   _public_root: Option<&Rc<Closure>>) -> Result<Value> {
         #[cfg(rbel_startup_images)]
         let mut fold_proof = aot::ApplicationFoldProof::default();
         #[cfg(rbel_startup_images)]
@@ -3017,7 +3026,7 @@ impl Evaluator {
                     #[cfg(rbel_startup_images)]
                     if matches!(closure.parameters, Value::Symbol(_)) && (2..=8).contains(&arguments.len()) {
                         if let Some(action) = aot::try_application_fold(
-                            self, &closure, &arguments, &mut machine, &mut fold_proof,
+                            self, &closure, &arguments, &mut machine, &mut fold_proof, _public_root,
                         ) {
                             machine.recycle_operands(arguments);
                             step = action;

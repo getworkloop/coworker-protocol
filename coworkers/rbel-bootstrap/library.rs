@@ -1800,6 +1800,11 @@ impl Evaluator {
             if let Some(value) = base::aot::RightInsertion::public(self, root, items) {
                 return Ok(list([value]));
             }
+            if !FIRST_CALLBACK.contains(&name.as_ref()) && prefix.is_none()
+                && FUNCTIONS.contains(&name.as_ref())
+            {
+                return Ok(self.public_unary_call(root, args).map_or(Value::Nil, |v| list([v])));
+            }
         }
         let predicate = match name.as_ref() {
             name if FIRST_CALLBACK.contains(&name) => Some(0),

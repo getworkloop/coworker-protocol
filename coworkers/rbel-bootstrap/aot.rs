@@ -606,7 +606,7 @@ impl ApplicationFoldProof {
 #[inline(never)]
 pub(super) fn try_application_fold(
     e: &Evaluator, closure: &Rc<super::Closure>, functions: &[Value], machine: &mut super::Machine,
-    proof: &mut ApplicationFoldProof,
+    proof: &mut ApplicationFoldProof, public_root: Option<&Rc<super::Closure>>,
 ) -> Option<Step> {
     use super::{Continuation, Frame};
 
@@ -635,7 +635,7 @@ pub(super) fn try_application_fold(
     machine.scope = caller.scope;
     machine.depth = caller.depth;
     if functions.len() == 3 && matches!(inner, Value::Primitive(Primitive::Cdr)) {
-        if let Some(result) = repeated_tail_add(e, closure, functions, &inputs, machine) {
+        if let Some(result) = repeated_tail_add(e, closure, functions, &inputs, machine, public_root) {
             return Some(result);
         }
     }
@@ -663,7 +663,7 @@ pub(super) fn try_application_fold(
 #[cfg(rbel_startup_images)]
 fn repeated_tail_add(
     e: &Evaluator, operator: &Rc<super::Closure>, functions: &[Value], inputs: &[Value],
-    machine: &mut super::Machine,
+    machine: &mut super::Machine, public_root: Option<&Rc<super::Closure>>,
 ) -> Option<Step> {
     let [Value::Pair(first)] = inputs else { return None };
     if !matches!(first.borrow().1, Value::Pair(_)) || !e.private_controls_current() { return None; }
@@ -713,13 +713,24 @@ fn repeated_tail_add(
     let unit = trusted_unit(e)?;
     let mut total = whole_length(&initial, MAX_ADD_DIGITS)?;
     let addend = whole_length(&literal, MAX_ADD_DIGITS)?;
+    // A checked public count has one output cell per input cell and no
+    // pending private calls. Its speculative depth limit is not a Bel limit.
+    // Private calls and other recurrences retain both original bounds.
+    let public_count = total == 0 && addend == 1 && machine.frames.is_empty()
+        && public_root.is_some_and(|root| Rc::ptr_eq(root, recur));
+    let mut checkpoint = None;
     let mut rest = inputs[0].clone();
-    let mut length = 0;
+    let mut length = 0usize;
     while let Value::Pair(cell) = rest {
         length += 1;
-        if machine.depth + length >= 1776 { return None; }
+        if public_count {
+            let address = Rc::as_ptr(&cell);
+            if checkpoint == Some(address) { return None; }
+            if length.is_power_of_two() { checkpoint = Some(address); }
+        } else if machine.depth + length >= 1776 || total + addend > MAX_ADD_DIGITS {
+            return None;
+        }
         total += addend;
-        if total > MAX_ADD_DIGITS { return None; }
         rest = cell.borrow().1.clone();
     }
     if !matches!(rest,Value::Nil) { return None; }
@@ -762,6 +773,38 @@ fn recurrence_adds_preserve_zero_identity_cycles_and_arithmetic_rebinding() {
     let result = e.runtime_call("len", vec![list([symbol("x"),symbol("y")])]).unwrap();
     assert!(named(&result, "changed"));
     assert_eq!(RECURSIVE_ADDS.get(), 0);
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn public_counts_fold_past_private_depth_and_addition_limits() {
+    if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let op = super::super::value_for(&symbol("bel/len"), e.globals["globe"].clone()).unwrap();
+    let globe = e.globals["globe"].clone();
+    let call = |e: &mut Evaluator, items| {
+        e.fast_library(&[op.clone(), list([items]), Value::Nil, globe.clone()]).unwrap()
+    };
+    let items = |n| list(std::iter::repeat_n(symbol("item"), n));
+    // Warm the source expansions before checking the work done by one call.
+    call(&mut e, items(8));
+    for n in [1775, 1776, 2048, 4097] {
+        RECURSIVE_ADDS.set(0);
+        let [answer] = fixed_fields(&call(&mut e, items(n))).unwrap();
+        assert_eq!(whole_length(&answer, n), Some(n));
+        assert_eq!(RECURSIVE_ADDS.get(), n);
+    }
+    // A long improper or cyclic spine must still decline at the bridge.
+    let tail = Value::pair(symbol("end"), symbol("bad"));
+    let input = Value::list(std::iter::repeat_n(symbol("x"), 2048), tail.clone());
+    assert!(matches!(call(&mut e, input.clone()), Value::Nil));
+    let Value::Pair(cell) = &tail else { unreachable!() };
+    cell.borrow_mut().1 = tail.clone();
+    let cyclic = call(&mut e, input.clone());
+    cell.borrow_mut().1 = Value::Nil;
+    assert!(matches!(cyclic, Value::Nil));
+    let [answer] = fixed_fields(&call(&mut e, input)).unwrap();
+    assert_eq!(whole_length(&answer, 2049), Some(2049));
 }
 
 // Only cross a pending call whose next (and only) use of the returned value
@@ -11917,7 +11960,7 @@ mod direct_traversal_controls {
         let previous = e.source();
         let action = Step::Call(Value::Closure(dispatch), args);
         let result = e.run_step(Step::AtSource { source: expression, action: Box::new(action) },
-                                &Scope::default(), 0);
+                                &Scope::default(), 0, None);
         assert!(e.source() == previous);
         if edit == Edit::After { effect(&mut e, &log); }
         closure.aot.set(Some(original));
@@ -12093,7 +12136,7 @@ mod direct_traversal_controls {
                 assert!(identical(&operands[0], &symbol(["a", "b"][i])));
                 assert_eq!(frame.depth, 4 + i);
             }
-            let result = e.run_machine(step, machine).unwrap();
+            let result = e.run_machine(step, machine, None).unwrap();
             crate::assert_value(&result, "(outer)");
             assert_eq!(e.expansion_revision, revision);
         }
