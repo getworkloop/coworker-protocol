@@ -1,5 +1,5 @@
 // A data-only subset of RBel. CR and LF are text parts so a complete
-// message always fits on one line. Decimal text preserves large IDs.
+// message always fits on one line. Private numbers use decimal tokens.
 function quote(s: string) {
   return '"' + s.replace(/["\\]/g, "\\$&") + '"';
 }
@@ -23,7 +23,12 @@ function render(value: unknown, internal: boolean): string {
     return "(text " + parts.join(" ") + ")";
   }
   if (typeof value === "number" && Number.isFinite(value)) {
-    if (internal && Number.isSafeInteger(value)) return String(value);
+    if (internal) {
+      if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+        throw Error("Unsafe private integer");
+      }
+      return String(value);
+    }
     return '(number "' + value + '")';
   }
   if (Array.isArray(value)) {
@@ -88,7 +93,19 @@ export function data(form: Form): unknown {
 }
 
 function decode(form: Form, internal: boolean): unknown {
-  if (typeof form === "symbol") throw Error("Unexpected symbol");
+  if (typeof form === "symbol") {
+    const token = form.description!;
+    if (internal && /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(token)) {
+      const value = Number(token);
+      if (
+        Number.isFinite(value) &&
+        (!Number.isInteger(value) || Number.isSafeInteger(value))
+      ) {
+        return value;
+      }
+    }
+    throw Error("Unexpected symbol");
+  }
   if (!Array.isArray(form)) return form;
   if (internal && typeof form[0] !== "symbol") {
     return form.map((item) => decode(item, true));
@@ -115,6 +132,7 @@ function decode(form: Form, internal: boolean): unknown {
       return result;
     }
     case "number":
+      if (internal) throw Error("Unexpected number tag");
       if (
         fields.length === 1 && typeof fields[0] === "string" &&
         /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(fields[0]) &&

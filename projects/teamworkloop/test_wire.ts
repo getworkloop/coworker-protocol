@@ -53,6 +53,23 @@ Deno.test("Private pipes carry operations and plain lists", () => {
   }
 });
 
+Deno.test("Private decimals use ordinary RBel numbers", () => {
+  assert.equal(printValue([0.125, -1e-7]), "(0.125 -1e-7)");
+  assert.deepEqual(readCall("(reply 0.125 -1e-7 1e3)"), [
+    "reply",
+    0.125,
+    -1e-7,
+    1000,
+  ]);
+  assert.throws(() => printValue(2 ** 53));
+  for (
+    const token of ['(number "0.5")', "1e999", "9007199254740993", "1.", "01.5"]
+  ) {
+    assert.throws(() => readCall(`(reply ${token})`));
+  }
+  assert.equal(readData('(number "0.5")'), 0.5);
+});
+
 Deno.test("RBel data survives a line transport", () => {
   const value = [
     null,
