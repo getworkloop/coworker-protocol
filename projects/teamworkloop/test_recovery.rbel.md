@@ -36,17 +36,27 @@ actual stored entries around replay and the rejected revision.
 Use the project protocol directly with no worker. Seed one message before
 Justin joins so that comparing histories exercises different access. The
 placeholder certificate is only copied into a disposable invitation.
+The original log stays intact. In the copy, only the revision header
+changes before the new commit.
 
 ```rbel code
 (io "mkdir" folder)
 (io "create" (path "host.pem") "unused")
-(set original (store/open (path "launch.sqlite") "assistant"))
+(set database (path "launch.sqlite") original (store/open database "assistant"))
 (store/query original "send" "dan" "early" "before joining" 1 1)
 (stop original)
+(set prior-entries (entries))
 (let (status output errors) (run-process (list "deno" "run" "-A" driver "add_member" folder "justin"))
   (unless (= 0 status) (error errors)))
 
-(set database (path "launch-v3.sqlite") room (store/open database "team"))
+(assert-equal (entries) prior-entries)
+(set database (path "launch-v3.sqlite"))
+(let upgraded (entries)
+  (assert-equal (length upgraded) (+ 1 (length prior-entries)))
+  (assert-equal (rest (take upgraded (length prior-entries))) (rest prior-entries))
+  (assert-equal (field (first upgraded) "entry")
+                "[\"list\",[\"symbol\",\"cwr-log-v1\"],[\"symbol\",\"launch\"],\"launch-v3\"]"))
+(set room (store/open database "team"))
 (define-function request args (apply store/query (prepend args room)))
 (define-function visible-state (stops)
   (let catalog (request "catalog")

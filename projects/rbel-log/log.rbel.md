@@ -53,6 +53,19 @@ The first `"list"` tells the reader how to interpret the fields. The next
 => ("list" ("hello"))
 ```
 
+## Read and write an entry outside the live log
+
+A room upgrade edits a staged copy of the database. Use the same codec
+for each SQLite entry there as for a live append or read. The caller
+supplies the entry text and handles the database position.
+
+```rbel code=entries
+(define-function encode--entry (value) (std/json/encode-tagged (pack value)))
+(define-function decode--entry (text) (unpack (std/json/decode-tagged text)))
+(export encode--entry)
+(export decode--entry)
+```
+
 ## Append
 
 The host takes a list of text values such as `("append" "0" "null")`.
@@ -67,7 +80,7 @@ symbol `stale`. Read the changes before deciding whether to try again.
 (define-function append (cap expected value)
   (let result (rbel/capability cap
                 (list "append" (rbel/integer/to-text expected)
-                  (std/json/encode-tagged (pack value))))
+                  (encode--entry value)))
     (if (= result "stale") 'stale (rbel/integer/from-text result))))
 (export append)
 ```
@@ -83,7 +96,7 @@ pass the returned position to the next call.
   (let row (rbel/capability cap (list op (rbel/integer/to-text after)))
     (when row
       (list (rbel/integer/from-text (first row))
-            (unpack (std/json/decode-tagged (second row)))))))
+            (decode--entry (second row))))))
 (define-function read (cap after) (next cap "read" after))
 (define-function follow (cap after) (next cap "follow" after))
 (export read)
