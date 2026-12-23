@@ -60,17 +60,17 @@ A title alone identifies a conversation. A message adds its number,
 author and excerpt so the assistant can cite the original post.
 
 ```rbel code
-(def create--discovery-row (number title message data text)
-  (append (list 'object (list "conversation_id" number) (list "title" (take title 160)))
+(define-function create--discovery-row (number title message data text)
+  (append (record/create "conversation_id" number "title" (take title 160))
     (when message
-      (list (list "message_id" message)
-            (list "author" (symbol-to-text (record/get data 'author_ref)))
-            (list "text" (take text 384))))))
+      (record/create "message_id" message
+                     "author" (symbol-to-text (record/get data 'author_ref))
+                     "text" (take text 384)))))
 ```
 
 A page returns up to eight rows. CWR counts up to 32 shared conversations
 and messages toward each page, so a search can return an empty page with
-more to read. The `next` object points to the first unread conversation,
+more to read. The `next` record points to the first unread conversation,
 message or character. Both the directory and message readers pass on
 the same page. A shared record costs one read even if it adds no row.
 
@@ -90,8 +90,8 @@ within that message. The JSON decoder tags large numbers, so CWR reads
 both forms.
 
 ```rbel code
-(def create--position (conversation message offset)
-  (append (list 'object (list "conversation_id" conversation))
+(define-function create--position (conversation message offset)
+  (append (record/create "conversation_id" conversation)
           (when message (list (list "message_id" message)))
           (when offset (list (list "offset" offset)))))
 
@@ -169,7 +169,7 @@ counting a conversation or using its number in `next`. Once the page
 fills, the first readable conversation marks where to resume.
 
 ```rbel code
-(def collect--conversations (directory graph read-shared source browse query room position)
+(define-function collect--conversations (directory graph read-shared source browse query room position)
   (when room
     (set directory (or (bel/some (function (entry) (= room (first entry))) directory)
                        (error 'unavailable))))
@@ -187,8 +187,8 @@ fills, the first readable conversation marks where to resume.
                                          read-message query position (count--read page)))
             (set page (add--row (count--read page) (create--discovery-row number title nil nil nil))))
         (set room nil position '(nil 0) directory (unless browse (rest directory)))))
-    (list 'object (list "results" (prepend (reverse (record/get page 'rows)) 'array))
-                  (list "next" (or (record/get page 'next) 'null)))))
+    (record/create "results" (reverse (record/get page 'rows))
+                   "next" (record/get page 'next))))
 ```
 
 ## Ask about an earlier decision
@@ -225,4 +225,4 @@ only makes sense within a specific message.
 
 In the [runnable example](discovery-check.rbel.md), search for “decision”
 and browse conversation 3 from message 6. Repeat the same operation with
-the fields of `next`, keeping the query for a search, until `next` is null.
+the fields of `next`, keeping the query for a search, until `next` is `nil`. An empty `results` list alone does not end a search.
