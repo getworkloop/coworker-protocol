@@ -12,7 +12,6 @@ class CwrRuntime:
         spec = importlib.util.spec_from_file_location("rbel_host", ROOT / "areas/rbel/python-integration/rbel_host.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        self.http = http
 
         def post(arguments):
             endpoint, payload = arguments
@@ -68,7 +67,8 @@ class CwrRuntime:
         # Structured input is already a complete Python value. The RBel
         # prompt adapter has a string schema and cannot infer nested types.
         if not isinstance(input, str):
-            return self.http({"endpoint": endpoint, "body": {"model": model, "input": input}})
+            body = json.dumps({"model": model, "input": input}, ensure_ascii=False, allow_nan=False)
+            return json.loads(self.run_adapter("cwr/adapters/openresponses/post", endpoint, body))
         return json.loads(self.run_adapter("cwr/adapters/openresponses/create", endpoint, model, input))
 
     def decisions(self, endpoint, request):

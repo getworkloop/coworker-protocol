@@ -66,7 +66,16 @@ for correction, expected in (("passive", -3), (None, 3)):
     updated = request("/api/reviews/" + r["id"], {"index": 0, "correction": correction})
     assert updated["clauses"][0]["grade"]["result"] == expected
     assert updated["clauses"][0]["original_grade"]["result"] == 3
+def nullable_metadata(path, payload, key):
+    response = fake_api(path, payload, key)
+    if path == "v1/responses":
+        response.update(id=None, model=None)
+    return response
+
+review.api = nullable_metadata
 isolated = request("/api/assess", {"path": path, "reuse_evaluator": False})
+assert isolated["provider"]["segmentation_model"] is None
+assert isolated["provider"]["segmentation_response_id"] is None
 assert [x["original"] for x in isolated["clauses"]] == ["active", "passive"]
 assert [x[0] for x in seen[3:]] == ["v1/responses", "alpha/decisions", "alpha/decisions"]
 # Older reviews have labels but no grade records. Reading one must not rewrite it.

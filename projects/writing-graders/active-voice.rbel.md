@@ -15,8 +15,8 @@ Read its first text part and check the model’s proposed list of clauses.
 (set voice/response-schema
   '(("type" "object")
     ("properties"
-      (("model" (("type" "string")))
-       ("id" (("type" "string")))
+      (("model" (("type" ("string" "null"))))
+       ("id" (("type" ("string" "null"))))
        ("output" (("type" "array") ("items" (("type" "object")))))))))
 
 (set voice/clauses-schema
@@ -82,17 +82,19 @@ many clauses Luna found. Give the host a property for each name so it
 can encode the questions as a JSON object.
 
 ```rbel code=decide
+(define-function voice/named-properties (entries shape)
+  (record/create "type" "object" "properties"
+    (map entries (function ((name value)) (list name shape)))))
+
 (define-function voice/decide (document clauses prefix instructions criteria)
   (with (questions (voice/questions clauses prefix instructions criteria)
          question (record/create "type" "object" "properties"
            (record/create "type" '(("type" "string")) "instructions" '(("type" "string"))
-             "criteria" (record/create "type" "object" "properties"
-               (map criteria (function ((name value)) (list name '(("type" "string"))))))))
+             "criteria" (voice/named-properties criteria '(("type" "string")))))
          schema (record/create "type" "object" "properties"
            (record/create "model" '(("type" "string"))
              "state" '(("type" "object") ("properties" (("document" (("type" "string"))))))
-             "questions" (record/create "type" "object" "properties"
-               (map questions (function ((name value)) (list name question)))))))
+             "questions" (voice/named-properties questions question))))
     (cwr/adapters/openrouter/request--decisions
       "https://openrouter.ai/api/alpha/decisions"
       (record/create "model" "typesafe/jev-1.14-20261014"
