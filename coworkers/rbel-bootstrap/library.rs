@@ -1464,6 +1464,19 @@ impl Evaluator {
     }
 
     #[cfg(rbel_startup_images)]
+    fn large_whole_call(&mut self, op: &str, args: &Value, globe: &Value) -> Option<Value> {
+        if matches!(op, "+" | "-") {
+            let values = closure_regions::bounded_list(args.clone(), 2)?;
+            self.check_whole_order(globe)?;
+            return base::aot::counted_sum(self, &values, op == "-");
+        }
+        let mut values = closure_regions::bounded_list(args.clone(), 128)?;
+        // Match rbel/whole-order by reversing only the private argument vector.
+        if op == ">=" { values.reverse(); }
+        self.whole_comparison_with_limit(&values, globe, usize::MAX)
+    }
+
+    #[cfg(rbel_startup_images)]
     fn whole_comparison(&mut self, args: &[Value], globe: &Value) -> Option<Value> {
         self.whole_comparison_with_limit(args, globe, base::UNARY_LIMIT)
     }
@@ -1673,19 +1686,16 @@ impl Evaluator {
             (if map_scan { self.library.map_compact.check(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
              else { super::base::contains_compact_candidate(args) }) {
-            // The shared scan can run out of fuel on two ordinary counts.
-            // Check each operand with the same cycle-safe walk as version bounds.
+            // Two ordinary counts can exceed the shared scan budget.
+            // Validate each operand separately before falling back to Bel.
             #[cfg(rbel_startup_images)]
-            let order = target.as_ref().map(|(name, _)| name.as_ref());
+            let operation = target.as_ref().map(|(name, _)| name.as_ref());
             #[cfg(rbel_startup_images)]
-            if matches!(order, Some("<=" | ">="))
-                && self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
-                && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
-            {
-                if let Some(mut values) = closure_regions::bounded_list(args.clone(), 128) {
-                    // Match rbel/whole-order by reversing only the private argument vector.
-                    if order == Some(">=") { values.reverse(); }
-                    if let Some(answer) = self.whole_comparison_with_limit(&values, globe, usize::MAX) {
+            if let Some(op @ ("<=" | ">=" | "+" | "-")) = operation {
+                if self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
+                    && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
+                {
+                    if let Some(answer) = self.large_whole_call(op, args, globe) {
                         return Ok(list([answer]));
                     }
                 }
@@ -2718,6 +2728,42 @@ mod tests {
         evaluate(&mut e, "(set <= (fn args 'changed))");
         assert!(e.whole_comparison(&args, &globe).is_none());
         crate::assert_value(&evaluate(&mut e, "(<= nil t t)"), "changed");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn large_count_arithmetic_validates_both_inputs_and_preserves_units() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let add = evaluate(&mut e, "+");
+        let sub = evaluate(&mut e, "-");
+        let globe = e.globals["globe"].clone();
+        let call = |op: &Value, left, right| [op.clone(), list([left, right]), Value::Nil, globe.clone()];
+        let n = crate::eval::integer_value;
+        for (op, left, right, total) in [(&add, 2049, 2049, 4098), (&add, 1, 4097, 4098),
+                                        (&sub, 3100, 3100, 0), (&sub, 4097, 4096, 1)] {
+            let args = call(op, n(left), n(right));
+            assert!(base::contains_compact_candidate(&args[1]));
+            let [value] = base::fields(&e.fast_library(&args).unwrap()).expect("expected a whole result");
+            assert_eq!(base::aot::whole_length(&value, usize::MAX), Some(total));
+            let [_, _, real, imaginary] = base::fields(&value).unwrap();
+            if total == 1 {
+                let [_, numerator, _] = base::fields(&real).unwrap();
+                assert!(identical(&numerator, &e.globals["i1"]));
+            }
+            for part in [real, imaginary] {
+                let [_, _, denominator] = base::fields(&part).unwrap();
+                assert!(identical(&denominator, &e.globals["i1"]));
+            }
+        }
+        let compact = evaluate(&mut e, r#"(rbel/integer/from-text "4097")"#);
+        for args in [call(&sub, n(2049), n(2050)), call(&add, n(4097), compact),
+                     call(&add, n(4097), symbol("bad")), call(&add, n(4097), n(-1))] {
+            assert!(matches!(e.fast_library(&args).unwrap(), Value::Nil));
+        }
+        let args = call(&add, n(2049), n(2049));
+        evaluate(&mut e, "(set + (fn args 'changed))");
+        assert!(matches!(e.fast_library(&args).unwrap(), Value::Nil));
     }
 
     #[test]
