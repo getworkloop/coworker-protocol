@@ -21,7 +21,7 @@ See the [Echo latency measurements and reproduction steps](PROFILE.md).
 ## Pass data to a host capability
 
 Use [`bind_value`](../../coworkers/rbel-bootstrap/native.rs) when the host
-and RBel own both ends. The [private reader and writer](src/wire.rs) take
+and RBel own both ends. The [private reader and writer](../../coworkers/rbel-bootstrap/wire.rs) take
 RBel values directly. For example, `(rbel/capability "write-call" '("ready"))`
 returns the text `"(ready)"`. The reader treats the operation as data.
 

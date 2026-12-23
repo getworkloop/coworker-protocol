@@ -4,7 +4,7 @@ Use one new local SQLite file per experiment. The file belongs to the
 operator. The blind view prevents accidental spoilers during review.
 Anyone with direct file access can inspect it. Use simulated data only.
 
-## Move records across the host boundary
+## Preserve saved evidence
 
 The adapter stores data as JSON without evaluating saved text. Tag
 symbols and lists to distinguish a room name from a person's words.
@@ -29,16 +29,33 @@ symbols and lists to distinguish a room name from a person's words.
   (if (and (pair? value) (identical? (first value) 'array)) (map (rest value) arrays) value))
 (define-function parse (text) (arrays (std/json/decode-tagged text)))
 (define-function decode (text) (if text (unpack (parse text))))
+```
+
+## Ask the archive for one transaction
+
+Send one named RBel call to the [adapter](adapters/review_store.py).
+For example, `(next "review.sqlite")` returns a token and the saved
+evidence, or `()` when the review is complete. The adapter passes saved
+text through unchanged. Only the archive reader decodes that text.
+SQLite case IDs come back as decimal text so even large IDs become
+ordinary RBel integers.
+
+```rbel code=experiment-transaction
 (define-function store (path command args)
-  (with (request (std/json/encode-tagged (prepend (prepend (prepend args path) command) 'array))
-          server (subprocess/start nil nil 'inherit "python3" "areas/cwr/adapters/review_store.py"))
-    (rbel/write-text request (third server))
-    (rbel/write-text (list \lf) (third server))
-    (let line (subprocess/read-line (second server) nil)
-      (subprocess/wait (first server))
-      (if (not line) (error 'experiment-store-failed))
-      (let result (parse line)
-        (if (and (pair? result) (= (first result) "error")) (error (second result)) result)))))
+  (with (request (rbel/capability "write-call" (prepend (prepend args path) command))
+         (process output input _) (subprocess/start nil nil 'inherit
+                                   "python3" "-B" "-m" "areas.cwr.adapters.review_store"))
+    (rbel/write-text request input)
+    (rbel/write-text (list \lf) input)
+    (bel/cls input)
+    (let line (subprocess/read-line output nil)
+      (subprocess/wait process)
+      (bel/cls output)
+      (unless line (error 'experiment-store-failed))
+      (let result (rbel/capability "read-value" line)
+        (if (identical? result 'empty-list) nil
+            (and (pair? result) (= (first result) "error")) (error (second result))
+            result)))))
 ```
 
 ## Run each condition with the same inputs
@@ -62,8 +79,9 @@ leaves the completed cases available for inspection.
           metadata (record/with item 'evidence nil)
           assessment (evaluate evidence))
     (if (and assessment (not (cwp/score? (record/get assessment 'score)))) (error 'invalid-score))
-    (store path "add" (list (encode evidence) (encode metadata)
-      (encode (list grader rubric assessment))))))
+    (rbel/integer/from-text
+      (store path "add" (list (encode evidence) (encode metadata)
+        (encode (list grader rubric assessment)))))))
 (export save--case)
 (define-function run--experiment (path experiment decide evaluate)
   (store path "create" (list (encode experiment)))
@@ -83,13 +101,15 @@ leaves the completed cases available for inspection.
       (record/with (cwp/define--grade key 1 grader (record/get assessment 'score)
                      (record/get assessment 'reason) (or experiment-rubric rubric)) 'assessment assessment))))
 (define-function read--experiment (path)
-  (with ((definition rows) (store path "archive" nil)
-          experiment (decode definition))
+  (with ((definition saved) (store path "archive" nil)
+         rows (unless (identical? saved 'empty-list) saved)
+         experiment (decode definition))
     (record/create 'definition experiment
-      'cases (map rows (function ((key evidence metadata answer reviews))
-        (record/with (decode metadata) 'id key 'evidence (decode evidence)
-          'human (if answer (grade key answer (record/get experiment 'rubric)))
-          'reviews (map reviews (function (entry) (grade key entry)))))))))
+      'cases (map rows (function ((id evidence metadata answer reviews))
+        (let key (rbel/integer/from-text id)
+          (record/with (decode metadata) 'id key 'evidence (decode evidence)
+            'human (if answer (grade key answer (record/get experiment 'rubric)))
+            'reviews (map reviews (function (entry) (grade key entry))))))))))
 (export read--experiment)
 (define-function regrade--experiment (path grader rubric evaluate)
   (let assess (once--per-outcome evaluate)

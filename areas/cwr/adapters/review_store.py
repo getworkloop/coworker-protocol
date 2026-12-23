@@ -1,10 +1,11 @@
 """Local, single-user experiment archive. One invocation per transaction."""
-import json
 import os
 import secrets
 import sqlite3
 import sys
 from pathlib import Path
+
+from projects.teamworkloop.store_wire import data, read_call
 
 
 def operate(db, command, args):
@@ -21,7 +22,7 @@ def operate(db, command, args):
         key = db.execute("insert into cases(token,evidence,metadata) values (?,?,?)",
                          (secrets.token_hex(12), evidence, metadata)).lastrowid
         db.execute("insert into reviews values (?,?)", (key, assessment))
-        return key
+        return str(key)
     if command == "start" and not started:
         ids = [row[0] for row in db.execute("select min(id) from cases group by evidence")]
         if not ids:
@@ -46,7 +47,7 @@ def operate(db, command, args):
         db.execute("insert into reviews values (?,?)", (key, assessment))
         return "saved"
     if command == "archive":
-        return [definition, [[key, evidence, metadata, answer or "",
+        return [definition, [[str(key), evidence, metadata, answer or "",
                 [row[0] for row in db.execute(
                     "select assessment from reviews where case_id=? order by rowid", (key,))]]
                 for key, evidence, metadata, answer in db.execute(
@@ -55,18 +56,24 @@ def operate(db, command, args):
 
 
 def main():
-    command, name, *args = json.loads(sys.stdin.readline())
+    command, name, *args = read_call(sys.stdin.readline())
+    signature = {
+        "create": (str,), "add": (str, str, str), "start": (), "next": (),
+        "answer": (str, str), "archive": (), "regrade": (int, str),
+    }
+    if not isinstance(name, str) or signature.get(command) != tuple(map(type, args)):
+        raise ValueError("invalid review request")
     path = Path(name).absolute()
     if command == "create":
         os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
     with sqlite3.connect(path.as_uri() + "?mode=rw", uri=True) as db:
         db.execute("begin immediate")
         result = operate(db, command, args)
-    print(json.dumps(result, ensure_ascii=False))
+    print(data(result))
 
 
 if __name__ == "__main__":
     try:
         main()
     except (ValueError, OSError, sqlite3.Error) as error:
-        print(json.dumps(["error", str(error)]))
+        print(data(["error", str(error)]))

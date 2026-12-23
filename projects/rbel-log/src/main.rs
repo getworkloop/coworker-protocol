@@ -1,6 +1,5 @@
-mod wire;
 mod snapshot;
-use rbel_host::{JsonSchema, RbelHost, RbelValue as Value};
+use rbel_host::{wire, JsonSchema, RbelHost, RbelValue as Value};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::io::{self, IsTerminal};
 use std::{env, error::Error, path::Path, thread, time::Duration};
