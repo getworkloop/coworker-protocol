@@ -1,27 +1,16 @@
-# OpenRouter Decisions adapter
+# OpenRouter Decisions
 
-The Coworker Runtime ([[CWR]]) sends a Decisions request through host-provided
-HTTP. The caller selects the endpoint and provides the request object; the
-host supplies authorization and returns the complete response.
+Send the questions and their criteria together. The caller knows which
+question names it generated and supplies their request schema. A Python
+caller can also pass an already encoded request body. The host controls
+the endpoint and credentials.
 
 ```rbel code=openrouter-decisions
 (namespace cwr)
-(define-function adapters/openrouter/request--decisions (endpoint request)
-  (rbel/capability "http"
-    (list 'object
-      (list "endpoint" endpoint)
-      (list "body" request))))
+(define-function adapters/openrouter/request--decisions (endpoint request (optional request-schema))
+  (let reply (if request-schema
+                 (http/post endpoint request (list 'request-schema request-schema))
+                 (http/post endpoint request))
+    (record/get reply 'body)))
 (export adapters/openrouter/request--decisions)
 ```
-
-For example, a caller can select a test endpoint and provide the model's
-request:
-
-```text
-(cwr/adapters/openrouter/request--decisions
-  "https://example.test/decisions"
-  (list 'object (list "model" "example-model")))
-```
-
-The HTTP host receives that endpoint and request body, so tests and
-applications can choose their own connection.

@@ -12,14 +12,15 @@ path = "projects/writing-graders/README.md"
 text = (review.ROOT / path).read_text(encoding="utf-8")
 candidates = ["The review app sends the selected file to OpenRouter.", "printed by the server"]
 seen = []
+metadata = {"empty": [], "object": {}, "extra": [False, None, "", "café 🚀"]}
 def fake_api(path, payload, key):
     seen.append((path, payload))
     if path == "v1/responses":
         return {"id": "sample", "model": "test",
-                "output": [{"type": "message", "content": [
-                    {"type": "output_text", "text": json.dumps({"clauses": candidates})}]}]}
+                "output": [{"type": "reasoning"}, {"type": "message", "content": [
+                    {"type": "other"}, {"type": "output_text", "text": json.dumps({"clauses": candidates})}]}]}
     if "actor_0" in payload["questions"]:
-        return {"model": "clarity-test", "answers": {
+        return {"model": "clarity-test", "metadata": metadata, "answers": {
             "actor_0": {"type": "choice", "choice": "explicit"},
             "actor_1": {"type": "choice", "choice": "clear"}}}
     return {"model": "test", "answers": {
@@ -46,6 +47,10 @@ assert [c["grade"]["result"] for c in r["clauses"]] == [3, -3]
 assert r["clauses"][0]["grade"]["grader"] == "test"
 assert all(text[x["start"]:x["end"]] == x["text"] for x in r["clauses"])
 assert [x[0] for x in seen] == ["v1/responses", "alpha/decisions", "alpha/decisions"]
+assert r["provider"]["clarity_response"]["metadata"] == metadata
+assert json.loads(seen[0][1]["input"].split("DOCUMENT: ", 1)[1]) == text
+assert set(seen[1][1]["questions"]["clause_0"]["criteria"]) == {"active", "passive", "unclear"}
+assert set(seen[2][1]["questions"]["actor_0"]["criteria"]) == set(review.CLARITY)
 assert [c["clarity"]["result"] for c in r["clauses"]] == [3, 2]
 assert set(seen[2][1]["questions"]) == {"actor_0", "actor_1"}
 assert seen[2][1]["state"] == {"document": text}
@@ -61,7 +66,16 @@ for correction, expected in (("passive", -3), (None, 3)):
     updated = request("/api/reviews/" + r["id"], {"index": 0, "correction": correction})
     assert updated["clauses"][0]["grade"]["result"] == expected
     assert updated["clauses"][0]["original_grade"]["result"] == 3
+def nullable_metadata(path, payload, key):
+    response = fake_api(path, payload, key)
+    if path == "v1/responses":
+        response.update(id=None, model=None)
+    return response
+
+review.api = nullable_metadata
 isolated = request("/api/assess", {"path": path, "reuse_evaluator": False})
+assert isolated["provider"]["segmentation_model"] is None
+assert isolated["provider"]["segmentation_response_id"] is None
 assert [x["original"] for x in isolated["clauses"]] == ["active", "passive"]
 assert [x[0] for x in seen[3:]] == ["v1/responses", "alpha/decisions", "alpha/decisions"]
 # Older reviews have labels but no grade records. Reading one must not rewrite it.
