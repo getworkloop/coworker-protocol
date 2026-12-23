@@ -255,7 +255,7 @@ impl<'a> Input<'a> {
                     None
                 };
                 return Ok(Node::Pair(Rc::new(Pair {
-                    restored: true,
+                    pending_units: Cell::new(0), restored: true,
                     parts: RefCell::new((Value::Nil, Value::Nil)),
                     compiled_syntax: Cell::new(compiled),
                     private_source: Cell::new(false),

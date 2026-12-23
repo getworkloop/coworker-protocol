@@ -209,13 +209,19 @@ fn decimal(text: &str) -> Result<&str, String> {
     Ok(text)
 }
 
-fn number(text: &str) -> Result<Value, String> {
+fn number(text: &str, bare: bool) -> Result<Value, String> {
     decimal(text)?;
-    Ok(text
-        .parse()
-        .ok()
-        .and_then(Value::small_integer)
-        .unwrap_or_else(|| Value::list(vec![Value::symbol("number"), Value::text(text)])))
+    if let Ok(n) = text.parse() {
+        if bare {
+            if let Some(value) = crate::eval::deferred_integer(n) {
+                return Ok(Value(value));
+            }
+        }
+        if let Some(value) = Value::small_integer(n) {
+            return Ok(value);
+        }
+    }
+    Ok(Value::list(vec![Value::symbol("number"), Value::text(text)]))
 }
 
 fn write(value: &Value, out: &mut String, private: bool, depth: usize) -> Result<(), String> {
@@ -448,7 +454,7 @@ impl<'a> Reader<'a> {
         if self.eat("(number ") {
             let text = self.quoted()?;
             self.expect(")")?;
-            return number(&text);
+            return number(&text, false);
         }
         if self.rest.trim_start().starts_with("(text ") {
             return self.string().map(|s| Value::text(&s));
@@ -470,7 +476,7 @@ impl<'a> Reader<'a> {
         if self.private && !self.rest.trim_start().starts_with('"') {
             return match self.word() {
                 word @ ("null" | "false" | "t") => Ok(Value::symbol(word)),
-                word => number(word),
+                word => number(word, true),
             };
         }
         if self.eat("null") {
@@ -596,6 +602,34 @@ mod tests {
             render(&parse(public, Input::Tagged).unwrap()).unwrap(),
             public
         );
+    }
+
+    #[test]
+    fn private_integer_tails_keep_identity_and_follow_edits() {
+        for digits in ["999", "1000", "-1000", "65535"] {
+            let value = parse(digits, Input::Value).unwrap();
+            let other = parse(digits, Input::Value).unwrap();
+            let real = value.items().unwrap()[2].items().unwrap();
+            let crate::Value::Pair(root) = &real[1].0 else { panic!("expected unary numerator") };
+            assert_eq!(value.integer_text().as_deref(), Some(digits));
+            #[cfg(rbel_startup_images)]
+            if std::env::var("RBEL_BUILD_MODE").as_deref().unwrap_or("planner") == "planner" {
+                let size = digits.parse::<i64>().unwrap().unsigned_abs() as usize;
+                assert_eq!(root.pending_length(), (size >= 1000).then_some(size));
+            }
+            let crate::Value::Pair(tail) = root.borrow().1.clone() else { panic!("missing tail") };
+            assert_eq!(root.pending_length(), None);
+            let crate::Value::Pair(alias) = root.borrow().1.clone() else { unreachable!() };
+            assert!(std::rc::Rc::ptr_eq(&tail, &alias));
+            alias.borrow_mut().1 = crate::Value::Nil;
+            let expected = if digits.starts_with('-') { "-2" } else { "2" };
+            assert_eq!(value.integer_text().as_deref(), Some(expected));
+            assert_eq!(other.integer_text().as_deref(), Some(digits));
+            let fields = other.items().unwrap()[2].items().unwrap();
+            let crate::Value::Pair(first) = &fields[1].0 else { unreachable!() };
+            first.borrow_mut().0 = crate::Value::Nil;
+            assert_eq!(other.integer_text(), None);
+        }
     }
 
     #[test]
