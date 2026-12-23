@@ -10,26 +10,10 @@ Each read returns a status, a value or diagnostic, and the next cursor.
 The host can recover the text between the two cursors even when several
 spellings would produce the same value.
 
+## Unpack a reader result
+
 `rbel/repl-let` evaluates a list expression once and names its fields in the
 body. The reader and session both use it to unpack their state.
-
-The Bel reference printer calls `repl-fold`, `repl-reverse`, and
-`repl-single-line-string` in the private runtime. These names match that source.
-
-## Skip trivia and read words
-
-As in `eatwhite` and `rdword`, a form begins after whitespace and comments.
-A word continues until the next break character. The reader shares its text
-operations with the session and uses the host Unicode whitespace predicate.
-
-In `(+ 1 1) => 2`, the reader needs to distinguish the expression from
-the expected result. Follow `repl-break-character` to see where a word
-ends. Then `repl-expectation-marker` checks whether `=>` or `~=>` ends
-at a word boundary. A longer word beginning with either marker remains
-a Bel form.
-
-If the input ends just after the marker, `repl-read-example` reports
-an incomplete example. The expected value is still missing.
 
 ```rbel code runtime
 ; Build fresh binding syntax on each expansion from these fixed templates.
@@ -47,7 +31,16 @@ an incomplete example. The expected value is still missing.
     (bootstrap-template (names value body)
       (let repl-fields ,value
         ,(rbel/repl-bind-fields names 'repl-fields body)))))
+```
 
+## Build text in reading order
+
+The reader collects characters by adding each one to the front of a list.
+Reverse that list once to recover the original order. A fold carries a
+running result through a list. An iteration ends when its step returns
+`done`.
+
+```rbel code runtime
 (def rbel/repl-reverse-onto (items tail)
   (rbel-branch items (rbel/repl-reverse-onto (cdr items) (join (car items) tail))
     tail))
@@ -66,7 +59,12 @@ an incomplete example. The expected value is still missing.
 
 (def rbel/repl-iterate (step state)
   (rbel/repl-iterate-result step (step state)))
+```
 
+The session uses these operations to assemble text from parts and compare
+two spellings character by character.
+
+```rbel code runtime
 (def rbel/repl-prepend-text (reversed text)
   (rbel/repl-reverse-onto text reversed))
 
@@ -77,7 +75,15 @@ an incomplete example. The expected value is still missing.
   (if (id left right) t
       (and left right (id (car left) (car right)))
       (rbel/repl-same-text (cdr left) (cdr right))))
+```
 
+## Find the end of a word
+
+As in `eatwhite` and `rdword`, a form begins after whitespace and comments.
+A word continues until the next break character. The host recognizes
+Unicode whitespace. Leave the delimiter for the next read.
+
+```rbel code runtime
 (def rbel/repl-space (c)
   (rbel/repl-host 'space c))
 
@@ -125,7 +131,17 @@ an incomplete example. The expected value is still missing.
       (rbel/repl-same-text word "lf") \lf
       (rbel/repl-same-text word "cr") \cr
       (rbel/repl-same-text word "sp") \sp))
+```
 
+## Print a string on one line
+
+The Bel reference printer calls `repl-fold`, `repl-reverse`, and
+`repl-single-line-string` in the private runtime. These names match that source.
+
+The printer needs a finite list of printable characters. A second cursor
+moves half as fast to detect a cycle.
+
+```rbel code runtime
 (def rbel/repl-printable-text (remaining seen step)
   (if (no remaining) t
       (no (rbel/repl-host 'printable-head remaining))
@@ -137,7 +153,20 @@ an incomplete example. The expected value is still missing.
 
 (def repl-single-line-string (value)
   (if (rbel/repl-printable-text value value nil) value))
+```
 
+## Match an example with its expected result
+
+Keep the text from the original cursor up to the end of the example.
+That preserves the spelling the author chose when the REPL saves it.
+
+In `(id t t) => t`, the reader needs to distinguish the expression from
+the expected result. Follow `repl-break-character` to see where a word
+ends. Then `repl-expectation-marker` checks whether `=>` or `~=>` ends
+at a word boundary. A longer word beginning with either marker remains
+a Bel form.
+
+```rbel code runtime
 (def rbel/repl-consumed-text (start end reversed)
   (if (id start end) (repl-reverse reversed)
       (rbel/repl-consumed-text (cdr start) end (join (car start) reversed))))
@@ -163,7 +192,27 @@ an incomplete example. The expected value is still missing.
               (id status 'eof) (list 'incomplete "expected a Bel expression")
               (list status value)))
         (list 'ok (list (rbel/repl-consumed-text cursor rest nil) form nil) rest))))
+```
 
+The result includes the original text, the unevaluated form and the
+comparison. If the input stops after the marker, the prompt waits for
+the missing expression.
+
+```rbel example=reader-expectations
+(rbel/repl-read 'example "(id t t) => t")
+=> (ok ((("(id t t) => t" (id t t) (equal t))) nil))
+
+(rbel/repl-read 'example "(id t t) =>")
+=> (incomplete "expected a Bel expression")
+```
+
+## Read the rest of the section
+
+Code sections collect forms alone. Example sections also retain each
+form’s source and comparison, plus any trailing whitespace or comments.
+Both stop at the first error.
+
+```rbel code runtime
 (def rbel/repl-read-forms (kind cursor budget forms)
   (rbel/repl-let (status value rest) (rbel/reader-form cursor budget)
     (if (id status 'eof)
@@ -177,7 +226,14 @@ an incomplete example. The expected value is still missing.
 
 (def rbel/repl-read (kind source)
   (rbel/repl-read-forms kind source (rbel/repl-host 'reader-budget) nil))
+```
 
+## Skip comments before reading the next form
+
+A semicolon starts a comment through the end of the line. Skip any
+following whitespace and comments before reading a word.
+
+```rbel code runtime
 (def rbel/reader-ok (value rest) (list 'ok value rest))
 (def rbel/reader-error (status detail) (list status detail nil))
 
