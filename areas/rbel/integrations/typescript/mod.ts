@@ -9,6 +9,7 @@ export interface HostOptions {
 export interface AsyncRBel {
   load(path: string): Promise<void>;
   eval(source: string): Promise<unknown>;
+  evalList(source: string, ...texts: string[]): Promise<unknown[]>;
   evalText(receiver: string, text: string, ...more: string[]): Promise<unknown>;
   close(): Promise<void>;
 }
@@ -16,6 +17,7 @@ export interface AsyncRBel {
 type Operation =
   | "rbel_load"
   | "rbel_eval"
+  | "rbel_eval_list"
   | "rbel_eval_text"
   | "rbel_eval_texts";
 type Bridge =
@@ -45,6 +47,44 @@ const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 const capacity = 1024 * 1024;
 const overflow = -2147483648;
+
+// Read the list returned by wasm_host.rs. A leading BOM is part of the text.
+const fieldDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
+function readList(bytes: Uint8Array): unknown[] {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = 0;
+  function item(): unknown {
+    switch (String.fromCharCode(view.getUint8(offset++))) {
+      case "(": {
+        const list = [];
+        while (bytes[offset] !== ")".charCodeAt(0)) list.push(item());
+        offset++;
+        return list;
+      }
+      case "n":
+        return null;
+      case "i": {
+        const n = view.getFloat64(offset, true);
+        offset += 8;
+        return n;
+      }
+      case "s": {
+        const size = view.getUint32(offset, true);
+        offset += 4;
+        const text = fieldDecoder.decode(bytes.subarray(offset, offset + size));
+        offset += size;
+        return text;
+      }
+      default:
+        throw Error("Invalid RBel list item");
+    }
+  }
+  const list = item();
+  if (!Array.isArray(list) || offset !== bytes.length) {
+    throw Error("Invalid RBel list result");
+  }
+  return list;
+}
 
 /** A single persistent RBel evaluator. Only explicitly supplied sources are readable. */
 export class RBel {
@@ -195,6 +235,8 @@ export class RBel {
         await invoke("rbel_load", path);
       },
       eval: (source) => invoke("rbel_eval", source),
+      evalList: (source, ...texts) =>
+        invoke("rbel_eval_list", source, texts) as Promise<unknown[]>,
       evalText: (receiver, ...texts) =>
         invoke("rbel_eval_text", receiver, texts),
       close() {
@@ -217,6 +259,10 @@ export class RBel {
   eval(expression: string): unknown {
     return this.#invoke("rbel_eval", expression);
   }
+  /** Evaluate a list expression, or call a receiver with separate text arguments. */
+  evalList(source: string, ...texts: string[]): unknown[] {
+    return this.#invoke("rbel_eval_list", source, texts) as unknown[];
+  }
   /** The receiver is code. Its arguments are passed separately as UTF-8 data. */
   evalText(receiver: string, text: string, ...more: string[]): unknown {
     return this.#invoke("rbel_eval_text", receiver, [text, ...more]);
@@ -233,8 +279,9 @@ export class RBel {
   ): unknown {
     const vm = this.#bridge;
     if (!vm) throw new Error("RBel evaluator is closed");
-    const multiple = texts.length > 1;
-    if (multiple) {
+    const list = operation === "rbel_eval_list";
+    const framed = list || texts.length > 1;
+    if (framed) {
       // TextEncoder would silently replace an unpaired surrogate, which can
       // make two different request IDs identical.
       if (
@@ -242,16 +289,19 @@ export class RBel {
       ) {
         throw new TypeError("Expected well-formed Unicode text arguments");
       }
-      operation = "rbel_eval_texts";
+      if (!list) operation = "rbel_eval_texts";
       if (!vm[operation]) {
-        throw new Error("Rebuild RBel Wasm for multiple text arguments");
+        throw new Error(
+          "Rebuild RBel Wasm for " +
+            (list ? "list results" : "multiple text arguments"),
+        );
       }
     }
     const run = promising?.(vm[operation]);
     const code = encoder.encode(source);
     const data = texts.map((text) => encoder.encode(text));
     const size = data.reduce(
-      (n, bytes) => n + bytes.length + (multiple ? 4 : 0),
+      (n, bytes) => n + bytes.length + (framed ? 4 : 0),
       code.length,
     );
     if (size > 0x7fffffff) {
@@ -263,9 +313,11 @@ export class RBel {
       vm!.rbel_free(output, capacity);
       vm!.rbel_free(input, size);
     }
+    const decode = (bytes: Uint8Array) =>
+      list ? readList(bytes) : JSON.parse(decoder.decode(bytes));
     function resultOf(n: number) {
       if (
-        n === overflow && operation === "rbel_eval" &&
+        n === overflow && (list || operation === "rbel_eval") &&
         vm!.rbel_take_large_result
       ) {
         const length = vm!.rbel_take_large_result(output);
@@ -273,27 +325,23 @@ export class RBel {
           const memory = vm!.memory.buffer;
           const ptr = new DataView(memory).getUint32(output, true);
           try {
-            return JSON.parse(
-              decoder.decode(new Uint8Array(memory, ptr, length)),
-            );
+            return decode(new Uint8Array(memory, ptr, length));
           } finally {
             vm!.rbel_free(ptr, length);
           }
         }
       }
       if (n === overflow) throw new Error("RBel result exceeds 1 MiB");
-      const result = decoder.decode(
-        new Uint8Array(vm!.memory.buffer, output, Math.abs(n)),
-      );
-      if (n < 0) throw new Error(result);
-      return JSON.parse(result);
+      const result = new Uint8Array(vm!.memory.buffer, output, Math.abs(n));
+      if (n < 0) throw new Error(decoder.decode(result));
+      return decode(result);
     }
     let suspended = false;
     try {
       const bytes = new Uint8Array(vm.memory.buffer, input, size);
       bytes.set(code);
       // Keep the single argument ABI. Multiple strings each have a UTF-8 byte length.
-      const lengths = multiple
+      const lengths = framed
         ? new DataView(bytes.buffer, input, size)
         : undefined;
       let offset = code.length;

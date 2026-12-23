@@ -5,6 +5,11 @@ from TypeScript. Each workspace keeps its own [CWR instance](mod.ts),
 [async RBel evaluator](../../../rbel/integrations/typescript/README.md)
 and subprocess host.
 
+Rebuild the [Wasm module](../../../rbel/integrations/typescript/README.md#build-and-verify)
+when upgrading. CWR uses `evalList` to read references, messages and receipts
+directly from RBel. The adapter restores empty text fields and leaves a
+missing reply reference as `null`.
+
 ```ts
 import { clock } from "./clock.ts";
 import { CWR } from "./mod.ts";

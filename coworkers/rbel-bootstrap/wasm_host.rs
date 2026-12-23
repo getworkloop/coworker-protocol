@@ -6,7 +6,7 @@ thread_local! {
     static REUSE_EVALUATOR: Cell<bool> = const { Cell::new(false) };
     // Keep an oversized successful evaluation until the host copies it.
     // Re-evaluating to size the buffer could repeat a committed operation.
-    static LARGE_RESULT: RefCell<Option<String>> = const { RefCell::new(None) };
+    static LARGE_RESULT: RefCell<Option<Vec<u8>>> = const { RefCell::new(None) };
     static SESSION: RefCell<Option<RbelHost>> = const { RefCell::new(None) };
 }
 
@@ -61,7 +61,7 @@ fn new_session() -> Result<RbelHost, String> {
     Ok(host)
 }
 
-fn with_evaluator(call: impl FnOnce(&mut RbelHost) -> Result<String, String>) -> Result<String, String> {
+fn with_evaluator<T>(call: impl FnOnce(&mut RbelHost) -> Result<T, String>) -> Result<T, String> {
     if !REUSE_EVALUATOR.with(Cell::get) {
         return call(&mut new_session()?);
     }
@@ -94,25 +94,34 @@ pub unsafe extern "C" fn rbel_eval(input: *const u8, size: usize,
     let source = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
         Ok(source) => source, Err(_) => return i32::MIN,
     };
-    LARGE_RESULT.with(|slot| slot.take());
     let result = with_evaluator(|host| host.eval_json(source));
-    if REUSE_EVALUATOR.with(Cell::get) {
-        if let Ok(text) = &result {
-            if text.len() > capacity {
-                LARGE_RESULT.with(|slot| slot.replace(result.ok()));
-                return i32::MIN;
+    transfer(result.map(String::into_bytes), output, capacity)
+}
+
+// Retain a completed result once, even if the caller needs a larger buffer.
+unsafe fn transfer(result: Result<Vec<u8>, String>, output: *mut u8, capacity: usize) -> i32 {
+    LARGE_RESULT.with(|slot| slot.take());
+    match result {
+        Err(error) => write_result(Err(error), output, capacity),
+        Ok(bytes) if bytes.len() > capacity => {
+            if REUSE_EVALUATOR.with(Cell::get) {
+                LARGE_RESULT.with(|slot| slot.replace(Some(bytes)));
             }
+            i32::MIN
+        }
+        Ok(bytes) => {
+            std::ptr::copy_nonoverlapping(bytes.as_ptr(), output, bytes.len());
+            bytes.len() as i32
         }
     }
-    write_result(result, output, capacity)
 }
 
 // Return the byte length and transfer ownership of the allocation to the
 // caller, who releases it with rbel_free. Return zero for other overflows.
 #[no_mangle]
 pub unsafe extern "C" fn rbel_take_large_result(pointer: *mut *mut u8) -> usize {
-    let Some(text) = LARGE_RESULT.with(|slot| slot.take()) else { return 0; };
-    let bytes = text.into_bytes().into_boxed_slice();
+    let Some(bytes) = LARGE_RESULT.with(|slot| slot.take()) else { return 0; };
+    let bytes = bytes.into_boxed_slice();
     let size = bytes.len();
     pointer.write_unaligned(Box::into_raw(bytes) as *mut u8);
     size
@@ -157,17 +166,102 @@ fn read_text<'a>(input: &mut &'a [u8]) -> Result<&'a str, String> {
 #[no_mangle]
 pub unsafe extern "C" fn rbel_eval_texts(input: *const u8, size: usize,
                                           output: *mut u8, capacity: usize, receiver_size: usize) -> i32 {
-    let result = (|| {
-        let (receiver, mut data) = std::slice::from_raw_parts(input, size)
-            .split_at_checked(receiver_size).ok_or("invalid text receiver length")?;
-        let receiver = std::str::from_utf8(receiver).map_err(|_| "text receiver is not UTF-8")?;
-        let mut texts = Vec::new();
-        while !data.is_empty() {
-            texts.push(read_text(&mut data)?);
-        }
-        with_evaluator(|host| host.eval_text_arguments(receiver, &texts)?.to_json())
-    })();
+    let input = std::slice::from_raw_parts(input, size);
+    let result = with_evaluator(|host| apply_texts(host, input, receiver_size)?.to_json());
     write_result(result, output, capacity)
+}
+
+fn apply_texts(host: &mut RbelHost, input: &[u8], receiver_size: usize) -> Result<super::RbelValue, String> {
+    let (receiver, mut data) = input.split_at_checked(receiver_size).ok_or("invalid text receiver length")?;
+    let receiver = std::str::from_utf8(receiver).map_err(|_| "text receiver is not UTF-8")?;
+    let mut texts = Vec::new();
+    while !data.is_empty() {
+        texts.push(read_text(&mut data)?);
+    }
+    host.eval_text_arguments(receiver, &texts)
+}
+
+// Evaluate an expression, or call a receiver when text arguments follow it.
+#[no_mangle]
+pub unsafe extern "C" fn rbel_eval_list(input: *const u8, size: usize,
+                                        output: *mut u8, capacity: usize, receiver_size: usize) -> i32 {
+    let input = std::slice::from_raw_parts(input, size);
+    let result = with_evaluator(|host| {
+        let value = if size == receiver_size {
+            host.eval_value(std::str::from_utf8(input).map_err(|_| "invalid UTF-8 expression")?)?
+        } else {
+            apply_texts(host, input, receiver_size)?
+        };
+        let mut bytes = Vec::new();
+        list_result(&value.0, &mut bytes, 0)?;
+        Ok(bytes)
+    });
+    transfer(result, output, capacity)
+}
+
+// The outer value is a list. Inside it, nil represents a missing field.
+// Text and symbol names share a length-prefixed UTF-8 representation.
+fn list_result(value: &Value, out: &mut Vec<u8>, depth: usize) -> Result<(), String> {
+    if depth >= 128 { return Err("list result nested too deeply".into()); }
+    let literal = matches!(value, Value::Pair(pair)
+        if matches!(&pair.borrow().0, Value::Symbol(tag) if tag.as_ref() == "lit"));
+    if literal {
+        if depth == 0 { return Err("expected a list result".into()); }
+        let integer = super::RbelValue(value.clone()).integer_text()
+            .and_then(|s| s.parse::<i64>().ok())
+            .filter(|n| n.unsigned_abs() <= 9_007_199_254_740_991)
+            .ok_or("expected a JavaScript safe integer")?;
+        out.push(b'i');
+        out.extend_from_slice(&(integer as f64).to_le_bytes());
+        return Ok(());
+    }
+    if depth > 0 {
+        match value {
+            Value::Nil => { out.push(b'n'); return Ok(()); }
+            Value::Symbol(name) => {
+                out.push(b's');
+                out.extend_from_slice(&name.len().to_le_bytes());
+                out.extend_from_slice(name.as_bytes());
+                return Ok(());
+            }
+            _ => {}
+        }
+    }
+
+    // Stream character lists straight into Wasm memory, without first
+    // collecting a copy of every character in a long message.
+    let text = depth > 0 && super::RbelValue(value.clone()).is_text();
+    out.push(if text { b's' } else { b'(' });
+    let start = out.len();
+    if text { out.extend_from_slice(&[0; 4]); }
+    let mut cursor = value.clone();
+    let mut slow = cursor.clone();
+    let mut advance_slow = false;
+    while let Value::Pair(cell) = cursor {
+        let (head, tail) = cell.borrow().clone();
+        if text {
+            let Value::Character(ch) = head else { return Err("expected UTF-8 text".into()); };
+            out.extend_from_slice(ch.encode_utf8(&mut [0; 4]).as_bytes());
+        } else {
+            list_result(&head, out, depth + 1)?;
+        }
+        cursor = tail;
+        if advance_slow {
+            if let Value::Pair(link) = slow { slow = link.borrow().1.clone(); }
+        }
+        advance_slow = !advance_slow;
+        if matches!((&cursor, &slow), (Value::Pair(a), Value::Pair(b)) if std::rc::Rc::ptr_eq(a, b)) {
+            return Err("cyclic list result".into());
+        }
+    }
+    if !matches!(cursor, Value::Nil) { return Err("expected a proper list result".into()); }
+    if text {
+        let bytes = out.len() - start - 4;
+        out[start..start + 4].copy_from_slice(&bytes.to_le_bytes());
+    } else {
+        out.push(b')');
+    }
+    Ok(())
 }
 
 fn read_documents<'a>(input: &mut &'a [u8]) -> Result<Vec<(&'a str, &'a str)>, String> {

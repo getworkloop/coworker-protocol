@@ -45,6 +45,15 @@ test("events match two CWR turns and distinct conversations stay separate", asyn
     const other = await runtime.createConversation();
     assert.notDeepEqual(other.ref, c.ref);
     assert.equal(runtime.openConversation([...other.ref]), other);
+    assert.throws(
+      () =>
+        runtime.openConversation([
+          "another-graph",
+          "conversation",
+          other.ref[2],
+        ]),
+      /not open/,
+    );
     const text = ' ")(err "never")\n🐦';
     const [first, second] = await Promise.all([
       c.sendMessage(text),
