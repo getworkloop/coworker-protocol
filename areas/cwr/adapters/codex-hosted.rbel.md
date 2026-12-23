@@ -94,8 +94,9 @@ through a long post.
 (("results" ()) ("next" (("conversation_id" 6) ("message_id" 9) ("offset" 384))))
 ```
 
-A page with `("next" null)` ends the search. A reply of just `null`
-means the host rejected the request.
+A page with `("next" null)` ends the search. If the host rejects a
+lookup, it sends the worker `null` in place of a page. The worker reports
+a failed tool call to Codex.
 
 ```rbel code
 (define-function valid-read-field? (field name)
