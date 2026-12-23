@@ -15,6 +15,7 @@ import time
 from ruamel.yaml import YAML
 
 WORKFLOW = Path(__file__).resolve().parents[3] / ".github/workflows/rbel-tests.yml"
+INPUT = runpy.run_path(str(Path(__file__).resolve().parents[3] / "experiments/rbel-yaml/input_values.py"))
 CASES = ("source", "sorted", "bridge")
 
 
@@ -24,6 +25,7 @@ def literal(value):
         fields = [f"({literal(k)} {literal(v)})" for k, v in value.items()]
         return "(" + " ".join(fields) + ")" if fields else "empty-record"
     if isinstance(value, list):
+        INPUT["check_sequence"](value)
         return "(" + " ".join(map(literal, value)) + ")" if value else "empty-list"
     if value is True:
         return "t"
@@ -32,8 +34,7 @@ def literal(value):
 
 def document(case, workflow):
     if case == "bridge":
-        helper = Path(__file__).resolve().parents[3] / "experiments/rbel-yaml/input_values.py"
-        expr = runpy.run_path(str(helper))["expression"](workflow)
+        expr = INPUT["expression"](workflow)
     else:
         expr = "'" + literal(workflow)
     return f"""```rbel code

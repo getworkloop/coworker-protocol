@@ -136,6 +136,11 @@ class TestYaml(unittest.TestCase):
             ]
         )
 
+    def test_ambiguous_rows(self):
+        for rows in [[["a", "b"], ["c", "d"]], [["a", "b", "c"]]]:
+            with self.assertRaisesRegex(ValueError, "mapping"):
+                expression({"rows": rows})
+
     def test_scripts(self):
         self.check_types(
             [
