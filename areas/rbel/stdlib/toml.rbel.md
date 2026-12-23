@@ -1,7 +1,7 @@
 # TOML configuration
 
 Use `(std/toml/encode value)` to write a configuration file from an ordered
-`(object (key value) ...)` like the ones used for YAML. Preserve values first
+record like the ones used for YAML. Preserve values first
 and keep the layout predictable for people reviewing changes. Write root
 settings before tables, keeping the original order within each group.
 
@@ -16,7 +16,7 @@ DEL is invalid in TOML. Reject that character in keys and values.
 (def quote-text (text)
   (if (contains? text (rbel/char-from-codepoint 127))
       (error 'unsupported-toml-character))
-  (std/json/encode-tagged text))
+  (json/encode text '(("type" "string"))))
 
 (def format-key (key)
   (let bare "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"
@@ -31,21 +31,26 @@ Check each table independently. A field with an empty string still counts
 when looking for duplicate names.
 
 ```rbel code=toml-fields
+(def table? (value)
+  (or (identical? value 'empty-record)
+      (and (pair? value) (pair? (first value)) (string? (first (first value))))))
+
 (def table-fields (table)
-  (unless (and (bel/caris table 'object) (list? table))
+  (unless (table? table)
     (error 'expected-toml-table))
   (let seen nil
-    (each field (bel/cdr table)
+    (each field (unless (identical? table 'empty-record) table)
       (unless (and (list? field) (= (bel/len field) 2) (string? (bel/car field)))
         (error 'invalid-toml-field))
       (if (contains? seen (bel/car field)) (error 'duplicate-toml-key))
       (set seen (bel/cons (bel/car field) seen))))
-  (bel/cdr table))
+  (unless (identical? table 'empty-record) table))
 ```
 
 Keep arrays and nested tables on one line. Strings, booleans and signed
 64-bit integers cover the scalar settings in the Wrangler and Cargo files.
-Use `nil` for empty text, `(array)` for an empty array and `(object)` for
+A list beginning with a text-keyed field is a table. Other lists are arrays.
+Use `nil` for empty text, `empty-list` for an empty array and `empty-record` for
 an empty table. Reject unsupported values such as `null`.
 
 ```rbel code=toml-values
@@ -66,14 +71,15 @@ an empty table. Reject unsupported values such as `null`.
       (do (unless (and (<= (rbel/integer/from-text "-9223372036854775808") value)
                        (<= value (rbel/integer/from-text "9223372036854775807")))
             (error 'toml-integer-out-of-range))
-          (std/json/encode-tagged (std/json/writer/integer value)))
-      (and (bel/caris value 'array) (list? value))
-      (append "[" (comma-list (map (bel/cdr value) format-value)) "]")
-      (bel/caris value 'object)
+          (json/encode value '(("type" "integer"))))
+      (identical? value 'empty-list) "[]"
+      (table? value)
       (let fields (table-fields value)
         (if fields
             (append "{ " (comma-list (map fields assignment)) " }")
             "{}"))
+      (and (list? value) (not (number? value)))
+      (append "[" (comma-list (map value format-value)) "]")
       (error 'unsupported-toml-value)))
 ```
 
@@ -89,9 +95,9 @@ the root settings first, then separate each named table with a blank line.
 
 (def toml/document (value)
   (bel/withs (fields (table-fields value)
-          table? (fn (field) (bel/caris (second field) 'object))
-          settings (lines (bel/keep (fn (field) (not (table? field))) fields))
-          tables (bel/keep table? fields)
+          table-field? (fn (field) (table? (second field)))
+          settings (lines (bel/keep (fn (field) (not (table-field? field))) fields))
+          tables (bel/keep table-field? fields)
           line (list \lf))
     (append settings
       (apply append

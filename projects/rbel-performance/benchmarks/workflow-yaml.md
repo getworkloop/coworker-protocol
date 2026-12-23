@@ -1,9 +1,9 @@
 # Workflow key order and YAML encoding
 
 The [workflow round-trip test](../../../experiments/rbel-yaml/check.py)
-passes the workflow through `std/json/decode-tagged` before calling `std/yaml/encode`.
-The decoded objects have sorted keys. Encoding the sorted value is slow
-even when the input is a quoted RBel literal.
+builds ordinary records and lists and decodes each JSON string with the host.
+The bridge case uses that same input helper with sorted keys. Historical
+timings below used a single tagged JSON decode and predate this change.
 
 ## Reproduce
 
@@ -20,10 +20,10 @@ uv run projects/rbel-performance/benchmarks/workflow_yaml.py tmp/rbel
 | --- | --- |
 | `source` | Quoted RBel value in the original workflow order |
 | `sorted` | The same value with object keys sorted recursively and arrays unchanged |
-| `bridge` | The original JSON decoded in RBel, as in the round-trip test |
+| `bridge` | Sorted records with each JSON string decoded by the host |
 
 Use `--case source --case sorted` to vary only key order. Use `--case bridge`
-to reproduce the JSON path. The runner parses each result after timing and
+to measure the round-trip input helper. The runner parses each result after timing and
 checks values, types and key order. It also compares the complete output
 bytes from `sorted` and `bridge` when both run.
 

@@ -826,9 +826,9 @@ fn configuration_writers_load_independently_and_keep_helpers_private() {
                           '(std/toml/document std/toml/assignment
                             std/yaml/node std/yaml/excluded-characters std/yaml/children))";
     super::assert_value(&value(&mut evaluator, bindings).unwrap(), "nil");
-    value(&mut evaluator, "(std/toml/encode '(object))").unwrap();
+    value(&mut evaluator, "(std/toml/encode 'empty-record)").unwrap();
     super::assert_value(&value(&mut evaluator, bindings).unwrap(), "(std/toml/document)");
-    value(&mut evaluator, "(std/yaml/encode '(array))").unwrap();
+    value(&mut evaluator, "(std/yaml/encode 'empty-list)").unwrap();
     super::assert_value(&value(&mut evaluator, bindings).unwrap(),
         "(std/toml/document std/yaml/node std/yaml/excluded-characters)");
 }
@@ -838,12 +838,12 @@ fn bundled_yaml_preserves_order_types_and_script_indentation() {
     let files = Files::new();
     let mut evaluator = run(&files.document("yaml.rbel.md", ""));
     let result = value(&mut evaluator, r#"(std/yaml/encode
-        (list 'object '("on" "true") '("enabled" false)
+        (list '("on" "true") '("enabled" false)
               (list "run" (append "  first" (list \lf) "second"))
-              '("steps" (array (object) (array) null ""))))"#).unwrap();
+              '("steps" (empty-record empty-list null ""))))"#).unwrap();
     assert_eq!(super::document_repl::bel_text(result).unwrap(),
         "\"on\": \"true\"\n\"enabled\": false\n\"run\": |2-\n    first\n  second\n\"steps\":\n  - {}\n  - []\n  - null\n  - \"\"\n");
-    for invalid in [r#"'(object ("a" "") ("a" 2))"#, "'(object (1 2))", "'(array unsupported)"] {
+    for invalid in [r#"'(("a" "") ("a" 2))"#, r#"'(("valid" t) (1 2))"#, "'(unsupported)"] {
         let expression = format!("(bel/onerr 'rejected (std/yaml/encode {invalid}))");
         super::assert_value(&value(&mut evaluator, &expression).unwrap(), "rejected");
     }
@@ -890,17 +890,16 @@ fn bundled_toml_encodes_worker_settings_and_cargo_dependencies() {
     let files = Files::new();
     let mut evaluator = run(&files.document("toml.rbel.md", ""));
     let worker = value(&mut evaluator, r#"(std/toml/encode
-        '(object ("name" "sample") ("main" "worker.mjs") ("compatibility_date" "2026-04-01")))"#).unwrap();
+        '(("name" "sample") ("main" "worker.mjs") ("compatibility_date" "2026-04-01")))"#).unwrap();
     assert_eq!(super::document_repl::bel_text(worker).unwrap(),
         "name = \"sample\"\nmain = \"worker.mjs\"\ncompatibility_date = \"2026-04-01\"\n");
 
     // The bootstrap Reader treats numeric tokens as symbols. Construct the
     // signed integer explicitly, as the document reader would.
     let cargo = value(&mut evaluator, r#"(std/toml/encode
-        (list 'object '("package" (object ("name" "demo")))
-                 '("dependencies" (object
-                   ("reqwest" (object ("version" "0.12") ("default-features" false)
-                                      ("features" (array "json" "blocking"))))
+        (list '("package" (("name" "demo")))
+                 '("dependencies" (("reqwest" (("version" "0.12") ("default-features" false)
+                                      ("features" ("json" "blocking"))))
                    ("serde_json" "1")))
                  (list "dotted.key" (rbel/integer/from-text "-42"))))"#).unwrap();
     assert_eq!(super::document_repl::bel_text(cargo).unwrap(),
@@ -914,11 +913,11 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "blo
 serde_json = "1"
 "#);
     let duplicate = value(&mut evaluator,
-        r#"(std/toml/encode '(object ("a" (object ("x" "") ("x" "second")))))"#);
+        r#"(std/toml/encode '(("a" (("x" "") ("x" "second")))))"#);
     assert!(matches!(duplicate, Err(message) if message.contains("duplicate-toml-key")));
     for invalid in [
-        "'(array)", r#"'(object (bad-key "value"))"#, r#"'(object ("a" null))"#,
-        r#"(list 'object (list "n" (rbel/integer/from-text "9223372036854775808")))"#,
+        "'empty-list", r#"'((bad-key "value"))"#, r#"'(("a" null))"#,
+        r#"(list (list "n" (rbel/integer/from-text "9223372036854775808")))"#,
     ] {
         let expression = format!("(bel/onerr 'rejected (std/toml/encode {invalid}))");
         super::assert_value(&value(&mut evaluator, &expression).unwrap(), "rejected");
