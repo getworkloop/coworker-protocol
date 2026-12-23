@@ -18,45 +18,68 @@ publish the new file after CWR verifies every reader's history.
       rows)))
 ```
 
-The SQLite log stores the original tagged JSON records. Match that
-format for the new revision so existing readers can replay both versions.
+## Find the latest version of each conversation
+
+A log entry can hold one commit or a batch of commits. Read them in
+order so each conversation keeps its latest row. A commit that only
+saves a retry receipt has no rows. A coworker can have a symbol such
+as `builder` for a reference. Only structured references have a resource
+kind in the second position.
 
 ```rbel code
-(define-function tag (name) (list 'array "symbol" name))
-(define-function number-tag (n) (list 'array "integer" (rbel/integer/to-text n)))
-(define-function packed values (append '(array "list") values))
 (set current nil version nil)
 (define-function scan (change)
-  (let (_ kind op stamp rows sends) change
-    (unless (= op (tag "commit")) (error 'unexpected-log-entry))
+  (let (op stamp rows sends) change
+    (unless (identical? op 'commit) (error 'unexpected-log-entry))
     (set version stamp)
-    (unless (identical? rows 'null)
-      (map (drop rows 2) (function (row) (let ref (third row)
-        (when (= (fourth ref) (tag "conversation"))
-          (set current (put ref (list row) current)))))))))
+    (map rows (function (row)
+      (let ref (first row)
+        (when (and (pair? ref) (identical? (second ref) 'conversation))
+          (set current (put ref (list row) current))))))))
 (define-function inspect-log (db revision)
-  (let header (decode (field (first (sql db "SELECT entry FROM log WHERE position=1")) "entry"))
-    (unless (= header (packed (tag "cwr-log-v1") (tag "launch") revision))
+  (let header (log/decode--entry (field (first (sql db "SELECT entry FROM log WHERE position=1")) "entry"))
+    (unless (= header (list 'cwr-log-v1 'launch revision))
       (error 'unexpected-log-revision)))
   (map (list-values (sql db "SELECT entry FROM log WHERE position>1 ORDER BY position"))
     (function (item)
-      (let entry (decode (field item "entry"))
-        (if (= (third entry) (tag "batch")) (map (rest (drop entry 2)) scan) (scan entry))))))
-(define-function upgrade-row (people name row)
-  (let (_ kind ref old readers data) row
-    (let base (apply packed (map (append people '("assistant")) tag))
-      (unless (= (take readers (length base)) base) (error 'unexpected-membership))
-      (with (stamp (number-tag (+ 1 (rbel/integer/from-text (third version))))
-            roster (append (apply packed (map (append people (list name "assistant")) tag))
-                           (drop readers (length base)))
-            fields (map (drop data 2) (function (item)
-                     (if (= (third item) (tag "participants"))
-                         (packed (tag "participants") roster) item)))
-            body (apply packed (append fields (list (packed (tag (append name "-joined")) stamp)))))
-      (packed ref stamp roster body)))))
+      (let entry (log/decode--entry (field item "entry"))
+        (if (identical? (first entry) 'batch) (map (rest entry) scan) (scan entry))))))
+```
+
+## Add the member to future messages
+
+Each conversation starts with the room members and Assistant. Insert
+the new member before Assistant and keep any invited coworkers after it.
+Use one version for all conversations so the join takes effect together.
+Older messages keep their original readers.
+
+```rbel code
+(define-function upgrade-row (row base members joined stamp)
+  (let (ref old readers data) row
+    (unless (= (take readers (length base)) base) (error 'unexpected-membership))
+    (with (roster (append members (drop readers (length base)))
+           fields (map data (function (item)
+                    (if (identical? (first item) 'participants)
+                        (list 'participants roster) item))))
+      (list ref stamp roster (append fields (list (list joined stamp)))))))
 (define-function upgrade (people name)
-  (let rows (map current (function (entry) (upgrade-row people name (second entry))))
-    (packed (tag "commit") (fourth (first rows)) (apply packed rows) 'null)))
+  (with (original (map people text-to-symbol)
+         base (append original '(assistant))
+         members (append original (list (text-to-symbol name) 'assistant))
+         joined (text-to-symbol (append name "-joined"))
+         stamp (+ 1 version)
+         rows (map current (function (entry)
+                (upgrade-row (second entry) base members joined stamp))))
+    (list 'commit stamp rows nil)))
+```
+
+## Verify the copy before publishing it
+
+Use the [log codec](../rbel-log/log.rbel.md) for the new header and
+commit. Reopen the staged database as the expanded room and compare
+each member’s history before issuing the invitation.
+
+```rbel code
 (define-function migrate (previous target name)
   (with (old (path (third previous))
           dest (path (third target))
@@ -69,8 +92,8 @@ format for the new revision so existing readers can replay both versions.
       (inspect-log stage (second previous))
       (let change (upgrade people name)
         (sql stage "UPDATE log SET entry=? WHERE position=1"
-          (encode (packed (tag "cwr-log-v1") (tag "launch") (second target))))
-        (sql stage "INSERT INTO log(entry) VALUES (?)" (encode change)))
+          (log/encode--entry (list 'cwr-log-v1 'launch (second target))))
+        (sql stage "INSERT INTO log(entry) VALUES (?)" (log/encode--entry change)))
       (unless (= (histories stage (first target) (fourth target)) (append before (list nil)))
         (error 'history-mismatch))
       (issue--invitation name)
