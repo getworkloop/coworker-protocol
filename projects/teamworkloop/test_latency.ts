@@ -49,9 +49,26 @@ const log: string[] = [];
 try {
   await checkAttachmentFailure(root);
   Deno.env.delete("TEAMWORKLOOP_MENTION_TIMING");
+  Deno.env.set("TEAMWORKLOOP_SETUP_SOCKET", root + "/unused.sock");
+  Deno.env.delete("TEAMWORKLOOP_SETUP_OPERATORS");
   const pair = await startTestRoom(root, false, (line) => log.push(line));
   try {
     const chat = pair.a.conversations[0];
+    // Both replies bypass Codex. Neither should still be waiting ten seconds later.
+    const schedule = await chat.sendMessage(
+      "@assistant every hour, check the build",
+    );
+    const setup = await chat.sendMessage("@assistant set up customer Example");
+    if (
+      !(await schedule.completion).text.startsWith(
+        "Scheduled @assistant every hour",
+      ) ||
+      !(await setup.completion).text.startsWith(
+        "Only configured delivery operators",
+      )
+    ) {
+      throw Error("Expected local replies");
+    }
     const held = await chat.sendMessage("@assistant\nprivate");
     const queued = await chat.sendMessage("@assistant delay");
     const cancelled = await chat.sendMessage("@assistant never run");
@@ -80,7 +97,9 @@ try {
   console.log(rows);
   const completed = rows.filter((row) => row.outcome !== "waiting");
   const first = completed.find((row) => row.outcome === "commentary");
-  const second = completed.find((row) => row.outcome === "reply");
+  const replies = completed.filter((row) => row.outcome === "reply");
+  const second = replies.find((row) => row.sentMs !== undefined);
+  const local = replies.filter((row) => row.sentMs === undefined);
   const stopped = completed.find((row) => row.outcome === "stopped");
   const failed = completed.find((row) => row.outcome === "failed");
   const waiting = rows.filter((row) =>
@@ -89,8 +108,9 @@ try {
   if (
     waiting.length !== 1 || waiting[0].pickupMs !== undefined ||
     !stopped || stopped.pickupMs !== undefined || !failed ||
-    completed.length !== 4 || !first || !second || first.busy ||
-    new Set(completed.map((row) => row.source)).size !== 4 ||
+    local.length !== 2 || completed.length !== 6 || !first || !second ||
+    first.busy ||
+    new Set(completed.map((row) => row.source)).size !== 6 ||
     rows.some((row, i) =>
       rows.slice(0, i).some((prior) =>
         prior.source === row.source && prior.outcome !== "waiting"

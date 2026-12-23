@@ -85,6 +85,8 @@ Completed
           (let plan (when (and (= actor "assistant") (not (identical? scheduled t))) (io "chat-time" question posted files))
             (if (pair? plan)
                 (let result (store/query store "chat-schedule" key plan (io "now"))
+                  ; Scheduling answers here without starting a Codex job.
+                  (when timing (io (if result "latency-reply" "latency-stop") thread message))
                   (if result (do (broadcast result nil nil thread) (schedules-changed))
                       (notify-skipped thread message)))
                 (or (not (identical? scheduled t))

@@ -508,6 +508,7 @@ async function respond(delivery: Delivery) {
           "Setup manager unavailable. Retry the same request to check progress."
         );
     }
+    if (timing) finishTiming(thread, source, "reply");
     emit("result", thread, answer);
     return;
   }
@@ -686,6 +687,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       if (timing) timing.pickupMs = timing.elapsed();
       return;
     }
+    case "latency-reply":
+      finishTiming(a, b, "reply");
+      return;
     case "latency-stop":
       finishTiming(a, b, "stopped");
       return;
