@@ -6,6 +6,8 @@ try {
   try {
     const { a, b } = pair;
     const discussion = await a.createConversation("Decision", 1);
+    // The first search page ends inside a post with no match.
+    await discussion.sendMessage("x".repeat(400));
     const decision = "We chose an index for graph performance.";
     const posted = await discussion.sendMessage(decision);
     const fresh = await b.createConversation("Follow up", 1);

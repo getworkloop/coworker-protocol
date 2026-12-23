@@ -36,10 +36,13 @@ for await (
     .pipeThrough(new TextLineStream())
 ) {
   const { id, method, params, result } = JSON.parse(line);
-  if (discoveryThread && !method && [51, 52, 53].includes(id)) {
+  if (discoveryThread && !method && [51, 52, 53, 54].includes(id)) {
     if (!result.success) throw Error("discovery failed at " + id);
     const page = readData<
       {
+        next:
+          | { conversation_id: number; message_id: number; offset: number }
+          | null;
         results: {
           title: string;
           conversation_id: number;
@@ -54,7 +57,15 @@ for await (
         !page.results.some((row: { title: string }) => row.title === "Decision")
       ) throw Error("missing discussion");
       tool(52, "cwr_search_conversations", { query: "graph performance" });
-    } else if (id === 52) {
+    } else if (id === 52 && page.next) {
+      assert.deepEqual(page.results, []);
+      assert.equal(page.next.offset, 384);
+      tool(54, "cwr_search_conversations", {
+        query: "graph performance",
+        ...page.next,
+      });
+    } else if (id === 52 || id === 54) {
+      assert.equal(page.next, null);
       const { conversation_id, message_id } = page.results[0];
       tool(53, "cwr_browse_conversation", { conversation_id, message_id });
     } else {

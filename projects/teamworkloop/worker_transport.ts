@@ -2,6 +2,33 @@ import { printData, printValue, readCall } from "./wire.ts";
 import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
 
+type Fields = [string, string | number][];
+// The private pipe reads RBel nil as "". The field determines whether
+// that means no matching rows or no continuation.
+export type DiscoveryPage = (
+  | ["results", Fields[] | ""]
+  | ["next", Fields | ""]
+)[];
+
+function discoveryText(page: DiscoveryPage | null) {
+  if (page === null) return "null";
+  let results: Fields[] = [];
+  let next: Fields | null = null;
+  for (const [key, value] of page) {
+    if (key === "results") results = value || [];
+    else next = value || null;
+  }
+  // Keep the field order of the tool replies already in Codex threads.
+  const record = (fields: Fields) =>
+    Object.fromEntries(
+      fields.toSorted(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
+    );
+  return printData({
+    next: next ? record(next) : null,
+    results: results.map(record),
+  });
+}
+
 type Row = [string, string, string, unknown, unknown, number, Manifest];
 export type Delivery = [
   string,
@@ -76,7 +103,7 @@ export class WorkerTransport {
       source: number,
       name: string,
       args: unknown,
-    ) => Promise<unknown>,
+    ) => Promise<DiscoveryPage | null>,
   ) {}
   private interrupted = false;
   interrupt() {
@@ -153,7 +180,7 @@ export class WorkerTransport {
             const result = fields
               ? await this.discover(room, source, value, fields)
               : null;
-            this.input(printData(result));
+            this.input(discoveryText(result));
             break;
           }
           const request = fields && actionArguments(value, fields);

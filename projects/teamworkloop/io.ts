@@ -25,6 +25,7 @@ import { checkpoint, commit, deliveryPlan } from "./codex_checkpoint.ts";
 import {
   checkpointKey,
   type Delivery,
+  type DiscoveryPage,
   printable,
   usableText,
   WorkerTransport,
@@ -424,9 +425,9 @@ function finishTiming(
 }
 // Serialize graph reads with chat writes through the host event loop.
 // One worker operation can be outstanding per active conversation.
-const discoveries = new Map<number, (result: unknown) => void>();
+const discoveries = new Map<number, (result: DiscoveryPage | null) => void>();
 function discover(room: number, source: number, name: string, args: unknown) {
-  return new Promise<unknown>((resolve) => {
+  return new Promise<DiscoveryPage | null>((resolve) => {
     discoveries.set(room, resolve);
     emit("discover", room, source, name, args);
   });
