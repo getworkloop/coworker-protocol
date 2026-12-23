@@ -50,6 +50,10 @@ run it with a deterministic fixture instead.
 
 ## Model and recovery
 
+Guide passes a list of strings to the model host. For example, a reply
+of `("task" "buy milk")` gives Tasks its title. The host converts between
+these lists and JSON when it talks to the executable.
+
 The host starts the absolute executable in RBEL_MODEL for each call. It
 passes a JSON array on stdin containing the question and optionally the
 manual. The executable returns `["answer", text]` or, on the first call
