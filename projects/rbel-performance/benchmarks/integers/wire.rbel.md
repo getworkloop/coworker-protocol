@@ -20,3 +20,14 @@ before timing the reader. Editing one copy must leave a second read alone.
 (check-wire-integer "-1000" "-1")
 (check-wire-integer "65535" "1")
 ```
+
+Above the editable range the private reader returns an exact integer.
+The caller can use it directly, including beyond JavaScript's safe range.
+
+```rbel code
+(map '("65536" "-65536" "1797552000123" "9007199254740993")
+  (function (digits)
+    (let value (rbel/capability "read-value" digits)
+      (unless (and (integer? value) (= digits (rbel/integer/to-text value)))
+        (error 'wrong-private-integer)))))
+```

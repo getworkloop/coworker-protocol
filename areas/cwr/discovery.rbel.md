@@ -113,8 +113,7 @@ the same page. A shared record costs one read even if it adds no row.
 ```
 
 A position can name a conversation, a message within it or an offset
-within that message. The JSON decoder tags large numbers, so CWR reads
-both forms.
+within that message. Each supplied position must be a positive integer.
 
 ```rbel code
 (define-function create--position (conversation message offset)
@@ -122,11 +121,9 @@ both forms.
           (when message (list (list "message_id" message)))
           (when offset (list (list "offset" offset)))))
 
-(def read--position (args field)
+(define-function read--position (args field)
   (when (get field args)
-    (with (value (record/get args field)
-           number (if (and (pair? value) (identical? (first value) 'number))
-                      (rbel/integer/from-text (second value)) value))
+    (let number (record/get args field)
       (unless (and (integer? number) (> number 0)) (error 'invalid-position))
       number)))
 ```

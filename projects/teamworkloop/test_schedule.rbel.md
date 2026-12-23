@@ -37,7 +37,7 @@ Supply absolute times to the store so no clock sleeps are needed.
 (define-function request args (apply store/query (prepend args room)))
 (define-function status (key) (third (request "get-schedule" "randall" key)))
 (reopen)
-(assert-equal (request "next-time") (list due))
+(assert-equal (request "next-time") (list (rbel/integer/from-text "4102444800000")))
 (assert-equal (request "wake" (decode "4102444799999")) nil)
 (assert-equal (request "jobs") nil)
 (assert-equal (length (request "wake" due)) 1)

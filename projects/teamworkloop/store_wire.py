@@ -21,9 +21,7 @@ def data(value):
     if isinstance(value, (tuple, list)):
         return "(" + " ".join(map(data, value)) + ")"
     if isinstance(value, dict):
-        return "(object" + "".join(
-            f" ({data(key)} {data(item)})" for key, item in value.items()
-        ) + ")"
+        return data(list(value.items()))
     raise TypeError(type(value))
 
 
@@ -83,7 +81,7 @@ def _frame(line, *, named):
             if next(tokens) != ")":
                 raise ValueError("Expected end of number")
             return int(number)
-        if kind == "object":
+        if kind == "object" and not named:
             result = {}
             while (item := next(tokens)) != ")":
                 if item != "(":

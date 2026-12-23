@@ -687,7 +687,7 @@ already in the queue has its own Stop command.
 (define-function launch/create-schedule (ref name target due instruction (optional interval))
   (launch-store/save--schedule launch/draft ref
     (record/create 'name name 'target target 'coworker 'assistant 'instruction instruction
-                   'revision 1 'interval (when interval (list 'number interval)) 'due due 'status "pending")))
+                   'revision 1 'interval (when interval (rbel/integer/from-text interval)) 'due due 'status "pending")))
 
 (define-function launch/cancellable? (data)
   (or (= "pending" (record/get data 'status))
@@ -749,7 +749,7 @@ A lookup leaves the timer alone.
              (if old
                  (when (and (safe (cwr/read--resource member (record/get old 'target)))
                             (or (not create)
-                                (and (= target (record/get old 'target)) (= due (record/get old 'due))
+                                (and (= target (record/get old 'target)) (= due (launch/ms (record/get old 'due)))
                                      (= text (record/get old 'instruction)))))
                    (if (and (= op "cancel-schedule") (launch/cancellable? old))
                        (launch-store/save--schedule launch/draft ref (record/with old 'status "cancelled"))
@@ -850,28 +850,25 @@ at least one interval past the current deadline.
 (define-function launch/next-slot (data time)
   (with (step (launch/ms (record/get data 'interval))
          due (launch/ms (record/get data 'due))
-         finished (launch/ms time)
-         now (if (< finished due) due finished)
-         next (+ now (- step (mod (- now due) step))))
-    (list 'number (rbel/integer/to-text next))))
+         now (if (< time due) due time))
+    (+ now (- step (mod (- now due) step)))))
 ```
 
 Here the clock starts at 9:00. A job due every ten minutes finishes at 9:23.
 The next deadline is 9:30, or 1,800,000 milliseconds after 9:00.
 In the second case the clock reads 9:09:50 when the 9:10 run finishes.
-The next deadline is still 9:20. The host passes large millisecond values
-as decimal text paired with the symbol `number`.
+The next deadline is still 9:20.
 
 ```rbel example=missed-slots
-(launch/next-slot
-  (record/create 'due 0 'interval '(number "600000"))
-  '(number "1380000"))
-=> (number "1800000")
+(let step (rbel/integer/from-text "600000")
+  (rbel/integer/to-text
+    (launch/next-slot (record/create 'due 0 'interval step) (rbel/integer/from-text "1380000"))))
+=> "1800000"
 
-(launch/next-slot
-  (record/create 'due '(number "600000") 'interval '(number "600000"))
-  '(number "590000"))
-=> (number "1200000")
+(let step (rbel/integer/from-text "600000")
+  (rbel/integer/to-text
+    (launch/next-slot (record/create 'due step 'interval step) (rbel/integer/from-text "590000"))))
+=> "1200000"
 ```
 
 The [interval test](test_interval.rbel.md) follows the hourly example
@@ -932,11 +929,6 @@ operation name. Read it as data, without evaluating the form.
 ```rbel code=commands
 (define-function launch/command (line)
   (rbel/capability "read-call" line))
-; Resolve large tagged numbers for delivery and observation references.
-(define-function launch/message-id (value)
-  (if (and (pair? value) (identical? (first value) 'number))
-      (rbel/integer/from-text (second value))
-      value))
 ; Work updates are for room readers, never input to later assistant turns.
 (define-function launch/shared-data (actor ref audience)
   (let row (safe (cwr/read--record launch/instance actor ref
@@ -957,9 +949,8 @@ can read. Check the parent and branch source against all current participants
 on every turn, even when the session has already replayed its history.
 
 ```rbel code=undelivered
-(def launch/undelivered (target through-id source-id mode coworker)
-  (with (through (launch/message-id through-id) source (launch/message-id source-id)
-         actor (text-to-symbol (or coworker "assistant"))
+(def launch/undelivered (target through source mode coworker)
+  (with (actor (text-to-symbol (or coworker "assistant"))
          reader (launch/reader actor)
          input (function (ref) (take (launch/read reader ref) 7))
          thread (cwr/read--resource reader target)
@@ -1095,8 +1086,7 @@ so someone who lost the reply can still recover it.
         (or (record/get data 'reason) 'null)))
 
 (define-function launch/observe (name key target payload enabled (optional parent))
-  (with ((raw-id . args) payload
-         id (launch/message-id raw-id)
+  (with ((id . args) payload
          assistant (and enabled (= name "assistant"))
          reader (if assistant launch/assistant (launch/session name launch/sessions))
          writer (if assistant launch/responder (launch/session name launch/writers))
@@ -1112,8 +1102,7 @@ so someone who lost the reply can still recover it.
             (or (map (third current) symbol-to-text) 'empty-list)
             (or (map (cwr/list--grades reader ref)
               (function (g) (launch/observation-row (record/get g 'grade_ref) g))) 'empty-list))
-          (with ((raw-at score reason) args
-                 at (launch/message-id raw-at)
+          (with ((at score reason) args
                  note (unless (identical? reason 'null) reason)
                  request (list key target)
                  old (find (second state) (function ((r v readers data))
@@ -1178,7 +1167,7 @@ runs the action and returns its checkpoint.
 ```rbel code=reactions
 (define-function launch/reactions (name key target payload (optional parent))
   (with ((raw-id . args) payload
-         source (cwr/create--ref launch/instance 'message (launch/message-id raw-id))
+         source (cwr/create--ref launch/instance 'message raw-id)
          writer (if parent launch/responder (launch/session name launch/writers)))
     (unless (and (contains? (launch/session-visible writer target) source)
                  (= target (record/get (cwr/read--resource writer source) 'conversation_ref)))
@@ -1259,8 +1248,7 @@ during the same turn.
               (list 409 (third response)))))))
 
 (define-function launch/worker-action (target payload)
-  (with ((raw-source raw-version address input . calls) payload
-         source (launch/message-id raw-source) version (launch/message-id raw-version)
+  (with ((source version address input . calls) payload
          actor (first (cwr/resolve--session launch/assistant))
          parent (find launch/queue (function (ref)
            (let turn (launch/saved launch/instance ref)
@@ -1324,8 +1312,8 @@ Reject missing or extra fields before looking up a session or writing.
   (let (fields . extra) args
     (unless (and (not extra) (record? fields)) (error 'invalid-command))
     (with (member (record/get fields "member")
-           conversation (launch/message-id (record/get fields "conversation"))
-           message (launch/message-id (record/get fields "message"))
+           conversation (record/get fields "conversation")
+           message (record/get fields "message")
            needs-message (contains? '("read-through" "stop") op))
       (unless (and (= (length fields) (if (= op "stop") 4 needs-message 3 2))
                    (string? member) member
@@ -1430,8 +1418,7 @@ value selects the conversation and defaults to room 1.
 ```rbel code=positional
 (define-function launch/positional (args enabled)
   (let (op name key text . extra) (append args '(nil nil nil nil))
-    (with (n (if (contains? '("observations" "reactions" "worker-action" "undelivered" "discover") op)
-                 (launch/message-id (or (first extra) 1)) (or (first extra) 1))
+    (with (n (or (first extra) 1)
            target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "conversation-metadata")
         (launch/edit (function () (launch/metadata name key target text (second extra))))

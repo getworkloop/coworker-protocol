@@ -209,13 +209,20 @@ fn decimal(text: &str) -> Result<&str, String> {
     Ok(text)
 }
 
-fn number(text: &str) -> Result<Value, String> {
+fn number(text: &str, private: bool) -> Result<Value, String> {
     decimal(text)?;
-    Ok(text
-        .parse()
-        .ok()
-        .and_then(Value::small_integer)
-        .unwrap_or_else(|| Value::list(vec![Value::symbol("number"), Value::text(text)])))
+    // Small wire integers have editable unary numerators. Keep that behavior
+    // and use compact integers only where the old reader returned a tag.
+    if let Some(value) = text.parse().ok().and_then(Value::small_integer) {
+        return Ok(value);
+    }
+    if private && !text.contains(['.', 'e', 'E']) {
+        return Ok(Value(crate::eval::integer_from_digits(text)));
+    }
+    Ok(Value::list(vec![
+        Value::symbol("number"),
+        Value::text(text),
+    ]))
 }
 
 fn write(value: &Value, out: &mut String, private: bool, depth: usize) -> Result<(), String> {
@@ -253,6 +260,9 @@ fn write(value: &Value, out: &mut String, private: bool, depth: usize) -> Result
             } else {
                 write!(out, "(number \"{text}\")").unwrap();
             }
+        }
+        Some("object" | "array") if private => {
+            return Err("expected ordinary private lists or records".into())
         }
         Some("object") => {
             // Keep the same key order as the reader and existing client fixtures.
@@ -429,7 +439,7 @@ impl<'a> Reader<'a> {
         if depth > 120 {
             return Err("nested RBel data too deep".into());
         }
-        if self.eat("(object") {
+        if !self.private && self.eat("(object") {
             let mut fields = BTreeMap::new();
             while !self.eat(")") {
                 self.expect("(")?;
@@ -448,7 +458,7 @@ impl<'a> Reader<'a> {
         if self.eat("(number ") {
             let text = self.quoted()?;
             self.expect(")")?;
-            return number(&text);
+            return number(&text, self.private);
         }
         if self.rest.trim_start().starts_with("(text ") {
             return self.string().map(|s| Value::text(&s));
@@ -470,7 +480,7 @@ impl<'a> Reader<'a> {
         if self.private && !self.rest.trim_start().starts_with('"') {
             return match self.word() {
                 word @ ("null" | "false" | "t") => Ok(Value::symbol(word)),
-                word => number(word),
+                word => number(word, true),
             };
         }
         if self.eat("null") {
@@ -599,16 +609,66 @@ mod tests {
     }
 
     #[test]
+    fn private_integers_survive_both_sides_of_the_unary_limit() {
+        for text in [
+            "999",
+            "1000",
+            "65535",
+            "65536",
+            "-65535",
+            "-65536",
+            "1797552000123",
+            "9007199254740993",
+            "18446744073709551616",
+        ] {
+            let value = parse(text, Input::Value).unwrap();
+            assert_eq!(value.integer_text().as_deref(), Some(text));
+            assert_eq!(render_data(&value, true).unwrap(), text);
+            let call = parse(&format!("(send {text})"), Input::Call).unwrap();
+            assert_eq!(
+                call.items().unwrap()[1].integer_text().as_deref(),
+                Some(text)
+            );
+        }
+        let tagged = r#"(number "65536")"#;
+        assert_eq!(
+            parse(tagged, Input::Value)
+                .unwrap()
+                .integer_text()
+                .as_deref(),
+            Some("65536")
+        );
+        assert_eq!(
+            render(&parse(tagged, Input::Tagged).unwrap()).unwrap(),
+            tagged
+        );
+        for text in [r#""65536""#, "65536.5", "1e3"] {
+            assert!(parse(text, Input::Value).unwrap().integer_text().is_none());
+        }
+    }
+
+    #[test]
     fn private_calls_preserve_nested_values() {
         for line in [
             "(ready)",
             "(messages)",
             r#"(send ("" () null false 1797552000123))"#,
-            r#"(result (object ("key" (text "x" lf "y"))) (number "-0.125") -65536)"#,
+            r#"(result (("key" (text "x" lf "y"))) (number "-0.125") -65536)"#,
         ] {
             let args = parse(line, Input::Call).unwrap();
             assert_eq!(call(args, false).unwrap().as_text().unwrap(), line);
         }
+    }
+
+    #[test]
+    fn only_public_data_accepts_collection_tags() {
+        let text = r#"(object ("key" "value"))"#;
+        let public = parse(text, Input::Tagged).unwrap();
+        assert_eq!(render(&public).unwrap(), text);
+        assert!(parse(text, Input::Value).is_err());
+        assert!(render_data(&public, true).is_err());
+        let array = parse(r#"(array "ready")"#, Input::Tagged).unwrap();
+        assert!(render_data(&array, true).is_err());
     }
 
     #[test]
@@ -639,6 +699,7 @@ mod tests {
             "(read-through (message 1) 2)",
             "(read-through 2 (message 1))",
             "(read-through (message (run 1)))",
+            r#"(send (object ("key" 1)))"#,
             "(send 01)",
             "(send NaN)",
             "(send 1.)",
