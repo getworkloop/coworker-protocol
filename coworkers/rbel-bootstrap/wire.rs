@@ -4,8 +4,12 @@ use crate::RbelValue as Value;
 use std::{collections::BTreeMap, fmt::Write};
 
 pub fn render(value: &Value) -> Result<String, String> {
+    render_data(value, false)
+}
+
+fn render_data(value: &Value, private: bool) -> Result<String, String> {
     let mut line = String::new();
-    write(value, &mut line, false, 0)?;
+    write(value, &mut line, private, 0)?;
     Ok(line)
 }
 
@@ -22,6 +26,9 @@ pub(crate) fn bind_private(host: &mut crate::RbelHost) {
         Ok(Value::text(&text))
     });
     host.bind_value("read-datum", |input| parse(&input.as_text()?, Input::Datum));
+    host.bind_value("write-value", |value| {
+        Ok(Value::text(&render_data(&value, true)?))
+    });
     host.bind_value("read-value", |input| parse(&input.as_text()?, Input::Value));
     host.bind_value("read-call", |input| parse(&input.as_text()?, Input::Call));
     host.bind_value("write-call", |input| call(input, false));

@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { readData } from "./wire.ts";
+import { readData, readValue } from "./wire.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 const observe = Deno.args.includes("--actions");
 const root = Deno.env.get("CODEX_HOME")!;
@@ -227,14 +227,17 @@ for await (
     if (input.length > 1) {
       Deno.writeTextFileSync(root + "/direct", JSON.stringify(input));
     }
-    if (readData<{ text: string }>(input[0].text).text === "@assistant fail") {
+    const post = Object.fromEntries(
+      readValue<[string, string][]>(input[0].text),
+    );
+    if (post.text === "@assistant fail") {
       Deno.exit(1);
     }
     Deno.writeTextFileSync(
       root + "/last",
       JSON.stringify({
         threadId,
-        input: readData(input[0].text),
+        input: post,
         seen: Deno.readTextFileSync(log(threadId)),
       }),
     );
@@ -324,7 +327,7 @@ for await (
         },
       });
     }
-    const body = readData<{ text: string }>(input[0].text).text;
+    const body = post.text;
     if (body === "@assistant find the decision") {
       discoveryThread = threadId;
       tool(51, "cwr_list_conversations", {});

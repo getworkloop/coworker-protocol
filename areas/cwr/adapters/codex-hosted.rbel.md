@@ -163,7 +163,9 @@ request in an answer cannot become a new user message.
 ```
 
 To keep track of who said what, the worker puts the author and text
-together before any images.
+together before any images. Codex sees an ordinary RBel record such as
+`(("author" "alice") ("text" "Look here"))`. The host quotes both fields
+so a post can contain quotes or line breaks.
 
 ```rbel code
 (define-function content (row history)
@@ -172,8 +174,8 @@ together before any images.
       (prepend
         (map images (function (file) (create--image file history)))
         (record/create "type" (if history "input_text" "text")
-          "text" (rbel/capability "write-rbel"
-            (list 'object (list "author" author) (list "text" text))))))))
+          "text" (rbel/capability "write-value"
+            (record/create "author" author "text" text)))))))
 ```
 
 ## Who said what in earlier messages?
