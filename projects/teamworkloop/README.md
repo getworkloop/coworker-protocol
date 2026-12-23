@@ -349,9 +349,11 @@ and, on macOS, the sample, then checks that messages still arrive.
 
 ## Diagnose a slow assistant mention
 
-Set `TEAMWORKLOOP_MENTION_TIMING=1` in the host environment before launch.
-Unset it on the next launch to disable. Keep stderr in the operator's
-restricted logs. The host writes no timing records into the graph.
+The host logs mention timing by default. Set `TEAMWORKLOOP_MENTION_TIMING=0`
+before launch to disable it. Unset the variable or set it to `1` to re-enable
+timing on the next launch. Keep stderr in the operator's restricted logs.
+Timing records include thread and message IDs and exclude message text.
+The host writes no timing records into the graph.
 
 Group `mention-latency` JSON lines by host run, `thread` and `source`.
 At acceptance, `busy` means this conversation has an occupied slot and
@@ -366,7 +368,8 @@ Times are cumulative milliseconds since the host accepted the new mention.
 | elapsedMs | The host recorded this line |
 
 Subtract adjacent times to separate queueing, preparation, acknowledgment
-and the wait for text. Missing stages have not been observed. A `waiting`
+and the wait for text. Local scheduling and customer setup replies skip
+Codex, so they have no `sentMs` or `ackMs`. A `waiting`
 line fires after ten seconds without text. The terminal line reports first
 `commentary`, a final `reply` without commentary, `stopped` or `failed`.
 Tool activity does not count as text. These timings end at the host's worker
