@@ -32,6 +32,7 @@ The same JSON line is readable from an older peer and invalid as a
 store greeting. A final RBel greeting confirms the connection stayed open.
 
 ```rbel code
+(assert-equal (encode (decode "[]")) "[]")
 (let peer (start-process (list "printf" "%s\\n" "[\"ready\"]" "[\"ready\"]" "(ready)"))
   (assert-equal (receive peer) '(array "ready"))
   (assert-equal (safe (store/read--reply peer)) nil)

@@ -94,7 +94,7 @@ export class WorkerTransport {
       room: number,
       source: number,
       name: string,
-      args: [string, unknown][],
+      args: Record<string, unknown>,
     ) => Promise<DiscoveryPage | null>,
     private graph?: string,
   ) {}
@@ -195,7 +195,7 @@ export class WorkerTransport {
           providerLine = undefined;
           if (op === "discover") {
             const result = fields
-              ? await this.discover(room, source, value, Object.entries(fields))
+              ? await this.discover(room, source, value, fields)
               : null;
             this.input(discoveryText(result));
             break;

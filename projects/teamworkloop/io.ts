@@ -445,7 +445,7 @@ function discover(
   room: number,
   source: number,
   name: string,
-  args: [string, unknown][],
+  args: Record<string, unknown>,
 ) {
   return new Promise<DiscoveryPage | null>((resolve) => {
     discoveries.set(room, resolve);

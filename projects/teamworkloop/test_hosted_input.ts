@@ -231,9 +231,9 @@ try {
     [1, 1002, 3, address, {}],
   ]);
   assert.deepEqual(lookups, [
-    ["cwr_browse_conversation", [["conversation_id", 99]]],
-    ["cwr_search_conversations", [["query", "absent"]]],
-    ["cwr_list_conversations", []],
+    ["cwr_browse_conversation", { conversation_id: 99 }],
+    ["cwr_search_conversations", { query: "absent" }],
+    ["cwr_list_conversations", {}],
   ]);
   assert.deepEqual(results, [
     true,
