@@ -92,17 +92,48 @@ call twice and checks that CWR returns the original invocation and outcome.
 (require "~@/areas/cwp/text-adventuring/instance-pocket-monster.rbel.md")
 (require "~@/areas/cwp/text-adventuring/play-session.rbel.md")
 (require "~@/areas/cwr/adapters/tools.rbel.md")
+(require "~@/areas/cwr/adapters/codex-app-server.rbel.md")
 
 (set scripted-roller/parent nil)
 
-(define-function scripted-roller/call (session parent name call-id)
-  (cwr/run--model-tool session parent name call-id '(object ("sides" 6))
-    '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant)))
+(define-function scripted-roller/input (fields json)
+  (let line (append "{\"method\":\"item/tool/call\",\"params\":{\"arguments\":" json "}}")
+    (codex-app-server/use-transport nil (function (deadline) line))
+    (let event (codex-app-server/with-tool-schema (json-schema/integer-record-schema fields t)
+                  (function () (codex-app-server/receive nil)))
+      (json-schema/integer-record-input fields (record/get (record/get event "params") "arguments")))))
+
+(define-function scripted-roller/call (session parent name call-id (optional json))
+  (let fields (record/get (cwr/resolve--tool session) 'input)
+    (cwr/run--model-tool session parent name call-id
+      (scripted-roller/input fields (or json "{\"sides\":6}"))
+      '(gm-roll-grant) '(roller-execute-grant) '(gm-read-grant))))
 ```
 
-First, try an undeclared tool name and verify that CWR rejects it before
-admission. Then compare the two deliveries and verify that the second leaves
-the runtime checkpoint unchanged.
+The host rejects missing and non-integer arguments. Unknown fields cannot
+silently disappear when provider names become action keys. CWR records a
+400 for a die with no sides and a 403 for a caller without the roll grant.
+
+```rbel code=scripted-roller-errors
+(define-function scripted-roller/check-errors (session parent name fields)
+  (let original codex-app-server/response-schema
+    (unless (= '((sides 6) (seed 0)) (scripted-roller/input fields "{\"seed\":0,\"sides\":6}"))
+      (error 'wrong-tool-input))
+    (unless (= original codex-app-server/response-schema) (error 'leaked-tool-schema))
+    (each invalid '("[]" "{}" "{\"sides\":\"6\"}" "{\"sides\":1.5}"
+                    "{\"sides\":6,\"seed\":null}" "{\"sides\":6,\"extra\":1}")
+      (when (safe (list (scripted-roller/input fields invalid))) (error 'invalid-tool-arguments))
+      (unless (= original codex-app-server/response-schema) (error 'leaked-tool-schema))))
+  (let invalid (scripted-roller/call session parent name "invalid" "{\"sides\":0}")
+    (unless (= 400 (record/get invalid 'status_code)) (error 'invalid-roll-accepted)))
+  (let denied (cwr/run--model-tool session parent name "denied" '((sides 6))
+                 nil '(roller-execute-grant) '(gm-read-grant))
+    (unless (= 403 (record/get denied 'status_code)) (error 'unauthorized-roll))))
+```
+
+An undeclared name must fail before admission. A seeded d20 must return
+8 even when the provider retries with the fields in a different order.
+Repeating an unseeded roll must leave the runtime checkpoint unchanged.
 
 ```rbel code=scripted-roller-turn
 (define-function codex-tool-turn (session parent source conversation)
@@ -113,6 +144,11 @@ the runtime checkpoint unchanged.
     (if (or (safe (scripted-roller/call session parent "cwp.undeclared--roll--die" "unknown"))
             (not (= before (first (cwr/get--graph-state pocket-monster/graph)))))
         (error 'undeclared-tool-admitted))
+    (scripted-roller/check-errors session parent name (record/get tool 'input))
+    (let seeded (scripted-roller/call session parent name "seeded" "{\"seed\":7,\"sides\":20}")
+      (unless (and (= 8 (record/get (record/get seeded 'result) 'value))
+                   (= seeded (scripted-roller/call session parent name "seeded" "{\"sides\":20,\"seed\":7}")))
+        (error 'seeded-tool-retry-failed)))
     (with (initial (scripted-roller/call session parent name "1")
             checkpoint (first (cwr/get--graph-state pocket-monster/graph))
             repeated (scripted-roller/call session parent name "1")
@@ -150,5 +186,6 @@ roll.
             (not (= before (first (cwr/get--graph-state pocket-monster/graph)))))
         (error 'closed-tool-parent-admitted)
         "Verified completed responses cannot start tool calls")))
+(codex-app-server/use-transport nil nil)
 'shared-software-adapter-checks-passed
 ```
