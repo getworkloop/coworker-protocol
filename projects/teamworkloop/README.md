@@ -1164,6 +1164,8 @@ The shared assistant retains previously delivered context, like text.
 Run `deno run -A projects/teamworkloop/test_attachments.ts` after building
 the host to check delivery, retries, assistant input, migration, restore,
 invitation rotation and history restrictions.
+Run `python3 -B projects/teamworkloop/test_saved_files.py` to check that
+older attachment lists still support reads and retries without a log rewrite.
 
 ## Sync Desktop read positions
 

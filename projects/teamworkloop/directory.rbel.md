@@ -69,6 +69,19 @@ A post keeps its timestamp and any attached files with the message.
 
 ```
 
+Current messages store a list of files. Older logs marked both the list
+and each row with `array`. Remove those markers on read so a retry can
+compare the original files without rewriting the saved message.
+
+```rbel code
+(define-function message-files (message)
+  (let files (record/get message 'files)
+    (if (and files (identical? (first files) 'array))
+        (map (rest files) rest)
+        files)))
+(export message-files)
+```
+
 Only the reader who advanced a read position can see that position.
 
 ```rbel code
