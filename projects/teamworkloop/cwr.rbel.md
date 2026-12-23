@@ -1026,48 +1026,49 @@ it cannot react. Use the same offers to authorize calls by address.
     (cwr/get--action-contract launch/instance (first (cwr/resolve--session launch/assistant)) action)))
 
 (define-function launch/offer-observation (offered contract source version)
-  (list 'object (list "address" offered)
-    (list "description" (append (record/get contract 'description)
-      " Only when explicitly asked. Supply integer score and optional string reason. The active message and version are bound by the host."))
-    '("input" (object ("score" (object ("type" "integer") ("minimum" -3) ("maximum" 3)
-                                       ("required" t)))
-                      ("reason" (object ("type" "string") ("maxLength" 2000)))))
-    '("output" (object ("grade_ref" "resource") ("version_ref" "integer")))
-    '("progress" null)
-    (list "message" source) (list "version" version)))
+  (record/create
+    "address" offered
+    "description" (append (record/get contract 'description)
+      " Only when explicitly asked. Supply integer score and optional string reason. The active message and version are bound by the host.")
+    "input" '(("score" (("type" "integer") ("minimum" -3) ("maximum" 3) ("required" t)))
+              ("reason" (("type" "string") ("maxLength" 2000))))
+    "output" '(("grade_ref" "resource") ("version_ref" "integer"))
+    "progress" 'null "message" source "version" version))
 
 (define-function launch/offer-reaction (reaction-address reaction-contract source version)
-  (list 'object (list "address" reaction-address)
-    (list "description" (record/get reaction-contract 'description))
-    '("input" (object ("operation" (object ("type" "string") ("enum" ("add" "remove")) ("required" t)))
-                      ("emoji" (object ("type" "string") ("required" t)))))
-    '("output" (object ("checkpoint_ref" "integer"))) '("progress" null)
-    (list "message" source) (list "version" version)))
+  (record/create
+    "address" reaction-address
+    "description" (record/get reaction-contract 'description)
+    "input" '(("operation" (("type" "string") ("enum" ("add" "remove")) ("required" t)))
+              ("emoji" (("type" "string") ("required" t))))
+    "output" '(("checkpoint_ref" "integer"))
+    "progress" 'null "message" source "version" version))
 ```
 
-The host binds each call to a pending mention. A reaction has its own
-call ID so a later removal can follow an add on the same turn.
+The host checks that Codex supplied an input object and passes its
+fields as an RBel record. Each call belongs to a pending mention.
+Each reaction has a call ID so a worker can add and remove an emoji
+during the same turn.
 
 ```rbel code=worker-action
-(define-function launch/worker-reaction (actor source version input call key target parent)
-  (with (fields (rest input) op (record/get fields "operation") emoji (record/get fields "emoji"))
+(define-function launch/worker-reaction (actor source version fields call key target parent)
+  (with (op (record/get fields "operation") emoji (record/get fields "emoji"))
     (if (not (= version (second (cwr/read--record launch/instance actor
                       (cwr/create--ref launch/instance 'message source)
                       (first (cwr/get--graph-state launch/instance))))))
         '(409 "stale")
-        (not (and call (string? call) (identical? (first input) 'object)
+        (not (and call (string? call)
                   (= 2 (length fields)) (contains? '("add" "remove") op)
                   emoji (string? emoji) (<= (length emoji) 64)))
         '(400 "invalid-input")
         (let result (launch/reactions "assistant" (append key "-" call) target
                       (list source op emoji) parent)
-          (list 200 (list 'object (list "checkpoint_ref" (third result))))))))
+          (list 200 (record/create "checkpoint_ref" (third result)))))))
 
-(define-function launch/worker-observation (source version input key target parent)
-  (with (fields (rest input) score (record/get fields "score")
+(define-function launch/worker-observation (source version fields key target parent)
+  (with (score (record/get fields "score")
          reason (or (record/get fields "reason") 'null))
-    (if (not (and (identical? (first input) 'object)
-                 (= (length fields) (if (get "reason" fields) 2 1))
+    (if (not (and (= (length fields) (if (get "reason" fields) 2 1))
                  (contains? '(-3 -2 -1 0 1 2 3) score)
                  (or (identical? reason 'null)
                      (and reason (string? reason) (not (> (length reason) 2000))))))
@@ -1075,8 +1076,8 @@ call ID so a later removal can follow an add on the same turn.
         (let response (launch/observe "assistant" key target
                         (list source version score reason) t parent)
           (if (= "observed" (first response))
-              (list 200 (list 'object (list "grade_ref" (second (third response)))
-                                       (list "version_ref" version)))
+              (let (grade grader reviewed-version . details) (third response)
+                (list 200 (record/create "grade_ref" grade "version_ref" reviewed-version)))
               (list 409 (third response)))))))
 
 (define-function launch/worker-action (target payload)
@@ -1104,9 +1105,13 @@ call ID so a later removal can follow an add on the same turn.
           (when observation (list (launch/offer-observation offered observation source version)))
           (when reaction (list (launch/offer-reaction reaction-address reaction source version)))) 'empty-list))
         (and reaction (= address reaction-address))
-        (launch/worker-reaction actor source version input (first calls) key target parent)
+        (if (record? input)
+            (launch/worker-reaction actor source version input (first calls) key target parent)
+            '(400 "invalid-input"))
         (and observation (= address offered))
-        (launch/worker-observation source version input key target parent)
+        (if (record? input)
+            (launch/worker-observation source version input key target parent)
+            '(400 "invalid-input"))
         '(403 "unavailable"))))
 
 ```

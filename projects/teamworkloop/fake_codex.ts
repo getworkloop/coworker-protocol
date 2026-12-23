@@ -90,6 +90,7 @@ for await (
     Deno.writeTextFileSync(root + "/acks", id + "\n", { append: true });
   }
   if (observe && (id === 40 || id === 41 || id === 42)) {
+    assert.doesNotMatch(result.contentItems[0].text, /\((object|array)\s/);
     if (
       !result.success ||
       !result.contentItems[0].text.includes(
