@@ -1671,6 +1671,13 @@ impl Evaluator {
             | "+" | "-" | "*" | "/" | "drop" | "nth" | "<" | ">"
             | "<=" | ">=" | "number" | "real" | "int" | "whole" | "pint" | "floor"
             | "mod" | "prs"));
+        // A whole unary count cannot contain a compact value, even when
+        // its numerator exceeds the shared scan budget. Keep the ordinary
+        // predicate and its live binding and stack checks below.
+        #[cfg(rbel_startup_images)]
+        let inspect_compact = inspect_compact && !target.as_ref().is_some_and(|(name, _)|
+            matches!(name.as_ref(), "int" | "number")
+                && matches!(base::fields(args), Some([n]) if base::aot::whole_length(&n, usize::MAX).is_some()));
         let map_scan = target.as_ref().is_some_and(|(name, _)| name.as_ref() == "map");
         let full_scan = target.as_ref().is_some_and(|(name, _)| matches!(name.as_ref(), "keep" | "reduce"));
         // A single-list map can keep ordered local assignments private
@@ -2734,6 +2741,37 @@ mod tests {
         evaluate(&mut e, "(set <= (fn args 'changed))");
         assert!(e.whole_comparison(&args, &globe).is_none());
         crate::assert_value(&evaluate(&mut e, "(<= nil t t)"), "changed");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn large_count_predicates_recheck_the_live_numerator() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let value = crate::eval::integer_value(4097);
+        let args = list([value.clone()]);
+        assert!(base::contains_compact_candidate(&args));
+        let [_, _, real, _] = base::fields(&value).unwrap();
+        let [_, mut digits, _] = base::fields(&real).unwrap();
+        for _ in 0..4096 {
+            let Value::Pair(cell) = digits else { unreachable!() };
+            digits = cell.borrow().1.clone();
+        }
+        let Value::Pair(last) = digits else { unreachable!() };
+        for name in ["bel/int", "rbel/integer/reference-number"] {
+            let op = evaluate(&mut e, name);
+            let call = [op, args.clone(), Value::Nil, globe.clone()];
+            crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+            last.borrow_mut().0 = symbol("bad");
+            crate::assert_value(&e.fast_library(&call).unwrap(), "nil");
+            last.borrow_mut().0 = symbol("t");
+            last.borrow_mut().1 = Value::Pair(last.clone());
+            let cyclic = e.fast_library(&call);
+            last.borrow_mut().1 = Value::Nil;
+            crate::assert_value(&cyclic.unwrap(), "nil");
+            crate::assert_value(&e.fast_library(&call).unwrap(), "(t)");
+        }
     }
 
     #[test]
