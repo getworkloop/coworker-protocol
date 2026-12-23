@@ -78,7 +78,7 @@ catch up immediately without a second host restart.
 
 ```rbel code
 (set room (store/open (path "launch.sqlite") "assistant")
-     before (decode "1797883140000"))
+     before (rbel/integer/from-text "1797883140000"))
 (store/query room "ask" "dan" "busy" "@assistant hold" 1 before)
 (store/query room "ask" "dan" "delayed" "@assistant at 3 pm Eastern, report the build" 1 before)
 (let (held delayed) (store/query room "jobs")

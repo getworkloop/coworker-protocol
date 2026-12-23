@@ -1,5 +1,5 @@
 // A data-only subset of RBel. CR and LF are text parts so a complete
-// message always fits on one line. Decimal text preserves large IDs.
+// message always fits on one line. Private numbers use decimal tokens.
 function quote(s: string) {
   return '"' + s.replace(/["\\]/g, "\\$&") + '"';
 }
@@ -23,7 +23,12 @@ function render(value: unknown, internal: boolean): string {
     return "(text " + parts.join(" ") + ")";
   }
   if (typeof value === "number" && Number.isFinite(value)) {
-    if (internal && Number.isSafeInteger(value)) return String(value);
+    if (internal) {
+      if (Number.isInteger(value) && !Number.isSafeInteger(value)) {
+        throw Error("Unsafe private integer");
+      }
+      return String(value);
+    }
     return '(number "' + value + '")';
   }
   if (Array.isArray(value)) {
@@ -42,7 +47,8 @@ function render(value: unknown, internal: boolean): string {
 }
 
 export type Form = string | number | boolean | null | symbol | Form[];
-export function readForm(line: string): Form {
+const decimal = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
+export function readForm(line: string, internal = false): Form {
   const token = /\s*(\(|\)|"(?:[^"\\\r\n]|\\["\\])*"|[^\s()"]+)/gy;
   let at = 0;
   function item(depth: number): Form | undefined {
@@ -65,7 +71,19 @@ export function readForm(line: string): Form {
     if (word === "t") return true;
     if (word === "false") return false;
     if (word === "null") return null;
-    if (/^-?\d+$/.test(word) && Number.isSafeInteger(Number(word))) {
+    if (internal && decimal.test(word)) {
+      const value = Number(word);
+      if (
+        !Number.isFinite(value) ||
+        (Number.isInteger(value) && !Number.isSafeInteger(value))
+      ) {
+        throw Error("Invalid private number");
+      }
+      return value;
+    }
+    if (
+      !internal && /^-?\d+$/.test(word) && Number.isSafeInteger(Number(word))
+    ) {
       return Number(word);
     }
     return Symbol(word);
@@ -115,9 +133,10 @@ function decode(form: Form, internal: boolean): unknown {
       return result;
     }
     case "number":
+      if (internal) throw Error("Unexpected number tag");
       if (
         fields.length === 1 && typeof fields[0] === "string" &&
-        /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/.test(fields[0]) &&
+        decimal.test(fields[0]) &&
         Number.isFinite(Number(fields[0]))
       ) return Number(fields[0]);
       break;
@@ -139,14 +158,14 @@ export function readData<T = unknown>(line: string): T {
 }
 
 export function readValue<T = unknown>(line: string): T {
-  return decode(readForm(line), true) as T;
+  return decode(readForm(line, true), true) as T;
 }
 
 // A name is data. Only the receiving dispatcher decides what to do with it.
 export function readCall<
   T extends [string, ...unknown[]] = [string, ...unknown[]],
 >(line: string): T {
-  const form = readForm(line);
+  const form = readForm(line, true);
   const operation = head(form);
   if (
     !Array.isArray(form) || !/^[a-zA-Z][a-zA-Z0-9-]*$/.test(operation) ||

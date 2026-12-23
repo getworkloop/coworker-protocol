@@ -216,7 +216,10 @@ fn number(text: &str, private: bool) -> Result<Value, String> {
     if let Some(value) = text.parse().ok().and_then(Value::small_integer) {
         return Ok(value);
     }
-    if private && !text.contains(['.', 'e', 'E']) {
+    if private {
+        if text.contains(['.', 'e', 'E']) {
+            return crate::eval::json_number(text, false).map(Value);
+        }
         return Ok(Value(crate::eval::integer_from_digits(text)));
     }
     Ok(Value::list(vec![
@@ -245,6 +248,14 @@ fn write(value: &Value, out: &mut String, private: bool, depth: usize) -> Result
     let items = value.items()?;
     let tag = items.first().and_then(Value::as_symbol);
     match tag {
+        Some("lit") if private => {
+            let text = match value.integer_text() {
+                Some(integer) => integer,
+                None => crate::eval::json_number_text(&value.0)?,
+            };
+            out.push_str(decimal(&text)?);
+        }
+        Some("number") if private => return Err("expected a private numeric value".into()),
         Some("lit" | "number") => {
             let text = if tag == Some("lit") {
                 value.integer_text().ok_or("expected an integer")?
@@ -255,11 +266,7 @@ fn write(value: &Value, out: &mut String, private: bool, depth: usize) -> Result
                 text.as_text()?
             };
             decimal(&text)?;
-            if private && !text.contains(['.', 'e', 'E']) {
-                out.push_str(&text);
-            } else {
-                write!(out, "(number \"{text}\")").unwrap();
-            }
+            write!(out, "(number \"{text}\")").unwrap();
         }
         Some("object" | "array") if private => {
             return Err("expected ordinary private lists or records".into())
@@ -455,7 +462,7 @@ impl<'a> Reader<'a> {
                     .collect(),
             ));
         }
-        if self.eat("(number ") {
+        if !self.private && self.eat("(number ") {
             let text = self.quoted()?;
             self.expect(")")?;
             return number(&text, self.private);
@@ -631,20 +638,36 @@ mod tests {
             );
         }
         let tagged = r#"(number "65536")"#;
-        assert_eq!(
-            parse(tagged, Input::Value)
-                .unwrap()
-                .integer_text()
-                .as_deref(),
-            Some("65536")
-        );
+        assert!(parse(tagged, Input::Value).is_err());
         assert_eq!(
             render(&parse(tagged, Input::Tagged).unwrap()).unwrap(),
             tagged
         );
-        for text in [r#""65536""#, "65536.5", "1e3"] {
-            assert!(parse(text, Input::Value).unwrap().integer_text().is_none());
+        assert!(parse(r#""65536""#, Input::Value)
+            .unwrap()
+            .integer_text()
+            .is_none());
+    }
+
+    #[test]
+    fn private_decimals_are_exact_values() {
+        for (text, expected) in [
+            ("65536.50", "65536.5"),
+            ("1e3", "1000"),
+            ("-1.25E-2", "-0.0125"),
+            ("0.1234567890123456789", "0.1234567890123456789"),
+        ] {
+            let value = parse(text, Input::Value).unwrap();
+            assert_eq!(crate::eval::json_number_text(&value.0).unwrap(), expected);
+            assert_eq!(render_data(&value, true).unwrap(), expected);
         }
+        for text in ["1e", "1.", "01.2", "1e999", r#"(number "0.5")"#] {
+            assert!(parse(text, Input::Value).is_err());
+        }
+        let public = r#"(number "1.50")"#;
+        let value = parse(public, Input::Tagged).unwrap();
+        assert_eq!(render(&value).unwrap(), public);
+        assert!(render_data(&value, true).is_err());
     }
 
     #[test]
@@ -653,7 +676,7 @@ mod tests {
             "(ready)",
             "(messages)",
             r#"(send ("" () null false 1797552000123))"#,
-            r#"(result (("key" (text "x" lf "y"))) (number "-0.125") -65536)"#,
+            r#"(result (("key" (text "x" lf "y"))) -0.125 -65536)"#,
         ] {
             let args = parse(line, Input::Call).unwrap();
             assert_eq!(call(args, false).unwrap().as_text().unwrap(), line);

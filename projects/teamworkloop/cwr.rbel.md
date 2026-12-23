@@ -232,7 +232,7 @@ so the reader’s access also matters when looking up the original message.
           row (list (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (read-data source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) 'empty-list)
-                      (or (record/get message 'posted_ms) 0) (or (launch-store/message-files message) 'empty-list))
+                      (or (launch-store/posted-time message) 0) (or (launch-store/message-files message) 'empty-list))
                 (let work (record/get message 'work_updates)
                   (if version (list (or work 'null) version) work (list work))))))
 
@@ -558,7 +558,7 @@ work and the writer publishes the reply inside the graph transaction.
             (symbol-to-text (record/get message 'author_ref))
             (third (record/get message 'conversation_ref)) (third source)
             (if (record/get message 'schedule_ref) t 'false)
-            (or (record/get message 'posted_ms) 0)
+            (or (launch-store/posted-time message) 0)
             (if (record/get message 'files) t 'false)
             (symbol-to-text actor)))))
 ```
@@ -623,12 +623,11 @@ that the member can still request a response, that both participants can
 read the room and that the assistant can answer there.
 
 ```rbel code=schedule-access
-(define-function launch/ms (value)
-  (if (integer? value) value (rbel/integer/from-text (second value))))
-
 (define-function launch/saved (graph ref)
   (let row (cwr/find--record graph ref (first (cwr/get--graph-state graph)))
-    (when row (first (drop row 3)))))
+    (when row
+      (let data (first (drop row 3))
+        (if (identical? (second ref) 'schedule) (launch-store/read--schedule data) data)))))
 
 (define-function launch/can-reply ()
   (safe (cwr/authorize--operation launch/assistant 'reply_to--message
@@ -665,7 +664,7 @@ determines their order, even after a restart.
   (let (_ version readers data)
        (cwr/find--record launch/instance ref (first (cwr/get--graph-state launch/instance)))
     (when (= "pending" (record/get data 'status))
-      (set launch/timers (bel/cons (list ref (launch/ms (record/get data 'due)) version) launch/timers)))))
+      (set launch/timers (bel/cons (list ref (record/get (launch-store/read--schedule data) 'due) version) launch/timers)))))
 
 (define-function launch/earlier (a b)
   (if (= (second a) (second b)) (< (third a) (third b)) (< (second a) (second b))))
@@ -713,7 +712,7 @@ key, so a retry refers to the same schedule.
          name (symbol-to-text actor)
          source (record/get job 'source_message_ref)
          original (cwr/read--resource launch/assistant source)
-         posted (record/get original 'posted_ms)
+         posted (launch-store/posted-time original)
          key (append "chat:" (rbel/integer/to-text (third source)))
          ref (cwr/create--ref launch/instance 'schedule (list actor key))
          due (second plan)
@@ -723,7 +722,7 @@ key, so a retry refers to the same schedule.
     (launch-store/handled launch/draft source)
     (if (= "cancel" (first plan)) (launch/cancel-chat actor target (first (drop plan 2)))
         (not due) (list (first plan))
-        (or (not posted) (<= (launch/ms due) (launch/ms posted)))
+        (or (not posted) (<= due posted))
         (list "Nothing scheduled. That time has passed. Please specify a future time, for example 3 pm Eastern tomorrow.")
         (or (not (launch/allowed name target)) (launch/saved launch/draft ref))
         (list "I couldn't save a schedule in this conversation.")
@@ -749,12 +748,12 @@ A lookup leaves the timer alone.
              (if old
                  (when (and (safe (cwr/read--resource member (record/get old 'target)))
                             (or (not create)
-                                (and (= target (record/get old 'target)) (= due (launch/ms (record/get old 'due)))
+                                (and (= target (record/get old 'target)) (= due (record/get old 'due))
                                      (= text (record/get old 'instruction)))))
                    (if (and (= op "cancel-schedule") (launch/cancellable? old))
                        (launch-store/save--schedule launch/draft ref (record/with old 'status "cancelled"))
                        old))
-                 (and create (> (launch/ms due) (launch/ms now)) (launch/allowed name target))
+                 (and create (> due now) (launch/allowed name target))
                  (launch/create-schedule ref name target due text))))))
     (if data
         (do (unless (= op "get-schedule") (launch/index ref))
@@ -775,14 +774,14 @@ based on the scheduled time.
 (define-function launch/admit (ref now)
   (let data (launch/saved launch/draft ref)
     (when (and (= "pending" (record/get data 'status))
-               (<= (launch/ms (record/get data 'due)) (launch/ms now)))
+               (<= (record/get data 'due) now))
       (with (name (record/get data 'name) target (record/get data 'target))
         (if (not (launch/allowed name target))
             (do (launch-store/save--schedule launch/draft ref
                   (record/with data 'status "skipped" 'reason "destination or access unavailable")) nil)
             (with (key (if (record/get data 'interval)
                        (append "interval:" (second (third ref)) ":"
-                         (rbel/integer/to-text (launch/ms (record/get data 'due))))
+                         (rbel/integer/to-text (record/get data 'due)))
                        (append "schedule:" (second (third ref))))
                    writer (launch/session name launch/writers)
                    grants (cwr/get--session-grants writer)
@@ -804,7 +803,7 @@ index only after it commits so a retry cannot queue the same work twice.
 (define-function launch/wake (now)
   (let result nil
     (map (sort launch/timers launch/earlier) (function ((ref due version))
-      (when (<= due (launch/ms now))
+      (when (<= due now)
         (let admitted (launch/edit (function () (launch/admit ref now)))
           (launch/index ref)
           (when admitted
@@ -848,8 +847,8 @@ at least one interval past the current deadline.
 
 ```rbel code=next-slot
 (define-function launch/next-slot (data time)
-  (with (step (launch/ms (record/get data 'interval))
-         due (launch/ms (record/get data 'due))
+  (with (step (record/get data 'interval)
+         due (record/get data 'due)
          now (if (< time due) due time))
     (+ now (- step (mod (- now due) step)))))
 ```

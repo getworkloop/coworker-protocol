@@ -149,7 +149,10 @@ distinct. Graph requests accept integer IDs.
 Use the matching host binary, documents and adapter together. On their
 private pipes, a command starts with the operation name. Lists use plain
 parentheses, including `()` for an empty list. Integers travel as decimal
-digits. The RBel reader keeps editable unary integers through magnitude
+digits. Private fractions and exponents also use bare tokens. The host
+reads them as exact values and writes terminating decimals. The Deno
+adapter uses JavaScript numbers and rejects unsafe integer values.
+The RBel reader keeps editable unary integers through magnitude
 65,535 and returns compact integers for larger values. A quoted ID stays
 text. Saved room timestamps retain their older spelling for replay.
 The [TypeScript](wire.ts) and [Rust](../../coworkers/rbel-bootstrap/wire.rs)
