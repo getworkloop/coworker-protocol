@@ -49,6 +49,7 @@ function validField(key: string, value: unknown) {
       return Array.isArray(value);
     case "reason":
       return value === null || typeof value === "string";
+    case "about":
     case "title":
     case "name":
     case "emoji":
@@ -113,6 +114,18 @@ export function readRequest(line: string): string | unknown[] | MessageRequest {
     case "create-branch": {
       const f = fields("parent", "title", "source");
       return [id, f.title, f.parent, "create", f.source ?? 0];
+    }
+    case "read-conversation-metadata":
+      return [id, "conversation-metadata", [
+        fields("conversation").conversation,
+      ]];
+    case "set-conversation-about": {
+      const f = fields("conversation", "about", "revision");
+      return [id, "conversation-metadata", [
+        f.conversation,
+        f.about,
+        f.revision,
+      ]];
     }
     case "rename": {
       const f = fields("conversation", "title");
@@ -212,6 +225,18 @@ const events: Record<string, string[]> = {
     "typing",
   ],
   "observations-v1": ["member"],
+  "conversation-metadata": [
+    "id",
+    "conversation",
+    "title",
+    "parent",
+    "source",
+    "about",
+    "revision",
+    "editor",
+    "canEdit",
+  ],
+  "conversation-metadata-error": ["id", "reason"],
   conversation: ["row", "id"],
   message: [
     "ref",

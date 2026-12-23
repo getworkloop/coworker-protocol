@@ -21,6 +21,10 @@ creating the default channels.
 (let store (store/open (append root "/catalog.sqlite") nil)
   (assert-equal (store/query store "catalog-read")
                 '((1 "#general" 0 0 "open" 0)))
+  (assert-equal (store/query store "conversation-metadata" "assistant" "write" "invalid" 1 0)
+                '("conversation-metadata-error" "write" "denied"))
+  (assert-equal (store/query store "conversation-metadata" "randall" "read" "" 1 -1)
+                '("conversation-metadata" "read" 1 "#general" 0 0 "" 0 "" t))
   (stop store))
 ```
 

@@ -50,6 +50,21 @@ Updating the shared directory keeps its existing readers.
 
 ```
 
+About belongs to the conversation. Keep its readers, message references
+and any older directory fields intact when the host commits an edit.
+
+```rbel code
+(define-function save--about (instance ref text revision editor)
+  (with (state (cwr/get--graph-state instance)
+         (_ version readers data) (cwr/find--record instance ref (first state))
+         next (+ 1 (first state)))
+    (commit--checkpoint instance next
+      (list (list ref next readers
+        (record/with data 'about text 'about_revision revision 'about_editor editor)))
+      (third state))))
+(export save--about)
+```
+
 A post keeps its timestamp and any attached files with the message.
 
 ```rbel code

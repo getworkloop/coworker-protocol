@@ -325,6 +325,7 @@ const readOnly = new Set([
   "directory",
   "lookup-send",
   "catalog-read",
+  "member-row",
   "read-position",
   "undelivered",
   "discover",
@@ -831,6 +832,24 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         };
       }
       if (b === "observer") return null;
+      if (r[1] === "conversation-metadata" && Array.isArray(r[2])) {
+        const [conversation, about, revision] = r[2];
+        if (
+          r.length !== 3 || !Number.isSafeInteger(conversation) ||
+          conversation < 1 ||
+          !(r[2].length === 1 ||
+            (r[2].length === 3 && typeof about === "string" &&
+              Array.from(about).length <= 4096 &&
+              Number.isSafeInteger(revision) && revision >= 0))
+        ) return null;
+        return {
+          operation: r[1],
+          receipt: r[0],
+          conversation,
+          about: about ?? "",
+          revision: revision ?? -1,
+        };
+      }
       if (r[1] === "customers-v1" && r.length === 3 && Array.isArray(r[2])) {
         const [action, value] = r[2];
         if (
