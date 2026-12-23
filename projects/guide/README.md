@@ -85,10 +85,12 @@ cargo build --locked --manifest-path projects/rbel-log/Cargo.toml \
 python3 projects/guide/bench_tasks.py
 ```
 
-To compare two builds, save the first executable before rebuilding and
-pass both paths to `bench_tasks.py --runs 6 BEFORE AFTER`. The benchmark
-alternates their order, starts each run with a fresh database and uses a
-fixed task response so it works without Apple Intelligence.
+Both executables load the Guide document in this checkout. Use builds
+that accept plain lists for model calls. Save the first executable before
+rebuilding and pass both paths to `bench_tasks.py --runs 6 BEFORE AFTER`.
+The benchmark alternates their order, starts each run with a fresh
+database and uses a fixed task response so it works without Apple
+Intelligence.
 
 The first request includes process startup. The second runs in the same
 process. The last measurement repeats the four log appends from the second
