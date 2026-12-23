@@ -1,13 +1,20 @@
-# Launch chat
+# TeamWorkloop chat
 
-The chat host checks access first, then sends saved messages in order
-before it admits a returning reader to live delivery.
-The TLS adapter queues incoming lines while the host works.
+The host keeps a shared conversation open as people leave and rejoin.
+When a new message arrives during reconnect, preserving message order
+takes priority over delivering it immediately. The host finishes sending
+history and registers the connection for live messages before handling
+the next send. The TLS adapter queues incoming lines meanwhile.
 
-[Start the host or join a room](README.md) through [io.ts](io.ts).
-The first time the host opens a room, it creates a certificate and
-issues invitations. RBel puts the operation first, so `(io "mkdir" folder)`
-asks the host to create the room directory.
+[Start a host or join a room](README.md#start-the-host) through [io.ts](io.ts).
+Use a fresh directory for a new room. The first start writes a private
+key, a certificate and invitations there. Keep each invitation private.
+
+## Open a room
+
+The host tracks connected clients and their subscriptions in memory.
+In RBel the operation comes first. For example, `(io "mkdir" folder)`
+asks the adapter to create the room directory.
 
 ```rbel code
 (namespace nil)
@@ -340,27 +347,33 @@ Schedule changes refresh subscribers. Coworker changes require a valid
 payload. Remaining room changes wait until maintenance ends.
 
 ```rbel code
-(define-function handle--management-request (peer name receipt n op request)
+(define-function handle--schedule (peer name receipt n op request)
   (let text (record/get request "text")
-    (if (= op "customers-v1")
-        (if (and enabled (= admission "running") (identical? t (io "customer-operator" peer name)))
-            (io "customer-operation" peer name receipt
-                (record/get request "action") (record/get request "value"))
-            (send-event peer "customers-v1" receipt 'null))
-        (contains? '("schedule" "get-schedule" "cancel-schedule") op)
-        (if (and enabled (= admission "running")
-                 (or (not (= op "schedule")) (trim--printable-text text)))
-            (do (send-line peer (store/frame store op name receipt text n
-                                   (record/get request "due") (io "now")))
-                (unless (= op "get-schedule") (schedules-changed)))
-            (send-event peer "conflict" receipt))
-        (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
-        (let payload (record/get request "payload")
-          (if (not (= admission "running")) (send-event peer "conflict" receipt "maintenance")
-              (identical? payload 'null) (send-event peer "conflict" receipt "invalid-coworker")
-              (send-line peer (store/frame store op name receipt (record/get request "coworker") payload))))
-        (= admission "running") (change-room peer name receipt n op request)
-        (send-event peer "conflict" receipt "maintenance"))))
+    (if (and enabled (= admission "running")
+             (or (not (= op "schedule")) (trim--printable-text text)))
+        (do (send-line peer (store/frame store op name receipt text n
+                               (record/get request "due") (io "now")))
+            (unless (= op "get-schedule") (schedules-changed)))
+        (send-event peer "conflict" receipt))))
+
+(define-function change--coworker (peer name receipt op request)
+  (let payload (record/get request "payload")
+    (if (not (= admission "running")) (send-event peer "conflict" receipt "maintenance")
+        (identical? payload 'null) (send-event peer "conflict" receipt "invalid-coworker")
+        (send-line peer (store/frame store op name receipt (record/get request "coworker") payload)))))
+
+(define-function handle--management-request (peer name receipt n op request)
+  (if (= op "customers-v1")
+      (if (and enabled (= admission "running") (identical? t (io "customer-operator" peer name)))
+          (io "customer-operation" peer name receipt
+              (record/get request "action") (record/get request "value"))
+          (send-event peer "customers-v1" receipt 'null))
+      (contains? '("schedule" "get-schedule" "cancel-schedule") op)
+      (handle--schedule peer name receipt n op request)
+      (contains? '("duplicate-coworker" "edit-coworker" "invite-coworker") op)
+      (change--coworker peer name receipt op request)
+      (= admission "running") (change-room peer name receipt n op request)
+      (send-event peer "conflict" receipt "maintenance")))
 ```
 
 Check the observer restriction before dispatching member requests.
@@ -640,7 +653,23 @@ Wait for admission before accepting keyboard input.
                   (set running nil))))))))
 ```
 
-## Try a reconnect
+## Try a reconnect and a retry
+
+From the repository root, [build the host](README.md#start-the-host).
+These tests create temporary rooms and open local connections.
+
+```sh
+deno run -A projects/teamworkloop/io.ts test_chat
+deno run -A projects/teamworkloop/test_drain.ts
+```
+
+The [delivery test](test_chat.rbel.md) reconnects a reader and checks
+message order. The [drain test](test_drain.ts) sends a message with
+receipt `later`, drains the room and retries the same send. The reference
+stays the same. A fresh send receives a maintenance response and the
+frozen log position stays put.
+
+## Join from a second terminal
 
 After [building the host](README.md#start-the-host), run these commands
 from the repository root. The host creates invitations and a message
