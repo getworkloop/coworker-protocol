@@ -861,9 +861,10 @@ cancelled even if its last response finishes later.
 
 ### Check access when a worker is free
 
-A worker may restart or a member may lose access while a response waits.
-If the member can no longer authorize Stop, the executor closes the
-response and keeps the source out of future assistant context.
+Before starting a queued response, check that the room is still open,
+the member can still request a response and the assistant can still reply.
+If any access check fails, the executor skips the response and keeps the
+source out of future assistant context.
 
 ```rbel code=start-scheduled
 (define-function launch/skip (work)
@@ -1350,14 +1351,13 @@ source message. Check each source against its own conversation.
 
 ```rbel code=visible-work
 (define-function launch/visible-pending (name)
-  (map (filter launch/queue (function (ref)
-    (let data (launch/saved launch/instance ref)
-      (contains? (launch/visible name (record/get data 'conversation_ref))
-                 (record/get data 'source_message_ref)))))
-    (function (ref)
-      (let data (launch/saved launch/instance ref)
-        (list (third (record/get data 'conversation_ref))
-                     (third (record/get data 'source_message_ref)))))))
+  (filter (map launch/queue (function (ref)
+    (with (data (launch/saved launch/instance ref)
+           room (record/get data 'conversation_ref)
+           source (record/get data 'source_message_ref))
+      (when (contains? (launch/visible name room) source)
+        (list (third room) (third source))))))
+    (function (row) row)))
 
 (define-function launch/visible-stops (name)
   (filter launch/stopped (function ((thread source who receipt))
