@@ -57,7 +57,7 @@ the timestamp in a form that older hosts can read.
     (stop process))
   (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))
     (assert-equal (sql db "SELECT 1 AS ok FROM log WHERE instr(entry, ?) LIMIT 1" packed)
-                  '((object ("ok" 1))))))
+                  '((("ok" 1))))))
 ```
 
 ## Reject an unknown member
@@ -68,7 +68,8 @@ The connection should close before the client receives a message.
 ```rbel code
 (start-room nil)
 (io "create" (invite "invalid")
-  (encode (list 'object (list "cert" (io "file" (path "host.pem"))) '("token" "not-a-member"))))
+  (json/encode (record/create "cert" (io "file" (path "host.pem")) "token" "not-a-member")
+               invitation-schema))
 (set rejected (client "invalid"))
 (assert-equal (io "read" rejected) 'null)
 (when (= 0 (io "wait" rejected)) (error 'accepted-invalid-invite))

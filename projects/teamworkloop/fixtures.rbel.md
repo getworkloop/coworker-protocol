@@ -9,8 +9,8 @@ output. The adapter removes fixtures and stops children on exit.
 (require "~@/projects/teamworkloop/common.rbel.md")
 (set root (io "temp") folder (append root "/room")
      driver (append project "/io.ts")
-     env (list 'object (list "TEAMWORKLOOP_CODEX_HOME" root)
-               (list "PATH" (text/join root ":" (io "env" "PATH")))))
+     env (record/create "TEAMWORKLOOP_CODEX_HOME" root
+                        "PATH" (text/join root ":" (io "env" "PATH"))))
 (define-function assert-equal (actual expected)
   (unless (= actual expected) (error (list 'unexpected actual 'wanted expected))))
 (define-function row-fields (row)

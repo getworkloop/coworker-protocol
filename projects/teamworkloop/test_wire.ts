@@ -35,7 +35,11 @@ Deno.test("Private pipes carry operations and plain lists", () => {
   }];
   const line = `(messages ${printValue(row)})`;
   assert(!line.includes("(array"));
-  assert.deepEqual(readCall(line), ["messages", row]);
+  assert(!line.includes("(object"));
+  const fields = [["files", [[]]]];
+  assert.deepEqual(readCall(line), ["messages", [...row.slice(0, -1), fields]]);
+  assert.equal(printValue({}), "()");
+  assert.equal(printData({}), "(object)");
   for (
     const invalid of [
       '(array "ready")',
@@ -244,7 +248,11 @@ Deno.test("Native calls and a Deno reply share one private pipe", async () => {
     ).split("\n");
     assert.equal(ready, "(ready)");
     assert.equal(catalog, '(conversations (1 "#general" 0 0 "open" 0))');
-    assert.deepEqual(readCall(result), ["result", reply]);
+    const fields = [["files", [[]]]];
+    assert.deepEqual(readCall(result), ["result", [
+      ...reply.slice(0, -1),
+      fields,
+    ]]);
     assert.equal(end, "");
   } finally {
     await Deno.remove(folder, { recursive: true });

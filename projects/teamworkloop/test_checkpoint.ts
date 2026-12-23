@@ -57,7 +57,7 @@ async function replay(source: unknown, through: unknown, error?: string) {
     parent: [],
     actions: false,
   };
-  const line = printValue(Object.entries(delivery));
+  const line = printValue(delivery);
   const input = worker.stdin.getWriter();
   await input.write(new TextEncoder().encode(line + "\n"));
   await input.close();

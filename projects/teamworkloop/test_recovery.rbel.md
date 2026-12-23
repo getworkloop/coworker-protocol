@@ -54,7 +54,7 @@ changes before the new commit.
 (let upgraded (entries)
   (assert-equal (length upgraded) (+ 1 (length prior-entries)))
   (assert-equal (rest (take upgraded (length prior-entries))) (rest prior-entries))
-  (assert-equal (field (first upgraded) "entry")
+  (assert-equal (record/get (first upgraded) "entry")
                 "[\"list\",[\"symbol\",\"cwr-log-v1\"],[\"symbol\",\"launch\"],\"launch-v3\"]"))
 (set room (store/open database "team"))
 (define-function request args (apply store/query (prepend args room)))
@@ -130,7 +130,7 @@ changes before the new commit.
 (assert-equal (messages "randall") all-posts)
 (stop room)
 (assert-equal (entries) written)
-(assert-equal (sql database "PRAGMA integrity_check") '((object ("integrity_check" "ok"))))
+(assert-equal (sql database "PRAGMA integrity_check") '((("integrity_check" "ok"))))
 (say "Passed room recovery, stop permissions, retries, visibility and post-restart writes")
 ```
 

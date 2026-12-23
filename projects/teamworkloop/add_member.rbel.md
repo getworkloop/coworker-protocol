@@ -37,12 +37,12 @@ kind in the second position.
         (when (and (pair? ref) (identical? (second ref) 'conversation))
           (set current (put ref (list row) current))))))))
 (define-function inspect-log (db revision)
-  (let header (log/decode--entry (field (first (sql db "SELECT entry FROM log WHERE position=1")) "entry"))
+  (let header (log/decode--entry (record/get (first (sql db "SELECT entry FROM log WHERE position=1")) "entry"))
     (unless (= header (list 'cwr-log-v1 'launch revision))
       (error 'unexpected-log-revision)))
   (map (list-values (sql db "SELECT entry FROM log WHERE position>1 ORDER BY position"))
     (function (item)
-      (let entry (log/decode--entry (field item "entry"))
+      (let entry (log/decode--entry (record/get item "entry"))
         (if (identical? (first entry) 'batch) (map (rest entry) scan) (scan entry))))))
 ```
 
