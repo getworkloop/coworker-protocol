@@ -184,6 +184,10 @@ try {
   assert.deepEqual(scored[2].slice(1), ["assistant", original[2], 2, note]);
   if (worker) assert.deepEqual(original[5], [scored[2]]);
   const v = (await user.read(m))[2];
+  const watching = await join("dan");
+  await watching.send("(subscribe-observations)");
+  assert.deepEqual((await watching.read(m))[5], []);
+  assert.deepEqual((await watching.read(m))[5], []);
   const save = ["save", "observations", [1, m, v, 1, null]];
   // Leave the response unread. A second connection witnesses the commit.
   await user.send(
@@ -194,6 +198,9 @@ try {
       score: 1,
     }),
   );
+  assert.deepEqual(await watching.next(), ["observation-changed", 1, m]);
+  assert.equal((await watching.read(m))[5][0][1], "randall");
+  watching.close();
   let witness;
   for (let i = 0; i < 10 && !witness; i++) {
     witness = (await assistant.read(m))[5][0];

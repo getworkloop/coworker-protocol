@@ -82,6 +82,7 @@ export function readRequest(line: string): string | unknown[] | MessageRequest {
       "subscribe-stop",
       "subscribe-typing",
       "subscribe-reactions",
+      "subscribe-observations",
     ].includes(kind)
   ) return kind;
   if (kind === "typing") {
@@ -241,12 +242,19 @@ const events: Record<string, string[]> = {
   reactions: ["id", "entries"],
   reacted: ["id", "checkpoint"],
   "reaction-error": ["id", "reason"],
+  "observation-unavailable": ["conversation", "message"],
+  "observation-changed": ["conversation", "message"],
   observations: ["id", "version", "message", "readers", "grades"],
   observed: ["id", "grade"],
   "observation-error": ["id", "reason"],
 };
 export function printEvent([kind, ...values]: unknown[]): string {
   if (typeof kind !== "string") throw Error("Invalid event name");
+  // The trailing Desktop version has no field in the original RBel message form.
+  if (kind === "message" && values.length === 10) {
+    values.pop();
+    if (values.at(-1) == null) values.pop();
+  }
   const keys = events[kind];
   if (!keys || keys.length < values.length) {
     throw Error("Unexpected graph event " + kind);

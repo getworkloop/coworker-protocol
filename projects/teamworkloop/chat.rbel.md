@@ -22,6 +22,7 @@ asks the adapter to create the room directory.
 (require "~@/areas/cwr/adapters/graph-terminal.rbel.md")
 (require "~@/projects/teamworkloop/worker.rbel.md")
 (set nl (list \lf) clients nil observers nil observer-token nil
+     observation-peers nil observation-watches nil
      reaction-peers nil typing-peers nil typing-rooms nil
      read-peers nil stop-peers nil schedule-peers nil)
 (define-function initialize ()
@@ -100,6 +101,30 @@ through each subscriber’s own session, even on retry.
     (let result (store/query store "reactions" person "" (list source) n)
       (when (= "reactions" (first result))
         (send-event socket "reaction-state" n source (third result)))))))
+```
+
+A member can watch a review after reading it. Keep watches on the
+connection and check the reader again before publishing a change. No
+score, reason or reader list travels in the notification.
+
+```rbel code
+(define-function share-observations (n source)
+  (map observation-watches (function ((socket person room message))
+    (when (and (= room n) (= source message))
+      (let result (store/query store "observation-access" person "" source n)
+        (if (= "visible" (first result))
+            (send-event socket "observation-changed" n source)
+            (do (send-event socket "observation-unavailable" n source)
+                (set observation-watches
+                  (filter observation-watches (function (w) (not (= w (list socket person n source)))))))))))))
+(define-function handle-observation (peer name receipt payload n)
+  (with (result (store/frame store "observations" name receipt payload n)
+         watch (list peer name n (first payload)))
+    (when (and (= "observations" (first result)) (contains? observation-peers peer)
+               (not (contains? observation-watches watch)))
+      (set observation-watches (prepend observation-watches watch)))
+    (when (= "observed" (first result)) (share-observations n (first payload)))
+    (send-line peer result)))
 ```
 
 For a full replay, Desktop v2 receives each conversation followed by
@@ -388,7 +413,7 @@ toggle sees the latest value.
          n (record/get request "conversation"))
     (if (= op "observations")
         (if (= admission "running")
-            (send-line peer (store/frame store op name receipt (record/get request "observation") n))
+            (handle-observation peer name receipt (record/get request "observation") n)
             (send-event peer "observation-error" receipt "maintenance"))
         (or (not op) (contains? observers peer)) (io "stop" peer)
         (= op "reactions")
@@ -495,6 +520,9 @@ the usual request checks.
         (starts-with? line "(request")
         (io "write" peer (to-text (reply--duplicate line name)))
         (= line "subscribe-progress") (io "subscribe" peer)
+        (= line "subscribe-observations")
+        (unless (contains? observation-peers peer)
+          (set observation-peers (prepend observation-peers peer)))
         (and (= line "subscribe-reactions")
              (not (get peer reaction-peers)))
         (do (set reaction-peers (prepend reaction-peers (list peer name)))
@@ -544,8 +572,9 @@ the worker before sharing a successful reaction with subscribers.
         (store/frame store "worker-action" "assistant" (first line) line peer)
         'null)
     (io "action-result" peer reply)
-    (when (and (pair? reply) (= 200 (first reply)) (= "@assistant--react--message" (third line)))
-      (share-reactions peer (first line)))))
+    (when (and (pair? reply) (= 200 (first reply)))
+      (if (= "@assistant--react--message" (third line)) (share-reactions peer (first line))
+          (= "@assistant--observe--resource" (third line)) (share-observations peer (first line))))))
 ```
 
 ## Dispatch one host event
@@ -560,6 +589,8 @@ above.
       (set observers (filter observers (function (p) (not (= p peer))))
            typing-peers (filter typing-peers (function (p) (not (= p peer))))
            read-peers (filter read-peers (function (p) (not (= p peer))))
+           observation-peers (filter observation-peers (function (p) (not (= p peer))))
+           observation-watches (filter observation-watches (function (row) (not (= peer (first row)))))
            reaction-peers (filter reaction-peers (function (row) (not (= peer (first row)))))
            schedule-peers (filter schedule-peers (function (row) (not (= peer (first row)))))
            stop-peers (filter stop-peers (function (p) (not (= p peer))))
