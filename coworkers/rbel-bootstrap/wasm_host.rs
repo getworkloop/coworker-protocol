@@ -1,4 +1,4 @@
-//! Experimental WASI embedding ABI; host calls return a complete JSON response.
+//! Experimental WASI embedding ABI for text lists and JSON host calls.
 use super::{document_repl, eval, json, RbelHost, Value};
 use std::cell::{Cell, RefCell};
 
@@ -17,9 +17,48 @@ extern "C" {
             response: *mut u8, response_cap: usize) -> i32;
 }
 
+// Use the evalList format for text arguments. A leading '(' cannot start
+// JSON. Here nil is an empty text field, not a missing value.
+fn text_arguments(request: Value) -> Result<Vec<u8>, String> {
+    let mut bytes = vec![b'('];
+    for item in eval::proper_list(request)? {
+        let text = document_repl::bel_text(item)?;
+        bytes.push(b's');
+        bytes.extend_from_slice(&(text.len() as u32).to_le_bytes());
+        bytes.extend_from_slice(text.as_bytes());
+    }
+    bytes.push(b')');
+    Ok(bytes)
+}
+
+// Host replies use the same length-prefixed fields as rbel_eval_texts.
+// No bytes means no result. A single string has an 's' prefix.
+fn text_reply(bytes: &[u8]) -> Result<Value, String> {
+    match bytes {
+        [] => Ok(Value::Nil),
+        [b's', text @ ..] => Ok(eval::text_value(std::str::from_utf8(text)
+            .map_err(|_| "host returned invalid UTF-8")?)),
+        [b'(', fields @ ..] => {
+            let mut fields = fields;
+            let mut values = Vec::new();
+            while !fields.is_empty() {
+                values.push(eval::text_value(read_text(&mut fields)?));
+            }
+            Ok(eval::list(values))
+        }
+        _ => Err("invalid host text reply".into()),
+    }
+}
+
 pub(super) fn call(name: &str, request: Value) -> Result<Value, String> {
-    let encoded = json::request(&eval::list([eval::symbol("encode"), request]))?;
-    let encoded = document_repl::bel_text(encoded)?;
+    let texts = matches!(&request, Value::Pair(pair)
+        if super::RbelValue(pair.borrow().0.clone()).is_text());
+    let encoded = if texts {
+        text_arguments(request)?
+    } else {
+        let value = json::request(&eval::list([eval::symbol("encode"), request]))?;
+        document_repl::bel_text(value)?.into_bytes()
+    };
     let mut response = vec![0_u8; 1_048_576];
     let mut n = unsafe { imported_call(name.as_ptr(), name.len(), encoded.as_ptr(), encoded.len(),
                           response.as_mut_ptr(), response.len()) };
@@ -33,6 +72,9 @@ pub(super) fn call(name: &str, request: Value) -> Result<Value, String> {
     if n == i32::MIN { return Err("host response too large".into()); }
     let length = n.unsigned_abs() as usize;
     if length > response.len() { return Err("host response too large".into()); }
+    if texts && n >= 0 {
+        return text_reply(&response[..length]).map_err(|error| format!("host capability {name}: {error}"));
+    }
     let text = std::str::from_utf8(&response[..length]).map_err(|_| "host returned invalid UTF-8")?;
     if n < 0 { return Err(format!("host capability {name}: {text}")); }
     json::request(&eval::list([eval::symbol("decode"), eval::text_value(text)]))

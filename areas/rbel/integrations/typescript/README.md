@@ -141,5 +141,12 @@ See [Hosting Hello Assistant](../../../cwr/scenarios/hello-assistant-host.md) fo
 
 Register `capabilities: { log: sqliteLog(path) }` using [sqliteLog](log.ts)
 and load [the codec](../../../../projects/rbel-log/log.rbel.md) in the VM.
+Rebuild Wasm and update the TypeScript bridge and codec together.
+A nonempty RBel list of text arguments such as `("read" "0")` reaches the
+handler as an array of strings. The bridge transfers length-prefixed UTF-8
+fields directly. The handler can return text, a list of text, or `null`
+for no result. A read returns the cursor and encoded entry together.
+Only the entry uses the saved JSON format.
+
 Give each trusted graph its own SQLite file. The native log host can open
 the same file. Close the VM to release the database and stop waiting readers.

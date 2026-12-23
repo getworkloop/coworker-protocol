@@ -55,6 +55,10 @@ The first `"list"` tells the reader how to interpret the fields. The next
 
 ## Append
 
+The host takes a list of text values such as `("append" "0" "null")`.
+Only the last field holds the encoded record. The cursor stays decimal
+text so both hosts can represent every SQLite position.
+
 Supply the position you believe is current. A successful append returns the
 new position. If another writer has advanced the log, the result is the
 symbol `stale`. Read the changes before deciding whether to try again.
@@ -62,7 +66,7 @@ symbol `stale`. Read the changes before deciding whether to try again.
 ```rbel code=append
 (define-function append (cap expected value)
   (let result (rbel/capability cap
-                (list 'array "append" (rbel/integer/to-text expected)
+                (list "append" (rbel/integer/to-text expected)
                   (std/json/encode-tagged (pack value))))
     (if (= result "stale") 'stale (rbel/integer/from-text result))))
 (export append)
@@ -76,10 +80,10 @@ pass the returned position to the next call.
 
 ```rbel code=observe
 (define-function next (cap op after)
-  (let row (rbel/capability cap (list 'array op (rbel/integer/to-text after)))
-    (unless (identical? row 'null)
-      (list (rbel/integer/from-text (second row))
-            (unpack (std/json/decode-tagged (third row)))))))
+  (let row (rbel/capability cap (list op (rbel/integer/to-text after)))
+    (when row
+      (list (rbel/integer/from-text (first row))
+            (unpack (std/json/decode-tagged (second row)))))))
 (define-function read (cap after) (next cap "read" after))
 (define-function follow (cap after) (next cap "follow" after))
 (export read)

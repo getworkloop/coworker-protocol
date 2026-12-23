@@ -23,6 +23,46 @@ test("independent hosts follow committed records and reject stale appends", asyn
   }
 });
 
+test("Wasm passes plain log calls and keeps the stored text intact", async () => {
+  const { wasm } = await import("./fixture.ts");
+  const { RBel } = await import("./mod.ts");
+  const log = sqliteLog(":memory:");
+  const vm = await RBel.create(wasm, { capabilities: { log } });
+  try {
+    const entry = '\uFEFF("🚀")\n\0';
+    assert.equal(
+      await vm.eval('(not (rbel/capability "log" (list "read" "0")))'),
+      true,
+    );
+    assert.equal(
+      await vm.evalText(
+        '(function (entry) (rbel/capability "log" (list "append" "0" entry)))',
+        entry,
+      ),
+      "1",
+    );
+    assert.deepEqual(await log(["read", "0"]), ["1", entry]);
+    assert.equal(
+      await vm.eval('(rbel/capability "log" (list "append" "0" "again"))'),
+      "stale",
+    );
+    assert.equal(
+      await vm.eval('(first (rbel/capability "log" (list "follow" "0")))'),
+      "1",
+    );
+    assert.equal(
+      await vm.eval('(second (rbel/capability "log" (list "read" "0")))'),
+      entry,
+    );
+    await assert.rejects(
+      vm.eval('(rbel/capability "log" (list "read" "-1"))'),
+      /Invalid log request/,
+    );
+  } finally {
+    await vm.close();
+  }
+});
+
 test("Wasm reads a large SQLite entry without repeating the capability", async () => {
   const { wasm } = await import("./fixture.ts");
   const { RBel } = await import("./mod.ts");
@@ -41,7 +81,7 @@ test("Wasm reads a large SQLite entry without repeating the capability", async (
   try {
     assert.equal(
       await vm.eval(
-        '(third (rbel/capability "log" (list \'array "read" "0")))',
+        '(second (rbel/capability "log" (list "read" "0")))',
       ),
       text,
     );

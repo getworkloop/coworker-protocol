@@ -162,16 +162,18 @@ export class RBel {
         return cap;
       }
       retained = undefined;
-      const read = (p: number, l: number) =>
-        decoder.decode(new Uint8Array(memory.buffer, p, l));
-      const name = read(np, n);
-      const request = JSON.parse(read(rp, len));
+      const name = decoder.decode(new Uint8Array(memory.buffer, np, n));
+      const input = new Uint8Array(memory.buffer, rp, len);
+      const texts = input[0] === textList;
+      const request = texts
+        ? readList(input)
+        : JSON.parse(decoder.decode(input));
       function respond(value: unknown, failed = false) {
-        const bytes = encoder.encode(
-          failed
-            ? String(value) || "Host error"
-            : JSON.stringify(value ?? null),
-        );
+        const bytes = failed
+          ? encoder.encode(String(value) || "Host error")
+          : texts
+          ? textReply(value)
+          : encoder.encode(JSON.stringify(value ?? null));
         if (bytes.length > cap) {
           if (failed || bytes.length > 0x7fffffff) return overflow;
           retained = bytes;
@@ -368,4 +370,33 @@ export class RBel {
       if (!suspended) release();
     }
   }
+}
+
+// A leading "(" distinguishes a list of UTF-8 fields from a JSON request.
+const textList = "(".charCodeAt(0);
+
+function textReply(value: unknown): Uint8Array {
+  if (value == null) return new Uint8Array();
+  function encode(text: unknown) {
+    if (typeof text !== "string" || !text.isWellFormed()) {
+      throw Error("Expected well-formed Unicode text from host");
+    }
+    return encoder.encode(text);
+  }
+  if (typeof value === "string") return encode("s" + value);
+  if (!Array.isArray(value)) {
+    throw Error("Expected text, a list of text, or null");
+  }
+  const fields = value.map(encode);
+  const size = fields.reduce((n, field) => n + 4 + field.length, 1);
+  const bytes = new Uint8Array(size);
+  bytes[0] = textList;
+  const view = new DataView(bytes.buffer);
+  let offset = 1;
+  for (const field of fields) {
+    view.setUint32(offset, field.length, true);
+    bytes.set(field, offset + 4);
+    offset += 4 + field.length;
+  }
+  return bytes;
 }
