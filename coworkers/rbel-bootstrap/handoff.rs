@@ -285,7 +285,7 @@ mod selector_tests {
         assert_eq!(vm.depth, 4);
         assert_eq!(vm.frames.len(), 1);
         assert!(e.origin == Some(file));
-        assert!(matches!(e.run_machine(Step::Done(Value::Nil), vm).unwrap(), Value::Nil));
+        assert!(matches!(e.run_machine(Step::Done(Value::Nil), vm, None).unwrap(), Value::Nil));
         assert!(e.origin.is_none());
         assert!(result(&mut e, &step, 1699).is_none());
         for (name, values) in [

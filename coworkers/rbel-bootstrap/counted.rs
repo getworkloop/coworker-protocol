@@ -359,7 +359,7 @@ fn counted_constructor_restores_actual_pending_operators_on_rebinding() {
     e.runtime_call("rbel-bind", vec![symbol("reduce"), reducer]).unwrap();
     let action = finish(&e, &mut machine, constructor, vec![symbol("outer"), symbol("inner")], Value::Nil);
     assert_eq!((machine.frames.len(), machine.depth), (2,2));
-    let answer = e.run_machine(action, machine).unwrap();
+    let answer = e.run_machine(action, machine, None).unwrap();
     assert!(named(&answer, "outer"));
 }
 
