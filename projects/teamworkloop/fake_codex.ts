@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { readData, readValue } from "./wire.ts";
+import { printValue, readValue } from "./wire.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
 const observe = Deno.args.includes("--actions");
 const root = Deno.env.get("CODEX_HOME")!;
@@ -38,38 +38,35 @@ for await (
   const { id, method, params, result } = JSON.parse(line);
   if (discoveryThread && !method && [51, 52, 53, 54].includes(id)) {
     if (!result.success) throw Error("discovery failed at " + id);
-    const page = readData<
-      {
-        next:
-          | { conversation_id: number; message_id: number; offset: number }
-          | null;
-        results: {
-          title: string;
-          conversation_id: number;
-          message_id: number;
-          author: string;
-          text: string;
-        }[];
-      }
-    >(result.contentItems[0].text);
+    const text = result.contentItems[0].text.trimEnd();
+    const fields = readValue<[string, unknown][]>(text);
+    assert.equal(printValue(fields), text);
+    type Fields = [string, string | number][];
+    const page = Object.fromEntries(fields) as {
+      results: Fields[];
+      next: Fields | null;
+    };
+    const results = page.results.map((row) => Object.fromEntries(row));
+    const next = page.next === null ? null : Object.fromEntries(page.next);
     if (id === 51) {
-      if (
-        !page.results.some((row: { title: string }) => row.title === "Decision")
-      ) throw Error("missing discussion");
+      assert(
+        results.some((row) => row.title === "Decision"),
+        "missing discussion",
+      );
       tool(52, "cwr_search_conversations", { query: "graph performance" });
-    } else if (id === 52 && page.next) {
-      assert.deepEqual(page.results, []);
-      assert.equal(page.next.offset, 384);
+    } else if (id === 52 && next) {
+      assert.deepEqual(results, []);
+      assert.equal(next.offset, 384);
       tool(54, "cwr_search_conversations", {
         query: "graph performance",
-        ...page.next,
+        ...next,
       });
     } else if (id === 52 || id === 54) {
-      assert.equal(page.next, null);
-      const { conversation_id, message_id } = page.results[0];
+      assert.equal(next, null);
+      const { conversation_id, message_id } = results[0];
       tool(53, "cwr_browse_conversation", { conversation_id, message_id });
     } else {
-      const row = page.results[0];
+      const row = results[0];
       message(
         discoveryThread,
         row.author + " " + row.text + " [" + row.conversation_id + "/" +

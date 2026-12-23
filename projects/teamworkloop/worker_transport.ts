@@ -1,4 +1,4 @@
-import { printData, printValue, readCall } from "./wire.ts";
+import { printValue, readCall } from "./wire.ts";
 import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
 
@@ -12,21 +12,11 @@ export type DiscoveryPage = (
 
 function discoveryText(page: DiscoveryPage | null) {
   if (page === null) return "null";
-  let results: Fields[] = [];
-  let next: Fields | null = null;
-  for (const [key, value] of page) {
-    if (key === "results") results = value || [];
-    else next = value || null;
-  }
-  // Keep the field order of the tool replies already in Codex threads.
-  const record = (fields: Fields) =>
-    Object.fromEntries(
-      fields.toSorted(([a], [b]) => a < b ? -1 : a > b ? 1 : 0),
-    );
-  return printData({
-    next: next ? record(next) : null,
-    results: results.map(record),
-  });
+  return printValue(page.map((field) => {
+    const [key, value] = field;
+    if (value !== "") return field;
+    return [key, key === "results" ? [] : null];
+  }));
 }
 
 type Row = [string, string, string, unknown, unknown, number, Manifest];

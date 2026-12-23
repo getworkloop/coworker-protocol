@@ -86,6 +86,17 @@ The worker checks the tool name and fields before forwarding the request.
 Only search accepts a query. A list can resume at a conversation, while
 search and browse can also resume inside a message.
 
+Codex reads each page as an RBel record. An empty `results` list can
+still have a `next` position. For example, this search continues partway
+through a long post.
+
+```text
+(("results" ()) ("next" (("conversation_id" 6) ("message_id" 9) ("offset" 384))))
+```
+
+A page with `("next" null)` ends the search. A reply of just `null`
+means the host rejected the request.
+
 ```rbel code
 (define-function valid-read-field? (field name)
   (let (key value) field

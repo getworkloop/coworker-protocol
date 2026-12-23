@@ -71,6 +71,8 @@ const events = [
   invoke(6, { address, input }, "cwr_invoke_action", []),
   invoke(7, [["query", "term"]], "cwr_search_conversations"),
   invoke(8, {}, "cwr_list_conversations", {}),
+  invoke(9, { conversation_id: 99 }, "cwr_browse_conversation"),
+  invoke(10, { query: "absent" }, "cwr_search_conversations"),
   spawn([]),
   spawn("private-string"),
   spawn({ id: "private-object" }),
@@ -100,6 +102,7 @@ const posts: unknown[] = [];
 const actions: unknown[] = [];
 const updates: unknown[] = [];
 const results: boolean[] = [];
+const lookups: unknown[] = [];
 const client = new WorkerTransport(
   folder,
   false,
@@ -109,6 +112,12 @@ const client = new WorkerTransport(
       posts.push(...reply.params.items);
     }
     if (reply.method === "turn/start") posts.push(...reply.params.input);
+    if (reply.id === 10) {
+      assert.equal(
+        reply.result.contentItems[0].text.trimEnd(),
+        '(("results" ()) ("next" null))',
+      );
+    }
     if (typeof reply.id === "number") results.push(reply.result.success);
   },
   () => Promise.resolve(events.length ? JSON.stringify(events.shift()) : null),
@@ -118,7 +127,14 @@ const client = new WorkerTransport(
   },
   async () => (await output.read()).value ?? null,
   () => assert.fail("unexpected attachment"),
-  () => assert.fail("unexpected discovery"),
+  (_room, _source, name, args) => {
+    lookups.push([name, args]);
+    return Promise.resolve(
+      name === "cwr_search_conversations"
+        ? [["results", ""], ["next", ""]]
+        : null,
+    );
+  },
 );
 try {
   const answer = await client.deliver(
@@ -165,6 +181,10 @@ try {
     [1, 2, 3, address, input],
     [1, 2, 3, address, {}],
   ]);
+  assert.deepEqual(lookups, [
+    ["cwr_browse_conversation", { conversation_id: 99 }],
+    ["cwr_search_conversations", { query: "absent" }],
+  ]);
   assert.deepEqual(results, [
     true,
     false,
@@ -174,6 +194,8 @@ try {
     false,
     false,
     false,
+    false,
+    true,
   ]);
   const label = "Delegated to a coworker";
   assert.deepEqual(updates, [
