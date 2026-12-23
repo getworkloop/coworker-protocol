@@ -106,7 +106,7 @@ const timeout = setTimeout(() => {
   throw Error("resume timeout");
 }, 900000);
 try {
-  const room = await startTestRoom(root, false, undefined, true);
+  const room = await startTestRoom(root);
   const { port, a, b } = room;
   let saved = "";
   try {
@@ -179,7 +179,7 @@ try {
     root + "/room/randall.invite",
     JSON.stringify({ ...old, token: crypto.randomUUID() }),
   );
-  const restarted = await startTestRoom(root, false, undefined, true);
+  const restarted = await startTestRoom(root);
   try {
     const revoked = await dial(restarted.port, "randall", saved, old.token);
     await assert.rejects(revoked.next(), /closed/);
@@ -189,6 +189,16 @@ try {
     reset.client.close();
   } finally {
     await restarted.close();
+  }
+  const disabled = await startTestRoom(root, false, undefined, false);
+  try {
+    const rejected = await dial(disabled.port, "randall", "-");
+    await assert.rejects(rejected.next(), /closed/);
+    const legacy = await join(disabled.port);
+    assert.equal(legacy.stats.messages, 103);
+    legacy.client.close();
+  } finally {
+    await disabled.close();
   }
   console.log("resume passed");
 } finally {

@@ -22,6 +22,10 @@ See [conversation metadata](conversation-metadata.md) for reading a branch origi
 
 ## Start the host
 
+[In-memory resume](resume.md) is available by default for clients that request it.
+For rooms with mutable access or non-append-only history, start the host with
+`--no-resume-prototype`.
+
 Use Deno 2.9 or newer on macOS or Linux and build the RBel log host on
 each machine. The server also needs OpenSSL. From the repository root
 in the development shell run
