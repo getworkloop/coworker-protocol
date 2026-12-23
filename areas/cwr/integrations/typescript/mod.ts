@@ -46,15 +46,15 @@ export interface Options {
 // RBel nil and the empty string share a representation, so absent links use [].
 const pageSize = 32;
 const projection = `(do
-  (def ts-cwr/ref (r) (list 'array (symbol-to-text (first r)) (symbol-to-text (second r)) (third r)))
-  (def ts-cwr/refs (session thread)
+  (define-function ts-cwr/ref (r) (list 'array (symbol-to-text (first r)) (symbol-to-text (second r)) (third r)))
+  (define-function ts-cwr/refs (session thread)
     (record/get (cwr/read--resource session thread) 'message_refs))
-  (def ts-cwr/messages (session thread offset)
+  (define-function ts-cwr/messages (session thread offset)
     (bel/cons 'array
       (map (take (drop (ts-cwr/refs session thread) offset) ${pageSize})
-        (fn (r)
-          (withs (m (cwr/read--resource session r)
-                  source (record/get m 'reply_to_message_ref))
+        (function (r)
+          (with (m (cwr/read--resource session r)
+                 source (record/get m 'reply_to_message_ref))
             (list 'array (ts-cwr/ref r) (ts-cwr/ref (record/get m 'conversation_ref))
               (symbol-to-text (record/get m 'author_ref)) (record/get m 'text)
               (if source (ts-cwr/ref source) (list 'array)) (or (record/get m 'recorded_ms) 0)))))))
@@ -206,7 +206,7 @@ export class CWR {
         ) await this.#vm.load(path);
         const n = namespace;
         const count = await this.#vm.evalText(
-          `(fn (revision)
+          `(function (revision)
           (do (set ${n}/graph (cwr/create--graph ${n}/pack (record/get ${n}/setup 'owner_ref) ${n}/setup ${n}/adapters))
               (let (actor old route) (cwr/get--session-binding ${n}/session)
                 (set ${n}/session (cwr/open--session ${n}/graph actor route)))
@@ -222,7 +222,7 @@ export class CWR {
           throw Error("Missing conversations");
         }
         for (let i = 0; i < count; i++) {
-          await this.#open("(pop ts-cwr/threads)");
+          await this.#open("(bel/pop ts-cwr/threads)");
         }
         const rows = await this.#vm.eval(
           `(cwr/local-receipts ${n}/session)`,
@@ -379,10 +379,10 @@ export class CWR {
             const existing = replay();
             if (existing) return existing;
             const refs = await this.#vm.evalText(
-              `(fn (input)
-            (let (tag text key metadata) (std/json/decode-tagged input)
-              (ts-cwr/admit ${thread} text key metadata)))`,
-              JSON.stringify([text, key, metadata]),
+              `(function (text key metadata) (ts-cwr/admit ${thread} text key metadata))`,
+              text,
+              key,
+              metadata,
             ) as [number, number, number];
             const added = await read(history.length);
             history.push(...added);
@@ -397,7 +397,7 @@ export class CWR {
         const completion: Promise<Message> = this.#run(async () => {
           // Only this queued operation can own the pending RBel continuation.
           const admitted = await this.#vm.evalText(
-            `(fn (text) (do (set ts-cwr/pending (cwr/admit--prompt ${session} ${thread} text))
+            `(function (text) (do (set ts-cwr/pending (cwr/admit--prompt ${session} ${thread} text))
               (ts-cwr/ref (record/get (first ts-cwr/pending) 'message_ref))))`,
             text,
           );

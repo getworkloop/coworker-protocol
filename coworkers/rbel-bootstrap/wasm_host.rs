@@ -152,6 +152,24 @@ fn read_text<'a>(input: &mut &'a [u8]) -> Result<&'a str, String> {
     std::str::from_utf8(head).map_err(|_| "document input is not UTF-8".into())
 }
 
+// Multiple arguments follow the receiver as length-prefixed UTF-8 strings.
+// Validate the entire frame before invoking a receiver that may commit a write.
+#[no_mangle]
+pub unsafe extern "C" fn rbel_eval_texts(input: *const u8, size: usize,
+                                          output: *mut u8, capacity: usize, receiver_size: usize) -> i32 {
+    let result = (|| {
+        let (receiver, mut data) = std::slice::from_raw_parts(input, size)
+            .split_at_checked(receiver_size).ok_or("invalid text receiver length")?;
+        let receiver = std::str::from_utf8(receiver).map_err(|_| "text receiver is not UTF-8")?;
+        let mut texts = Vec::new();
+        while !data.is_empty() {
+            texts.push(read_text(&mut data)?);
+        }
+        with_evaluator(|host| host.eval_text_arguments(receiver, &texts)?.to_json())
+    })();
+    write_result(result, output, capacity)
+}
+
 fn read_documents<'a>(input: &mut &'a [u8]) -> Result<Vec<(&'a str, &'a str)>, String> {
     let count = read_u32(input)?;
     if count > 1024 {

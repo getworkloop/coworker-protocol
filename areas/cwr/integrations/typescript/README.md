@@ -106,8 +106,10 @@ With `paused: true`, load the pack, attach listeners to `runtime.conversations`,
 restore the original request IDs from `runtime.admissions`, then call
 `runtime.resume()`. Use `sendMessage(text, requestId, metadata)` to carry a
 stable request ID and optional string identifying the original input.
-The post and pending response share a single append. Repeating that request
-returns the original receipt. See [the restart test](recovery_test.ts).
+The runtime passes the three strings to RBel in one `evalText` call. The post
+and pending response share a single append. Repeating that request returns
+the original receipt. Reusing the ID with different text or metadata fails,
+including after a restart. See [the restart test](recovery_test.ts).
 
 The host may run a pending provider again after interruption. A committed
 reply prevents another dispatch. Reconcile any external effects independently

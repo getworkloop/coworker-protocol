@@ -9,11 +9,15 @@ export interface HostOptions {
 export interface AsyncRBel {
   load(path: string): Promise<void>;
   eval(source: string): Promise<unknown>;
-  evalText(receiver: string, text: string): Promise<unknown>;
+  evalText(receiver: string, text: string, ...more: string[]): Promise<unknown>;
   close(): Promise<void>;
 }
 
-type Operation = "rbel_load" | "rbel_eval" | "rbel_eval_text";
+type Operation =
+  | "rbel_load"
+  | "rbel_eval"
+  | "rbel_eval_text"
+  | "rbel_eval_texts";
 type Bridge =
   & {
     memory: WebAssembly.Memory;
@@ -32,6 +36,10 @@ type Bridge =
       split: number,
     ) => number
   >;
+
+type Promising = (
+  fn: Bridge[Operation],
+) => (...args: Parameters<Bridge[Operation]>) => Promise<number>;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
@@ -64,9 +72,7 @@ export class RBel {
       : undefined;
     const jspi = WebAssembly as typeof WebAssembly & {
       Suspending: new (fn: typeof call) => WebAssembly.ImportValue;
-      promising: (
-        fn: Bridge[Operation],
-      ) => (...args: Parameters<Bridge[Operation]>) => Promise<number>;
+      promising: Promising;
     };
     if (capabilities && (!jspi.Suspending || !jspi.promising)) {
       throw new Error("Async RBel requires WebAssembly JSPI");
@@ -169,19 +175,17 @@ export class RBel {
   static #asyncSession(
     vm: RBel,
     capabilities: Map<string, Capability>,
-    promising: (
-      fn: Bridge[Operation],
-    ) => (...args: Parameters<Bridge[Operation]>) => Promise<number>,
+    promising: Promising,
   ): AsyncRBel {
     // One Wasm stack can be suspended at a time per persistent evaluator.
     let active = false;
     let closing: Promise<void> | undefined;
-    async function invoke(op: Operation, source: string, text = "") {
+    async function invoke(op: Operation, source: string, texts: string[] = []) {
       if (closing) throw new Error("RBel evaluator is closed");
       if (active) throw new Error("RBel evaluator is busy");
       active = true;
       try {
-        return await vm.#invoke(op, source, text, promising(vm.#bridge![op]));
+        return await vm.#invoke(op, source, texts, promising);
       } finally {
         active = false;
       }
@@ -191,7 +195,8 @@ export class RBel {
         await invoke("rbel_load", path);
       },
       eval: (source) => invoke("rbel_eval", source),
-      evalText: (receiver, text) => invoke("rbel_eval_text", receiver, text),
+      evalText: (receiver, ...texts) =>
+        invoke("rbel_eval_text", receiver, texts),
       close() {
         vm.close();
         if (!closing) {
@@ -212,9 +217,9 @@ export class RBel {
   eval(expression: string): unknown {
     return this.#invoke("rbel_eval", expression);
   }
-  /** The receiver is code. Its argument is passed separately as UTF-8 data. */
-  evalText(receiver: string, text: string): unknown {
-    return this.#invoke("rbel_eval_text", receiver, text);
+  /** The receiver is code. Its arguments are passed separately as UTF-8 data. */
+  evalText(receiver: string, text: string, ...more: string[]): unknown {
+    return this.#invoke("rbel_eval_text", receiver, [text, ...more]);
   }
   close(): void {
     this.#bridge = undefined;
@@ -223,14 +228,35 @@ export class RBel {
   #invoke(
     operation: Operation,
     source: string,
-    text = "",
-    run?: (...args: Parameters<Bridge[Operation]>) => Promise<number>,
+    texts: string[] = [],
+    promising?: Promising,
   ): unknown {
     const vm = this.#bridge;
     if (!vm) throw new Error("RBel evaluator is closed");
+    const multiple = texts.length > 1;
+    if (multiple) {
+      // TextEncoder would silently replace an unpaired surrogate, which can
+      // make two different request IDs identical.
+      if (
+        texts.some((text) => typeof text !== "string" || !text.isWellFormed())
+      ) {
+        throw new TypeError("Expected well-formed Unicode text arguments");
+      }
+      operation = "rbel_eval_texts";
+      if (!vm[operation]) {
+        throw new Error("Rebuild RBel Wasm for multiple text arguments");
+      }
+    }
+    const run = promising?.(vm[operation]);
     const code = encoder.encode(source);
-    const data = encoder.encode(text);
-    const size = code.length + data.length;
+    const data = texts.map((text) => encoder.encode(text));
+    const size = data.reduce(
+      (n, bytes) => n + bytes.length + (multiple ? 4 : 0),
+      code.length,
+    );
+    if (size > 0x7fffffff) {
+      throw new RangeError("RBel input exceeds Wasm allocation limit");
+    }
     const input = vm.rbel_alloc(size);
     const output = vm.rbel_alloc(capacity);
     function release() {
@@ -266,7 +292,19 @@ export class RBel {
     try {
       const bytes = new Uint8Array(vm.memory.buffer, input, size);
       bytes.set(code);
-      bytes.set(data, code.length);
+      // Keep the single argument ABI. Multiple strings each have a UTF-8 byte length.
+      const lengths = multiple
+        ? new DataView(bytes.buffer, input, size)
+        : undefined;
+      let offset = code.length;
+      for (const part of data) {
+        if (lengths) {
+          lengths.setUint32(offset, part.length, true);
+          offset += 4;
+        }
+        bytes.set(part, offset);
+        offset += part.length;
+      }
       const args: Parameters<Bridge[Operation]> = [
         input,
         size,

@@ -32,13 +32,24 @@ const vm = await RBel.create(module, sources);
 try {
   vm.load("areas/cwr/scenarios/hello-assistant.rbel.md");
   const ready = vm.eval("(~= hello/conversation nil)");
-  const echoed = vm.evalText("(fn (text) text)", 'She said "hello".');
+  const echoed = vm.evalText("(function (text) text)", 'She said "hello".');
+  const greeting = vm.evalText(
+    "(function (name suffix) (append name suffix))",
+    "Ada",
+    "!",
+  ); // "Ada!"
 } finally {
   vm.close();
 }
 ```
 
-Supply the compiled bridge bytes and source map as in the tests. Each load starts from the map root and adds definitions to the same evaluator. Evaluation and loading are synchronous. Pass trusted code to `eval` and the receiver of `evalText`. Its second argument travels separately as data. Closing releases the instance reference and rejects further calls.
+Supply the compiled bridge bytes and source map as in the tests. Each load starts from the map root and adds definitions to the same evaluator. Evaluation and loading are synchronous. Closing releases the instance reference and rejects further calls.
+
+Pass trusted code to `eval` and the receiver of `evalText`. Every string after
+the receiver travels as a separate UTF-8 argument. Quotes, newlines and empty
+strings stay inside their argument. Rebuild the Wasm module to pass multiple
+arguments. Multi-argument calls reject unpaired UTF-16 surrogates before
+encoding. Single-argument calls still work with earlier modules.
 
 Results must have an RBel JSON representation. For references containing symbols, use `symbol-to-text` to project their names into a tagged JSON array as shown in the test. Host errors and `evalText` results must fit in 1 MiB. For larger `eval` results, the host takes ownership of the completed output and releases it after decoding. Rebuild the Wasm module to use this feature. The library never reruns an operation to retrieve its result.
 
