@@ -434,6 +434,11 @@ function discover(room: number, source: number, name: string, args: unknown) {
 
 // Worker events go through the same serialized host loop as Desktop.
 const pendingActions = new Map<number, (result: unknown[]) => void>();
+function validReaction(operation: unknown, emoji: unknown) {
+  return (operation === "add" || operation === "remove") &&
+    typeof emoji === "string" && emoji.length <= 64 &&
+    /^\p{RGI_Emoji}$/v.test(emoji);
+}
 function validObservation(score: unknown, reason: unknown) {
   return typeof score === "number" && Number.isInteger(score) &&
     Math.abs(score) <= 3 &&
@@ -441,8 +446,17 @@ function validObservation(score: unknown, reason: unknown) {
       (typeof reason === "string" && reason.trim().length > 0 &&
         reason.length <= 2000));
 }
-function actionRequest(room: number, row: unknown[]) {
+function actionRequest(room: number, row: unknown[], call: unknown) {
   const [, , address, input] = row;
+  if (address === "@assistant--react--message") {
+    const { operation, emoji } = input as Record<string, unknown>;
+    if (
+      !validReaction(operation, emoji) || typeof call !== "string" ||
+      !call || call.length > 256
+    ) {
+      return Promise.resolve([400, "invalid-input"]);
+    }
+  }
   if (address === "@assistant--observe--resource") {
     const { score, reason = null } = input as Record<string, unknown>;
     if (!validObservation(score, reason)) {
@@ -451,7 +465,11 @@ function actionRequest(room: number, row: unknown[]) {
   }
   return new Promise<unknown[]>((resolve) => {
     pendingActions.set(room, resolve);
-    emit("action", room, row);
+    emit(
+      "action",
+      room,
+      address === "@assistant--react--message" ? [...row, call] : row,
+    );
   });
 }
 async function respond(delivery: Delivery) {
@@ -782,6 +800,21 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           operation: "customers-v1",
           action,
           value: value ?? "",
+        };
+      }
+      if (r[1] === "reactions" && Array.isArray(r[2])) {
+        const [room, message, operation, emoji] = r[2];
+        if (
+          r.length !== 3 || !Number.isSafeInteger(room) || room < 1 ||
+          !Number.isSafeInteger(message) || message < 1 ||
+          !(r[2].length === 2 ||
+            (r[2].length === 4 && validReaction(operation, emoji)))
+        ) return null;
+        return {
+          receipt: r[0],
+          operation: "reactions",
+          conversation: room,
+          reaction: r[2].slice(1),
         };
       }
       // A two-field lookup or a five-field one-shot has no overlap with

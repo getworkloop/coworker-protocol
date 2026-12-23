@@ -250,3 +250,30 @@ Deno.test("Native calls and a Deno reply share one private pipe", async () => {
     await Deno.remove(folder, { recursive: true });
   }
 });
+
+Deno.test("A reaction round trip preserves the message, actor and emoji", () => {
+  const target = { conversation: 1, message: 5 };
+  assert.deepEqual(readRequest(request("r", "read-reactions", target)), [
+    "r",
+    "reactions",
+    [1, 5],
+  ]);
+  for (const operation of ["add", "remove"]) {
+    assert.deepEqual(
+      readRequest(request("w", "react", {
+        ...target,
+        operation,
+        emoji: "🫶🏽",
+      })),
+      ["w", "reactions", [1, 5, operation, "🫶🏽"]],
+    );
+  }
+  for (
+    const event of [
+      ["reactions", "r", []],
+      ["reactions", "r", [["dan", "🫶🏽"]]],
+      ["reacted", "w", 17],
+      ["reaction-error", "w", "denied"],
+    ]
+  ) assert.deepEqual(readEvent(printEvent(event)), event);
+});

@@ -51,6 +51,8 @@ function validField(key: string, value: unknown) {
       return value === null || typeof value === "string";
     case "title":
     case "name":
+    case "emoji":
+    case "operation":
     case "text":
       return typeof value === "string";
     default:
@@ -162,6 +164,19 @@ export function readRequest(line: string): string | unknown[] | MessageRequest {
       if (typeof name !== "string") throw Error("Expected coworker name");
       return [id, op, name, changes];
     }
+    case "read-reactions": {
+      const f = fields("conversation", "message");
+      return [id, "reactions", [f.conversation, f.message]];
+    }
+    case "react": {
+      const f = fields("conversation", "message", "operation", "emoji");
+      return [id, "reactions", [
+        f.conversation,
+        f.message,
+        f.operation,
+        f.emoji,
+      ]];
+    }
     case "read-observations": {
       const f = fields("conversation", "message");
       return [id, "observations", [f.conversation, f.message]];
@@ -221,6 +236,9 @@ const events: Record<string, string[]> = {
   "coworker-invited": ["id", "ref", "conversation"],
   "coworker-created": ["id", "ref"],
   "coworker-edited": ["id", "ref"],
+  reactions: ["id", "entries"],
+  reacted: ["id", "checkpoint"],
+  "reaction-error": ["id", "reason"],
   observations: ["id", "version", "message", "readers", "grades"],
   observed: ["id", "grade"],
   "observation-error": ["id", "reason"],
