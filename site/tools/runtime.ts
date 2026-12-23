@@ -3,7 +3,7 @@ export class RbelRuntime {
   private readonly instance: WebAssembly.Instance;
   private constructor(instance: WebAssembly.Instance) { this.instance = instance; }
 
-  static async create(bytes: BufferSource, files: ReadonlyMap<string,string>): Promise<RbelRuntime> {
+  static async create(bytes: BufferSource, files: ReadonlyMap<string,string | null>): Promise<RbelRuntime> {
     let memory: WebAssembly.Memory;
     const view = () => new DataView(memory.buffer);
     const wasi = new Proxy<Record<string, (...args: number[]) => number>>({}, {
@@ -33,6 +33,7 @@ export class RbelRuntime {
         const single = input.startsWith('s');
         const key = single ? input.slice(1) : JSON.parse(input);
         const text = decode(name,n) === 'read-source' && typeof key === 'string' ? files.get(key) : undefined;
+        if (single && text === null) return 0;
         const reply = text === undefined ? 'Source unavailable' : single ? 's' + text : JSON.stringify(text);
         const bytes = new TextEncoder().encode(reply);
         if (bytes.length > capacity) return -2147483648;

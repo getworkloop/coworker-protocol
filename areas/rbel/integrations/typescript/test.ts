@@ -5,6 +5,7 @@ import { entry, files, nested, wasm } from "./fixture.ts";
 test("load reads UTF-8 sources once without JSON, including empty and large files", async () => {
   const sources = new Map([
     ["empty.bel", ""],
+    ["pkg", null],
     [
       "café.rbel.md",
       "# " + "x".repeat(1024 * 1024) +
@@ -25,13 +26,14 @@ test("load reads UTF-8 sources once without JSON, including empty and large file
     };
     try {
       JSON.parse = JSON.stringify = unexpected;
+      assert.throws(() => vm.load("pkg"), /got a directory/);
       vm.load("empty.bel");
       vm.load("café.rbel.md");
     } finally {
       JSON.parse = parse;
       JSON.stringify = stringify;
     }
-    assert.deepEqual(reads, ["empty.bel", "café.rbel.md"]);
+    assert.deepEqual(reads, ["pkg", "empty.bel", "café.rbel.md"]);
     assert.equal(vm.eval("greeting"), "café");
   } finally {
     vm.close();

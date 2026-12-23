@@ -12,8 +12,10 @@ state](intent.rbel.md).
 The browser and TypeScript hosts call `rbel_enable_text_sources` before the
 first load when the module exports it. Each `read-source` key and file is a
 single UTF-8 field prefixed with `s`. An empty file has just the prefix.
-A directory has zero reply bytes. Missing paths return an error. A successful
+A directory maps to `null` and has zero reply bytes. Missing paths return an error. A successful
 `rbel_load` returns zero bytes. Earlier modules and hosts keep the JSON format.
+The browser limits each prefixed file to 1 MiB. The TypeScript embedding
+retains larger replies until Wasm copies them.
 
 ## Build and verify
 

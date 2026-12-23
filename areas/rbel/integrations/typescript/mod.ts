@@ -3,7 +3,7 @@ export interface Capability {
   close?(): Promise<void>;
 }
 export interface HostOptions {
-  sources?: ReadonlyMap<string, string>;
+  sources?: ReadonlyMap<string, string | null>;
   capabilities: Readonly<Record<string, Capability>>;
 }
 export interface AsyncRBel {
@@ -102,11 +102,11 @@ export class RBel {
   ): Promise<AsyncRBel>;
   static create(
     module: WebAssembly.Module,
-    sources?: ReadonlyMap<string, string>,
+    sources?: ReadonlyMap<string, string | null>,
   ): Promise<RBel>;
   static async create(
     module: WebAssembly.Module,
-    options: HostOptions | ReadonlyMap<string, string> = new Map(),
+    options: HostOptions | ReadonlyMap<string, string | null> = new Map(),
   ): Promise<RBel | AsyncRBel> {
     const sources = "capabilities" in options ? options.sources : options;
     const capabilities = "capabilities" in options
