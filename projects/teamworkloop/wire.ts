@@ -99,13 +99,14 @@ function decode(form: Form, internal: boolean): unknown {
       if (internal) throw Error("Unexpected array tag");
       return fields.map(data);
     case "object": {
+      if (internal) throw Error("Unexpected object tag");
       const entries = fields.map((pair) => {
         if (!Array.isArray(pair) || pair.length !== 2) {
           throw Error("Expected a pair");
         }
-        const key = decode(pair[0], internal);
+        const key = data(pair[0]);
         if (typeof key !== "string") throw Error("Invalid field name");
-        return [key, decode(pair[1], internal)];
+        return [key, data(pair[1])];
       });
       const result = Object.fromEntries(entries);
       if (Object.keys(result).length !== entries.length) {

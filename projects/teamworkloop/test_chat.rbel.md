@@ -143,7 +143,7 @@ reference. Dan can use the same request ID for a different message.
 
 ```rbel code
 (set sender (first (desktop "randall")))
-(send-line sender '(array "request-1" "saved"))
+(send-line sender '("request-1" "saved"))
 (assert-equal (io "read" dan) "randall> saved")
 (stop server)
 (start-room nil)
@@ -151,13 +151,13 @@ reference. Dan can use the same request ID for a different message.
      observer (first (desktop "dan")) latest (first (reverse saved)))
 (assert-equal (length saved) (+ 1 (length history)))
 (assert-equal (fourth (rest latest)) "saved")
-(send-line sender '(array "request-1" "saved"))
+(send-line sender '("request-1" "saved"))
 (assert-equal (row-fields (receive sender)) (list "replay" "request-1" (third latest)))
-(send-line sender '(array "request-1" "changed"))
+(send-line sender '("request-1" "changed"))
 (assert-equal (receive sender) '(array "conflict" "request-1"))
-(send-line observer '(array "request-1" "saved"))
+(send-line observer '("request-1" "saved"))
 (assert-equal (rest (drop (receive observer) 2)) '("dan" "saved" null "request-1"))
-(send-line sender '(array "request-2" "saved"))
+(send-line sender '("request-2" "saved"))
 (assert-equal (rest (drop (receive observer) 2)) '("randall" "saved" null null))
 (assert-equal (length (second (desktop "dan"))) (+ 2 (length saved)))
 ```

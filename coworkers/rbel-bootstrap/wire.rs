@@ -261,6 +261,9 @@ fn write(value: &Value, out: &mut String, private: bool, depth: usize) -> Result
                 write!(out, "(number \"{text}\")").unwrap();
             }
         }
+        Some("object" | "array") if private => {
+            return Err("expected ordinary private lists or records".into())
+        }
         Some("object") => {
             // Keep the same key order as the reader and existing client fixtures.
             let mut fields = BTreeMap::new();
@@ -436,7 +439,7 @@ impl<'a> Reader<'a> {
         if depth > 120 {
             return Err("nested RBel data too deep".into());
         }
-        if self.eat("(object") {
+        if !self.private && self.eat("(object") {
             let mut fields = BTreeMap::new();
             while !self.eat(")") {
                 self.expect("(")?;
@@ -650,11 +653,22 @@ mod tests {
             "(ready)",
             "(messages)",
             r#"(send ("" () null false 1797552000123))"#,
-            r#"(result (object ("key" (text "x" lf "y"))) (number "-0.125") -65536)"#,
+            r#"(result (("key" (text "x" lf "y"))) (number "-0.125") -65536)"#,
         ] {
             let args = parse(line, Input::Call).unwrap();
             assert_eq!(call(args, false).unwrap().as_text().unwrap(), line);
         }
+    }
+
+    #[test]
+    fn only_public_data_accepts_collection_tags() {
+        let text = r#"(object ("key" "value"))"#;
+        let public = parse(text, Input::Tagged).unwrap();
+        assert_eq!(render(&public).unwrap(), text);
+        assert!(parse(text, Input::Value).is_err());
+        assert!(render_data(&public, true).is_err());
+        let array = parse(r#"(array "ready")"#, Input::Tagged).unwrap();
+        assert!(render_data(&array, true).is_err());
     }
 
     #[test]
@@ -685,6 +699,7 @@ mod tests {
             "(read-through (message 1) 2)",
             "(read-through 2 (message 1))",
             "(read-through (message (run 1)))",
+            r#"(send (object ("key" 1)))"#,
             "(send 01)",
             "(send NaN)",
             "(send 1.)",

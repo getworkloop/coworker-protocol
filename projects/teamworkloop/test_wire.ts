@@ -45,6 +45,7 @@ Deno.test("Private pipes carry operations and plain lists", () => {
       '(array "ready")',
       '("ready")',
       "(messages (array))",
+      '(messages (object ("key" "value")))',
       "(ready) (jobs)",
     ]
   ) {
