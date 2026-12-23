@@ -402,13 +402,13 @@ only after ordinary replay succeeds.
 => 8
 ```
 
-The checkpoint lookup runs before either step. A cached reply skips
-the callback. A history update ends before `respond`.
+The host sends one RBel record per delivery. The worker checks its
+`checkpoint` before replaying history or starting a turn. A cached reply
+skips the callback. A history update ends before `respond`.
 
 ```rbel code
-(define-function serve-delivery (input)
-  (with (fields (rest input)
-         state (record/get fields "checkpoint")
+(define-function serve-delivery (fields)
+  (with (state (record/get fields "checkpoint")
          room (record/get fields "room") source (record/get fields "source")
          current (record/get fields "current")
          actions (record/get fields "actions")

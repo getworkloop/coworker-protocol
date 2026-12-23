@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
-import { printValue } from "./wire.ts";
+import { printValue, readValue } from "./wire.ts";
 import { WorkerTransport } from "./worker_transport.ts";
 
 // Drive the real worker with scripted app-server events. Capture the value
@@ -95,6 +95,7 @@ const events = [
   },
 ];
 const mention = '@assistant "hello"\r\n(write "quoted") 🚀';
+let delivery: string | undefined;
 const posts: unknown[] = [];
 const actions: unknown[] = [];
 const updates: unknown[] = [];
@@ -112,6 +113,7 @@ const client = new WorkerTransport(
   },
   () => Promise.resolve(events.length ? JSON.stringify(events.shift()) : null),
   (line) => {
+    delivery ??= line;
     void writer.write(new TextEncoder().encode(line + "\n"));
   },
   async () => (await output.read()).value ?? null,
@@ -141,6 +143,10 @@ try {
     },
   );
   assert.equal(answer, "done");
+  assert(delivery);
+  const fields = readValue<[string, unknown][]>(delivery);
+  assert(Array.isArray(fields));
+  assert.equal(Object.fromEntries(fields).source, 2);
   assert.deepEqual(posts, [
     {
       type: "message",

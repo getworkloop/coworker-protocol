@@ -56,7 +56,7 @@ def run(i, x, y, n=0):
     injected = cursor = 0
     assert x > y > 0
     checkpoint = f'("fixture" {y} "cwr" "saved")'
-    line = f'(object ("checkpoint" {checkpoint}) ("cwd" "/tmp") ("writable" false) ("model" "") ("room" 1) ("source" {x}) ("instructions" "hi") ("messages" ({messages})) ("current" ("alice" "hello" "" null null 0 ())) ("parent" ()) ("actions" false))'
+    line = f'(("checkpoint" {checkpoint}) ("cwd" "/tmp") ("writable" false) ("model" "") ("room" 1) ("source" {x}) ("instructions" "hi") ("messages" ({messages})) ("current" ("alice" "hello" "" null null 0 ())) ("parent" ()) ("actions" false))'
     start = clock()
     p = subprocess.Popen(
         [host, ":memory:", adapter],

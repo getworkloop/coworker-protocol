@@ -145,25 +145,24 @@ export class WorkerTransport {
     for (const row of [...messages, current, parent]) {
       for (const [, type, , hash] of row?.[6] ?? []) allowed.set(hash, type);
     }
-    this.input(
-      printValue({
-        checkpoint: state
-          ? [state.id, state.through, state.protocol ?? "text", state.reply]
-          : [],
-        cwd: this.cwd,
-        writable: this.writable,
-        model: model ?? Deno.env.get("TEAMWORKLOOP_CODEX_MODEL") ?? "",
-        room,
-        source,
-        instructions,
-        actor,
-        messages,
-        current: current ?? [],
-        parent: parent ?? [],
-        actions: Boolean(actions),
-        upgrade,
-      }),
-    );
+    const delivery = {
+      checkpoint: state
+        ? [state.id, state.through, state.protocol ?? "text", state.reply]
+        : [],
+      cwd: this.cwd,
+      writable: this.writable,
+      model: model ?? Deno.env.get("TEAMWORKLOOP_CODEX_MODEL") ?? "",
+      room,
+      source,
+      instructions,
+      actor,
+      messages,
+      current: current ?? [],
+      parent: parent ?? [],
+      actions: Boolean(actions),
+      upgrade,
+    };
+    this.input(printValue(Object.entries(delivery)));
     let providerLine: string | undefined;
     while (true) {
       const line = await this.output();
