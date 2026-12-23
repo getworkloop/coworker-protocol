@@ -220,7 +220,7 @@ function writeSocket(socket: TLSSocket, lines: string) {
 const windows = new Map<string, ReplayWindow>();
 function messageLine(
   room: number,
-  [author, text, , ref, source, posted, files, work]: unknown[],
+  [author, text, , ref, source, posted, files, work, version]: unknown[],
   rbel = false,
 ) {
   const frame = [
@@ -233,7 +233,7 @@ function messageLine(
     room,
     posted,
     files,
-    ...(work ? [work] : []),
+    ...(version ? [work ?? null, version] : work ? [work] : []),
   ];
   return (rbel ? printEvent(frame) : JSON.stringify(frame)) + "\n";
 }

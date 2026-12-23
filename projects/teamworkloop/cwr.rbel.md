@@ -196,16 +196,17 @@ so the reader’s access also matters when looking up the original message.
     (if (and files (identical? (first files) 'array)) (map (rest files) rest) files)))
 
 (define-function launch/read (session ref)
-  (launch/read-with (function (key) (cwr/read--resource session key)) ref))
+  (launch/read-with (function (key) (cwr/read--resource session key)) ref
+                    (cwr/read--resource session ref)))
 
-(define-function launch/read-with (read-data ref)
-  (with (message (read-data ref)
-          source (record/get message 'reply_to_message_ref)
+(define-function launch/read-with (read-data ref message (optional version))
+  (with (source (record/get message 'reply_to_message_ref)
           row (list (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
     (append row (list (if source (record/get (read-data source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) 'empty-list)
                       (or (record/get message 'posted_ms) 0) (or (launch/files message) 'empty-list))
-                (let work (record/get message 'work_updates) (when work (list work))))))
+                (let work (record/get message 'work_updates)
+                  (if version (list (or work 'null) version) work (list work))))))
 
 (define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
 (define-function launch/session (name sessions)
@@ -223,12 +224,19 @@ so the reader’s access also matters when looking up the original message.
 
 ; Avoid capturing the complete graph in either callback.
 (define-function launch/history-rows (refs actor checkpoint)
-  (let read-data (function (key) (first (drop (cwr/read--record launch/instance actor key checkpoint) 3)))
-    (map refs (function (ref) (launch/read-with read-data ref)))))
+  (with (read-row (function (key) (cwr/read--record launch/instance actor key checkpoint))
+         read-data (function (key) (first (drop (read-row key) 3))))
+    (map refs (function (ref)
+      (let row (read-row ref)
+        (launch/read-with read-data ref (first (drop row 3)) (second row)))))))
 
 (define-function launch/deliver (ref)
   (map launch/sessions
-    (function (reader) (list (launch/name reader) (launch/read reader ref)))))
+    (function (reader)
+      (let receipt (cwr/read--resource-version reader ref 'latest (cwr/get--session-grants reader))
+        (list (launch/name reader)
+              (launch/read-with (function (key) (cwr/read--resource reader key)) ref
+                                (record/get receipt 'data) (record/get receipt 'version_ref)))))))
 
 ```
 
@@ -1179,6 +1187,14 @@ A rejected discovery returns `null`.
                 (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) result)
                 (list "reaction-error" key "denied") (error result))
             result)))
+        (= op "observation-access")
+        (try row (let reader (launch/session name launch/sessions)
+                   (let ref (cwr/create--ref launch/instance 'message text)
+                     (when (contains? (launch/session-visible reader target) ref)
+                       (cwr/read--resource reader ref))))
+          (if (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) row)
+              '("denied") (error row))
+          (if row '("visible") '("denied")))
         (= op "observations")
         (launch/edit (function ()
           (try result (launch/observe name key target text enabled)
@@ -1203,7 +1219,7 @@ A rejected discovery returns `null`.
         (= op "catalog-read") (map (launch/directory) launch/history-row)
         (= op "reaction-history") (launch/reaction-history name)
         (= op "desktop-catalog")
-        (list (append (list "capabilities-v1" "observations-v1" "reactions-v1" "reaction-stream-v1" "attach" "create-channel" "create" "rename" "archive"
+        (list (append (list "capabilities-v1" "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker"
                              "rbel-list-coworkers" "rbel-duplicate-coworker")
                              (when enabled '("invite-coworker" "schedule-clock-v1")))

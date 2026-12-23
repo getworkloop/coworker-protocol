@@ -714,6 +714,21 @@ integration while chat keeps its usual route. The host appends admission,
 execution, grade and completion together. Only the observer can read the
 invocation and outcome. The reviewed version’s readers can read the grade.
 
+Desktop v2 message frames include the message version after the optional
+work data (null when absent) at index 10. History and new deliveries use
+the version already read with the message. The RBel message form stays
+unchanged.
+
+When the host advertises `observation-stream-v1`, Desktop can send
+`subscribe-observations` after replay. RBel clients send
+`(subscribe-observations)`. Each successful read then watches that message
+until disconnect. A save sends `["observation-changed",1,5]` to readers
+watching message 5 in conversation 1 who still have access. Read again
+to get the current history. A retry can send the notification again.
+If the host can no longer read the watched message for that viewer,
+`observation-unavailable` retires the watch. Discard cached reviews on
+reconnect. Without this capability, read on each open.
+
 After `ready`, look for `observations-v1` in the session capabilities.
 Send one JSON array per line. IDs are scoped to the authenticated observer
 on this graph. Use a fresh UUID for each submission and retain it on retry.
