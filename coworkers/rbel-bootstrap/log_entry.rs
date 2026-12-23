@@ -6,20 +6,62 @@ use super::{
     json::{decode_tagged, write_string},
     RbelValue, Value,
 };
-use std::rc::Rc;
+use std::{collections::HashSet, rc::Rc};
+
+// Validate mutable input before converting text or examining the internals
+// of a numeric literal. A repeated tail on one spine is a cycle. Sharing
+// between separate fields is fine.
+fn validate(value: &Value, depth: usize) -> Result<(), String> {
+    // A compact number has a few more levels than its saved digits.
+    if depth > super::json::MAX_DEPTH + 8 {
+        return Err("log entry too deep".into());
+    }
+    let mut seen = HashSet::new();
+    let mut cursor = value.clone();
+    while let Value::Pair(cell) = cursor {
+        if !seen.insert(Rc::as_ptr(&cell)) {
+            return Err("cyclic log entry".into());
+        }
+        let (item, tail) = cell.borrow().clone();
+        if matches!(item, Value::Pair(_)) {
+            validate(&item, depth + 1)?;
+        }
+        cursor = tail;
+    }
+    if !matches!(cursor, Value::Nil) && !seen.is_empty() {
+        return Err("expected a proper list".into());
+    }
+    Ok(())
+}
 
 pub(super) fn encode(value: &Value) -> Result<Value, String> {
+    validate(value, 0)?;
     let mut out = String::new();
     write(value, &mut out, 0)?;
     Ok(text_value(&out))
 }
 
 fn write(value: &Value, out: &mut String, depth: usize) -> Result<(), String> {
-    if depth >= 128 {
+    if depth >= super::json::MAX_DEPTH {
+        return Err("log entry too deep".into());
+    }
+    if matches!(value, Value::Nil) {
+        out.push_str("null");
+        return Ok(());
+    }
+    if let Value::Pair(cell) = value {
+        if matches!(cell.borrow().0, Value::Character(_)) {
+            if let Ok(text) = bel_text(value.clone()) {
+                write_string(&text, out);
+                return Ok(());
+            }
+        }
+    }
+    // Every other value includes at least the tag inside a JSON array.
+    if depth + 1 >= super::json::MAX_DEPTH {
         return Err("log entry too deep".into());
     }
     match value {
-        Value::Nil => out.push_str("null"),
         Value::Symbol(name) => {
             out.push_str(r#"["symbol","#);
             write_string(name, out);
@@ -31,36 +73,7 @@ fn write(value: &Value, out: &mut String, depth: usize) -> Result<(), String> {
             out.push(']');
         }
         Value::Pair(_) => {
-            // A mutable list can point back into its own tail. Check the
-            // spine before treating it as text, a number or ordinary data.
-            let mut slow = value.clone();
-            let mut fast = value.clone();
-            let mut text = true;
-            let mut advance = false;
-            while let Value::Pair(cell) = fast {
-                let (item, tail) = cell.borrow().clone();
-                text &= matches!(item, Value::Character(_));
-                fast = tail;
-                if advance {
-                    let Value::Pair(ref pair) = slow else {
-                        unreachable!()
-                    };
-                    let next = pair.borrow().1.clone();
-                    slow = next;
-                }
-                advance = !advance;
-                if let (Value::Pair(a), Value::Pair(b)) = (&slow, &fast) {
-                    if Rc::ptr_eq(a, b) {
-                        return Err("cyclic log entry".into());
-                    }
-                }
-            }
-            if !matches!(fast, Value::Nil) {
-                return Err("expected a proper list".into());
-            }
-            if text {
-                write_string(&bel_text(value.clone())?, out);
-            } else if let Some(digits) = RbelValue(value.clone()).integer_text() {
+            if let Some(digits) = RbelValue(value.clone()).integer_text() {
                 out.push_str(r#"["integer","#);
                 write_string(&digits, out);
                 out.push(']');
@@ -73,13 +86,14 @@ fn write(value: &Value, out: &mut String, depth: usize) -> Result<(), String> {
                 out.push(']');
             }
         }
-        _ => return Err("unsupported log value".into()),
+        _ => return Err("unsupported-log-value".into()),
     }
     Ok(())
 }
 
 pub(super) fn decode(text: &Value) -> Result<Value, String> {
-    unpack(decode_tagged(text)?)
+    validate(text, 0)?;
+    unpack(decode_tagged(text)?).map_err(|_| "invalid-log-record".into())
 }
 
 fn unpack(value: Value) -> Result<Value, String> {
@@ -154,6 +168,35 @@ mod tests {
             assert_eq!(bel_text(encode(&value).unwrap()).unwrap(), entry);
         }
     }
+    #[test]
+    fn depth_includes_the_saved_tag() {
+        let mut value = symbol("t");
+        for _ in 0..126 {
+            value = list([value]);
+        }
+        decode(&encode(&value).unwrap()).unwrap();
+        assert!(encode(&list([value])).is_err());
+    }
+
+    #[test]
+    fn cyclic_input_is_rejected_before_text_or_number_conversion() {
+        let cycle = list([Value::Character('x')]);
+        let Value::Pair(cell) = &cycle else {
+            unreachable!()
+        };
+        cell.borrow_mut().1 = cycle.clone();
+        assert!(decode(&cycle).is_err());
+        assert!(encode(&cycle).is_err());
+        assert!(encode(&list([
+            symbol("lit"),
+            symbol("num"),
+            Value::Nil,
+            cycle.clone()
+        ]))
+        .is_err());
+        cell.borrow_mut().1 = Value::Nil;
+    }
+
     #[test]
     fn bad_entries_do_not_become_data() {
         for entry in [
