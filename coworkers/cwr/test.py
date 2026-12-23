@@ -179,6 +179,27 @@ class Terminal(unittest.TestCase):
         self.assertEqual(action["coworker"], "config")
         self.assertFalse(action["input"][0]["required"])
 
+    def test_json_help_missing_text(self):
+        self.project.write_text(self.project.read_text().replace(
+            '"Find a fictional meeting slot for 30 or 60 minutes."', "nil"
+        ).replace(' (example "30")', ""))
+        actions = json.loads(self.call("--json", "--help"))
+        by_name = {action["action"]: action for action in actions}
+        self.assertEqual(by_name["generate"]["input"], [])
+        self.assertEqual(by_name["check"]["input"][0]["example"], "ci")
+        meeting = by_name["find-time"]
+        self.assertIsNone(meeting["description"])
+        field, = meeting["input"]
+        self.assertIs(field["required"], True)
+        self.assertIsNone(field["example"])
+
+    def test_json_empty_result(self):
+        self.project.write_text(self.project.read_text().replace(
+            """(record/create 'start "Tuesday 10 am" 'minutes (record/get input 'minutes))""", "nil"
+        ).replace("""(and (string? (record/get result 'start))
+             (= (record/get input 'minutes) (record/get result 'minutes)))""", "(not result)"))
+        self.assertEqual(json.loads(self.call("--json", *CALENDAR)), {})
+
     def test_denied(self):
         self.trap_handlers()
         self.project.write_text(self.project.read_text().replace(WRITE_GRANT, "").replace(

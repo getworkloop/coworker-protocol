@@ -234,6 +234,11 @@ fn shared_json_contract() {
         }
         for (expression, expected) in [
             (
+                r#"(let schema '(("type" "array") ("items" (("type" ("null" "string")))))
+                   (json/encode (json/decode "[null,\"hi\"]" schema) schema))"#,
+                r#""[null,\"hi\"]""#,
+            ),
+            (
                 r#"(map '("string" "array" "object" "boolean" "null")
                 (function (kind) (json/encode nil (list (json/schema/type kind)))))"#,
                 r#"("\"\"" "[]" "{}" "false" "null")"#,
@@ -267,6 +272,9 @@ fn shared_json_contract() {
             );
         }
         for expression in [
+            r#"(json/decode "false" '(("type" ("string" "null"))))"#,
+            r#"(json/encode t '(("type" ("string" "null"))))"#,
+            r#"(json/encode nil '(("type" ("string" "boolean"))))"#,
             r#"(json/decode "[] true")"#,
             r#"(json/decode "false" '(("type" "null")))"#,
             r#"(json/decode "{}" '(("required" ("name"))))"#,

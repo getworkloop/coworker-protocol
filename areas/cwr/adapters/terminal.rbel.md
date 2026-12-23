@@ -107,22 +107,47 @@ read access to retrieve the outcome. Help never submits a request.
         (append "Example: " name
           (apply append (map fields (function (f)
             (append " --" (symbol-to-text (first f)) " " (quote-text (record/get (drop f 2) 'example)))))))))))
+```
 
-(define-function json-field (field)
-  (list 'object (list "name" (symbol-to-text (first field)))
-                (list "type" (symbol-to-text (first (second field))))
-                (list "required" (or (required field) 'false))
-                (list "example" (or (record/get (drop field 2) 'example) 'null))))
+## Machine-readable help
 
-(define-function json-action (((target action) contract))
-  (list 'object (list "coworker" (symbol-to-text target)) (list "action" (symbol-to-text action))
-        (list "description" (or (record/get contract 'description) 'null))
-        (list "input" (prepend (map (record/get contract 'input) json-field) 'array))))
+A caller can distinguish an action with no inputs (`[]`), an optional
+field (`required: false`) and absent help text (`null`). Each of these
+is nil in RBel. The schema tells the host which JSON value to write.
+
+```rbel code=help-json
+(set field-schema
+  '(("type" "object")
+    ("properties"
+      (("name" (("type" "string")))
+       ("type" (("type" "string")))
+       ("required" (("type" "boolean")))
+       ("example" (("type" ("string" "null"))))))))
+
+(set help-schema
+  (record/create "type" "array" "items"
+    (record/create "type" "object" "properties"
+      (record/create "coworker" '(("type" "string"))
+                     "action" '(("type" "string"))
+                     "description" '(("type" ("string" "null")))
+                     "input" (record/create "type" "array" "items" field-schema)))))
+
+(define-function help-field (field)
+  (record/create "name" (symbol-to-text (first field))
+                 "type" (symbol-to-text (first (second field)))
+                 "required" (if (required field) t nil)
+                 "example" (record/get (drop field 2) 'example)))
+
+(define-function help-action (((target action) contract))
+  (record/create "coworker" (symbol-to-text target)
+                 "action" (symbol-to-text action)
+                 "description" (record/get contract 'description)
+                 "input" (map (record/get contract 'input) help-field)))
 
 (define-function show-help (entries path json)
   (when (and path (not entries)) (error "unknown-coworker-or-action: try cwr --help"))
   (if json
-      (line (std/json/encode-tagged (prepend (map entries json-action) 'array)))
+      (line (json/encode (map entries help-action) help-schema))
       (do (line "Usage: cwr [--json] COWORKER ACTION [--field value ...]")
           (unless entries (line "No actions available."))
           (map entries (function (entry) (show entry (rest path))))
@@ -136,10 +161,15 @@ Only a leading --json selects machine output. A value such as --help
 after an input flag is still data. Keep permission checks ahead of parsing
 so an unavailable action cannot reveal its fields through errors.
 
+Each action chooses its result keys. For JSON output, use the returned
+fields to describe a flat record of strings and integers.
+
 ```rbel code=command
 (define-function json-result (result)
-  (std/json/encode-tagged (prepend (map result (function ((key value))
-      (list (symbol-to-text key) (if (integer? value) (std/json/writer/integer value) value)))) 'object)))
+  (let fields (map result (function ((key value)) (list (symbol-to-text key) value)))
+    (let properties (map fields (function ((name value))
+                      (list name (record/create "type" (if (integer? value) "integer" "string")))))
+      (json/encode fields (record/create "type" "object" "properties" properties)))))
 
 (define-function run (session entries args json)
   (unless (rest args) (error "Usage: cwr [--json] COWORKER ACTION [--field value ...] or cwr --help"))

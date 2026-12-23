@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 #[derive(Default)]
 pub struct JsonSchema {
     kind: Option<String>,
+    nullable_string: bool,
     items: Option<Box<Self>>,
     properties: HashMap<String, Self>,
     required: HashSet<String>,
@@ -54,7 +55,20 @@ impl JsonSchema {
             }
             match key.as_str() {
                 "type" => {
-                    let kind = bel_text(value)?;
+                    let kind = match bel_text(value.clone()) {
+                        Ok(kind) => kind,
+                        Err(_) => {
+                            let types = proper_list(value)?
+                                .into_iter()
+                                .map(bel_text)
+                                .collect::<Result<Vec<_>, _>>()?;
+                            if types != ["string", "null"] && types != ["null", "string"] {
+                                return Err("unsupported JSON schema type".into());
+                            }
+                            result.nullable_string = true;
+                            "string".into()
+                        }
+                    };
                     if !TYPES.contains(&kind.as_str()) {
                         return Err("unsupported JSON schema type".into());
                     }
@@ -94,6 +108,9 @@ impl JsonSchema {
 
     fn write(&self, value: &Value, out: &mut String) -> Result<(), String> {
         match self.kind.as_deref() {
+            Some("string") if self.nullable_string && matches!(value, Value::Nil) => {
+                out.push_str("null")
+            }
             Some("string") => write_string(&bel_text(value.clone())?, out),
             Some("null") if matches!(value, Value::Nil) => out.push_str("null"),
             Some("boolean") => out.push_str(match value {
@@ -216,7 +233,7 @@ impl JsonSchema {
         if self
             .kind
             .as_deref()
-            .is_some_and(|expected| expected != kind)
+            .is_some_and(|expected| expected != kind && !(self.nullable_string && kind == "null"))
         {
             return Err("response did not match schema".into());
         }
