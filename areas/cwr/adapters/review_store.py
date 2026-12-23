@@ -1,11 +1,39 @@
 """Local, single-user experiment archive. One invocation per transaction."""
+import json
 import os
+import re
 import secrets
 import sqlite3
 import sys
 from pathlib import Path
 
 from projects.teamworkloop.store_wire import data, read_call
+
+
+# New entries are quoted RBel data. Older archives stored JSON arrays
+# with "s" for a symbol and "l" for a list. Translate on read only.
+def legacy_datum(value):
+    if isinstance(value, str):
+        return '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"'
+    if type(value) is int:
+        return str(value)
+    if isinstance(value, list):
+        if not value:
+            return "()"
+        if value[0] == "l":
+            return "(" + " ".join(map(legacy_datum, value[1:])) + ")"
+        if value[0] == "s" and len(value) == 2 and isinstance(value[1], str):
+            name = value[1]
+            if name != "nil" and re.fullmatch(r"[A-Za-z][A-Za-z0-9_/-]*", name):
+                return name
+            return "¦" + name.replace('\\', '\\\\').replace('¦', '\\¦') + "¦"
+    raise ValueError("invalid archived value")
+
+
+def datum(text):
+    if text.startswith("'"):
+        return text[1:]
+    return legacy_datum(json.loads(text))
 
 
 def operate(db, command, args):
@@ -24,7 +52,7 @@ def operate(db, command, args):
         db.execute("insert into reviews values (?,?)", (key, assessment))
         return str(key)
     if command == "start" and not started:
-        ids = [row[0] for row in db.execute("select min(id) from cases group by evidence")]
+        ids = [row[0] for row in db.execute("select min(id) from cases group by datum(evidence)")]
         if not ids:
             raise ValueError("empty batch")
         secrets.SystemRandom().shuffle(ids)
@@ -34,9 +62,10 @@ def operate(db, command, args):
     current = db.execute("select token,evidence from cases where position is not null and answer is null "
                          "order by position limit 1").fetchone()
     if command in ("next", "start") and started:
-        return list(current) if current else []
+        return [current[0], datum(current[1])] if current else []
     if command == "answer" and started and current and args[0] == current[0]:
-        db.execute("update cases set answer=? where evidence=?", (args[1], current[1]))
+        db.execute("update cases set answer=? where datum(evidence)=?",
+                   (args[1], datum(current[1])))
         return "saved"
     if started and current:
         raise ValueError("blind review in progress")
@@ -47,8 +76,9 @@ def operate(db, command, args):
         db.execute("insert into reviews values (?,?)", (key, assessment))
         return "saved"
     if command == "archive":
-        return [definition, [[str(key), evidence, metadata, answer or "",
-                [row[0] for row in db.execute(
+        return [datum(definition), [[str(key), datum(evidence), datum(metadata),
+                datum(answer) if answer else "",
+                [datum(row[0]) for row in db.execute(
                     "select assessment from reviews where case_id=? order by rowid", (key,))]]
                 for key, evidence, metadata, answer in db.execute(
                     "select id,evidence,metadata,answer from cases order by id")]]
@@ -67,6 +97,7 @@ def main():
     if command == "create":
         os.close(os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
     with sqlite3.connect(path.as_uri() + "?mode=rw", uri=True) as db:
+        db.create_function("datum", 1, datum, deterministic=True)
         db.execute("begin immediate")
         result = operate(db, command, args)
     print(data(result))

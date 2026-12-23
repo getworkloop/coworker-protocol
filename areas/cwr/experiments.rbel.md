@@ -6,37 +6,28 @@ Anyone with direct file access can inspect it. Use simulated data only.
 
 ## Preserve saved evidence
 
-The adapter stores data as JSON without evaluating saved text. Tag
-symbols and lists to distinguish a room name from a person's words.
+A saved assessment looks like `'((score 2) (reason "Good choice."))`.
+The quote distinguishes new entries from older JSON. The archive returns
+the data inside the quote. Its reader never evaluates saved expressions.
+
+The adapter compares old and new evidence in the same RBel spelling.
+If two cases show the reviewer the same outcome, one answer still covers
+both, even when the cases were saved by different versions.
 
 ```rbel code=experiment-store
 (namespace cwr)
 (require "runtime.rbel.md")
-(define-function pack (x)
-  (if (not x) '(array)
-      (string? x) x
-      (identical? (type x) 'symbol) (list 'array "s" (symbol-to-text x))
-      (integer? x) x
-      (list? x) (prepend (prepend (map x pack) "l") 'array)
-      (error 'unsupported-experiment-data)))
-(define-function unpack (x)
-  (if (or (not x) (string? x) (integer? x)) x
-      (= (first x) "s") (text-to-symbol (second x))
-      (= (first x) "l") (map (rest x) unpack)
-      (error 'invalid-experiment-data)))
-(define-function encode (x) (std/json/encode-tagged (pack x)))
-(define-function arrays (value)
-  (if (and (pair? value) (identical? (first value) 'array)) (map (rest value) arrays) value))
-(define-function parse (text) (arrays (std/json/decode-tagged text)))
-(define-function decode (text) (if text (unpack (parse text))))
+(define-function encode (value)
+  (append "'" (rbel/capability "write-datum" value)))
+(define-function decode (text)
+  (when text (rbel/capability "read-datum" text)))
 ```
 
 ## Ask the archive for one transaction
 
 Send one named RBel call to the [adapter](adapters/review_store.py).
 For example, `(next "review.sqlite")` returns a token and the saved
-evidence, or `()` when the review is complete. The adapter passes saved
-text through unchanged. Only the archive reader decodes that text.
+evidence, or `()` when the review is complete.
 SQLite case IDs come back as decimal text so even large IDs become
 ordinary RBel integers.
 
