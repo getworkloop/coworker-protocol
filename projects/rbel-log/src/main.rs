@@ -1,3 +1,4 @@
+mod graph_output;
 mod snapshot;
 use rbel_host::{wire, JsonSchema, RbelHost, RbelValue as Value};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
@@ -159,7 +160,7 @@ fn main() -> Result<()> {
             };
             let source = std::fs::read_to_string(file)?;
             let reply = host.eval_text_value("graph-terminal/run-file", &source)?;
-            println!("{}", if rbel_output { wire::render(&reply)? } else { reply.to_json()? });
+            println!("{}", graph_output::render(&reply, rbel_output)?);
             return Ok(());
         }
         host.eval_value("(do (set graph-args nil) \"ok\")")?;
@@ -169,12 +170,16 @@ fn main() -> Result<()> {
                 arg.to_str().ok_or("expected UTF-8 arguments")?,
             )?;
         }
-        if json_output || rbel_output {
-            let reply = host.eval_value("(graph-terminal/run (reverse graph-args) t)")?;
-            println!("{}", if rbel_output { wire::render(&reply)? } else { reply.to_json()? });
+        let structured = json_output || rbel_output;
+        let reply = host.eval_value(if structured {
+            "(graph-terminal/run (reverse graph-args) t)"
         } else {
-            let text = host.eval_value("(graph-terminal/run (reverse graph-args) nil)")?;
-            println!("{}", text.as_text()?);
+            "(graph-terminal/run (reverse graph-args) nil)"
+        })?;
+        if !structured && reply.is_text() {
+            println!("{}", reply.as_text()?);
+        } else {
+            println!("{}", graph_output::render(&reply, rbel_output)?);
         }
         return Ok(());
     }
