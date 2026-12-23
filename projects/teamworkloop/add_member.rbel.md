@@ -22,7 +22,9 @@ publish the new file after CWR verifies every reader's history.
 
 A log entry can hold one commit or a batch of commits. Read them in
 order so each conversation keeps its latest row. A commit that only
-saves a retry receipt has no rows.
+saves a retry receipt has no rows. A coworker can have a symbol such
+as `builder` for a reference. Only structured references have a resource
+kind in the second position.
 
 ```rbel code
 (set current nil version nil)
@@ -32,7 +34,7 @@ saves a retry receipt has no rows.
     (set version stamp)
     (map rows (function (row)
       (let ref (first row)
-        (when (identical? (second ref) 'conversation)
+        (when (and (pair? ref) (identical? (second ref) 'conversation))
           (set current (put ref (list row) current))))))))
 (define-function inspect-log (db revision)
   (let header (log/decode--entry (field (first (sql db "SELECT entry FROM log WHERE position=1")) "entry"))
