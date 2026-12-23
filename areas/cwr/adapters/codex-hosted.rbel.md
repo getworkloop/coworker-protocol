@@ -371,8 +371,11 @@ the callback. A history update ends before `respond`.
 Suppose message 42 asks for a reply. The worker saves the answer with
 source 42 before it emits the result. If the host misses that result
 and sends 42 again with the saved checkpoint, it gets the same answer.
-Run `deno run -A projects/teamworkloop/io.ts test_assistant` from the
-repository root after [building the host](../../../projects/teamworkloop/README.md#start-the-host).
+After [building the host](../../../projects/teamworkloop/README.md#start-the-host),
+run `deno run -A projects/teamworkloop/test_checkpoint.ts` from the
+repository root. The [test](../../../projects/teamworkloop/test_checkpoint.ts)
+retries a delivery and checks that the stand-in for Codex receives no
+new events.
 
 `bel/whilet` binds each input line to `line` and stops at end of input.
 

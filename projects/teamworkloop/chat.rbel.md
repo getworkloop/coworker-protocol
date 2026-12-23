@@ -95,8 +95,11 @@ through each subscriber’s own session, even on retry.
         (send-event socket "reaction-state" n source (third result)))))))
 ```
 
-Desktop v2 gets a catalog before any messages. During maintenance the
-host reads the saved catalog and omits live capabilities.
+For a full replay, Desktop v2 receives each conversation followed by
+its messages. When the host accepts a resume plan, it sends all the
+conversation rows first. Then `resume-finish` sends the missing messages.
+During maintenance the host reads the saved catalog and leaves the
+live catalog and typing options out of the greeting.
 
 ```rbel code
 (define-function replay--desktop (peer name resume)
@@ -369,8 +372,7 @@ toggle sees the latest value.
   (with (request (client/request line desktop (if (contains? observers peer) "observer" admission))
          op (record/get request "operation")
          receipt (record/get request "receipt")
-         n (record/get request "conversation")
-         text (record/get request "text"))
+         n (record/get request "conversation"))
     (if (= op "observations")
         (if (= admission "running")
             (send-line peer (store/frame store op name receipt (record/get request "observation") n))
@@ -398,7 +400,9 @@ toggle sees the latest value.
           (if (= admission "running") (advance-read peer name n (record/get request "message") receipt)
               (let current (first (store/query-fields store "read-position" "member" name "conversation" n))
                 (send-event peer "read-position" n current receipt "maintenance"))))
-        (= op "send") (post-message peer name desktop receipt n text (record/get request "files"))
+        (= op "send")
+        (post-message peer name desktop receipt n
+                      (record/get request "text") (record/get request "files"))
         (handle--management-request peer name receipt n op request))))
 ```
 
@@ -559,7 +563,7 @@ above.
       (handle--line peer line)))
 ```
 
-## Start the host and handle one event at a time
+## Host
 
 Create the certificate and both invitations in a private sibling directory.
 Publish the room with one rename so a failed first start leaves the room
@@ -638,16 +642,26 @@ Wait for admission before accepting keyboard input.
 
 ## Try a reconnect
 
-After [building the host](README.md#start-the-host), run the first command
-in one terminal and the second in another on the same machine.
+After [building the host](README.md#start-the-host), run these commands
+from the repository root. The host creates invitations and a message
+log in a temporary directory and listens on the local machine.
 
 ```sh
-deno run -A projects/teamworkloop/io.ts chat host "$HOME/.teamworkloop-launch"
-deno run -A projects/teamworkloop/io.ts chat join 127.0.0.1 "$HOME/.teamworkloop-launch/randall.invite"
+room="$(mktemp -d)/room"
+echo "$room/randall.invite"
+deno run -A projects/teamworkloop/io.ts chat host "$room"
 ```
 
-Send a line, wait for it to appear, then quit the client and run the
-join command again. The saved line should appear before any new messages.
+Once the host is listening, open a second terminal at the repository
+root. Replace `INVITATION` with the path printed above.
+
+```sh
+deno run -A projects/teamworkloop/io.ts chat join 127.0.0.1 "INVITATION"
+```
+
+Send `hello` and wait for `randall> hello`. Press Ctrl-C in the client
+and run the join command again. The saved line should appear once
+before any new messages. Press Ctrl-C in both terminals when finished.
 
 The commands share a default port. For `--port 9000`, `bel/mem` returns
 the arguments starting at `--port`, so `second` reads `9000`.
