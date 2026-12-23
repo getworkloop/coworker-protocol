@@ -143,7 +143,7 @@ const client = new WorkerTransport(
     lookups.push([name, args]);
     return Promise.resolve(
       name === "cwr_search_conversations"
-        ? [["results", ""], ["next", ""]]
+        ? [["results", []], ["next", null]]
         : null,
     );
   },

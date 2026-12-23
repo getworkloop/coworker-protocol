@@ -3,22 +3,11 @@ import { checkpoint, commit, toolVersion } from "./codex_checkpoint.ts";
 import type { Manifest } from "./attachments.ts";
 
 type Fields = [string, string | number][];
-// The private pipe reads RBel nil as "". The field determines whether
-// that means no matching rows or no continuation.
 export type DiscoveryPage = (
-  | ["results", Fields[] | ""]
+  | ["results", Fields[]]
   | ["conversation", Fields]
-  | ["next", Fields | ""]
+  | ["next", Fields | null]
 )[];
-
-function discoveryText(page: DiscoveryPage | null) {
-  if (page === null) return "null";
-  return printValue(page.map((field) => {
-    const [key, value] = field;
-    if (value !== "") return field;
-    return [key, key === "results" ? [] : null];
-  }));
-}
 
 type Row = [string, string, string, unknown, unknown, number, Manifest];
 export type Delivery = [
@@ -197,7 +186,7 @@ export class WorkerTransport {
             const result = fields
               ? await this.discover(room, source, value, fields)
               : null;
-            this.input(discoveryText(result));
+            this.input(printValue(result));
             break;
           }
           const request = fields && actionArguments(value, fields);

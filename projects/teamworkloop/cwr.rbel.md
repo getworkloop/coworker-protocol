@@ -1496,9 +1496,17 @@ value selects the conversation and defaults to room 1.
 
 The operation selects the named or positional form. For discovery, the
 host sends the job key, tool name, arguments and conversation number.
-A rejected discovery returns `null`.
+The store sends an empty list for no matches and null for no continuation.
+An empty page can still have a cursor. A rejected request returns null
+in place of the entire page.
 
 ```rbel code=dispatch
+(define-function launch/discovery-reply (page)
+  (if (identical? page 'null) page
+      (record/with page
+        "results" (or (record/get page "results") 'empty-list)
+        "next" (or (record/get page "next") 'null))))
+
 (define-function launch/request (args enabled)
   (if (or (contains? '("read-through" "read-position" "history") (first args))
           (and enabled (= (first args) "stop")))
@@ -1548,5 +1556,5 @@ before it announces that the graph is ready.
       (let command (launch/command line)
         (let result (launch/request command enabled)
           (launch/write (first command)
-            (if (= (first command) "discover") (list result) result)))))))
+            (if (= (first command) "discover") (list (launch/discovery-reply result)) result)))))))
 ```
