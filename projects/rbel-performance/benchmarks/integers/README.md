@@ -21,6 +21,7 @@ For a matched comparison, measure the reference revision first and pass its resu
 
 ## What gets checked
 
+- Before timing, inputs runs [a private integer check](wire.rbel.md) in a separate process. It reads the same digits twice, edits one numerator and checks both values.
 - inputs compares the private wire reader, saved datum reader and JSON. grid adds conversion, typed JSON, the existing log codec, SQLite append/read and length. The second request in each process supplies the summary. The raw rows retain the first request.
 - scalar includes comparison, arithmetic, signed wire inputs and adjacent boundaries. loops checks every batch of 32 increments for 1,024 total. controls substitutes self-assignment or writes out the 32 increments. Batch timings are summed per pass.
 - replay drives the real hosted adapter with fixed message text, a fixed checkpoint and either zero or 16 rows. The provider checks item order, cursor, final save and answer. recovery runs the Hello Assistant fixture from the repository through three successive opens, including a retry.
