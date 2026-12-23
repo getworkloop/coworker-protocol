@@ -57,7 +57,7 @@ the timestamp in a form that older hosts can read.
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")
   (let process (store/open db nil)
-    (let sent (store/query process "send" "randall" "key" "a" 1 '(number "1797552000123"))
+    (let sent (store/query process "send" "randall" "key" "a" 1 (rbel/integer/from-text "1797552000123"))
       (assert-equal (second (second (first sent))) "a"))
     (stop process))
   (let packed (encode '(array "list" (array "symbol" "number") "1797552000123"))

@@ -209,13 +209,20 @@ fn decimal(text: &str) -> Result<&str, String> {
     Ok(text)
 }
 
-fn number(text: &str) -> Result<Value, String> {
+fn number(text: &str, private: bool) -> Result<Value, String> {
     decimal(text)?;
-    Ok(text
-        .parse()
-        .ok()
-        .and_then(Value::small_integer)
-        .unwrap_or_else(|| Value::list(vec![Value::symbol("number"), Value::text(text)])))
+    // Small wire integers have editable unary numerators. Keep that behavior
+    // and use compact integers only where the old reader returned a tag.
+    if let Some(value) = text.parse().ok().and_then(Value::small_integer) {
+        return Ok(value);
+    }
+    if private && !text.contains(['.', 'e', 'E']) {
+        return Ok(Value(crate::eval::integer_from_digits(text)));
+    }
+    Ok(Value::list(vec![
+        Value::symbol("number"),
+        Value::text(text),
+    ]))
 }
 
 fn write(value: &Value, out: &mut String, private: bool, depth: usize) -> Result<(), String> {
@@ -448,7 +455,7 @@ impl<'a> Reader<'a> {
         if self.eat("(number ") {
             let text = self.quoted()?;
             self.expect(")")?;
-            return number(&text);
+            return number(&text, self.private);
         }
         if self.rest.trim_start().starts_with("(text ") {
             return self.string().map(|s| Value::text(&s));
@@ -470,7 +477,7 @@ impl<'a> Reader<'a> {
         if self.private && !self.rest.trim_start().starts_with('"') {
             return match self.word() {
                 word @ ("null" | "false" | "t") => Ok(Value::symbol(word)),
-                word => number(word),
+                word => number(word, true),
             };
         }
         if self.eat("null") {
@@ -596,6 +603,45 @@ mod tests {
             render(&parse(public, Input::Tagged).unwrap()).unwrap(),
             public
         );
+    }
+
+    #[test]
+    fn private_integers_survive_both_sides_of_the_unary_limit() {
+        for text in [
+            "999",
+            "1000",
+            "65535",
+            "65536",
+            "-65535",
+            "-65536",
+            "1797552000123",
+            "9007199254740993",
+            "18446744073709551616",
+        ] {
+            let value = parse(text, Input::Value).unwrap();
+            assert_eq!(value.integer_text().as_deref(), Some(text));
+            assert_eq!(render_data(&value, true).unwrap(), text);
+            let call = parse(&format!("(send {text})"), Input::Call).unwrap();
+            assert_eq!(
+                call.items().unwrap()[1].integer_text().as_deref(),
+                Some(text)
+            );
+        }
+        let tagged = r#"(number "65536")"#;
+        assert_eq!(
+            parse(tagged, Input::Value)
+                .unwrap()
+                .integer_text()
+                .as_deref(),
+            Some("65536")
+        );
+        assert_eq!(
+            render(&parse(tagged, Input::Tagged).unwrap()).unwrap(),
+            tagged
+        );
+        for text in [r#""65536""#, "65536.5", "1e3"] {
+            assert!(parse(text, Input::Value).unwrap().integer_text().is_none());
+        }
     }
 
     #[test]

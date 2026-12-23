@@ -66,9 +66,16 @@ and any older directory fields intact when the host commits an edit.
 ```
 
 A post keeps its timestamp and any attached files with the message.
+Older hosts replay large millisecond values as a symbol and decimal text.
+Keep that spelling in saved records so a room can move back to an older
+host. The private reader gives us integers for new posts.
 
 ```rbel code
-; Store time in the same graph transaction as the new publication.
+(define-function saved-time (time)
+  (if (and (integer? time) (or (> time 65535) (< time -65535)))
+      (list 'number (rbel/integer/to-text time))
+      time))
+
 (define-function stamp (instance ref time (optional files) (optional work) (optional schedule))
   (when time
     (with (state (cwr/get--graph-state instance)
@@ -76,7 +83,7 @@ A post keeps its timestamp and any attached files with the message.
             next (+ 1 (first state)))
       (commit--checkpoint instance next
         (list (list ref next (third row)
-          (let data (record/with (third (rest row)) 'posted_ms time)
+          (let data (record/with (third (rest row)) 'posted_ms (saved-time time))
             (if schedule (record/with data 'schedule_ref schedule)
                 work (record/with data 'work_updates work)
                 files (record/with data 'files files) data)))) (third state)))))
@@ -113,9 +120,13 @@ become shared with conversation readers when it runs.
 
 ```rbel code
 (define-function save--schedule (instance ref data)
-  (with (state (cwr/get--graph-state instance) next (+ 1 (first state)))
+  (with (state (cwr/get--graph-state instance) next (+ 1 (first state))
+         interval (record/get data 'interval)
+         saved (record/with data 'due (saved-time (record/get data 'due))
+                 'interval (if (integer? interval)
+                               (list 'number (rbel/integer/to-text interval)) interval)))
     (commit--checkpoint instance next
-      (list (list ref next (list (first (third ref))) data)) (third state))
+      (list (list ref next (list (first (third ref))) saved)) (third state))
     data))
 (export save--schedule)
 ```
