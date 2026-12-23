@@ -1,0 +1,398 @@
+series	case	calls	clear_bytes	growth_bytes	ms	peak_MiB	read_calls	read_requested	requested	result_ms	serve_requested	timeouts
+controls	repeat-only/0				483.505							0
+controls	repeat-only/65536				462.175							0
+controls	unrolled/0				147.39							0
+controls	unrolled/65536				472.388							0
+grid	count-next/128				1.492							0
+grid	count-next/1776				1.99							0
+grid	count-next/2048				2.07							0
+grid	count-next/4093				2.782							0
+grid	count-next/4094											3
+grid	count-next/4096											3
+grid	count-next/4097											3
+grid	count/128				1.48							0
+grid	count/1776				1.926							0
+grid	count/2048				2.02							0
+grid	count/4093				2.564							0
+grid	count/4094				2.581							0
+grid	count/4096				2.58							0
+grid	count/4097											3
+grid	decimal/1000				1.343							0
+grid	decimal/100000				1.317							0
+grid	decimal/128				1.858							0
+grid	decimal/129				1.794							0
+grid	decimal/2048				1.26							0
+grid	decimal/3100				1.232							0
+grid	decimal/32				1.743							0
+grid	decimal/32768				1.256							0
+grid	decimal/4095				1.25							0
+grid	decimal/4096				1.274							0
+grid	decimal/4097				1.26							0
+grid	decimal/65534				1.347							0
+grid	decimal/65535				1.324							0
+grid	decimal/65536				1.298							0
+grid	decimal/65537				1.343							0
+grid	decimal/9007199254740993				1.408							0
+grid	decimal/998				2.599							0
+grid	decimal/999				2.54							0
+grid	json/1000				1.047							0
+grid	json/100000				1.039							0
+grid	json/128				1.464							0
+grid	json/129				1.377							0
+grid	json/2048				1.0							0
+grid	json/3100				0.995							0
+grid	json/32				1.365							0
+grid	json/32768				1.046							0
+grid	json/4095				0.965							0
+grid	json/4096				0.97							0
+grid	json/4097				1.003							0
+grid	json/65534				1.037							0
+grid	json/65535				1.034							0
+grid	json/65536				1.041							0
+grid	json/65537				1.011							0
+grid	json/9007199254740993				1.046							0
+grid	json/998				1.64							0
+grid	json/999				1.618							0
+grid	log-codec/1000				1.594							0
+grid	log-codec/100000				1.61							0
+grid	log-codec/128				2.103							0
+grid	log-codec/129				2.128							0
+grid	log-codec/2048				1.524							0
+grid	log-codec/3100				1.498							0
+grid	log-codec/32				2.007							0
+grid	log-codec/32768				1.534							0
+grid	log-codec/4095				1.503							0
+grid	log-codec/4096				1.581							0
+grid	log-codec/4097				1.51							0
+grid	log-codec/65534				1.603							0
+grid	log-codec/65535				1.576							0
+grid	log-codec/65536				1.602							0
+grid	log-codec/65537				1.609							0
+grid	log-codec/9007199254740993				1.693							0
+grid	log-codec/998				3.857							0
+grid	log-codec/999				3.697							0
+grid	noop/1000				0.968							0
+grid	noop/100000				1.024							0
+grid	noop/128				1.425							0
+grid	noop/129				1.336							0
+grid	noop/2048				1.021							0
+grid	noop/3100				1.016							0
+grid	noop/32				1.329							0
+grid	noop/32768				0.999							0
+grid	noop/4095				0.947							0
+grid	noop/4096				0.964							0
+grid	noop/4097				1.019							0
+grid	noop/65534				1.004							0
+grid	noop/65535				1.006							0
+grid	noop/65536				1.029							0
+grid	noop/65537				0.996							0
+grid	noop/9007199254740993				1.023							0
+grid	noop/998				1.566							0
+grid	noop/999				1.607							0
+grid	sqlite/1000				4.77							0
+grid	sqlite/100000				5.072							0
+grid	sqlite/128				5.251							0
+grid	sqlite/129				5.254							0
+grid	sqlite/2048				4.461							0
+grid	sqlite/3100				4.797							0
+grid	sqlite/32				5.22							0
+grid	sqlite/32768				4.728							0
+grid	sqlite/4095				4.575							0
+grid	sqlite/4096				4.85							0
+grid	sqlite/4097				4.84							0
+grid	sqlite/65534				5.075							0
+grid	sqlite/65535				5.102							0
+grid	sqlite/65536				4.919							0
+grid	sqlite/65537				4.977							0
+grid	sqlite/9007199254740993				5.187							0
+grid	sqlite/998				7.225							0
+grid	sqlite/999				6.905							0
+grid	wire-json/1000				2.668							0
+grid	wire-json/100000				4.098							0
+grid	wire-json/128				2.929							0
+grid	wire-json/129				2.759							0
+grid	wire-json/2048				2.847							0
+grid	wire-json/3100				2.694							0
+grid	wire-json/32				2.714							0
+grid	wire-json/32768				22.593							0
+grid	wire-json/4095				3.024							0
+grid	wire-json/4096				20.664							0
+grid	wire-json/4097				21.266							0
+grid	wire-json/65534				27.036							0
+grid	wire-json/65535				27.495							0
+grid	wire-json/65536				4.099							0
+grid	wire-json/65537				4.182							0
+grid	wire-json/9007199254740993				4.217							0
+grid	wire-json/998				3.186							0
+grid	wire-json/999				3.15							0
+grid	wire/1000				1.721							0
+grid	wire/100000				2.115							0
+grid	wire/128				1.436							0
+grid	wire/129				1.359							0
+grid	wire/2048				1.91							0
+grid	wire/3100				2.177							0
+grid	wire/32				1.348							0
+grid	wire/32768				31.743							0
+grid	wire/4095				2.308							0
+grid	wire/4096				27.738							0
+grid	wire/4097				28.679							0
+grid	wire/65534				37.094							0
+grid	wire/65535				37.689							0
+grid	wire/65536				2.153							0
+grid	wire/65537				2.14							0
+grid	wire/9007199254740993				2.191							0
+grid	wire/998				1.622							0
+grid	wire/999				1.651							0
+heap-controls	repeat-only/0	3166181.0							422811968.0			0
+heap-controls	repeat-only/65536	3129381.0							418487248.0			0
+heap-controls	unrolled/0	957663.0							154062320.0			0
+heap-controls	unrolled/65536	2949909.0							444227834.0			0
+heap-grid	count-next/128	1103.0							159004.0			0
+heap-grid	count-next/1776	3918.0							646488.0			0
+heap-grid	count-next/2048	4462.0							737880.0			0
+heap-grid	count-next/4093	8552.0							1425000.0			0
+heap-grid	count-next/4094											3
+heap-grid	count-next/4096											3
+heap-grid	count-next/4097											3
+heap-grid	count/128	920.0							130112.0			0
+heap-grid	count/1776	2087.0							340732.0			0
+heap-grid	count/2048	2359.0							386428.0			0
+heap-grid	count/4093	4404.0							729988.0			0
+heap-grid	count/4094	4405.0							730156.0			0
+heap-grid	count/4096	4407.0							730492.0			0
+heap-grid	count/4097											3
+heap-grid	decimal/1000	2564.0							329288.0			0
+heap-grid	decimal/100000	2592.0							332728.0			0
+heap-grid	decimal/128	3735.0							543120.0			0
+heap-grid	decimal/129	3738.0							543536.0			0
+heap-grid	decimal/2048	2655.0							339220.0			0
+heap-grid	decimal/3100	2585.0							331580.0			0
+heap-grid	decimal/32	3145.0							428260.0			0
+heap-grid	decimal/32768	2749.0							349640.0			0
+heap-grid	decimal/4095	2676.0							341512.0			0
+heap-grid	decimal/4096	2683.0							342276.0			0
+heap-grid	decimal/4097	2690.0							343040.0			0
+heap-grid	decimal/65534	2728.0							347348.0			0
+heap-grid	decimal/65535	2735.0							348112.0			0
+heap-grid	decimal/65536	2742.0							348876.0			0
+heap-grid	decimal/65537	2749.0							349640.0			0
+heap-grid	decimal/9007199254740993	3240.0							406424.0			0
+heap-grid	decimal/998	8338.0							1344764.0			0
+heap-grid	decimal/999	8341.0							1345180.0			0
+heap-grid	json/1000	389.0							52085.0			0
+heap-grid	json/100000	397.0							53531.0			0
+heap-grid	json/128	514.0							73290.0			0
+heap-grid	json/129	515.0							73458.0			0
+heap-grid	json/2048	389.0							52085.0			0
+heap-grid	json/3100	389.0							52085.0			0
+heap-grid	json/32	417.0							56991.0			0
+heap-grid	json/32768	395.0							53192.0			0
+heap-grid	json/4095	389.0							52085.0			0
+heap-grid	json/4096	389.0							52085.0			0
+heap-grid	json/4097	389.0							52085.0			0
+heap-grid	json/65534	395.0							53192.0			0
+heap-grid	json/65535	395.0							53192.0			0
+heap-grid	json/65536	395.0							53192.0			0
+heap-grid	json/65537	395.0							53192.0			0
+heap-grid	json/9007199254740993	424.0							58857.0			0
+heap-grid	json/998	1384.0							219450.0			0
+heap-grid	json/999	1385.0							219618.0			0
+heap-grid	log-codec/1000	3947.0							504172.0			0
+heap-grid	log-codec/100000	3984.0							509196.0			0
+heap-grid	log-codec/128	5402.0							763764.0			0
+heap-grid	log-codec/129	6440.0							937580.0			0
+heap-grid	log-codec/2048	4038.0							514104.0			0
+heap-grid	log-codec/3100	3968.0							506464.0			0
+heap-grid	log-codec/32	4783.0							643616.0			0
+heap-grid	log-codec/32768	4138.0							525604.0			0
+heap-grid	log-codec/4095	4059.0							516396.0			0
+heap-grid	log-codec/4096	4066.0							517160.0			0
+heap-grid	log-codec/4097	4073.0							517924.0			0
+heap-grid	log-codec/65534	4117.0							523312.0			0
+heap-grid	log-codec/65535	4124.0							524076.0			0
+heap-grid	log-codec/65536	4131.0							524840.0			0
+heap-grid	log-codec/65537	4138.0							525604.0			0
+heap-grid	log-codec/9007199254740993	4674.0							591396.0			0
+heap-grid	log-codec/998	15967.0							2533467.0			0
+heap-grid	log-codec/999	15980.0							2533339.0			0
+heap-grid	noop/1000	232.0							32012.0			0
+heap-grid	noop/100000	232.0							32012.0			0
+heap-grid	noop/128	232.0							32012.0			0
+heap-grid	noop/129	232.0							32012.0			0
+heap-grid	noop/2048	232.0							32012.0			0
+heap-grid	noop/3100	232.0							32012.0			0
+heap-grid	noop/32	232.0							32012.0			0
+heap-grid	noop/32768	232.0							32012.0			0
+heap-grid	noop/4095	232.0							32012.0			0
+heap-grid	noop/4096	232.0							32012.0			0
+heap-grid	noop/4097	232.0							32012.0			0
+heap-grid	noop/65534	232.0							32012.0			0
+heap-grid	noop/65535	232.0							32012.0			0
+heap-grid	noop/65536	232.0							32012.0			0
+heap-grid	noop/65537	232.0							32012.0			0
+heap-grid	noop/9007199254740993	232.0							32012.0			0
+heap-grid	noop/998	232.0							32012.0			0
+heap-grid	noop/999	232.0							32012.0			0
+heap-grid	sqlite/1000	27400.0							3815138.0			0
+heap-grid	sqlite/100000	27507.0							3797696.0			0
+heap-grid	sqlite/128	28811.0							4045993.0			0
+heap-grid	sqlite/129	29645.0							4173737.0			0
+heap-grid	sqlite/2048	27435.0							3808414.0			0
+heap-grid	sqlite/3100	27137.0							3736198.0			0
+heap-grid	sqlite/32	28344.0							3934932.0			0
+heap-grid	sqlite/32768	27239.0							3756919.0			0
+heap-grid	sqlite/4095	27382.0							3792922.0			0
+heap-grid	sqlite/4096	27595.0							3807414.0			0
+heap-grid	sqlite/4097	27458.0							3797186.0			0
+heap-grid	sqlite/65534	27430.0							3796339.0			0
+heap-grid	sqlite/65535	27494.0							3800211.0			0
+heap-grid	sqlite/65536	27495.0							3801427.0			0
+heap-grid	sqlite/65537	27364.0							3794063.0			0
+heap-grid	sqlite/9007199254740993	28224.0							3882942.0			0
+heap-grid	sqlite/998	39079.0							5765600.0			0
+heap-grid	sqlite/999	39049.0							5763920.0			0
+heap-grid	wire-json/1000	9733.0							1632587.0			0
+heap-grid	wire-json/100000	21821.0							3274156.0			0
+heap-grid	wire-json/128	8982.0							1464120.0			0
+heap-grid	wire-json/129	8985.0							1470600.0			0
+heap-grid	wire-json/2048	10782.0							1857803.0			0
+heap-grid	wire-json/3100	11835.0							2132843.0			0
+heap-grid	wire-json/32	8786.0							1426917.0			0
+heap-grid	wire-json/32768	170812.0							26714242.0			0
+heap-grid	wire-json/4095	12830.0							2300003.0			0
+heap-grid	wire-json/4096	142174.0							20523423.0			0
+heap-grid	wire-json/4097	142130.0							20716207.0			0
+heap-grid	wire-json/65534	203579.0							33791794.0			0
+heap-grid	wire-json/65535	203580.0							33791962.0			0
+heap-grid	wire-json/65536	22036.0							3293846.0			0
+heap-grid	wire-json/65537	22073.0							3295410.0			0
+heap-grid	wire-json/9007199254740993	22489.0							3361504.0			0
+heap-grid	wire-json/998	10725.0							1799448.0			0
+heap-grid	wire-json/999	10727.0							1799784.0			0
+heap-grid	wire/1000	1322.0							213260.0			0
+heap-grid	wire/100000	320.0							45212.0			0
+heap-grid	wire/128	450.0							66764.0			0
+heap-grid	wire/129	451.0							66932.0			0
+heap-grid	wire/2048	2370.0							389324.0			0
+heap-grid	wire/3100	3422.0							566060.0			0
+heap-grid	wire/32	354.0							50636.0			0
+heap-grid	wire/32768	33091.0							5550476.0			0
+heap-grid	wire/4095	4417.0							733220.0			0
+heap-grid	wire/4096	4418.0							733388.0			0
+heap-grid	wire/4097	4419.0							733556.0			0
+heap-grid	wire/65534	65857.0							11055164.0			0
+heap-grid	wire/65535	65858.0							11055332.0			0
+heap-grid	wire/65536	319.0							45044.0			0
+heap-grid	wire/65537	319.0							45044.0			0
+heap-grid	wire/9007199254740993	333.0							47844.0			0
+heap-grid	wire/998	1320.0							212924.0			0
+heap-grid	wire/999	1321.0							213092.0			0
+heap-inputs	datum/1000	324.0							45388.0			0
+heap-inputs	datum/4096	324.0							45388.0			0
+heap-inputs	datum/65535	327.0							45940.0			0
+heap-inputs	datum/65536	327.0							45940.0			0
+heap-inputs	datum/9007199254740993	341.0							48740.0			0
+heap-inputs	datum/999	1321.0							213092.0			0
+heap-inputs	json/1000	389.0							52085.0			0
+heap-inputs	json/4096	389.0							52085.0			0
+heap-inputs	json/65535	395.0							53192.0			0
+heap-inputs	json/65536	395.0							53192.0			0
+heap-inputs	json/9007199254740993	424.0							58857.0			0
+heap-inputs	json/999	1385.0							219618.0			0
+heap-inputs	wire/1000	1322.0							213260.0			0
+heap-inputs	wire/4096	4418.0							733388.0			0
+heap-inputs	wire/65535	65858.0							11055332.0			0
+heap-inputs	wire/65536	319.0							45044.0			0
+heap-inputs	wire/9007199254740993	333.0							47844.0			0
+heap-inputs	wire/999	1321.0							213092.0			0
+heap-loops	counter/0	3723973.0							514726208.0			0
+heap-loops	counter/100000	5685464.0							801194495.0			0
+heap-loops	counter/3072	5682392.0							800625157.0			0
+heap-loops	counter/4070	5682392.0							800625157.0			0
+heap-loops	counter/65504	5684440.0							801008130.0			0
+heap-loops	counter/65536	5684440.0							801008130.0			0
+heap-loops	counter/960	4707013.0							679876928.0			0
+heap-replay	replay/65536/0						65986.0	11078724.0			41612282.0	0
+heap-replay	replay/65536/16						1115794.0	187483476.0			71532300.0	0
+heap-replay	replay/65544/0						65986.0	11078724.0			41470642.0	0
+heap-replay	replay/65544/16						591574.0	99416628.0			69629643.0	0
+heap-replay	replay/65552/0						65986.0	11078724.0			41499318.0	0
+heap-replay	replay/65552/16						67290.0	11339028.0			70334703.0	0
+heap-retention	discard/128		-18624	0								0
+heap-retention	discard/4096		-680584	0								0
+heap-retention	discard/65535		-11002336	0								0
+heap-retention	discard/65536		7864	0								0
+heap-retention	keep/128		-3206416	2833920								0
+heap-retention	keep/4096		-93860840	82828800								0
+heap-retention	keep/65535		-187192064	165179880								0
+heap-retention	keep/65536		-9592	20520								0
+heap-retention	noop/128		4704	0								0
+heap-retention	noop/4096		8504	-48								0
+heap-retention	noop/65535		8504	-48								0
+heap-retention	noop/65536		8504	-48								0
+inputs	datum/1000				1.557							0
+inputs	datum/4096				1.641							0
+inputs	datum/65535				1.649							0
+inputs	datum/65536				1.642							0
+inputs	datum/9007199254740993				1.702							0
+inputs	datum/999				2.569							0
+inputs	json/1000				1.661							0
+inputs	json/4096				1.514							0
+inputs	json/65535				1.602							0
+inputs	json/65536				1.602							0
+inputs	json/9007199254740993				1.78							0
+inputs	json/999				2.439							0
+inputs	wire/1000				2.324							0
+inputs	wire/4096				48.118							0
+inputs	wire/65535				60.752							0
+inputs	wire/65536				3.563							0
+inputs	wire/9007199254740993				3.814							0
+inputs	wire/999				2.665							0
+loops	counter/0				475.786							0
+loops	counter/100000				774.751							0
+loops	counter/3072				777.452							0
+loops	counter/4070				774.769							0
+loops	counter/65504				776.034							0
+loops	counter/65536				773.709							0
+loops	counter/960				526.091							0
+recovery	create				2443.68							0
+recovery	resume				2234.59							0
+recovery	retry				2379.96							0
+replay	replay/65536/0					41.25				375.97		0
+replay	replay/65536/16					236.94				747.43		0
+replay	replay/65544/0					41.28				375.64		0
+replay	replay/65544/16					139.34				550.73		0
+replay	replay/65552/0					42.02				375.52		0
+replay	replay/65552/16					42.55				397.07		0
+scalar	add-counts/2047				35.852							0
+scalar	add-counts/2048				36.042							0
+scalar	add-counts/2049											3
+scalar	add-counts/3100											3
+scalar	add-counts/32				9.628							0
+scalar	div/1000				5.984							0
+scalar	div/32				15.693							0
+scalar	div/512				101.563							0
+scalar	div/998				937.427							0
+scalar	ge-counts/2047				33.466							0
+scalar	ge-counts/2048				33.212							0
+scalar	ge-counts/2049				274.752							0
+scalar	ge-counts/3100											3
+scalar	ge-counts/32				9.442							0
+scalar	le-counts/2047				31.637							0
+scalar	le-counts/2048				31.432							0
+scalar	le-counts/2049				31.358							0
+scalar	le-counts/3100				31.331							0
+scalar	le-counts/32				9.684							0
+scalar	mod/1000				7.831							0
+scalar	mod/128				9.504							0
+scalar	mod/129				76.621							0
+scalar	mod/998											3
+scalar	sub-counts/2047				34.302							0
+scalar	sub-counts/2048				34.107							0
+scalar	sub-counts/2049											3
+scalar	sub-counts/3100											3
+scalar	sub-counts/32				9.686							0
+scalar	wire/-1				28.528							0
+scalar	wire/-65535				51.471							0
+scalar	wire/-65536				10.034							0
+scalar	wire/0				8.253							0

@@ -1,0 +1,27 @@
+# RBel integer regression suite
+
+Run from a clean checkout of Coworker Protocol on macOS or Linux with Python 3.10+ and the development shell. The suite uses a temporary SQLite database and a scripted provider. No graph credentials or live model are required. Each series holds the shared RBel timing lock.
+
+~~~sh
+suite=projects/rbel-performance/benchmarks/integers
+python3 -B "$suite/test_regression.py"
+nix develop -c sh "$suite/build.sh"
+python3 -B "$suite/regression.py" tmp/integer-results --standard tmp/standard --measured tmp/measured --save tmp/integer-summary.tsv
+~~~
+
+The build script uses a disposable archive of HEAD in tmp/measure. Start in a fresh worktree so existing measurements are safe. Leave FIXTURE_IMAGES unset to build startup images from source. For a fast check against an existing ordinary rbel-log, use a new output directory and select only the desired series.
+
+~~~sh
+python3 -B "$suite/regression.py" tmp/short --standard tmp/standard --sets inputs replay
+~~~
+
+For a matched comparison, measure the reference revision first and pass its results directory or summary file with --baseline. Use the same host and build profile for both. The included baseline is an exploratory snapshot from 06e870f7 on shared M2 Max machines. Its absolute times are not portable. An invocation with an existing output directory and no binary arguments compares saved data without re-running the workload.
+
+## What gets checked
+
+- inputs compares the private wire reader, saved datum reader and JSON. grid adds conversion, typed JSON, the existing log codec, SQLite append/read and length. The second request in each process supplies the summary. The raw rows retain the first request.
+- scalar includes comparison, arithmetic, signed wire inputs and adjacent boundaries. loops checks every batch of 32 increments for 1,024 total. controls substitutes self-assignment or writes out the 32 increments. Batch timings are summed per pass.
+- replay drives the real hosted adapter with fixed message text, a fixed checkpoint and either zero or 16 rows. The provider checks item order, cursor, final save and answer. recovery runs the Hello Assistant fixture from the repository through three successive opens, including a retry.
+- heap series count Rust global allocator calls, cumulative requested bytes and live byte differences. The private meter is compiled into a disposable copy only. For replay, it wraps input decoding and delivery separately. For scalar operations it excludes output formatting. For retention, it includes the full request and output. After two warmup batches it measures 15 more, then checks the retained list length and clears it. The control deliberately retains one value per batch at 65,535 and 65,536 or eight at smaller sizes.
+
+Each set runs three passes, reversing case order on the second where order is independent. The runner stops on mismatched results, missing inputs or added timeouts and flags fivefold increases reaching 50 ms or 1 MiB for byte metrics. It reports historical timeouts separately. The baseline contains 42 one-second expirations across 14 cases, counting ordinary and diagnostic modes separately. An unchanged timeout is still unresolved. Inspect the raw data and use the performance experiment protocol before accepting a change. The broader Wasm and large replay surveys remain separate from this native screen.
