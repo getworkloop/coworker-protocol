@@ -598,6 +598,7 @@ thread_local! {
 #[cfg(rbel_startup_images)]
 #[derive(Default)]
 pub(super) struct ApplicationFoldProof {
+    tried_public_count: bool,
     operator: std::rc::Weak<super::Closure>,
     writes: u64,
     expansion: u64,
@@ -656,7 +657,7 @@ pub(super) fn try_application_fold(
     machine.scope = caller.scope;
     machine.depth = caller.depth;
     if functions.len() == 3 && matches!(inner, Value::Primitive(Primitive::Cdr)) {
-        if let Some(result) = repeated_tail_add(e, closure, functions, &inputs, machine, public_root) {
+        if let Some(result) = repeated_tail_add(e, closure, functions, &inputs, machine, public_root, proof) {
             return Some(result);
         }
     }
@@ -685,7 +686,10 @@ pub(super) fn try_application_fold(
 fn repeated_tail_add(
     e: &Evaluator, operator: &Rc<super::Closure>, functions: &[Value], inputs: &[Value],
     machine: &mut super::Machine, public_root: Option<&Rc<super::Closure>>,
+    proof: &mut ApplicationFoldProof,
 ) -> Option<Step> {
+    // After a failed public walk, do not rescan each suffix privately.
+    if proof.tried_public_count { return None; }
     let [Value::Pair(first)] = inputs else { return None };
     if !matches!(first.borrow().1, Value::Pair(_)) || !e.private_controls_current() { return None; }
     let [Value::Closure(step), Value::Closure(recur), Value::Primitive(Primitive::Cdr)] = functions
@@ -734,11 +738,16 @@ fn repeated_tail_add(
     let unit = trusted_unit(e)?;
     let mut total = whole_length(&initial, MAX_ADD_DIGITS)?;
     let addend = whole_length(&literal, MAX_ADD_DIGITS)?;
-    // A checked public count has one output cell per input cell and no
-    // pending private calls. Its speculative depth limit is not a Bel limit.
-    // Private calls and other recurrences retain both original bounds.
-    let public_count = total == 0 && addend == 1 && machine.frames.is_empty()
-        && public_root.is_some_and(|root| Rc::ptr_eq(root, recur));
+    // On a cold call the expansion can become ready after a few steps.
+    // Only the same unary increment may be waiting for the result.
+    let public_count = total == 0 && addend == 1
+        && public_root.is_some_and(|root| Rc::ptr_eq(root, recur))
+        && machine.frames.iter().all(|frame| matches!(&frame.continuation,
+            super::Continuation::Arguments { callable, operands, index: 0 }
+                if operands.len() == 1 && identical(callable, &functions[0])));
+    proof.tried_public_count = public_count;
+    #[cfg(test)]
+    RECURRENCE_SCANS.set(RECURRENCE_SCANS.get() + 1);
     let mut checkpoint = None;
     let mut rest = inputs[0].clone();
     let mut length = 0usize;
@@ -755,6 +764,13 @@ fn repeated_tail_add(
         rest = cell.borrow().1.clone();
     }
     if !matches!(rest,Value::Nil) { return None; }
+    if public_count {
+        let pending = machine.frames.len();
+        total = total.checked_add(pending)?;
+        machine.frames.clear();
+        #[cfg(test)]
+        FUSED_ADDS.set(FUSED_ADDS.get() + pending);
+    }
     #[cfg(test)] {
         APPLICATION_FOLDS.set(APPLICATION_FOLDS.get() + length);
         FUSED_ADDS.set(FUSED_ADDS.get() + length - 1);
@@ -765,6 +781,7 @@ fn repeated_tail_add(
 
 #[cfg(all(test, rbel_startup_images))]
 thread_local! {
+    static RECURRENCE_SCANS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static RECURSIVE_ADDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 #[cfg(all(test,rbel_startup_images))]
@@ -807,8 +824,9 @@ fn public_counts_fold_past_private_depth_and_addition_limits() {
         e.fast_library(&[op.clone(), list([items]), Value::Nil, globe.clone()]).unwrap()
     };
     let items = |n| list(std::iter::repeat_n(symbol("item"), n));
-    // Warm the source expansions before checking the work done by one call.
-    call(&mut e, items(8));
+    // A first call can have pending increments before the expansion is warm.
+    let [cold] = fixed_fields(&call(&mut e, items(4097))).unwrap();
+    assert_eq!(whole_length(&cold, 4097), Some(4097));
     for n in [1775, 1776, 2048, 4097] {
         RECURSIVE_ADDS.set(0);
         let [answer] = fixed_fields(&call(&mut e, items(n))).unwrap();
@@ -818,7 +836,9 @@ fn public_counts_fold_past_private_depth_and_addition_limits() {
     // A long improper or cyclic spine must still decline at the bridge.
     let tail = Value::pair(symbol("end"), symbol("bad"));
     let input = Value::list(std::iter::repeat_n(symbol("x"), 2048), tail.clone());
+    RECURRENCE_SCANS.set(0);
     assert!(matches!(call(&mut e, input.clone()), Value::Nil));
+    assert_eq!(RECURRENCE_SCANS.get(), 1);
     let Value::Pair(cell) = &tail else { unreachable!() };
     cell.borrow_mut().1 = tail.clone();
     let cyclic = call(&mut e, input.clone());
