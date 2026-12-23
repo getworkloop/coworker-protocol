@@ -152,7 +152,7 @@ export class WorkerTransport {
       actions: Boolean(actions),
       upgrade,
     };
-    this.input(printValue(Object.entries(delivery)));
+    this.input(printValue(delivery));
     let providerLine: string | undefined;
     while (true) {
       const line = await this.output();

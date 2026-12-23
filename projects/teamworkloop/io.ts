@@ -466,7 +466,7 @@ function validObservation(score: unknown, reason: unknown) {
         reason.length <= 2000));
 }
 function actionRequest(room: number, row: unknown[], call: unknown) {
-  const [source, version, address, input] = row;
+  const [, , address, input] = row;
   if (address === "@assistant--react--message") {
     const { operation, emoji } = input as Record<string, unknown>;
     if (
@@ -484,12 +484,11 @@ function actionRequest(room: number, row: unknown[], call: unknown) {
   }
   return new Promise<unknown[]>((resolve) => {
     pendingActions.set(room, resolve);
-    const fields = input === null
-      ? null
-      : Object.entries(input as Record<string, unknown>);
-    const payload = [source, version, address, fields];
-    if (address === "@assistant--react--message") payload.push(call);
-    emit("action", room, payload);
+    emit(
+      "action",
+      room,
+      address === "@assistant--react--message" ? [...row, call] : row,
+    );
   });
 }
 async function respond(delivery: Delivery) {
@@ -912,11 +911,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           receipt: r[0],
           operation: r[1],
           coworker: r[2],
-          payload: !valid || !ok
-            ? null
-            : r[1] === "edit-coworker"
-            ? Object.entries(payload)
-            : payload,
+          payload: valid && ok ? payload : null,
         };
       }
       if (!Number.isSafeInteger(r[2]) || r[2] < 1) return null;
@@ -1249,7 +1244,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       ) {
         throw Error("Missing recovery handshake before store startup");
       }
-      return start(a, b || Deno.cwd(), c || {});
+      return start(a, b || Deno.cwd(), Object.fromEntries(c || []));
     case "wait": {
       const p = children.get(a)!;
       if (p.exitCode !== null) return p.exitCode;

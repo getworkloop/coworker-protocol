@@ -53,8 +53,9 @@ and encoding must preserve the difference between `[]` and `""`.
 `io` sends one operation to the adapter and reads one reply. The newline
 ends the request. If the adapter closes the pipe, there is no reply to
 decode. The reader keeps `""`, `()` and `null` distinct as `nil`, `empty-list`
-and `null`. Use `list-values` when consuming a list locally. For an object
-reply, `field` skips the object tag and looks up the named value.
+and `null`. Use `list-values` when consuming a list locally. Read request and SQL fields
+with `record/get`. Only `field` handles tagged objects from older clients
+and saved JSON.
 
 ```rbel code
 (define-function list-values (value)
@@ -158,7 +159,7 @@ conversation 1 without attachments.
       (let request (if (identical? desktop 'v2)
                        (io "request" line admission)
                        (io "desktop-v1-request" line))
-        (when (pair? request) (rest request)))
+        (when (pair? request) request))
       (record/create "operation" "send" "receipt" (io "random" 16)
                      "text" (io "terminalText" line) "conversation" 1 "files" 'empty-list)))
 ```

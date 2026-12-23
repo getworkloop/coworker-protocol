@@ -7,7 +7,7 @@ export function printData(value: unknown): string {
   return render(value, false);
 }
 
-// Private pipes carry lists directly. Public clients still use tagged data.
+// Private pipes carry lists and records directly. Public clients still use tagged data.
 export function printValue(value: unknown): string {
   return render(value, true);
 }
@@ -32,13 +32,11 @@ function render(value: unknown, internal: boolean): string {
     return "(" + items.join(" ") + ")";
   }
   if (typeof value === "object") {
-    return "(object" + Object.entries(value).filter(([, v]) => v !== undefined)
-      .map(([k, v]) =>
-        " (" + render(k, internal) + " " + render(v, internal) + ")"
-      ).join(
-        "",
-      ) +
-      ")";
+    const fields = Object.entries(value).filter(([, v]) => v !== undefined);
+    if (internal) return render(fields, true);
+    return "(object" + fields.map(([key, item]) =>
+      " (" + printData(key) + " " + printData(item) + ")"
+    ).join("") + ")";
   }
   throw Error("Unsupported RBel data");
 }
