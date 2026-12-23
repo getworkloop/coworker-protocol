@@ -857,17 +857,22 @@ Other sessions can register coworkers while the connection stays open.
     (launch/sync)
     (map (cwr/list--coworkers session)
         (function ((ref actions))
-          (list 'object (list "ref" (symbol-to-text ref))
-                        (list "actions" (or (map actions symbol-to-text) 'empty-list)))))))
+          (record/create "actions" (or (map actions symbol-to-text) 'empty-list)
+                         "ref" (symbol-to-text ref))))))
 
-; The host supplies the authenticated member. A retry uses that member's
-; original receipt even if the connection or host has since restarted.
-(define-function launch/changes (payload)
-  (let fields (rest payload)
-    (append (when (get "default" fields)
-              (record/create 'default_integration (text-to-symbol (record/get fields "default"))))
-            (when (get "model" fields) (record/create 'model (record/get fields "model")))
-            (when (get "instructions" fields) (record/create 'instructions (record/get fields "instructions"))))))
+```
+
+The host supplies the authenticated member and checks the edit fields.
+A retry uses that member’s original receipt even after a restart.
+Translate the Desktop field names into the settings CWR uses.
+
+```rbel code=coworker-changes
+(define-function launch/changes (fields)
+  (unless (record? fields) (error 'invalid-edit))
+  (append (when (get "default" fields)
+            (record/create 'default_integration (text-to-symbol (record/get fields "default"))))
+          (when (get "model" fields) (record/create 'model (record/get fields "model")))
+          (when (get "instructions" fields) (record/create 'instructions (record/get fields "instructions")))))
 
 (define-function launch/change-coworker (op name key ref payload)
   (with (writer (launch/session name launch/writers)
@@ -883,7 +888,7 @@ Other sessions can register coworkers while the connection stays open.
             (list "conflict" key (symbol-to-text result))
             (error result))
         (list (if duplicate "coworker-created" "coworker-edited")
-              key (list 'object (list "ref" (symbol-to-text result)))))))))
+              key (record/create "ref" (symbol-to-text result))))))))
 
 ```
 

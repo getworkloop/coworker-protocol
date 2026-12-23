@@ -124,8 +124,16 @@ with tempfile.TemporaryDirectory() as root:
 def check_upgrade(root, has_observations):
     global db
     db = Path(root) / f"upgrade-{has_observations}.sqlite"
-    edit = ["edit-coworker", "randall", "custom", "assistant", {"model": "example"}]
-    assert run(edit)[0][0] == "coworker-edited"
+    edit = ["edit-coworker", "randall", "custom", "assistant", [["model", "example"]]]
+    edited, roster, rejected = run(
+        edit, ["list-coworkers", "randall"],
+        ["edit-coworker", "randall", "invalid", "assistant",
+         [["model", "one"], ["model", "two"]]])
+    assert edited == ["coworker-edited", "custom", [["ref", "assistant"]]]
+    assert all(isinstance(row, list) for row in roster)
+    assistant = next(dict(row) for row in roster if dict(row)["ref"] == "assistant")
+    assert "respond_to--message" in assistant["actions"]
+    assert rejected == ["conflict", "invalid", "invalid-edit"]
     with sqlite3.connect(db) as log:
         pos, raw = log.execute(
             "select position, entry from log order by position desc limit 1").fetchone()
@@ -150,13 +158,13 @@ def check_upgrade(root, has_observations):
         log.execute("update log set entry=? where position=?",
                     (json.dumps(entry, separators=(",", ":")), pos))
 
-    bad = ["edit-coworker", "randall", "flip", "assistant", {"default": "assistant/observe"}]
+    bad = ["edit-coworker", "randall", "flip", "assistant", [["default", "assistant/observe"]]]
     copy = ["duplicate-coworker", "randall", "copy", "reviewer", "assistant"]
-    bad_copy = [*bad[:2], "switch", "reviewer", {"default": "reviewer/assistant/observe"}]
+    bad_copy = [*bad[:2], "switch", "reviewer", [["default", "reviewer/assistant/observe"]]]
     rejected, created, rejected_copy, _, jobs = run(
         bad, copy, bad_copy, ["ask", "randall", "post", "@assistant Hello", 1, 1], ["jobs"])
     assert rejected == ["conflict", "flip", "invalid-edit"], rejected
-    assert created[0] == "coworker-created", created
+    assert created == ["coworker-created", "copy", [["ref", "reviewer"]]], created
     assert rejected_copy == ["conflict", "switch", "invalid-edit"], rejected_copy
     assert len(jobs) == 1
     source = jobs[0][-1]
