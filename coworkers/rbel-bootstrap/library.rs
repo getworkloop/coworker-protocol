@@ -2781,10 +2781,14 @@ mod tests {
         let modulo = evaluate(&mut e, "mod");
         let globe = e.globals["globe"].clone();
         let n = crate::eval::integer_value;
-        for (op, a, b, expected) in [(&modulo, 998, 7, 4), (&modulo, 129, 2, 1),
-                                     (&modulo, 998, 1, 0), (&divide, 998, 2, 499),
-                                     (&divide, 0, 7, 0), (&divide, 129, 129, 1)] {
-            let call = [op.clone(), list([n(a), n(b)]), Value::Nil, globe.clone()];
+        for (name, a, b, expected) in [("mod", 998, 7, 4), ("mod", 129, 2, 1),
+                                       ("mod", 998, 1, 0), ("/", 998, 2, 499),
+                                       ("/", 0, 7, 0), ("/", 129, 129, 1)] {
+            let args = [n(a), n(b)];
+            let direct = base::aot::whole_arithmetic(&e, &args, name).unwrap();
+            assert_eq!(base::aot::whole_length(&direct, 1000), Some(expected));
+            let op = if name == "mod" { &modulo } else { &divide };
+            let call = [op.clone(), list(args), Value::Nil, globe.clone()];
             let [answer] = base::fields(&e.fast_library(&call).unwrap()).expect("expected whole result");
             assert_eq!(base::aot::whole_length(&answer, 1000), Some(expected));
             if expected == 1 {
@@ -2799,7 +2803,9 @@ mod tests {
             }
         }
         assert!(base::aot::whole_arithmetic(&e, &[n(5), n(2)], "/").is_none());
-        crate::assert_value(&evaluate(&mut e, "(= (/ 5 2) 5/2)"), "t");
+        let form = crate::document_repl::read_one(&mut e, "(/ 5 2)").unwrap();
+        let fraction = crate::document_repl::read_one(&mut e, "5/2").unwrap();
+        assert!(crate::eval::structurally_equal(&e.evaluate_bel(form).unwrap(), &fraction));
     }
 
     #[test]
