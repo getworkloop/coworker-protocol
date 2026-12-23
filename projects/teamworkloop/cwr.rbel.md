@@ -394,9 +394,13 @@ Only a queued response triggers a pending event for connected clients.
 
 ## Recover unanswered requests
 
-The host keeps pending work in memory for quick access. On restart, replay
-response transitions in order. Each pending job carries its executor,
-including jobs whose worker never started.
+On restart, the host walks records from oldest to newest to rebuild the
+queue, stops and schedules. Each pending job carries its executor, even
+when its worker never started.
+
+Recovery uses a loop because it only needs the effects of visiting each
+row. Here `each` expands to `map`, which can spend minutes scanning the
+history for compact integers before recovery finishes.
 
 ```rbel code=recovery
 (def launch/recover--response (ref version data)
@@ -413,12 +417,14 @@ including jobs whose worker never started.
 
 (def launch/recover ()
   (set launch/stopped nil)
-  (each row (reverse (second (cwr/get--graph-state launch/instance)))
-    (let (ref version readers data) row
-      (when (pair? ref)
-        (if (identical? (second ref) 'response) (launch/recover--response ref version data)
-            (and (identical? (second ref) 'schedule) (= "pending" (record/get data 'status)))
-            (launch/index ref)))))
+  (let rows (reverse (second (cwr/get--graph-state launch/instance)))
+    (while rows
+      (let (ref version readers data) (first rows)
+        (when (pair? ref)
+          (if (identical? (second ref) 'response) (launch/recover--response ref version data)
+              (and (identical? (second ref) 'schedule) (= "pending" (record/get data 'status)))
+              (launch/index ref))))
+      (set rows (rest rows))))
   (set launch/stopped (reverse launch/stopped)))
 ```
 
