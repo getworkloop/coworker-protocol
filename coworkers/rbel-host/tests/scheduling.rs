@@ -183,3 +183,134 @@ fn primitive_result_keeps_bel_errors_and_values() {
         };
     }
 }
+
+use rbel_host::{Event, HostScheduler, Request, RequestId};
+
+fn submit(queue: &mut HostScheduler, request: Request) -> RequestId {
+    queue
+        .submit(request)
+        .unwrap_or_else(|_| panic!("unexpected saturation"))
+}
+
+#[test]
+fn sustained_arrivals_cannot_starve_cleanup_or_an_older_read() {
+    let mut queue = HostScheduler::new(steps(3), steps(2));
+    let mut host = RbelHost::new().unwrap();
+    let large = || Request::Symbol(SymbolRead::new(&"x".repeat(65536)));
+    let small = || Request::Symbol(SymbolRead::new("bob"));
+    let alice = submit(&mut queue, large());
+    let abandoned = submit(&mut queue, large());
+    let mut bob = submit(&mut queue, small());
+    assert!(queue.cancel(abandoned));
+    assert!(!queue.cancel(abandoned));
+    let rejected = queue
+        .submit(small())
+        .err()
+        .expect("cleanup must count against capacity");
+    let mut completed = 0;
+    let mut batches = 0;
+    let mut alice_turns = 0;
+    let mut alice_done = false;
+    for _ in 0..768 {
+        let (id, event) = queue.run_one(&mut host).unwrap();
+        if id == abandoned {
+            batches += 1;
+            if matches!(event, Event::Cancelled) {
+                assert_eq!(batches, 256);
+                break;
+            }
+            assert!(matches!(event, Event::Cleaning));
+        } else if id == alice {
+            alice_turns += 1;
+            assert!(!alice_done);
+            match event {
+                Event::Suspended => {}
+                Event::SymbolComplete(value) => {
+                    assert_eq!(value.as_symbol().unwrap().len(), 65536);
+                    assert_eq!(alice_turns, 129);
+                    assert!(completed >= 128);
+                    alice_done = true;
+                }
+                _ => panic!("unexpected Alice event"),
+            }
+        } else {
+            assert_eq!(id, bob);
+            let Event::SymbolComplete(value) = event else {
+                panic!()
+            };
+            assert_eq!(value.as_symbol(), Some("bob"));
+            completed += 1;
+            assert!(!queue.cancel(id));
+            bob = submit(&mut queue, small());
+        }
+        assert!(queue.outstanding() <= 3);
+    }
+    assert!(alice_done);
+    assert_eq!(batches, 256);
+    assert_eq!(completed, 255);
+    assert_eq!(queue.outstanding(), 1);
+    let retry = submit(&mut queue, rejected);
+    for wanted in [bob, retry] {
+        let (id, Event::SymbolComplete(_)) = queue.run_one(&mut host).unwrap() else {
+            panic!()
+        };
+        assert_eq!(id, wanted);
+    }
+    assert!(queue.run_one(&mut host).is_none());
+}
+
+#[test]
+fn cancelling_an_expression_does_not_run_its_callback() {
+    let mut host = RbelHost::new().unwrap();
+    let mut queue = HostScheduler::new(steps(1), steps(1));
+    let mut private = RbelHost::new().unwrap();
+    private.bind("stop", |_| panic!("cancelled request resumed"));
+    let id = submit(
+        &mut queue,
+        Request::Expression(
+            private
+                .start_evaluation(r#"(rbel/capability "stop" 'null)"#)
+                .unwrap(),
+        ),
+    );
+    assert!(matches!(
+        queue.run_one(&mut host),
+        Some((_, Event::Suspended))
+    ));
+    assert!(queue.cancel(id));
+    assert!(matches!(queue.run_one(&mut host),Some((x,Event::Cancelled)) if x==id));
+    assert_eq!(queue.outstanding(), 0);
+    assert!(!queue.cancel(id));
+}
+
+#[test]
+fn one_failure_does_not_discard_another_host() {
+    let mut host = RbelHost::new().unwrap();
+    let mut queue = HostScheduler::new(steps(2), steps(17));
+    let expression =
+        |text| Request::Expression(RbelHost::new().unwrap().start_evaluation(text).unwrap());
+    let bad = submit(&mut queue, expression("(bel/err 'oops)"));
+    let good = submit(&mut queue, expression("'ok"));
+    let (mut errors, mut results) = (0, 0);
+    for _ in 0..100_000 {
+        let Some((id, event)) = queue.run_one(&mut host) else {
+            break;
+        };
+        match event {
+            Event::Suspended => {}
+            Event::Failed(error) => {
+                assert_eq!(id, bad);
+                assert!(error.contains("oops"));
+                errors += 1;
+            }
+            Event::ExpressionComplete(mut owner, value) => {
+                assert_eq!(id, good);
+                assert_eq!(value.as_symbol(), Some("ok"));
+                assert_eq!(owner.eval_value("'next").unwrap().as_symbol(), Some("next"));
+                results += 1;
+            }
+            _ => panic!("unexpected event"),
+        }
+    }
+    assert_eq!((errors, results, queue.outstanding()), (1, 1, 0));
+}

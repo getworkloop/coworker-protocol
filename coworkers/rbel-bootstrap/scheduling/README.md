@@ -72,3 +72,35 @@ fn main() -> Result<(), String> {
 Preparing the list is synchronous. Each scan dispatch visits up to 256 characters. A final dispatch returns the value. Buffer growth and creating a contiguous symbol can still take time proportional to the output. Normal Bel primitive dispatch also uses this scan in builds with scheduling enabled. Nested evaluation and compiled shortcuts can still finish within one outer dispatch.
 
 Cancellation transfers the remaining private list to a cleanup handle. Each batch releases up to 256 cells. Drain the handle to completion to avoid a synchronous drop of its remaining list. Cancellation of general expressions still discards the whole host.
+
+## Serving a queue
+
+`HostScheduler` is an optional single-threaded round-robin policy. Choose a maximum number of outstanding jobs and the number of outer dispatches per active turn. Poll the host's sockets or other event sources between calls to `run_one`.
+
+```rust
+use rbel_host::{Event, HostScheduler, RbelHost, Request, SymbolRead};
+use std::num::NonZeroUsize;
+
+fn main() -> Result<(), String> {
+    let mut reader = RbelHost::new()?;
+    let two = NonZeroUsize::new(2).unwrap();
+    let mut queue = HostScheduler::new(two, two);
+    let alice = queue.submit(Request::Symbol(SymbolRead::new(&"a".repeat(4096))))
+        .map_err(|_| "busy")?;
+    let bob = queue.submit(Request::Symbol(SymbolRead::new("bob")))
+        .map_err(|_| "busy")?;
+    assert!(matches!(queue.run_one(&mut reader), Some((id, Event::Suspended)) if id == alice));
+    assert!(queue.cancel(alice));
+    assert!(matches!(queue.run_one(&mut reader), Some((id, Event::SymbolComplete(_))) if id == bob));
+    while let Some((id, event)) = queue.run_one(&mut reader) {
+        assert_eq!(id, alice);
+        if matches!(event, Event::Cancelled) { break; }
+    }
+    Ok(())
+}
+```
+
+- Submit a prepared `Request::Expression` or `Request::Symbol`. A rejected submission returns ownership to the caller. Check capacity before preparing large inputs. The limit counts jobs, not bytes.
+- Track the returned ID within this queue. A pending cancellation retains its position and slot until `Cancelled`. Repeated cancellation returns false. Cancelling scans the queue, so choose a modest capacity.
+- New work goes to the back. A suspended job or an unfinished cleanup batch also goes to the back. With capacity N, each outstanding job gets another turn within N calls to `run_one`. A turn can still block on a callback, a native operation or destruction of an isolated evaluator.
+- Handle each terminal event once. An expression returns its host on success. After a disconnect, keep driving the queue so cancellation can finish. Dropping the queue releases everything synchronously.
