@@ -1,14 +1,17 @@
 # Conversation metadata
 
-Desktop can check the room capability `conversation-metadata-v1`. Fetch on open and reconnect. In projects/teamworkloop/remote.ts use `await chat.readMetadata()` and `await chat.setSummary(markdown, revision)`. Both return this shape. IDs are local to the connected graph. Example IDs are synthetic.
+Read a conversation’s Summary and origin together. In this example Dan
+opens branch 42, saves a Markdown link and then clears the Summary.
+The branch still points to message 21 in conversation 7. IDs are local
+to the connected graph.
 
-```json
-{"conversation":42,"title":"Review invitations","parent":7,"source":21,"summary":"Evaluate invitations. See [results](projects/runtime-coworkers/STATUS.md).","revision":1,"editor":"dan","canEdit":true}
-```
+## Read, edit and clear a Summary
 
-Graph requests and private replies use the existing named fields.
+Check for `conversation-metadata-v1` in the room greeting. On an
+[RBel connection](rbel-protocol.md), send each `request` on one line.
+The host replies privately with the same request ID.
 
-```text
+```rbel
 (request "a" (read-conversation-metadata (conversation 42)))
 (conversation-metadata (id "a") (conversation 42) (title "Review invitations") (parent 7) (source 21) (summary "") (revision 0) (editor "") (canEdit t))
 (request "b" (set-conversation-summary (conversation 42) (summary "Evaluate invitations. See [results](projects/runtime-coworkers/STATUS.md).") (revision 0)))
@@ -16,6 +19,9 @@ Graph requests and private replies use the existing named fields.
 (request "c" (set-conversation-summary (conversation 42) (summary "") (revision 1)))
 (conversation-metadata (id "c") (conversation 42) (title "Review invitations") (parent 7) (source 21) (summary "") (revision 2) (editor "dan") (canEdit t))
 ```
+
+The [Desktop client](remote.ts) uses `chat.readMetadata()` on open and
+reconnect. Pass the returned revision to `chat.setSummary(markdown, revision)`.
 
 An empty string means unspecified. Revision tracks Summary alone. On `conversation-metadata-error` with id and reason `stale`, reload before retrying. Members with conversation access can edit. Observers and responders cannot. Markdown is member content, up to 4096 Unicode characters. Links grant no access. No broadcasts or automatic link fetching.
 
