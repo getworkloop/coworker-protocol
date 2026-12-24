@@ -76,7 +76,7 @@ def capabilities(welcome):
 
 def local_client(root, db):
     # Exercise discovery after a write from a separate local CWR session.
-    for name in ("assistant", "pack", "directory", "cwr"):
+    for name in ("assistant", "pack", "directory", "intent", "cwr"):
         shutil.copy(APP / f"{name}.rbel.md", root)
     with (root / "cwr.rbel.md").open("a") as f:
         f.write("""
