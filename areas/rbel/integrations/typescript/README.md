@@ -70,9 +70,11 @@ safe integers. At the top level, `nil` means an empty list. Within a list it
 becomes `null`. RBel also represents empty text as `nil`, so callers that know
 a field holds text can restore it with `field ?? ""`.
 
-`eval` and `evalText` still require an RBel JSON representation. Host errors
-and `evalText` results must fit in 1 MiB. For larger `eval` and `evalList`
-results, the host takes ownership of the completed output and releases it
+The TypeScript host calls `rbel_enable_text_results` when available.
+`eval` and `evalText` then return text as an `s` followed by UTF-8 bytes.
+A lone `s` means empty text. Other values and older client or module
+combinations keep their JSON encoding. Host errors must fit in 1 MiB.
+For larger successful results, the host takes ownership of the output and releases it
 after decoding. The library never reruns an operation to retrieve its result.
 
 ## Run an asynchronous host

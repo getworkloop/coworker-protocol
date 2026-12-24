@@ -32,6 +32,7 @@ type Bridge =
     rbel_enable_reuse(): void;
     rbel_enable_text_sources?(): void;
     rbel_enable_text_calls?(): void;
+    rbel_enable_text_results?(): void;
     rbel_take_large_result?(pointer: number): number;
     rbel_alloc(size: number): number;
     rbel_free(pointer: number, size: number): void;
@@ -100,6 +101,7 @@ export class RBel {
   private constructor(bridge: Bridge) {
     bridge.rbel_enable_text_sources?.();
     bridge.rbel_enable_text_calls?.();
+    bridge.rbel_enable_text_results?.();
     bridge.rbel_enable_reuse();
     this.#bridge = bridge;
   }
@@ -175,7 +177,7 @@ export class RBel {
       const name = decoder.decode(new Uint8Array(memory.buffer, np, n));
       const input = new Uint8Array(memory.buffer, rp, len);
       const texts = input[0] === textList;
-      const scalar = input[0] === "s".charCodeAt(0);
+      const scalar = input[0] === textPrefix;
       const request = scalar
         ? fieldDecoder.decode(input.subarray(1))
         : texts
@@ -329,11 +331,16 @@ export class RBel {
       vm!.rbel_free(output, capacity);
       vm!.rbel_free(input, size);
     }
-    const decode = (bytes: Uint8Array) =>
-      list ? readList(bytes) : JSON.parse(decoder.decode(bytes));
+    function decode(bytes: Uint8Array) {
+      if (list) return readList(bytes);
+      if (bytes[0] === textPrefix) {
+        return fieldDecoder.decode(bytes.subarray(1));
+      }
+      return JSON.parse(decoder.decode(bytes));
+    }
     function resultOf(n: number) {
       if (
-        n === overflow && (list || operation === "rbel_eval") &&
+        n === overflow && operation !== "rbel_load" &&
         vm!.rbel_take_large_result
       ) {
         const length = vm!.rbel_take_large_result(output);
@@ -388,6 +395,7 @@ export class RBel {
 }
 
 // A leading "(" distinguishes a list of UTF-8 fields from a JSON request.
+const textPrefix = "s".charCodeAt(0);
 const textList = "(".charCodeAt(0);
 
 function textReply(value: unknown): Uint8Array {

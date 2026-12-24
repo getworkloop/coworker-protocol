@@ -190,13 +190,42 @@ test("async host resumes a persistent call once and reports capability errors", 
   }
 });
 
-test("a large eval result is transferred without repeating the operation", async () => {
+test("eval and evalText return raw text without JSON", async () => {
   const vm = await RBel.create(wasm);
   try {
-    const text = "\u0001".repeat(175000) + "🚀";
-    vm.evalText("(fn (x) (do (set payload x) (set calls 0) t))", text);
+    const data = '\uFEFF"🚀\n\0';
+    const { parse } = JSON;
+    try {
+      JSON.parse = () => {
+        throw Error("JSON during text evaluation");
+      };
+      assert.equal(vm.eval("nil"), "");
+      assert.equal(vm.eval('"null"'), "null");
+      assert.equal(vm.evalText("(fn (x) x)", data), data);
+      assert.equal(
+        vm.evalText("(fn (x y) (append x y))", data, "s"),
+        data + "s",
+      );
+    } finally {
+      JSON.parse = parse;
+    }
+    assert.equal(vm.eval("'null"), null);
+    assert.equal(vm.evalText("(fn (x) t)", data), true);
+    assert.equal(vm.evalText("(fn (x y) 42)", data, ""), 42);
+  } finally {
+    vm.close();
+  }
+});
+
+test("large text results are transferred without repeating either operation", async () => {
+  const vm = await RBel.create(wasm);
+  try {
+    const text = "🚀".repeat(262144);
+    const echo = "(fn (x) (do (set payload x) (set calls (+ calls 1)) x))";
+    vm.eval("(do (set calls 0) t)");
+    assert.equal(vm.evalText(echo, text), text);
     assert.equal(vm.eval("(do (set calls (+ calls 1)) payload)"), text);
-    assert.equal(vm.eval("calls"), 1);
+    assert.equal(vm.eval("calls"), 2);
   } finally {
     vm.close();
   }

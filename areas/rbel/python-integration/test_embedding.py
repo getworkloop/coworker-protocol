@@ -1,6 +1,7 @@
 """Exercise the Python RBel and CWR embeddings using a built Wasm bridge."""
 import importlib.util
 import json
+from unittest.mock import patch
 import os
 from pathlib import Path
 
@@ -43,6 +44,14 @@ except ValueError as error:
 else:
     raise AssertionError("invalid UTF-8 unexpectedly succeeded")
 assert host.eval_text(receiver, text) == text
+
+# Text stays UTF-8 in both directions, even when it looks like JSON.
+with patch.object(json, "loads", side_effect=AssertionError("unexpected JSON read")), \
+     patch.object(json, "dumps", side_effect=AssertionError("unexpected JSON write")):
+    assert host.eval("nil") == ""
+    assert host.eval_text('(fn (x) (rbel/capability "echo" x))', "\ufeff" + text) == "\ufeff" + text
+    assert host.eval_documents([], '"null"') == "null"
+    assert host.eval_documents_text([], receiver, "s") == "s"
 
 # A reused evaluator shares bindings across expression and data calls.
 session = RbelHost(wasm, {}, reuse_evaluator=True)
