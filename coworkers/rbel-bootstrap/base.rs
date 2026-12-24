@@ -269,6 +269,18 @@ struct Frame {
     depth: usize,
 }
 
+#[cfg(feature = "scheduling")]
+#[path = "scheduling/evaluation.rs"]
+mod scheduling;
+#[cfg(feature = "scheduling")]
+pub use scheduling::{Evaluation, Turn};
+
+enum MachineExit {
+    Done(Value),
+    #[cfg(feature = "scheduling")]
+    Suspended(Box<scheduling::Pending>),
+}
+
 struct Machine {
     frames: Vec<Frame>,
     operand_buffers: Option<Vec<Vec<Value>>>,
@@ -2954,17 +2966,46 @@ impl Evaluator {
         machine.await_step(action, Continuation::RestoreSource(previous))
     }
 
-    fn run_machine(&mut self, mut step: Step, mut machine: Machine,
-                   _public_root: Option<&Rc<Closure>>) -> Result<Value> {
+    #[inline]
+    fn run_machine(&mut self, step: Step, machine: Machine,
+                   public_root: Option<&Rc<Closure>>) -> Result<Value> {
+        match self.drive(step, machine, public_root, #[cfg(feature = "scheduling")] None)? {
+            MachineExit::Done(value) => Ok(value),
+            #[cfg(feature = "scheduling")]
+            MachineExit::Suspended(_) => unreachable!("unbudgeted machine"),
+        }
+    }
+
+    fn drive(&mut self, mut step: Step, mut machine: Machine,
+             _public_root: Option<&Rc<Closure>>,
+             #[cfg(feature = "scheduling")] mut turn: Option<scheduling::Budget>) -> Result<MachineExit> {
         #[cfg(rbel_startup_images)]
         let mut fold_proof = aot::ApplicationFoldProof::default();
         #[cfg(rbel_startup_images)]
         let mut declined_tail = None;
+        #[cfg(all(feature = "scheduling", rbel_startup_images))]
+        if let Some(saved) = &mut turn {
+            fold_proof = std::mem::take(&mut saved.fold);
+            declined_tail = saved.tail.take();
+        }
         loop {
+            #[cfg(feature = "scheduling")]
+            if let Some(budget) = &mut turn {
+                if budget.remaining == 0 {
+                    return Ok(MachineExit::Suspended(Box::new(scheduling::Pending {
+                        step, machine,
+                        #[cfg(rbel_startup_images)]
+                        fold: fold_proof,
+                        #[cfg(rbel_startup_images)]
+                        tail: declined_tail,
+                    })));
+                }
+                budget.remaining -= 1;
+            }
             step = match step {
                 Step::AtSource { source, action } => self.start_source_action(&mut machine, source, *action),
                 Step::Done(value) => {
-                    let Some(frame) = machine.frames.pop() else { return Ok(value) };
+                    let Some(frame) = machine.frames.pop() else { return Ok(MachineExit::Done(value)) };
                     machine.scope = frame.scope;
                     machine.depth = frame.depth;
                     self.resume(&mut machine, frame.continuation, value)?

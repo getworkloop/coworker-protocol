@@ -19,6 +19,15 @@ else
         --no-pgo) [ "$#" -eq 1 ] || usage; shift ;;
     esac
 fi
+# Match the Cargo default for native Rust libraries, including CWR's rlib.
+# Keep the CLI, Wasm and startup image builder on their existing paths.
+if [ "${RBEL_SCHEDULING:-1}" != 0 ]; then
+    case " $* " in
+        *" --target wasm"*|*" --target=wasm"*) ;;
+        *" --crate-type lib "*|*" --crate-type=lib "*|*" --crate-type rlib "*|*" --crate-type=rlib "*)
+            set -- "$@" --cfg 'feature="scheduling"' ;;
+    esac
+fi
 if "$native_pgo"; then
     . "$bootstrap/pgo/train.sh"
     check_training_tools
