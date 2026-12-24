@@ -115,6 +115,16 @@ compare the original files without rewriting the saved message.
 (export message-files)
 ```
 
+Older logs marked the work update list with `array`. Remove just that
+marker so clients see the same `work-v1` list for old and new messages.
+
+```rbel code
+(define-function work-updates (message)
+  (let work (record/get message 'work_updates)
+    (if (and (pair? work) (identical? (first work) 'array)) (rest work) work)))
+(export work-updates)
+```
+
 Only the reader who advanced a read position can see that position.
 
 ```rbel code

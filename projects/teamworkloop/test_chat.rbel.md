@@ -64,6 +64,11 @@ the timestamp in a form that older hosts can read.
     (assert-equal (record/get data 'interval) 10))
   (assert-equal (record/get (launch-store/read--schedule '((due 1))) 'interval) nil))
 
+(let work '("work-v1" 1 "Reading the request.")
+  (assert-equal (launch-store/work-updates (record/create 'work_updates work)) work)
+  (assert-equal (launch-store/work-updates (record/create 'work_updates (prepend work 'array))) work)
+  (assert-equal (launch-store/work-updates nil) nil))
+
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")
   (let process (store/open db nil)
