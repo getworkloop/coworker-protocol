@@ -46,18 +46,23 @@ token = re.search(r"eyJ[\w-]+\.[\w-]+\.[\w-]+", sys.stdin.read())
 if not token:
     sys.exit("Apple could not generate a TestFlight API token")
 number = os.environ["CHECK_BUILD"]
-query = {"filter[app]": "6849660325", "filter[preReleaseVersion.version]": "0.1", "limit": 200}
-if number != "next":
-    query["filter[version]"] = number
-url = "https://api.appstoreconnect.apple.com/v1/builds?" + urllib.parse.urlencode(query)
+if number == "next":
+    url = "https://api.appstoreconnect.apple.com/v1/apps/6849660325/buildUploads?limit=200"
+else:
+    url = "https://api.appstoreconnect.apple.com/v1/builds?" + urllib.parse.urlencode({
+        "filter[app]": "6849660325", "filter[preReleaseVersion.version]": "0.1", "filter[version]": number
+    })
 request = urllib.request.Request(url, headers={"Authorization": "Bearer " + token.group()})
 with urllib.request.urlopen(request, timeout=30) as response:
     page = json.load(response)
 builds = page["data"]
 if number == "next":
-    if page["links"].get("next") or not builds:
+    versions = [item["attributes"]["cfBundleVersion"] for item in builds
+                if item["attributes"]["platform"] == "IOS"
+                and item["attributes"]["cfBundleShortVersionString"] == "0.1"]
+    if page["links"].get("next") or not versions:
         sys.exit("Cannot infer next version. Specify BUILD_NUMBER.")
-    print(1 + max(int(build["attributes"]["version"]) for build in builds))
+    print(1 + max(map(int, versions)))
     sys.exit(0)
 if len(builds) != 1:
     sys.exit(f"Expected a single TeamWorkloop 0.1 ({number}) build")

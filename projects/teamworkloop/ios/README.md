@@ -102,7 +102,7 @@ from the time observed on cellular.
 
 Run `./testflight.sh --check` to check API access without uploading.
 Set `BUILD_NUMBER_TO_CHECK` to inspect a specific build. Run
-`./testflight.sh --next` to see the next number based on processed builds.
+`./testflight.sh --next` to see the next number based on uploads, including builds still processing.
 Wait for the previous upload to appear before starting another release.
 
 Run `./testflight.sh` to archive and upload an internal build. With local
