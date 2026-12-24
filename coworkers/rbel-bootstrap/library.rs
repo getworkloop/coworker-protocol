@@ -1689,10 +1689,14 @@ impl Evaluator {
                 return Ok(list([value]));
             }
         }
-        if checked_root.is_none() && inspect_compact && !callback_safe &&
+        let compact_candidate = checked_root.is_none() && inspect_compact && !callback_safe &&
             (if map_scan { self.library.map_compact.check(args) }
              else if full_scan { super::base::contains_compact_candidate_for_full_traversal(args) }
-             else { super::base::contains_compact_candidate(args) }) {
+             else { super::base::contains_compact_candidate(args) });
+        #[cfg(rbel_startup_images)]
+        let compact_candidate = compact_candidate && !target.as_ref().is_some_and(|(name, _)|
+            base::aot::unary_inputs(name, args));
+        if compact_candidate {
             // Two ordinary counts can exceed the shared scan budget.
             // Validate each operand separately before falling back to Bel.
             #[cfg(rbel_startup_images)]

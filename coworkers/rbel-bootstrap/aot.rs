@@ -289,6 +289,68 @@ fn whole_sum(args: &[Value]) -> Option<usize> {
     }
 }
 
+// An exhausted compact scan says nothing about the representation.
+// Only a complete validation of these shapes can exclude a nested tag.
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn unary_inputs(name: &str, args: &Value) -> bool {
+    match name {
+        "simplify" => {
+            let Some([part]) = fixed_fields(args) else { return false };
+            let Some([sign, digits, denominator]) = fixed_fields(&part) else { return false };
+            (named(&sign, "+") || named(&sign, "-"))
+                && unary_length(denominator, 1) == Some(1)
+                && unary_length(digits, usize::MAX).is_some()
+        }
+        "i*" | "*" => {
+            let Some([x, y]) = fixed_fields(args) else { return false };
+            let length = |v| if name == "i*" {
+                unary_length(v, usize::MAX)
+            } else {
+                whole_length(&v, usize::MAX)
+            };
+            let (Some(x), Some(y)) = (length(x), length(y)) else { return false };
+            let Some(total) = x.checked_mul(y) else { return false };
+            // Leave products already handled by large_whole_call there.
+            total <= super::MAX_MATERIALIZED_UNITS
+                && (name == "i*" || (x.min(y) > 2 && total > 2 * super::UNARY_LIMIT))
+        }
+        _ => false,
+    }
+}
+
+// The private i* folds from the right. With two operands the inner
+// fuse returns the right operand. The outer append copies the left
+// operand once per right digit, sharing the final copy with the caller.
+fn try_unary_product(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    let [left, right] = args else { return Ok(None) };
+    let Some(_) = trusted_unit(e) else { return Ok(None) };
+    let Some(x) = unary_length(left.clone(), usize::MAX) else { return Ok(None) };
+    let Some(y) = unary_length(right.clone(), usize::MAX) else { return Ok(None) };
+    if x == 0 || y == 0 { return Ok(Some(Step::Done(Value::Nil))); }
+    let Some(total) = x.checked_mul(y) else { return Ok(None) };
+    if total > super::MAX_MATERIALIZED_UNITS { return Ok(None); }
+    Ok(Some(Step::Done(Value::list(std::iter::repeat_n(symbol("t"), total - x), left.clone()))))
+}
+
+// Binary i+ appends a fresh copy of the left spine to the live right tail.
+fn try_unary_sum(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    let [left, right] = args else { return Ok(None) };
+    let Some(_) = trusted_unit(e) else { return Ok(None) };
+    let Some(x) = unary_length(left.clone(), usize::MAX) else { return Ok(None) };
+    if unary_length(right.clone(), usize::MAX).is_none() { return Ok(None); }
+    Ok(Some(Step::Done(Value::list(std::iter::repeat_n(symbol("t"), x), right.clone()))))
+}
+
+// The private simplifier divides a positive numerator by one. Its
+// quotient has a fresh prefix and ends in the shared unit.
+fn try_unit_quotient(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
+    let [digits] = args else { return Ok(None) };
+    let Some(unit) = trusted_unit(e) else { return Ok(None) };
+    let Some(n) = unary_length(digits.clone(), usize::MAX) else { return Ok(None) };
+    let Some(prefix) = n.checked_sub(1) else { return Ok(None) };
+    Ok(Some(Step::Done(Value::list(std::iter::repeat_n(symbol("t"), prefix), unit))))
+}
+
 fn try_whole_add(evaluator: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
     let Some(unit) = trusted_unit(evaluator) else { return Ok(None); };
     Ok(whole_sum(args).map(|total| Step::Done(build_whole(total, unit))))
@@ -821,6 +883,96 @@ fn recurrence_adds_preserve_zero_identity_cycles_and_arithmetic_rebinding() {
     let result = e.runtime_call("len", vec![list([symbol("x"),symbol("y")])]).unwrap();
     assert!(named(&result, "changed"));
     assert_eq!(RECURSIVE_ADDS.get(), 0);
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn private_unary_products_preserve_the_final_copy_and_check_growth() {
+    if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let digits = |n| list(std::iter::repeat_n(symbol("t"), n));
+    let tail = |mut v: Value, n| {
+        for _ in 0..n { v = pair_field(&v, false).unwrap(); }
+        v
+    };
+    let left = digits(3);
+    let right = digits(4);
+    let Value::Closure(f) = e.globals["i*"].clone() else { unreachable!() };
+    let plan = f.aot.take().unwrap();
+    let reference = e.runtime_call("i*", vec![left.clone(), right.clone()]).unwrap();
+    f.aot.set(Some(plan));
+    let product = e.runtime_call("i*", vec![left.clone(), right.clone()]).unwrap();
+    for result in [reference, product] {
+        assert_eq!(unary_length(result.clone(), 12), Some(12));
+        assert!(identical(&tail(result, 9), &left));
+    }
+    for (x, y) in [(0, 3), (3, 0), (3, 2731), (2731, 3), (91, 91), (100, 1000)] {
+        let result = e.runtime_call("i*", vec![digits(x), digits(y)]).unwrap();
+        assert_eq!(unary_length(result, x * y), Some(x * y));
+    }
+    assert!(try_unary_product(&mut e, &[digits(101), digits(1000)]).unwrap().is_none());
+    let Value::Pair(link) = &left else { unreachable!() };
+    link.borrow_mut().0 = symbol("bad");
+    assert!(try_unary_product(&mut e, &[left.clone(), right.clone()]).unwrap().is_none());
+    link.borrow_mut().0 = symbol("t");
+    link.borrow_mut().1 = left.clone();
+    let result = try_unary_product(&mut e, &[right, left.clone()]);
+    link.borrow_mut().1 = Value::Nil;
+    assert!(result.unwrap().is_none());
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn private_unary_add_and_quotient_keep_live_tails() {
+    if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let digits = |n| list(std::iter::repeat_n(symbol("t"), n));
+    let left = digits(8193);
+    let right = digits(2);
+    let mut sum = e.runtime_call("i+", vec![left.clone(), right.clone()]).unwrap();
+    let mut quotient = e.runtime_call("rbel/unit-quotient", vec![left.clone()]).unwrap();
+    assert_eq!(unary_length(sum.clone(), 8195), Some(8195));
+    assert_eq!(unary_length(quotient.clone(), 8193), Some(8193));
+    for _ in 0..8192 {
+        assert!(!identical(&sum, &quotient));
+        sum = pair_field(&sum, false).unwrap();
+        quotient = pair_field(&quotient, false).unwrap();
+    }
+    assert!(identical(&pair_field(&sum, false).unwrap(), &right));
+    assert!(identical(&quotient, &e.globals["i1"]));
+    let bad = list([symbol("bad")]);
+    assert!(try_unary_sum(&mut e, &[left, bad.clone()]).unwrap().is_none());
+    assert!(try_unit_quotient(&mut e, &[bad]).unwrap().is_none());
+    assert!(try_unit_quotient(&mut e, &[Value::Nil]).unwrap().is_none());
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn private_unary_bridge_checks_shape_and_live_bindings() {
+    if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let globe = e.globals["globe"].clone();
+    let op = |name| super::super::value_for(&symbol(name), globe.clone()).unwrap();
+    let digits = |n| list(std::iter::repeat_n(symbol("t"), n));
+    let part = list([symbol("-"), digits(8193), digits(1)]);
+    let simplify = [op("bel/simplify"), list([part]), Value::Nil, globe.clone()];
+    let [answer] = fixed_fields(&e.fast_library(&simplify).unwrap()).unwrap();
+    let [sign, numerator, denominator] = fixed_fields(&answer).unwrap();
+    assert!(named(&sign, "-") && identical(&denominator, &e.globals["i1"]));
+    assert_eq!(unary_length(numerator, 8193), Some(8193));
+    let foreign = list([symbol("lit"), symbol("num"), symbol("foreign")]);
+    for part in [list([foreign.clone(), digits(8193), digits(1)]),
+                 list([symbol("+"), digits(8193), digits(2)])] {
+        assert!(!unary_inputs("simplify", &list([part])));
+    }
+    assert!(!unary_inputs("i*", &list([digits(8193), foreign])));
+    let n = crate::eval::integer_value;
+    let multiply = e.evaluate_bel(crate::Reader::new("*").read_one().unwrap()).unwrap();
+    let call = [multiply, list([n(4097), n(3)]), Value::Nil, globe];
+    let [answer] = fixed_fields(&e.fast_library(&call).unwrap()).unwrap();
+    assert_eq!(whole_length(&answer, 12291), Some(12291));
+    e.evaluate_bel(crate::Reader::new("(set bel/i* (fn args 'changed))").read_one().unwrap()).unwrap();
+    assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil));
 }
 
 #[cfg(all(test, rbel_startup_images))]
