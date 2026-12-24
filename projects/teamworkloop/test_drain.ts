@@ -5,9 +5,10 @@ import { startTestRoom } from "./test_room.ts";
 
 const root = Deno.makeTempDirSync(), other = Deno.makeTempDirSync();
 const folder = root + "/room";
+// Allow for two cold hosts and a restart. The drain waits below have their own deadlines.
 const deadline = setTimeout(() => {
   throw Error("Drain test timed out");
-}, 60000);
+}, 120000);
 const cli = (...args: string[]) =>
   new Deno.Command(Deno.execPath(), {
     args: ["run", "-A", import.meta.dirname + "/status.ts", folder, ...args],
@@ -119,6 +120,8 @@ try {
         first.a.createChannel!("#test", "edit"),
         /maintenance/,
       );
+      await assert.rejects(room.setSummary("Paused", 0), /maintenance/);
+      await assert.rejects(room.setIntent([], 0), /maintenance/);
       await assert.rejects(room.readThrough!(source), /maintenance/);
       assert.equal(await peer.stopResponse!(source, "forbidden"), false);
       const timeout = await cli("wait", "500");
@@ -168,6 +171,8 @@ try {
       await checkClosedUploads();
       await assert.rejects(first.open("dan"));
       await assert.rejects(room.sendMessage("frozen"), /maintenance/);
+      await assert.rejects(room.readMetadata(), /maintenance/);
+      await assert.rejects(room.readIntent(), /maintenance/);
       await assert.rejects(room.readThrough!(accepted), /maintenance/);
       assert.equal(await room.stopResponse!(source, "frozen"), false);
       assert.equal(
