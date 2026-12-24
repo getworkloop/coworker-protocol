@@ -29,7 +29,10 @@ The default Wasm artifact is `~/.cache/rbel/rbel-python-bridge.wasm`; set `RBEL_
 Use `host.eval_text("(fn (text) text)", document)` to pass a Python string or
 UTF-8 bytes as an argument. The reader parses the receiver expression. It
 receives the text as a Bel string value, with empty text represented by `nil`.
-Calls return JSON results through the same path as `eval`.
+All four evaluation methods return text directly through the UTF-8 bridge.
+Single text capability arguments and text replies use the same format.
+The host opts in separately for calls and results. Older modules and
+non-text evaluation results keep their JSON encoding.
 
 Create `RbelHost(wasm, capabilities, reuse_evaluator=True)` to keep a private
 evaluator for repeated `eval` and `eval_text` calls in one host instance.
@@ -43,7 +46,7 @@ uses this path with a private evaluator per review.
 Run `python areas/rbel/python-integration/benchmark_text_delivery.py` with the
 same `RBEL_WASM` setting to compare both input paths and evaluator lifetimes
 on the checked 8,187-byte review fixture. The timing includes input and
-returned JSON conversion across the boundary. Wasmtime initialization,
+result transfer across the boundary. Wasmtime initialization,
 input preparation, and exact result checks take place outside the timer.
 
 

@@ -3,6 +3,7 @@ use super::{document_repl, eval, json, RbelHost, Value};
 use std::cell::{Cell, RefCell};
 
 thread_local! {
+    static TEXT_RESULTS: Cell<bool> = const { Cell::new(false) };
     static TEXT_CALLS: Cell<bool> = const { Cell::new(false) };
     static TEXT_SOURCES: Cell<bool> = const { Cell::new(false) };
     static REUSE_EVALUATOR: Cell<bool> = const { Cell::new(false) };
@@ -179,13 +180,29 @@ pub unsafe extern "C" fn rbel_load(input: *const u8, size: usize,
     write_result(result, output, capacity)
 }
 
+// Older clients parse all evaluation results as JSON. Opt in separately
+// from capability calls, which travel in the opposite direction.
+#[no_mangle]
+pub extern "C" fn rbel_enable_text_results() {
+    TEXT_RESULTS.with(|enabled| enabled.set(true));
+}
+
+fn evaluation_result(value: super::RbelValue) -> Result<String, String> {
+    if TEXT_RESULTS.with(Cell::get) && value.is_text() {
+        // An unquoted s cannot start JSON. A lone s represents empty text.
+        Ok(format!("s{}", value.as_text()?))
+    } else {
+        value.to_json()
+    }
+}
+
 #[no_mangle]
 pub unsafe extern "C" fn rbel_eval(input: *const u8, size: usize,
                                     output: *mut u8, capacity: usize) -> i32 {
     let source = match std::str::from_utf8(std::slice::from_raw_parts(input, size)) {
         Ok(source) => source, Err(_) => return i32::MIN,
     };
-    let result = with_evaluator(|host| host.eval_json(source));
+    let result = with_evaluator(|host| evaluation_result(host.eval_value(source)?));
     transfer(result.map(String::into_bytes), output, capacity)
 }
 
@@ -227,9 +244,9 @@ pub unsafe extern "C" fn rbel_eval_text(input: *const u8, size: usize,
             .split_at_checked(receiver_size).ok_or("invalid text receiver length")?;
         let receiver = std::str::from_utf8(receiver).map_err(|_| "text receiver is not UTF-8")?;
         let text = std::str::from_utf8(text).map_err(|_| "text argument is not UTF-8")?;
-        with_evaluator(|host| host.eval_text_json(receiver, text))
+        with_evaluator(|host| evaluation_result(host.eval_text_value(receiver, text)?))
     })();
-    write_result(result, output, capacity)
+    transfer(result.map(String::into_bytes), output, capacity)
 }
 
 unsafe fn write_result(result: Result<String, String>, output: *mut u8, capacity: usize) -> i32 {
@@ -258,8 +275,8 @@ fn read_text<'a>(input: &mut &'a [u8]) -> Result<&'a str, String> {
 pub unsafe extern "C" fn rbel_eval_texts(input: *const u8, size: usize,
                                           output: *mut u8, capacity: usize, receiver_size: usize) -> i32 {
     let input = std::slice::from_raw_parts(input, size);
-    let result = with_evaluator(|host| apply_texts(host, input, receiver_size)?.to_json());
-    write_result(result, output, capacity)
+    let result = with_evaluator(|host| evaluation_result(apply_texts(host, input, receiver_size)?));
+    transfer(result.map(String::into_bytes), output, capacity)
 }
 
 fn apply_texts(host: &mut RbelHost, input: &[u8], receiver_size: usize) -> Result<super::RbelValue, String> {
@@ -383,7 +400,7 @@ pub unsafe extern "C" fn rbel_eval_documents(input: *const u8, size: usize,
         if !input.is_empty() {
             return Err("unexpected trailing document input".into());
         }
-        document_host(documents)?.eval_json(expression)
+        evaluation_result(document_host(documents)?.eval_value(expression)?)
     })();
     write_result(result, output, capacity)
 }
@@ -399,7 +416,7 @@ pub unsafe extern "C" fn rbel_eval_documents_text(input: *const u8, size: usize,
         let receiver = read_text(&mut input)?;
         let text = std::str::from_utf8(input).map_err(|_| "text argument is not UTF-8")?;
         let mut host = document_host(documents)?;
-        let result = host.eval_text_json(receiver, text)?;
+        let result = evaluation_result(host.eval_text_value(receiver, text)?)?;
         Ok((host, result))
     };
 

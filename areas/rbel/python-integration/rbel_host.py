@@ -41,8 +41,15 @@ class RbelHost:
                     result = self.capabilities[name](list(_text_arguments(frame)))
                     response = b"s" + result.encode()
                 else:
-                    result = self.capabilities[name](json.loads(frame))
-                    response = json.dumps(result, ensure_ascii=False).encode()
+                    scalar = frame.startswith(b"s")
+                    argument = frame[1:].decode() if scalar else json.loads(frame)
+                    result = self.capabilities[name](argument)
+                    if scalar and isinstance(result, str):
+                        response = b"s" + result.encode()
+                    elif scalar and result is None:
+                        response = b""
+                    else:
+                        response = json.dumps(result, ensure_ascii=False).encode()
                 failed = False
             except Exception as error:
                 response = (str(error) or type(error).__name__).encode()
@@ -60,6 +67,10 @@ class RbelHost:
             ("memory", "rbel_alloc", "rbel_free", "rbel_eval", "rbel_eval_documents"))
         self.run_text = exports.get("rbel_eval_text")
         self.run_documents_text = exports.get("rbel_eval_documents_text")
+        for option in ("rbel_enable_text_calls", "rbel_enable_text_results"):
+            enable = exports.get(option)
+            if enable is not None:
+                enable(self.store)
         if reuse_evaluator:
             enable_reuse = exports.get("rbel_enable_reuse")
             if enable_reuse is None:
@@ -114,6 +125,8 @@ class RbelHost:
             result = bytes(self.memory.read(self.store, output, output + abs(n))).decode()
             if n < 0:
                 raise ValueError(result)
+            if result.startswith("s"):
+                return result[1:]
             return json.loads(result)
         finally:
             self.free(self.store, source, size)
