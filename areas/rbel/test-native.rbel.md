@@ -5757,3 +5757,234 @@ Live rows keep parent ids errors and the span limit.
 (rust/test "trace::tests::live_rows_keep_parent_ids_errors_and_the_span_limit")
 => t
 ```
+
+Conditional counter checks limits and distinguishes adding zero.
+
+```rbel example=native-conditional-counter-checks-limits-and-distinguishes-adding-zero
+(rust/test "eval::base::aot::accumulator::tests::conditional_counter_checks_limits_and_distinguishes_adding_zero")
+=> t
+```
+
+Arithmetic comparison requires live bindings and whole leaves.
+
+```rbel example=native-arithmetic-comparison-requires-live-bindings-and-whole-leaves
+(rust/test "eval::base::aot::leaf_operand_tests::arithmetic_comparison_requires_live_bindings_and_whole_leaves")
+=> t
+```
+
+Private unary add and quotient keep live tails.
+
+```rbel example=native-private-unary-add-and-quotient-keep-live-tails
+(rust/test "eval::base::aot::private_unary_add_and_quotient_keep_live_tails")
+=> t
+```
+
+Private unary bridge checks shape and live bindings.
+
+```rbel example=native-private-unary-bridge-checks-shape-and-live-bindings
+(rust/test "eval::base::aot::private_unary_bridge_checks_shape_and_live_bindings")
+=> t
+```
+
+Private unary products preserve the final copy and check growth.
+
+```rbel example=native-private-unary-products-preserve-the-final-copy-and-check-growth
+(rust/test "eval::base::aot::private_unary_products_preserve_the_final_copy_and_check_growth")
+=> t
+```
+
+Public counts fold past private depth and addition limits.
+
+```rbel example=native-public-counts-fold-past-private-depth-and-addition-limits
+(rust/test "eval::base::aot::public_counts_fold_past_private_depth_and_addition_limits")
+=> t
+```
+
+Mixed version keys reuse numerators and follow alias edits.
+
+```rbel example=native-mixed-version-keys-reuse-numerators-and-follow-alias-edits
+(rust/test "eval::base::large_integer_tests::mixed_version_keys_reuse_numerators_and_follow_alias_edits")
+=> t
+```
+
+Conditional counter declines observable intermediates.
+
+```rbel example=native-conditional-counter-declines-observable-intermediates
+(rust/test "eval::library::closure_regions::tests::conditional_counter_declines_observable_intermediates")
+=> t
+```
+
+Conditional counter preserves skips identity and fallback.
+
+```rbel example=native-conditional-counter-preserves-skips-identity-and-fallback
+(rust/test "eval::library::closure_regions::tests::conditional_counter_preserves_skips_identity_and_fallback")
+=> t
+```
+
+Projection alias checks the current binding.
+
+```rbel example=native-projection-alias-checks-the-current-binding
+(rust/test "eval::library::supplied::local_assignment::activation::projection_tests::projection_alias_checks_the_current_binding")
+=> t
+```
+
+Inclusive order checks each large operand before fallback.
+
+```rbel example=native-inclusive-order-checks-each-large-operand-before-fallback
+(rust/test "eval::library::tests::inclusive_order_checks_each_large_operand_before_fallback")
+=> t
+```
+
+Large count arithmetic validates both inputs and preserves units.
+
+```rbel example=native-large-count-arithmetic-validates-both-inputs-and-preserves-units
+(rust/test "eval::library::tests::large_count_arithmetic_validates_both_inputs_and_preserves_units")
+=> t
+```
+
+Large count predicates recheck the live numerator.
+
+```rbel example=native-large-count-predicates-recheck-the-live-numerator
+(rust/test "eval::library::tests::large_count_predicates_recheck_the_live_numerator")
+=> t
+```
+
+Mixed version scan returns first visible row.
+
+```rbel example=native-mixed-version-scan-returns-first-visible-row
+(rust/test "eval::library::tests::mixed_version_scan_returns_first_visible_row")
+=> t
+```
+
+Whole division and remainder keep fraction and error fallbacks.
+
+```rbel example=native-whole-division-and-remainder-keep-fraction-and-error-fallbacks
+(rust/test "eval::library::tests::whole_division_and_remainder_keep_fraction_and_error_fallbacks")
+=> t
+```
+
+Whole products bound growth and preserve shared units.
+
+```rbel example=native-whole-products-bound-growth-and-preserve-shared-units
+(rust/test "eval::library::tests::whole_products_bound_growth_and_preserve_shared_units")
+=> t
+```
+
+Recursive identity uses the live operator.
+
+```rbel example=native-recursive-identity-uses-the-live-operator
+(rust/test "eval::library::tree_map::tests::recursive_identity_uses_the_live_operator")
+=> t
+```
+
+Recursive map handles public identity and compact integers.
+
+```rbel example=native-recursive-map-handles-public-identity-and-compact-integers
+(rust/test "eval::library::tree_map::tests::recursive_map_handles_public_identity_and_compact_integers")
+=> t
+```
+
+Identity helper requires two distinct forwarded parameters.
+
+```rbel example=native-identity-helper-requires-two-distinct-forwarded-parameters
+(rust/test "eval::planner::pair::tests::identity_helper_requires_two_distinct_forwarded_parameters")
+=> t
+```
+
+Pair helper follows the live join alias.
+
+```rbel example=native-pair-helper-follows-the-live-join-alias
+(rust/test "eval::planner::pair::tests::pair_helper_follows_the_live_join_alias")
+=> t
+```
+
+Projection uses only the current arguments.
+
+```rbel example=native-projection-uses-only-the-current-arguments
+(rust/test "eval::planner::pair::tests::projection_uses_only_the_current_arguments")
+=> t
+```
+
+Bad entries do not become data.
+
+```rbel example=native-bad-entries-do-not-become-data
+(rust/test "log_entry::tests::bad_entries_do_not_become_data")
+=> t
+```
+
+Cyclic input is rejected before text or number conversion.
+
+```rbel example=native-cyclic-input-is-rejected-before-text-or-number-conversion
+(rust/test "log_entry::tests::cyclic_input_is_rejected_before_text_or_number_conversion")
+=> t
+```
+
+Depth includes the saved tag.
+
+```rbel example=native-depth-includes-the-saved-tag
+(rust/test "log_entry::tests::depth_includes_the_saved_tag")
+=> t
+```
+
+Existing entries round trip byte for byte.
+
+```rbel example=native-existing-entries-round-trip-byte-for-byte
+(rust/test "log_entry::tests::existing_entries_round_trip_byte_for_byte")
+=> t
+```
+
+Named fields are data.
+
+```rbel example=native-named-fields-are-data
+(rust/test "wire::tests::named_fields_are_data")
+=> t
+```
+
+Native calls and deno replies.
+
+```rbel example=native-native-calls-and-deno-replies
+(rust/test "wire::tests::native_calls_and_deno_replies")
+=> t
+```
+
+Only public data accepts collection tags.
+
+```rbel example=native-only-public-data-accepts-collection-tags
+(rust/test "wire::tests::only_public_data_accepts_collection_tags")
+=> t
+```
+
+Private calls preserve nested values.
+
+```rbel example=native-private-calls-preserve-nested-values
+(rust/test "wire::tests::private_calls_preserve_nested_values")
+=> t
+```
+
+Private decimals are exact values.
+
+```rbel example=native-private-decimals-are-exact-values
+(rust/test "wire::tests::private_decimals_are_exact_values")
+=> t
+```
+
+Private integers survive both sides of the unary limit.
+
+```rbel example=native-private-integers-survive-both-sides-of-the-unary-limit
+(rust/test "wire::tests::private_integers_survive_both_sides_of_the_unary_limit")
+=> t
+```
+
+Private lists have no marker and public lists keep theirs.
+
+```rbel example=native-private-lists-have-no-marker-and-public-lists-keep-theirs
+(rust/test "wire::tests::private_lists_have_no_marker_and_public_lists_keep_theirs")
+=> t
+```
+
+Saved values keep text symbols and lists distinct.
+
+```rbel example=native-saved-values-keep-text-symbols-and-lists-distinct
+(rust/test "wire::tests::saved_values_keep_text_symbols_and_lists_distinct")
+=> t
+```
