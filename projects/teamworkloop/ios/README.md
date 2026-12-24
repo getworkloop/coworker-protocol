@@ -38,8 +38,9 @@ Select an iPhone simulator and Run. The first build generates RBel startup
 images locally and can take several minutes per target.
 
 [mobile.rbel.md](../mobile.rbel.md) owns directory order, thread visibility,
-incoming message routing and outgoing request construction. The Rust bridge
-embeds it in the app and passes network text as data. Swift handles TLS,
+incoming message routing and send permission. The Rust bridge passes only
+the destination ID to RBel for a send. Swift encodes the approved message
+once for the Desktop v2 socket and checks its byte length. Swift handles TLS,
 native controls, messages in memory and request receipts. The room's
 self-signed leaf must match the invitation exactly. No room credentials
 belong in this repository or the app bundle.

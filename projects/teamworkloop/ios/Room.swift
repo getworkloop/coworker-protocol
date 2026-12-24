@@ -133,8 +133,8 @@ final class Room {
     deliver(.failed(text))
   }
 
-  private func evaluate(_ line: String, local: Bool) -> String? {
-    guard !line.utf8.contains(0), let result = room_call(runtime, local, line) else { return nil }
+  private func evaluate(_ line: String) -> String? {
+    guard !line.utf8.contains(0), let result = room_receive(runtime, line) else { return nil }
     defer { room_release(result) }
     return String(validatingCString: result)
   }
@@ -142,10 +142,9 @@ final class Room {
   func send(_ text: String, in room: Int, request: String) {
     queue.async {
       guard !self.closed,
-        let data = try? JSONSerialization.data(withJSONObject: [request, text, room]),
-        data.count <= self.limit,
-        let frame = self.evaluate(String(decoding: data, as: UTF8.self), local: true),
-        frame != "null", frame.utf8.count <= self.limit
+        room_can_send(self.runtime, Int64(room)),
+        let frame = try? JSONSerialization.data(withJSONObject: [request, text, room]),
+        frame.count <= self.limit
       else {
         self.fail("Unable to send. Check the conversation and message size.")
         return
@@ -154,9 +153,13 @@ final class Room {
     }
   }
 
-  private func write(_ line: String) {
+  private func write(_ line: String) { write(Data(line.utf8)) }
+
+  private func write(_ frame: Data) {
+    var bytes = frame
+    bytes.append(10)
     socket.send(
-      content: Data((line + "\n").utf8),
+      content: bytes,
       completion: .contentProcessed { [weak self] error in
         if error != nil { self?.fail() }
       })
@@ -188,7 +191,7 @@ final class Room {
   }
 
   private func receive(_ line: String) -> Bool {
-    guard let result = evaluate(line, local: false),
+    guard let result = evaluate(line),
       let f = try? JSONSerialization.jsonObject(with: Data(result.utf8)) as? [Any],
       let kind = f.first as? String
     else { return false }
