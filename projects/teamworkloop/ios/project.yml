@@ -1,0 +1,31 @@
+name: TeamWorkloop
+options:
+  deploymentTarget:
+    iOS: "18.0"
+targets:
+  TeamWorkloop:
+    type: application
+    platform: iOS
+    sources: [Room.swift, SavedRoom.swift, MessageText.swift, TeamWorkloop.swift, Bridge.h, Assets.xcassets]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.getworkloop.teamworkloop
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ARCHS: arm64
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: Bridge.h
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: Connect to your TeamWorkloop room on the local network.
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: "0.1"
+        OTHER_LDFLAGS: "$(inherited) -lteamworkloop_ios -framework Security -framework SystemConfiguration"
+        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/target/$(PLATFORM_NAME)"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    preBuildScripts:
+      - name: Embed RBel
+        basedOnDependencyAnalysis: false
+        script: 'exec "$SRCROOT/build-rbel.sh"'
+    scheme: {}
