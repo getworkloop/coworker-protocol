@@ -12,6 +12,7 @@ drive the assistant session. The worker may restart between turns.
 (namespace nil)
 (require "~@/pack.rbel.md")
 (require "~@/directory.rbel.md")
+(require "~@/intent.rbel.md")
 ```
 
 ## Coworker sessions
@@ -327,6 +328,36 @@ a read. Only the requesting connection receives the result.
           (when write (launch-store/save--summary launch/draft target summary revision editor))
           (list "conversation-metadata" key (third target) (second row)
                 (record/get data 'parent) (record/get data 'source) summary revision editor t)))))
+```
+
+## Read or edit intent
+
+Check current access before reading a snapshot with its own readers. Check
+the conversation reference too, since checkpoint numbers are graph-wide.
+
+```rbel code=intent
+(define-function launch/intent-result (key target snapshot)
+  (list "conversation-intent" key (third target) (record/get snapshot 'revision 0)
+        (record/get snapshot 'editor "") (or (record/get snapshot 'bullets) 'empty-list)))
+
+(define-function launch/intent (name key target request revision)
+  (with (session (and (get (third target) (launch/directory))
+                      (safe (launch/session name launch/sessions)))
+         read? (= (first request) "read")
+         pinned? (and read? (> revision 0))
+         data (when session
+                (if pinned? (intent/read--snapshot session nil target revision)
+                    (safe (cwr/read--resource session target))))
+         current (if pinned? data (record/get data 'intent)))
+    (if (not data) (list "conversation-intent-error" key "unavailable")
+        read? (launch/intent-result key target current)
+        (not (= revision (record/get current 'revision 0)))
+        (list "conversation-intent-error" key "stale")
+        (not (all? (rest request) (function (row)
+               (or (= (first row) 0) (get (first row) (record/get current 'bullets))))))
+        (list "conversation-intent-error" key "unknown-bullet")
+        (launch/intent-result key target
+          (launch-store/save--intent launch/draft target (rest request) name)))))
 ```
 
 ## Private read positions
@@ -1462,6 +1493,8 @@ value selects the conversation and defaults to room 1.
            target (cwr/create--ref launch/instance 'conversation n))
     (if (= op "conversation-metadata")
         (launch/edit (function () (launch/metadata name key target text (second extra))))
+        (= op "conversation-intent")
+        (launch/edit (function () (launch/intent name key target text (second extra))))
         (and enabled (= op "worker-action"))
         (launch/worker-command target text)
         (= op "reactions")
@@ -1490,7 +1523,7 @@ value selects the conversation and defaults to room 1.
         (map (launch/directory) (function (row) (launch/member-row name (launch/history-row row))))
         (= op "reaction-history") (launch/reaction-history name)
         (= op "desktop-catalog")
-        (list (append (list "capabilities-v1" "conversation-metadata-v1" "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1" "attach" "create-channel" "create" "rename" "archive"
+        (list (append (list "capabilities-v1" "conversation-metadata-v1" "conversation-intent-v1" "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1" "attach" "create-channel" "create" "rename" "archive"
                              "list-coworkers" "duplicate-coworker" "edit-coworker"
                              "rbel-list-coworkers" "rbel-duplicate-coworker")
                              (when enabled '("invite-coworker" "schedule-clock-v1")))

@@ -45,6 +45,7 @@ function unpack(
 
 function validField(key: string, value: unknown) {
   switch (key) {
+    case "bullets":
     case "files":
       return Array.isArray(value);
     case "reason":
@@ -114,6 +115,22 @@ export function readRequest(line: string): string | unknown[] | MessageRequest {
     case "create-branch": {
       const f = fields("parent", "title", "source");
       return [id, f.title, f.parent, "create", f.source ?? 0];
+    }
+    case "read-conversation-intent":
+    case "set-conversation-intent": {
+      const edit = op === "set-conversation-intent";
+      const f = fields(
+        "conversation",
+        "revision",
+        ...(edit ? ["bullets"] : []),
+      );
+      return [
+        id,
+        "conversation-intent",
+        edit
+          ? [f.conversation, f.revision, f.bullets]
+          : [f.conversation, f.revision],
+      ];
     }
     case "read-conversation-metadata":
       return [id, "conversation-metadata", [
@@ -225,6 +242,14 @@ const events: Record<string, string[]> = {
     "typing",
   ],
   "observations-v1": ["member"],
+  "conversation-intent": [
+    "id",
+    "conversation",
+    "revision",
+    "editor",
+    "bullets",
+  ],
+  "conversation-intent-error": ["id", "reason"],
   "conversation-metadata": [
     "id",
     "conversation",

@@ -409,13 +409,57 @@ payload. Remaining room changes wait until maintenance ends.
       (send-event peer "conflict" receipt "maintenance")))
 ```
 
-Check the observer restriction before dispatching member requests.
-For a reaction, send the new state before the receipt so a second
-toggle sees the latest value.
+Summary and intent each carry a revision to the store.
+During maintenance, reply with the error for the requested operation.
+
+```rbel code
+(define-function handle--conversation-details (peer name receipt n op request)
+  (if (= admission "running")
+      (let field (if (= op "conversation-intent") "intent" "summary")
+        (send-line peer (store/frame store op name receipt (record/get request field) n
+                                     (record/get request "revision"))))
+      (send-event peer (append op "-error") receipt "maintenance")))
+```
+
+Send the new reaction state before the receipt. A subscribed writer can
+toggle again as soon as the receipt arrives.
+
+```rbel code
+(define-function handle--reactions (peer name receipt n payload)
+  (if (= admission "running")
+      (let result (store/frame store "reactions" name receipt payload n)
+        (when (= "reacted" (first result)) (share-reactions n (first payload)))
+        (send-line peer result))
+      (send-event peer "reaction-error" receipt "maintenance")))
+```
+
+Stopping the last job can finish a drain. During maintenance, a read
+request returns the saved position without advancing it.
+
+```rbel code
+(define-function handle--stop (peer name receipt n message)
+  (when (contains? stop-peers peer)
+    (if (or (= admission "running") (= admission "draining"))
+        (do (stop-response peer name receipt n message) (check-drain))
+        (send-event peer "stop-result" receipt "denied"))))
+
+(define-function handle--read-through (peer name receipt n message)
+  (when (contains? read-peers peer)
+    (if (= admission "running")
+        (advance-read peer name n message receipt)
+        (let current (first (store/query-fields store "read-position" "member" name "conversation" n))
+          (send-event peer "read-position" n current receipt "maintenance")))))
+```
+
+## Route a client request
+
+Only observations may pass the observer check. Keep that exception and
+the check together before routing member requests.
 
 ```rbel code
 (define-function post ((peer name desktop) line)
-  (with (request (client/request line desktop (if (contains? observers peer) "observer" admission))
+  (with (observer? (contains? observers peer)
+         request (client/request line desktop (if observer? "observer" admission))
          op (record/get request "operation")
          receipt (record/get request "receipt")
          n (record/get request "conversation"))
@@ -423,34 +467,16 @@ toggle sees the latest value.
         (if (= admission "running")
             (handle-observation peer name receipt (record/get request "observation") n)
             (send-event peer "observation-error" receipt "maintenance"))
-        (or (not op) (contains? observers peer)) (io "stop" peer)
-        (= op "conversation-metadata")
-        (if (= admission "running")
-            (send-line peer (store/frame store op name receipt (record/get request "summary") n
-                                         (record/get request "revision")))
-            (send-event peer "conversation-metadata-error" receipt "maintenance"))
-        (= op "reactions")
-        (if (= admission "running")
-            (with (payload (record/get request "reaction")
-                   result (store/frame store op name receipt payload n))
-              ; A subscribed writer can toggle again as soon as the receipt arrives.
-              (when (= "reacted" (first result)) (share-reactions n (first payload)))
-              (send-line peer result))
-            (send-event peer "reaction-error" receipt "maintenance"))
+        (or (not op) observer?) (io "stop" peer)
+        (contains? '("conversation-intent" "conversation-metadata") op)
+        (handle--conversation-details peer name receipt n op request)
+        (= op "reactions") (handle--reactions peer name receipt n (record/get request "reaction"))
         (= op "file")
         (io "file-response" peer receipt (record/get request "index")
           (store/frame store "files" name (record/get request "message") "" n))
         (= op "typing") (relay-typing peer name n (record/get request "state"))
-        (= op "stop")
-        (when (contains? stop-peers peer)
-          (if (not (or (= admission "running") (= admission "draining")))
-              (send-event peer "stop-result" receipt "denied")
-              (do (stop-response peer name receipt n (record/get request "message")) (check-drain))))
-        (= op "read-through")
-        (when (contains? read-peers peer)
-          (if (= admission "running") (advance-read peer name n (record/get request "message") receipt)
-              (let current (first (store/query-fields store "read-position" "member" name "conversation" n))
-                (send-event peer "read-position" n current receipt "maintenance"))))
+        (= op "stop") (handle--stop peer name receipt n (record/get request "message"))
+        (= op "read-through") (handle--read-through peer name receipt n (record/get request "message"))
         (= op "send")
         (post-message peer name desktop receipt n
                       (record/get request "text") (record/get request "files"))

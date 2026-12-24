@@ -201,7 +201,7 @@ the control socket reports the log is frozen.
 ; Reopen only this disposable graph with the worker's reply grant withdrawn.
 (set restricted (append root "/restricted"))
 (io "mkdir" restricted)
-(map '("/assistant.rbel.md" "/pack.rbel.md" "/directory.rbel.md")
+(map '("/assistant.rbel.md" "/pack.rbel.md" "/directory.rbel.md" "/intent.rbel.md")
   (function (file) (io "create" (append restricted file) (io "file" (append project file)))))
 (io "create" (append restricted "/cwr.rbel.md")
   (io "replace" (io "file" (append project "/cwr.rbel.md"))

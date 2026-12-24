@@ -1,3 +1,4 @@
+import { validBullets } from "./intent.ts";
 import { managerRequest, setupOperator, usage } from "./customer_setup.ts";
 import { graphBase } from "./graph_base.ts";
 import { chatTime } from "./chat_time.ts";
@@ -928,6 +929,23 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         };
       }
       if (b === "observer") return null;
+      if (r[1] === "conversation-intent" && Array.isArray(r[2])) {
+        const [conversation, revision, bullets] = r[2];
+        const edit = r[2].length === 3;
+        if (
+          r.length !== 3 || !Number.isSafeInteger(conversation) ||
+          conversation < 1 ||
+          !Number.isSafeInteger(revision) || revision < 0 ||
+          (edit ? !validBullets(bullets) : r[2].length !== 2)
+        ) return null;
+        return {
+          operation: r[1],
+          receipt: r[0],
+          conversation,
+          revision,
+          intent: edit ? ["save", ...bullets] : ["read"],
+        };
+      }
       if (r[1] === "conversation-metadata" && Array.isArray(r[2])) {
         const [conversation, summary, revision] = r[2];
         if (

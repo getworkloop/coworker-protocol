@@ -1,3 +1,9 @@
+import {
+  type Bullet,
+  type Citation,
+  type Intent,
+  validBullets,
+} from "./intent.ts";
 import { dialRoom } from "./room_host.ts";
 import { readEvent, request as graphRequest } from "./graph_protocol.ts";
 // One authenticated stream for the shared channels and their threads.
@@ -119,6 +125,36 @@ export async function connectRoom(
     ).catch(() => close(disconnected));
     return pending.promise;
   }
+  let supportsIntent = false;
+  const intents = new Map<
+    string,
+    ReturnType<typeof Promise.withResolvers<Intent>>
+  >();
+  function fetchIntent(
+    conversation: number,
+    revision: number,
+    edits?: (Omit<Bullet, "id"> & { id?: number })[],
+  ) {
+    if (closed || !supportsIntent) {
+      return Promise.reject(Error("Conversation intent unavailable"));
+    }
+    const bullets = edits?.map((b) => [b.id ?? 0, b.section, b.text]);
+    if (
+      !Number.isSafeInteger(revision) || revision < 0 ||
+      (bullets && !validBullets(bullets))
+    ) return Promise.reject(Error("Invalid intent"));
+    const id = crypto.randomUUID();
+    const pending = Promise.withResolvers<Intent>();
+    intents.set(id, pending);
+    void write(
+      graphRequest(
+        id,
+        bullets ? "set-conversation-intent" : "read-conversation-intent",
+        { conversation, revision, bullets },
+      ),
+    ).catch(() => close(disconnected));
+    return pending.promise;
+  }
   let supportsMetadata = false;
   const metadata = new Map<
     string,
@@ -160,6 +196,10 @@ export async function connectRoom(
     for (const pending of metadata.values()) {
       pending.reject(error ?? disconnected);
     }
+    for (const pending of intents.values()) {
+      pending.reject(error ?? disconnected);
+    }
+    intents.clear();
     metadata.clear();
     for (const read of reads.values()) read.reject(error ?? disconnected);
     reads.clear();
@@ -191,6 +231,30 @@ export async function connectRoom(
     (source: number, text: string, activity?: unknown) => void
   >();
   function append(frame: unknown[]) {
+    if (
+      frame[0] === "conversation-intent" ||
+      frame[0] === "conversation-intent-error"
+    ) {
+      const [, id, conversation, revision, editor, rows] = frame;
+      const pending = typeof id === "string" && intents.get(id);
+      if (!pending) throw disconnected;
+      if (frame[0] === "conversation-intent-error") {
+        pending.reject(Error(String(conversation)));
+      } else {
+        if (
+          typeof conversation !== "number" || typeof revision !== "number" ||
+          typeof editor !== "string" || !validBullets(rows, true)
+        ) throw disconnected;
+        pending.resolve({
+          conversation,
+          revision,
+          editor,
+          bullets: rows.map(([id, section, text]) => ({ id, section, text })),
+        });
+      }
+      intents.delete(id);
+      return;
+    }
     if (
       frame[0] === "conversation-metadata" ||
       frame[0] === "conversation-metadata-error"
@@ -393,6 +457,28 @@ export async function connectRoom(
       archived: false,
       capabilities: undefined as string[] | undefined,
       readMetadata: () => fetchMetadata(n),
+      readIntent: (revision = 0) => fetchIntent(n, revision),
+      setIntent: (
+        bullets: (Omit<Bullet, "id"> & { id?: number })[],
+        revision: number,
+      ) => fetchIntent(n, revision, bullets),
+      async resolveIntent(citation: Citation) {
+        const { conversation, revision, bullet } = citation;
+        if (
+          ![conversation, revision, bullet].every((id) =>
+            Number.isSafeInteger(id) && id > 0
+          )
+        ) {
+          throw Error("Invalid intent citation");
+        }
+        const saved = await fetchIntent(conversation, revision);
+        const match = saved.bullets.find((b) => b.id === bullet);
+        if (
+          !match || saved.conversation !== conversation ||
+          saved.revision !== revision
+        ) throw Error("Unavailable intent citation");
+        return match;
+      },
       setSummary: (summary: string, revision: number) =>
         fetchMetadata(n, { summary, revision }),
       rename(title: string, request: string = crypto.randomUUID()) {
@@ -557,6 +643,7 @@ export async function connectRoom(
     ) {
       throw disconnected;
     }
+    supportsIntent = capabilities?.includes("conversation-intent-v1") ?? false;
     supportsMetadata = capabilities?.includes("conversation-metadata-v1") ??
       false;
     supportsFiles = files === "attachments-v1";

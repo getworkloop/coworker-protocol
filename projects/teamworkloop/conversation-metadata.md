@@ -1,5 +1,7 @@
 # Conversation metadata
 
+See [conversation intent](conversation-intent.md) for versioned bullets and grant citations.
+
 Read a conversation’s Summary and origin together. In this example Dan
 opens branch 42, saves a Markdown link and then clears the Summary.
 The branch still points to message 21 in conversation 7. IDs are local
