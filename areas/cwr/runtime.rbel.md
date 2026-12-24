@@ -1445,6 +1445,34 @@ pack-supplied handlers through this lifecycle.
 (export run--invocation)
 ```
 
+### Follow one calendar request
+
+Chief asks Dan’s calendar for half an hour next week. The request gives
+Chief a reference to pending work. Dan’s calendar uses its own session to
+run the handler and submit the openings. Chief follows the original
+reference to read the result.
+
+```rbel example=calendar-openings
+(require "scenarios/office/pack.rbel.md")
+=> nil
+(with (graph (cwr/create--graph scenarios/office/pack 'randall
+               scenarios/office/setup scenarios/office/adapters)
+       chief (cwr/open--session graph 'chief)
+       request (record/create 'request_id "dan" 'input scenarios/office/availability-query)
+       work (cwr/request--invocation chief 'dan 'check--availability request '(check))
+       before (record/get (cwr/read--resource chief work) 'state))
+  (cwr/run--invocation (cwr/open--session graph 'dan) work '(dan-run))
+  (let outcome (cwr/await--outcome chief work)
+    (list before (record/get (cwr/read--resource chief work) 'state)
+          (record/get (cwr/read--resource chief outcome) 'result))))
+=> (pending completed (monday-9 tuesday-10))
+```
+
+The [office walkthrough](scenarios/office/graph-walkthrough.rbel.md#find-a-time-dan-and-alice-share)
+links both calendar requests to the meeting and finds the shared opening.
+
+### Roll a die during a response
+
 The adventure's software game master uses the same action dispatcher for dice
 work. Its parent response must still be pending and owned by the calling
 session. The child roll retains that parent ref. Its outcome remains readable
