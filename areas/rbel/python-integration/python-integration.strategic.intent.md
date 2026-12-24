@@ -12,7 +12,7 @@ The experimental Python CWR interface runs the OpenResponses and OpenRouter Deci
 
 ## End state
 
-Hosts can run multiple RBel programs with explicit bindings, receive results and errors, and restrict services. Host capabilities support asynchronous completion across Rust, Python, and TypeScript; immediately completed operations remain usable. TypeScript runs in Node and Cloudflare Workers. A TypeScript writing reviewer will use CWR after that boundary is proven.
+Hosts can run multiple RBel programs with explicit bindings, receive results and errors, and restrict services. Host capabilities support asynchronous completion across Rust, Python, and TypeScript; immediately completed operations remain usable. TypeScript runs in Node and Cloudflare Workers.
 
 ## Async host direction
 
@@ -22,4 +22,4 @@ Existing file and process streams have stateful operations. Their migration scop
 
 ## Verification
 
-Exercise async completion and failures across hosts, run multiple programs, and verify Node and Workers behavior. The later reviewer should preserve original classifications and corrections. Revisit the boundary when runtime capabilities or CWP contracts change.
+Exercise async completion and failures across hosts, run multiple programs, and verify Node and Workers behavior. Revisit the boundary when runtime capabilities or CWP contracts change.
