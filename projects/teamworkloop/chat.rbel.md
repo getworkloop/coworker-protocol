@@ -419,7 +419,7 @@ toggle sees the latest value.
         (or (not op) (contains? observers peer)) (io "stop" peer)
         (= op "conversation-metadata")
         (if (= admission "running")
-            (send-line peer (store/frame store op name receipt (record/get request "about") n
+            (send-line peer (store/frame store op name receipt (record/get request "summary") n
                                          (record/get request "revision")))
             (send-event peer "conversation-metadata-error" receipt "maintenance"))
         (= op "reactions")

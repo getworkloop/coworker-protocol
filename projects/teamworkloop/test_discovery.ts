@@ -26,6 +26,7 @@ try {
     console.log(answer.text);
 
     const parent = await a.createChannel!("#coworkers", crypto.randomUUID());
+    await parent.setSummary("Find [branches](guide.md)", 0);
     const parentId = parent.ref[2];
     const source = await parent.sendMessage("Start discovery here");
     const sourceId = source.messageRef[2];
@@ -42,21 +43,25 @@ try {
       branches.push(await a.createConversation(title, parentId, sourceId));
     }
     await a.createConversation(branches[3].title, a.conversations[0].ref[2]);
-    async function navigate(room: typeof parent) {
+    const navigate = async (room: typeof parent) => {
       const reply = await (await room.sendMessage("@assistant navigate"))
         .completion;
       return JSON.parse(reply.text);
-    }
-    async function checkBranches() {
+    };
+    const checkBranches = async () => {
       assert.deepEqual(await navigate(parent), {
-        conversation: { conversation_id: parentId, title: parent.title },
+        conversation: {
+          conversation_id: parentId,
+          title: parent.title,
+          summary: "Find [branches](guide.md)",
+        },
         results: branches.map((branch) => ({
           conversation_id: branch.ref[2],
           title: branch.title,
         })),
         next: null,
       });
-    }
+    };
     await checkBranches();
     const branch = branches[3];
     await branch.rename("Renamed");

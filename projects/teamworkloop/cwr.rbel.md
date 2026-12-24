@@ -299,7 +299,7 @@ records which channels the host can offer when someone joins.
     (if since (filter refs (function (ref) (> (third ref) since))) refs)))
 ```
 
-## Read or edit About
+## Read or edit Summary
 
 Only authenticated room members have management sessions. Read the current
 revision inside the serialized edit. A negative expected revision selects
@@ -315,11 +315,11 @@ a read. Only the requesting connection receives the result.
     (if (not data) (list "conversation-metadata-error" key "denied")
         (and write (not (= current expected))) (list "conversation-metadata-error" key "stale")
         (with (revision (if write (+ current 1) current)
-               about (if write text (record/get data 'about))
+               summary (if write text (record/get data 'summary))
                editor (if write name (record/get data 'editor)))
-          (when write (launch-store/save--about launch/draft target about revision editor))
+          (when write (launch-store/save--summary launch/draft target summary revision editor))
           (list "conversation-metadata" key (third target) (second row)
-                (record/get data 'parent) (record/get data 'source) about revision editor t)))))
+                (record/get data 'parent) (record/get data 'source) summary revision editor t)))))
 ```
 
 ## Private read positions
@@ -1016,7 +1016,7 @@ on every turn, even when the session has already replayed its history.
               (list (second row)
                     (if (record/get (third (rest current)) 'schedule_ref) "schedule" "mention")
                     (if parent (list parent-id (second parent) (if readable origin 0)) 'empty-list)
-                    (record/get metadata 'about ""))
+                    (record/get metadata 'summary ""))
               'empty-list))))))
 ```
 

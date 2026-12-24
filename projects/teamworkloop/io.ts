@@ -841,20 +841,20 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       }
       if (b === "observer") return null;
       if (r[1] === "conversation-metadata" && Array.isArray(r[2])) {
-        const [conversation, about, revision] = r[2];
+        const [conversation, summary, revision] = r[2];
         if (
           r.length !== 3 || !Number.isSafeInteger(conversation) ||
           conversation < 1 ||
           !(r[2].length === 1 ||
-            (r[2].length === 3 && typeof about === "string" &&
-              Array.from(about).length <= 4096 &&
+            (r[2].length === 3 && typeof summary === "string" &&
+              Array.from(summary).length <= 4096 &&
               Number.isSafeInteger(revision) && revision >= 0))
         ) return null;
         return {
           operation: r[1],
           receipt: r[0],
           conversation,
-          about: about ?? "",
+          summary: summary ?? "",
           revision: revision ?? -1,
         };
       }

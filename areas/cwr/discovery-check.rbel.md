@@ -18,7 +18,7 @@ B joined after message 5. Both A and B can read the decision in message
     (grants ((g assistant (read-resource))))
     (resources
       (((demo conversation 1) ((message_refs ((demo message 9)))) (a b assistant))
-       ((demo conversation 2) ((about "private") (message_refs ((demo message 4)))) (a assistant))
+       ((demo conversation 2) ((summary "private") (message_refs ((demo message 4)))) (a assistant))
        ((demo conversation 3)
         ((message_refs ((demo message 5) (demo message 6) (demo message 10)))) (a b assistant))
        ((demo message 4) ((conversation_ref (demo conversation 2)) (text "secret")) (a assistant))
@@ -61,13 +61,13 @@ conversation without attributing the match to a post.
             ("next" nil))))
 ```
 
-## Check origins before showing About
+## Check origins before showing Summary
 
 ```rbel code
 (define-function metadata (parent source)
   (cwr/read--conversation-metadata reader '(a b) (list 1 "branch" parent source)))
 (check (not (cwr/read--conversation-metadata reader '(a b) '(2 "private" 0 0))))
-(check (= "private" (record/get (cwr/read--conversation-metadata reader '(a) '(2 "private" 0 0)) 'about)))
+(check (= "private" (record/get (cwr/read--conversation-metadata reader '(a) '(2 "private" 0 0)) 'summary)))
 (check (= 0 (record/get (metadata 2 4) 'parent)))
 (check (= 0 (record/get (metadata 2 4) 'source)))
 (check (= 3 (record/get (metadata 3 5) 'parent)))

@@ -49,7 +49,7 @@ function validField(key: string, value: unknown) {
       return Array.isArray(value);
     case "reason":
       return value === null || typeof value === "string";
-    case "about":
+    case "summary":
     case "title":
     case "name":
     case "emoji":
@@ -119,11 +119,11 @@ export function readRequest(line: string): string | unknown[] | MessageRequest {
       return [id, "conversation-metadata", [
         fields("conversation").conversation,
       ]];
-    case "set-conversation-about": {
-      const f = fields("conversation", "about", "revision");
+    case "set-conversation-summary": {
+      const f = fields("conversation", "summary", "revision");
       return [id, "conversation-metadata", [
         f.conversation,
-        f.about,
+        f.summary,
         f.revision,
       ]];
     }
@@ -231,7 +231,7 @@ const events: Record<string, string[]> = {
     "title",
     "parent",
     "source",
-    "about",
+    "summary",
     "revision",
     "editor",
     "canEdit",

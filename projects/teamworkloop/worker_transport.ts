@@ -128,7 +128,7 @@ export class WorkerTransport {
     for (const row of [...messages, current, parent]) {
       for (const [, type, , hash] of row?.[6] ?? []) allowed.set(hash, type);
     }
-    const [title, trigger, parentInfo, about] = context ?? [];
+    const [title, trigger, parentInfo, summary] = context ?? [];
     const [id, parentTitle, sourceId] = parentInfo ?? [];
     const delivery = {
       invocation: source && trigger
@@ -139,7 +139,7 @@ export class WorkerTransport {
           title,
           message_id: source,
           trigger,
-          about: about || undefined,
+          summary: summary || undefined,
           parent: id
             ? {
               conversation_id: id,

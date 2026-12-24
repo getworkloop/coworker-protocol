@@ -21,7 +21,7 @@ export type ConversationMetadata = {
   title: string;
   parent: number;
   source: number;
-  about: string;
+  summary: string;
   revision: number;
   editor: string;
   canEdit: boolean;
@@ -126,17 +126,17 @@ export async function connectRoom(
   >();
   function fetchMetadata(
     conversation: number,
-    change?: { about: string; revision: number },
+    change?: { summary: string; revision: number },
   ) {
     if (closed || !supportsMetadata) {
       return Promise.reject(Error("Conversation metadata unavailable"));
     }
     if (
       change &&
-      (Array.from(change.about).length > 4096 ||
+      (Array.from(change.summary).length > 4096 ||
         !Number.isSafeInteger(change.revision) || change.revision < 0)
     ) {
-      return Promise.reject(Error("Invalid About edit"));
+      return Promise.reject(Error("Invalid Summary edit"));
     }
     const id = crypto.randomUUID();
     const pending = Promise.withResolvers<ConversationMetadata>();
@@ -144,7 +144,7 @@ export async function connectRoom(
     void write(
       graphRequest(
         id,
-        change ? "set-conversation-about" : "read-conversation-metadata",
+        change ? "set-conversation-summary" : "read-conversation-metadata",
         { conversation, ...change },
       ),
     )
@@ -202,7 +202,7 @@ export async function connectRoom(
         title,
         parent,
         source,
-        about,
+        summary,
         revision,
         editor,
         canEdit,
@@ -216,7 +216,7 @@ export async function connectRoom(
         if (
           typeof conversation !== "number" || typeof title !== "string" ||
           typeof parent !== "number" || typeof source !== "number" ||
-          typeof about !== "string" || typeof revision !== "number" ||
+          typeof summary !== "string" || typeof revision !== "number" ||
           typeof editor !== "string" || typeof canEdit !== "boolean"
         ) throw disconnected;
         pending.resolve({
@@ -224,7 +224,7 @@ export async function connectRoom(
           title,
           parent,
           source,
-          about,
+          summary,
           revision,
           editor,
           canEdit,
@@ -393,8 +393,8 @@ export async function connectRoom(
       archived: false,
       capabilities: undefined as string[] | undefined,
       readMetadata: () => fetchMetadata(n),
-      setAbout: (about: string, revision: number) =>
-        fetchMetadata(n, { about, revision }),
+      setSummary: (summary: string, revision: number) =>
+        fetchMetadata(n, { summary, revision }),
       rename(title: string, request: string = crypto.randomUUID()) {
         return edit(request, title, n, "rename");
       },

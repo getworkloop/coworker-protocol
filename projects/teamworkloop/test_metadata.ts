@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { startTestRoom } from "./test_room.ts";
 
 const root = Deno.makeTempDirSync();
-const about = "Evaluate **invitations**.\nSee [results](projects/review.md).";
+const summary = "Evaluate **invitations**.\nSee [results](projects/review.md).";
 try {
   let branchId = 0, source = 0, parent = 0;
   let pair = await startTestRoom(root);
@@ -14,22 +14,22 @@ try {
       title: chat.title,
       parent: 0,
       source: 0,
-      about: "",
+      summary: "",
       revision: 0,
       editor: "",
       canEdit: true,
     });
-    const saved = await chat.setAbout(about, 0);
+    const saved = await chat.setSummary(summary, 0);
     assert.deepEqual(saved, {
       ...initial,
-      about,
+      summary,
       revision: 1,
       editor: "randall",
     });
     const peer = pair.b.conversations[0];
-    await assert.rejects(peer.setAbout("stale", 0), /stale/);
+    await assert.rejects(peer.setSummary("stale", 0), /stale/);
     assert.deepEqual(await peer.readMetadata(), saved);
-    await assert.rejects(peer.setAbout("x".repeat(4097), 1), /Invalid/);
+    await assert.rejects(peer.setSummary("x".repeat(4097), 1), /Invalid/);
     parent = chat.ref[2];
     source = (await chat.sendMessage("Start here")).messageRef[2];
     const branches = [];
@@ -51,7 +51,7 @@ try {
       (await Promise.all(pair.a.conversations.map((c) => c.readMetadata())))
         .filter((row) => row.parent === parent).map((row) => row.conversation);
     assert.deepEqual(await children(), branches.map((c) => c.ref[2]));
-    await branch.setAbout("Review [the design](design.md)", 0);
+    await branch.setSummary("Review [the design](design.md)", 0);
     await branch.rename("Renamed");
     assert.deepEqual(await children(), branches.map((c) => c.ref[2]));
     assert.equal((await branch.readMetadata()).source, source);
@@ -82,16 +82,16 @@ try {
       assert.equal(saved.source, source);
       assert.equal(saved.parent, parent);
       assert.equal(saved.title, "Renamed");
-      assert.equal(saved.about, "Review [the design](design.md)");
+      assert.equal(saved.summary, "Review [the design](design.md)");
       assert.deepEqual(await other.readMetadata(), { ...saved, source: 0 });
       assert.equal(other.sourceId, 0);
       await branch.rename("Updated");
       assert.equal((await other.readMetadata()).title, "Updated");
       assert.equal(other.sourceId, 0);
       const chat = pair.b.conversations[0];
-      assert.equal((await chat.readMetadata()).about, about);
-      const cleared = await chat.setAbout("", 1);
-      assert.equal(cleared.about, "");
+      assert.equal((await chat.readMetadata()).summary, summary);
+      const cleared = await chat.setSummary("", 1);
+      assert.equal(cleared.summary, "");
       assert.equal(cleared.editor, "dan");
       assert.equal(cleared.revision, 2);
     } finally {
@@ -103,12 +103,12 @@ try {
   pair = await startTestRoom(root);
   try {
     const cleared = await pair.a.conversations[0].readMetadata();
-    assert.equal(cleared.about, "");
+    assert.equal(cleared.summary, "");
     assert.equal(cleared.revision, 2);
   } finally {
     await pair.close();
   }
-  console.log("Passed About, five branches, membership and restart");
+  console.log("Passed Summary, five branches, membership and restart");
 } finally {
   Deno.removeSync(root, { recursive: true });
 }

@@ -214,12 +214,12 @@ try {
     await thread.rename("Follow-up");
     check((await create()).title === "Follow-up", "retry preserves rename");
     check(peer.title === "Follow-up", "peer rename");
-    await thread.setAbout("[Guide](guide.md)", 0);
+    await thread.setSummary("[Guide](guide.md)", 0);
     const again = await peer.sendMessage("@assistant status?");
     await again.completion;
     assert.deepEqual(invocation(), {
       ...branch,
-      about: "[Guide](guide.md)",
+      summary: "[Guide](guide.md)",
       title: "Follow-up",
       message_id: again.messageRef[2],
     });
