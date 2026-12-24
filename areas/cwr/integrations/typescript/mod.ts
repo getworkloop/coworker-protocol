@@ -1,6 +1,7 @@
 import {
   type AsyncRBel,
   type Capability,
+  now,
   RBel,
 } from "../../../rbel/integrations/typescript/mod.ts";
 
@@ -166,7 +167,7 @@ export class CWR {
       await RBel.create(module, {
         sources: options.sources,
         capabilities: options.logRevision
-          ? { ...options.capabilities, "cwr-now": () => String(Date.now()) }
+          ? { now, ...options.capabilities }
           : options.capabilities ?? {},
       }),
       options.logRevision,

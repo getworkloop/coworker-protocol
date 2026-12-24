@@ -11,12 +11,13 @@ directly from RBel. The adapter restores empty text fields and leaves a
 missing reply reference as `null`.
 
 ```ts
-import { clock } from "./clock.ts";
+import { now } from "../../../rbel/integrations/typescript/mod.ts";
+import { formatTime } from "./clock.ts";
 import { CWR } from "./mod.ts";
 
 // Supply a compiled Wasm module, a map of source paths to text, and
 // a host authorized to run the Codex app server. See live.ts.
-const runtime = await CWR.create(wasm, { sources, capabilities: { subprocess, clock } });
+const runtime = await CWR.create(wasm, { sources, capabilities: { subprocess, now, "format-time": formatTime } });
 try {
   const chat = await runtime.loadPack("areas/cwr/scenarios/hello-assistant.rbel.md", "hello");
   const reader = chat.events().getReader();
@@ -65,7 +66,10 @@ Keep them scoped to the workspace.
 ## Try the clock
 
 Include `areas/cwr/adapters/software.rbel.md` in the source map alongside
-the model adapters. Register the [clock](clock.ts) capability as shown above.
+the model adapters. Register both `now` and the
+[time-zone formatter](clock.ts) as shown above. Durable conversations
+supply `now` by default for message timestamps. Passing a custom `now`
+overrides that clock for both messages and actions.
 Ask “What time is it in Tokyo?” The model can use `cwr_list_actions` and then
 `cwr_invoke_action` with `{"address":"@clock--get--time","input":{"timezone":"Asia/Tokyo"}}`.
 Only the assistant's explicit reply appears as a new conversation message.

@@ -33,7 +33,7 @@ and adapters supply the operations used to run the graph.
 
 ## Coworker declarations
 
-The conversation has two participants. Hosts that supply a clock let the assistant look up local times. The native REPL omits the time grant. You interact through the REPL, and the assistant uses the system's default Codex installation to respond.
+The conversation has two participants. Hosts that supply a clock and a time-zone formatter let the assistant look up local times. The native REPL omits the time grant. You interact through the REPL, and the assistant uses the system's default Codex installation to respond.
 
 The assistant uses the shared response action: it receives a source message
 reference and returns a reply message reference.
@@ -62,8 +62,9 @@ reference and returns a reply message reference.
 
 ## Clock
 
-The host formats the current instant in an IANA time zone. Only the software
-handler calls the host. Invalid zones return an empty string.
+The action reads the host clock once and asks the formatter to display that
+instant in an IANA time zone. Both capabilities must be present before the
+assistant can discover the action. Invalid zones return an empty string.
 
 ```rbel code=clock
 (define-function hello/time-input (input)
@@ -73,7 +74,8 @@ handler calls the host. Invalid zones return an empty string.
   (and (= 1 (length result)) (record/get result "time")
        (string? (record/get result "time"))))
 (define-function hello/get-time (session invocation input)
-  (let value (rbel/capability "clock" (record/get input "timezone"))
+  (let value (rbel/capability "format-time"
+               (list (rbel/integer/to-text (rbel/now)) (record/get input "timezone")))
     (if (not value) (error 'invalid-timezone))
     (list (list "time" value))))
 (set hello/time-contract
@@ -186,7 +188,8 @@ permission to publish progress. Inspect or replace grants before graph creation.
       (put 'grants
         (list (append '((assistant-progress assistant (publish-progress))
                         (clock-execute clock (execute--invocation complete--invocation)))
-                      (if (= "available" (safe (rbel/capability "has-capability" "clock")))
+                      (if (and (= "available" (safe (rbel/capability "has-capability" "now")))
+                               (= "available" (safe (rbel/capability "has-capability" "format-time"))))
                           '((assistant-time assistant (get--time))))
                       (record/get setup 'grants))) setup))))
 ```
