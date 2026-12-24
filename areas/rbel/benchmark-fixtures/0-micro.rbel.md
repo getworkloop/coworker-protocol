@@ -4,6 +4,10 @@ The [benchmark](../benchmark-0-micro.rbel.md) loads these inputs before timing b
 
 ```rbel code
 (namespace bench)
+(set delta-left (rbel/integer/from-text "32")
+     delta-right (rbel/integer/from-text "33"))
+(export delta-left)
+(export delta-right)
 (set exact-quarter (rbel/decimal/from-text "0.25")
      exact-half (rbel/decimal/from-text "0.5")
      exact-thousand (rbel/integer/from-text "1000")
