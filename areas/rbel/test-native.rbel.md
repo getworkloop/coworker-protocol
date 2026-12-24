@@ -4811,6 +4811,13 @@ Reattachment rejects partial foreign and interrupted restorations.
 => t
 ```
 
+Descending whole order checks equality and live registry.
+
+```rbel example=native-descending-whole-order-checks-equality-and-live-registry
+(rust/test "eval::library::tests::descending_whole_order_checks_equality_and_live_registry")
+=> t
+```
+
 Strict integer order handles large checkpoints without fallback.
 
 ```rbel example=native-strict-integer-order-handles-large-checkpoints-without-fallback

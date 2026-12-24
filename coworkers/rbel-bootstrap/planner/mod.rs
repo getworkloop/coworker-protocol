@@ -38,3 +38,9 @@ pub(super) use counter::{CounterPlan, CounterStep};
 mod arithmetic;
 #[cfg(rbel_startup_images)]
 pub(super) use arithmetic::{arithmetic_comparison, Arithmetic, Comparison};
+
+/// Try binary whole order before the shared compact-value scan. Strict
+/// ascending order already does this in baseline builds.
+pub(super) fn early_whole_order(name: &str) -> bool {
+    name == "<" || (cfg!(rbel_startup_images) && matches!(name, ">" | ">=") && enabled())
+}
