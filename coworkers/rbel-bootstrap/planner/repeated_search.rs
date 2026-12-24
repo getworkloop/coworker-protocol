@@ -25,13 +25,22 @@ impl RepeatedSearch {
     }
 }
 
-/// A read-only scan has one captured bound. Defer reading it until a key
-/// matches and discard the count when the scan ends.
+/// One read-only scan shares a checked bound across matching keys.
 #[cfg(rbel_startup_images)]
-pub(crate) fn scan_bound(read: impl Fn() -> Option<usize>) -> impl Fn() -> Option<usize> {
-    let saved = std::cell::OnceCell::new();
-    let reuse = super::enabled();
-    move || if reuse { *saved.get_or_init(&read) } else { read() }
+#[derive(Default)]
+pub(crate) struct ScanBound(Option<usize>);
+
+#[cfg(rbel_startup_images)]
+impl ScanBound {
+    pub(crate) fn get(&mut self, check: impl FnOnce() -> Option<usize>) -> Option<usize> {
+        if !super::enabled() {
+            return check();
+        }
+        if self.0.is_none() {
+            self.0 = check();
+        }
+        self.0
+    }
 }
 
 #[cfg(test)]

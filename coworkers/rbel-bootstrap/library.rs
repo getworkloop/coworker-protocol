@@ -1318,7 +1318,7 @@ impl Evaluator {
                 observing = false;
             }
         }
-        let bound = planner::scan_bound(|| Self::whole_count(limit, usize::MAX));
+        let mut bound = planner::ScanBound::default();
         // Follow the spine only as far as the first visible row. Brent's
         // cycle check avoids both a fixed history limit and a visited set.
         let mut checkpoint = None;
@@ -1347,9 +1347,14 @@ impl Evaluator {
             let equal = base::version_key_equal(key, &first.0, &mut self.library.unary_lengths.borrow_mut())?;
             if equal {
                 let Value::Pair(second) = &first.1 else { return None };
-                self.check_whole_order(globe)?;
+                // This scan runs no callbacks or Bel code. The ordering table
+                // and limit stay fixed, but each matching row has its own version.
+                let ceiling = bound.get(|| {
+                    self.check_whole_order(globe)?;
+                    Self::whole_count(limit, usize::MAX)
+                })?;
                 let version = Self::whole_count(&second.borrow().0, usize::MAX)?;
-                if version <= bound()? {
+                if version <= ceiling {
                     record(&mut self.library.row_index, scanned);
                     return Some(entry.0.clone());
                 }
@@ -1974,12 +1979,13 @@ mod tests {
     #[test]
     fn scan_bound_is_lazy_and_local_to_one_search() {
         let calls = std::cell::Cell::new(0);
-        let read = planner::scan_bound(|| {
+        let mut plan = planner::ScanBound::default();
+        let read = || {
             calls.set(calls.get() + 1);
             Some(4096)
-        });
+        };
         assert_eq!(calls.get(), 0);
-        assert_eq!((read(), read()), (Some(4096), Some(4096)));
+        assert_eq!((plan.get(read), plan.get(read)), (Some(4096), Some(4096)));
         assert_eq!(calls.get(), if planner::enabled() { 1 } else { 2 });
 
         let mut e = Evaluator::for_stdin_document().unwrap();
@@ -1991,6 +1997,14 @@ mod tests {
         let rows = list([list([key.clone(), n(4097)]), visible.clone()]);
         let mut find = |wanted: &Value| e.find_under_bound(
             rows.clone(), 2, wanted, &bound, &Value::Nil, &globe);
+        assert!(identical(&find(&key).unwrap(), &visible));
+        let registry = value_for(&symbol("bel/comfns"), globe.clone()).unwrap();
+        let Value::Pair(head) = &registry else { unreachable!() };
+        let tail = head.borrow().1.clone();
+        head.borrow_mut().1 = registry.clone();
+        let changed = find(&key);
+        head.borrow_mut().1 = tail;
+        assert!(changed.is_none());
         assert!(identical(&find(&key).unwrap(), &visible));
         let [_, _, real, _] = base::fields(&bound).unwrap();
         let [_, Value::Pair(digits), _] = base::fields(&real).unwrap() else { unreachable!() };
