@@ -41,7 +41,8 @@ fn main() -> Result<(), String> {
 
 ## Contract
 
-- Supply trusted expressions on dedicated hosts. Parsing is synchronous. The scheduled entry uses the reference Bel evaluator and skips the speculative public plan and top-level trace and profiling hooks. Ordinary calls keep their existing entry points.
+- Supply trusted expressions on dedicated hosts. Parsing is synchronous. The first turn selects the same execution plan as a synchronous call. Synchronous calls run one unlimited turn. If a speculative plan declines, the reference evaluator uses the remaining dispatch budget.
+- Planning and observer setup run outside the dispatch count. Trace spans cover the whole evaluation, including waits between turns. Function timers exclude those waits. Dropping a suspended evaluation aborts open spans and marks its environment profile as truncated.
 - A budget counts outer evaluator dispatches. One dispatch may run a nested evaluator, an optimized operation or a synchronous callback to completion. No elapsed-time bound or sandbox is implied.
 - Resuming consumes the handle. Completion gives back the host and result. A parse or evaluation error discards the host. Drop a pending handle to cancel it. Destruction is synchronous and previously executed effects remain.
 - The host chooses which request runs next. The Bel scheduler still decides how threads within one evaluation run. The embedder owns snapshot consistency, authorization and ordering of replies.

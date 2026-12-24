@@ -11,6 +11,9 @@ use super::{
 
 use super::super::{source::{Source, SourceSite}, HostExpansion, ImmediateCall, Pair};
 
+#[path = "execution.rs"]
+mod execution;
+
 #[path = "function_observer.rs"]
 pub(super) mod function_observer;
 
@@ -2091,12 +2094,18 @@ impl Evaluator {
     // allocating any evaluation frames. The ordinary call still checks
     // arity, live dependencies, character tables and the actual target.
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
-    pub(super) fn eval_public_plan(&mut self, plan: Value) -> Result<Value> {
+    fn public_plan_step(&mut self, plan: Value) -> Step {
         let scope = Scope::default();
         if let Some((callable, arguments)) = self.prepared_operands(&plan, &scope) {
-            return self.call(callable, arguments, &scope, 0);
+            return Step::Call(callable, arguments);
         }
-        self.eval(plan, &scope, 0)
+        Step::Eval(plan)
+    }
+
+    #[cfg(all(test, any(rbel_startup_images, rbel_compile_builder)))]
+    fn eval_public_plan(&mut self, plan: Value) -> Result<Value> {
+        let step = self.public_plan_step(plan);
+        self.run_step(step, &Scope::default(), 0, None)
     }
 
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
@@ -2993,7 +3002,7 @@ impl Evaluator {
 
     fn drive(&mut self, mut step: Step, mut machine: Machine,
              _public_root: Option<&Rc<Closure>>,
-             #[cfg(feature = "scheduling")] mut turn: Option<scheduling::Budget>) -> Result<MachineExit> {
+             #[cfg(feature = "scheduling")] mut turn: Option<&mut scheduling::Budget>) -> Result<MachineExit> {
         #[cfg(rbel_startup_images)]
         let mut fold_proof = aot::ApplicationFoldProof::default();
         #[cfg(rbel_startup_images)]

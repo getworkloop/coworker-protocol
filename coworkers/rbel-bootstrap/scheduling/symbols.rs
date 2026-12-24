@@ -142,13 +142,13 @@ impl RbelHost {
     /// source, planner hints or capabilities. No suspended job borrows the host.
     pub fn resume_symbol(&mut self, read: SymbolRead, steps: NonZeroUsize) -> Result<SymbolTurn> {
         let pending = *read.0;
-        let budget = scheduling::Budget {
+        let mut budget = scheduling::Budget {
             remaining: steps.get(),
             ..Default::default()
         };
         match self
             .evaluator
-            .drive(pending.step, pending.machine, None, Some(budget))?
+            .drive(pending.step, pending.machine, None, Some(&mut budget))?
         {
             MachineExit::Done(value) => Ok(SymbolTurn::Complete(RbelValue(value))),
             MachineExit::Suspended(next) => Ok(SymbolTurn::Suspended(SymbolRead(next))),
