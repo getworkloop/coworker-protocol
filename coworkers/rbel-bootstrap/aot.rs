@@ -10982,35 +10982,51 @@ fn try_leaf_call_operands(e: &mut Evaluator, args: &[Value], operator: &Value, r
 }
 
 #[cfg(all(test, rbel_startup_images))]
-thread_local! { static PRODUCT_ORDERS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+thread_local! { static ARITHMETIC_COMPARISONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
 
 #[cfg(rbel_startup_images)]
-fn product_order(
+fn arithmetic_comparison(
     e: &mut Evaluator, call: &Value, lexical: &Value, stack: &Value, operator: &Value,
     returned: &Value, globe: &Value,
 ) -> Option<Step> {
-    let plan = super::super::planner::product_order(call)?;
+    let plan = super::super::planner::arithmetic_comparison(call)?;
     // The inner operator has not been evaluated. Both form registries
     // precede normal lookup. Do not bypass a user-defined form.
     let forms = pair_field(&public_binding(e, &symbol("bel/forms"), globe), false).ok()?;
-    if !matches!(live_association(&plan.multiply, e.globals["forms"].clone())?, Value::Nil)
-        || !matches!(public_binding(e, &plan.multiply, &forms), Value::Nil) { return None; }
-    let multiply = leaf_operand_value(e, &plan.multiply, lexical, stack, globe)?;
-    e.product_order_guard(operator, &multiply, stack, globe)?;
+    if !matches!(live_association(&plan.operator, e.globals["forms"].clone())?, Value::Nil)
+        || !matches!(public_binding(e, &plan.operator, &forms), Value::Nil) { return None; }
+    let inner = leaf_operand_value(e, &plan.operator, lexical, stack, globe)?;
+    use super::super::planner::{Arithmetic, Comparison};
+    let arithmetic = match plan.operation {
+        Arithmetic::Multiply => "*",
+        Arithmetic::Add => "+",
+    };
+    let comparison = match plan.comparison {
+        Comparison::Less => "<",
+        Comparison::LessEqual => "<=",
+    };
+    e.arithmetic_comparison_guard((operator, comparison), (&inner, arithmetic), stack, globe)?;
     trusted_unit(e)?;
     let mut resolve = |form: &Value| leaf_operand_value(e, form, lexical, stack, globe);
-    let [x, y] = plan.factors;
+    let [x, y] = plan.inputs;
     let x = whole_length(&resolve(&x)?, usize::MAX)?;
     let y = whole_length(&resolve(&y)?, usize::MAX)?;
-    let product = x.checked_mul(y)?;
+    let result = match plan.operation {
+        Arithmetic::Multiply => x.checked_mul(y)?,
+        Arithmetic::Add => x.checked_add(y)?,
+    };
     let limit = resolve(&plan.limit)?;
-    let limit = whole_length(&limit, usize::MAX)
+    let bound = whole_length(&limit, usize::MAX)
         .or_else(|| super::bounded_compact_integer_text(&limit, 20)?.parse::<usize>().ok())?;
+    let answer = match plan.comparison {
+        Comparison::Less => result < bound,
+        Comparison::LessEqual => result <= bound,
+    };
     #[cfg(test)]
-    PRODUCT_ORDERS.set(PRODUCT_ORDERS.get() + 1);
+    ARITHMETIC_COMPARISONS.set(ARITHMETIC_COMPARISONS.get() + 1);
     let machine = list([Value::Nil, globe.clone()]);
     Some(dispatch_step(e, "mev", vec![
-        stack.clone(), Value::pair(Value::truth(product < limit), returned.clone()), machine,
+        stack.clone(), Value::pair(Value::truth(answer), returned.clone()), machine,
     ]))
 }
 
@@ -11032,7 +11048,7 @@ fn complete_leaf_operands(
         let (head, tail) = pair.borrow().clone();
         let Some(value) = leaf_operand_value(e, &head, lexical, stack, &globe) else {
             if values.is_empty() {
-                return product_order(e, call, lexical, stack, operator, returned, &globe);
+                return arithmetic_comparison(e, call, lexical, stack, operator, returned, &globe);
             }
             return None;
         };
@@ -11057,7 +11073,7 @@ mod leaf_operand_tests {
     use super::*;
 
     #[test]
-    fn product_order_runs_only_for_unobserved_whole_products() {
+    fn arithmetic_comparison_requires_live_bindings_and_whole_leaves() {
         if !crate::eval::planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let mut check = |source, expected, hits| {
@@ -11069,11 +11085,19 @@ mod leaf_operand_tests {
                     Err(_) => reader.symbol(word),
                 })
             }).unwrap();
-            PRODUCT_ORDERS.set(0);
+            ARITHMETIC_COMPARISONS.set(0);
             let value = e.evaluate_bel(form).unwrap();
             crate::assert_value(&value, expected);
-            assert_eq!(PRODUCT_ORDERS.get(), hits, "{source}");
+            assert_eq!(ARITHMETIC_COMPARISONS.get(), hits, "{source}");
         };
+        check("(let x 3 (<= (* x 2) 6))", "t", 1);
+        check("(let x 3 (<= (* x 2) 5))", "nil", 1);
+        check("(let <= (fn args 'changed) (<= (* 3 2) 6))", "changed", 0);
+        check("(let x 3 (< (+ x 2) 5))", "nil", 1);
+        check("(let x 3 (< (+ x 2) 6))", "t", 1);
+        check("(let + (fn args 9) (< (+ 3 2) 6))", "nil", 0);
+        check("(let x 3 (= (- x 3) 0))", "t", 0);
+        check("(let x 3 (< (+ (do (set x 4) x) 2) 6))", "nil", 0);
         check("(let x 3 (< (* x 2) 7))", "t", 1);
         check("(let x 1000 (< (* x x) 2000000))", "t", 1);
         check("(let x 3 (< (* x 2) 6))", "nil", 1);

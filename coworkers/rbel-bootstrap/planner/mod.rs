@@ -35,6 +35,6 @@ mod counter;
 pub(super) use counter::{CounterPlan, CounterStep};
 
 #[cfg(rbel_startup_images)]
-mod product;
+mod arithmetic;
 #[cfg(rbel_startup_images)]
-pub(super) use product::product_order;
+pub(super) use arithmetic::{arithmetic_comparison, Arithmetic, Comparison};

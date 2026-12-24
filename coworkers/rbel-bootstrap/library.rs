@@ -1505,14 +1505,15 @@ impl Evaluator {
     }
 
     #[cfg(rbel_startup_images)]
-    pub(super) fn product_order_guard(
-        &mut self, compare: &Value, multiply: &Value, stack: &Value, globe: &Value,
+    pub(super) fn arithmetic_comparison_guard(
+        &mut self, (compare, comparison): (&Value, &str), (inner, arithmetic): (&Value, &str),
+        stack: &Value, globe: &Value,
     ) -> Option<()> {
         if !ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
             || !self.list_controls_current() { return None; }
         self.check_whole_order(globe)?;
         let bindings = self.library.all.public_bindings();
-        (identical(compare, bindings.get("<")?) && identical(multiply, bindings.get("*")?))
+        (identical(compare, bindings.get(comparison)?) && identical(inner, bindings.get(arithmetic)?))
             .then_some(())
     }
 
