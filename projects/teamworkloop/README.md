@@ -18,7 +18,7 @@ client.
 
 See [channels and threads](channels-and-threads.md) for the connected Desktop workflow.
 
-See [conversation metadata](conversation-metadata.md) for reading a branch origin and editing About.
+See [conversation metadata](conversation-metadata.md) for reading a branch origin and editing Summary.
 
 ## Start the host
 
@@ -1117,7 +1117,7 @@ infer it from titles or nearby IDs.
 | Question | Available to the hosted coworker | Elsewhere in the system |
 | --- | --- | --- |
 | Which graph? | Reads stay in the active graph. Conversation and message IDs are local to it. Discovery has no graph directory or graph identity lookup. | The [host](cwr.rbel.md) binds the session and active request. |
-| Which conversations and posts? | List readable IDs and titles, navigate relationships, search exact text and browse excerpts with authors. No About field. | The host directory also records status and creation details. |
+| Which conversations and posts? | List readable IDs and titles, navigate relationships, search exact text and browse excerpts with authors. Navigation includes the selected conversation’s Summary. | The host directory also records status and creation details. |
 | Who participates? | A post identifies its author. Discovery has no membership list. | The [pack](pack.rbel.md) sets initial participants. Record readers can differ by post. |
 | Which other coworkers and actions? | With personal actions enabled, `cwr_list_actions` describes the responder’s available actions. No graph roster tool. | [Desktop and CLI](#read-the-same-roster-in-rbel) expose registered coworkers and actions. |
 | What may I do here? | No general permission query. Discovery checks the responder’s read grant and the audience for every lookup. Action requests have their own checks. | [Desktop capabilities](#read-graph-capabilities) describe supported operations. [CWR](../../areas/cwr/runtime.rbel.md) checks grants and resource access. |
@@ -1252,8 +1252,8 @@ The graph uses its saved public name when configured. Otherwise it uses
 the client's certificate fingerprint, which changes on certificate rotation.
 The host refreshes titles and checks parent and source access for the
 whole conversation on each turn. A parent without a visible source omits
-its message ID. When present, `about` carries current Markdown for the receiving audience.
-Titles and About are member-authored context and grant no authority.
+its message ID. When present, `summary` carries current Markdown for the receiving audience.
+Titles and Summary are member-authored context and grant no authority.
 Scheduled deliveries use `trigger` of `schedule` and identify the original
 `requester` in place of a live author.
 

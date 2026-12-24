@@ -47,9 +47,9 @@ purpose without exposing the message that started the branch.
         (record/create 'conversation number 'title title
           'parent (if visible parent 0)
           'source (if (and message (= origin (record/get message 'conversation_ref))) source 0)
-          'about (record/get data 'about "")
-          'revision (record/get data 'about_revision 0)
-          'editor (record/get data 'about_editor ""))))))
+          'summary (record/get data 'summary "")
+          'revision (record/get data 'summary_revision 0)
+          'editor (record/get data 'summary_editor ""))))))
 (export read--conversation-metadata)
 ```
 
@@ -240,14 +240,17 @@ appear in `results`. Pass all of `next` back to continue the same listing.
             (record/create "source_message_id" post)))))))
 
 (def navigate--conversation (directory graph read-shared source number cursor)
-  (let entry (get number directory)
-    (unless (and entry (read-shared (cwr/create--ref graph 'conversation number)))
+  (with (entry (get number directory)
+         thread (and entry (read-shared (cwr/create--ref graph 'conversation number)))
+         summary (record/get thread 'summary ""))
+    (unless thread
       (error 'unavailable))
     (with (children (filter directory (function (row) (= number (third row))))
            page (collect--conversations children graph read-shared source nil nil cursor '(nil 0))
            next (record/get page "next"))
       (record/create "conversation"
         (append (create--discovery-row number (second entry) nil nil nil)
+                (unless (= summary "") (record/create "summary" summary))
                 (visible--origin entry directory graph read-shared source))
         "results" (record/get page "results")
         "next" (when next (record/create "conversation_id" number
