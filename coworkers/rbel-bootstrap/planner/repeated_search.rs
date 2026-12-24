@@ -25,6 +25,24 @@ impl RepeatedSearch {
     }
 }
 
+/// One read-only scan shares a checked bound across matching keys.
+#[cfg(rbel_startup_images)]
+#[derive(Default)]
+pub(crate) struct ScanBound(Option<usize>);
+
+#[cfg(rbel_startup_images)]
+impl ScanBound {
+    pub(crate) fn get(&mut self, check: impl FnOnce() -> Option<usize>) -> Option<usize> {
+        if !super::enabled() {
+            return check();
+        }
+        if self.0.is_none() {
+            self.0 = check();
+        }
+        self.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::RepeatedSearch;

@@ -5884,6 +5884,13 @@ Mixed version scan returns first visible row.
 => t
 ```
 
+A search reads its bound on the first matching key and checks it again on the next search.
+
+```rbel example=native-scan-bound-is-lazy-and-local-to-one-search
+(rust/test "eval::library::tests::scan_bound_is_lazy_and_local_to_one_search")
+=> t
+```
+
 Whole division and remainder keep fraction and error fallbacks.
 
 ```rbel example=native-whole-division-and-remainder-keep-fraction-and-error-fallbacks

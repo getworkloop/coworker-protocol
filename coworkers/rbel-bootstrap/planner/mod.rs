@@ -25,6 +25,8 @@ fn direct_host_planner_default_and_opt_out() {
 
 mod repeated_search;
 pub(super) use repeated_search::RepeatedSearch;
+#[cfg(rbel_startup_images)]
+pub(super) use repeated_search::ScanBound;
 
 #[cfg(rbel_startup_images)]
 mod pair;
