@@ -3,6 +3,7 @@ use super::{document_repl, eval, json, RbelHost, Value};
 use std::cell::{Cell, RefCell};
 
 thread_local! {
+    static TEXT_CALLS: Cell<bool> = const { Cell::new(false) };
     static TEXT_SOURCES: Cell<bool> = const { Cell::new(false) };
     static REUSE_EVALUATOR: Cell<bool> = const { Cell::new(false) };
     // Keep an oversized successful evaluation until the host copies it.
@@ -51,17 +52,36 @@ fn text_reply(bytes: &[u8]) -> Result<Value, String> {
     }
 }
 
+// Older hosts only recognize JSON and text lists. Opt in separately from
+// source reads so a browser that only supports those keeps its existing ABI.
+#[no_mangle]
+pub extern "C" fn rbel_enable_text_calls() {
+    TEXT_CALLS.with(|enabled| enabled.set(true));
+}
+
 pub(super) fn call(name: &str, request: Value) -> Result<Value, String> {
     let texts = matches!(&request, Value::Pair(pair)
         if super::RbelValue(pair.borrow().0.clone()).is_text());
-    let encoded = if texts {
+    let scalar = TEXT_CALLS.with(Cell::get) && super::RbelValue(request.clone()).is_text();
+    let encoded = if scalar {
+        format!("s{}", document_repl::bel_text(request)?).into_bytes()
+    } else if texts {
         text_arguments(request)?
     } else {
         let value = json::request(&eval::list([eval::symbol("encode"), request]))?;
         document_repl::bel_text(value)?.into_bytes()
     };
     let response = exchange(name, &encoded)?;
-    if texts { return text_reply(&response).map_err(|error| format!("host capability {name}: {error}")); }
+    // Scalar null (including a source directory) stays distinct from empty
+    // text, which has an s prefix. Text lists use nil for no result.
+    if scalar && response.is_empty() {
+        return Ok(eval::symbol("null"));
+    }
+    // A scalar request can still return arbitrary JSON. Only text replies
+    // start with an unquoted s.
+    if texts || (scalar && response.starts_with(b"s")) {
+        return text_reply(&response).map_err(|error| format!("host capability {name}: {error}"));
+    }
     let text = std::str::from_utf8(&response).map_err(|_| "host returned invalid UTF-8")?;
     json::request(&eval::list([eval::symbol("decode"), eval::text_value(text)]))
         .map_err(|error| format!("host capability {name} returned invalid JSON: {error}"))
