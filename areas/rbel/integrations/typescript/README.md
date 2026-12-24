@@ -106,6 +106,12 @@ to direct `rbel/capability` calls. A pack can check for a registered handler
 with `(rbel/capability "has-capability" "clock")`, which returns `"available"`
 or `"missing"` without calling the handler.
 
+The TypeScript host opts into `rbel_enable_text_calls` when Wasm supports
+it. A single text argument and a text answer each cross the bridge as
+`s` followed by UTF-8 bytes. This includes empty text. A handler that
+returns a number or an object still uses JSON for that answer. Earlier
+hosts and modules keep using JSON for single arguments.
+
 With capabilities enabled, await each operation before starting another.
 Overlapping evaluations fail with a busy error. Closing the session kills
 remaining children, releases pipes and waits for exit. A pending read may

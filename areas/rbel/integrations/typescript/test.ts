@@ -35,6 +35,8 @@ test("load reads UTF-8 sources once without JSON, including empty and large file
     }
     assert.deepEqual(reads, ["pkg", "empty.bel", "café.rbel.md"]);
     assert.equal(vm.eval("greeting"), "café");
+    assert.equal(vm.eval('(rbel/capability "read-source" "pkg")'), null);
+    assert.equal(vm.eval('(rbel/capability "read-source" "empty.bel")'), "");
   } finally {
     vm.close();
   }
@@ -211,5 +213,44 @@ test("vm.load leaves a relative origin without keeping the entry active", async 
     assert.throws(() => vm.load("pkg/value.bel"), /cyclic load/);
   } finally {
     vm.close();
+  }
+});
+
+test("clock discovery and text calls work without JSON", async () => {
+  const calls: unknown[] = [];
+  const vm = await RBel.create(wasm, {
+    capabilities: {
+      clock: (zone) => {
+        calls.push(zone);
+        return zone;
+      },
+      count: () => 42,
+    },
+  });
+  const zone = "\uFEFF東京\n🕘";
+  try {
+    const { parse, stringify } = JSON;
+    const unexpected = () => {
+      throw Error("JSON during a text call");
+    };
+    let result;
+    try {
+      JSON.parse = JSON.stringify = unexpected;
+      result = await vm.evalList(
+        `(fn (zone) (list (rbel/capability "has-capability" "clock")
+                          (rbel/capability "has-capability" "absent")
+                          (rbel/capability "clock" zone)
+                          (rbel/capability "clock" "")))`,
+        zone,
+      );
+    } finally {
+      JSON.parse = parse;
+      JSON.stringify = stringify;
+    }
+    assert.deepEqual(result, ["available", "missing", zone, null]);
+    assert.deepEqual(calls, [zone, ""]);
+    assert.equal(await vm.eval('(rbel/capability "count" "items")'), 42);
+  } finally {
+    await vm.close();
   }
 });

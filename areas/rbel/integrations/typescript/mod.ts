@@ -25,6 +25,7 @@ type Bridge =
     memory: WebAssembly.Memory;
     rbel_enable_reuse(): void;
     rbel_enable_text_sources?(): void;
+    rbel_enable_text_calls?(): void;
     rbel_take_large_result?(pointer: number): number;
     rbel_alloc(size: number): number;
     rbel_free(pointer: number, size: number): void;
@@ -92,6 +93,7 @@ export class RBel {
   #bridge?: Bridge;
   private constructor(bridge: Bridge) {
     bridge.rbel_enable_text_sources?.();
+    bridge.rbel_enable_text_calls?.();
     bridge.rbel_enable_reuse();
     this.#bridge = bridge;
   }
@@ -167,9 +169,8 @@ export class RBel {
       const name = decoder.decode(new Uint8Array(memory.buffer, np, n));
       const input = new Uint8Array(memory.buffer, rp, len);
       const texts = input[0] === textList;
-      const sourceKey = name === "read-source" &&
-        input[0] === "s".charCodeAt(0);
-      const request = sourceKey
+      const scalar = input[0] === "s".charCodeAt(0);
+      const request = scalar
         ? fieldDecoder.decode(input.subarray(1))
         : texts
         ? readList(input)
@@ -177,7 +178,8 @@ export class RBel {
       function respond(value: unknown, failed = false) {
         const bytes = failed
           ? encoder.encode(String(value) || "Host error")
-          : texts || sourceKey
+          : texts ||
+              (scalar && (value == null || typeof value === "string"))
           ? textReply(value)
           : encoder.encode(JSON.stringify(value ?? null));
         if (bytes.length > cap) {
