@@ -198,7 +198,9 @@ try {
     abandoned.close();
 
     // Keep the thread replaying after the main conversation goes live.
-    const [main, thread] = restarted.b.conversations;
+    const main = restarted.b.conversations[0];
+    const thread = restarted.b.conversations.find((c) => c.title === "Final");
+    assert(thread);
     for (const text of replies) await thread.sendMessage(text);
 
     // A send after the first page must reach the reader before the reset
