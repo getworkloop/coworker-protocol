@@ -8,27 +8,20 @@ In conversation 7, a member saves a Desired outcome. In branch 42, the
 organizer records the reason for an existing inspect grant. The example
 keeps this decision separate from grant issuance.
 
-```json
-{
-  "conversation": 42,
-  "grant": "inspect",
-  "intent": {"conversation": 7, "revision": 12, "bullet": 1}
-}
+The [RBel example](test_intent.rbel.md) records the parent conversation,
+saved revision and bullet ID in that order.
+
+```rbel
+(set decision '((conversation 42) (grant inspect) (intent (7 12 1))))
 ```
 
 Keep this citation alongside the [grant](../../areas/cwp/cwp.rbel.md#cwp-grant).
 It confers no authority. A branch relationship alone confers no read access.
 Resolve in the originating graph and check everyone who will see the answer.
 
-```ts
-const current = await parent.readIntent()
-const saved = await parent.setIntent([
-  ...current.bullets,
-  { section: "Desired outcome", text: "Coworkers can find the source of a branch." }
-], current.revision)
-const citation = { conversation: parent.ref[2], revision: saved.revision, bullet: saved.bullets.at(-1)!.id }
-const cited = await branch.resolveIntent(citation)
-```
+The [client example](test_intent.ts) uses `parent.readIntent()`, appends
+a bullet with `parent.setIntent(bullets, revision)` and calls
+`branch.resolveIntent(citation)` to read the saved wording.
 
 An empty conversation starts at revision zero with no bullets. Save the
 ordered list with its expected revision. Preserve IDs when editing or moving
