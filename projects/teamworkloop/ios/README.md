@@ -100,12 +100,18 @@ from the time observed on cellular.
 
 ## Internal TestFlight
 
-Run `./testflight.sh --check` to look up TeamWorkloop 0.1 (4) without
-uploading. Set `BUILD_NUMBER_TO_CHECK` to check another build. This verifies API access only. Signing and uploading require a
-release run.
+Run `./testflight.sh --check` to check API access without uploading.
+Set `BUILD_NUMBER_TO_CHECK` to inspect a specific build. Run
+`./testflight.sh --next` to see the next number based on processed builds.
+Wait for the previous upload to appear before starting another release.
 
-Run `./testflight.sh` to archive and upload an internal build. Xcode manages
-build numbering unless you set `BUILD_NUMBER`. The Workloop internal group
+Run `./testflight.sh` to archive and upload an internal build. With local
+credentials, Xcode signs the archive using its signed-in account and
+`altool` uploads the IPA using the API key. This lets a Developer key
+upload without cloud signing permission. Set `BUILD_NUMBER` to override
+automatic numbering for version 0.1.
+
+The Workloop internal group
 automatically distributes eligible Xcode builds after processing. Each tester
 controls automatic installation in TestFlight. The external group needs a
 separate release and review.
@@ -114,8 +120,9 @@ On a release Mac, keep `team`, `issuer`, `key-id` and `AuthKey_<key-id>.p8`
 in `~/.config/teamworkloop/testflight/` with owner-only access. Keep the key
 outside the checkout. Without a key, set `TEAM` and sign in to Xcode to upload.
 
-The GitHub workflow for internal TestFlight releases
-requires the app and workflow on main. It runs on manual dispatch. Restrict
+GitHub-hosted releases require a key with cloud signing access. A key
+that can read builds and upload signed IPAs may lack this permission.
+The workflow requires the app and workflow on main. It runs on manual dispatch. Restrict
 the `ios-release` environment to main and configure `WORKLOOP_APPLE_TEAM_ID`,
 `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and
 `APP_STORE_CONNECT_PRIVATE_KEY` (PEM) as environment secrets.
