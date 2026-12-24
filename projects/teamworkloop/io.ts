@@ -285,6 +285,28 @@ async function desktopHistory(
   if (batch && !socket.destroyed) writeSocket(socket, batch);
 }
 
+async function sendHistoryPage(
+  socket: TLSSocket,
+  room: number,
+  member: string,
+  offset: number,
+) {
+  const request = storeCommand(["history-page", {
+    member,
+    conversation: room,
+    offset,
+  }]);
+  await call("write", watched, request, "history-page");
+  const reply = await call("read", watched);
+  if (!reply) throw Error("History unavailable");
+  const [kind, next, ...rows] = readCall(reply);
+  if (kind !== "history-page" || typeof next !== "number") {
+    throw Error("Invalid history page");
+  }
+  await desktopHistory(socket, room, rows);
+  return next;
+}
+
 // Each reader has at most one page queued. The interpreter is waiting for
 // its next event here, so the page has exclusive use of the store pipe.
 async function nextEvent(): Promise<unknown[]> {
@@ -319,19 +341,12 @@ async function nextEvent(): Promise<unknown[]> {
       continue;
     }
     const room = history.rooms.values().next().value!;
-    const request = storeCommand(["history-page", {
-      member: history.member,
-      conversation: room,
-      offset: history.offset,
-    }]);
-    await call("write", watched, request, "history-page");
-    const reply = await call("read", watched);
-    if (!reply) throw Error("History unavailable");
-    const [kind, next, ...rows] = readCall(reply);
-    if (kind !== "history-page" || typeof next !== "number") {
-      throw Error("Invalid history page");
-    }
-    await desktopHistory(socket, room, rows);
+    const next = await sendHistoryPage(
+      socket,
+      room,
+      history.member,
+      history.offset,
+    );
     if (socket.destroyed) continue;
     history.offset = next;
     if (!next) history.rooms.delete(room);

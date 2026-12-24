@@ -179,6 +179,7 @@ try {
     root + "/room/randall.invite",
     JSON.stringify({ ...old, token: crypto.randomUUID() }),
   );
+  const replies = Array.from({ length: 65 }, (_, i) => "reply " + i);
   const restarted = await startTestRoom(root);
   try {
     const revoked = await dial(restarted.port, "randall", saved, old.token);
@@ -196,6 +197,10 @@ try {
     }
     abandoned.close();
 
+    // Keep the thread replaying after the main conversation goes live.
+    const [main, thread] = restarted.b.conversations;
+    for (const text of replies) await thread.sendMessage(text);
+
     // A send after the first page must reach the reader before the reset
     // cursor. Counting frames also catches duplicates hidden by the map.
     const reader = await dial(restarted.port, "randall", "-");
@@ -209,12 +214,16 @@ try {
       assert(!cursor, "message after the reset cursor");
       received.push(frame[3]);
       if (received.length === 1) {
-        await restarted.b.conversations[0].sendMessage("while replaying");
+        await main.sendMessage("while replaying");
+      } else if (frame[3] === "during catch-up") {
+        await main.sendMessage("already live");
       }
     }
     assert(cursor);
     assert.equal(received.filter((s) => s === "while replaying").length, 1);
-    assert.equal(received.length, 104);
+    assert.equal(received.filter((s) => s === "already live").length, 1);
+    assert.deepEqual(received.filter((s) => s.startsWith("reply ")), replies);
+    assert.equal(received.length, 105 + replies.length);
     assert.deepEqual(
       received.slice(0, 100),
       Array.from({ length: 100 }, (_, i) => "live " + i),
@@ -232,7 +241,7 @@ try {
     const rejected = await dial(disabled.port, "randall", "-");
     await assert.rejects(rejected.next(), /closed/);
     const legacy = await join(disabled.port);
-    assert.equal(legacy.stats.messages, 104);
+    assert.equal(legacy.stats.messages, 105 + replies.length);
     legacy.client.close();
   } finally {
     await disabled.close();
