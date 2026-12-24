@@ -25,8 +25,8 @@
 
 ```rbel code=exchange
 (mobile/receive "[\"conversation\",[1,\"#general\",0,0,\"open\",0],null]")
-(unless (= (mobile/send "[\"r\",\"Hi\",1]") '(array "r" "Hi" 1)) (error 'send))
-(unless (identical? 'null (mobile/send "[\"r\",\"Hi\",8]")) (error 'unknown))
+(unless (mobile/can-send? "1") (error 'send))
+(when (mobile/can-send? "8") (error 'unknown))
 (unless (= (mobile/receive "[\"message\",[\"launch\",\"message\",2],\"dan\",\"Hi\",null,\"r\",1]")
            '(array "post" 1 (array "launch" "message" 2) "dan" "Hi" null "r"))
   (error 'post))
@@ -48,12 +48,30 @@ at ready. Subsequent edits update that same directory.
 (unless (= (mobile/receive "[\"conversation\",[3,\"Thread\",2,8,\"open\",9],null]")
            '(array "staged")) (error 'partial-list))
 (mobile/receive "[\"conversation\",[2,\"Root\",0,0,\"open\",0],null]")
+(when (mobile/can-send? "2") (error 'partial-catalog))
 (unless (= (mobile/receive "[\"ready\"]")
            '(array "ready" (array (array 2 "Root" 0 0 "open" 0)
                                   (array 3 "Thread" 2 8 "open" 9))))
   (error 'wrong-resume-list))
-(unless (identical? 'null (mobile/send "[\"r\",\"Hi\",1]")) (error 'stale-room))
+(when (mobile/can-send? "1") (error 'stale-room))
+(unless (mobile/can-send? "3") (error 'thread))
 (unless (= (mobile/receive "[\"conversation\",[3,\"Thread\",2,8,\"archived\",9],null]")
            '(array "list" (array (array 2 "Root" 0 0 "open" 0))))
   (error 'live-edit))
+(when (mobile/can-send? "3") (error 'archived))
+(mobile/receive "[\"conversation\",[3,\"Thread\",2,8,\"open\",9],null]")
+(mobile/receive "[\"conversation\",[2,\"Root\",0,0,\"archived\",0],null]")
+(when (mobile/can-send? "3") (error 'hidden-thread))
+```
+
+A destination can exceed the incoming decoder's small integer range.
+
+```rbel code=destinations
+(mobile/receive "[\"conversation\",[4087,\"Root\",0,0,\"open\",0],null]")
+(mobile/receive "[\"conversation\",[65536,\"Thread\",4087,8,\"open\",9],null]")
+(unless (mobile/can-send? "4087") (error 'root-id))
+(unless (mobile/can-send? "65536") (error 'large-id))
+(when (mobile/can-send? "65537") (error 'unknown-large-id))
+(mobile/receive "[\"conversation\",[65536,\"Thread\",4087,8,\"archived\",9],null]")
+(when (mobile/can-send? "65536") (error 'archived-large-id))
 ```

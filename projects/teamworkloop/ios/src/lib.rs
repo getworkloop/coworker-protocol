@@ -5,7 +5,10 @@ use std::{
     sync::mpsc::{channel, Sender},
 };
 
-type Request = (bool, String, Sender<Option<String>>);
+pub enum Request {
+    Receive(String, Sender<Option<String>>),
+    CanSend(i64, Sender<bool>),
+}
 
 // One evaluator per connection. Keep the interpreter and its stack off
 // the UI thread and drop all room state when the sender closes.
@@ -20,16 +23,18 @@ pub extern "C" fn room_new() -> *mut Sender<Request> {
                 std::path::Path::new("mobile.rbel.md"),
                 include_str!("../../mobile.rbel.md"),
             )?;
-            for (local, line, reply) in rx {
-                let result = host.eval_text_json(
-                    if local {
-                        "mobile/send"
-                    } else {
-                        "mobile/receive"
-                    },
-                    &line,
-                );
-                let _ = reply.send(result.ok());
+            for request in rx {
+                match request {
+                    Request::Receive(line, reply) => {
+                        let _ = reply.send(host.eval_text_json("mobile/receive", &line).ok());
+                    }
+                    Request::CanSend(room, reply) => {
+                        let allowed = host
+                            .eval_text_value("mobile/can-send?", &room.to_string())
+                            .is_ok_and(|value| value.as_symbol() == Some("t"));
+                        let _ = reply.send(allowed);
+                    }
+                }
             }
             Ok::<(), String>(())
         });
@@ -40,16 +45,18 @@ pub extern "C" fn room_new() -> *mut Sender<Request> {
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn room_call(
-    tx: &Sender<Request>,
-    local: bool,
-    line: *const c_char,
-) -> *mut c_char {
+pub extern "C" fn room_can_send(tx: &Sender<Request>, room: i64) -> bool {
+    let (reply, rx) = channel();
+    tx.send(Request::CanSend(room, reply)).is_ok() && rx.recv().unwrap_or(false)
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn room_receive(tx: &Sender<Request>, line: *const c_char) -> *mut c_char {
     let Ok(text) = CStr::from_ptr(line).to_str() else {
         return ptr::null_mut();
     };
     let (reply, rx) = channel();
-    if tx.send((local, text.into(), reply)).is_err() {
+    if tx.send(Request::Receive(text.into(), reply)).is_err() {
         return ptr::null_mut();
     }
     rx.recv()

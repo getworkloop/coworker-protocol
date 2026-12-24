@@ -33,9 +33,8 @@ archived rows in the directory for links and restoration.
 
 ## Room events
 
-The native host passes a JSON line as data. Return the visible directory
-after an edit, route posts by conversation ID, and allow sends only to
-open conversations. Requests come from a separate local entry point.
+The native host passes an incoming JSON line as data. Return the visible
+directory after an edit and route posts by conversation ID.
 
 During a resume handshake the host sends each catalog entry once before
 ready. Accumulate these entries in reverse order and render the directory
@@ -62,9 +61,27 @@ once. Ordinary joins and subsequent live edits still publish each update.
           (let (_ _ ref author text source receipt room) (take frame 8)
             (list 'array "post" room ref author text source receipt))
         frame)))
-(define-function mobile/send (line)
-  (let (_ key text room) (std/json/decode-tagged line)
-    (if (find (mobile/list mobile/rows) (function (row) (= room (first row))))
-        (list 'array key text room)
-        'null)))
+```
+
+## Sending a message
+
+Swift passes the decimal conversation ID before writing a message. The
+destination must appear in the current directory. An open thread under
+an archived parent is hidden. During resume the directory is incomplete
+until ready arrives.
+
+The incoming decoder keeps large IDs as decimal text to avoid allocating
+a long unary integer. Compare both forms using their decimal digits.
+
+```rbel code=send
+(define-function mobile/id-text (id)
+  (if (and (pair? id) (identical? 'number (first id)))
+      (second id)
+      (rbel/integer/to-text id)))
+
+(define-function mobile/can-send? (room)
+  (and (not mobile/batching)
+       (if (find (mobile/list mobile/rows)
+                 (function (row) (= room (mobile/id-text (first row)))))
+           t nil)))
 ```
