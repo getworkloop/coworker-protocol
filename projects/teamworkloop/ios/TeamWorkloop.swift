@@ -485,6 +485,7 @@ struct Channels: View {
           fixture.host == "127.0.0.1", fixture.port == UInt16(port)
         else { return }
         try? FileManager.default.removeItem(at: file)
+        await Task.detached { Room.checkFrames(fixture) }.value
         room.importInvitation(data)
       }
     #else

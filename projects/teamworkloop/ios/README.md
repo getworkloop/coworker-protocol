@@ -37,11 +37,13 @@ open TeamWorkloop.xcodeproj
 Select an iPhone simulator and Run. The first build generates RBel startup
 images locally and can take several minutes per target.
 
-[mobile.rbel.md](../mobile.rbel.md) owns directory order, thread visibility,
-incoming message routing and send permission. The Rust bridge passes only
-the destination ID to RBel for a send. Swift encodes the approved message
-once for the Desktop v2 socket and checks its byte length. Swift handles TLS,
-native controls, messages in memory and request receipts. The room's
+Swift decodes each Desktop v2 frame once and routes posts by conversation ID.
+For directory edits it passes the ID, parent ID and open status through the
+Rust bridge. [RBel](../mobile.rbel.md) returns visible IDs in display order
+and checks send permission. During resume the app publishes the directory
+once at ready. Titles, posts and receipts stay in Swift, which encodes each
+approved message once and checks its byte length before sending.
+The room's
 self-signed leaf must match the invitation exactly. No room credentials
 belong in this repository or the app bundle.
 
@@ -58,7 +60,9 @@ xcrun simctl list devices booted
 ./verify.sh <simulator-udid>
 ```
 
-Desktop's remote client starts a thread and sends the first message. The
+Before connecting, the smoke app replays a directory with a large thread
+ID, checks the resume cursor and verifies messages with and without a
+timestamp. Desktop's remote client starts a thread and sends the first message. The
 phone checks history, posts to the thread and receives the reply. The test simulates
 a dropped connection and checks draft recovery. Relaunch uses the Keychain
 after removing the imported file, then checks replay and deletes the entry. Find both screenshots in `target/`. The test removes its
