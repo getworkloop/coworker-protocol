@@ -7,8 +7,6 @@ pub use json::schema::JsonSchema;
 /// Each host owns its evaluator and registrations; callbacks are not stored in startup images.
 pub struct RbelHost {
     evaluator: eval::Evaluator,
-    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
-    spike_output: Option<(bool, String)>,
 }
 
 impl RbelHost {
@@ -21,8 +19,6 @@ impl RbelHost {
     pub fn new() -> Result<Self, String> {
         Ok(Self {
             evaluator: eval::Evaluator::for_stdin_document()?,
-            #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
-            spike_output: None,
         })
     }
 
@@ -713,11 +709,7 @@ fn evaluate_document(
     evaluator: eval::Evaluator,
     report: impl FnMut(&mut eval::Evaluator, Value) -> Result<(), String>,
 ) -> Result<eval::Evaluator, String> {
-    let mut host = RbelHost {
-        evaluator,
-        #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
-        spike_output: None,
-    };
+    let mut host = RbelHost { evaluator };
     wire::bind_private(&mut host);
     document::run_source(&mut host.evaluator, std::path::Path::new(label), document, report)?;
     Ok(host.evaluator)

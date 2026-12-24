@@ -8,11 +8,5 @@ sh "$repo/coworkers/rbel-bootstrap/build.sh" "$output" --target wasm32-wasip1 --
   -C link-arg=--export=rbel_alloc -C link-arg=--export=rbel_free \
   -C link-arg=--export=rbel_eval -C link-arg=--export=rbel_eval_documents \
   -C link-arg=--export=rbel_eval_text -C link-arg=--export=rbel_enable_reuse \
-  -C link-arg=--export=rbel_enable_text_results -C link-arg=--export=rbel_enable_text_calls \
-  -C link-arg=--export=spike_host_new -C link-arg=--export=spike_host_free \
-  -C link-arg=--export=spike_host_eval -C link-arg=--export=spike_host_resume \
-  -C link-arg=--export=spike_primitive_host_new -C link-arg=--export=spike_host_pending \
-  -C link-arg=--export=spike_host_resume_error -C link-arg=--export=spike_host_take_output \
-  -C link-arg=--export=spike_host_request_id -C link-arg=--export=spike_host_resume_checked \
-  -C link-arg=--export=spike_host_resume_error_checked
+  -C link-arg=--export=rbel_enable_text_results -C link-arg=--export=rbel_enable_text_calls
 printf 'Built %s\n' "$output"
