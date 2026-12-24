@@ -589,9 +589,25 @@ number and reason. The last two fields can be null.
 ```
 
 Only pending one-time turns can be cancelled this way. If admission wins, use
-the source number with Stop. The source appears in the original conversation
-as `[Scheduled for @assistant] …` under the requester's name. A queued or
-running turn can finish as completed, failed, skipped or cancelled. The
+the source number with Stop. Scheduler is a built-in software coworker in
+assistant rooms. It posts `[Scheduled by randall for @assistant] …` under
+its own identity and requests the response. The original member retains
+control of Stop and cancellation. Scheduler has no login, model, history
+read grant or incoming chat handler. Continue addressing requests to
+`@assistant`.
+
+On live delivery and replay, a Scheduler source carries the requester's
+handle at index 11 of the Desktop message frame (RBel field `scheduled-by`).
+Index 9 is null. Clients use this field for Stop and never parse attribution
+from text. Update Desktop before the host to keep Stop available. Earlier
+sources retain their authors and queued work keeps its original caller.
+
+Before upgrading a graph with custom coworkers, check its roster for an
+existing `scheduler` declaration. A duplicate name prevents replay. Keep
+that graph on its existing host until the conflict is resolved.
+
+A queued or running turn can finish as completed, failed, skipped or
+cancelled. The
 [graph](cwr.rbel.md#one-scheduled-turn-for-the-room-assistant) checks access
 at creation, admission and dispatch. An unavailable destination results in
 a skip. A pending turn has no expiry and runs on startup or resume if overdue.

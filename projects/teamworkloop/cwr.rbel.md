@@ -152,7 +152,8 @@ answer requests. The host alone gets the grant to create conversations.
                      (function (w) (if (identical? 'assistant (record/get w 'ref)) (launch/queued w) w))))
                  declared)
           members (append launch/people (when enabled '(assistant)))
-          pack (record/with base 'coworkers (map (record/get base 'coworkers) launch/personal)
+          pack (record/with base 'coworkers (append (map (record/get base 'coworkers) launch/personal)
+                               (when enabled (list teamworkloop/scheduler)))
                  'capabilities (append (record/get base 'capabilities) '(observe--resource react--message add-reaction remove-reaction)
                      (unless enabled '(execute--invocation complete--invocation))))
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
@@ -172,7 +173,8 @@ answer requests. The host alone gets the grant to create conversations.
                                         (list 'guest (second launch/people) access))
                             (when (contains? launch/people 'justin) (list (list 'design 'justin access)))
                             (when (contains? (drop launch/people 2) 'jose) (list (list 'jose 'jose access)))
-                            (when enabled '((worker assistant (read-resource reply_to--message
+                            (when enabled '((delivery scheduler (send-message respond_to--message))
+                                            (worker assistant (read-resource reply_to--message
                                                 execute--invocation complete--invocation)))))
                   'execution_grants (append (map members (function (a)
                     (list (list a (launch/route a)) (list (launch/route a)))))
@@ -205,7 +207,8 @@ when the log is empty.
     (set launch/executors (map (append launch/people (when enabled '(assistant)))
       (function (a) (cwr/open--session draft a (launch/route a)))))
     (when enabled
-      (set launch/assistant (cwr/open--session graph 'assistant)
+      (set launch/scheduler (cwr/open--session draft 'scheduler)
+           launch/assistant (cwr/open--session graph 'assistant)
            launch/responder (cwr/open--session draft 'assistant)
            launch/responders (list (list 'assistant launch/assistant launch/responder))))
     (launch/edit (function ()
@@ -233,8 +236,11 @@ so the reader’s access also matters when looking up the original message.
     (append row (list (if source (record/get (read-data source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) 'empty-list)
                       (or (launch-store/posted-time message) 0) (or (launch-store/message-files message) 'empty-list))
-                (let work (launch-store/work-updates message)
-                  (if version (list (or work 'null) version) work (list work))))))
+                (with (work (launch-store/work-updates message)
+                       schedule (record/get message 'schedule_ref))
+                  (if (and schedule (identical? 'scheduler (record/get message 'author_ref)))
+                      (list (or work 'null) (or version 'null) (symbol-to-text (first (third schedule))))
+                      version (list (or work 'null) version) work (list work))))))
 
 (define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
 (define-function launch/session (name sessions)
@@ -464,7 +470,7 @@ Only a queued response triggers a pending event for connected clients.
 
 ```rbel code=receipts
 (def launch/responder? (conversation actor)
-  (and actor (not (contains? launch/people actor))
+  (and actor (not (identical? actor 'scheduler)) (not (contains? launch/people actor))
        (contains? (record/get (launch/saved launch/draft conversation) 'participants) actor)))
 
 (define-function launch/post (name key text recipient target time files)
@@ -510,6 +516,16 @@ row. Here `each` expands to `map`, which can spend minutes scanning the
 history for compact integers before recovery finishes.
 
 ```rbel code=recovery
+; Stop belongs to the authenticated owner, even after replay. Pre-upgrade
+; invocations still use the original member session.
+(define-function launch/owner (job)
+  (let caller (record/get job 'caller_ref)
+    (if (identical? caller 'scheduler)
+        (with (source (launch/saved launch/instance (record/get job 'source_message_ref))
+               ref (record/get source 'schedule_ref))
+          (symbol-to-text (first (third ref))))
+        (symbol-to-text caller))))
+
 (def launch/recover--response (ref version data)
   (let state (record/get data 'state)
     (when (identical? 'respond_to--message (record/get data 'action))
@@ -519,7 +535,7 @@ history for compact integers before recovery finishes.
     (when (contains? '(stopped failed) state)
       (bel/push (list (third (record/get data 'conversation_ref))
                        (third (record/get data 'source_message_ref))
-                       (symbol-to-text (record/get data 'caller_ref))
+                       (launch/owner data)
                        (or (record/get data 'stop_request_id) "")) launch/stopped))))
 
 (def launch/recover ()
@@ -575,14 +591,17 @@ receipt so the caller can retry the stop even after the host restarts.
            (let data (launch/saved launch/instance ref)
              (and (= target (record/get data 'conversation_ref))
                   (= source (third (record/get data 'source_message_ref)))
-                  (= name (symbol-to-text (record/get data 'caller_ref)))))))
+                  (= name (launch/owner data))))))
          row (list thread source name receipt)
          prior (find launch/stopped (function ((n id who key))
                   (and (= who name) (= key receipt)))))
     (if prior (if (= prior row) '("replay") '("denied"))
         work
         (do (launch/edit (function ()
-              (cwr/stop--response (launch/session name launch/writers) work receipt)
+              (with (member (launch/session name launch/writers)
+                     caller (record/get (launch/saved launch/draft work) 'caller_ref))
+                (cwr/authorize--operation member 'respond_to--message (cwr/get--session-grants member))
+                (cwr/stop--response (if (identical? caller 'scheduler) launch/scheduler member) work receipt))
               (launch/mark work "cancelled")))
             (set launch/queue (filter launch/queue (function (ref) (not (= ref work)))))
             (set launch/stopped (append launch/stopped (list row)))
@@ -779,13 +798,17 @@ based on the scheduled time.
         (if (not (launch/allowed name target))
             (do (launch-store/save--schedule launch/draft ref
                   (record/with data 'status "skipped" 'reason "destination or access unavailable")) nil)
-            (with (key (if (record/get data 'interval)
+            (with (slot (if (record/get data 'interval)
                        (append "interval:" (second (third ref)) ":"
                          (rbel/integer/to-text (record/get data 'due)))
                        (append "schedule:" (second (third ref))))
-                   writer (launch/session name launch/writers)
+                   key (append name ":" slot)
+                   writer launch/scheduler
                    grants (cwr/get--session-grants writer)
-                   text (append "[Scheduled for @assistant] " (record/get data 'instruction))
+                   text (append "[Scheduled by " name " for @assistant] " (record/get data 'instruction))
+                   joined (do (when (= target launch/thread)
+                                (launch-store/separate--directory launch/draft target))
+                              (launch-store/ensure--scheduler launch/draft target))
                    source (record/get (cwr/send--message writer target
                      (record/create 'send_id key 'text text) grants) 'message_ref)
                    work (cwr/request--invocation writer 'assistant 'respond_to--message
@@ -909,7 +932,7 @@ source out of future assistant context.
          launch/stopped (bel/cons
            (list (third (record/get job 'conversation_ref))
                         (third (record/get job 'source_message_ref))
-                        (symbol-to-text (record/get job 'caller_ref)) "") launch/stopped))
+                        (launch/owner job) "") launch/stopped))
     nil))
 
 (define-function launch/start-scheduled (key)
@@ -953,7 +976,9 @@ on every turn, even when the session has already replayed its history.
          reader (launch/reader actor)
          input (function (ref) (take (launch/read reader ref) 7))
          thread (cwr/read--resource reader target)
-         participants (record/get thread 'participants)
+         ; Scheduler is a delivery identity and never receives provider context.
+         participants (filter (record/get thread 'participants)
+                        (function (member) (not (identical? member 'scheduler))))
          audience (when (= mode "upgrade") participants)
          checkpoint (first (cwr/get--graph-state launch/instance))
          current (when (> source 0)
@@ -978,7 +1003,12 @@ on every turn, even when the session has already replayed its history.
       (let settings (cwr/session-settings reader)
         (list (record/get settings 'instructions)
           (or (map fresh input) 'empty-list)
-          (if (> source 0) (input (cwr/create--ref launch/instance 'message source)) 'empty-list)
+          ; The scheduled input names its requester. Public history keeps Scheduler as author.
+          (if current
+              (with (question (input (cwr/create--ref launch/instance 'message source))
+                     schedule (record/get (third (rest current)) 'schedule_ref))
+                (if schedule (prepend (rest question) (symbol-to-text (first (third schedule)))) question))
+              'empty-list)
           (or (when (and (= through 0) readable) (safe (input readable))) 'empty-list)
           (or (record/get (record/get settings 'preferences) 'model) 'null)
           (if current (second current) 0)

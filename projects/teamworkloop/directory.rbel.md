@@ -34,6 +34,18 @@ The new participant cannot read other channel names or creation receipts.
                 (list thread next readers (record/with data 'directory nil 'directory_ref directory)))
           (third state))))))
 (export separate--directory)
+
+; Join on first delivery, including rooms created before Scheduler existed.
+; Leave earlier messages and their readers intact.
+(define-function ensure--scheduler (instance target)
+  (with (state (cwr/get--graph-state instance)
+         (ref version readers data) (cwr/find--record instance target (first state)))
+    (unless (contains? readers 'scheduler)
+      (with (next (+ 1 (first state)) members (append readers '(scheduler)))
+        (commit--checkpoint instance next
+          (list (list ref next members (record/with data 'participants members)))
+          (third state))))))
+(export ensure--scheduler)
 ```
 
 Updating the shared directory keeps its existing readers.

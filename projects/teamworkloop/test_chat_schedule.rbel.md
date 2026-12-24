@@ -50,7 +50,8 @@ host starts at 3 pm with no clients. Only the scheduled turn calls Codex.
 ; A replacement provider thread must also omit locally handled requests.
 (let replay (second (store/query room "undelivered" 0 (third (first (drop turn 3))) "upgrade" 1))
   (assert-equal (map replay first) '("assistant" "assistant" "assistant")))
-(assert-equal (take turn 2) '("dan" "[Scheduled for @assistant] check the build and report here."))
+(assert-equal (take turn 2) '("scheduler" "[Scheduled by dan for @assistant] check the build and report here."))
+(assert-equal (first (drop turn 9)) "dan")
 (assert-equal (first answer) "assistant")
 (assert-equal (first (drop turn 3)) (second (drop answer 3)))
 (assert-equal (third (store/query room "get-schedule" "dan" id)) "completed")

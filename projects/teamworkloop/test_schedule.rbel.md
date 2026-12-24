@@ -60,8 +60,8 @@ Supply absolute times to the store so no clock sleeps are needed.
 (start-room t)
 (set laptop (join-person "randall"))
 (io "write" laptop "back")
-(expect-lines laptop '("randall> [Scheduled for @assistant] check the build"
-                       "  ↳ [Scheduled for @assistant] check the build"
+(expect-lines laptop '("scheduler> [Scheduled by randall for @assistant] check the build"
+                       "  ↳ [Scheduled by randall for @assistant] check the build"
                        "assistant> Reviewed the launch." "randall> back"))
 (stop laptop)
 (stop server)
@@ -93,6 +93,8 @@ Supply absolute times to the store so no clock sleeps are needed.
 (request "schedule" "randall" "another" "second skip" 1 22 20)
 (request "wake" 22)
 (set next-job (first (request "jobs")))
+(assert-equal (third next-job) "scheduler")
+(assert-equal (store/query-fields room "stop" "member" "dan" "conversation" 1 "message" (first (drop next-job 4)) "receipt" "withdraw") '("denied"))
 (assert-equal (store/query-fields room "stop" "member" "randall" "conversation" 1 "message" (first (drop next-job 4)) "receipt" "withdraw") '("stopped"))
 (assert-equal (status "another") "cancelled")
 (request "schedule" "randall" "late" "overnight" 1 30 20)
@@ -104,6 +106,7 @@ Supply absolute times to the store so no clock sleeps are needed.
 (stop server)
 (reopen)
 (assert-equal (status "late") "completed")
+(assert-equal (store/query-fields room "stop" "member" "randall" "conversation" 1 "message" (first (drop next-job 4)) "receipt" "withdraw") '("replay"))
 (assert-equal (status "cancel") "cancelled")
 (stop room)
 (say "Passed cancellation, archived branch before admission and dispatch, and overdue startup")
@@ -191,7 +194,7 @@ the control socket reports the log is frozen.
 (request "schedule" "randall" "second" "second" 1 10 1)
 (request "wake" 10)
 (set ordered (request "jobs"))
-(assert-equal (map ordered second) '("[Scheduled for @assistant] first" "[Scheduled for @assistant] second"))
+(assert-equal (map ordered second) '("[Scheduled by randall for @assistant] first" "[Scheduled by randall for @assistant] second"))
 (request "ask" "randall" "chat" "@assistant at 3 pm UTC, check" 1 10)
 (set pending-chat (first (reverse (request "jobs"))))
 (stop room)
@@ -259,6 +262,11 @@ has been cancelled. Only an actual timer callback can wake this host.
 (assert-equal (status "only") "completed")
 (assert-equal (status "early") "cancelled")
 (assert-equal (request "jobs") nil)
+; Two owners can choose the same client key under one delivery identity.
+(request "schedule" "dan" "shared" "Dan's work" 1 45 40)
+(request "schedule" "randall" "shared" "Randall's work" 1 45 40)
+(assert-equal (length (request "wake" 45)) 2)
+(assert-equal (map (request "jobs") third) '("scheduler" "scheduler"))
 (stop room)
 (say "Passed live host timer after creation and cancellation")
 ```
