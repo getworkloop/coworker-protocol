@@ -15,12 +15,14 @@ const instance = await WebAssembly.instantiate(module, {
     const name = new TextDecoder().decode(new Uint8Array(memory.buffer, np, nl));
     const request = new Uint8Array(memory.buffer, rp, rl);
     if (name !== "http.request" || request.length > cap) return -2147483648;
+    if (ex.rbel_enable_text_calls && request[0] !== "s".charCodeAt(0)) throw Error("expected UTF-8 request");
     new Uint8Array(memory.buffer, out, request.length).set(request);
     return request.length;
   }}
 });
 const ex = instance.exports;
 memory = ex.memory;
+ex.rbel_enable_text_calls?.();
 const host = ex.spike_host_new();
 if (!host) throw Error("could not initialize evaluator");
 function evaluate(expression) {
@@ -37,26 +39,32 @@ function evaluate(expression) {
 }
 try {
   function start(url) {
-    const expression = "(do (set spike/resume nil) (ccc (fn (escape) (let value (ccc (fn (resume) (set spike/resume resume) (escape (rbel/capability \"http.request\" (list 'object (list \"url\" " + JSON.stringify(url) + ")))))) (if (id value 'failed) (err 'host-failed) (+ 1 value))))))";
-    return evaluate(expression);
+    const request = evaluate(`(do
+      (set spike/resume nil)
+      (ccc (fn (escape)
+        (let value (ccc (fn (resume)
+                     (set spike/resume resume)
+                     (escape (rbel/capability "http.request" ${JSON.stringify(url)}))))
+          (if (identical? value 'failed) (error 'host-failed) (+ 1 value))))))`);
+    if (request !== url) throw Error("wrong capability request");
+    return request;
   }
   const first = start(url);
-  if (first.url !== url) throw Error("wrong capability request");
   await new Promise(resolve => setTimeout(resolve, 10));
-  const response = await fetch(first.url);
+  const response = await fetch(first);
   const value = Number(await response.text());
   const result = evaluate("(spike/resume " + value + ")");
   if (result !== 42) throw Error("incorrect resumed result");
   const second = start("http://127.0.0.1:1/");
   let failure;
   try {
-    await fetch(second.url);
+    await fetch(second);
     throw Error("request unexpectedly succeeded");
   } catch (error) {
     if (error.message === "request unexpectedly succeeded") throw error;
     try { evaluate("(spike/resume 'failed)"); } catch (belError) { failure = String(belError); }
   }
   if (!failure || !failure.includes("host-failed")) throw Error("host failure was not propagated");
-  return {request: first, result, error: "host-failed"};
+  return {request: {url: first}, result, error: "host-failed"};
 } finally { ex.spike_host_free(host); }
 }
