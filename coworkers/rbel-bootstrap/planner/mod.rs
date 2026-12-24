@@ -44,3 +44,12 @@ pub(super) use arithmetic::{arithmetic_comparison, Arithmetic, Comparison};
 pub(super) fn early_whole_order(name: &str) -> bool {
     name == "<" || (cfg!(rbel_startup_images) && matches!(name, ">" | ">=") && enabled())
 }
+
+/// Both cursor executors already handle (if test yes no). For a chain
+/// with a default, group the remaining clauses into its false arm.
+/// Only the private operand vector changes. The source stays live.
+pub(super) fn plan_conditional(name: &str, args: &mut Vec<super::Value>) {
+    if name != "if" || args.len() < 5 || args.len() % 2 == 0 || !enabled() { return; }
+    let otherwise = super::list(std::iter::once(super::symbol("if")).chain(args.drain(2..)));
+    args.push(otherwise);
+}

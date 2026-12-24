@@ -4559,6 +4559,13 @@ Supplied branch declines before effects and observes live helpers.
 => t
 ```
 
+Supplied conditional selects one arm before effects.
+
+```rbel example=native-supplied-conditional-selects-one-arm-before-effects
+(rust/test "eval::library::supplied::tests::supplied_conditional_selects_one_arm_before_effects")
+=> t
+```
+
 Supplied branch preserves fresh lists and opaque tails.
 
 ```rbel example=native-supplied-branch-preserves-fresh-lists-and-opaque-tails

@@ -192,7 +192,8 @@ impl Compiler<'_> {
         }
         let Value::Symbol(name) = &operator else { return None };
         if names.iter().any(|(n, _)| n == name) { return None; }
-        let args = closure_regions::bounded_list(operands, 8)?;
+        let mut args = closure_regions::bounded_list(operands, 8)?;
+        planner::plan_conditional(name, &mut args);
         match (name.as_ref(), args.as_slice()) {
             ("rbel/source-body", [_, body]) => return self.emit(body, names, depth, out),
             ("if", [condition, yes, _]) | ("and", [condition, yes]) => {

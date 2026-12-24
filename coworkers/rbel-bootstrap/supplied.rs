@@ -124,7 +124,8 @@ impl Fold<'_> {
                 matches!(value, Value::Character(_) | Value::Symbol(_) | Value::Nil)) { return None; }
             return self.evaluator.call(target, values, &Scope::default(), 0).ok();
         }
-        let args = closure_regions::bounded_list(operands, 8)?;
+        let mut args = closure_regions::bounded_list(operands, 8)?;
+        planner::plan_conditional(name, &mut args);
         match (name.as_ref(), args.as_slice()) {
             ("rbel/source-body", [_, expression]) => self.form(expression, locals, depth),
             #[cfg(rbel_startup_images)]
@@ -341,6 +342,32 @@ mod tests {
                 vec![symbol("mem"), Value::Character('a'), read(items), symbol("caris")]).unwrap();
             assert!(matches!(answer, Value::Nil), "{items}");
         }
+    }
+
+    #[test]
+    fn supplied_conditional_selects_one_arm_before_effects() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        eval(&mut e, "(set events (list nil))");
+        eval(&mut e, "(def choose (xs (o flag))
+            (if flag xs
+                (bel/car xs) (bel/cdr xs)
+                (bel/xdr events (bel/join t (bel/cdr events)))))");
+        let source = eval(&mut e, "choose");
+        let globe = e.globals["globe"].clone();
+        for (args, expected) in [("((a b) t)", "(a b)"), ("((a b) nil)", "(b)")] {
+            let folded = e.fold_supplied(&source, &read(args), &Value::Nil, &globe);
+            if planner::enabled() {
+                crate::assert_value(&folded.unwrap(), expected);
+            } else {
+                assert!(folded.is_none());
+            }
+        }
+        // A selected write must replay through Bel exactly once.
+        assert!(e.fold_supplied(&source, &read("((nil) nil)"), &Value::Nil, &globe).is_none());
+        crate::assert_value(&eval(&mut e, "events"), "(nil)");
+        eval(&mut e, "(choose '(nil) nil)");
+        crate::assert_value(&eval(&mut e, "events"), "(nil t)");
     }
 
     #[test]
