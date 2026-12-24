@@ -32,7 +32,7 @@ The host polls for pending work. Keep the assistant session name that
 existing logs use, and give the worker the selected provider’s instructions.
 
 ```rbel code=queued-assistant
-(define-function queued (coworker)
+(define-function queue--assistant-replies (coworker)
   (with (route (record/get coworker 'default_integration)
           integration (get route (record/get coworker 'integrations)))
     (unless (identical? (second integration) 'codex-response) (error 'unsupported-assistant-adapter))
@@ -63,7 +63,7 @@ messages after the join point recorded in the conversation.
 (define-function member-session (name sessions)
   (or (find sessions (function (s) (= name (session-name s)))) (error 'unknown-person)))
 
-(define-function session-visible (session target)
+(define-function session-messages (session target)
   (with (name (session-name session)
           thread (cwr/read--resource session target)
           refs (record/get thread 'message_refs)
@@ -72,7 +72,7 @@ messages after the join point recorded in the conversation.
     (if since (filter refs (function (ref) (> (third ref) since))) refs)))
 
 (define-function visible-messages (name target)
-  (session-visible (member-session name member-sessions) target))
+  (session-messages (member-session name member-sessions) target))
 ```
 
 ### Grade the version a member saw
@@ -82,13 +82,13 @@ the wrong text. Check the caller, visibility and current version before
 saving the grade. Return both the grade and the version it describes.
 
 ```rbel code=grades
-(define-function save-grade (session invocation input)
+(define-function save--grade (session invocation input)
   (with (actor (first (cwr/resolve--session session))
          data (cwr/read--resource session invocation)
          subject (record/get input 'subject_ref)
          version (record/get input 'version_ref))
     (unless (and (identical? actor (record/get data 'caller_ref))
-                 (contains? (session-visible session (second (record/get input 'request))) subject)
+                 (contains? (session-messages session (second (record/get input 'request))) subject)
                  (= version (record/get (cwr/read--resource-version session subject 'latest
                                (cwr/get--session-grants session)) 'version_ref)))
       (error 'permission-denied))
@@ -134,14 +134,14 @@ receipt tells the client which change it can expect to see.
            (let emoji (record/get i 'emoji) (and emoji (string? emoji) (<= (length emoji) 64)))))
     'output_valid (function (i answer) (integer? (record/get answer 'checkpoint_ref)))))
 
-(define-function save-reaction (session invocation input)
+(define-function save--reaction (session invocation input)
   (with (actor (first (cwr/resolve--session session))
          data (cwr/read--resource session invocation)
          source (record/get input 'subject_ref)
          target (record/get input 'conversation_ref)
          action (if (= "add" (record/get input 'operation)) cwr/add--reaction cwr/remove--reaction))
     (unless (and (identical? actor (record/get data 'caller_ref))
-                 (contains? (session-visible session target) source))
+                 (contains? (session-messages session target) source))
       (error 'permission-denied))
     (let receipt (action session source
                    (record/create 'request_id (append "reaction-" (to-text (third invocation)))
@@ -156,11 +156,11 @@ A room can reopen with actions already installed. Keep those bindings and
 add only the missing actions to each coworker’s personal route.
 
 ```rbel code=personal-actions
-(define-function personal (w)
+(define-function install--personal-actions (w)
   (with (route (personal-route (record/get w 'ref))
          installed (record/get w 'actions)
-         missing (filter (list (list 'observe--resource observation-contract save-grade)
-                               (list 'react--message reaction-spec save-reaction))
+         missing (filter (list (list 'observe--resource observation-contract save--grade)
+                               (list 'react--message reaction-spec save--reaction))
                    (function (item) (not (get (first item) installed)))))
     (if (not missing) w
       (cwp/define--coworker (record/with w
@@ -183,19 +183,19 @@ answer requests. The host alone gets the grant to create conversations.
           base (if enabled
                  (record/with declared 'coworkers
                    (map (record/get declared 'coworkers)
-                     (function (w) (if (identical? 'assistant (record/get w 'ref)) (queued w) w))))
+                     (function (w) (if (identical? 'assistant (record/get w 'ref)) (queue--assistant-replies w) w))))
                  declared)
           members (append room-members (when enabled '(assistant)))
-          pack (record/with base 'coworkers (append (map (record/get base 'coworkers) personal)
+          pack (record/with base 'coworkers (append (map (record/get base 'coworkers) install--personal-actions)
                                (when enabled (list teamworkloop/scheduler)))
                  'capabilities (append (record/get base 'capabilities) '(observe--resource react--message add-reaction remove-reaction)
                      (unless enabled '(execute--invocation complete--invocation))))
           access (append '(send-message read-resource) (when enabled '(respond_to--message)))
           setup (record/create 'ref 'launch 'runtime_ref 'local 'parameters nil
                   'upgrade_coworkers (map members (function (a)
-                    (list a personal)))
-                  'action_code (record/create 'observe--resource (list observation-contract save-grade)
-                                   'react--message (list reaction-spec save-reaction))
+                    (list a install--personal-actions)))
+                  'action_code (record/create 'observe--resource (list observation-contract save--grade)
+                                   'react--message (list reaction-spec save--reaction))
                   ; These rooms have a defined sequence of add_member upgrades.
                   'reserved_coworker_refs (when enabled
                     (if (= room-members '(randall dan)) '(justin jose)
@@ -203,7 +203,7 @@ answer requests. The host alone gets the grant to create conversations.
                   'grants (append
                             (map members (function (a) (list (personal-route a) a
                               '(observe--resource react--message add-reaction remove-reaction execute--invocation complete--invocation))))
-                            (list (list 'host (first room-members) (bel/cons 'create--conversation access))
+                            (list (list 'host (first room-members) (prepend access 'create--conversation))
                                         (list 'guest (second room-members) access))
                             (when (contains? room-members 'justin) (list (list 'design 'justin access)))
                             (when (contains? (drop room-members 2) 'jose) (list (list 'jose 'jose access)))
@@ -290,7 +290,7 @@ so the reader’s access also matters when looking up the original message.
 ; visible references only. Recheck access at the start of every page.
 (define-function message-history (name target (optional offset))
   (with (session (member-session name member-sessions)
-          refs (session-visible session target)
+          refs (session-messages session target)
           access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
           checkpoint (first (cwr/get--graph-state (second access))))
     (unless (identical? (second access) instance) (error 'invalid-session))
@@ -342,16 +342,16 @@ a read. Only the requesting connection receives the result.
 ```rbel code=metadata
 (define-function conversation-metadata (name key target text expected)
   (with (row (get (third target) (room-directory))
-         session (find member-sessions (function (s) (= name (session-name s))))
+         session (safe (member-session name member-sessions))
          data (and session row (cwr/read--conversation-metadata session nil row))
          current (record/get data 'revision)
-         write (>= expected 0))
+         write? (>= expected 0))
     (if (not data) (list "conversation-metadata-error" key "denied")
-        (and write (not (= current expected))) (list "conversation-metadata-error" key "stale")
-        (with (revision (if write (+ current 1) current)
-               summary (if write text (record/get data 'summary))
-               editor (if write name (record/get data 'editor)))
-          (when write (room-store/save--summary draft-graph target summary revision editor))
+        (and write? (not (= current expected))) (list "conversation-metadata-error" key "stale")
+        (with (revision (if write? (+ current 1) current)
+               summary (if write? text (record/get data 'summary))
+               editor (if write? name (record/get data 'editor)))
+          (when write? (room-store/save--summary draft-graph target summary revision editor))
           (list "conversation-metadata" key (third target) (second row)
                 (record/get data 'parent) (record/get data 'source) summary revision editor t)))))
 ```
@@ -362,7 +362,7 @@ Check current access before reading a snapshot with its own readers. Check
 the conversation reference too, since checkpoint numbers are graph-wide.
 
 ```rbel code=intent
-(define-function intent-result (key target snapshot)
+(define-function create--intent-reply (key target snapshot)
   (list "conversation-intent" key (third target) (record/get snapshot 'revision 0)
         (record/get snapshot 'editor "") (or (record/get snapshot 'bullets) 'empty-list)))
 
@@ -376,13 +376,13 @@ the conversation reference too, since checkpoint numbers are graph-wide.
                     (safe (cwr/read--resource session target))))
          current (if pinned? data (record/get data 'intent)))
     (if (not data) (list "conversation-intent-error" key "unavailable")
-        read? (intent-result key target current)
+        read? (create--intent-reply key target current)
         (not (= revision (record/get current 'revision 0)))
         (list "conversation-intent-error" key "stale")
         (not (all? (rest request) (function (row)
                (or (= (first row) 0) (get (first row) (record/get current 'bullets))))))
         (list "conversation-intent-error" key "unknown-bullet")
-        (intent-result key target
+        (create--intent-reply key target
           (room-store/save--intent draft-graph target (rest request) name)))))
 ```
 
@@ -448,7 +448,7 @@ rename. Archive and restore preserve both titles.
                      (find rows (function (r) (and (= parent (third r)) (= source (third (rest r)))))))
                 (insert--conversation name key title parent
                   (if (= source -1) (if refs (third (first (reverse refs))) 0) source))))))))
-(define-function update-branch (n title status)
+(define-function update--branch (n title status)
   (with (rows (room-directory) old (get n rows))
     (when (and old (> (third old) 0))
       (let (id current parent source state creator key . original) old
@@ -490,7 +490,7 @@ Desktop to keep every post visible. The request key stays on the host.
 ; Live clients also receive the current actions, including on edits.
 (define-function history-row (row)
   (append (take row 5) (list (announcement-id row))))
-(define-function public (row)
+(define-function desktop-row (row)
   (if row
     (let (_ title parent source state . metadata) row
       (append (history-row row)
@@ -518,7 +518,7 @@ Desktop to keep every post visible. The request key stays on the host.
     (insert--conversation "" "success" "#customer-success" 0 0))
   (when (= 2 (length (room-directory)))
     (insert--conversation "" "engineering" "#engineering" 0 0))
-  (map (room-directory) (function (row) (member-row name (public row)))))
+  (map (room-directory) (function (row) (member-row name (desktop-row row)))))
 ```
 
 ## Recognize a retry
@@ -581,11 +581,11 @@ that the member can still request a response, that both participants can
 read the room and that the assistant can answer there.
 
 ```rbel code=schedule-access
-(define-function can-reply ()
+(define-function can-reply? ()
   (safe (cwr/authorize--operation assistant-reader 'reply_to--message
           (cwr/get--session-grants assistant-reader))))
 
-(define-function allowed (name target)
+(define-function can-schedule? (name target)
   (safe
     (with (member (member-session name member-sessions)
            grants (cwr/get--session-grants member)
@@ -596,7 +596,7 @@ read the room and that the assistant can answer there.
         (cwr/get--session-grants assistant-reader))
       (cwr/read--resource member target)
       (cwr/read--resource assistant-reader target)
-      (and (can-reply)
+      (and (can-reply?)
            (= "open" (first (drop (get (third target) (room-directory)) 4)))
            (identical? 'assistant (record/get (record/get fixture 'bindings) 'assistant))
            (contains? (record/get fixture 'manual_integrations) '(assistant assistant))
@@ -616,9 +616,9 @@ determines their order, even after a restart.
   (let (_ version readers data)
        (cwr/find--record instance ref (first (cwr/get--graph-state instance)))
     (when (= "pending" (record/get data 'status))
-      (set timers (bel/cons (list ref (record/get (room-store/read--schedule data) 'due) version) timers)))))
+      (set timers (prepend timers (list ref (record/get (room-store/read--schedule data) 'due) version))))))
 
-(define-function earlier (a b)
+(define-function earlier? (a b)
   (if (= (second a) (second b)) (< (third a) (third b)) (< (second a) (second b))))
 
 (define-function next-time ()
@@ -635,7 +635,7 @@ in the original room. Cancelling a series prevents future runs. A response
 already in the queue has its own Stop command.
 
 ```rbel code=schedule-changes
-(define-function create-schedule (ref name target due instruction (optional interval))
+(define-function create--schedule (ref name target due instruction (optional interval))
   (room-store/save--schedule draft-graph ref
     (record/create 'name name 'target target 'coworker 'assistant 'instruction instruction
                    'revision 1 'interval (when interval (rbel/integer/from-text interval)) 'due due 'status "pending")))
@@ -672,13 +672,13 @@ key, so a retry refers to the same schedule.
     ; Codex did not answer this turn. Keep both halves in public history,
     ; but never inject the already handled request as unanswered context.
     (room-store/handled draft-graph source)
-    (if (= "cancel" (first plan)) (cancel-chat actor target (first (drop plan 2)))
+    (if (= "cancel" (first plan)) (cancel-chat actor target (third plan))
         (not due) (list (first plan))
         (or (not posted) (<= due posted))
         (list "Nothing scheduled. That time has passed. Please specify a future time, for example 3 pm Eastern tomorrow.")
-        (or (not (allowed name target)) (saved-data draft-graph ref))
+        (or (not (can-schedule? name target)) (saved-data draft-graph ref))
         (list "I couldn't save a schedule in this conversation.")
-        (do (create-schedule ref name target due (first (drop plan 2)) (first (drop plan 3)))
+        (do (create--schedule ref name target due (third plan) (first (drop plan 3)))
             (list (append (if (drop plan 3) "Scheduled @assistant " "Scheduled @assistant for ") (first plan) " in " (second room)
                           " (conversation " (rbel/integer/to-text (third target)) "). Schedule " key "."
                           (if (drop plan 3) (append " To cancel, send @assistant cancel schedule " key ".") ""))
@@ -705,8 +705,8 @@ A lookup leaves the timer alone.
                    (if (and (= op "cancel-schedule") (cancellable? old))
                        (room-store/save--schedule draft-graph ref (record/with old 'status "cancelled"))
                        old))
-                 (and create (> due now) (allowed name target))
-                 (create-schedule ref name target due text))))))
+                 (and create (> due now) (can-schedule? name target))
+                 (create--schedule ref name target due text))))))
     (if data
         (do (unless (= op "get-schedule") (index--schedule ref))
             (list "schedule" key (record/get data 'status) (record/get data 'due)
@@ -728,7 +728,7 @@ based on the scheduled time.
     (when (and (= "pending" (record/get data 'status))
                (<= (record/get data 'due) now))
       (with (name (record/get data 'name) target (record/get data 'target))
-        (if (not (allowed name target))
+        (if (not (can-schedule? name target))
             (do (room-store/save--schedule draft-graph ref
                   (record/with data 'status "skipped" 'reason "destination or access unavailable")) nil)
             (with (slot (if (record/get data 'interval)
@@ -758,14 +758,14 @@ index only after it commits so a retry cannot queue the same work twice.
 ```rbel code=wake
 (define-function wake (now)
   (let result nil
-    (map (sort timers earlier) (function ((ref due version))
+    (map (sort timers earlier?) (function ((ref due version))
       (when (<= due now)
         (let admitted (edit (function () (admit ref now)))
           (index--schedule ref)
           (when admitted
             (let (target source work) admitted
               (set pending-work (append pending-work (list work))
-                   result (bel/cons (list (third target) (third source) (deliver source)) result))))))))
+                   result (prepend result (list (third target) (third source) (deliver source))))))))))
     (reverse result)))
 ```
 
@@ -789,9 +789,10 @@ member’s own cancellable schedules in rooms they can still read.
       (when (and ref (= name (symbol-to-text (first (third ref)))))
         (with (data (saved-data instance ref) target (record/get data 'target))
           (when (and (cancellable? data) (safe (cwr/read--resource member target)))
-            (bel/push (list (third target) (second (third ref)) (record/get data 'instruction)
-                         (record/get data 'due) (or (record/get data 'interval) 0)
-                         (record/get data 'status)) rows))))))
+            (let row (list (third target) (second (third ref)) (record/get data 'instruction)
+                           (record/get data 'due) (or (record/get data 'interval) 0)
+                           (record/get data 'status))
+              (set rows (prepend rows row))))))))
     rows))
 ```
 
@@ -807,23 +808,6 @@ at least one interval past the current deadline.
          due (record/get data 'due)
          now (if (< time due) due time))
     (+ now (- step (mod (- now due) step)))))
-```
-
-Here the clock starts at 9:00. A job due every ten minutes finishes at 9:23.
-The next deadline is 9:30, or 1,800,000 milliseconds after 9:00.
-In the second case the clock reads 9:09:50 when the 9:10 run finishes.
-The next deadline is still 9:20.
-
-```rbel example=missed-slots
-(let step (rbel/integer/from-text "600000")
-  (rbel/integer/to-text
-    (next-slot (record/create 'due 0 'interval step) (rbel/integer/from-text "1380000"))))
-=> "1800000"
-
-(let step (rbel/integer/from-text "600000")
-  (rbel/integer/to-text
-    (next-slot (record/create 'due step 'interval step) (rbel/integer/from-text "590000"))))
-=> "1200000"
 ```
 
 The [interval test](test_interval.rbel.md) follows the hourly example
@@ -876,10 +860,10 @@ history for compact integers before recovery finishes.
           (when (= version (third ref)) (set pending-work (append pending-work (list ref))))
           (set pending-work (filter pending-work (function (work) (not (= work ref)))))))
     (when (contains? '(stopped failed) state)
-      (bel/push (list (third (record/get data 'conversation_ref))
-                       (third (record/get data 'source_message_ref))
-                       (owner data)
-                       (or (record/get data 'stop_request_id) "")) stopped-work))))
+      (let row (list (third (record/get data 'conversation_ref))
+                     (third (record/get data 'source_message_ref))
+                     (owner data) (or (record/get data 'stop_request_id) ""))
+        (set stopped-work (prepend stopped-work row))))))
 
 (define-function recover ()
   (set stopped-work nil)
@@ -902,7 +886,7 @@ work and the writer publishes the reply inside the graph transaction.
   (or (get actor responder-sessions)
       (let pair (list actor (cwr/open--session instance actor)
                             (cwr/open--session draft-graph actor))
-        (bel/push pair responder-sessions)
+        (set responder-sessions (prepend responder-sessions pair))
         pair)))
 
 (define-function responder-reader (actor) (second (sessions-for actor)))
@@ -988,16 +972,15 @@ source out of future assistant context.
       (cwr/fail--unfinished-response draft-graph 'assistant work)
       (mark--schedule work "skipped")))
     (set pending-work (filter pending-work (function (ref) (not (= ref work))))
-         stopped-work (bel/cons
+         stopped-work (prepend stopped-work
            (list (third (record/get job 'conversation_ref))
-                        (third (record/get job 'source_message_ref))
-                        (owner job) "") stopped-work))
+                 (third (record/get job 'source_message_ref)) (owner job) "")))
     nil))
 
-(define-function start-scheduled (key)
+(define-function start--scheduled-response (key)
   (let work (find pending-work (function (ref) (= key (to-text ref))))
     (let data (saved-data instance (schedule-origin work))
-      (if (allowed (record/get data 'name) (record/get data 'target))
+      (if (can-schedule? (record/get data 'name) (record/get data 'target))
           (do (edit (function () (mark--schedule work "running"))) '(t))
           (skip work)))))
 ```
@@ -1085,7 +1068,7 @@ Refresh the roster before listing public references and action names.
 Other sessions can register coworkers while the connection stays open.
 
 ```rbel code=roster
-(define-function list-coworkers (name)
+(define-function list--coworkers (name)
   (let session (member-session name member-sessions)
     (sync)
     (map (cwr/list--coworkers session)
@@ -1106,7 +1089,7 @@ Translate the Desktop field names into the settings CWR uses.
           (when (get "model" fields) (record/create 'model (record/get fields "model")))
           (when (get "instructions" fields) (record/create 'instructions (record/get fields "instructions")))))
 
-(define-function change-coworker (op name key ref payload)
+(define-function change--coworker (op name key ref payload)
   (with (writer (member-session name member-writers)
          target (text-to-symbol ref)
          duplicate (= op "duplicate-coworker"))
@@ -1180,7 +1163,7 @@ so someone who lost the reply can still recover it.
          writer (if assistant assistant-writer (member-session name member-writers))
          actor (first (cwr/resolve--session reader))
          ref (cwr/create--ref instance 'message id)
-         visible (session-visible reader target))
+         visible (session-messages reader target))
     (unless (contains? visible ref) (error 'hidden))
     (with (state (cwr/get--graph-state instance)
            current (cwr/read--record instance actor ref (first state))
@@ -1232,7 +1215,7 @@ each visible post in the room.
          thread (cwr/read--resource writer target)
          index (get 'reactions_by_message thread)
          visible (when (record/get thread 'reaction_refs)
-                   (session-visible writer target)))
+                   (session-messages writer target)))
     (or (filter (map visible (function (source)
       (when (or (not index) (get source (second index)))
         (try entries (reaction-entries writer source)
@@ -1257,7 +1240,7 @@ runs the action and returns its checkpoint.
   (with ((raw-id . args) payload
          source (cwr/create--ref instance 'message raw-id)
          writer (if parent assistant-writer (member-session name member-writers)))
-    (unless (and (contains? (session-visible writer target) source)
+    (unless (and (contains? (session-messages writer target) source)
                  (= target (record/get (cwr/read--resource writer source) 'conversation_ref)))
       (error 'hidden))
     (if (not args)
@@ -1351,7 +1334,7 @@ during the same turn.
          room (third target)
          key (append "source-" (to-text room) "-" (to-text source)))
     (unless (and parent
-                 (contains? (session-visible assistant-reader target)
+                 (contains? (session-messages assistant-reader target)
                             (cwr/create--ref instance 'message source)))
       (error 'permission-denied))
     (if (identical? address 'null)
@@ -1413,7 +1396,7 @@ Reject missing or extra fields before looking up a session or writing.
         (error 'invalid-command))
       (if (or page (= op "history"))
           (message-history member (cwr/create--ref instance 'conversation conversation)
-                          (when page offset))
+                           (when page offset))
           (= op "stop")
           (let receipt (record/get fields "receipt")
             (unless (and (string? receipt) receipt) (error 'invalid-command))
@@ -1451,7 +1434,7 @@ they can match the error to the action.
 (define-function observation-access (name target text)
   (try row (let reader (member-session name member-sessions)
              (let ref (cwr/create--ref instance 'message text)
-               (when (contains? (session-visible reader target) ref)
+               (when (contains? (session-messages reader target) ref)
                  (cwr/read--resource reader ref))))
     (if (access-denied? row)
         '("denied") (error row))
@@ -1501,6 +1484,22 @@ source message. Check each source against its own conversation.
                (cwr/create--ref instance 'message source)))))
 ```
 
+### Describe the Desktop session
+
+The greeting lists the operations the host supports. Only a room with
+an assistant can invite another coworker or run scheduled work.
+
+```rbel code=desktop-catalog
+(define-function desktop-catalog (name enabled)
+  (let capabilities '("capabilities-v1" "conversation-metadata-v1" "conversation-intent-v1"
+                      "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1"
+                      "attach" "create-channel" "create" "rename" "archive"
+                      "list-coworkers" "duplicate-coworker" "edit-coworker"
+                      "rbel-list-coworkers" "rbel-duplicate-coworker")
+    (list (append capabilities (when enabled '("invite-coworker" "schedule-clock-v1")))
+          (catalog name))))
+```
+
 ### Route positional commands
 
 The remaining commands share positional slots. For a send, the first
@@ -1508,7 +1507,7 @@ four values are the operation, sender, request key and text. The next
 value selects the conversation and defaults to room 1.
 
 ```rbel code=positional
-(define-function positional (args enabled)
+(define-function handle--positional-command (args enabled)
   (let (op name key text . extra) (append args '(nil nil nil nil))
     (with (n (or (first extra) 1)
            target (cwr/create--ref instance 'conversation n))
@@ -1525,7 +1524,7 @@ value selects the conversation and defaults to room 1.
         (= op "observations")
         (observation-command name key target text enabled)
         (= op "log-position") (list (sync))
-        (and enabled (= op "start-scheduled")) (start-scheduled name)
+        (and enabled (= op "start-scheduled")) (start--scheduled-response name)
         (and enabled (= op "schedules")) (schedules name)
         (and enabled (= op "next-time")) (next-time)
         (and enabled (= op "wake")) (wake name)
@@ -1535,27 +1534,22 @@ value selects the conversation and defaults to room 1.
         (if (and enabled (get n (room-directory)))
             (invite--coworker name key text target)
             (list "conflict" key "invalid-conversation"))
-        (= op "list-coworkers") (list-coworkers name)
+        (= op "list-coworkers") (list--coworkers name)
         (contains? '("duplicate-coworker" "edit-coworker") op)
-        (change-coworker op name key text (first extra))
-        (= op "directory") (map (room-directory) public)
+        (change--coworker op name key text (first extra))
+        (= op "directory") (map (room-directory) desktop-row)
         (= op "member-row") (member-row name key)
         (= op "catalog-read")
         (map (room-directory) (function (row) (member-row name (history-row row))))
         (= op "reaction-history") (reaction-history name)
-        (= op "desktop-catalog")
-        (list (append (list "capabilities-v1" "conversation-metadata-v1" "conversation-intent-v1" "observations-v1" "observation-stream-v1" "reactions-v1" "reaction-stream-v1" "attach" "create-channel" "create" "rename" "archive"
-                             "list-coworkers" "duplicate-coworker" "edit-coworker"
-                             "rbel-list-coworkers" "rbel-duplicate-coworker")
-                             (when enabled '("invite-coworker" "schedule-clock-v1")))
-                     (catalog name))
+        (= op "desktop-catalog") (desktop-catalog name enabled)
         (= op "catalog") (catalog)
-        (= op "create-channel") (public (create--conversation name key text 0 0 nil))
+        (= op "create-channel") (desktop-row (create--conversation name key text 0 0 nil))
         (or (= op "create") (= op "ensure-branch"))
-        (public (create--conversation name key text n (second extra) (= op "ensure-branch")))
-        (= op "rename") (public (update-branch n text nil))
-        (= op "archive") (public (update-branch n nil "archived"))
-        (= op "restore") (public (update-branch n nil "open"))
+        (desktop-row (create--conversation name key text n (second extra) (= op "ensure-branch")))
+        (= op "rename") (desktop-row (update--branch n text nil))
+        (= op "archive") (desktop-row (update--branch n nil "archived"))
+        (= op "restore") (desktop-row (update--branch n nil "open"))
         (and enabled (= op "discover"))
         (or (safe (discover name key text target)) 'null)
         (and enabled (= op "undelivered"))
@@ -1583,7 +1577,7 @@ value selects the conversation and defaults to room 1.
         (map pending-work (function (work)
           (if (= name "worker") (job-details work) (take (job-details work) 5))))
         (and enabled (= op "chat-schedule"))
-        (if (can-reply) (reply name nil text nil nil key)
+        (if (can-reply?) (reply name nil text nil nil key)
             (skip (find pending-work (function (ref) (= name (to-text ref))))))
         (and enabled (= op "reply")) (reply name key text (second extra) (third extra))
         (error 'invalid-command)))))
@@ -1606,7 +1600,7 @@ in place of the entire page.
   (if (or (contains? '("read-through" "read-position" "history" "history-page") (first args))
           (and enabled (= (first args) "stop")))
       (named-command (first args) (rest args))
-      (positional args enabled)))
+      (handle--positional-command args enabled)))
 ```
 
 ## Write the reply
@@ -1615,10 +1609,8 @@ A handler returns ordinary lists. An empty history needs no values,
 so the writer sends `(messages)`. Within a message, `empty-list` tells
 the writer to send `()` for missing files and `""` means empty text.
 
-```rbel example=empty-history
-(rbel/capability "write-call" '("messages"))
-=> "(messages)"
-```
+The [chat test](test_chat.rbel.md) checks the empty history frame with
+the same writer the host uses.
 
 ```rbel code=write-reply
 (define-function write--reply (operation values)

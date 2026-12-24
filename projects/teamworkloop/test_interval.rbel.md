@@ -1,13 +1,38 @@
 # A missed interval runs once and retains its original cadence
 
 ```rbel code
-(namespace nil)
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
 (set database (append root "/interval.sqlite"))
+(set room nil)
 (define-function reopen () (set room (store/open database "assistant")))
 (define-function request args (apply store/query (prepend args room)))
 (define-function job () (first (request "jobs")))
 (reopen)
+```
+
+## Keep the next deadline on the original clock
+
+A ten-minute series starts at 9:10. A late reply at 9:23 skips the
+9:20 slot. When the clock moves back ten seconds during the 9:30 run,
+the next deadline must still advance to 9:40.
+
+```rbel code
+(let step (rbel/integer/from-text "600000")
+  (request "ask" "dan" "clock" "@assistant every ten minutes, check" 1 1)
+  (let key (text/join "chat:" (to-text (first (drop (job) 4))))
+    (request "chat-schedule" (first (job)) (list "ten minutes" step "check" "600000") 1)
+    (map '(("600000" "1380000" "1800000") ("1800000" "1790000" "2400000"))
+      (function ((due finished expected))
+        (assert-equal (length (request "wake" (rbel/integer/from-text due))) 1)
+        (assert-equal (request "start-scheduled" (first (job))) '(t))
+        (request "reply" (first (job)) "done" (rbel/integer/from-text finished))
+        (assert-equal (request "next-time") (list (rbel/integer/from-text expected)))))
+    (assert-equal (third (request "cancel-schedule" "dan" key)) "cancelled")))
+```
+
+## Recover a late hourly run after restart
+
+```rbel code
 (set posted (rbel/integer/from-text "1797880620000")
      due (rbel/integer/from-text "1797884220000")
      late (rbel/integer/from-text "1797892800000")

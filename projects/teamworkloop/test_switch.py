@@ -225,7 +225,7 @@ def check(root):
     legacy = new / "projects/teamworkloop/cwr.rbel.md"
     append_stop = "(append stopped-work (list row))"
     assert append_stop in legacy.read_text()
-    legacy.write_text(legacy.read_text().replace(append_stop, "(bel/cons row stopped-work)"))
+    legacy.write_text(legacy.read_text().replace(append_stop, "(prepend stopped-work row)"))
     # Initialize the room once without the service manager.
     with standalone(room):
         pass

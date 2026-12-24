@@ -14,8 +14,8 @@ The store starts with one conversation. Ask for the catalog without
 creating the default channels.
 
 ```rbel code
-(namespace nil)
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
+(assert-equal (rbel/capability "write-call" '("messages")) "(messages)")
 (assert-equal (rbel/capability "read-value" "((\"first\" \"\") () null)")
               '(("first" nil) empty-list null))
 (let store (store/open (append root "/catalog.sqlite") nil)
@@ -214,10 +214,10 @@ A missing or repeated message at the batch boundary changes the comparison.
 (set frames nil remaining 33)
 (while (> remaining 0)
   (io "write" paste-client "quoted \"text\" 🐈")
-  (set frames (bel/cons (receive live) frames) remaining (- remaining 1)))
+  (set frames (prepend frames (receive live)) remaining (- remaining 1)))
 (set replay (open-v2) received nil item (receive replay))
 (while (not (= (second item) "ready"))
-  (when (= (second item) "message") (set received (bel/cons item received)))
+  (when (= (second item) "message") (set received (prepend received item)))
   (set item (receive replay)))
 (assert-equal (take received 33) frames)
 (stop live)
