@@ -2,6 +2,12 @@ export interface Capability {
   (request: unknown): unknown;
   close?(): Promise<void>;
 }
+/** Register as "now" to grant access to the wall clock. */
+export function now(unit: unknown): string {
+  if (unit !== "milliseconds") throw Error("Expected milliseconds");
+  return String(Date.now());
+}
+
 export interface HostOptions {
   sources?: ReadonlyMap<string, string | null>;
   capabilities: Readonly<Record<string, Capability>>;

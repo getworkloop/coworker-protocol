@@ -428,6 +428,19 @@ call site. Use `bel/def`, `bel/fn` and `bel/mac` for the original spellings.
 Code that previously called `(function value)` to test a value should use
 `(function? value)` for a boolean or `(bel/function value)` for the Bel tag.
 
+### Read the host clock
+
+Use `(rbel/now)` to record an instant as an integer count of milliseconds
+since the Unix epoch. The host must grant the `now` capability. It receives
+`"milliseconds"` and returns decimal text, so a test host can supply a fixed
+instant. Time zones only matter when displaying that instant. The wall
+clock can move backwards.
+
+```rbel code
+(define-function rbel/now ()
+  (rbel/integer/from-text (rbel/capability "now" "milliseconds")))
+```
+
 ### Reduce a list
 
 `(reduce items combine)` combines items from the right, preserving

@@ -1,4 +1,4 @@
-import { clock } from "./clock.ts";
+import { formatTime } from "./clock.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -220,6 +220,7 @@ test("losing the acknowledgement after a committed reply preserves one reply", a
 
 test("discover, run and replay a clock call under a pending response", async () => {
   let calls = 0;
+  let reads = 0;
   const { runtime, conversation } = await fixture(
     `
     (set hello/model-turn (fn (k p i perform)
@@ -232,9 +233,17 @@ test("discover, run and replay a clock call under a pending response", async () 
         (perform "reply" "cwr_reply"
           (list (list "text" (record/get (record/get replay 'result) "time")))))))`,
     {
-      clock: (zone) => {
+      now: (unit) => {
+        assert.equal(unit, "milliseconds");
+        reads++;
+        return String(Date.parse("2026-12-16T00:15:00Z"));
+      },
+      "format-time": (request) => {
         calls++;
-        assert.equal(zone, "Asia/Tokyo");
+        assert.deepEqual(request, [
+          String(Date.parse("2026-12-16T00:15:00Z")),
+          "Asia/Tokyo",
+        ]);
         return "09:15 JST";
       },
     },
@@ -245,6 +254,7 @@ test("discover, run and replay a clock call under a pending response", async () 
     assert.equal(reply.text, "09:15 JST");
     assert.deepEqual(reply.replyToMessageRef, receipt.messageRef);
     assert.equal(calls, 1);
+    assert.equal(reads, 1);
     assert.equal((await conversation.readMessages()).length, 2);
   } finally {
     await runtime.close();
@@ -253,6 +263,7 @@ test("discover, run and replay a clock call under a pending response", async () 
 
 test("direct calls validate address and input before reaching the clock", async () => {
   let calls = 0;
+  let reads = 0;
   const { runtime, conversation } = await fixture(
     `
     (set hello/model-turn (fn (k p i perform)
@@ -267,9 +278,14 @@ test("direct calls validate address and input before reaching the clock", async 
         (perform "reply" "cwr_reply"
           (list (list "text" (record/get (record/get valid 'result) "time")))))))`,
     {
-      clock: (zone) => {
+      now: (unit) => {
+        assert.equal(unit, "milliseconds");
+        reads++;
+        return String(Date.parse("2026-12-16T00:15:00Z"));
+      },
+      "format-time": (request) => {
         calls++;
-        return clock(zone, new Date("2026-12-16T00:15:00Z"));
+        return formatTime(request);
       },
     },
   );
@@ -277,15 +293,21 @@ test("direct calls validate address and input before reaching the clock", async 
     const receipt = await conversation.sendMessage("Tokyo?");
     assert.match((await receipt.completion).text, /09:15:00/);
     assert.equal(calls, 1);
-    assert.equal(clock("not/a/zone"), "");
+    assert.equal(reads, 1);
+    assert.equal(formatTime(["0", "not/a/zone"]), "");
+    assert.equal(formatTime(["", "UTC"]), "");
   } finally {
     await runtime.close();
   }
 });
 
-for (const missing of ["time grant", "clock host"]) {
+for (const missing of ["time grant", "clock host", "formatter"]) {
   test(`without the ${missing} the clock is hidden and cannot be called`, async () => {
     let calls = 0;
+    function unexpected() {
+      calls++;
+      return "unexpected";
+    }
     const sources = new Map(files);
     if (missing === "time grant") {
       sources.set(
@@ -304,11 +326,9 @@ for (const missing of ["time grant", "clock host"]) {
                 '(("address" "@clock--get--time") ("input" (("timezone" "Asia/Tokyo")))))))
           (err 'unexpected-access))
       (perform "reply" "cwr_reply" '(("text" "unavailable")))))`,
-      missing === "clock host" ? {} : {
-        clock: () => {
-          calls++;
-          return "unexpected";
-        },
+      {
+        ...missing === "clock host" ? {} : { now: unexpected },
+        ...missing === "formatter" ? {} : { "format-time": unexpected },
       },
       sources,
     );

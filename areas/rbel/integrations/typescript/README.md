@@ -103,7 +103,7 @@ The launch predicate checks the executable and argument list. The child
 inherits the working directory and environment, and receives the authority
 of the selected program. The evaluator also exposes registered capabilities
 to direct `rbel/capability` calls. A pack can check for a registered handler
-with `(rbel/capability "has-capability" "clock")`, which returns `"available"`
+with `(rbel/capability "has-capability" "now")`, which returns `"available"`
 or `"missing"` without calling the handler.
 
 With capabilities enabled, await each operation before starting another.
@@ -151,6 +151,14 @@ deno run --allow-env=RBEL_WASM --allow-read=areas/cwr,"$RBEL_WASM" \
 ```
 
 See [Hosting Hello Assistant](../../../cwr/scenarios/hello-assistant-host.md) for the process and stream behavior the adapter expects.
+
+## Read the wall clock
+
+Register `capabilities: { now }` with the `now` export from this module.
+In RBel, `(rbel/now)` returns Unix milliseconds as an integer. For a
+repeatable test use `capabilities: { now: () => "1700000000123" }`.
+The host receives `"milliseconds"` and returns decimal text. Granting
+clock access alone does not register a time-zone formatter.
 
 ## Open a local log
 

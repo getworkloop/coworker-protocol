@@ -38,6 +38,7 @@ test("restart between admission and execution preserves exactly one reply", asyn
   const started = Promise.withResolvers<void>();
   const release = Promise.withResolvers<string>();
   let calls = 0;
+  let instant = 1700000000123;
   let runtime: CWR | undefined;
   async function open() {
     runtime = await CWR.create(wasm, {
@@ -45,6 +46,7 @@ test("restart between admission and execution preserves exactly one reply", asyn
       logRevision: "test-v1",
       paused: true,
       capabilities: {
+        now: () => String(instant),
         log: sqliteLog(join(dir, "test.db")),
         count: () => {
           calls++;
@@ -70,7 +72,8 @@ test("restart between admission and execution preserves exactly one reply", asyn
     assert.equal(receipt.message.text, text);
     await first.close();
     await assert.rejects(receipt.completion, /closed/);
-    assert.ok(receipt.message.occurredAt);
+    assert.equal(receipt.message.occurredAt, instant);
+    instant += 60000;
     assert.equal(calls, 0);
     const second = await open();
     const other = second.openConversation(chat.ref);
@@ -101,7 +104,7 @@ test("restart between admission and execution preserves exactly one reply", asyn
       release.resolve("ok");
     }
     const reply = await retry.completion;
-    assert.ok(reply.occurredAt);
+    assert.equal(reply.occurredAt, instant);
     const recorded = second.admissions[0].recorded;
     assert.ok(recorded && Number.isSafeInteger(recorded));
     assert.deepEqual(reply.replyToMessageRef, receipt.messageRef);

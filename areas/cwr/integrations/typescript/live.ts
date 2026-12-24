@@ -1,4 +1,5 @@
-import { clock } from "./clock.ts";
+import { now } from "../../../rbel/integrations/typescript/mod.ts";
+import { formatTime } from "./clock.ts";
 import assert from "node:assert/strict";
 import {
   entry,
@@ -15,7 +16,7 @@ const subprocess = denoSubprocessHost((program, args) =>
 );
 const runtime = await CWR.create(wasm, {
   sources: files,
-  capabilities: { subprocess, clock },
+  capabilities: { subprocess, now, "format-time": formatTime },
 });
 try {
   const conversation = await runtime.loadPack(entry, "hello");

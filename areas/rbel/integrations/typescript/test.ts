@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { RBel } from "./mod.ts";
+import { now, RBel } from "./mod.ts";
 import { entry, files, nested, wasm } from "./fixture.ts";
 test("load reads UTF-8 sources once without JSON, including empty and large files", async () => {
   const sources = new Map([
@@ -135,6 +135,32 @@ test("text stays data, examples stay inert, and state is private", async () => {
   other.close();
   vm.close();
   assert.throws(() => vm.eval("1"), /closed/);
+});
+
+test("the host grants wall time explicitly in Unix milliseconds", async () => {
+  const denied = await RBel.create(wasm, { capabilities: {} });
+  try {
+    await assert.rejects(
+      denied.eval("(rbel/now)"),
+      /Unsupported capability: now/,
+    );
+  } finally {
+    await denied.close();
+  }
+  const vm = await RBel.create(wasm, { capabilities: { now } });
+  try {
+    const before = Date.now();
+    const [instant] = await vm.evalList("(list (rbel/now))");
+    assert.ok(
+      typeof instant === "number" && instant >= before && instant <= Date.now(),
+    );
+    await assert.rejects(
+      vm.eval('(rbel/capability "now" "seconds")'),
+      /Expected milliseconds/,
+    );
+  } finally {
+    await vm.close();
+  }
 });
 
 test("async host resumes a persistent call once and reports capability errors", async () => {

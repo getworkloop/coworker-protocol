@@ -9,7 +9,7 @@ graph after admission, so replaying the log never calls it.
 ; Stamp only the new rows shared by this append and the unpublished state.
 ; Historical rows and replays never consult the clock.
 (define-function stamp-local (entry)
-  (let now (rbel/capability "cwr-now" "milliseconds")
+  (let now (rbel/integer/to-text (rbel/now))
     (each change (if (identical? (first entry) 'batch) (rest entry) (list entry))
       (each row (third change)
         (when (and (pair? (first row)) (contains? '(message response) (second (first row))))
