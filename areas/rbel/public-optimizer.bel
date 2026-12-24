@@ -558,10 +558,8 @@
            (no (public-plan-member name parameters))
            (no (public-plan-form-entry name environment))
            (public-plan-current-library-binding name environment))
-      (if (id name 'number)
-          (list rbel/number-shape subject)
-          (list (list 'lit 'prim 'id)
-                (list (list 'lit 'prim 'type) subject) (list 'quote name)))))
+      (list (list 'lit 'prim 'id)
+            (list (list 'lit 'prim 'type) subject) (list 'quote name))))
 
 (def public-plan-pcase-branches (clauses subject parameters owners environment fuel tail)
   (if (no fuel) nil

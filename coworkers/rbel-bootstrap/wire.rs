@@ -16,7 +16,62 @@ fn render_data(value: &Value, private: bool) -> Result<String, String> {
 pub fn bind(host: &mut crate::RbelHost) {
     host.bind_value("write-rbel", |value| Ok(Value::text(&render(&value)?)));
     host.bind_value("read-rbel", |input| parse(&input.as_text()?, Input::Tagged));
+    host.bind_value("read-frame", read_frame);
     bind_private(host);
+}
+
+// Public Desktop frames may arrive as JSON or RBel. Keep wire markers
+// inside the reader and distinguish empty containers from empty text.
+fn read_frame(input: Value) -> Result<Value, String> {
+    let text = input.as_text()?;
+    let frame = if text.trim_start().starts_with('(') {
+        parse(&text, Input::Tagged)?
+    } else {
+        Value(crate::json::decode_tagged(&input.0)?)
+    };
+    if frame.is_text() {
+        return Err("expected a Desktop frame".into());
+    }
+    let fields = frame.items()?;
+    if fields.first().and_then(Value::as_symbol) != Some("array") {
+        return Err("expected a Desktop frame".into());
+    }
+    frame_list(&fields[1..])
+}
+
+fn frame_list(items: &[Value]) -> Result<Value, String> {
+    if items.is_empty() {
+        return Ok(Value::symbol("empty-list"));
+    }
+    items
+        .iter()
+        .map(frame_value)
+        .collect::<Result<Vec<_>, _>>()
+        .map(Value::list)
+}
+
+fn frame_value(value: &Value) -> Result<Value, String> {
+    if value.is_text() || value.as_symbol().is_some() {
+        return Ok(value.clone());
+    }
+    let fields = value.items()?;
+    let Some((tag, items)) = fields.split_first() else {
+        return Err("invalid frame value".into());
+    };
+    match tag.as_symbol() {
+        Some("array") => frame_list(items),
+        Some("number") => number(&items[0].as_text()?, true),
+        Some("object") if items.is_empty() => Ok(Value::symbol("empty-object")),
+        Some("object") => items
+            .iter()
+            .map(|field| {
+                let pair = field.items()?;
+                Ok(Value::list(vec![pair[0].clone(), frame_value(&pair[1])?]))
+            })
+            .collect::<Result<Vec<_>, _>>()
+            .map(Value::list),
+        _ => Ok(value.clone()), // ordinary integer
+    }
 }
 
 pub(crate) fn bind_private(host: &mut crate::RbelHost) {
@@ -507,6 +562,27 @@ impl<'a> Reader<'a> {
 mod tests {
     use super::*;
     use crate::RbelHost;
+
+    #[test]
+    fn desktop_frames_keep_distinct_empty_values_and_exact_ids() {
+        for text in [
+            r#"["ok",[],{},"",false,null,9007199254740993,{"n":[1]}]"#,
+            r#"(array "ok" (array) (object) "" false null (number "9007199254740993") (object ("n" (array (number "1")))))"#,
+        ] {
+            let row = read_frame(Value::text(text)).unwrap().items().unwrap();
+            assert_eq!(row[0].as_text().unwrap(), "ok");
+            assert_eq!(row[1].as_symbol(), Some("empty-list"));
+            assert_eq!(row[2].as_symbol(), Some("empty-object"));
+            assert_eq!(row[3].as_text().unwrap(), "");
+            assert_eq!(row[4].as_symbol(), Some("false"));
+            assert_eq!(row[5].as_symbol(), Some("null"));
+            assert_eq!(row[6].integer_text().as_deref(), Some("9007199254740993"));
+            assert_eq!(render_data(&row[7], true).unwrap(), r#"(("n" (1)))"#);
+        }
+        for invalid in ["null", "{}", "(object)", "[] []", "(array) trailing"] {
+            assert!(read_frame(Value::text(invalid)).is_err());
+        }
+    }
 
     #[test]
     fn saved_values_keep_text_symbols_and_lists_distinct() {

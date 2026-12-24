@@ -653,7 +653,7 @@ impl Primitive {
             };
         }
         let arity = match self {
-            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::JsonEncode | Self::JsonDecode | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint | Self::ReplaceFiles | Self::Printable => 1,
+            Self::Type | Self::Car | Self::Cdr | Self::Error | Self::Sym | Self::Nom | Self::Rdb | Self::Cls | Self::Stat | Self::Sys | Self::ReadLine | Self::Subprocess | Self::Trace | Self::CompactIs | Self::CompactCandidate | Self::DecimalIs | Self::ExactIs | Self::ExactFormat | Self::ExactMaterialize | Self::ExactDecimalText | Self::CharFromCodepoint | Self::CharCodepoint | Self::ReplaceFiles | Self::Printable => 1,
             Self::Coin => 0,
             Self::Id | Self::Join | Self::Xdr | Self::Xar | Self::Wrb | Self::Ops | Self::PrimitiveResult | Self::BindHost | Self::FileMatches | Self::WriteText | Self::RegionBindPrefix | Self::Capability | Self::CompactMembership | Self::ExactArithmetic | Self::ExactPart | Self::ExactCompare => 2,
             Self::Load | Self::Require | Self::Loaded | Self::ReplHost | Self::SourceMetadata | Self::FastLibrary | Self::CompactEqual | Self::UnicodeStreamEntry | Self::UnicodeCharOrder => unreachable!(),
@@ -770,10 +770,6 @@ impl Primitive {
             }
             Self::ReadLine => evaluator.streams.read_line(first),
             Self::Subprocess => super::super::subprocess::request(&mut evaluator.streams, first, evaluator.trace.as_ref()),
-            Self::JsonEncode => super::super::trace::observe(evaluator.trace.as_ref(),
-                "json/encode", || super::super::json::encode_tagged(first)),
-            Self::JsonDecode => super::super::trace::observe(evaluator.trace.as_ref(),
-                "json/decode", || super::super::json::decode_tagged(first)),
             Self::Trace => {
                 let fields = proper_list(first.clone())?;
                 match fields.as_slice() {
@@ -1941,8 +1937,6 @@ impl Evaluator {
             ("rdb", Primitive::Rdb), ("ops", Primitive::Ops), ("cls", Primitive::Cls),
             ("stat", Primitive::Stat), ("coin", Primitive::Coin), ("sys", Primitive::Sys),
             ("rbel/subprocess", Primitive::Subprocess),
-            ("std/json/encode-tagged", Primitive::JsonEncode),
-            ("std/json/decode-tagged", Primitive::JsonDecode),
             ("rbel/capability", Primitive::Capability), ("rbel/trace", Primitive::Trace),
             ("rbel/integer/native-compact?", Primitive::CompactIs),
             ("rbel/decimal/native-compact?", Primitive::DecimalIs),

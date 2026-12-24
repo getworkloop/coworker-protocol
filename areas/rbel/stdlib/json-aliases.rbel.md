@@ -24,52 +24,11 @@ native call never triggers a second attempt with a different parser.
   (std/json/decode text schema))
 
 (define-function slow-json/encode (value schema)
-  (std/json/reader/check-schema schema)
-  (slow-json/write (std/json/writer/value value schema)))
+  (std/json/encode value schema))
 
 (define-function slow-json/install ()
   (set json/encode slow-json/encode
        json/decode slow-json/decode))
-```
-
-The [schema writer](json/json.rbel.md#write-json-values) checks the
-value and identifies each JSON type. The fallback writes the resulting
-tree without calling a native JSON primitive.
-
-```rbel code
-(define-function slow-json/write (value)
-  (if (identical? value t) "true"
-      (identical? value 'false) "false"
-      (identical? value 'null) "null"
-      (string? value) (slow-json/quote value)
-      (identical? (first value) 'number) (second value)
-      (identical? (first value) 'array)
-        (append "[" (slow-json/join (map (rest value) slow-json/write)) "]")
-      (identical? (first value) 'object)
-        (append "{"
-          (slow-json/join (map (rest value)
-            (function ((key item))
-              (append (slow-json/quote key) ":" (slow-json/write item)))))
-          "}")
-      (rbel/integer/to-text value)))
-
-(define-function slow-json/join (parts)
-  (if (not (rest parts)) (first parts)
-      (append (first parts) "," (slow-json/join (rest parts)))))
-
-(define-function slow-json/quote (text)
-  (let reversed (list (first "\""))
-    (each character text
-      (if (bel/in character (first "\"") (first "\\"))
-          (set reversed (bel/cons (first "\\") reversed)))
-      (if (std/json/reader/control-character? character)
-          (each part (nth slow-json/controls (+ 1 (rbel/char-codepoint character)))
-            (set reversed (bel/cons part reversed)))
-          (set reversed (bel/cons character reversed))))
-    (reverse (bel/cons (first "\"") reversed))))
-
-(set slow-json/controls
-  '("\\u0000" "\\u0001" "\\u0002" "\\u0003" "\\u0004" "\\u0005" "\\u0006" "\\u0007" "\\b" "\\t" "\\n" "\\u000b" "\\f" "\\r" "\\u000e" "\\u000f" "\\u0010" "\\u0011" "\\u0012" "\\u0013" "\\u0014" "\\u0015" "\\u0016" "\\u0017" "\\u0018" "\\u0019" "\\u001a" "\\u001b" "\\u001c" "\\u001d" "\\u001e" "\\u001f"))
 ```
 
 ## Shared schema vocabulary

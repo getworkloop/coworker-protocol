@@ -21,8 +21,8 @@ fixtures, iteration counts and compiler settings. See the
 | [Scaling](benchmark-echo-scaling.rbel.md) | How do length, key values, equality and capture affect a search? |
 | [Deep reversal](benchmark-echo-depth.rbel.md) | Can an ordinary list of 5,500 elements reverse successfully? |
 | [Closure](bootstrap-test.rbel.md) | Can a Bel function reverse its argument and read the first result? |
-| [One reference](benchmark-echo-pack.rbel.md) | What does tagging one message reference cost? |
-| [Complete writes](benchmark-echo-turns.rbel.md) | What does packing all three writes cost at turns 1 and 20? |
+| [One reference](benchmark-echo-pack.rbel.md) | What does encoding one message reference cost? |
+| [Complete writes](benchmark-echo-turns.rbel.md) | What does encoding all three writes cost at turns 1 and 20? |
 
 ## Fixture origin
 
@@ -35,10 +35,10 @@ rbel-log capture binary had SHA-256
 Read the log in position order. The first two entries initialize the
 project. Positions 3–5 and 60–62 hold the two sets of writes. For input,
 turn each tagged list into a quoted Bel list, restore symbols and integers,
-keep strings and map null to nil. For expected output, keep every tag and
-convert JSON arrays to Bel arrays. The [packer](pack-setup.rbel.md)
-uses the app's packing definition with a local function name. The fixture
-contains no dependency on the host or the app at measurement time.
+keep strings and map null to nil. For expected output, compare each encoded
+string with the corresponding SQLite entry. The `echo-encode-` measurements
+include writing JSON text. Historical `echo-pack-` timings covered only
+construction of an intermediate value and are not directly comparable.
 
 ## Continuous durable conversation
 
