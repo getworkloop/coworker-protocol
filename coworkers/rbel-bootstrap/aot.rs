@@ -256,10 +256,11 @@ pub(in crate::eval) fn whole_arithmetic(e: &Evaluator, args: &[Value], op: &str)
         "+" => left.checked_add(right)?,
         "-" if left < right => return Some(build_integer("-", right - left, unit)),
         "-" => left - right,
-        // Multiplying by zero, one or two costs at most two cells per
-        // input unit. Bound other products before allocating a unary spine.
+        // Doubling is linear in the input. Give other products the same
+        // output budget as doubling one full unary scan, independent of
+        // factor order. Never allocate an unbounded quadratic result.
         "*" => left.checked_mul(right).filter(|&product|
-            left.min(right) <= 2 || product <= super::UNARY_LIMIT)?,
+            left.min(right) <= 2 || product <= 2 * super::UNARY_LIMIT)?,
         "mod" => left.checked_rem(right)?,
         // A fraction still needs the ordinary rational representation.
         "/" if left.checked_rem(right)? == 0 => left / right,
