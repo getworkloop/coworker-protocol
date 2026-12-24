@@ -124,8 +124,11 @@ stops the server so the next request starts a fresh one.
 Assistant injects a function exchange and starts a turn with empty input.
 Both use the same request schema so the host encodes empty input as `[]`.
 
-Most requests go straight to Codex. Hosted chat gives the host an encoded
-interrupt request to send only if the user stops the turn.
+### Describe tools and message content
+
+The schema tells the JSON encoder which fields hold arrays, objects or
+booleans. A tool description includes its own input schema. Message content
+can carry text or an image attachment.
 
 ```rbel code=operation-wire
 (define-function wire-object fields (list '("type" "object") (list "properties" fields)))
@@ -172,7 +175,15 @@ interrupt request to send only if the user stops the turn.
                        (list "output" wire-text) (list "role" wire-text)
                        (list "content" wire-content))))
         (list "input" wire-content)))))
+```
 
+### Encode a request
+
+Use the method as the request ID. Most requests go straight to Codex.
+Hosted chat keeps an encoded interrupt request ready so the host can
+send it if the user stops the turn.
+
+```rbel code=operation-request
 (define-function operation-send (message schema)
   (codex-app-server/write-line (json/encode message schema)))
 
@@ -185,7 +196,22 @@ interrupt request to send only if the user stops the turn.
 
 (export encode--operation)
 (export operation-request)
+```
 
+For example, Hello Assistant has already supplied the context when it
+starts a turn. The encoder writes its empty input as a JSON array.
+
+```rbel example=empty-turn-input
+(encode--operation "turn/start" (record/create "threadId" "abc" "input" nil))
+=> "{\"id\":\"turn/start\",\"method\":\"turn/start\",\"params\":{\"threadId\":\"abc\",\"input\":[]}}"
+```
+
+### Match the response
+
+While waiting for one response, skip notifications without an ID.
+A server request, a different response ID or an error stops the exchange.
+
+```rbel code=operation-result
 (define-function operation-result (method)
   (with (deadline (rbel/deadline 300) message (codex-app-server/receive deadline))
     (while (and (record/get message "method") (not (record/get message "id")))
@@ -193,7 +219,14 @@ interrupt request to send only if the user stops the turn.
     (if (or (record/get message "method") (not (= (record/get message "id") method))
             (record/get message "error")) (error 'codex-operation-request-failed))
     (record/get message "result")))
+```
 
+### Open a thread for Hello Assistant
+
+Give Codex the coworker instructions and the four CWR tools. The caller
+can choose a model. Keep the thread ID for later turns.
+
+```rbel code=operation-thread
 (define-function working-options (instructions)
   (bel/cons (list "baseInstructions" instructions)
     '(("approvalPolicy" "never") ("sandbox" "read-only")
@@ -218,7 +251,26 @@ interrupt request to send only if the user stops the turn.
     (operation-request "thread/start" (if model (bel/cons (list "model" model) options) options)))
   (or (record/get (record/get (operation-result "thread/start") "thread") "id")
       (error 'codex-missing-thread-id)))
+```
 
+The outer ID identifies the request. The inner ID identifies the thread.
+
+```rbel example=thread-start-reply
+(pipeline (json/decode
+            "{\"id\":\"thread/start\",\"result\":{\"thread\":{\"id\":\"abc\"}}}"
+            codex-app-server/response-schema)
+  (record/get "result")
+  (record/get "thread")
+  (record/get "id"))
+=> "abc"
+```
+
+### Deliver the invocation
+
+Pair the injected `cwr_deliver` call with its output using the same call ID.
+Wait for Codex to acknowledge the pair before starting the turn.
+
+```rbel code=operation-delivery
 (define-function deliver (thread context)
   (let call (append "delivery-" (to-text (record/get context 'invocation_ref)))
     (operation-request "thread/inject_items"
