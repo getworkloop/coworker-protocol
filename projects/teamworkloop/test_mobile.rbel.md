@@ -4,7 +4,6 @@ A live edit keeps the original position of the thread. Reopening its
 parent restores the thread even if the thread itself never changed.
 
 ```rbel code
-(namespace nil)
 (require "~@/projects/teamworkloop/mobile.rbel.md")
 (define-function check-order (ids)
   (unless (= ids (mobile/publish)) (error 'wrong-order)))

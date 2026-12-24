@@ -12,11 +12,11 @@ open threads immediately below it. Archiving a channel hides its threads
 without losing their positions.
 
 ```rbel code=directory
-(namespace nil)
-(set mobile/rows nil mobile/batching nil)
+(namespace mobile)
+(set rows nil batching nil)
 
-(define-function mobile/visible ()
-  (with (active (filter mobile/rows (function (row) (= "open" (third row))))
+(define-function visible ()
+  (with (active (filter rows (function (row) (= "open" (third row))))
          roots (filter active (function (row) (= "0" (second row)))))
     (apply append (map roots (function (root)
       (bel/cons (first root)
@@ -33,24 +33,28 @@ replay. Replace the row in place so the first publication restores the
 original order with the latest status for each conversation.
 
 ```rbel code=changes
-(define-function mobile/begin-resume ()
-  (set mobile/rows nil mobile/batching t))
+(define-function begin-resume ()
+  (set rows nil batching t))
+(export begin-resume)
 
-(define-function mobile/add (id parent status)
+(define-function add (id parent status)
   (let row (list id parent status)
-    (set mobile/rows
-      (if mobile/batching (bel/cons row mobile/rows)
-          (append mobile/rows (list row))))))
+    (set rows
+      (if batching (bel/cons row rows)
+          (append rows (list row))))))
+(export add)
 
-(define-function mobile/edit (id parent status)
+(define-function edit (id parent status)
   (let row (list id parent status)
-    (set mobile/rows
-      (map mobile/rows (function (old) (if (= (first old) id) row old))))))
+    (set rows
+      (map rows (function (old) (if (= (first old) id) row old))))))
+(export edit)
 
-(define-function mobile/publish ()
-  (when mobile/batching
-    (set mobile/rows (reverse mobile/rows) mobile/batching nil))
-  (mobile/visible))
+(define-function publish ()
+  (when batching
+    (set rows (reverse rows) batching nil))
+  (visible))
+(export publish)
 ```
 
 ## Sending a message
@@ -58,6 +62,7 @@ original order with the latest status for each conversation.
 Only a visible destination in a complete directory can receive a message.
 
 ```rbel code=send
-(define-function mobile/can-send? (room)
-  (and (not mobile/batching) (contains? (mobile/visible) room)))
+(define-function can-send? (room)
+  (and (not batching) (contains? (visible) room)))
+(export can-send?)
 ```
