@@ -1592,7 +1592,9 @@ impl Evaluator {
                 }
             }
         }
-        if !super::base::function_observer::active() && target.as_ref().is_some_and(|(name, _)| name.as_ref() == "<") {
+        if let Some((name, _)) = target.as_ref().filter(|(name, _)|
+            planner::early_whole_order(name) && !base::function_observer::active())
+        {
             if let Some(values) = closure_regions::bounded_list(args.clone(), 2) {
                 if let [left, right] = values.as_slice() {
                     // Check each integer before the generic compact scan exhausts
@@ -1602,11 +1604,21 @@ impl Evaluator {
                         && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
                         && self.check_whole_order(globe).is_some()
                     {
-                        if let (Some(a), Some(b)) = (Self::whole_count(left, usize::MAX), Self::whole_count(right, usize::MAX)) {
-                            return Ok(list([Value::truth(a < b)]));
+                        let count = |arg| match name.as_ref() {
+                            "<" => Self::whole_count(arg, usize::MAX),
+                            _ => base::aot::whole_length(arg, usize::MAX),
+                        };
+                        if let (Some(a), Some(b)) = (count(left), count(right)) {
+                            let answer = match name.as_ref() {
+                                "<" => a < b,
+                                ">" => a > b,
+                                ">=" => a >= b,
+                                _ => return Ok(Value::Nil),
+                            };
+                            return Ok(list([Value::truth(answer)]));
                         }
                     }
-                    if super::base::is_valid_compact_decimal(left)
+                    if name.as_ref() == "<" && super::base::is_valid_compact_decimal(left)
                         && super::base::is_valid_compact_decimal(right)
                         && self.trusted_printer_image
                         && self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
@@ -2941,6 +2953,29 @@ mod tests {
         head.borrow_mut().1 = tail;
         assert!(matches!(changed, Value::Nil));
         assert!(matches!(changed_ge, Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn descending_whole_order_checks_equality_and_live_registry() {
+        if !planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let gt = evaluate(&mut e, ">");
+        let ge = evaluate(&mut e, ">=");
+        let globe = e.globals["globe"].clone();
+        let n = crate::eval::integer_value;
+        let call = |op: &Value, x| [op.clone(), list([n(x), n(2000)]), Value::Nil, globe.clone()];
+        for x in [1999, 2000, 2001, 4097] {
+            crate::assert_value(&e.fast_library(&call(&gt, x)).unwrap(), if x > 2000 { "(t)" } else { "(nil)" });
+            crate::assert_value(&e.fast_library(&call(&ge, x)).unwrap(), if x >= 2000 { "(t)" } else { "(nil)" });
+        }
+        let registry = value_for(&symbol("bel/comfns"), globe.clone()).unwrap();
+        let Value::Pair(head) = &registry else { unreachable!() };
+        let tail = head.borrow().1.clone();
+        head.borrow_mut().1 = registry.clone();
+        let changed = e.fast_library(&call(&gt, 4097)).unwrap();
+        head.borrow_mut().1 = tail;
+        assert!(matches!(changed, Value::Nil));
     }
 
     #[test]
