@@ -1297,10 +1297,12 @@ fn exact_arithmetic_call(evaluator: &mut Evaluator, operation: &Value, arguments
     Ok(output)
 }
 
+const MAX_MATERIALIZED_UNITS: usize = 100_000;
+
 fn exact_bel_component(value: &exact_arithmetic::Rational) -> Result<Value> {
     fn unary(text: &str) -> Result<Value> {
         let count = text.parse::<usize>().map_err(|_| "number component is too large to materialize")?;
-        if count > 100_000 { return Err("number component is too large to materialize".into()); }
+        if count > MAX_MATERIALIZED_UNITS { return Err("number component is too large to materialize".into()); }
         let mut value = Value::Nil;
         for _ in 0..count { value = Value::pair(symbol("t"), value); }
         Ok(value)

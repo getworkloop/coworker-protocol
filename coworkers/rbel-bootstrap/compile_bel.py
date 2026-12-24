@@ -2126,6 +2126,13 @@ def render_definitions(definitions):
             json.dumps(syntax(body)), code, "true", "&[]", condition,
         ]) + "),")
     out.append(f"#[cfg(rbel_startup_images)] const PRIVATE_PREDICATE: Option<(Native, Native)> = {predicate_loop};")
+    # Match the private numeric closures at attachment, including their
+    # parameters. The native plans also require canonical image sources.
+    optional_table.extend([
+        '    ("i*", (2, 2), "args", "(foldr (fn (x y) (fuse (con x) y)) i1 args)", Some(try_unary_product), true, &[], None),',
+        '    ("i+", (2, 2), "args", "(apply append args)", Some(try_unary_sum), true, &[], None),',
+        '    ("rbel/unit-quotient", (1, 1), "(n)", "(if (cdr n) (join t (rbel/unit-quotient (cdr n))) i1)", Some(try_unit_quotient), true, &[], None),',
+    ])
     params, body = read_active_reference("+")
     if syntax(params) == "ns" and syntax(body) == (
         "(foldr (fn (x y) (apply buildnum ((of c+ cddr) x y))) 0 ns)"
