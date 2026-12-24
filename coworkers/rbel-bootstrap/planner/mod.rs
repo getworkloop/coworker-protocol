@@ -33,3 +33,8 @@ pub(super) use pair::{binary, Binary, PairOrder};
 
 mod counter;
 pub(super) use counter::{CounterPlan, CounterStep};
+
+#[cfg(rbel_startup_images)]
+mod product;
+#[cfg(rbel_startup_images)]
+pub(super) use product::product_order;

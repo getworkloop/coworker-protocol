@@ -10981,6 +10981,39 @@ fn try_leaf_call_operands(e: &mut Evaluator, args: &[Value], operator: &Value, r
     complete_leaf_operands(e, call, lexical, stack, operator, returned, globe)
 }
 
+#[cfg(all(test, rbel_startup_images))]
+thread_local! { static PRODUCT_ORDERS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+#[cfg(rbel_startup_images)]
+fn product_order(
+    e: &mut Evaluator, call: &Value, lexical: &Value, stack: &Value, operator: &Value,
+    returned: &Value, globe: &Value,
+) -> Option<Step> {
+    let plan = super::super::planner::product_order(call)?;
+    // The inner operator has not been evaluated. Both form registries
+    // precede normal lookup. Do not bypass a user-defined form.
+    let forms = pair_field(&public_binding(e, &symbol("bel/forms"), globe), false).ok()?;
+    if !matches!(live_association(&plan.multiply, e.globals["forms"].clone())?, Value::Nil)
+        || !matches!(public_binding(e, &plan.multiply, &forms), Value::Nil) { return None; }
+    let multiply = leaf_operand_value(e, &plan.multiply, lexical, stack, globe)?;
+    e.product_order_guard(operator, &multiply, stack, globe)?;
+    trusted_unit(e)?;
+    let mut resolve = |form: &Value| leaf_operand_value(e, form, lexical, stack, globe);
+    let [x, y] = plan.factors;
+    let x = whole_length(&resolve(&x)?, usize::MAX)?;
+    let y = whole_length(&resolve(&y)?, usize::MAX)?;
+    let product = x.checked_mul(y)?;
+    let limit = resolve(&plan.limit)?;
+    let limit = whole_length(&limit, usize::MAX)
+        .or_else(|| super::bounded_compact_integer_text(&limit, 20)?.parse::<usize>().ok())?;
+    #[cfg(test)]
+    PRODUCT_ORDERS.set(PRODUCT_ORDERS.get() + 1);
+    let machine = list([Value::Nil, globe.clone()]);
+    Some(dispatch_step(e, "mev", vec![
+        stack.clone(), Value::pair(Value::truth(product < limit), returned.clone()), machine,
+    ]))
+}
+
 #[cfg(rbel_startup_images)]
 fn complete_leaf_operands(
     e: &mut Evaluator, call: &Value, lexical: &Value, stack: &Value, operator: &Value,
@@ -10997,7 +11030,13 @@ fn complete_leaf_operands(
     for _ in 0..16 {
         let Value::Pair(pair) = operands else { break };
         let (head, tail) = pair.borrow().clone();
-        values.push(leaf_operand_value(e, &head, lexical, stack, &globe)?);
+        let Some(value) = leaf_operand_value(e, &head, lexical, stack, &globe) else {
+            if values.is_empty() {
+                return product_order(e, call, lexical, stack, operator, returned, &globe);
+            }
+            return None;
+        };
+        values.push(value);
         operands = tail;
     }
     if !matches!(operands, Value::Nil) {
@@ -11016,6 +11055,39 @@ fn complete_leaf_operands(
 #[cfg(all(test, rbel_startup_images))]
 mod leaf_operand_tests {
     use super::*;
+
+    #[test]
+    fn product_order_runs_only_for_unobserved_whole_products() {
+        if !crate::eval::planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let mut check = |source, expected, hits| {
+            let form = crate::Reader::new(source).read_form_with(0, false, &mut |reader, word| {
+                // Supply list-backed factors and a compact large bound.
+                Ok(match word.parse::<i64>() {
+                    Ok(n) if n > 1000 => crate::eval::integer_from_digits(word),
+                    Ok(n) => crate::eval::integer_value(n),
+                    Err(_) => reader.symbol(word),
+                })
+            }).unwrap();
+            PRODUCT_ORDERS.set(0);
+            let value = e.evaluate_bel(form).unwrap();
+            crate::assert_value(&value, expected);
+            assert_eq!(PRODUCT_ORDERS.get(), hits, "{source}");
+        };
+        check("(let x 3 (< (* x 2) 7))", "t", 1);
+        check("(let x 1000 (< (* x x) 2000000))", "t", 1);
+        check("(let x 3 (< (* x 2) 6))", "nil", 1);
+        check("(let x 3 (< (* x 2) 5))", "nil", 1);
+        check("(let x 3 (< (* x 0) 1))", "t", 1);
+        check("(let * (fn (x y) 1) (< (* 3 2) 2))", "t", 0);
+        check("(let < (fn (x y) 'changed) (< (* 3 2) 7))", "changed", 0);
+        check("(let x 3 (< (* (do (set x 4) x) 2) 7))", "nil", 0);
+        check("(let x 3 (do (< (* x 2) (do (set x 5) 9)) (= x 5)))", "t", 0);
+        check("(let x 3 (= (* x 2) 6))", "t", 0);
+        check("(let x 3 (< (* x 2 2) 7))", "nil", 0);
+        check("(let x 3 (< (* x 2) 7 8))", "t", 0);
+        check("(do (set * (fn args 1)) (< (* 3 2) 2))", "t", 0);
+    }
 
     #[test]
     fn shared_form_edits_reach_cached_plans_and_live_operands_after_reattachment() {
