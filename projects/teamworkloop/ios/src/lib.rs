@@ -45,11 +45,21 @@ fn call<T: Send + 'static>(
 }
 
 #[no_mangle]
-pub extern "C" fn room_update(tx: &Sender<Task>, id: i64, parent: i64, open: bool) -> bool {
+pub extern "C" fn room_update(
+    tx: &Sender<Task>,
+    id: i64,
+    parent: i64,
+    open: bool,
+    existing: bool,
+) -> bool {
     call(tx, move |host| {
         let status = if open { "open" } else { "archived" };
         host.eval_text_arguments(
-            "mobile/update",
+            if existing {
+                "mobile/edit"
+            } else {
+                "mobile/add"
+            },
             &[&id.to_string(), &parent.to_string(), status],
         )?;
         Ok(())

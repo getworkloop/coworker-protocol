@@ -231,8 +231,8 @@ final class Room {
         let channel = Channel(row), let status = row[4] as? String
       else { return false }
       let staging = resuming && !historyReady
-      guard !staging || channels[channel.id] == nil,
-        room_update(runtime, Int64(channel.id), Int64(channel.parent), status == "open")
+      guard room_update(
+        runtime, Int64(channel.id), Int64(channel.parent), status == "open", channels[channel.id] != nil)
       else { return false }
       channels[channel.id] = channel
       if !staging { return publishDirectory() }
@@ -271,14 +271,16 @@ final class Room {
       precondition(receive(#"["desktop-v2","dan",["dan"],false]"#))
       precondition(receive(#"["sync","delta"]"#))
       events.removeAll()
-      precondition(receive(#"["conversation",[65536,"Thread",1,8,"open",9],null]"#))
+      precondition(receive(#"["conversation",[65536,"Old",1,8,"archived",9],null]"#))
       precondition(receive(#"["conversation",[1,"Root",0,0,"open",0],null]"#))
+      precondition(receive(#"["conversation",[65536,"Thread",1,8,"open",9],null]"#))
       precondition(events.isEmpty && !room_can_send(room.runtime, 65536))
       precondition(!receive(#"["ready"]"#))
       precondition(receive(#"["cursor","00000000-0000-0000-0000-000000000001"]"#))
       precondition(receive(#"["ready"]"#))
       guard events.count == 3, case .list(let rows) = events[1], case .ready = events[2],
-        rows.map({ $0.id }) == [1, 65536], room_can_send(room.runtime, 65536)
+        rows.map({ $0.id }) == [1, 65536], rows.last?.title == "Thread",
+        room_can_send(room.runtime, 65536)
       else { preconditionFailure("Incomplete resume directory") }
 
       for suffix in ["", ",1710000000000,[]"] {

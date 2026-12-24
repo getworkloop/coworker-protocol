@@ -26,23 +26,26 @@ without losing their positions.
 
 ## Directory changes
 
-Live edits replace a row in place. A resume catalog contains each row
-once, possibly with a thread before its parent. Collect it in reverse
-order until Swift accepts the ready frame. The first publication restores
-the original order. Subsequent publications reflect individual edits.
+Swift knows which IDs it has seen on this connection. During resume,
+collect new rows in reverse order until Swift accepts the ready frame.
+A thread can arrive before its parent. A live edit can also arrive during
+replay. Replace the row in place so the first publication restores the
+original order with the latest status for each conversation.
 
 ```rbel code=changes
 (define-function mobile/begin-resume ()
   (set mobile/rows nil mobile/batching t))
 
-(define-function mobile/update (id parent status)
-  (with (row (list id parent status)
-         matches (function (old) (= (first old) id)))
+(define-function mobile/add (id parent status)
+  (let row (list id parent status)
     (set mobile/rows
       (if mobile/batching (bel/cons row mobile/rows)
-          (find mobile/rows matches)
-            (map mobile/rows (function (old) (if (matches old) row old)))
           (append mobile/rows (list row))))))
+
+(define-function mobile/edit (id parent status)
+  (let row (list id parent status)
+    (set mobile/rows
+      (map mobile/rows (function (old) (if (= (first old) id) row old))))))
 
 (define-function mobile/publish ()
   (when mobile/batching
