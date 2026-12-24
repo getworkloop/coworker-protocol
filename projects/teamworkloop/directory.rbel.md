@@ -6,15 +6,13 @@ writer is present, it must accept the change before readers see it.
 If the write fails, readers still see the previous checkpoint.
 
 ```rbel code
-(namespace launch-store)
+(namespace room-store)
 (define-function commit--checkpoint (instance checkpoint records sends)
   (with (cell (second instance)
           before (bel/car cell)
           after (list checkpoint (append records (second before)) sends))
     (when (bel/cdr cell) ((second cell) checkpoint records sends (third before)))
     (bel/xar cell after)))
-
-
 ```
 
 Older rooms store the channel directory on the first conversation.
@@ -89,7 +87,7 @@ The counter survives clearing all bullets.
          counter (record/get data 'intent_counter 0)
          bullets (map edits (function (row)
                    (if (= (first row) 0)
-                       (do (set counter (+ counter 1)) (append (list counter) (rest row)))
+                       (do (set counter (+ counter 1)) (prepend (rest row) counter))
                        row)))
          snapshot (record/create 'conversation_ref target 'revision next 'editor editor 'bullets bullets)
          ref (cwr/create--ref instance 'intent next))

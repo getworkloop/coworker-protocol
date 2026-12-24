@@ -14,8 +14,8 @@ The store starts with one conversation. Ask for the catalog without
 creating the default channels.
 
 ```rbel code
-(namespace nil)
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
+(assert-equal (rbel/capability "write-call" '("messages")) "(messages)")
 (assert-equal (rbel/capability "read-value" "((\"first\" \"\") () null)")
               '(("first" nil) empty-list null))
 (let store (store/open (append root "/catalog.sqlite") nil)
@@ -57,17 +57,17 @@ the timestamp in a form that older hosts can read.
 ; Legacy records and new values agree before the adapter writes a reply.
 (require "~@/projects/teamworkloop/directory.rbel.md")
 (let time (rbel/integer/from-text "1797552000123")
-  (assert-equal (launch-store/posted-time '((posted_ms (number "1797552000123")))) time)
-  (assert-equal (launch-store/posted-time (record/create 'posted_ms time)) time)
-  (let data (launch-store/read--schedule '((due (number "1797552000123")) (interval (number "10"))))
+  (assert-equal (room-store/posted-time '((posted_ms (number "1797552000123")))) time)
+  (assert-equal (room-store/posted-time (record/create 'posted_ms time)) time)
+  (let data (room-store/read--schedule '((due (number "1797552000123")) (interval (number "10"))))
     (assert-equal (record/get data 'due) time)
     (assert-equal (record/get data 'interval) 10))
-  (assert-equal (record/get (launch-store/read--schedule '((due 1))) 'interval) nil))
+  (assert-equal (record/get (room-store/read--schedule '((due 1))) 'interval) nil))
 
 (let work '("work-v1" 1 "Reading the request.")
-  (assert-equal (launch-store/work-updates (record/create 'work_updates work)) work)
-  (assert-equal (launch-store/work-updates (record/create 'work_updates (prepend work 'array))) work)
-  (assert-equal (launch-store/work-updates nil) nil))
+  (assert-equal (room-store/work-updates (record/create 'work_updates work)) work)
+  (assert-equal (room-store/work-updates (record/create 'work_updates (prepend work 'array))) work)
+  (assert-equal (room-store/work-updates nil) nil))
 
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")
@@ -214,10 +214,10 @@ A missing or repeated message at the batch boundary changes the comparison.
 (set frames nil remaining 33)
 (while (> remaining 0)
   (io "write" paste-client "quoted \"text\" 🐈")
-  (set frames (bel/cons (receive live) frames) remaining (- remaining 1)))
+  (set frames (prepend frames (receive live)) remaining (- remaining 1)))
 (set replay (open-v2) received nil item (receive replay))
 (while (not (= (second item) "ready"))
-  (when (= (second item) "message") (set received (bel/cons item received)))
+  (when (= (second item) "message") (set received (prepend received item)))
   (set item (receive replay)))
 (assert-equal (take received 33) frames)
 (stop live)

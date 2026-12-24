@@ -4,7 +4,6 @@ Use the same disposable TLS host and fake coworker as the assistant suite.
 Supply absolute times to the store so no clock sleeps are needed.
 
 ```rbel code
-(namespace nil)
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
 (set nl (list \lf))
 (io "create" (append root "/codex")
@@ -33,6 +32,7 @@ Supply absolute times to the store so no clock sleeps are needed.
 (stop server)
 
 (set database (path "launch.sqlite"))
+(set room nil)
 (define-function reopen () (set room (store/open database "assistant")))
 (define-function request args (apply store/query (prepend args room)))
 (define-function status (key) (third (request "get-schedule" "randall" key)))

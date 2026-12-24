@@ -81,9 +81,10 @@ def local_client(root, db):
     with (root / "cwr.rbel.md").open("a") as f:
         f.write("""
 ```rbel code
-(define-function project/graph-session ()
-  (set launch/people '(randall dan))
-  (cwr/open--session (graph-log/open (launch/graph t) "log" "launch-v2") 'randall))
+(define-function graph-session ()
+  (set room-members '(randall dan))
+  (cwr/open--session (graph-log/open (create--graph t) "log" "launch-v2") 'randall))
+(export graph-session)
 ```
 """)
 
