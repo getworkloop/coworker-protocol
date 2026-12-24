@@ -2821,7 +2821,8 @@ mod tests {
         let globe = e.globals["globe"].clone();
         let n = crate::eval::integer_value;
         let call = |args| [multiply.clone(), list(args), Value::Nil, globe.clone()];
-        for (a, b) in [(2048, 2), (2, 2049), (4097, 2), (0, 4097), (64, 64), (1, 1)] {
+        for (a, b) in [(2048, 2), (2, 2049), (4097, 2), (0, 4097), (64, 64),
+                       (64, 65), (65, 64), (128, 64), (1, 1)] {
             let args = [n(a), n(b)];
             let product = base::aot::whole_arithmetic(&e, &args, "*").unwrap();
             assert_eq!(crate::eval::integer(&product), Some(a * b));
@@ -2836,7 +2837,8 @@ mod tests {
             }
             if a * b != 0 { assert!(identical(&units, &e.globals["i1"])); }
         }
-        for args in [[n(64), n(65)], [n(-1), n(2)], [n(0), symbol("bad")]] {
+        // 3 × 2731 is one cell beyond the speculative product budget.
+        for args in [[n(3), n(2731)], [n(2731), n(3)], [n(-1), n(2)], [n(0), symbol("bad")]] {
             assert!(base::aot::whole_arithmetic(&e, &args, "*").is_none());
         }
         let args = call([n(2048), n(2)]);
