@@ -248,6 +248,7 @@ const events: Record<string, string[]> = {
     "posted",
     "files",
     "work",
+    "scheduled-by",
   ],
   ready: [],
   "stops-ready": [],
@@ -275,9 +276,9 @@ const events: Record<string, string[]> = {
 };
 export function printEvent([kind, ...values]: unknown[]): string {
   if (typeof kind !== "string") throw Error("Invalid event name");
-  // The trailing Desktop version has no field in the original RBel message form.
-  if (kind === "message" && values.length === 10) {
-    values.pop();
+  // The Desktop version has no field in the original RBel message form.
+  if (kind === "message" && values.length >= 10) {
+    values.splice(9, 1);
     if (values.at(-1) == null) values.pop();
   }
   const keys = events[kind];

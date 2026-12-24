@@ -21,6 +21,7 @@
 (stop room)
 (reopen)
 (assert-equal (length (request "wake" late)) 1)
+(assert-equal (third (job)) "scheduler")
 (set current (first (job)))
 (assert-equal (request "start-scheduled" current) '(t))
 (assert-equal (request "wake" late) nil)

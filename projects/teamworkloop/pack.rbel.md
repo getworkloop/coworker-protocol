@@ -15,6 +15,13 @@ runs the durable reply queue.
       'integrations (list (list name 'rbel-session 'session))
       'default_integration name)))
 
+; The host drives this session only for due, authorized schedule records.
+; No login, provider, personal actions or incoming response handler.
+(set scheduler (cwp/define--coworker
+  (record/create 'ref 'scheduler 'integrations '((schedule-delivery rbel-session session))
+                 'default_integration 'schedule-delivery)))
+(export scheduler)
+
 (define-function pack (roster enabled)
   (let people (map roster person)
     (let workers (if enabled

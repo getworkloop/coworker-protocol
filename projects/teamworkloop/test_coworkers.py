@@ -183,7 +183,7 @@ class Discovery(unittest.TestCase):
                 people = ('(coworkers ((ref "randall") (actions ("observe--resource" "react--message"))) '
                           '((ref "dan") (actions ("observe--resource" "react--message")))')
                 actions = '(actions ("respond_to--message" "observe--resource" "react--message"))'
-                initial = f'{people} ((ref "assistant") {actions})'
+                initial = f'{people} ((ref "assistant") {actions}) ((ref "scheduler") (actions nil))'
                 before = entries()
                 self.assertEqual(roster("(list-coworkers)"), initial + ")\n")
                 original = cli("list-coworkers")
