@@ -6,7 +6,7 @@ writer is present, it must accept the change before readers see it.
 If the write fails, readers still see the previous checkpoint.
 
 ```rbel code
-(namespace launch-store)
+(namespace room-store)
 (define-function commit--checkpoint (instance checkpoint records sends)
   (with (cell (second instance)
           before (bel/car cell)

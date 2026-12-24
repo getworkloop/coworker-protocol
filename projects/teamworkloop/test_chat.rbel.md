@@ -57,17 +57,17 @@ the timestamp in a form that older hosts can read.
 ; Legacy records and new values agree before the adapter writes a reply.
 (require "~@/projects/teamworkloop/directory.rbel.md")
 (let time (rbel/integer/from-text "1797552000123")
-  (assert-equal (launch-store/posted-time '((posted_ms (number "1797552000123")))) time)
-  (assert-equal (launch-store/posted-time (record/create 'posted_ms time)) time)
-  (let data (launch-store/read--schedule '((due (number "1797552000123")) (interval (number "10"))))
+  (assert-equal (room-store/posted-time '((posted_ms (number "1797552000123")))) time)
+  (assert-equal (room-store/posted-time (record/create 'posted_ms time)) time)
+  (let data (room-store/read--schedule '((due (number "1797552000123")) (interval (number "10"))))
     (assert-equal (record/get data 'due) time)
     (assert-equal (record/get data 'interval) 10))
-  (assert-equal (record/get (launch-store/read--schedule '((due 1))) 'interval) nil))
+  (assert-equal (record/get (room-store/read--schedule '((due 1))) 'interval) nil))
 
 (let work '("work-v1" 1 "Reading the request.")
-  (assert-equal (launch-store/work-updates (record/create 'work_updates work)) work)
-  (assert-equal (launch-store/work-updates (record/create 'work_updates (prepend work 'array))) work)
-  (assert-equal (launch-store/work-updates nil) nil))
+  (assert-equal (room-store/work-updates (record/create 'work_updates work)) work)
+  (assert-equal (room-store/work-updates (record/create 'work_updates (prepend work 'array))) work)
+  (assert-equal (room-store/work-updates nil) nil))
 
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
 (let db (append root "/timestamp.sqlite")

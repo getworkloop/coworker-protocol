@@ -223,9 +223,9 @@ def check(root):
     chat.write_text(chat.read_text().replace(delivery, "nil"))
     # Exercise the first upgrade from a host that prepends live stops.
     legacy = new / "projects/teamworkloop/cwr.rbel.md"
-    append_stop = "(append launch/stopped (list row))"
+    append_stop = "(append stopped-work (list row))"
     assert append_stop in legacy.read_text()
-    legacy.write_text(legacy.read_text().replace(append_stop, "(bel/cons row launch/stopped)"))
+    legacy.write_text(legacy.read_text().replace(append_stop, "(bel/cons row stopped-work)"))
     # Initialize the room once without the service manager.
     with standalone(room):
         pass
@@ -473,7 +473,7 @@ def check(root):
         # A release that recovers phantom pending work must never start workers.
         pending = stage(root, "pending")
         cwr = pending / "projects/teamworkloop/cwr.rbel.md"
-        job_count = "(list (length launch/queue))"
+        job_count = "(list (length pending-work))"
         assert job_count in cwr.read_text()
         cwr.write_text(cwr.read_text().replace(job_count, "(list 1)"))
         request(room, "drain")
