@@ -1505,6 +1505,18 @@ impl Evaluator {
     }
 
     #[cfg(rbel_startup_images)]
+    pub(super) fn product_order_guard(
+        &mut self, compare: &Value, multiply: &Value, stack: &Value, globe: &Value,
+    ) -> Option<()> {
+        if !ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
+            || !self.list_controls_current() { return None; }
+        self.check_whole_order(globe)?;
+        let bindings = self.library.all.public_bindings();
+        (identical(compare, bindings.get("<")?) && identical(multiply, bindings.get("*")?))
+            .then_some(())
+    }
+
+    #[cfg(rbel_startup_images)]
     fn check_whole_order(&mut self, globe: &Value) -> Option<()> {
         // rbel/whole-order compares adjacent unary counts. Only use the
         // canonical, nonnegative representation and the live standard table.
