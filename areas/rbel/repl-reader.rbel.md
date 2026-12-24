@@ -194,18 +194,6 @@ a Bel form.
         (list 'ok (list (rbel/repl-consumed-text cursor rest nil) form nil) rest))))
 ```
 
-The result includes the original text, the unevaluated form and the
-comparison. If the input stops after the marker, the prompt waits for
-the missing expression.
-
-```rbel example=reader-expectations
-(rbel/repl-read 'example "(id t t) => t")
-=> (ok ((("(id t t) => t" (id t t) (equal t))) nil))
-
-(rbel/repl-read 'example "(id t t) =>")
-=> (incomplete "expected a Bel expression")
-```
-
 ## Read the rest of the section
 
 Code sections collect forms alone. Example sections also retain each
@@ -226,6 +214,18 @@ Both stop at the first error.
 
 (def rbel/repl-read (kind source)
   (rbel/repl-read-forms kind source (rbel/repl-host 'reader-budget) nil))
+```
+
+The result includes the original text, the unevaluated form and the
+comparison. If the input stops after the marker, the prompt waits for
+the missing expression.
+
+```rbel example=reader-expectations
+(rbel/repl-read 'example "(id t t) => t")
+=> (ok ((("(id t t) => t" (id t t) (equal t))) nil))
+
+(rbel/repl-read 'example "(id t t) =>")
+=> (incomplete "expected a Bel expression")
 ```
 
 ## Skip comments before reading the next form
