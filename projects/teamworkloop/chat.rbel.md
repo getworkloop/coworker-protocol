@@ -417,6 +417,11 @@ toggle sees the latest value.
             (handle-observation peer name receipt (record/get request "observation") n)
             (send-event peer "observation-error" receipt "maintenance"))
         (or (not op) (contains? observers peer)) (io "stop" peer)
+        (= op "conversation-intent")
+        (if (= admission "running")
+            (send-line peer (store/frame store op name receipt (record/get request "intent") n
+                                         (record/get request "revision")))
+            (send-event peer "conversation-intent-error" receipt "maintenance"))
         (= op "conversation-metadata")
         (if (= admission "running")
             (send-line peer (store/frame store op name receipt (record/get request "summary") n

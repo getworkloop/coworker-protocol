@@ -77,6 +77,30 @@ and any older directory fields intact when the host commits an edit.
 (export save--summary)
 ```
 
+Save a snapshot with its original readers at the same checkpoint as the
+current intent. The checkpoint number is the revision in a citation.
+The counter survives clearing all bullets.
+
+```rbel code
+(define-function save--intent (instance target edits editor)
+  (with (state (cwr/get--graph-state instance)
+         (_ version readers data) (cwr/find--record instance target (first state))
+         next (+ 1 (first state))
+         counter (record/get data 'intent_counter 0)
+         bullets (map edits (function (row)
+                   (if (= (first row) 0)
+                       (do (set counter (+ counter 1)) (append (list counter) (rest row)))
+                       row)))
+         snapshot (record/create 'conversation_ref target 'revision next 'editor editor 'bullets bullets)
+         ref (cwr/create--ref instance 'intent next))
+    (commit--checkpoint instance next
+      (list (list ref next readers snapshot)
+            (list target next readers (record/with data 'intent snapshot 'intent_counter counter)))
+      (third state))
+    snapshot))
+(export save--intent)
+```
+
 A post keeps its timestamp and any attached files with the message.
 Older hosts replay large millisecond values as a symbol and decimal text.
 Keep that spelling in saved records so a room can move back to an older
