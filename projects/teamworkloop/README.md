@@ -474,11 +474,13 @@ After building the host, run `deno run -A projects/teamworkloop/io.ts test_chat`
 It uses a temporary directory, a loopback TLS listener and two separate
 clients. It checks rejected invitations, concurrent sends, ordering,
 reconnection and recovery. The [CWR project](cwr.rbel.md) handles
-authorship and reads. The [RBel host](chat.rbel.md) serializes sends and joins so a
-reader cannot miss a message between history and live delivery.
+authorship and reads. The [host](chat.rbel.md) takes turns between
+Desktop history pages and other requests. Run
+`deno run -A projects/teamworkloop/test_resume.ts` to post from a second
+client during a full replay and check delivery across the next reconnect.
 
-This is the two-person part of the [launch milestone](INTENT.md). Each
-join reads the complete history, so use a short demo conversation.
+This is the two-person part of the [launch milestone](INTENT.md).
+A fresh join reads the complete history, so use a short demo conversation.
 
 Run all three checks with no live room or Codex account required.
 

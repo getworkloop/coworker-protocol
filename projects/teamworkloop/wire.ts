@@ -200,7 +200,10 @@ export function storeCommand([op, ...args]: unknown[]): string {
   ) {
     throw Error("Invalid store operation");
   }
-  if (["history", "read-position", "read-through", "stop"].includes(op)) {
+  if (
+    ["history", "history-page", "read-position", "read-through", "stop"]
+      .includes(op)
+  ) {
     const [fields] = args;
     if (
       args.length !== 1 || !fields || typeof fields !== "object" ||

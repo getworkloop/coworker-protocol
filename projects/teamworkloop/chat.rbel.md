@@ -1,10 +1,8 @@
 # TeamWorkloop chat
 
 The host keeps a shared conversation open as people leave and rejoin.
-When a new message arrives during reconnect, preserving message order
-takes priority over delivering it immediately. The host finishes sending
-history and registers the connection for live messages before handling
-the next send. The TLS adapter queues incoming lines meanwhile.
+Desktop replay shares the event queue with posts and other joins.
+Each conversation switches to live delivery after its last page.
 
 [Start a host or join a room](README.md#start-the-host) through [io.ts](io.ts).
 Use a fresh directory for a new room. The first start writes a private
@@ -65,8 +63,8 @@ reference and a receipt only on the connection that posted the message.
 
 The host checks the invitation before asking the store for history.
 Terminal and Desktop v1 clients receive the first conversation.
-Desktop v2 receives each conversation in the member’s catalog, followed
-by its messages. The store checks access to messages and quoted sources.
+Desktop v2 receives the member’s catalog and messages. The store
+checks access to messages and quoted sources.
 The adapter batches the authorized rows for delivery.
 
 The [delivery test](test_chat.rbel.md#replay-a-batch-and-one-more-message)
@@ -127,13 +125,20 @@ score, reason or reader list travels in the notification.
     (send-line peer result)))
 ```
 
-For a full replay, Desktop v2 receives each conversation followed by
-its messages. When the host accepts a resume plan, it sends all the
-conversation rows first. Then `resume-finish` sends the missing messages.
-During maintenance the host reads the saved catalog and leaves the
-live catalog and typing options out of the greeting.
+An accepted resume sends the missing messages immediately after the
+catalog. A full replay queues one page at a time. A post to a pending
+conversation will appear in its history. Other posts go straight to the
+client. Only publish a cursor once all conversations have caught up.
+Maintenance probes hash the original conversation-then-messages order.
+Keep that order and the synchronous read for probes and for rooms that
+disable resume because their membership or history can change.
 
 ```rbel code
+(define-function finish--desktop (peer name resume)
+  (when resume (io "resume-finish" peer name))
+  (send-event peer "ready")
+  (io "ready" peer))
+
 (define-function replay--desktop (peer name resume)
   (with (live (= admission "running")
          catalog (store/query store (if live "desktop-catalog" "catalog-read") name)
@@ -147,18 +152,20 @@ live catalog and typing options out of the greeting.
                           (first catalog)) "typing-v1"))))
     (when live (set typing-rooms (map (filter conversations
       (function (row) (= "open" (first (drop row 4))))) first)))
-    (let delta (and resume (identical? t (io "resume-plan" peer name (second resume))))
+    (with (paged (and live resumable)
+           delta (and resume (identical? t (io "resume-plan" peer name (second resume)))))
       (map conversations (function (row)
         (send-event peer "conversation" row 'null)
-        (unless delta (io "desktop-history" store peer name (first row)))))
-      (when resume (io "resume-finish" peer name)))
-    (send-event peer "ready")))
+        (unless paged (io "desktop-history" store peer name (first row)))))
+      (if (and paged conversations (not delta))
+          (io "queue-history" store peer name (map conversations first) (if resume t 'false))
+          (finish--desktop peer name resume)))))
 ```
 
 For example, if a reader reconnects after message 12, the host can
 send just the missing messages when it accepts the resume plan.
-Otherwise it sends the full visible history. In both cases the host
-adds the connection to `clients` only after it finishes the replay.
+Otherwise it sends the full visible history. Register the client before
+yielding so it also receives changes to the catalog during replay.
 
 ```rbel code
 (define-function accept-peer (peer input)
@@ -181,8 +188,8 @@ adds the connection to `clients` only after it finishes the replay.
           (let history (history-for name 1)
             (if desktop (send-welcome peer "desktop-v1" name people enabled (length history))
                 (send-event peer "joined" name))
-            (map history (function (row) (send-message peer row desktop 'null 1)))))
-        (io "ready" peer)
+            (map history (function (row) (send-message peer row desktop 'null 1)))
+            (io "ready" peer)))
         (set clients (prepend clients (list peer name desktop)))))))
 ```
 
@@ -603,6 +610,7 @@ above.
            clients (filter clients (function (c) (not (= peer (first c))))))
       (= kind "action")
       (handle--worker-action peer line)
+      (= kind "history-ready") (finish--desktop peer line (identical? (first extra) t))
       (= kind "ignored") nil
       (= kind "scheduled") (wake)
       (= kind "operator") (operator peer line)
@@ -620,11 +628,9 @@ Publish the room with one rename so a failed first start leaves the room
 path free for a retry. Keep an existing room and its invitations intact.
 
 Open the latest revision and recover any unanswered request before
-processing the first client event. The host handles one event at a time
-so a new post cannot slip between replay and live delivery. If a post
-arrives while `accept-peer` sends history, the TLS adapter queues it.
-By the time `broadcast` handles the post, the returning reader is
-already in `clients`.
+processing the first client event. A history page and the transition
+to live delivery for that conversation share a single event. No post
+can slip between them.
 
 ```rbel code
 (define-function serve (bind port)
