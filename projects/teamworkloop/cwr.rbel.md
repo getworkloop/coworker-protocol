@@ -233,7 +233,7 @@ so the reader’s access also matters when looking up the original message.
     (append row (list (if source (record/get (read-data source) 'text) "")
                       (launch/ref ref) (if source (launch/ref source) 'empty-list)
                       (or (launch-store/posted-time message) 0) (or (launch-store/message-files message) 'empty-list))
-                (let work (record/get message 'work_updates)
+                (let work (launch-store/work-updates message)
                   (if version (list (or work 'null) version) work (list work))))))
 
 (define-function launch/name (session) (symbol-to-text (first (cwr/resolve--session session))))
