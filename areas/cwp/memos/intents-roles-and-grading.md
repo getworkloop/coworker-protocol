@@ -209,6 +209,11 @@ can hide a shared mistake.
 
 Use the [authoring policy](../../../memos/policies/intent.md) and
 [template](../../../resources/templates/INTENT.md) to write an intent.
-The [writing graders](../../../projects/writing-graders/README.md) apply these
-ideas to repository prose. See the [CWP intent](../INTENT.protected.rbel.md) for the
-project’s goals and authority boundaries.
+See the [CWP intent](../INTENT.protected.rbel.md) for the project’s goals
+and authority boundaries.
+
+When reviewing [repository prose](../../../memos/policies/writing-style.md#active-voice-and-sentence-order),
+ask whether the reader can tell who acts. “The review app sends the selected
+file to OpenRouter” names the sender and recipient before the reader chooses
+a file. “The file is sent to OpenRouter” leaves the sender unclear. Passive
+voice can work well when the reader already knows who acts.

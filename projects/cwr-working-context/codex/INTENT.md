@@ -111,7 +111,6 @@ Recheck when the adapter, provider protocol, working-history scope, or shared ob
 
 ### Related intents
 
-- [Writing grader](../../writing-graders/README.md) uses a related action and may provide reusable delivery code.
 - [Motherboard](../../motherboard/INTENT.md) is the current workspace acceptance case.
 
 ### Related runbooks

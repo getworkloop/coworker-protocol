@@ -75,6 +75,33 @@ for isolated in [host, RbelHost(wasm, {}, reuse_evaluator=True)]:
         assert "bridge/receive" in str(error), str(error)
     else:
         raise AssertionError("another evaluator unexpectedly shared a binding")
+# A successful document call installs its state only in the reusable host.
+counter = [("counter.rbel.md", """```rbel code
+(namespace nil)
+(set session/count 0)
+(define-function session/next (text)
+  (do (set session/count (+ session/count 1)) session/count))
+```
+""")]
+assert session.eval_documents_text(counter, "session/next", "café") == 1
+assert session.eval_text("session/next", "second call") == 2
+other = RbelHost(wasm, {}, reuse_evaluator=True)
+assert other.eval_documents_text(counter, "session/next", "other session") == 1
+for _ in range(2):
+    assert host.eval_documents_text(counter, "session/next", "fresh") == 1
+
+# A failed replacement leaves the previous document and counter available.
+try:
+    session.eval_documents_text(
+        [("broken.rbel.md", "```rbel code\n(set session/count 99)")],
+        receiver, "failed replacement",
+    )
+except ValueError as error:
+    assert "unclosed" in str(error), str(error)
+else:
+    raise AssertionError("unclosed RBel document unexpectedly succeeded")
+assert session.eval_text("session/next", "original evaluator") == 3
+
 # Use the actual RBel loader: unnamed/type=code blocks, pending code, and
 # RBel-looking fences inside a longer non-RBel block follow document semantics.
 first = """````text
