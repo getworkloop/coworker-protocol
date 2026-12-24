@@ -5009,6 +5009,13 @@ Promote once on next probe.
 => t
 ```
 
+Inclusive sum uses checked addition.
+
+```rbel example=native-inclusive-sum-uses-checked-addition
+(rust/test "eval::planner::arithmetic::inclusive_sum_uses_checked_addition")
+=> t
+```
+
 Direct host planner default and opt out.
 
 ```rbel example=native-direct-host-planner-default-and-opt-out
