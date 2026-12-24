@@ -3,7 +3,7 @@ export class RbelRuntime {
   private readonly instance: WebAssembly.Instance;
   private constructor(instance: WebAssembly.Instance) { this.instance = instance; }
 
-  static async create(bytes: BufferSource, files: ReadonlyMap<string,string>): Promise<RbelRuntime> {
+  static async create(bytes: BufferSource, files: ReadonlyMap<string,string | null>): Promise<RbelRuntime> {
     let memory: WebAssembly.Memory;
     const view = () => new DataView(memory.buffer);
     const wasi = new Proxy<Record<string, (...args: number[]) => number>>({}, {
@@ -28,15 +28,22 @@ export class RbelRuntime {
       wasi_snapshot_preview1: wasi,
       rbel_host: { call(name: number, n: number, request: number, size: number, out: number, capacity: number) {
         const decode = (p: number, len: number) => new TextDecoder().decode(new Uint8Array(memory.buffer,p,len));
-        const key = JSON.parse(decode(request,size));
+        // New Wasm prefixes a single UTF-8 field with s. Cached builds quote the key.
+        const input = decode(request,size);
+        const single = input.startsWith('s');
+        const key = single ? input.slice(1) : JSON.parse(input);
         const text = decode(name,n) === 'read-source' && typeof key === 'string' ? files.get(key) : undefined;
-        const bytes = new TextEncoder().encode(text === undefined ? 'Source unavailable' : JSON.stringify(text));
+        if (single && text === null) return 0;
+        const reply = text === undefined ? 'Source unavailable' : single ? 's' + text : JSON.stringify(text);
+        const bytes = new TextEncoder().encode(reply);
         if (bytes.length > capacity) return -2147483648;
         new Uint8Array(memory.buffer,out,bytes.length).set(bytes);
         return text === undefined ? -bytes.length : bytes.length;
       } },
     });
     memory = result.instance.exports.memory as WebAssembly.Memory;
+    const enable = result.instance.exports.rbel_enable_text_sources;
+    if (typeof enable === 'function') enable();
     return new RbelRuntime(result.instance);
   }
 

@@ -3,7 +3,7 @@ export interface Capability {
   close?(): Promise<void>;
 }
 export interface HostOptions {
-  sources?: ReadonlyMap<string, string>;
+  sources?: ReadonlyMap<string, string | null>;
   capabilities: Readonly<Record<string, Capability>>;
 }
 export interface AsyncRBel {
@@ -24,6 +24,7 @@ type Bridge =
   & {
     memory: WebAssembly.Memory;
     rbel_enable_reuse(): void;
+    rbel_enable_text_sources?(): void;
     rbel_take_large_result?(pointer: number): number;
     rbel_alloc(size: number): number;
     rbel_free(pointer: number, size: number): void;
@@ -90,6 +91,7 @@ function readList(bytes: Uint8Array): unknown[] {
 export class RBel {
   #bridge?: Bridge;
   private constructor(bridge: Bridge) {
+    bridge.rbel_enable_text_sources?.();
     bridge.rbel_enable_reuse();
     this.#bridge = bridge;
   }
@@ -100,11 +102,11 @@ export class RBel {
   ): Promise<AsyncRBel>;
   static create(
     module: WebAssembly.Module,
-    sources?: ReadonlyMap<string, string>,
+    sources?: ReadonlyMap<string, string | null>,
   ): Promise<RBel>;
   static async create(
     module: WebAssembly.Module,
-    options: HostOptions | ReadonlyMap<string, string> = new Map(),
+    options: HostOptions | ReadonlyMap<string, string | null> = new Map(),
   ): Promise<RBel | AsyncRBel> {
     const sources = "capabilities" in options ? options.sources : options;
     const capabilities = "capabilities" in options
@@ -165,13 +167,17 @@ export class RBel {
       const name = decoder.decode(new Uint8Array(memory.buffer, np, n));
       const input = new Uint8Array(memory.buffer, rp, len);
       const texts = input[0] === textList;
-      const request = texts
+      const sourceKey = name === "read-source" &&
+        input[0] === "s".charCodeAt(0);
+      const request = sourceKey
+        ? fieldDecoder.decode(input.subarray(1))
+        : texts
         ? readList(input)
         : JSON.parse(decoder.decode(input));
       function respond(value: unknown, failed = false) {
         const bytes = failed
           ? encoder.encode(String(value) || "Host error")
-          : texts
+          : texts || sourceKey
           ? textReply(value)
           : encoder.encode(JSON.stringify(value ?? null));
         if (bytes.length > cap) {
@@ -336,6 +342,7 @@ export class RBel {
       if (n === overflow) throw new Error("RBel result exceeds 1 MiB");
       const result = new Uint8Array(vm!.memory.buffer, output, Math.abs(n));
       if (n < 0) throw new Error(decoder.decode(result));
+      if (operation === "rbel_load") return;
       return decode(result);
     }
     let suspended = false;

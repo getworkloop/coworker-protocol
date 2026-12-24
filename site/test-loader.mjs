@@ -7,6 +7,8 @@ const {code} = transformSync(read('./tools/runtime.ts'), {loader:'ts', format:'e
 const {RbelRuntime} = await import('data:text/javascript,'+encodeURIComponent(code))
 const wasm = read('../infra/cloudflare/public/_rbel/rbel.wasm')
 const files = new Map([
+  ['folder', null],
+  ['empty.bel', ''],
   ['nested/page.bel', '(require "~@/shared.bel")'],
   ['shared.bel', '(namespace shared) (set value 40) (export value)'],
   ['nested/pkg/MAIN.rbel.md', '```rbel code\n(require "./part.bel")\n```'],
@@ -16,7 +18,17 @@ const runtime = await RbelRuntime.create(wasm, files)
 assert.ok(WebAssembly.Module.exports(new WebAssembly.Module(wasm))
   .some(item => item.name === 'rbel_document_repl_texts' && item.kind === 'function'))
 assert.throws(() => runtime.documentReplSubmit('nil'), /not initialized/)
-const view = runtime.documentReplInit('~@/nested/page.bel')
+const {parse, stringify} = JSON
+let view
+try {
+  JSON.parse = JSON.stringify = () => { throw Error('JSON during REPL source load') }
+  assert.throws(() => runtime.documentReplInit('~@/folder'), /got a directory/)
+  runtime.documentReplInit('~@/empty.bel')
+  view = runtime.documentReplInit('~@/nested/page.bel')
+} finally {
+  JSON.parse = parse
+  JSON.stringify = stringify
+}
 assert.deepEqual(view, {prompt:'rbel example> ', editing:''})
 assert.equal(runtime.documentReplSubmit('(list').editing, '(list')
 assert.deepEqual(runtime.documentReplSubmit('"café 🚀"'), {

@@ -2,6 +2,44 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { RBel } from "./mod.ts";
 import { entry, files, nested, wasm } from "./fixture.ts";
+test("load reads UTF-8 sources once without JSON, including empty and large files", async () => {
+  const sources = new Map([
+    ["empty.bel", ""],
+    ["pkg", null],
+    [
+      "café.rbel.md",
+      "# " + "x".repeat(1024 * 1024) +
+      '\n```rbel code\n(namespace nil) (set greeting "café")\n```\n',
+    ],
+  ]);
+  const reads: string[] = [];
+  const get = sources.get.bind(sources);
+  sources.get = (key) => {
+    reads.push(key);
+    return get(key);
+  };
+  const vm = await RBel.create(wasm, sources);
+  try {
+    const { parse, stringify } = JSON;
+    const unexpected = () => {
+      throw Error("JSON during source load");
+    };
+    try {
+      JSON.parse = JSON.stringify = unexpected;
+      assert.throws(() => vm.load("pkg"), /got a directory/);
+      vm.load("empty.bel");
+      vm.load("café.rbel.md");
+    } finally {
+      JSON.parse = parse;
+      JSON.stringify = stringify;
+    }
+    assert.deepEqual(reads, ["pkg", "empty.bel", "café.rbel.md"]);
+    assert.equal(vm.eval("greeting"), "café");
+  } finally {
+    vm.close();
+  }
+});
+
 test("a missing nested document identifies the resolved path", async () => {
   const missing = new Map(files);
   missing.delete(nested);
