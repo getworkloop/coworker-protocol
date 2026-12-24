@@ -100,6 +100,10 @@ from the time observed on cellular.
 
 ## Internal TestFlight
 
+The app uses Apple’s TLS and Keychain APIs. The release Info.plist carries
+the export declaration approved for build 5. Reassess it before shipping
+changes to encryption or linked libraries.
+
 Run `./testflight.sh --check` to check API access without uploading.
 Set `BUILD_NUMBER_TO_CHECK` to inspect a specific build. Run
 `./testflight.sh --next` to see the next number based on uploads, including builds still processing.
