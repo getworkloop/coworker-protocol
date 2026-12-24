@@ -676,9 +676,13 @@ mod tests {
     fn documented_repl_examples() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
         evaluator.load_repl().unwrap();
-        let source = include_str!("../../areas/rbel/repl.rbel.md");
+        check_documented_examples(include_str!("../../areas/rbel/repl.rbel.md"), &mut evaluator);
+        check_documented_examples(include_str!("../../areas/rbel/repl-reader.rbel.md"), &mut evaluator);
+    }
+
+    fn check_documented_examples(source: &str, evaluator: &mut Evaluator) {
         let mut checked = 0;
-        document::scan_document(&mut evaluator, source, |evaluator, kind, line, body| {
+        document::scan_document(evaluator, source, |evaluator, kind, line, body| {
             if let document::BlockKind::Example(_) = kind {
                 let (entries, _) = examples(&body).map_err(str::to_owned)?;
                 for entry in entries {
