@@ -33,10 +33,10 @@ store greeting. A final RBel greeting confirms the connection stayed open.
 
 ```rbel code
 (let peer (start-process (list "printf" "%s\\n"
-                               "[\"values\",[],\"\",null]" "(array \"values\" (array) \"\" null)"
+                               "[\"values\",[],{},\"\",null]" "(array \"values\" (array) (object) \"\" null)"
                                "[\"ready\"]" "[\"ready\"]" "(ready)"))
-  (fixture/assert-equal (fixture/receive peer) '("values" empty-list nil null))
-  (fixture/assert-equal (fixture/receive peer) '("values" empty-list nil null))
+  (fixture/assert-equal (fixture/receive peer) '("values" empty-list empty-object nil null))
+  (fixture/assert-equal (fixture/receive peer) '("values" empty-list empty-object nil null))
   (fixture/assert-equal (fixture/receive peer) '("ready"))
   (fixture/assert-equal (safe (store/read--reply peer)) nil)
   (fixture/assert-equal (store/read--reply peer) '("ready"))

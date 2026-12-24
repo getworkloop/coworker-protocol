@@ -31,10 +31,9 @@ output. The adapter removes fixtures and stops children on exit.
 
 ## Read replies as an older client
 
-Desktop peers can send JSON or public RBel frames. Both readers preserve
-wire types. Convert each frame to the same ordinary lists and integers the
-store tests use. An empty list is `empty-list`, empty text is `nil`, and
-a missing reference is `null`.
+Desktop peers can send JSON or public RBel frames. Convert each frame
+to ordinary lists, records and integers. Keep empty lists, empty objects
+and absent references distinct from empty text, which RBel reads as `nil`.
 
 ```rbel code
 (define-function unpack (value)
@@ -43,7 +42,9 @@ a missing reference is `null`.
         (if (rest value) (map (rest value) unpack) 'empty-list)
       (identical? (first value) 'number) (rbel/integer/from-text (second value))
       (identical? (first value) 'object)
-        (map (rest value) (function ((key item)) (list key (unpack item))))
+        (if (rest value)
+            (map (rest value) (function ((key item)) (list key (unpack item))))
+            'empty-object)
       value))
 
 (define-function receive (peer)
