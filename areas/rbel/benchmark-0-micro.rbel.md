@@ -105,6 +105,16 @@ and extraction and targets below 1 ms.
 => "-18446744073709551616000000000000000000"
 ```
 
+## Formatting a negative difference
+
+Subtract adjacent small integers to exercise the list-backed result and
+its sign checks during public conversion to text.
+
+```rbel id=integer-negative-difference-text example
+(rbel/integer/to-text (- 32 33))
+=> "-1"
+```
+
 ## Nested bootstrap arguments
 
 Keep 384 pending calls to `id` while a bootstrap closure walks a list.

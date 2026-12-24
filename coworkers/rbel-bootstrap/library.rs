@@ -1518,9 +1518,15 @@ impl Evaluator {
     }
 
     #[cfg(rbel_startup_images)]
+    fn integer_context_current(&mut self, stack: &Value, globe: &Value) -> bool {
+        self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
+            && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
+            && self.check_whole_order(globe).is_some()
+    }
+
+    #[cfg(rbel_startup_images)]
     fn check_whole_order(&mut self, globe: &Value) -> Option<()> {
-        // rbel/whole-order compares adjacent unary counts. Only use the
-        // canonical, nonnegative representation and the live standard table.
+        // Callers validate the representation. Check the live standard table here.
         if base::function_observer::active() || self.trace.is_some()
             || self.compiled_character_check || !identical(globe, &self.globals["globe"])
             || !self.stable_embedded_printer_spelling() || !self.private_controls_current()
@@ -1592,6 +1598,15 @@ impl Evaluator {
                 }
             }
         }
+        #[cfg(rbel_startup_images)]
+        if let Some((name, _)) = target.as_ref().filter(|(name, _)| planner::signed_predicate(name)) {
+            if matches!(name.as_ref(), "int" | "number" | "real")
+                && matches!(base::fields(args), Some([n]) if base::aot::negative_integer(&n).is_some())
+                && self.integer_context_current(stack, globe)
+            {
+                return Ok(list([Value::truth(true)]));
+            }
+        }
         if let Some((name, _)) = target.as_ref().filter(|(name, _)|
             planner::early_whole_order(name) && !base::function_observer::active())
         {
@@ -1600,17 +1615,22 @@ impl Evaluator {
                     // Check each integer before the generic compact scan exhausts
                     // its shared unary budget on two large message IDs.
                     #[cfg(rbel_startup_images)]
-                    if self.bundled_compiler.as_ref().and_then(|state| state.dependencies) == Some(self.compiler_dependencies())
-                        && ordinary_stack_with_limit(stack.clone(), &self.globals["smark"], 512)
-                        && self.check_whole_order(globe).is_some()
-                    {
-                        let count = |arg| match name.as_ref() {
-                            "<" => Self::whole_count(arg, usize::MAX),
-                            _ => base::aot::whole_length(arg, usize::MAX),
+                    if self.integer_context_current(stack, globe) {
+                        let count = |arg| {
+                            let whole = match name.as_ref() {
+                                "<" => Self::whole_count(arg, usize::MAX),
+                                _ => base::aot::whole_length(arg, usize::MAX),
+                            };
+                            match whole {
+                                Some(n) => Some(n as i128),
+                                None if planner::enabled() => base::aot::negative_integer(arg),
+                                None => None,
+                            }
                         };
                         if let (Some(a), Some(b)) = (count(left), count(right)) {
                             let answer = match name.as_ref() {
                                 "<" => a < b,
+                                "<=" => a <= b,
                                 ">" => a > b,
                                 ">=" => a >= b,
                                 _ => return Ok(Value::Nil),
@@ -2953,6 +2973,41 @@ mod tests {
         head.borrow_mut().1 = tail;
         assert!(matches!(changed, Value::Nil));
         assert!(matches!(changed_ge, Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn signed_integer_consumers_check_sign_shape_and_live_registry() {
+        if !planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let n = crate::eval::integer_value;
+        let call = |op: &Value, args: Vec<Value>| [op.clone(), list(args), Value::Nil, globe.clone()];
+        for name in ["bel/int", "rbel/integer/reference-number", "bel/real"] {
+            let op = evaluate(&mut e, name);
+            crate::assert_value(&e.fast_library(&call(&op, vec![n(-1)])).unwrap(), "(t)");
+        }
+        for (name, expected) in [("<", [true, false, false]), ("<=", [true, true, false]),
+                                 (">", [false, false, true]), (">=", [false, true, true])] {
+            let op = evaluate(&mut e, name);
+            for (x, answer) in [-2, -1, 0].into_iter().zip(expected) {
+                let result = e.fast_library(&call(&op, vec![n(x), n(-1)])).unwrap();
+                crate::assert_value(&result, if answer { "(t)" } else { "(nil)" });
+            }
+        }
+        for text in ["(lit num (- nil (t)) (+ nil (t)))", "(lit num (- (t) (t t)) (+ nil (t)))",
+                     "(lit num (- (x) (t)) (+ nil (t)))", "(lit num (- (t) (t)) (+ (t) (t)))"] {
+            let bad = crate::Reader::new(text).read_one().unwrap();
+            assert!(base::aot::negative_integer(&bad).is_none(), "{text}");
+        }
+        let lt = evaluate(&mut e, "<");
+        let registry = value_for(&symbol("bel/comfns"), globe.clone()).unwrap();
+        let Value::Pair(head) = &registry else { unreachable!() };
+        let tail = head.borrow().1.clone();
+        head.borrow_mut().1 = registry.clone();
+        let changed = e.fast_library(&call(&lt, vec![n(-1), n(0)])).unwrap();
+        head.borrow_mut().1 = tail;
+        assert!(matches!(changed, Value::Nil));
     }
 
     #[test]

@@ -42,7 +42,7 @@ pub(super) use arithmetic::{arithmetic_comparison, Arithmetic, Comparison};
 /// Try binary whole order before the shared compact-value scan. Strict
 /// ascending order already does this in baseline builds.
 pub(super) fn early_whole_order(name: &str) -> bool {
-    name == "<" || (cfg!(rbel_startup_images) && matches!(name, ">" | ">=") && enabled())
+    name == "<" || (cfg!(rbel_startup_images) && matches!(name, ">" | ">=" | "<=") && enabled())
 }
 
 /// Both cursor executors already handle (if test yes no). For a chain
@@ -52,4 +52,11 @@ pub(super) fn plan_conditional(name: &str, args: &mut Vec<super::Value>) {
     if name != "if" || args.len() < 5 || args.len() % 2 == 0 || !enabled() { return; }
     let otherwise = super::list(std::iter::once(super::symbol("if")).chain(args.drain(2..)));
     args.push(otherwise);
+}
+
+/// The nonnegative whole-number bridge declines negative integers even
+/// for predicates that accept either sign.
+#[cfg(rbel_startup_images)]
+pub(super) fn signed_predicate(name: &str) -> bool {
+    matches!(name, "int" | "number" | "real") && enabled()
 }
