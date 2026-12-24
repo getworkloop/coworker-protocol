@@ -194,6 +194,14 @@ pub(in crate::eval) fn whole_length(value: &Value, limit: usize) -> Option<usize
     signed_whole_length(value, limit, "+")
 }
 
+/// Only a nonempty negative numerator is canonical. Leave negative zero
+/// and all non-integer representations to the ordinary evaluator.
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn negative_integer(value: &Value) -> Option<i128> {
+    let magnitude = signed_whole_length(value, usize::MAX, "-")?;
+    (magnitude != 0).then_some(-(magnitude as i128))
+}
+
 fn signed_whole_length(value: &Value, limit: usize, expected_sign: &str) -> Option<usize> {
     let [literal, kind, real, imaginary] = fixed_fields(value)?;
     if !named(&literal, "lit") || !named(&kind, "num") {

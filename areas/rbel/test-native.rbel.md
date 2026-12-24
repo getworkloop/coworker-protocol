@@ -4825,6 +4825,13 @@ Descending whole order checks equality and live registry.
 => t
 ```
 
+Signed integer consumers check sign, shape and the live registry.
+
+```rbel example=native-signed-integer-consumers-check-sign-shape-and-live-registry
+(rust/test "eval::library::tests::signed_integer_consumers_check_sign_shape_and_live_registry")
+=> t
+```
+
 Strict integer order handles large checkpoints without fallback.
 
 ```rbel example=native-strict-integer-order-handles-large-checkpoints-without-fallback
