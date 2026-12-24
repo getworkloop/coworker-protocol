@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { now, RBel } from "./mod.ts";
@@ -305,6 +306,94 @@ test("clock discovery and text calls work without JSON", async () => {
     assert.deepEqual(result, ["available", "missing", zone, null]);
     assert.deepEqual(calls, [zone, ""]);
     assert.equal(await vm.eval('(rbel/capability "count" "items")'), 42);
+  } finally {
+    await vm.close();
+  }
+});
+
+test("a suspended evaluator rejects overlap and resumes each callback once", async () => {
+  const entered = Promise.withResolvers<void>();
+  const release = Promise.withResolvers<void>();
+  const seen: unknown[] = [];
+  const vm = await RBel.create(wasm, {
+    capabilities: {
+      echo: async (value) => {
+        seen.push(value);
+        entered.resolve();
+        await release.promise;
+        return value;
+      },
+    },
+  });
+  try {
+    const pending = vm.evalList(
+      `(let call rbel/capability
+         (map '(1 2) (fn (x) (apply call (list "echo" x)))))`,
+    );
+    await Promise.race([entered.promise, pending]);
+    await assert.rejects(vm.eval("42"), /busy/);
+    release.resolve();
+    assert.deepEqual(await pending, [1, 2]);
+    assert.deepEqual(seen, [1, 2]);
+    assert.equal(
+      await vm.eval('(ccc (fn (k) (+ 1 (rbel/capability "echo" 41))))'),
+      42,
+    );
+    assert.equal(
+      await vm.eval(
+        '(do (set cleaned 0) (after (rbel/capability "echo" 41) (set cleaned 1)) cleaned)',
+      ),
+      1,
+    );
+    assert.equal(
+      await vm.eval(
+        '(do (set answer 0) (thread (set answer (rbel/capability "echo" 41))) answer)',
+      ),
+      41,
+    );
+    assert.equal(await vm.eval("(rbel/capability 'echo)"), "");
+    assert.deepEqual(seen, [1, 2, 41, 41, 41, ""]);
+  } finally {
+    release.resolve();
+    await vm.close();
+  }
+});
+
+test("OpenResponses resumes with the host reply after an async POST", async () => {
+  const paths = [
+    "areas/cwr/python/http.rbel.md",
+    "areas/cwr/adapters/openresponses.rbel.md",
+  ];
+  const sources = new Map<string, string>();
+  for (const path of paths) {
+    const file = new URL("../../../../" + path, import.meta.url);
+    sources.set(path, readFileSync(file, "utf8"));
+  }
+  const endpoint = "https://example.test/responses";
+  const calls: unknown[] = [];
+  const vm = await RBel.create(wasm, {
+    sources,
+    capabilities: {
+      http: async (args) => {
+        calls.push(args);
+        await Promise.resolve();
+        return '{"ok":true,"output":"hello back"}';
+      },
+    },
+  });
+  try {
+    for (const path of paths) await vm.load(path);
+    const reply = await vm.evalText(
+      "cwr/adapters/openresponses/create",
+      endpoint,
+      "model",
+      "hello",
+    );
+    assert.equal(reply, '{"ok":true,"output":"hello back"}');
+    assert.equal(calls.length, 1);
+    const [url, body] = calls[0] as string[];
+    assert.equal(url, endpoint);
+    assert.deepEqual(JSON.parse(body), { model: "model", input: "hello" });
   } finally {
     await vm.close();
   }

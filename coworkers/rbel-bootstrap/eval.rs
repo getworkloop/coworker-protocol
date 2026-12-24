@@ -301,13 +301,6 @@ struct PublicCellIndex {
 }
 
 pub(super) struct Evaluator {
-    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
-    pub(super) spike_applyprim: Option<Rc<Closure>>,
-    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
-    pub(super) spike_suspended: Option<(String, Value, Value, Value)>,
-    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
-    pub(super) spike_request_id: u64,
-
     globals: GlobalBindings,
     reference_equality: Option<Rc<Closure>>,
     reference_example_result: Option<Rc<Closure>>,
@@ -949,15 +942,6 @@ impl Evaluator {
                 self.repl_field_bindings = base::aot::ReplFieldBindings::certify(self);
             }
         }
-    }
-
-    #[cfg(all(target_os = "wasi", rbel_wasm_embed))]
-    pub(super) fn enable_spike_async(&mut self) -> Result<()> {
-        let Some(Value::Closure(closure)) = self.globals.get("applyprim") else {
-            return Err("bundled primitive dispatcher was not installed".into());
-        };
-        self.spike_applyprim = Some(closure.clone());
-        Ok(())
     }
 
     pub(super) fn runtime_form(&mut self, form: Value) -> Result<Value> {
