@@ -6,7 +6,7 @@ for developers first, correctness second, and runtime performance third.
 
 Edit this file to change the workflows, who reviews a change, or which
 checks GitHub requires before merge. Run `rbel config/ci.rbel.md --check`
-from the repository root to compare all seven outputs. Omit `--check` to
+from the repository root to compare all eight outputs. Omit `--check` to
 regenerate them. The [shared generator](generate.rbel.md) handles both modes.
 
 RBel puts the function first. Here `(require "generate.rbel.md")` loads
@@ -898,11 +898,36 @@ python3 config/time_suite.py report >> \"$GITHUB_STEP_SUMMARY\"")))))))))
 ## Generate or check
 
 Validate names and IDs before rendering any files. The [shared generator](generate.rbel.md)
-compares all seven files in check mode or stages them for replacement with rollback.
+compares all eight files in check mode or stages them for replacement with rollback.
 
 ```rbel code=outputs
 (define-function ci/render (workflow)
   (append ci/notice (std/yaml/encode workflow)))
+
+(define-function ci/ios-release ()
+  '(("name" "TeamWorkloop internal TestFlight")
+    ("on" "workflow_dispatch")
+    ("permissions" (("contents" "read")))
+    ("concurrency" "teamworkloop-testflight")
+    ("jobs"
+      (("internal"
+        (("if" "github.repository == 'getworkloop/coworker-protocol' && github.ref == 'refs/heads/main'")
+         ("runs-on" "macos-26")
+         ("environment" "ios-release")
+         ("timeout-minutes" 60)
+         ("defaults" (("run" (("working-directory" "projects/teamworkloop/ios")))))
+         ("steps"
+          ((("uses" "actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803")
+            ("with" (("persist-credentials" false))))
+           (("name" "Prepare iPhone build")
+            ("run" "rustup target add aarch64-apple-ios
+brew list xcodegen >/dev/null 2>&1 || brew install xcodegen"))
+           (("name" "Archive and upload to internal testers only")
+            ("env" (("TEAM" "${{ secrets.WORKLOOP_APPLE_TEAM_ID }}")
+                    ("KEY_ID" "${{ secrets.APP_STORE_CONNECT_KEY_ID }}")
+                    ("ISSUER" "${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}")
+                    ("KEY" "${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}")))
+            ("run" "./testflight.sh"))))))))))
 
 (define-function ci/outputs ()
   (ci/validate)
@@ -916,6 +941,7 @@ compares all seven files in check mode or stages them for replacement with rollb
               (ci/render (ci/link-stack)))
         (list ".github/workflows/rbel-timing.yml"
               (ci/render (ci/timing)))
+        (list ".github/workflows/teamworkloop-ios.yml" (ci/render (ci/ios-release)))
         (list ".github/CODEOWNERS" (ci/codeowners))
         (list "infra/github/rulesets.tf.json"
               (append (ci/encode-rulesets (ci/rulesets)) (list \lf)))))
@@ -923,7 +949,7 @@ compares all seven files in check mode or stages them for replacement with rollb
 (set ci/result (config/document "config/ci.rbel.md" ci/outputs))
 ```
 
-From the repository root, build the CLI without PGO and regenerate all seven files.
+From the repository root, build the CLI without PGO and regenerate all eight files.
 
 ```sh
 mkdir -p tmp
