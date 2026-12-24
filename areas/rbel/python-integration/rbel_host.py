@@ -67,6 +67,7 @@ class RbelHost:
             ("memory", "rbel_alloc", "rbel_free", "rbel_eval", "rbel_eval_documents"))
         self.run_text = exports.get("rbel_eval_text")
         self.run_documents_text = exports.get("rbel_eval_documents_text")
+        self.run_documents_texts = exports.get("rbel_eval_documents_texts")
         for option in ("rbel_enable_text_calls", "rbel_enable_text_results"):
             enable = exports.get(option)
             if enable is not None:
@@ -100,6 +101,15 @@ class RbelHost:
         text_data = text.encode("utf-8") if isinstance(text, str) else text
         data = self._document_frame(documents) + self._field(receiver) + text_data
         return self._invoke(self.run_documents_text, data)
+
+    def eval_documents_texts(self, documents, receiver, *texts):
+        """Load documents and call the receiver with zero or more UTF-8 fields."""
+        if self.run_documents_texts is None:
+            raise ValueError("Rebuild RBel Wasm for multiple document arguments")
+        if not all(isinstance(value, str) for value in texts):
+            raise TypeError("RBel document arguments must be strings")
+        data = self._document_frame(documents) + self._field(receiver)
+        return self._invoke(self.run_documents_texts, data + b"".join(map(self._field, texts)))
 
     @staticmethod
     def _field(value):
