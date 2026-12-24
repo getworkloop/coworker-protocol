@@ -45,3 +45,30 @@ fn main() -> Result<(), String> {
 - A budget counts outer evaluator dispatches. One dispatch may run a nested evaluator, an optimized operation or a synchronous callback to completion. No elapsed-time bound or sandbox is implied.
 - Resuming consumes the handle. Completion gives back the host and result. A parse or evaluation error discards the host. Drop a pending handle to cancel it. Destruction is synchronous and previously executed effects remain.
 - The host chooses which request runs next. The Bel scheduler still decides how threads within one evaluation run. The embedder owns snapshot consistency, authorization and ordering of replies.
+
+## Native symbol reads
+
+A `SymbolRead` owns a private character list. A host may interleave these reads with other requests because conversion uses no program code, callbacks or global bindings. This narrow interface keeps the evaluator alive across requests. General expressions still require exclusive ownership.
+
+```rust
+use rbel_host::{RbelHost, SymbolRead, SymbolTurn};
+use std::num::NonZeroUsize;
+
+fn main() -> Result<(), String> {
+    let mut host = RbelHost::new()?;
+    let read = SymbolRead::new(&"x".repeat(4096));
+    let SymbolTurn::Suspended(next) = host.resume_symbol(read, NonZeroUsize::MIN)? else {
+        panic!("expected more work")
+    };
+    let mut cleanup = next.cancel();
+    assert_eq!(host.eval_value("'bob")?.as_symbol(), Some("bob"));
+    while !cleanup.drain_batch() {
+        // The host can serve another request here.
+    }
+    Ok(())
+}
+```
+
+Preparing the list is synchronous. Each scan dispatch visits up to 256 characters. A final dispatch returns the value. Buffer growth and creating a contiguous symbol can still take time proportional to the output. Normal Bel primitive dispatch also uses this scan in builds with scheduling enabled. Nested evaluation and compiled shortcuts can still finish within one outer dispatch.
+
+Cancellation transfers the remaining private list to a cleanup handle. Each batch releases up to 256 cells. Drain the handle to completion to avoid a synchronous drop of its remaining list. Cancellation of general expressions still discards the whole host.
