@@ -63,3 +63,15 @@ at ready. Subsequent edits update that same directory.
 (mobile/receive "[\"conversation\",[2,\"Root\",0,0,\"archived\",0],null]")
 (when (mobile/can-send? "3") (error 'hidden-thread))
 ```
+
+A destination can exceed the incoming decoder's small integer range.
+
+```rbel code=destinations
+(mobile/receive "[\"conversation\",[4087,\"Root\",0,0,\"open\",0],null]")
+(mobile/receive "[\"conversation\",[65536,\"Thread\",4087,8,\"open\",9],null]")
+(unless (mobile/can-send? "4087") (error 'root-id))
+(unless (mobile/can-send? "65536") (error 'large-id))
+(when (mobile/can-send? "65537") (error 'unknown-large-id))
+(mobile/receive "[\"conversation\",[65536,\"Thread\",4087,8,\"archived\",9],null]")
+(when (mobile/can-send? "65536") (error 'archived-large-id))
+```

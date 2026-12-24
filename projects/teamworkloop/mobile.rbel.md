@@ -70,10 +70,18 @@ destination must appear in the current directory. An open thread under
 an archived parent is hidden. During resume the directory is incomplete
 until ready arrives.
 
+The incoming decoder keeps large IDs as decimal text to avoid allocating
+a long unary integer. Compare both forms using their decimal digits.
+
 ```rbel code=send
+(define-function mobile/id-text (id)
+  (if (and (pair? id) (identical? 'number (first id)))
+      (second id)
+      (rbel/integer/to-text id)))
+
 (define-function mobile/can-send? (room)
   (and (not mobile/batching)
        (if (find (mobile/list mobile/rows)
-                 (function (row) (= room (to-text (first row)))))
+                 (function (row) (= room (mobile/id-text (first row)))))
            t nil)))
 ```
