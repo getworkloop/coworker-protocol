@@ -167,12 +167,18 @@ Read one reply per command. This example uses a disposable room.
 | --- | --- |
 | `(catalog-read)` | `(conversations (1 "#general" 0 0 "open" 0))` |
 | `(history (member "dan") (conversation 1))` | `(messages)` |
+| `(history-page (member "dan") (conversation 1) (offset 0))` | `(history-page 0)` |
+
+For `history-page`, start at offset zero. The first reply field gives
+the next offset, or zero for the final page. The remaining fields are
+up to 32 ordinary message rows. Offsets count visible messages in one
+append-only conversation for the same member.
 
 The host takes the member from the authenticated connection. After
 message 9 appears in conversation 2, the host can send
 `(read-through (member "dan") (conversation 2) (message 9))`.
 The store returns `(read-position 9)` if it advances to 9. Field order
-does not matter for `history`, `read-position`, `read-through` and `stop`.
+does not matter for `history`, `history-page`, `read-position`, `read-through` and `stop`.
 Other commands such as `send` still take positional arguments.
 
 Older releases greeted direct tools with `["ready"]` or `(array "ready")`.

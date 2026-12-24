@@ -106,11 +106,14 @@ for (const sig of ["SIGTERM", "SIGINT"] as const) {
     Deno.exit();
   });
 }
-const queue: unknown[][] = [];
+let queue: unknown[][] = [];
+const pages: number[] = [];
+let pageDue = false;
 let scheduleTimer: ReturnType<typeof setTimeout> | undefined;
 let wake: (() => void) | undefined;
 function emit(...row: unknown[]) {
-  queue.push(row);
+  if (row[0] === "history-page") pages.push(Number(row[1]));
+  else queue.push(row);
   wake?.();
   wake = undefined;
 }
@@ -126,6 +129,13 @@ const connections = new Map<
     rbel?: boolean;
     terminal?: boolean;
     replay?: string[];
+    history?: {
+      member: string;
+      rooms: Set<number>;
+      offset: number;
+      resume: boolean;
+      lines: unknown[][];
+    };
     following?: string;
   }
 >();
@@ -254,10 +264,12 @@ function mark(peer: number, window: ReplayWindow) {
 
 // The same authorized rows as history-for in chat.rbel.md. Project them
 // directly to Desktop v2 frames, omitting quoted text and live receipts.
-async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
+async function desktopHistory(
+  socket: TLSSocket,
+  room: number,
+  rows: unknown[],
+) {
   const rbel = connections.get(socketId(socket))?.rbel;
-  const [kind, ...rows] = readCall(reply);
-  if (kind !== "messages") throw Error("Invalid history");
   let batch = "", count = 0;
   for (const row of rows) {
     if (socket.destroyed) return;
@@ -271,6 +283,66 @@ async function desktopHistory(socket: TLSSocket, room: number, reply: string) {
     }
   }
   if (batch && !socket.destroyed) writeSocket(socket, batch);
+}
+
+// Each reader has at most one page queued. The interpreter is waiting for
+// its next event here, so the page has exclusive use of the store pipe.
+async function nextEvent(): Promise<unknown[]> {
+  while (true) {
+    if (!queue.length && !pages.length) {
+      await new Promise<void>((ok) => wake = ok);
+    }
+    // Alternate normal work and pages under contention. An arriving send
+    // needn't wait for one page from every reconnecting client.
+    if (queue.length && !pageDue) {
+      const row = queue.shift()!;
+      if (row[0] === "line") {
+        const history = connections.get(Number(row[1]))?.history;
+        if (history) {
+          // Hold early subscriptions until ready. Leave socket backpressure
+          // in effect until the interpreter consumes each line.
+          history.lines.push(row);
+          continue;
+        }
+      }
+      pageDue = pages.length > 0;
+      return row;
+    }
+    pageDue = false;
+    const peer = pages.shift()!;
+    const socket = sockets.get(peer);
+    const connection = connections.get(peer);
+    const history = connection?.history;
+    if (!socket || socket.destroyed || !history) continue;
+    if (socket.writableNeedDrain) {
+      socket.once("drain", () => emit("history-page", peer));
+      continue;
+    }
+    const room = history.rooms.values().next().value!;
+    const request = storeCommand(["history-page", {
+      member: history.member,
+      conversation: room,
+      offset: history.offset,
+    }]);
+    await call("write", watched, request, "history-page");
+    const reply = await call("read", watched);
+    if (!reply) throw Error("History unavailable");
+    const [kind, next, ...rows] = readCall(reply);
+    if (kind !== "history-page" || typeof next !== "number") {
+      throw Error("Invalid history page");
+    }
+    await desktopHistory(socket, room, rows);
+    if (socket.destroyed) continue;
+    history.offset = next;
+    if (!next) history.rooms.delete(room);
+    if (history.rooms.size) {
+      emit("history-page", peer);
+      continue;
+    }
+    delete connection.history;
+    if (history.lines.length) queue = history.lines.concat(queue);
+    return ["history-ready", peer, history.member, history.resume];
+  }
 }
 
 async function read(id: number, ms = 300000) {
@@ -339,6 +411,7 @@ const readOnly = new Set([
   "discover",
   "positions",
   "history",
+  "history-page",
   "files",
   "next",
   "pending",
@@ -1211,8 +1284,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       return;
     }
     case "event": {
-      if (!queue.length) await new Promise<void>((ok) => wake = ok);
-      const row = queue.shift()!;
+      const row = await nextEvent();
       // The interpreter dispatches one event at a time. Keep large
       // messages on this side of the pipe until it requests the parsed row.
       requestLine = undefined;
@@ -1372,8 +1444,25 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       await call("write", a, request, "history");
       const reply = await call("read", a);
       if (!reply) throw Error("History unavailable");
+      const [kind, ...rows] = readCall(reply);
+      if (kind !== "messages") throw Error("Invalid history");
       const socket = sockets.get(b);
-      if (socket) await desktopHistory(socket, d, reply);
+      if (socket) await desktopHistory(socket, d, rows);
+      return;
+    }
+    case "queue-history": {
+      if (a !== watched || !children.has(a)) throw Error("Expected store");
+      const connection = connections.get(b);
+      if (connection) {
+        connection.history = {
+          member: c,
+          rooms: new Set(d),
+          offset: 0,
+          resume: e,
+          lines: [],
+        };
+        emit("history-page", b);
+      }
       return;
     }
     case "read": {
@@ -1391,6 +1480,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       const connection = connections.get(a);
       // Terminal messages can start with an author named like an event.
       if (connection?.desktop) {
+        // Pending conversations still include new posts in their next
+        // store reads. Completed and newly created rooms use live delivery.
+        if (b[0] === "message" && connection.history?.rooms.has(b[6])) return;
         if (b[0] === "coworkers") b[1] = b[1].map(Object.fromEntries);
         if (b[0] === "coworker-created" || b[0] === "coworker-edited") {
           b[2] = Object.fromEntries(b[2]);

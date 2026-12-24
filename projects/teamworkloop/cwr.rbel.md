@@ -248,13 +248,20 @@ so the reader’s access also matters when looking up the original message.
 
 ; A history request runs synchronously at one checkpoint. Resolve the
 ; operation grant once, then check each message and quoted source's readers.
-(define-function launch/history (name target)
+; Desktop reads append-only conversations in pages. The offset counts
+; visible references only. Recheck access at the start of every page.
+(define-function launch/history (name target (optional offset))
   (with (session (launch/session name launch/sessions)
-          refs (launch/visible name target)
+          refs (launch/session-visible session target)
           access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
           checkpoint (first (cwr/get--graph-state (second access))))
     (unless (identical? (second access) launch/instance) (error 'invalid-session))
-    (launch/history-rows refs (first access) checkpoint)))
+    (if offset
+        (with (remaining (drop refs offset)
+               page (take remaining 32)
+               next (if (drop remaining 32) (+ offset 32) 0))
+          (prepend (launch/history-rows page (first access) checkpoint) next))
+        (launch/history-rows refs (first access) checkpoint))))
 
 ; Avoid capturing the complete graph in either callback.
 (define-function launch/history-rows (refs actor checkpoint)
@@ -1343,14 +1350,18 @@ Reject missing or extra fields before looking up a session or writing.
     (with (member (record/get fields "member")
            conversation (record/get fields "conversation")
            message (record/get fields "message")
+           page (= op "history-page")
+           offset (record/get fields "offset")
            needs-message (contains? '("read-through" "stop") op))
-      (unless (and (= (length fields) (if (= op "stop") 4 needs-message 3 2))
+      (unless (and (= (length fields) (if (= op "stop") 4 (or needs-message page) 3 2))
+                   (or (not page) (and (integer? offset) (or (= offset 0) (> offset 0))))
                    (string? member) member
                    (integer? conversation) (> conversation 0)
                    (or (not needs-message) (and (integer? message) (> message 0))))
         (error 'invalid-command))
-      (if (= op "history")
-          (launch/history member (cwr/create--ref launch/instance 'conversation conversation))
+      (if (or page (= op "history"))
+          (launch/history member (cwr/create--ref launch/instance 'conversation conversation)
+                          (when page offset))
           (= op "stop")
           (let receipt (record/get fields "receipt")
             (unless (and (string? receipt) receipt) (error 'invalid-command))
@@ -1538,7 +1549,7 @@ in place of the entire page.
         "next" (or (record/get page "next") 'null))))
 
 (define-function launch/request (args enabled)
-  (if (or (contains? '("read-through" "read-position" "history") (first args))
+  (if (or (contains? '("read-through" "read-position" "history" "history-page") (first args))
           (and enabled (= (first args) "stop")))
       (launch/named-command (first args) (rest args))
       (launch/positional args enabled)))

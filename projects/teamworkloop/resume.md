@@ -19,7 +19,11 @@ Hosts accept `resume-v1` by default. Existing clients on `desktop-v2` still rece
 
 ## What the cursor covers
 
-The host serializes join and broadcast events. A post arriving during replay waits until the new connection is registered for live delivery. The host keeps the last 256 authorized message frames per participating member, capped at 1,048,576 UTF-16 code units each member. Replay omits sender receipts. A valid cursor skips every per-conversation history request. Catalog and subscription work still scales with the graph.
+With resume enabled, ordinary Desktop v2 joins and resets receive the catalog first. The host alternates queued events with history pages and rotates between readers. Each page reads up to 32 visible messages from one conversation. A slow socket waits for its output buffer to drain. Closing a socket drops the rest of its replay after any store read in progress.
+
+During replay, a new post in a pending conversation will appear in a later page. The final page switches that conversation to live delivery before another event can run. A new conversation uses live delivery immediately. The host holds incoming client commands until `ready` and sends the resume cursor only when every conversation is current. A page can still take time to find visible messages or encode a large attachment manifest. The page size bounds message count, not elapsed time.
+
+Maintenance probes and hosts with resume disabled keep the original serialized replay. The host keeps the last 256 authorized message frames per participating member, capped at 1,048,576 UTF-16 code units each member. Replay omits sender receipts. A valid cursor skips every per-conversation history request. Catalog and subscription work still scales with the graph.
 
 This assumes the launch host’s fixed membership and append-only messages. Its storage and grants are scoped to a single host process. Restarting to change invitations, grants, graph or format discards all windows. A host supporting live permission changes would need to invalidate affected windows and disconnect those clients before changing access. Message edits or deletes would also need replay or invalidation. No client writes a disk cache here.
 

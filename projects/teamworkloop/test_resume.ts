@@ -187,6 +187,43 @@ try {
     assert.equal(reset.mode, "reset");
     assert.equal(reset.stats.messages, 103);
     reset.client.close();
+
+    // Abandon a partial reset. No cursor was committed, so a fresh reader
+    // must still receive every message from the start.
+    const abandoned = await dial(restarted.port, "randall", "-");
+    while ((await abandoned.next())[0] !== "message") {
+      /* wait for the first page */
+    }
+    abandoned.close();
+
+    // A send after the first page must reach the reader before the reset
+    // cursor. Counting frames also catches duplicates hidden by the map.
+    const reader = await dial(restarted.port, "randall", "-");
+    const received: string[] = [];
+    let cursor = "";
+    for (;;) {
+      const frame = await reader.next();
+      if (frame[0] === "ready") break;
+      if (frame[0] === "cursor") cursor = frame[1];
+      if (frame[0] !== "message") continue;
+      assert(!cursor, "message after the reset cursor");
+      received.push(frame[3]);
+      if (received.length === 1) {
+        await restarted.b.conversations[0].sendMessage("while replaying");
+      }
+    }
+    assert(cursor);
+    assert.equal(received.filter((s) => s === "while replaying").length, 1);
+    assert.equal(received.length, 104);
+    assert.deepEqual(
+      received.slice(0, 100),
+      Array.from({ length: 100 }, (_, i) => "live " + i),
+    );
+    reader.close();
+    const caughtUp = await join(restarted.port, cursor);
+    assert.equal(caughtUp.mode, "delta");
+    assert.equal(caughtUp.stats.messages, 0);
+    caughtUp.client.close();
   } finally {
     await restarted.close();
   }
@@ -195,7 +232,7 @@ try {
     const rejected = await dial(disabled.port, "randall", "-");
     await assert.rejects(rejected.next(), /closed/);
     const legacy = await join(disabled.port);
-    assert.equal(legacy.stats.messages, 103);
+    assert.equal(legacy.stats.messages, 104);
     legacy.client.close();
   } finally {
     await disabled.close();

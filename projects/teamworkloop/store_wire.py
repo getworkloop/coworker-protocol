@@ -29,7 +29,7 @@ def command(request):
     op, *args = request
     if not re.fullmatch("[a-z][a-z0-9-]*", op) or op == "array":
         raise ValueError("Expected an operation")
-    if op in ("history", "read-position", "read-through", "stop"):
+    if op in ("history", "history-page", "read-position", "read-through", "stop"):
         fields, = args
         if not all(re.fullmatch("[a-z][a-z0-9-]*", key) for key in fields):
             raise ValueError("Invalid field name")
