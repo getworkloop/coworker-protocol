@@ -1318,6 +1318,7 @@ impl Evaluator {
                 observing = false;
             }
         }
+        let bound = planner::scan_bound(|| Self::whole_count(limit, usize::MAX));
         // Follow the spine only as far as the first visible row. Brent's
         // cycle check avoids both a fixed history limit and a visited set.
         let mut checkpoint = None;
@@ -1346,8 +1347,9 @@ impl Evaluator {
             let equal = base::version_key_equal(key, &first.0, &mut self.library.unary_lengths.borrow_mut())?;
             if equal {
                 let Value::Pair(second) = &first.1 else { return None };
-                let args = [second.borrow().0.clone(), limit.clone()];
-                if !matches!(self.whole_comparison_with_limit(&args, globe, usize::MAX)?, Value::Nil) {
+                self.check_whole_order(globe)?;
+                let version = Self::whole_count(&second.borrow().0, usize::MAX)?;
+                if version <= bound()? {
                     record(&mut self.library.row_index, scanned);
                     return Some(entry.0.clone());
                 }
@@ -1966,6 +1968,37 @@ mod tests {
                 &crate::eval::integer_value(bound), &Value::Nil, &globe).unwrap();
             assert!(identical(&found, &expected));
         }
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn scan_bound_is_lazy_and_local_to_one_search() {
+        let calls = std::cell::Cell::new(0);
+        let read = planner::scan_bound(|| {
+            calls.set(calls.get() + 1);
+            Some(4096)
+        });
+        assert_eq!(calls.get(), 0);
+        assert_eq!((read(), read()), (Some(4096), Some(4096)));
+        assert_eq!(calls.get(), if planner::enabled() { 1 } else { 2 });
+
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let n = crate::eval::integer_value;
+        let bound = n(4096);
+        let key = symbol("record");
+        let visible = list([key.clone(), n(4096)]);
+        let rows = list([list([key.clone(), n(4097)]), visible.clone()]);
+        let mut find = |wanted: &Value| e.find_under_bound(
+            rows.clone(), 2, wanted, &bound, &Value::Nil, &globe);
+        assert!(identical(&find(&key).unwrap(), &visible));
+        let [_, _, real, _] = base::fields(&bound).unwrap();
+        let [_, Value::Pair(digits), _] = base::fields(&real).unwrap() else { unreachable!() };
+        digits.borrow_mut().1 = Value::Nil;
+        assert!(matches!(find(&key), Some(Value::Nil)));
+        digits.borrow_mut().0 = symbol("bad");
+        assert!(find(&key).is_none());
+        assert!(matches!(find(&symbol("other")), Some(Value::Nil)));
     }
 
     #[cfg(rbel_startup_images)]
