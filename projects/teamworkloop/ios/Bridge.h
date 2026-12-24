@@ -1,7 +1,8 @@
 #include <stdbool.h>
 #include <stdint.h>
-void * _Nullable room_new(void);
-char * _Nullable room_receive(void * _Nonnull, const char * _Nonnull);
+void * _Nullable room_new(bool resuming);
+bool room_update(void * _Nonnull, int64_t id, int64_t parent, bool open);
+// Write visible IDs in display order. A negative count indicates failure.
+intptr_t room_publish(void * _Nonnull, int64_t * _Nullable ids, intptr_t capacity);
 bool room_can_send(void * _Nonnull, int64_t);
-void room_release(char * _Nonnull);
 void room_free(void * _Nonnull);

@@ -129,7 +129,8 @@ impl RbelHost {
         self.eval_text_arguments(receiver, &[text])
     }
 
-    fn eval_text_arguments(&mut self, receiver: &str, texts: &[&str]) -> Result<RbelValue, String> {
+    /// Call a receiver with separate text arguments supplied as data.
+    pub fn eval_text_arguments(&mut self, receiver: &str, texts: &[&str]) -> Result<RbelValue, String> {
         let receiver = document_repl::read_one(&mut self.evaluator, receiver)?;
         // Construct quoted arguments directly, without putting any text in source.
         let arguments = texts.iter().map(|text| eval::list([eval::symbol("quote"), eval::text_value(text)]));

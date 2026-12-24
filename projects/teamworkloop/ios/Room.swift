@@ -58,6 +58,7 @@ final class Room {
   private let socket: NWConnection
   private let runtime: UnsafeMutableRawPointer
   private var buffer = Data()
+  private var channels = [Int: Channel]()
   private var authenticated = false
   private let resuming: Bool
   private var waitingForSync = false
@@ -74,7 +75,7 @@ final class Room {
   ) {
     guard let cert = invitation.certificate, let port = NWEndpoint.Port(rawValue: port),
       invitation.token.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
-      let runtime = room_new()
+      let runtime = room_new(resuming)
     else { return nil }
     self.runtime = runtime
     self.resuming = resuming
@@ -133,10 +134,14 @@ final class Room {
     deliver(.failed(text))
   }
 
-  private func evaluate(_ line: String) -> String? {
-    guard !line.utf8.contains(0), let result = room_receive(runtime, line) else { return nil }
-    defer { room_release(result) }
-    return String(validatingCString: result)
+  private func publishDirectory() -> Bool {
+    var ids = [Int64](repeating: 0, count: channels.count)
+    let count = room_publish(runtime, &ids, channels.count)
+    guard count >= 0 else { return false }
+    let visible = ids.prefix(count).compactMap { channels[Int($0)] }
+    guard visible.count == count else { return false }
+    deliver(.list(visible))
+    return true
   }
 
   func send(_ text: String, in room: Int, request: String) {
@@ -172,8 +177,8 @@ final class Room {
       if let data { self.buffer.append(data) }
       while let end = self.buffer.firstIndex(of: 10) {
         let bytes = self.buffer[..<end]
-        guard bytes.count <= self.limit, let line = String(data: bytes, encoding: .utf8),
-          self.receive(line)
+        guard bytes.count <= self.limit, !bytes.contains(0),
+          String(validating: bytes, as: UTF8.self) != nil, self.receive(bytes)
         else {
           self.fail("Unable to read the room. Check the invitation and room version.")
           return
@@ -190,9 +195,8 @@ final class Room {
     }
   }
 
-  private func receive(_ line: String) -> Bool {
-    guard let result = evaluate(line),
-      let f = try? JSONSerialization.jsonObject(with: Data(result.utf8)) as? [Any],
+  private func receive(_ bytes: Data) -> Bool {
+    guard let f = try? JSONSerialization.jsonObject(with: bytes) as? [Any],
       let kind = f.first as? String
     else { return false }
     if !authenticated {
@@ -222,23 +226,25 @@ final class Room {
       else { return false }
       hasCursor = true
       deliver(.cursor(value))
-    case "list":
-      guard f.count == 2, let rows = f[1] as? [[Any]] else { return false }
-      deliver(.list(rows.compactMap(Channel.init)))
-    case "post":
-      guard f.count == 7, let n = f[1] as? Int, let id = (f[2] as? [Any])?.last as? Int,
-        let author = f[3] as? String, let text = f[4] as? String
+    case "conversation":
+      guard f.count >= 2, let row = f[1] as? [Any], row.count >= 5,
+        let channel = Channel(row), let status = row[4] as? String
       else { return false }
-      let source = (f[5] as? [Any])?.last as? Int
-      deliver(.post(n, Post(id: id, author: author, text: text, source: source), f[6] as? String))
+      let staging = resuming && !historyReady
+      guard !staging || channels[channel.id] == nil,
+        room_update(runtime, Int64(channel.id), Int64(channel.parent), status == "open")
+      else { return false }
+      channels[channel.id] = channel
+      if !staging { return publishDirectory() }
+    case "message":
+      // Timestamp, attachments and work updates can follow the conversation ID.
+      guard f.count >= 7, let id = (f[1] as? [Any])?.last as? Int,
+        let author = f[2] as? String, let text = f[3] as? String, let room = f[6] as? Int
+      else { return false }
+      let source = (f[4] as? [Any])?.last as? Int
+      deliver(.post(room, Post(id: id, author: author, text: text, source: source), f[5] as? String))
     case "ready":
-      guard !historyReady, !resuming || hasCursor else { return false }
-      if resuming {
-        guard f.count == 2, let rows = f[1] as? [[Any]] else { return false }
-        let channels = rows.compactMap(Channel.init)
-        guard channels.count == rows.count else { return false }
-        deliver(.list(channels))
-      }
+      guard !historyReady, !resuming || (hasCursor && publishDirectory()) else { return false }
       historyReady = true
       if !waitingForStops { deliver(.ready) }
     case "stops-ready":
@@ -251,3 +257,41 @@ final class Room {
     return true
   }
 }
+
+#if SIMULATOR_TEST && targetEnvironment(simulator)
+  extension Room {
+    // Exercise the real decoder and directory without opening another socket.
+    static func checkFrames(_ invitation: Invitation) {
+      var events = [Event]()
+      let room = Room(
+        host: "127.0.0.1", port: invitation.port!, invitation: invitation,
+        resuming: true, cursor: nil, deliver: { events.append($0) })!
+      func receive(_ line: String) -> Bool { room.receive(Data(line.utf8)) }
+
+      precondition(receive(#"["desktop-v2","dan",["dan"],false]"#))
+      precondition(receive(#"["sync","delta"]"#))
+      events.removeAll()
+      precondition(receive(#"["conversation",[65536,"Thread",1,8,"open",9],null]"#))
+      precondition(receive(#"["conversation",[1,"Root",0,0,"open",0],null]"#))
+      precondition(events.isEmpty && !room_can_send(room.runtime, 65536))
+      precondition(!receive(#"["ready"]"#))
+      precondition(receive(#"["cursor","00000000-0000-0000-0000-000000000001"]"#))
+      precondition(receive(#"["ready"]"#))
+      guard events.count == 3, case .list(let rows) = events[1], case .ready = events[2],
+        rows.map({ $0.id }) == [1, 65536], room_can_send(room.runtime, 65536)
+      else { preconditionFailure("Incomplete resume directory") }
+
+      for suffix in ["", ",1710000000000,[]"] {
+        let line = #"["message",["launch","message",2],"dan","Hi\u0000✅",["launch","message",1],"r",65536"#
+        precondition(receive(line + suffix + "]"))
+        guard case .post(65536, let post, "r") = events.last, post.id == 2, post.source == 1,
+          post.author == "dan", post.text == "Hi\0✅"
+        else { preconditionFailure("Misrouted message") }
+      }
+      precondition(receive(#"["conversation",[1,"Root",0,0,"archived",0],null]"#))
+      guard case .list(let remaining) = events.last, remaining.isEmpty,
+        !room_can_send(room.runtime, 65536)
+      else { preconditionFailure("Archived parent still visible") }
+    }
+  }
+#endif
