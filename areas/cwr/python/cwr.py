@@ -2,7 +2,6 @@
 import importlib.util
 import json
 import math
-from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -38,23 +37,9 @@ class CwrRuntime:
                    ROOT / "areas/cwr/adapters/openrouter-decisions.rbel.md", Path(program)]
         return [(str(path), path.read_text(encoding="utf-8")) for path in dict.fromkeys(sources)]
 
-    @contextmanager
-    def _arguments(self, args):
-        """Keep argument data out of RBel source and release it after this call."""
-        if not args:
-            yield ""
-            return
-        self.host.capabilities["cwr/argument"] = args.__getitem__
-        try:
-            yield "".join(f' (rbel/capability "cwr/argument" {i})' for i in range(len(args)))
-        finally:
-            del self.host.capabilities["cwr/argument"]
-
     def run(self, program, function, *args):
-        with self._arguments(args) as arguments:
-            return self.host.eval_documents(
-                self._documents(program), "(" + function + arguments + ")",
-            )
+        """Call a trusted RBel receiver with separate text arguments."""
+        return self.host.eval_documents_texts(self._documents(program), function, *args)
 
     def responses(self, endpoint, model, input):
         # Structured input is already a complete Python value. The RBel

@@ -52,6 +52,9 @@ with patch.object(json, "loads", side_effect=AssertionError("unexpected JSON rea
     assert host.eval_text('(fn (x) (rbel/capability "echo" x))', "\ufeff" + text) == "\ufeff" + text
     assert host.eval_documents([], '"null"') == "null"
     assert host.eval_documents_text([], receiver, "s") == "s"
+    assert host.eval_documents_texts([], "(fn () \"zero\")") == "zero"
+    assert host.eval_documents_texts([], receiver, "") == ""
+    assert host.eval_documents_texts([], "(fn (a b c) (append a b c))", text, "", "終") == text + "終"
 
 # A reused evaluator shares bindings across expression and data calls.
 session = RbelHost(wasm, {}, reuse_evaluator=True)
@@ -83,7 +86,7 @@ counter = [("counter.rbel.md", """```rbel code
   (do (set session/count (+ session/count 1)) session/count))
 ```
 """)]
-assert session.eval_documents_text(counter, "session/next", "café") == 1
+assert session.eval_documents_texts(counter, "session/next", "café") == 1
 assert session.eval_text("session/next", "second call") == 2
 other = RbelHost(wasm, {}, reuse_evaluator=True)
 assert other.eval_documents_text(counter, "session/next", "other session") == 1
@@ -101,6 +104,21 @@ except ValueError as error:
 else:
     raise AssertionError("unclosed RBel document unexpectedly succeeded")
 assert session.eval_text("session/next", "original evaluator") == 3
+
+# A malformed final argument must fail before any document code runs.
+calls_before = list(calls)
+probe = [("probe.rbel.md", '```rbel code\n(rbel/capability "fail" "ran")\n```')]
+session.capabilities["fail"] = fail
+frame = session._document_frame(probe) + session._field(receiver) + session._field("ok")
+for bad, expected in [(b"\x01", "truncated"), (session._field("x")[:-1] + b"\xff", "UTF-8")]:
+    try:
+        session._invoke(session.run_documents_texts, frame + bad)
+    except ValueError as error:
+        assert expected in str(error), str(error)
+    else:
+        raise AssertionError("malformed field was accepted")
+assert calls == calls_before
+assert session.eval_text("session/next", "still installed") == 4
 
 # Use the actual RBel loader: unnamed/type=code blocks, pending code, and
 # RBel-looking fences inside a longer non-RBel block follow document semantics.
@@ -153,13 +171,32 @@ assert requests[-1]["body"]["input"] == structured
 prompt = 'a "quote" and a newline\n café 🚀\0'
 assert runtime.responses("https://example.test/responses", "model", prompt) == {"ok": True}
 assert requests[-1]["body"] == {"model": "model", "input": prompt}
-assert "cwr/argument" not in runtime.host.capabilities
+assert set(runtime.host.capabilities) == {"http"}
 try:
     runtime.run_adapter("missing/function", "unused")
 except ValueError:
-    assert "cwr/argument" not in runtime.host.capabilities
+    assert set(runtime.host.capabilities) == {"http"}
 else:
     raise AssertionError("missing function unexpectedly succeeded")
+# An HTTP request crosses the bridge once, with no per-argument JSON callback.
+with patch.object(json, "loads", side_effect=AssertionError("unexpected JSON read")), \
+     patch.object(json, "dumps", side_effect=AssertionError("unexpected JSON write")):
+    posted = []
+    def capture(endpoint, body):
+        posted.append((endpoint, body))
+        return "received"
+
+    direct = cwr.CwrRuntime(wasm, capture)
+    assert direct.run_adapter("cwr/adapters/openresponses/create", "url", "m", "") == "received"
+assert len(posted) == 1 and posted[0][0] == "url"
+assert json.loads(posted[0][1]) == {"model": "m", "input": ""}
+try:
+    runtime.run_adapter("missing/function", 42)
+except TypeError as error:
+    assert "strings" in str(error)
+else:
+    raise AssertionError("non-text argument was coerced")
+
 # Uninspected fields must reach the next reader without rounding or reformatting.
 raw = '{ "score":1.00000000000000001, "small":1e-400 }'
 def echo_body(endpoint, body):

@@ -280,13 +280,17 @@ pub unsafe extern "C" fn rbel_eval_texts(input: *const u8, size: usize,
 }
 
 fn apply_texts(host: &mut RbelHost, input: &[u8], receiver_size: usize) -> Result<super::RbelValue, String> {
-    let (receiver, mut data) = input.split_at_checked(receiver_size).ok_or("invalid text receiver length")?;
+    let (receiver, data) = input.split_at_checked(receiver_size).ok_or("invalid text receiver length")?;
     let receiver = std::str::from_utf8(receiver).map_err(|_| "text receiver is not UTF-8")?;
+    host.eval_text_arguments(receiver, &read_texts(data)?)
+}
+
+fn read_texts(mut data: &[u8]) -> Result<Vec<&str>, String> {
     let mut texts = Vec::new();
     while !data.is_empty() {
         texts.push(read_text(&mut data)?);
     }
-    host.eval_text_arguments(receiver, &texts)
+    Ok(texts)
 }
 
 // Evaluate an expression, or call a receiver when text arguments follow it.
@@ -410,13 +414,28 @@ pub unsafe extern "C" fn rbel_eval_documents(input: *const u8, size: usize,
 #[no_mangle]
 pub unsafe extern "C" fn rbel_eval_documents_text(input: *const u8, size: usize,
                                                    output: *mut u8, capacity: usize) -> i32 {
-    let evaluate = || -> Result<(RbelHost, String), String> {
-        let mut input = std::slice::from_raw_parts(input, size);
+    document_call(std::slice::from_raw_parts(input, size), output, capacity, false)
+}
+
+// Each argument has its own byte length, so zero arguments and one empty
+// argument are distinct. Validate all fields before running document code.
+#[no_mangle]
+pub unsafe extern "C" fn rbel_eval_documents_texts(input: *const u8, size: usize,
+                                                    output: *mut u8, capacity: usize) -> i32 {
+    document_call(std::slice::from_raw_parts(input, size), output, capacity, true)
+}
+
+unsafe fn document_call(mut input: &[u8], output: *mut u8, capacity: usize, framed: bool) -> i32 {
+    let mut evaluate = || -> Result<(RbelHost, String), String> {
         let documents = read_documents(&mut input)?;
         let receiver = read_text(&mut input)?;
-        let text = std::str::from_utf8(input).map_err(|_| "text argument is not UTF-8")?;
+        let texts = if framed {
+            read_texts(input)?
+        } else {
+            vec![std::str::from_utf8(input).map_err(|_| "text argument is not UTF-8")?]
+        };
         let mut host = document_host(documents)?;
-        let result = evaluation_result(host.eval_text_value(receiver, text)?)?;
+        let result = evaluation_result(host.eval_text_arguments(receiver, &texts)?)?;
         Ok((host, result))
     };
 
