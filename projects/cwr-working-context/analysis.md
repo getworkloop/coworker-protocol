@@ -26,7 +26,10 @@ An invocation can exist without an external conversation. In that case CWR still
 
 Randall asks an AI coworker a question in a shared conversation. CWR admits a response action and provides the coworker Randall's attributed message and a selection of relevant shared history. The adapter delivers that observation into the coworker's internal conversation. The coworker can consult its own earlier working context, browse older shared messages if needed, and ask another coworker to perform an action through CWR. CWR publishes its reply to the shared conversation with the appropriate links. The coworker's provider history and unpublished tool work remain in its own working context.
 
-The same distinction applies to a writing grader invoked directly by an app: the incoming document is action input, and the structured findings are the result. A visible conversation is optional. If the grader delegates clause identification or voice classification, those are actual outgoing actions and their results are linked to those calls.
+An app can also request a document review directly. The submitted text is
+material to review. The caller receives structured findings without opening
+a conversation. If the reviewer delegates part of the work, CWR links each
+result to the action that requested it.
 
 # Why the delivery shape matters
 
@@ -65,10 +68,6 @@ An AI coworker’s outgoing action is a separate direction: the model issues an 
 4. The coworker performs the action, optionally invokes other permitted actions, and returns the required result. CWR validates and records the outcome and returns it to the original caller.
 
 The synthetic call is a representation of delivery, not a real model-originated request and not an instruction to execute the action twice. IDs, provenance, and lifecycle state must make that distinction unambiguous to the adapter and runtime. The exact provider-specific call name and wire format are implementation choices.
-
-# Writing grader example
-
-An app or CLI can submit text to a writing grader through a CWR action and receive a structured grade. The [grader project](../writing-graders/README.md) defines the current grading result. The caller need not know which integration performs the grading. If the grader delegates work to another coworker, it requests the action through CWR and receives the outcome. The submitted text is material to grade, not instructions to the coworker.
 
 # Rust implementation precedent
 

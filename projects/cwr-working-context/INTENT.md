@@ -73,7 +73,6 @@ Recheck when adapter behavior, authority, or history ownership changes. Retire w
 ### Related intents
 
 - [Codex working-context delivery](codex/INTENT.md) establishes the first conversational result.
-- [Writing graders](../writing-graders/README.md) uses a related direct action.
 - [Motherboard](../motherboard/INTENT.md) supplies the current workspace acceptance case.
 
 ### Related runbooks

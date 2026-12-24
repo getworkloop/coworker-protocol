@@ -1,7 +1,6 @@
 # Ordered source matching
 
-Locate a clause in prepared text through the same public Bel call used by the
-writing reviewer's proposed RBel matcher. Both sources contain 1,006 characters.
+Locate a clause in prepared text. Both sources contain 1,006 characters.
 The first match starts at zero and the second starts after 1,000 characters.
 The benchmark checks the exact offsets and times the search in a warm evaluator.
 
