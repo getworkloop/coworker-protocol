@@ -6,6 +6,35 @@ connect that piece to the next. If a reader has to scroll past an entire
 implementation before learning why its parts exist, move the explanation
 next to the parts it describes.
 
+## Common RBel pitfalls
+
+When reviewing a library, start with what a caller can see. A file keeps
+its definitions local by default. Use a [named namespace](rbel.rbel.md#choosing-what-a-document-shares)
+when another file needs to call one of them. Put the declaration first,
+even before examples. This guide exports one transcript lookup below.
+
+```rbel code=transcript-namespace
+(namespace transcript)
+```
+
+| Common mistake | What to write instead | Why |
+| --- | --- | --- |
+| Start a library with `(namespace nil)` | Start with `(namespace transcript)` and [export the public function](#let-examples-carry-the-explanation) after defining it. | A global helper can replace another file’s binding. |
+| `(load "style-guide.rbel.md")` | `(require "style-guide.rbel.md")` | Bare `load` is unbound. [Use `bel/load`](rbel.rbel.md#startup-and-loading) for a deliberate reload. |
+| Copy `(def latest (lines) (first lines))` into new code | `(define-function latest (lines) (first lines))` | The short forms still work. Prefer [`define-function`, `function` and `define-macro`](#define-functions-and-macros) for readability. |
+| `(prepend 'ready '(started))` | `(prepend '(started) 'ready)` | [RBel takes the list first](#put-the-data-first). Reversing the arguments can produce an improper list. |
+| Pass `(list 'array "ready")` between functions | Pass `(list "ready")` and [encode at the boundary](#keep-json-at-the-boundary). | A list consumer sees the tag as an extra item. |
+| Use a string schema for an empty list of messages | Use an array schema. | The same `nil` can encode as `""`, `[]`, `{}` or `false`. |
+| Run `rbel test-pitfalls.rbel.md` and assume the examples passed | Run `rbel test` with the example name. | Ordinary loads skip example fences. |
+
+Try the [checked examples](test-pitfalls.rbel.md) from the repository root.
+The [runner](cli.rbel.md#running-tests) checks each named example in a
+fresh environment and reports the expected and actual values on failure.
+
+```sh
+coworkers/bin/rbel test transcript-exports transcript-order catalog-empty-values
+```
+
 ## Give the work a name
 
 Choose a short title that names the subject. Imagine a coworker scanning
@@ -210,6 +239,7 @@ work together.
 
 A transcript stores the newest line first. To add a line, `prepend`
 puts it before the existing lines and leaves the original list intact.
+This guide keeps the helper private.
 
 ```rbel code=add-transcript-line
 (define-function add-transcript-line (transcript line)
@@ -218,10 +248,12 @@ puts it before the existing lines and leaves the original list intact.
 
 The prompt shows the newest line. Since `first` returns `nil` for an empty
 list, the prompt can use the same lookup before and after the first entry.
+Export this lookup so a caller can use `transcript/latest-transcript-line`.
 
 ```rbel code=latest-transcript-line
 (define-function latest-transcript-line (transcript)
   (first transcript))
+(export latest-transcript-line)
 ```
 
 After adding a line, `rest` gives us the previous transcript.
