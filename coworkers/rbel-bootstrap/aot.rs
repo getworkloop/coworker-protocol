@@ -1102,6 +1102,8 @@ impl Plan {
                 if let [prefix @ Value::Pair(_), tail] = args {
                     return Ok(lists::Append::start(target, prefix, tail, &mut turn.append));
                 }
+                // Keep the original combined scan limit inside a scheduled turn.
+                return (self.code)(evaluator, args);
             }
         }
         self.execute(evaluator, target, args, machine)
@@ -1147,7 +1149,24 @@ impl Plan {
                     }
                 }
             }
-            return (self.code)(evaluator, args);
+            let result = (self.code)(evaluator, args)?;
+            #[cfg(rbel_startup_images)]
+            if result.is_none() && std::ptr::fn_addr_eq(self.code, try_append as Native)
+                && !super::function_observer::active()
+            {
+                let Some((tail, prefixes)) = args.split_last() else { return Ok(None) };
+                if !super::super::planner::repeated_prefix(prefixes) { return Ok(None); }
+                // Each guarded binary call copies a fresh spine and preserves
+                // its tail. Publish only after all copies succeed.
+                let mut output = tail.clone();
+                for prefix in prefixes.iter().rev() {
+                    let Some(Step::Done(next)) = try_append(evaluator, &[prefix.clone(), output])?
+                    else { return Ok(None) };
+                    output = next;
+                }
+                return Ok(Some(Step::Done(output)));
+            }
+            return Ok(result);
         }
         let Some(unit) = trusted_unit(evaluator) else { return Ok(None); };
         let Some(total) = whole_sum(args) else { return Ok(None); };
@@ -3879,6 +3898,35 @@ mod tests {
         let mut actual = evaluator.runtime_call("append", arguments).unwrap();
         for _ in 0..128 { actual = cdr(&actual).unwrap(); }
         crate::assert_value(&actual, "tail");
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn repeated_append_reads_large_signed_literals_and_shares_only_the_tail() {
+        if !crate::eval::planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        for n in [4096, -4097, 9999] {
+            let value = crate::document_repl::read_one(&mut e, &n.to_string()).unwrap();
+            assert_eq!(crate::eval::integer(&value), Some(n));
+            assert_eq!(e.format_value(value).unwrap(), n.to_string());
+        }
+        let form = crate::document_repl::read_one(&mut e, "(<= 1 4096)").unwrap();
+        crate::assert_value(&e.evaluate_bel(form).unwrap(), "t");
+
+        let item = list([symbol("element")]);
+        let prefix = list(std::iter::repeat_n(item.clone(), 1024));
+        let tail = Value::pair(symbol("end"), symbol("opaque"));
+        let mut value = e.runtime_call("append", vec![prefix.clone(), prefix.clone(), tail.clone()]).unwrap();
+        let first = value.clone();
+        for _ in 0..2 {
+            assert!(!identical(&value, &prefix));
+            for _ in 0..1024 {
+                assert!(identical(&car(&value).unwrap(), &item));
+                value = cdr(&value).unwrap();
+            }
+            assert!(!identical(&first, &value));
+        }
+        assert!(identical(&value, &tail));
     }
 
     #[test]

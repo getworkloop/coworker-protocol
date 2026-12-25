@@ -1048,6 +1048,7 @@ mod tests {
         evaluator.runtime_form(mutation).unwrap();
         let one = Reader::new("(lit num (+ (t) (t)) (+ nil (t)))").read_one().unwrap();
         assert_eq!(evaluator.format_value(one).unwrap(), "X");
+        assert!(!evaluator.stable_embedded_printer_spelling());
         assert_eq!(evaluator.format_value(eval::text_value("line\nbreak")).unwrap(), "X");
         assert_eq!(evaluator.format_value(eval::list([eval::symbol("a")])).unwrap(), "X");
     }
