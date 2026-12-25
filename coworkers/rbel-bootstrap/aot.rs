@@ -211,21 +211,33 @@ fn signed_whole_length(value: &Value, limit: usize, expected_sign: &str) -> Opti
 }
 
 fn signed_whole_digits(value: &Value, expected_sign: &str) -> Option<Value> {
+    let [sign, numerator, denominator] = real_digits(value)?;
+    (named(&sign, expected_sign) && unary_length(denominator, 1) == Some(1)).then_some(numerator)
+}
+
+fn real_digits(value: &Value) -> Option<[Value; 3]> {
     let [literal, kind, real, imaginary] = fixed_fields(value)?;
-    if !named(&literal, "lit") || !named(&kind, "num") {
-        return None;
-    }
-    let [sign, numerator, denominator] = fixed_fields(&real)?;
-    let [imaginary_sign, imaginary_numerator, imaginary_denominator] = fixed_fields(&imaginary)?;
-    if !named(&sign, expected_sign)
-        || !named(&imaginary_sign, "+")
-        || !matches!(imaginary_numerator, Value::Nil)
+    if !named(&literal, "lit") || !named(&kind, "num") { return None; }
+    let [sign, numerator, denominator] = fixed_fields(&imaginary)?;
+    if !named(&sign, "+") || !matches!(numerator, Value::Nil)
         || unary_length(denominator, 1) != Some(1)
-        || unary_length(imaginary_denominator, 1) != Some(1)
     {
         return None;
     }
-    Some(numerator)
+    fixed_fields(&real)
+}
+
+// Match decimal-ratio-text for standalone values beyond the printer's
+// short scan. Preserve the supplied ratio, even when it could be reduced.
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn wide_real_text(value: &Value) -> Option<String> {
+    let [sign, numerator, denominator] = real_digits(value)?;
+    let prefix = if named(&sign, "+") { "" } else if named(&sign, "-") { "-" } else { return None };
+    let d = unary_length(denominator, usize::MAX)?;
+    if d == 0 { return None; }
+    let n = unary_length(numerator, usize::MAX)?;
+    if n.max(d) <= 1024 || n == 0 { return None; }
+    Some(if d == 1 { format!("{prefix}{n}") } else { format!("{prefix}{n}/{d}") })
 }
 
 fn named(value: &Value, expected: &str) -> bool {
@@ -4644,6 +4656,20 @@ mod tests {
         let read = |e: &mut Evaluator, text: &str| crate::document_repl::read_one(e, text).unwrap();
         let value = read(&mut e, "4096/2");
         assert_eq!(crate::eval::integer(&value), Some(2048));
+        for text in ["4095/2", "-1/4096", "1025/1024", "-4096", "4096"] {
+            let value = read(&mut e, text);
+            assert_eq!(e.format_value(value).unwrap(), text);
+        }
+        let ratio = read(&mut e, "1025/2");
+        let [_, _, real, _] = fixed_fields(&ratio).unwrap();
+        let [_, _, denominator] = fixed_fields(&real).unwrap();
+        let Value::Pair(cell) = &denominator else { unreachable!() };
+        cell.borrow_mut().1 = denominator.clone();
+        let cyclic = wide_real_text(&ratio);
+        cell.borrow_mut().1 = Value::Nil;
+        assert!(cyclic.is_none());
+        assert_eq!(wide_real_text(&ratio).as_deref(), Some("1025"));
+
         let first = read(&mut e, "-0006/0004");
         let second = read(&mut e, "-0006/0004");
         crate::assert_value(&first, "(lit num (- (t t t) (t t)) (+ nil (t)))");
