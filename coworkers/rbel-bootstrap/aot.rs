@@ -207,6 +207,10 @@ pub(in crate::eval) fn negative_integer(value: &Value) -> Option<i128> {
 }
 
 fn signed_whole_length(value: &Value, limit: usize, expected_sign: &str) -> Option<usize> {
+    unary_length(signed_whole_digits(value, expected_sign)?, limit)
+}
+
+fn signed_whole_digits(value: &Value, expected_sign: &str) -> Option<Value> {
     let [literal, kind, real, imaginary] = fixed_fields(value)?;
     if !named(&literal, "lit") || !named(&kind, "num") {
         return None;
@@ -221,7 +225,7 @@ fn signed_whole_length(value: &Value, limit: usize, expected_sign: &str) -> Opti
     {
         return None;
     }
-    unary_length(numerator, limit)
+    Some(numerator)
 }
 
 fn named(value: &Value, expected: &str) -> bool {
