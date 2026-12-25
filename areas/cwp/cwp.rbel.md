@@ -334,6 +334,15 @@ executor receives or completes work.
 => (ask organizer (find--time))
 ```
 
+For scoped operations, [grant evaluation](grants.rbel.md) checks a
+recipient and an operation against the scopes supplied by the caller.
+The [conversation example](conversation-grants.rbel.md) uses the current
+branch and its ancestors alongside the runtime’s integration checks.
+
+```rbel code=scoped-grants
+(require "grants.rbel.md")
+```
+
 ## CWP Pack
 
 A pack bundles coworkers, resource templates and setup parameters for reuse.

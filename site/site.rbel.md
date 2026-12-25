@@ -43,7 +43,7 @@ Share the same snapshot across the protocol walkthroughs.
 
 (set site/protocol
   (site/documents
-    '("cwp/cwp" "cwp/declarations" "cwp/pack-composition" "cwr/runtime"
+    '("cwp/cwp" "cwp/declarations" "cwp/grants" "cwp/pack-composition" "cwr/runtime"
       "cwr/adapters/software" "cwr/adapters/codex-model" "cwr/adapters/codex-app-server"
       "cwr/scenarios/office/pack" "cwr/scenarios/office/chief"
       "cwr/scenarios/office/scheduler" "cwr/scenarios/office/delegation")))

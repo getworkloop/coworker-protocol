@@ -18,7 +18,7 @@ sources=(
   "$bootstrap"/{build.sh,compile_bel.py}
   "$bootstrap"/**/*.rs
   "$repo"/areas/rbel/**/*.(bel|rbel.md)
-  "$repo"/areas/cwp/{cwp,declarations,pack-composition}.rbel.md
+  "$repo"/areas/cwp/{cwp,declarations,grants,pack-composition}.rbel.md
   "$repo"/areas/cwr/{builtin,runtime,adapters/software,adapters/terminal}.rbel.md
   "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md
 )

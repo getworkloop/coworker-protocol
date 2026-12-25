@@ -192,3 +192,20 @@ source in the same batch as its confirmation or clarification.
         (record/with (third (rest row)) 'handled_locally t))) (third state))))
 (export handled)
 ```
+
+## Find the scopes for a conversation
+
+Walk the current directory from the conversation to its root. A missing
+parent or a cycle invalidates the whole path. The host passes these IDs
+to [CWP](../../areas/cwp/grants.rbel.md) when checking a grant.
+
+```rbel code
+(define-function ancestry (directory id)
+  (let path nil
+    (while (> id 0)
+      (when (contains? path id) (error 'invalid-ancestry))
+      (let row (or (get id directory) (error 'unknown-conversation))
+        (set path (prepend path id) id (third row))))
+    path))
+(export ancestry)
+```
