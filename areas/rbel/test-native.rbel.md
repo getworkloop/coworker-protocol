@@ -2326,6 +2326,13 @@ Region declines bel global get alias and preserves lookup.
 => t
 ```
 
+Repeated append reads large signed literals and shares only the tail.
+
+```rbel example=native-repeated-append-reads-large-signed-literals-and-shares-only-the-tail
+(rust/test "eval::base::aot::tests::repeated_append_reads_large_signed_literals_and_shares_only_the_tail")
+=> t
+```
+
 Reverse character lookup materializes and reuses entry.
 
 ```rbel example=native-reverse-character-lookup-materializes-and-reuses-entry
