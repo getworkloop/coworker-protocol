@@ -6913,11 +6913,18 @@ mod map_continuation_tests {
     fn evaluate(e: &mut Evaluator, args: &[Value; 6]) -> Result<Value> {
         e.runtime_call("applyf", args.to_vec())
     }
+    fn tagged_rows(names: &str) -> Value {
+        let tag = read(r#"(lit num foreign integer (foreign-integer "9007199254740993"))"#);
+        let [a, b, c] = fixed_fields(&read(names)).unwrap();
+        list([a, b, c].map(|x| list([x, tag.clone()])))
+    }
     fn warm() -> Option<(Evaluator, [Value; 6])> {
         let mut e = Evaluator::for_stdin_document().unwrap();
         if !e.stable_embedded_printer_spelling() { return None; }
-        let callback = read(r#"(lit clo ((saved lit num foreign integer (foreign-integer "9007199254740993"))) (x) x)"#);
-        let args = arguments(&mut e, read("(a b c)"), callback);
+        // Exercise public map by putting a compact value in a row.
+        // An unused compact capture no longer forces public execution.
+        let callback = read("(lit clo nil (x) (bel/car x))");
+        let args = arguments(&mut e, tagged_rows("(a b c)"), callback);
         for _ in 0..2 { crate::assert_value(&evaluate(&mut e, &args).unwrap(), "(a b c)"); }
         hits();
         crate::assert_value(&evaluate(&mut e, &args).unwrap(), "(a b c)");
@@ -6939,10 +6946,9 @@ mod map_continuation_tests {
         let rows = read("(a b z)");
         let Value::Pair(head) = &rows else { unreachable!() };
         let last = cdr(&cdr(&rows).unwrap()).unwrap();
-        let env = list([Value::pair(symbol("rows"), rows.clone()),
-            read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
-        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(bel/mem x rows)")]);
-        let args = arguments(&mut e, read("(a z missing)"), callback);
+        let env = list([Value::pair(symbol("rows"), rows.clone())]);
+        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(bel/mem (bel/car x) rows)")]);
+        let args = arguments(&mut e, tagged_rows("(a z missing)"), callback);
         for _ in 0..2 {
             assert!(identical(&e.runtime_call("mem", vec![symbol("z"), rows.clone()]).unwrap(), &last));
         }
@@ -6976,10 +6982,9 @@ mod map_continuation_tests {
         // 'in' passes a fresh rest list to the private mem. Track that list
         // by the first captured value, since each callback owns a new spine.
         let env = list([read("(alpha . probe-alpha)"), read("(beta . probe-beta)"),
-            read("(omega . probe-omega)"),
-            read(r#"(opaque lit num foreign integer (foreign-integer "9007199254740993"))"#)]);
-        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(bel/in x alpha beta omega)")]);
-        let args = arguments(&mut e, read("(probe-alpha probe-omega missing)"), callback);
+            read("(omega . probe-omega)")]);
+        let callback = list([symbol("lit"), symbol("clo"), env, read("(x)"), read("(bel/in (bel/car x) alpha beta omega)")]);
+        let args = arguments(&mut e, tagged_rows("(probe-alpha probe-omega missing)"), callback);
         let _ = evaluate(&mut e, &args).unwrap();
         hits();
         predicate_loop::TRACKED.set(usize::MAX);
