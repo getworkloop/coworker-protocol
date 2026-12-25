@@ -543,8 +543,16 @@ fn short_request_finishes_during_symbol_to_text() {
     panic!("no progress")
 }
 
+// remove prepares its comparison closure before the scan. Advance
+// past that setup so interleaving and cancellation exercise the cursor.
+fn inside_walk(op: &str) -> NonZeroUsize {
+    steps(if op == "remove" { 1060 } else { 64 })
+}
+
 fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
-    let input = if matches!(op, "all?" | "filter") {
+    let input = if op == "remove" {
+        format!("(remove '({}) 'z)", "x ".repeat(n))
+    } else if matches!(op, "all?" | "filter") {
         format!("({op} '({}) pair?)", "(x) ".repeat(n))
     } else if matches!(op, "find" | "any?") {
         format!("({op} '({}) pair?)", "x ".repeat(n))
@@ -559,7 +567,7 @@ fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
 fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
     match op {
         "find" | "any?" => assert!(value.items().unwrap().is_empty()),
-        "filter" => assert_eq!(value.items().unwrap().len(), n),
+        "filter" | "remove" => assert_eq!(value.items().unwrap().len(), n),
         "length" => assert_eq!(value.integer_text(), Some(n.to_string())),
         "list?" | "string?" | "all?" => assert_eq!(value.as_symbol(), Some("t")),
         "reverse" => {
@@ -576,7 +584,7 @@ fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
 #[test]
 fn list_walks_charge_one_dispatch_per_256_cells() {
     for op in [
-        "length", "list?", "reverse", "string?", "find", "any?", "all?", "filter",
+        "length", "list?", "reverse", "string?", "find", "any?", "all?", "filter", "remove",
     ] {
         let mut first = None;
         for n in [255usize, 256, 257, 512, 513] {
@@ -608,10 +616,10 @@ fn list_walks_charge_one_dispatch_per_256_cells() {
 fn short_request_finishes_inside_each_list_walk() {
     let mut reader = RbelHost::new().unwrap();
     for op in [
-        "length", "list?", "reverse", "string?", "find", "any?", "all?", "filter",
+        "length", "list?", "reverse", "string?", "find", "any?", "all?", "filter", "remove",
     ] {
         let n = 32768;
-        let Turn::Suspended(partial) = list_job(op, n).resume(steps(64)).unwrap() else {
+        let Turn::Suspended(partial) = list_job(op, n).resume(inside_walk(op)).unwrap() else {
             panic!("{op} did not yield")
         };
         let mut queue = HostScheduler::new(steps(2), steps(2));
@@ -712,9 +720,9 @@ fn string_walk_respects_redefined_character_predicate() {
 
 #[test]
 fn cancel_suspended_list_walk() {
-    for op in ["string?", "find", "any?", "all?", "filter"] {
+    for op in ["string?", "find", "any?", "all?", "filter", "remove"] {
         let mut host = RbelHost::new().unwrap();
-        let mut queue = HostScheduler::new(steps(1), steps(64));
+        let mut queue = HostScheduler::new(steps(1), inside_walk(op));
         let id = submit(&mut queue, Request::Expression(list_job(op, 32768)));
         assert!(matches!(
             queue.run_one(&mut host),
@@ -764,8 +772,8 @@ fn find_walk_respects_redefined_pair_predicate() {
 }
 
 #[test]
-fn pair_walk_defers_unmatched_dotted_tails_to_bel() {
-    for op in ["find", "any?", "all?", "filter"] {
+fn list_searches_defer_unmatched_dotted_tails_to_bel() {
+    for op in ["find", "any?", "all?", "filter", "remove"] {
         check_dotted_search(op);
     }
 }
@@ -776,7 +784,8 @@ fn check_dotted_search(op: &str) {
     } else {
         "x "
     };
-    let form = format!("({op} '({}. end) pair?)", item.repeat(257));
+    let arg = if op == "remove" { "'x" } else { "pair?" };
+    let form = format!("({op} '({}. end) {arg})", item.repeat(257));
     let mut host = RbelHost::new().unwrap();
     let expected = host.eval_value(&form).err().unwrap();
     let mut job = host.start_evaluation(&form).unwrap();
@@ -897,4 +906,37 @@ fn filter_walk_handles_no_matches_and_redefined_pair_predicate() {
     host.eval_value("(def pair? (x) t)").unwrap();
     let (_, result) = finish(host.start_evaluation("(filter '(x) pair?)").unwrap());
     assert_eq!(result.items().unwrap()[0].as_symbol(), Some("x"));
+}
+
+#[test]
+fn remove_walk_keeps_order_and_defers_mixed_values() {
+    let xs = "x ".repeat(257);
+    for tail in ["last", "(last)"] {
+        let form = format!("(remove '(first {xs}{tail} x) 'x)");
+        let mut host = RbelHost::new().unwrap();
+        let sync = host.eval_value(&form).unwrap();
+        let (_, scheduled) = finish(host.start_evaluation(&form).unwrap());
+        for value in [sync, scheduled] {
+            let items = value.items().unwrap();
+            assert_eq!(items.len(), 2);
+            assert_eq!(items[0].as_symbol(), Some("first"));
+            if tail == "last" {
+                assert_eq!(items[1].as_symbol(), Some("last"));
+            } else {
+                assert_eq!(items[1].items().unwrap()[0].as_symbol(), Some("last"));
+            }
+        }
+    }
+}
+
+#[test]
+fn remove_walk_respects_custom_comparisons() {
+    let host = RbelHost::new().unwrap();
+    let form = "(bel/rem 'x '(x y) (fn (a b) nil))";
+    let (_, result) = finish(host.start_evaluation(form).unwrap());
+    assert_eq!(result.items().unwrap().len(), 2);
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(def = (a b) nil)").unwrap();
+    let (_, result) = finish(host.start_evaluation("(remove '(x y) 'x)").unwrap());
+    assert_eq!(result.items().unwrap().len(), 2);
 }

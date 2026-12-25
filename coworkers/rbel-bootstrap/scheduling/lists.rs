@@ -5,11 +5,16 @@ use crate::eval::Closure;
 
 const CHUNK: usize = 256;
 
+enum Filter {
+    Pair,
+    ExceptSymbol(Value),
+}
+
 enum Operation {
     Proper,
     FindPair { return_suffix: bool },
     AllPairs,
-    KeepPairs { last: Value },
+    Keep { test: Filter, last: Value },
     String { valid: bool },
     Reverse,
     Length(Value),
@@ -34,14 +39,22 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
         let [predicate, items @ Value::Pair(_)] = fixed_fields(operands)? else {
             return None;
         };
-        let (test, closure) = e.list_walk_target(&predicate, stack, globe)?;
-        if test.as_ref() != "pair" {
-            return None;
-        }
-        closure.aot.for_evaluator(e)?;
+        let filter = match e.list_walk_target(&predicate, stack, globe) {
+            Some((test, closure)) if test.as_ref() == "pair" => {
+                closure.aot.for_evaluator(e)?;
+                Filter::Pair
+            }
+            None if name.as_ref() == "keep" => {
+                Filter::ExceptSymbol(e.excluded_symbol(&predicate, stack, globe)?)
+            }
+            _ => return None,
+        };
         let operation = match name.as_ref() {
             "all" => Operation::AllPairs,
-            "keep" => Operation::KeepPairs { last: Value::Nil },
+            "keep" => Operation::Keep {
+                test: filter,
+                last: Value::Nil,
+            },
             "some" => Operation::FindPair {
                 return_suffix: true,
             },
@@ -141,8 +154,18 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
-                    Operation::KeepPairs { last } => {
-                        if fields.0.type_name() == "pair" {
+                    Operation::Keep { test, last } => {
+                        let keep = match test {
+                            Filter::Pair => fields.0.type_name() == "pair",
+                            Filter::ExceptSymbol(key) => {
+                                if !matches!(fields.0, Value::Symbol(_)) {
+                                    drop(fields);
+                                    return self.decline(e);
+                                }
+                                !identical(&fields.0, key)
+                            }
+                        };
+                        if keep {
                             // Only the fresh output spine is private. Link it in
                             // order so finishing never needs a second traversal.
                             let next = Value::pair(fields.0.clone(), Value::Nil);
@@ -203,7 +226,7 @@ impl Walk {
             _ if !proper => return self.decline(e),
             Operation::AllPairs => Value::truth(true),
             Operation::FindPair { .. } => Value::Nil,
-            Operation::Reverse | Operation::KeepPairs { .. } => self.output,
+            Operation::Reverse | Operation::Keep { .. } => self.output,
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
         };
         complete(e, self.call, result)

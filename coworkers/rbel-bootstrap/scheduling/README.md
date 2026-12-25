@@ -57,6 +57,8 @@ For `(find items pair?)` and `(any? items pair?)`, the cursor checks up to 256 e
 
 For `(filter items pair?)`, the cursor adds matching elements to a private list in input order. Each dispatch visits up to 256 input cells. The new list shares the original elements and needs no final reversal.
 
+For `(remove items 'x)` on a list of non-nil symbols, the same cursor skips matching symbols. It verifies the comparison closure that `bel/rem` passes to `bel/keep`, including the captured equality primitive and the live negation function. Building the closure still takes separate dispatches. A non-symbol or nil element sends the original call back to Bel, which can repeat the scan in one turn.
+
 If any of these operations reaches an improper tail, it falls back to Bel for error handling. Other predicates keep their existing evaluation paths.
 
 These batches apply when the evaluator can verify the standard library definitions and execution context. Redefinitions, tracing through selected function profiles, nested evaluation and other execution paths may use ordinary evaluation. Parsing, releasing lists and cancelling the owning host remain synchronous.

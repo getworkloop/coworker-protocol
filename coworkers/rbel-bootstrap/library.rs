@@ -1558,14 +1558,42 @@ impl Evaluator {
         Some(())
     }
 
-    // The resumable path accepts only live, shape-only library calls.
+    // bel/rem passes (fn (_) (bel/no (f _ x))) to bel/keep. Check the
+    // live callback and captures, including an optional comparator.
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    pub(super) fn excluded_symbol(&mut self, predicate: &Value, stack: &Value, globe: &Value) -> Option<Value> {
+        use base::fields;
+        let [tag, kind, env, params, body] = fields(predicate)?;
+        let [arg] = fields(&params)?;
+        let [negate, comparison] = fields(&body)?;
+        let [function, left, right] = fields(&comparison)?;
+        let [_, _, _] = fields(&env)?;
+        if !identical(&tag, &symbol("lit")) || !identical(&kind, &symbol("clo"))
+            || !identical(&arg, &symbol("_")) || !identical(&left, &arg)
+            || !identical(&negate, &symbol("bel/no")) || !identical(&function, &symbol("f"))
+            || !identical(&right, &symbol("x"))
+        { return None; }
+        let captures = self.search_captures(env, stack, globe, &[("=", Primitive::CompactEqual)])?;
+        let key @ Value::Symbol(_) = captures.get("x")? else { return None };
+        if !captures.contains_key("ys") || !identical(captures.get("f")?, self.library.all.expected.get("=")?) {
+            return None;
+        }
+        let Value::Pair(cell) = self.compiler_public_cell(&negate, globe, usize::MAX)? else { return None };
+        let no = cell.borrow().1.clone();
+        let (name, root) = self.list_walk_target(&no, stack, globe)?;
+        if name.as_ref() != "no" { return None; }
+        root.aot.for_evaluator(self)?;
+        Some(key.clone())
+    }
+
+    // The resumable path accepts only live, verified library calls.
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
     pub(super) fn list_walk_target(&mut self, target: &Value, stack: &Value, globe: &Value)
         -> Option<(Rc<str>, Rc<Closure>)>
     {
         let Value::Pair(pair) = target else { return None };
         let (name, Value::Closure(root)) = self.library.targets.get(&Rc::as_ptr(pair))? else { return None };
-        if !matches!(name.as_ref(), "len" | "rev" | "proper" | "string" | "find" | "some" | "all" | "keep" | "pair")
+        if !matches!(name.as_ref(), "len" | "rev" | "proper" | "string" | "find" | "some" | "all" | "keep" | "pair" | "no")
             || !self.library_definitions_current() || !self.private_controls_current()
             || !self.trusted_printer_image || base::function_observer::active()
             || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
