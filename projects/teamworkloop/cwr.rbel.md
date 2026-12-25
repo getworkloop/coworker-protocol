@@ -298,11 +298,19 @@ in an observation can omit the version because the enclosing reply has it.
           version (list (or work 'null) version)
           work (list work)))))
 
-; Avoid capturing the complete graph in either callback.
+; The map optimizer scans the callback's captured values for compact
+; integers. During replay those values can include the entire graph.
+(define-function replay-rows (items render)
+  (let rows nil
+    (while items
+      (set rows (prepend rows (render (first items))))
+      (set items (rest items)))
+    (reverse rows)))
+
 (define-function desktop-history (refs actor checkpoint)
   (with (read-row (function (key) (cwr/read--record instance actor key checkpoint))
          read-data (function (key) (first (drop (read-row key) 3))))
-    (map refs (function (ref)
+    (replay-rows refs (function (ref)
       (let row (read-row ref)
         (desktop-message (read-with read-data ref (first (drop row 3)) (second row))))))))
 
@@ -540,7 +548,7 @@ Desktop to keep every post visible. The request key stays on the host.
     (insert--conversation "" "success" "#customer-success" 0 0))
   (when (= 2 (length (room-directory)))
     (insert--conversation "" "engineering" "#engineering" 0 0))
-  (map (room-directory) (function (row) (member-row name (desktop-row row)))))
+  (replay-rows (room-directory) (function (row) (member-row name (desktop-row row)))))
 ```
 
 ## Recognize a retry
@@ -1259,7 +1267,7 @@ each visible post in the room.
 
 (define-function reaction-history (name)
   (let writer (member-session name member-writers)
-    (map (room-directory)
+    (replay-rows (room-directory)
       (function (row) (room-reactions writer (first row))))))
 ```
 
@@ -1576,7 +1584,7 @@ value selects the conversation and defaults to room 1.
         (= op "directory") (map (room-directory) desktop-row)
         (= op "member-row") (member-row name key)
         (= op "catalog-read")
-        (map (room-directory) (function (row) (member-row name (history-row row))))
+        (replay-rows (room-directory) (function (row) (member-row name (history-row row))))
         (= op "reaction-history") (reaction-history name)
         (= op "desktop-catalog") (desktop-catalog name enabled)
         (= op "catalog") (catalog)
@@ -1591,7 +1599,7 @@ value selects the conversation and defaults to room 1.
         (and enabled (= op "undelivered"))
         (undelivered target name key text (second extra))
         (= op "positions")
-        (map (room-directory) (function ((room . metadata))
+        (replay-rows (room-directory) (function ((room . metadata))
           (list room (read-position name room nil))))
         (= op "lookup-send")
         (or (send-receipt name key text target (when (pair? (third extra)) (third extra)))
