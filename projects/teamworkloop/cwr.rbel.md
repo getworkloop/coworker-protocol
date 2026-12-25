@@ -255,34 +255,64 @@ when the log is empty.
 
 The host asks CWR what each reader can see. A reply can include a quote,
 so the reader’s access also matters when looking up the original message.
+Keep the stored fields together and add the reference, version and quote
+for this read. The record stays in the store. Each caller selects the
+fields it can send.
 
 ```rbel code=delivery
-(define-function wire-ref (ref)
-  (list (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
-
 (define-function read-with (read-data ref message (optional version))
-  (with (source (record/get message 'reply_to_message_ref)
-          row (list (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
-    (append row (list (if source (record/get (read-data source) 'text) "")
-                      (wire-ref ref) (if source (wire-ref source) 'empty-list)
-                      (or (room-store/posted-time message) 0) (or (room-store/message-files message) 'empty-list))
-                (with (work (room-store/work-updates message)
-                       schedule (record/get message 'schedule_ref))
-                  (if (and schedule (identical? 'scheduler (record/get message 'author_ref)))
-                      (list (or work 'null) (or version 'null) (symbol-to-text (first (third schedule))))
-                      version (list (or work 'null) version) work (list work))))))
+  (let source (record/get message 'reply_to_message_ref)
+    (append (list (list 'message_ref ref)
+                  (list 'version_ref version)
+                  (list 'quote (when source (record/get (read-data source) 'text))))
+            message)))
 
 (define-function read--message (session ref)
   (read-with (function (key) (cwr/read--resource session key)) ref
              (cwr/read--resource session ref)))
 
-; Avoid capturing the complete graph in either callback.
-(define-function history-rows (refs actor checkpoint)
+```
+
+## Deliver a message to Desktop
+
+Desktop shows Scheduler as the author and includes the requester after
+the version. Live deliveries and replay use the same fields. A message
+in an observation can omit the version because the enclosing reply has it.
+
+```rbel code=desktop-message
+(define-function wire-ref (ref)
+  (list (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
+
+(define-function desktop-message (message)
+  (with (author (record/get message 'author_ref)
+         source (record/get message 'reply_to_message_ref)
+         work (room-store/work-updates message)
+         version (record/get message 'version_ref)
+         schedule (record/get message 'schedule_ref))
+    (append
+      (list (symbol-to-text author) (record/get message 'text) (record/get message 'quote)
+            (wire-ref (record/get message 'message_ref)) (if source (wire-ref source) 'empty-list)
+            (or (room-store/posted-time message) 0) (or (room-store/message-files message) 'empty-list))
+      (if (and schedule (identical? 'scheduler author))
+          (list (or work 'null) (or version 'null) (symbol-to-text (first (third schedule))))
+          version (list (or work 'null) version)
+          work (list work)))))
+
+; The map optimizer scans the callback's captured values for compact
+; integers. During replay those values can include the entire graph.
+(define-function replay-rows (items render)
+  (let rows nil
+    (while items
+      (set rows (prepend rows (render (first items))))
+      (set items (rest items)))
+    (reverse rows)))
+
+(define-function desktop-history (refs actor checkpoint)
   (with (read-row (function (key) (cwr/read--record instance actor key checkpoint))
          read-data (function (key) (first (drop (read-row key) 3))))
-    (map refs (function (ref)
+    (replay-rows refs (function (ref)
       (let row (read-row ref)
-        (read-with read-data ref (first (drop row 3)) (second row)))))))
+        (desktop-message (read-with read-data ref (first (drop row 3)) (second row))))))))
 
 ; A history request runs synchronously at one checkpoint. Resolve the
 ; operation grant once, then check each message and quoted source's readers.
@@ -298,16 +328,16 @@ so the reader’s access also matters when looking up the original message.
         (with (remaining (drop refs offset)
                page (take remaining 32)
                next (if (drop remaining 32) (+ offset 32) 0))
-          (prepend (history-rows page (first access) checkpoint) next))
-        (history-rows refs (first access) checkpoint))))
+          (prepend (desktop-history page (first access) checkpoint) next))
+        (desktop-history refs (first access) checkpoint))))
 
 (define-function deliver (ref)
   (map member-sessions
     (function (reader)
-      (let receipt (cwr/read--resource-version reader ref 'latest (cwr/get--session-grants reader))
-        (list (session-name reader)
-              (read-with (function (key) (cwr/read--resource reader key)) ref
-                                (record/get receipt 'data) (record/get receipt 'version_ref)))))))
+      (with (receipt (cwr/read--resource-version reader ref 'latest (cwr/get--session-grants reader))
+             message (read-with (function (key) (cwr/read--resource reader key)) ref
+                                (record/get receipt 'data) (record/get receipt 'version_ref)))
+        (list (session-name reader) (desktop-message message))))))
 ```
 
 ## Find the shared channel directory
@@ -518,7 +548,7 @@ Desktop to keep every post visible. The request key stays on the host.
     (insert--conversation "" "success" "#customer-success" 0 0))
   (when (= 2 (length (room-directory)))
     (insert--conversation "" "engineering" "#engineering" 0 0))
-  (map (room-directory) (function (row) (member-row name (desktop-row row)))))
+  (replay-rows (room-directory) (function (row) (member-row name (desktop-row row)))))
 ```
 
 ## Recognize a retry
@@ -1007,6 +1037,21 @@ operation name. Read it as data, without evaluating the form.
 
 ```
 
+### Send the next turn to the worker
+
+The worker receives the requester as the author of a scheduled question.
+Earlier messages and branch sources retain their original authors.
+Work updates and Desktop replay versions stay out of the model's history.
+
+```rbel code=worker-message
+(define-function worker-message (message (optional requester))
+  (let source (record/get message 'reply_to_message_ref)
+    (list (symbol-to-text (or requester (record/get message 'author_ref)))
+          (record/get message 'text) (record/get message 'quote)
+          (wire-ref (record/get message 'message_ref)) (if source (wire-ref source) 'empty-list)
+          (or (room-store/posted-time message) 0) (or (room-store/message-files message) 'empty-list))))
+```
+
 A resumed thread receives missed messages its own coworker can read.
 A replacement thread replays only messages every current participant
 can read. Check the parent and branch source against all current participants
@@ -1016,7 +1061,7 @@ on every turn, even when the session has already replayed its history.
 (define-function undelivered (target through source mode coworker)
   (with (actor (text-to-symbol (or coworker "assistant"))
          reader (responder-reader actor)
-         input (function (ref) (take (read--message reader ref) 7))
+         input (function (ref) (worker-message (read--message reader ref)))
          thread (cwr/read--resource reader target)
          ; Scheduler is a delivery identity and never receives provider context.
          participants (filter (record/get thread 'participants)
@@ -1042,24 +1087,21 @@ on every turn, even when the session has already replayed its history.
     (let fresh (filter refs (function (ref)
                    (and (> (third ref) through) (or (= source 0) (< (third ref) source))
                         (provider-history? actor ref audience))))
-      (let settings (cwr/session-settings reader)
+      (with (settings (cwr/session-settings reader)
+             question (when current (read--message reader (cwr/create--ref instance 'message source)))
+             schedule (when question (record/get question 'schedule_ref))
+             origin-message (when (and (= through 0) readable) (safe (input readable))))
         (list (record/get settings 'instructions)
-          (or (map fresh input) 'empty-list)
-          ; The scheduled input names its requester. Public history keeps Scheduler as author.
-          (if current
-              (with (question (input (cwr/create--ref instance 'message source))
-                     schedule (record/get (third (rest current)) 'schedule_ref))
-                (if schedule (prepend (rest question) (symbol-to-text (first (third schedule)))) question))
-              'empty-list)
-          (or (when (and (= through 0) readable) (safe (input readable))) 'empty-list)
-          (or (record/get (record/get settings 'preferences) 'model) 'null)
-          (if current (second current) 0)
-          (if current
-              (list (second row)
-                    (if (record/get (third (rest current)) 'schedule_ref) "schedule" "mention")
-                    (if parent (list parent-id (second parent) (if readable origin 0)) 'empty-list)
-                    (record/get metadata 'summary ""))
-              'empty-list))))))
+              (or (map fresh input) 'empty-list)
+              (if question (worker-message question (when schedule (first (third schedule)))) 'empty-list)
+              (or origin-message 'empty-list)
+              (or (record/get (record/get settings 'preferences) 'model) 'null)
+              (if current (second current) 0)
+              (if current
+                  (list (second row) (if schedule "schedule" "mention")
+                        (if parent (list parent-id (second parent) (if readable origin 0)) 'empty-list)
+                        (record/get metadata 'summary ""))
+                  'empty-list))))))
 ```
 
 ## Find and edit coworkers
@@ -1225,7 +1267,7 @@ each visible post in the room.
 
 (define-function reaction-history (name)
   (let writer (member-session name member-writers)
-    (map (room-directory)
+    (replay-rows (room-directory)
       (function (row) (room-reactions writer (first row))))))
 ```
 
@@ -1542,7 +1584,7 @@ value selects the conversation and defaults to room 1.
         (= op "directory") (map (room-directory) desktop-row)
         (= op "member-row") (member-row name key)
         (= op "catalog-read")
-        (map (room-directory) (function (row) (member-row name (history-row row))))
+        (replay-rows (room-directory) (function (row) (member-row name (history-row row))))
         (= op "reaction-history") (reaction-history name)
         (= op "desktop-catalog") (desktop-catalog name enabled)
         (= op "catalog") (catalog)
@@ -1557,7 +1599,7 @@ value selects the conversation and defaults to room 1.
         (and enabled (= op "undelivered"))
         (undelivered target name key text (second extra))
         (= op "positions")
-        (map (room-directory) (function ((room . metadata))
+        (replay-rows (room-directory) (function ((room . metadata))
           (list room (read-position name room nil))))
         (= op "lookup-send")
         (or (send-receipt name key text target (when (pair? (third extra)) (third extra)))
@@ -1581,7 +1623,9 @@ value selects the conversation and defaults to room 1.
         (and enabled (= op "chat-schedule"))
         (if (can-reply?) (reply name nil text nil nil key)
             (skip (find pending-work (function (ref) (= name (to-text ref))))))
-        (and enabled (= op "reply")) (reply name key text (second extra) (third extra))
+        (and enabled (= op "reply"))
+        (let updates (second extra)
+          (reply name key text (unless (identical? updates 'empty-list) updates) (third extra)))
         (error 'invalid-command)))))
 ```
 
@@ -1627,7 +1671,7 @@ the same writer the host uses.
     (if (= event "observed") (list event key (grade-frame (first fields)))
         (= event "observations")
         (let (version message readers grades) fields
-          (list event key version message
+          (list event key version (desktop-message message)
                 (or (map readers symbol-to-text) 'empty-list)
                 (or (map grades grade-frame) 'empty-list)))
         result)))
