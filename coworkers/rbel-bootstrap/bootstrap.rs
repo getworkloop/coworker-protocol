@@ -1063,6 +1063,8 @@ mod tests {
             ("2.", "(lit num (+ (t t) (t)) (+ nil (t)))"),
             ("-0.0", "(lit num (+ nil (t)) (+ nil (t)))"),
             ("1/2", "(lit num (+ (t) (t t)) (+ nil (t)))"),
+            ("-0/2", "(lit num (+ nil (t)) (+ nil (t)))"),
+            ("+6/4", "(lit num (+ (t t t) (t t)) (+ nil (t)))"),
             ("1+2i", "(lit num (+ (t) (t)) (+ (t t) (t)))"),
         ] {
             let value = document_repl::read_one(&mut evaluator, source).unwrap();
@@ -1073,6 +1075,8 @@ mod tests {
             "(set bel/parsenum (fn (word base) 'custom-number))").unwrap();
         evaluator.evaluate_bel(form).unwrap();
         let value = document_repl::read_one(&mut evaluator, "1.5").unwrap();
+        assert_value(&value, "custom-number");
+        let value = document_repl::read_one(&mut evaluator, "6/4").unwrap();
         assert_value(&value, "custom-number");
     }
 

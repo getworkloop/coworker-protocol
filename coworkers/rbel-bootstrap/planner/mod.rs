@@ -70,3 +70,30 @@ pub(super) fn repeated_prefix(prefixes: &[super::Value]) -> bool {
     let [first @ super::Value::Pair(_), second, rest @ ..] = prefixes else { return false };
     enabled() && super::identical(first, second) && rest.iter().all(|p| super::identical(first, p))
 }
+
+/// A signed decimal numerator and a positive decimal denominator can use
+/// the same normalization as a decimal point. Bound the scan even on cycles.
+#[cfg(rbel_startup_images)]
+pub(super) fn fraction_word(text: &super::Value) -> Option<(bool, usize, usize)> {
+    use super::Value;
+    if !enabled() { return None; }
+    let mut rest = text.clone();
+    let mut word = [0u8; 10]; // -dddd/dddd
+    let mut len = 0;
+    while let Value::Pair(pair) = rest {
+        let fields = pair.borrow();
+        let Value::Character(c) = fields.0 else { return None };
+        *word.get_mut(len)? = u8::try_from(c).ok()?;
+        len += 1;
+        rest = fields.1.clone();
+    }
+    if !matches!(rest, Value::Nil) { return None; }
+    let word = std::str::from_utf8(&word[..len]).ok()?;
+    let (n, d) = word.strip_prefix(['+', '-']).unwrap_or(word).split_once('/')?;
+    let count = |s: &str| {
+        if s.len() > 4 || !s.bytes().all(|b| b.is_ascii_digit()) { return None; }
+        s.parse::<usize>().ok().filter(|&v| v <= super::base::UNARY_LIMIT)
+    };
+    let (n, d) = (count(n)?, count(d)?);
+    (d != 0).then_some((word.starts_with('-') && n != 0, n, d))
+}

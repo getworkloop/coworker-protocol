@@ -74,14 +74,9 @@ impl Writer {
 }
 
 pub(super) fn render(value: &Value) -> Option<String> {
-    // A single large integer exceeds the Bel printer's short numeric scan.
-    // Check its canonical spine iteratively, including cycle detection.
     #[cfg(rbel_startup_images)]
     if super::planner::enabled() && !super::base::function_observer::active() {
-        use super::base::aot::{negative_integer, whole_length};
-        let number = whole_length(value, usize::MAX).map(|n| n as i128)
-            .or_else(|| negative_integer(value));
-        if let Some(n) = number.filter(|n| n.abs() > 1024) { return Some(n.to_string()); }
+        if let Some(text) = super::base::aot::wide_real_text(value) { return Some(text); }
     }
     let mut w = Writer::default();
     w.item(value, 64)?;

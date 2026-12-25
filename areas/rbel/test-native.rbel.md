@@ -2088,6 +2088,13 @@ Foreign control fill follows only the owner across reattachments.
 => t
 ```
 
+Fraction reader normalizes bounded words and declines other syntax.
+
+```rbel example=native-fraction-reader-normalizes-bounded-words-and-declines-other-syntax
+(rust/test "eval::base::aot::tests::fraction_reader_normalizes_bounded_words_and_declines_other_syntax")
+=> t
+```
+
 Location frame comparison preserves structural markers and the live tail.
 
 ```rbel example=native-location-frame-comparison-preserves-structural-markers-and-the-live-tail
