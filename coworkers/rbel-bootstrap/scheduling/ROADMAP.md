@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — equality of flat lists.** Compare separately allocated lists with identical contents, an early mismatch and a late mismatch. Check shared tails separately.
+**Next candidate — a pure `map` transform.** Trace `(map XS symbol?)` and separate callback inspection from the per-item work. Check [#656](https://github.com/getworkloop/coworker-protocol/pull/656) before changing capture inspection.
 
 ## How to use this backlog
 
@@ -10,9 +10,8 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | Equality of flat lists | Check separately allocated lists before nested structures. |
-| 2 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
-| 3 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
+| 1 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
+| 2 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
 
 ## What has shipped
 
@@ -34,7 +33,8 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 - [ ] Investigate deep `bel/append` fallback separately. A 4,096-cell prefix still takes 107,171 dispatches. Check multi-argument calls separately.
 - [x] [#663](https://github.com/getworkloop/coworker-protocol/pull/663) batches standard two-argument `bel/snoc` calls. A 2,048-cell prefix takes 31 dispatches and 2,049 takes 32. The final item stays a single element. Other arities retain their existing paths.
 - [x] [#665](https://github.com/getworkloop/coworker-protocol/pull/665) batches `take` count validation and prefix copying. With a prebuilt count of 4,096, both empty and full inputs take 45 dispatches on a fresh host. The literal reader limit remains open.
-- [ ] Structural equality on long, separately allocated values. Start with flat lists. Nested trees need a work stack and the current cycle behavior.
+- [x] [#666](https://github.com/getworkloop/coworker-protocol/pull/666) batches flat binary equality at the tagged primitive. For 32,768 symbols on a reused host, a first mismatch took 43 dispatches and a last mismatch took 170.
+- [ ] Nested equality and late fallback can still run a complete comparison in one dispatch. Preserve compact values, comparison order and cycle behavior.
 
 ## Other computational work to investigate
 

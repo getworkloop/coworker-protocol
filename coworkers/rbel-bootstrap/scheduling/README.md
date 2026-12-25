@@ -63,6 +63,12 @@ If any of these operations reaches an improper tail, it falls back to Bel for er
 
 These batches apply when the evaluator can verify the standard library definitions and execution context. Redefinitions, tracing through selected function profiles, nested evaluation and other execution paths may use ordinary evaluation. Parsing, releasing lists and cancelling the owning host remain synchronous.
 
+## Comparing flat lists
+
+When a binary `=` call reaches the tagged equality primitive, the walker compares up to 256 pairs of list cells per dispatch. It compares elements in order, stops at the first mismatch and checks the final tails. Shared tails still need checking because they may be cyclic. A short read can finish between batches of a long comparison.
+
+In builds with scheduling and startup images, synchronous evaluation also uses this primitive path and runs through all batches. Nested elements, possible numeric descriptors beginning with `lit`, repeated cells and invalidated dependencies defer to the full comparator. That fallback may repeat the scan in one dispatch. It reuses the evaluated operands, so their effects run only once. Other arities and calls that bypass this primitive retain their existing paths.
+
 ## Taking a prefix
 
 For standard `(take items count)`, the scheduled `bel/first` call checks at most 256 unary count digits per dispatch. Each digit copies one input cell if available. The walker stops reading input when the count runs out. It checks remaining digits even after a short list ends, so an invalid count cannot return a partial result.

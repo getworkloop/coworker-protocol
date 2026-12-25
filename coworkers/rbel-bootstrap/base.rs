@@ -192,7 +192,13 @@ struct Fold {
     dependencies: super::CompilerDependencies,
 }
 
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
+#[path = "scheduling/equality.rs"]
+mod equality;
+
 enum Step {
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    FlatEqual(Box<equality::Scan>),
     #[cfg(feature = "scheduling")]
     Symbol(Box<symbols::Scan>),
     #[cfg(feature = "scheduling")]
@@ -2234,6 +2240,12 @@ impl Evaluator {
         if let Some(result) = symbols::begin(primitive, arguments) {
             return result;
         }
+        #[cfg(all(feature = "scheduling", rbel_startup_images))]
+        if let (Primitive::PrimitiveResult, [Value::Primitive(Primitive::CompactEqual), operands]) = (primitive, arguments) {
+            if let Some(step) = equality::begin(self, operands) {
+                return Ok(step);
+            }
+        }
         primitive.call(self, arguments).map(Step::Done)
     }
 
@@ -3050,6 +3062,8 @@ impl Evaluator {
                 Step::SymbolText(text) => text.advance(),
                 #[cfg(all(feature = "scheduling", rbel_startup_images))]
                 Step::ListWalk(walk) => walk.advance(self),
+                #[cfg(all(feature = "scheduling", rbel_startup_images))]
+                Step::FlatEqual(scan) => scan.resume(self)?,
                 Step::AtSource { source, action } => self.start_source_action(&mut machine, source, *action),
                 Step::Done(value) => {
                     let Some(frame) = machine.frames.pop() else { return Ok(MachineExit::Done(value)) };
