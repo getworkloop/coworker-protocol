@@ -625,7 +625,7 @@ determines their order, even after a restart.
   (let earliest nil
     (map timers (function ((ref due version))
       (when (or (not earliest) (< due earliest)) (set earliest due))))
-    (list (or earliest 'null))))
+    earliest))
 ```
 
 ### Save or cancel a schedule
@@ -1551,7 +1551,7 @@ value selects the conversation and defaults to room 1.
         (= op "archive") (desktop-row (update--branch n nil "archived"))
         (= op "restore") (desktop-row (update--branch n nil "open"))
         (and enabled (= op "discover"))
-        (or (safe (discover name key text target)) 'null)
+        (safe (discover name key text target))
         (and enabled (= op "undelivered"))
         (undelivered target name key text (second extra))
         (= op "positions")
@@ -1591,7 +1591,7 @@ in place of the entire page.
 
 ```rbel code=dispatch
 (define-function discovery-reply (page)
-  (if (identical? page 'null) page
+  (if (not page) 'null
       (record/with page
         "results" (or (record/get page "results") 'empty-list)
         "next" (or (record/get page "next") 'null))))
@@ -1643,6 +1643,8 @@ before it announces that the graph is ready.
       (let command (read--command line)
         (let result (handle--request command enabled)
           (write--reply (first command)
-            (if (= (first command) "discover") (list (discovery-reply result)) result)))))))
+            (if (= (first command) "discover") (list (discovery-reply result))
+                (= (first command) "next-time") (list (or result 'null))
+                result)))))))
 (export open)
 ```
