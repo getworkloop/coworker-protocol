@@ -122,3 +122,16 @@ A binding for fn controls the function that let constructs implicitly.
     (region-implicit-fn region-constructor))
 => override
 ```
+
+A mapped callback reads a captured cell again after a write. The second
+call adds a compact integer exactly. A dynamic replacement still wins.
+
+```rbel example=map-rechecks-captured-compact-operands
+(let k (list 1)
+  (let f (fn (x) (+ (bel/car k) x))
+    (list (map '(1 2) f)
+          (do (bel/xar k (rbel/integer/from-text "9007199254740993"))
+              (= (bel/car (map '(1 2) f)) (rbel/integer/from-text "9007199254740994")))
+          (dyn + (fn (a b) 'shadow) (map '(1 2) f)))))
+=> ((2 3) t (shadow shadow))
+```

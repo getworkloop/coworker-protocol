@@ -245,6 +245,18 @@ fn map_scan_single_input_keeps_spine_and_elements_distinct() {
     assert!(!inspect(rows.clone()));
     root.borrow_mut().0 = symbol("ordinary");
     assert!(!inspect(rows));
+
+    // Only the captured environment can be deferred to the operand
+    // guards. The same compact value in a row must still decline.
+    #[cfg(rbel_startup_images)]
+    {
+        let number = compact("9007199254740993");
+        let env = list([Value::pair(symbol("k"), number.clone())]);
+        let callback = list([symbol("lit"), symbol("clo"), env, list([symbol("x")]), symbol("x")]);
+        let call = |item| list([callback.clone(), list([item])]);
+        assert_eq!(check.check(&call(symbol("a"))), !super::super::planner::enabled());
+        assert!(check.check(&call(number)));
+    }
 }
 
 #[test]
