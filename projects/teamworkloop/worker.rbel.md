@@ -14,6 +14,7 @@ of an already answered mention keeps its saved cursor.
 
 ```rbel code=delivery
 (namespace worker)
+(require "~@/projects/teamworkloop/coordination-input.rbel.md")
 (define-function deliver (thread message author question actor)
   (let (through mode) (io "delivery-plan" folder thread message actor)
     (if (= mode "defer") (io "defer" thread)
@@ -39,7 +40,7 @@ Completed
 ```
 
 ```rbel code=queue
-(set active nil waiting nil timing nil scheduled-threads nil)
+(set requests nil active nil waiting nil timing nil scheduled-threads nil)
 (define-function configure-timing ()
   (set timing (identical? t (io "latency-enabled"))))
 (export configure-timing)
@@ -116,6 +117,9 @@ Completed
     (when (and (second job) (= source (third job)))
       (set active (map active (function (row)
         (if (= thread (first row)) (list thread nil source) row))))
+      (when (get thread requests)
+        (set requests (filter requests (function (row) (not (= thread (first row))))))
+        (io "discovered" thread 'null))
       (io "interrupt" thread)))
   (check-work))
 (export interrupt)
@@ -135,6 +139,69 @@ CWR to read only if the conversation still has the same active request.
           (first (store/query store "discover" (second job) name args thread))
           'null))))
 (export discover)
+```
+
+## Wait for a linked reply
+
+Keep only the waiting tool call in memory. The post, child job, and
+reply are durable. On completion, read the receipt again with current
+permissions. A full worker pool rejects new requests before posting.
+
+```rbel code
+(def respond-tool (thread rows)
+  (io "discovered" thread (if rows (record/create "results" rows "next" 'null) 'null)))
+
+(def coordinate (thread source fields)
+  (with (job (get thread active)
+         target (second fields)
+         rules (coordination/policy (path "coordination.rbel.md"))
+         ask (not (= "-" (first (drop fields 5))))
+         result (when (and (active-source thread source) (pair? rules))
+           (store/query store "coordinate" (second job) fields rules thread (io "now")
+             (if (and (= admission "running") (or (not ask) (available target))) 1 0)))
+         status (first result) id (second result) delivery (third result)
+         sent (record/create "conversation_id" target "message_id" id))
+    (if (and (= status "pending") (not (get target active)) (not (available target)))
+        ; A recovered child may still be queued behind four occupied slots.
+        (respond-tool thread nil)
+        (= status "pending")
+        (do (bel/push (list thread source fields) requests)
+            (when delivery
+              (map stop-peers (function (peer) (send-event peer "pending" target id)))
+              (broadcast delivery nil nil target))
+            (check-work))
+        (= status "sent")
+        ; A plain note must not occupy the destination's worker slot.
+        ; The next request reads the committed history when it starts.
+        (do (when delivery (broadcast delivery nil nil target))
+            (respond-tool thread (list (append sent
+              (record/create "status" "Posted without requesting work. Only a leading @coworker followed by a space starts work.")))))
+        (= status "answered")
+        (let (reply author text) (drop result 2)
+          (respond-tool thread (list (append sent
+            (record/create "reply_message_id" reply "author" author "text" text)))))
+        (= status "branch")
+        (do (when delivery (share-room nil 'null delivery))
+            (respond-tool thread (list (record/create "conversation_id" id))))
+        (= status "permissions")
+        (respond-tool thread (or (map (list-values id) (function (op) (record/create "operation" op)))
+                                 'empty-list))
+        (respond-tool thread nil))))
+(define-function request-work (thread source name args)
+  (let fields (when (and (not (contains? arguments "--no-coordination")) (active-source thread source))
+                (safe (coordination/request name args)))
+    (if fields (coordinate thread source fields) (respond-tool thread nil))))
+(export request-work)
+
+(def resume-requests (target)
+  (let previous requests
+    (set requests nil)
+    (each row previous
+      (let (thread source fields) row
+        (if (= target (second fields))
+            (coordinate thread source fields)
+            (bel/push row requests))))))
+(export resume-requests)
 ```
 
 ## Commit the reply

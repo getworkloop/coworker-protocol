@@ -50,6 +50,7 @@ if (!prog || !/^[a-z_]+$/.test(prog)) {
   throw Error("Expected an RBel document name");
 }
 const hosting = prog === "chat" && args[0] === "host";
+let coordination = false;
 const managedStart = hosting && args.includes("--managed");
 if (
   managedStart && (!args.includes("--control") || !args.includes("--assistant"))
@@ -542,10 +543,11 @@ function discover(
   source: number,
   name: string,
   args: Record<string, unknown>,
+  operation: "discover" | "coordinate",
 ) {
   return new Promise<DiscoveryPage | null>((resolve) => {
     discoveries.set(room, resolve);
-    emit("discover", room, source, name, args);
+    emit(operation, room, source, name, args);
   });
 }
 
@@ -742,6 +744,7 @@ async function respond(delivery: Delivery) {
       },
       timing,
       actionRequest,
+      coordination && actor === "assistant",
     );
     server.busy = false;
     if (timing) {
@@ -789,6 +792,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         checkpoint(a, checkpointKey(b, d)),
         c,
         true,
+        coordination && (d ?? "assistant") === "assistant",
       );
     case "defer":
       emit("result", a, "");
@@ -1151,6 +1155,9 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         source: r[4],
       };
     }
+    case "coordination":
+      coordination = hosting && a === 1 && !args.includes("--no-coordination");
+      return;
     case "args":
       return args;
     case "root":
@@ -1179,6 +1186,14 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     case "mkdir":
       Deno.mkdirSync(a, { recursive: true, mode: 0o700 });
       return;
+    case "optional-lines":
+      try {
+        return Deno.readTextFileSync(a).split(/\r?\n/).map((line) =>
+          line.trim()
+        );
+      } catch {
+        return [];
+      }
     case "file":
       return Deno.readTextFileSync(a);
     case "create":
@@ -1248,7 +1263,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
     case "join":
       return a.join("");
     case "limit":
-      return [...a].length <= b;
+      return (c === "utf16" ? a.length : [...a].length) <= b;
     case "prefix":
       return [...a].slice(0, b).join("");
     case "spaces":

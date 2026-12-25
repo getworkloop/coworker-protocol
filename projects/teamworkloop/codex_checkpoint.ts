@@ -7,8 +7,9 @@ type Thread = {
 };
 
 // Use the date of the last change to create--hosted-tools.
-export function toolVersion(actions: boolean) {
-  const version = "discovery-2026-12-23";
+export function toolVersion(actions: boolean, coordination = false) {
+  const version = "discovery-2026-12-23" +
+    (coordination ? "+coordination-2026-12-23" : "");
   return actions ? version + "+actions" : version;
 }
 
@@ -18,9 +19,12 @@ export function deliveryPlan(
   state: Thread | undefined,
   source: number,
   actions: boolean,
+  coordination = false,
 ) {
   if (
-    state && (state.protocol !== "cwr" || state.tools !== toolVersion(actions))
+    state &&
+    (state.protocol !== "cwr" ||
+      state.tools !== toolVersion(actions, coordination))
   ) {
     if (source === 0) return [state.through, "defer"];
     if (source > state.through) return [0, "upgrade"];

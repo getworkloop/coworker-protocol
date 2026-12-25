@@ -84,6 +84,7 @@ export class WorkerTransport {
       source: number,
       name: string,
       args: Record<string, unknown>,
+      operation: "discover" | "coordinate",
     ) => Promise<DiscoveryPage | null>,
     private graph?: string,
   ) {}
@@ -118,6 +119,7 @@ export class WorkerTransport {
       row: unknown[],
       call: unknown,
     ) => Promise<unknown[]>,
+    coordination = false,
   ) {
     this.cancellation = undefined;
     this.interrupted = false;
@@ -167,6 +169,7 @@ export class WorkerTransport {
       current: current ?? [],
       parent: parent ?? [],
       actions: Boolean(actions),
+      coordination,
       upgrade,
     };
     this.input(printValue(delivery));
@@ -178,13 +181,25 @@ export class WorkerTransport {
         line,
       );
       switch (op) {
+        case "coordinate":
         case "discover":
         case "action": {
           const fields = toolArguments(providerLine, value, args[0]);
           providerLine = undefined;
-          if (op === "discover") {
+          // Only flat text and integer fields can cross this pipe without
+          // losing the provider's original argument types.
+          if (
+            op === "coordinate" && (!coordination || source <= 0 ||
+              !fields || !Object.values(fields).every((v) =>
+                typeof v === "string" || Number.isSafeInteger(v)
+              ))
+          ) {
+            this.input(printValue(null));
+            break;
+          }
+          if (op === "discover" || op === "coordinate") {
             const result = fields
-              ? await this.discover(room, source, value, fields)
+              ? await this.discover(room, source, value, fields, op)
               : null;
             this.input(printValue(result));
             break;
@@ -236,7 +251,7 @@ export class WorkerTransport {
             through,
             protocol: protocol === "cwr" ? "cwr" : undefined,
             reply,
-            tools: toolVersion(Boolean(actions)),
+            tools: toolVersion(Boolean(actions), coordination),
           }, upgrade ? state : undefined);
           break;
         }

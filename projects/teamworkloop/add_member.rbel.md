@@ -27,7 +27,7 @@ as `builder` for a reference. Only structured references have a resource
 kind in the second position.
 
 ```rbel code
-(set current nil version nil)
+(set current nil version nil suffix "")
 (define-function scan (change)
   (let (op stamp rows sends) change
     (unless (identical? op 'commit) (error 'unexpected-log-entry))
@@ -38,7 +38,9 @@ kind in the second position.
           (set current (put ref (list row) current))))))))
 (define-function inspect-log (db revision)
   (let header (log/decode--entry (record/get (first (sql db "SELECT entry FROM log WHERE position=1")) "entry"))
-    (unless (= header (list 'cwr-log-v1 'launch revision))
+    (when (= (third header) (append revision "-coordination-v1"))
+      (set suffix "-coordination-v1"))
+    (unless (= header (list 'cwr-log-v1 'launch (append revision suffix)))
       (error 'unexpected-log-revision)))
   (map (list-values (sql db "SELECT entry FROM log WHERE position>1 ORDER BY position"))
     (function (item)
@@ -92,7 +94,7 @@ each member’s history before issuing the invitation.
       (inspect-log stage (second previous))
       (let change (upgrade people name)
         (sql stage "UPDATE log SET entry=? WHERE position=1"
-          (log/encode--entry (list 'cwr-log-v1 'launch (second target))))
+          (log/encode--entry (list 'cwr-log-v1 'launch (append (second target) suffix))))
         (sql stage "INSERT INTO log(entry) VALUES (?)" (log/encode--entry change)))
       (unless (= (histories stage (first target) (fourth target)) (append before (list nil)))
         (error 'history-mismatch))

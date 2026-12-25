@@ -1595,6 +1595,9 @@ include them.
          members (record/get thread 'participants)
          audience (record/get (cwr/read--resource assistant-reader origin) 'participants)
          origin-path (unless (= room id) (room-store/ancestry rows room))
+         ; The default scope covers only the active top-level conversation.
+         rules (map rules (function ((effect actor scope action))
+                  (list effect actor (if (= scope "tree") (first (or origin-path path)) scope) action)))
          allowed (function (cap)
                    (and (cwp/grants/permits? rules "assistant" path cap)
                         (or (not origin-path)
@@ -1972,6 +1975,10 @@ before it announces that the graph is ready.
                          (identical? role 'launch) '(randall dan justin jose)
                          (identical? role 'team) '(randall dan justin) '(randall dan)))
   (let enabled (contains? '(assistant team launch protocol-prod protocol-eng) role)
+    ; Restore the stored profile even when tools are disabled or policy is removed.
+    (let header (second (log/read "log" 0))
+      (when (and enabled header)
+        (set coordination-enabled (starts-with? (reverse (third header)) (reverse "-coordination-v1")))))
     (open--sessions enabled cache)
     (set pending-work nil timers nil)
     (when enabled (recover))

@@ -1,25 +1,13 @@
-# Codex in TeamWorkloop conversations
+# Hosted Codex conversations
 
-A team can work with Codex in the conversation it already shares.
-Anyone in the room can mention `@assistant`, see the answer and follow
-up. The [TeamWorkloop host](../../../projects/teamworkloop/io.ts) runs
-Codex for the room.
+When someone mentions `@assistant`, the [TeamWorkloop host](../../../projects/teamworkloop/io.ts)
+asks this worker to deliver the conversation’s missed messages and return
+a reply. Each worker serves one coworker in one conversation.
 
-This adapter gives Codex the messages it missed, lets it look up
-earlier decisions and brings its reply back to the conversation.
-Keeping conversations separate matters more than reusing a thread.
-If Codex resumes the wrong thread, the adapter stops before sending
-any messages.
-
-## One shared place to ask
-
-People can ask questions without setting up individual Codex sessions.
-The host runs this adapter in a worker assigned to one coworker in
-one conversation.
-
-When delivery resumes, first check for a saved answer, then reuse the
-saved thread if its tools still fit the request. Start a replacement
-only when the host requests an upgrade.
+The worker checks for a saved answer before starting a turn. If it needs
+a new answer, keeping conversations separate takes priority over reusing
+a Codex thread. A thread ID mismatch stops delivery before any messages
+reach Codex. Only the host can request a replacement thread.
 
 ## Keep provider data separate from host commands
 
@@ -47,47 +35,145 @@ message text and discovery results are RBel data.
 (codex-app-server/use-transport outbound inbound)
 ```
 
-## Which earlier decisions can Codex use?
+## Describe a conversation tool
 
-To find a decision, Codex can search for a phrase and then browse from
-the conversation and message numbers in a result. The host supplies the
-active request. [CWR](../discovery.rbel.md) decides which posts everyone
-in that conversation can read.
+Suppose someone asks, “What did we decide about the release?” Codex can
+search for “release” and read the surrounding messages. The host supplies
+the active request. [CWR](../discovery.rbel.md) decides which messages
+everyone in the requesting conversation can read.
 
-New threads get the four read tools. The host
-can also enable personal actions. Resuming a thread restores its original tools.
-The worker combines tool definitions as RBel records. The app server
-adapter encodes the complete request when it writes to Codex.
+Each tool declares the fields it accepts and which ones the caller must
+supply. The [app server adapter](codex-app-server.rbel.md) encodes these
+records when the worker starts a thread.
 
 ```rbel code
-(define-function create--read-tool (name description fields required)
+(define-function create--conversation-tool (name description fields required)
   (record/create "name" name "description" description
     "inputSchema" (record/create "type" "object" "additionalProperties" nil
                                  "properties" fields "required" required)))
-
-(define-function create--hosted-tools (actions)
-  (with (room '("conversation_id" (("type" "integer") ("minimum" 1)))
-         offset '("offset" (("type" "integer") ("minimum" 1)))
-         message '("message_id" (("type" "integer") ("minimum" 1))))
-    (append (when actions (codex-app-server/action-tools))
-      (list
-        (create--read-tool "cwr_list_conversations"
-          "List readable conversations. Pass next fields to continue." (list room) nil)
-        (create--read-tool "cwr_navigate_conversation"
-          "Inspect the current conversation or supply conversation_id. Results are direct branches, including empty ones. Pass next fields to continue. Browse the visible origin using parent_conversation_id as conversation_id and source_message_id as message_id."
-          (list room '("branch_id" (("type" "integer") ("minimum" 1)))) nil)
-        (create--read-tool "cwr_search_conversations"
-          "Find a case-sensitive literal in earlier titles and messages. Repeat query with next fields until next is null."
-          (list '("query" (("type" "string") ("minLength" 1) ("maxLength" 128))) room message offset)
-          '("query"))
-        (create--read-tool "cwr_browse_conversation"
-          "Read message excerpts from a conversation starting at message_id if supplied. Pass next fields to continue."
-          (list room message offset) '("conversation_id"))))))
 ```
 
-The worker checks the tool name and fields before forwarding the request.
-Only search accepts a query. A list can resume at a conversation, while
-search and browse can also resume inside a message.
+### Find a conversation or message
+
+Every new thread gets four read tools. Navigation follows a branch to
+its origin, even if someone renamed the branch. Search and browse can
+resume partway through a message.
+
+```rbel code
+(set conversation-field '("conversation_id" (("type" "integer") ("minimum" 1)))
+     message-field '("message_id" (("type" "integer") ("minimum" 1))))
+
+(define-function create--discovery-tools ()
+  (with (room conversation-field message message-field
+         branch '("branch_id" (("type" "integer") ("minimum" 1)))
+         offset '("offset" (("type" "integer") ("minimum" 1)))
+         query '("query" (("type" "string") ("minLength" 1) ("maxLength" 128))))
+    (list
+      (create--conversation-tool "cwr_list_conversations"
+        "List readable conversations. Pass next fields to continue."
+        (list room) nil)
+      (create--conversation-tool "cwr_navigate_conversation"
+        (append "Inspect the current conversation or supply conversation_id. "
+                "Results are direct branches, including empty ones. Pass next "
+                "fields to continue. Browse the visible origin using "
+                "parent_conversation_id as conversation_id and source_message_id as "
+                "message_id.")
+        (list room branch) nil)
+      (create--conversation-tool "cwr_search_conversations"
+        (append "Find a case-sensitive literal in earlier titles and messages. "
+                "Repeat query with next fields until next is null.")
+        (list query room message offset) '("query"))
+      (create--conversation-tool "cwr_browse_conversation"
+        (append "Read message excerpts from a conversation starting at message_id "
+                "if supplied. Pass next fields to continue.")
+        (list room message offset) '("conversation_id")))))
+```
+
+### Request work in a branch
+
+With [coordination](../../../projects/teamworkloop/coordination.rbel.md)
+enabled, a coworker can check its permissions, create a branch and post
+a message. Creating a branch leaves it empty. To ask for work there,
+send a separate message beginning with a mention.
+
+```rbel code
+(define-function create--coordination-tools ()
+  (with (room conversation-field message message-field
+         body '("text" (("type" "string")))
+         key '("request_id" (("type" "string"))))
+    (list
+      (create--conversation-tool "cwr_permissions"
+        (append "List effective coordination grants for a readable open "
+                "conversation. Invoke requires a participating responder in a "
+                "descendant.")
+        (list room) '("conversation_id"))
+      (create--conversation-tool "cwr_send_message"
+        (append "Post as yourself (up to 4096 characters). Your final answer is "
+                "posted automatically and returned to the requester. Do not send it "
+                "separately. For work in a descendant branch, text must begin with "
+                "the mention and a space, for example @assistant Check build. A "
+                "later mention only posts a note. Only a reply_message_id confirms "
+                "a reply. For a new task in the current conversation, create a "
+                "branch first and send the request there. Reuse request_id for "
+                "retries only (1-64 letters, digits, _ or -). Send only authorized "
+                "context.")
+        (list room body key) '("conversation_id" "text" "request_id"))
+      (create--conversation-tool "cwr_create_branch"
+        (append "Create an empty branch from a visible message. Use a short public "
+                "title for text (one line, at most 80 characters). This sends no "
+                "message. Use cwr_send_message with the returned conversation_id to "
+                "request work. Reuse request_id for retries only (1-64 letters, "
+                "digits, _ or -).")
+        (list room message body key) '("conversation_id" "message_id" "text" "request_id")))))
+```
+
+### Choose tools for a new thread
+
+The host enables personal actions and coordination independently.
+Resuming a thread restores the tools it received at creation.
+
+```rbel code
+(define-function create--hosted-tools (actions coordination)
+  (append (when actions (codex-app-server/action-tools))
+          (when coordination (create--coordination-tools))
+          (create--discovery-tools)))
+```
+
+```rbel example=hosted-tools
+(length (create--hosted-tools nil nil))
+=> 4
+
+(length (create--hosted-tools nil t))
+=> 7
+```
+
+## Route a tool call
+
+Only search accepts a query. The worker checks each read field before
+asking the host for a page. The
+[coordination reader](../../../projects/teamworkloop/coordination-input.rbel.md)
+validates tool arguments and reads the operator’s grants. The store
+checks those grants before acting.
+
+```rbel code
+(define-function valid-read-field? (field name)
+  (let (key value) field
+    (if (= key "query")
+        (and (= name "cwr_search_conversations") (string? value) value (<= (length value) 128))
+        (and (or (= key "conversation_id")
+                 (and (= name "cwr_navigate_conversation") (= key "branch_id"))
+                 (and (contains? '("cwr_search_conversations" "cwr_browse_conversation") name)
+                      (contains? '("message_id" "offset") key)))
+             (integer? value)))))
+```
+
+```rbel example=search-fields
+(valid-read-field? '("query" "release") "cwr_search_conversations")
+=> t
+
+(valid-read-field? '("query" "release") "cwr_browse_conversation")
+=> nil
+```
 
 Codex reads each page as an RBel record. An empty `results` list can
 still have a `next` position. For example, this search continues partway
@@ -102,35 +188,27 @@ lookup, it sends the worker `null` in place of a page. The worker reports
 a failed tool call to Codex.
 
 ```rbel code
-(define-function valid-read-field? (field name)
-  (let (key value) field
-    (if (= key "query")
-        (and (= name "cwr_search_conversations") (string? value) value (<= (length value) 128))
-        (and (or (= key "conversation_id")
-                 (and (= name "cwr_navigate_conversation") (= key "branch_id"))
-                 (and (contains? '("cwr_search_conversations" "cwr_browse_conversation") name)
-                      (contains? '("message_id" "offset") key)))
-             (integer? value)))))
-
-(define-function read--conversations (call name args)
-  (unless (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
-                            "cwr_browse_conversation" "cwr_navigate_conversation") name)
-               (all? args (function (field) (valid-read-field? field name))))
-    (error 'invalid-read))
-  (emit "discover" name call)
+(define-function call--conversation-tool (call name args)
+  (if (contains? '("cwr_permissions" "cwr_send_message" "cwr_create_branch") name)
+      (emit "coordinate" name call)
+      (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
+                        "cwr_browse_conversation" "cwr_navigate_conversation") name)
+           (all? args (function (field) (valid-read-field? field name))))
+      (emit "discover" name call)
+      (error 'invalid-read))
   (let line (or (rbel/read-line rbel/stdin) (error 'transport-closed))
     (unless (or (= line "null") (= line (append "null" (list \lf))))
       (record/create 'status_code 200 'complete t 'output_text line))))
 ```
 
-## Keeping conversations separate
+## Start or resume a thread
 
 A new conversation needs a thread ID. After a restart the worker asks
 Codex to resume the saved thread and checks the returned ID before
 sending any messages. A different ID stops the delivery.
 
 ```rbel code
-(define-function connect-thread (saved instructions cwd writable model actions)
+(define-function connect--thread (saved instructions cwd writable model actions coordination)
   (let method (if saved "thread/resume" "thread/start")
     (codex-app-server/operation-request method
       (append (list (list "developerInstructions" instructions)
@@ -141,30 +219,23 @@ sending any messages. A different ID stops the delivery.
                        ("sandbox_workspace_write.exclude_tmpdir_env_var" t)))))
         (when model (list (list "model" model)))
         (if saved (list (list "threadId" saved))
-            (list '("ephemeral" nil) (list "dynamicTools" (create--hosted-tools (identical? actions t)))))))
+            (list '("ephemeral" nil)
+                  (list "dynamicTools"
+                    (create--hosted-tools (identical? actions t)
+                                          (identical? coordination t)))))))
     (let id (record/get (record/get (codex-app-server/operation-result method) "thread") "id")
       (unless (and id (string? id) (or (not saved) (= id saved))) (error 'wrong-codex-thread))
       id)))
 ```
 
-## What Codex sees in a post
+## Prepare a post for Codex
 
-People can refer to an image in an earlier post or attach one to a
-new question. The host supplies the file name, media type, size and
-hash. The worker selects supported images and gives the host their
-hashes so it can supply the authorized image data.
-
-The host supplies earlier messages separately from the current request.
-Both carry the author and text. History uses `input_text` and the current
-request uses `text`.
-
-A resumed thread already holds its own replies. A replacement thread needs
-the assistant’s earlier answers too. Keep their original role so a quoted
-request in an answer cannot become a new user message.
+The host supplies each attachment’s name, media type, size and hash.
+For a supported image, the worker returns its hash to the host. The
+host substitutes the authorized image data just before sending the
+request, so the interpreter never has to copy the full image.
 
 ```rbel code
-; The parent substitutes only authorized image handles before writing to
-; the provider. Large base64 strings never pass through the interpreter.
 (define-function supported-image? (file)
   (contains? '("image/png" "image/jpeg" "image/gif" "image/webp") (second file)))
 
@@ -178,13 +249,14 @@ request in an answer cannot become a new user message.
 => (("type" "input_image") ("image_url" (("attachment" "hash"))))
 ```
 
-To keep track of who said what, the worker puts the author and text
-together before any images. Only the current turn carries invocation data.
-A schedule has a requester, even when nobody is online at delivery.
-Titles are member text and confer no authority.
+The worker puts the author and text before any images. Codex expects
+`input_text` for history and `text` for the current request. Only the
+current request includes the invocation. For a scheduled request, the
+worker names the person who scheduled it as `requester`. A conversation
+title comes from a member and grants no authority.
 
 ```rbel code
-(define-function content (row history (optional invocation))
+(define-function create--content (row history (optional invocation))
   (let (author text quote ref source time files) row
     (let images (filter (when (pair? files) files) supported-image?)
       (prepend
@@ -197,21 +269,31 @@ Titles are member text and confer no authority.
                     (when invocation (record/create "invocation" invocation)))))))))
 ```
 
-## Who said what in earlier messages?
+## Replay earlier messages
 
-Codex accepts earlier assistant replies as `output_text`. A replacement
-can replay 32 posts at a time because failure discards the new thread.
-Keep ordinary history in one request so a retry cannot repeat a batch
-that succeeded before the cursor advanced.
+A resumed thread already contains the coworker’s own replies. A
+replacement needs them too. Mark those replies as `output_text` so a
+request quoted in an answer stays part of the assistant’s message.
 
 ```rbel code
 (define-function create--history-item (row actor)
   (if (= actor (first row))
       (record/create "type" "message" "role" "assistant"
         "content" (list (record/create "type" "output_text" "text" (second row))))
-      (record/create "type" "message" "role" "user" "content" (content row t))))
+      (record/create "type" "message" "role" "user" "content" (create--content row t))))
+```
 
-(define-function inject-history (thread rows upgrade actor)
+```rbel example=earlier-reply
+(record/get (create--history-item '("assistant" "Build passed") "assistant") "role")
+=> "assistant"
+```
+
+A replacement can replay 32 posts at a time because a failed replay
+discards the new thread. The worker sends ordinary history in one request
+so a retry cannot repeat a batch that succeeded before the cursor advanced.
+
+```rbel code
+(define-function inject--history (thread rows upgrade actor)
   (unless upgrade
     (set rows (filter rows (function (row) (not (= actor (first row)))))))
   (while rows
@@ -226,12 +308,12 @@ that succeeded before the cursor advanced.
 ## Show progress without exposing tool output
 
 Codex can report the same handoff twice, once when the coworker starts
-and again when the spawn request completes. `delegated` returns the
+and again when the spawn request completes. `delegated-thread-id` returns the
 coworker’s thread ID in either case. Waiting for a reply or following
 up with that coworker leaves the handoff count unchanged.
 
 ```rbel code
-(define-function delegated (item done)
+(define-function delegated-thread-id (item done)
   (let kind (record/get item "type")
     (if (and (= kind "subAgentActivity") (= (record/get item "kind") "started"))
         (record/get item "agentThreadId")
@@ -243,11 +325,9 @@ up with that coworker leaves the handoff count unchanged.
             (first receivers))))))
 ```
 
-The reporter remembers each private thread ID for one turn so the room
-sees one handoff. It also gives each activity a local number. For example,
-if command 3 exits with code 1, the room sees command 3 change from
-running to failed, with exit code 1. The command line, output and
-provider ID stay private.
+A command can finish with a nonzero exit code even when Codex marks
+the operation complete. The room should see that command as failed.
+An interruption takes precedence over the exit code.
 
 ```rbel code
 (define-function activity-state (status code done)
@@ -259,6 +339,9 @@ provider ID stay private.
 ```
 
 ```rbel example=command-status
+(activity-state "completed" 0 t)
+=> "completed"
+
 (activity-state "completed" 1 t)
 => "failed"
 
@@ -266,11 +349,31 @@ provider ID stay private.
 => "stopped"
 ```
 
+The reporter assigns each activity a local number. If command 3 exits
+with code 1, the room sees command 3 change from running to failed.
+The command line, output and provider ID stay private. Only the activity
+types listed here receive a public label.
+
 ```rbel code
-(define-function activity-reporter ()
+(set activity-labels
+  '(("commandExecution" "command" "Command")
+    ("fileChange" "file" "File change")
+    ("mcpToolCall" "tool" "Tool call")
+    ("webSearch" "search" "Web search")
+    ("imageView" "image" "Image review")
+    ("imageGeneration" "generation" "Image generation")
+    ("collabAgentToolCall" "delegation" "Agent task")
+    ("contextCompaction" "compaction" "Context compaction")))
+```
+
+Each turn gets its own reporter. It remembers the private thread IDs of
+coworkers it has already counted, so the room sees each handoff once.
+
+```rbel code
+(define-function create--activity-reporter ()
   (bel/with (ids nil agents nil)
     (function (item done)
-      (let agent (delegated item done)
+      (let agent (delegated-thread-id item done)
         (when (and (string? agent) agent (not (contains? agents agent)))
           (set agents (prepend agents agent))
           (let n (+ 1 (length ids))
@@ -278,11 +381,7 @@ provider ID stay private.
             (emit "progress" "Delegated to a coworker"
               (list n "coworker" "Delegated to a coworker" "completed" 'null)))))
       (with (kind (record/get item "type") id (record/get item "id")
-             category (get kind '(("commandExecution" "command" "Command")
-                 ("fileChange" "file" "File change") ("mcpToolCall" "tool" "Tool call")
-                 ("webSearch" "search" "Web search") ("imageView" "image" "Image review")
-                 ("imageGeneration" "generation" "Image generation")
-                 ("collabAgentToolCall" "delegation" "Agent task") ("contextCompaction" "compaction" "Context compaction")))
+             category (get kind activity-labels)
              label (third category)
              status (record/get item "status")
              code (when (and done (= kind "commandExecution")) (record/get item "exitCode")))
@@ -306,8 +405,8 @@ above applies to tool events, so the assistant must keep private details
 out of commentary itself.
 
 ```rbel code
-(define-function observe-turn (thread)
-  (bel/with (turn nil report (activity-reporter))
+(define-function create--turn-observer (thread)
+  (bel/with (turn nil report (create--activity-reporter))
     (function (event)
       (with (params (record/get event "params") item (record/get params "item")
              method (record/get event "method") done (= method "item/completed"))
@@ -324,12 +423,10 @@ out of commentary itself.
                 (report item done)))))))
 ```
 
-## Ask for a reply
+## Answer a mention
 
-The host passes coworker instructions through unchanged. On a successful
-chat turn it publishes the final assistant message. Discovery and optional
-personal actions return their own results while the turn is in progress.
-Commentary stays in progress updates. Older text threads have no tools.
+During a turn, Codex can read conversations and use any personal actions
+or coordination tools the host enabled. Older text threads have no tools.
 
 After checking the thread and turn, the worker gives the host the tool
 name and call ID. The [host](../../../projects/teamworkloop/worker_transport.ts)
@@ -344,17 +441,23 @@ also keeps empty objects, empty lists, false and null distinct.
   (emit "action" name call)
   (let (status result) (rbel/capability "read-value" (rbel/read-line rbel/stdin))
     (record/create 'status_code status 'result result)))
+```
 
+The worker sends the current post to Codex and routes each tool call
+while waiting for the answer. The host publishes the final message as
+the reply and shows commentary separately as progress.
+
+```rbel code
 (define-function respond (thread protocol current actions invocation)
   (codex-app-server/operation-request "turn/start"
-    (record/create "threadId" thread "input" (content current nil invocation)))
-  (let watch (observe-turn thread)
+    (record/create "threadId" thread "input" (create--content current nil invocation)))
+  (let watch (create--turn-observer thread)
     (if (= protocol "text") (codex-app-server/await-text thread "turn/start" watch)
         (codex-app-server/await-chat thread
           (function (call name args)
             (if (contains? '("cwr_list_actions" "cwr_invoke_action") name)
                 (perform--action call name actions)
-                (read--conversations call name args)))
+                (call--conversation-tool call name args)))
           watch))))
 ```
 
@@ -365,40 +468,40 @@ for a reply. For a new request, the worker adds any missed history
 first, then sends the current message and saves the answer with its
 source ID.
 
-If the host retries that same request after saving the answer, the
-[checkpoint check](codex-model.rbel.md) returns the saved answer without
-starting another turn. A crash before the save can repeat work. The
-[assistant test](../../../projects/teamworkloop/test_assistant.rbel.md)
+On a retry, [`with-checkpoint`](codex-model.rbel.md) returns the saved
+answer without starting another turn. A crash before the save can repeat
+work. The [assistant test](../../../projects/teamworkloop/test_assistant.rbel.md)
 uses a stand-in for Codex to exercise a restart.
 
-When a mention needs a new tool set, check for a cached reply first.
-Start a fresh thread and replay the history the host supplied in batches.
-Save only the finished answer. A failed replay leaves the previous
-checkpoint available for the next attempt.
+When a mention needs new tools and has no saved answer, the worker
+starts a fresh thread and replays the history in batches. It saves the
+new thread only after the reply succeeds. If replay fails, the next
+attempt can use the previous checkpoint.
 
 ```rbel code
 (set active-thread nil)
 (define-function ensure--thread (fields saved protocol upgrade)
   (unless active-thread
     (codex-app-server/initialize t)
-    (set active-thread (connect-thread saved (record/get fields "instructions")
+    (set active-thread (connect--thread saved (record/get fields "instructions")
       (record/get fields "cwd") (identical? (record/get fields "writable") t)
-      (record/get fields "model") (record/get fields "actions")))
+      (record/get fields "model") (record/get fields "actions")
+      (record/get fields "coordination")))
     (when (and upgrade (= active-thread (first (record/get fields "checkpoint"))))
       (error 'wrong-codex-thread))
     (unless (or saved upgrade) (emit "save" active-thread 0 protocol)))
   (when (and saved (not (= active-thread saved))) (error 'wrong-codex-thread)))
 ```
 
-## Messages between mentions
+## Catch up between mentions
 
 People can keep talking between mentions. The host uses the saved
 position to supply the posts the coworker missed. The third part of
 each message reference gives its number in the conversation.
 
-Include the parent only at the start of history, when replacing a thread
-or when the parent has attachments. Advance the saved message number
-only after ordinary replay succeeds.
+At the start of history, include the parent post if the thread is a
+replacement or the parent has attachments. Advance the saved message
+number only after ordinary replay succeeds.
 
 ```rbel code
 (define-function message-number (row)
@@ -409,7 +512,7 @@ only after ordinary replay succeeds.
          rows (when (pair? messages) messages)
          include-parent (and (= through 0) (pair? parent)
                              (or upgrade (pair? (first (drop parent 6))))))
-    (inject-history active-thread (if include-parent (prepend rows parent) rows)
+    (inject--history active-thread (if include-parent (prepend rows parent) rows)
                     upgrade (or (record/get fields "actor") "assistant"))
     (when (and rows (not upgrade))
       (let last-id (message-number (first (reverse rows)))
@@ -420,6 +523,8 @@ only after ordinary replay succeeds.
 (message-number '("member" "Hello" null ("room" "message" 8) null 0 nil))
 => 8
 ```
+
+## Deliver a request
 
 The host sends one RBel record per delivery. The worker checks its
 `checkpoint` before replaying history or starting a turn. A cached reply
@@ -440,7 +545,8 @@ skips the callback. A history update ends before `respond`.
         (ensure--thread fields saved protocol upgrade)
         (replay--history fields through protocol upgrade)
         (if (= source 0) ""
-            (let answer (respond active-thread protocol current actions (record/get fields "invocation"))
+            (let answer (respond active-thread protocol current actions
+                                 (record/get fields "invocation"))
               (unless (and answer (string? answer)) (error 'missing-reply))
               (emit "save" active-thread source protocol answer)
               answer))))))
@@ -451,13 +557,26 @@ skips the callback. A history update ends before `respond`.
 Suppose message 42 asks for a reply. The worker saves the answer with
 source 42 before it emits the result. If the host misses that result
 and sends 42 again with the saved checkpoint, it gets the same answer.
+In this example, starting another turn would raise an error.
+
+```rbel example=retry-saved-answer
+(codex-app-server/with-checkpoint
+  (function (room) '("thread-7" 42 "cwr" "Build passed"))
+  7 42
+  (function (thread protocol through) (error 'unexpected-turn)))
+=> "Build passed"
+```
+
 After [building the host](../../../projects/teamworkloop/README.md#start-the-host),
 run `deno run -A projects/teamworkloop/test_checkpoint.ts` from the
 repository root. The [test](../../../projects/teamworkloop/test_checkpoint.ts)
 retries a delivery and checks that the stand-in for Codex receives no
 new events.
 
-`bel/whilet` binds each input line to `line` and stops at end of input.
+## Run the worker
+
+The host sends one delivery per line. `bel/whilet` binds each input line
+to `line` and stops at end of input.
 
 ```rbel code
 (bel/whilet line (rbel/read-line rbel/stdin)

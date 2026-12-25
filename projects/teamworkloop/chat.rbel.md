@@ -25,6 +25,14 @@ asks the adapter to create the room directory.
      read-peers nil stop-peers nil schedule-peers nil)
 (define-function initialize ()
   (io "mkdir" folder)
+  (when (and enabled (not (contains? arguments "--coordination")))
+    (io "create" (path "coordination.rbel.md")
+      (append "# Assistant coordination within the active conversation tree" nl nl
+        "```rbel code=grants" nl
+        "'((\"allow\" \"assistant\" \"tree\" \"send\")" nl
+        "  (\"allow\" \"assistant\" \"tree\" \"invoke\")" nl
+        "  (\"allow\" \"assistant\" \"tree\" \"branch\")" nl
+        "  (\"allow\" \"assistant\" \"tree\" \"include\"))" nl "```" nl)))
   (io "create" (path "openssl.cnf")
     (append "[req]" nl "distinguished_name=dn" nl "[dn]" nl "[server]" nl
             "subjectAltName=DNS:launch.local" nl))
@@ -200,15 +208,18 @@ Desktop v2 clients receive the updated conversation. Only the client
 that requested the change gets its receipt or learns of a conflict.
 
 ```rbel code
+(define-function share-room (peer receipt row)
+  (typing-room row)
+  (map clients (function ((socket person mode))
+    (when (identical? mode 'v2)
+      (let visible (if (> (third (rest row)) 0) (store/query store "member-row" person row) row)
+        (send-event socket "conversation" visible (if (= socket peer) receipt 'null)))))))
+
 (define-function change-room (peer name receipt n op request)
   (let row (store/query store op name receipt (record/get request "title") n
                         (record/get request "source"))
       (if row
-        (do (typing-room row)
-            (map clients (function ((socket person mode))
-              (when (identical? mode 'v2)
-                (let visible (if (> (third (rest row)) 0) (store/query store "member-row" person row) row)
-                  (send-event socket "conversation" visible (if (= socket peer) receipt 'null)))))))
+        (share-room peer receipt row)
         (send-event peer "conflict" receipt))))
 ```
 
@@ -642,7 +653,8 @@ above.
       (= kind "scheduled") (wake)
       (= kind "operator") (operator peer line)
       (= kind "discover") (worker/discover peer line (first extra) (second extra))
-      (= kind "result") (do (worker/finish peer line) (check-drain))
+      (= kind "coordinate") (worker/request-work peer line (first extra) (second extra))
+      (= kind "result") (do (worker/finish peer line) (worker/resume-requests peer) (check-drain))
       (= kind "progress") (worker/progress peer line (first extra))
       (= kind "exit") (error 'log-stopped)
       (handle--line peer line)))
@@ -673,10 +685,14 @@ can slip between them.
     (let position (io "recovery" folder (path (third room)))
       (when (> position 0) (set admission "restarting" frozen position)))
     (io "attachment-store" (path (third room)))
-    (set people (fourth room)
-         members (map people (function (name)
-           (list (record/get (read-invitation (invite name)) "token") name)))
-         store (store/open (path (third room)) (when enabled (first room)))))
+    (let profile (and enabled (or (contains? arguments "--coordination")
+                                  (path/exists? (path "coordination.rbel.md"))))
+      (io "coordination" (if profile 1 0))
+      (set people (fourth room)
+           members (map people (function (name)
+             (list (record/get (read-invitation (invite name)) "token") name)))
+           store (store/open (path (third room)) (when enabled
+             (if profile (append "coordinate-" (first room)) (first room)))))))
   ; This optional invitation authorizes observations only. Never join the
   ; broadcast roster or accept chat commands on this connection.
   (when (and enabled (contains? arguments "--assistant-observer"))

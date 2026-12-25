@@ -1,3 +1,4 @@
+import { coordinate } from "./fake_coordination.ts";
 import { strict as assert } from "node:assert";
 import { printValue, readValue } from "./wire.ts";
 import { TextLineStream } from "jsr:@std/streams@1/text-line-stream";
@@ -7,6 +8,37 @@ const send = (value: unknown) => console.log(JSON.stringify(value));
 const log = (id: string) => root + "/thread-" + id;
 if (Deno.args[0] !== "app-server") throw Error("Expected app-server");
 let discoveryThread = "";
+let script: ReturnType<typeof coordinate> | undefined;
+function expectedTools(coordinator: boolean) {
+  return [
+    "cwr_list_actions",
+    "cwr_invoke_action",
+    ...(coordinator
+      ? ["cwr_permissions", "cwr_send_message", "cwr_create_branch"]
+      : []),
+    "cwr_list_conversations",
+    "cwr_navigate_conversation",
+    "cwr_search_conversations",
+    "cwr_browse_conversation",
+  ];
+}
+
+function advance(
+  step: ReturnType<ReturnType<typeof coordinate>["next"]>,
+  id: number,
+) {
+  if (!step.done) return tool(id, ...step.value);
+  message(discoveryThread, step.value);
+  send({
+    method: "turn/completed",
+    params: {
+      threadId: discoveryThread,
+      turn: { id: "turn/start", status: "completed" },
+    },
+  });
+  script = undefined;
+  discoveryThread = "";
+}
 function message(
   threadId: string,
   text: string,
@@ -36,7 +68,18 @@ for await (
     .pipeThrough(new TextLineStream())
 ) {
   const { id, method, params, result } = JSON.parse(line);
-  if (discoveryThread && !method && id === 60) {
+  if (script && !method && id >= 100) {
+    type Row = [string, string | number][];
+    const page = result.success
+      ? Object.fromEntries(
+        readValue<[string, Row[]][]>(result.contentItems[0].text),
+      )
+      : null;
+    advance(
+      script.next(page?.results.map((row) => Object.fromEntries(row)) ?? null),
+      id + 1,
+    );
+  } else if (discoveryThread && !method && id === 60) {
     message(discoveryThread, result.contentItems[0].text);
     send({
       method: "turn/completed",
@@ -189,19 +232,17 @@ for await (
     const threadId = params.threadId ?? crypto.randomUUID();
     if (method === "thread/start") {
       if (params.ephemeral !== false) throw Error("expected persistent thread");
-      if (
-        params.dynamicTools?.map((tool: { name: string }) => tool.name).join(
-          ",",
-        ) !== [
-          "cwr_list_actions",
-          "cwr_invoke_action",
-          "cwr_list_conversations",
-          "cwr_navigate_conversation",
-          "cwr_search_conversations",
-          "cwr_browse_conversation",
-        ].join(",")
-      ) {
-        throw Error("unexpected CWR tools");
+      const tools = params.dynamicTools.map((tool: { name: string }) =>
+        tool.name
+      );
+      if (Deno.args.includes("--coordination")) {
+        // The first turn identifies the actor. Keep the original tools across resumes.
+        Deno.writeTextFileSync(log(threadId) + ".tools", tools.join(","));
+      } else {
+        assert.deepEqual(
+          tools,
+          expectedTools(tools.includes("cwr_permissions")),
+        );
       }
       const schemas = new Map<string, Record<string, unknown>>(
         params.dynamicTools.map((
@@ -287,6 +328,12 @@ for await (
       Object.fromEntries(post.invocation);
     if (Array.isArray(invocation?.parent)) {
       invocation.parent = Object.fromEntries(invocation.parent);
+    }
+    if (Deno.args.includes("--coordination")) {
+      assert.equal(
+        Deno.readTextFileSync(log(threadId) + ".tools"),
+        expectedTools(invocation?.coworker === "assistant").join(","),
+      );
     }
     if (post.text === "@assistant fail") {
       Deno.exit(1);
@@ -386,7 +433,15 @@ for await (
       });
     }
     const body = post.text;
-    if (body.endsWith(" test participant action")) {
+    if (
+      Deno.args.includes("--coordination") &&
+      (["@assistant coordinate", "@assistant investigate", "@assistant revoked"]
+        .includes(body) || body.startsWith("@assistant check "))
+    ) {
+      discoveryThread = threadId;
+      script = coordinate(body, invocation!);
+      advance(script.next(), 100);
+    } else if (body.endsWith(" test participant action")) {
       discoveryThread = threadId;
       const [address, fields] = readValue<[string, [string, unknown][]]>(
         Deno.readTextFileSync(root + "/action"),
@@ -520,6 +575,8 @@ for await (
           },
         },
       });
+    }
+    if (body.startsWith("@assistant\n") || body === "@reviewer wait") {
       while (
         !await Deno.stat(root + "/release").then(() => true, () => false)
       ) {
@@ -532,7 +589,9 @@ for await (
     } else {
       message(
         threadId,
-        body === "@assistant invalid reply"
+        body === "@reviewer investigate"
+          ? "Reviewer found a blocker"
+          : body === "@assistant invalid reply"
           ? "invalid\u001breply"
           : body.startsWith("@assistant\n")
           ? body

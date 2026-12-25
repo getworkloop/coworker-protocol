@@ -1,0 +1,161 @@
+# Coordinate across branches
+
+In #coworkers, ask Assistant to check five branches for blockers. It can
+navigate to each branch, send an update or request work, and report the
+replies in #coworkers. A branch can open a sub-branch on the request,
+ask Reviewer to investigate, and return the finding. The requester
+doesn't have to relay any messages.
+
+## Start an Assistant room
+
+[Rebuild the host](README.md#start-the-host) to include the CWP grant
+evaluator. Keep the room outside the coworker's writable workspace.
+
+    deno run -A projects/teamworkloop/io.ts chat host "$ROOM" --assistant
+
+New Assistant rooms write a policy in `$ROOM/coordination.rbel.md` at
+creation. Its four grants use scope `"tree"`, the top-level conversation
+containing the active turn and all its branches. A request still has to
+go to a descendant, and both audiences must match. Use numeric scopes
+to narrow the policy or deny individual operations.
+
+Start with `--no-coordination` to withhold the tools and reject calls
+for that run. Restart without the flag to restore them. Removing the
+policy from an initialized room also stops new work. Restart never
+recreates a missing policy. The older `--coordination` flag retains the
+prototype's operator-supplied policy mode.
+
+Existing rooms retain their stored graph profile, including through a
+member upgrade. A room predating coordination needs a profile migration
+before it can send. Adding a policy file alone cannot grant access.
+
+## Example policy
+
+After the room opens, make a copy of this document. Replace 7 with the
+parent conversation ID and 42 with the restricted branch ID. Update the
+prose to explain who can do what and why, then save the edited copy as
+`$ROOM/coordination.rbel.md`.
+
+Assistant can ask for work in conversation 7 and its branches. Branch 42
+can receive updates, but Assistant cannot request work or create a branch
+there. These restrictions also apply to descendants of 42.
+
+```rbel code=grants
+'(("allow" "assistant" 7 "send")
+  ("allow" "assistant" 7 "invoke")
+  ("allow" "assistant" 7 "branch")
+  ("allow" "assistant" 7 "include")
+  ("deny" "assistant" 42 "invoke")
+  ("deny" "assistant" 42 "branch"))
+```
+
+Keep the grants in one `rbel code=grants` block containing a quoted list.
+Extra fenced blocks invalidate the policy. Indent shell commands by four
+spaces as shown in this guide.
+
+Each row names the effect, grantee, conversation and operation. The host
+reads the file as data on each call. It never evaluates code.
+Replace the file atomically to change policy.
+Missing or malformed policy disables coordination. Removing an allow
+withdraws that grant throughout the subtree. Independent grants remain.
+An explicit denial wins over every applicable allow. Revocation prevents
+new actions. It neither cancels admitted work nor erases earlier messages.
+
+This host equips Assistant to initiate work. Other registered responders
+can answer when invited. Invitations and mentions never copy Assistant's
+authority. The room operator is the only issuer in this prototype.
+The host looks up the active conversation and the destination in the
+[current directory](directory.rbel.md). For each one it passes the
+conversation and its ancestors to [`cwp/grants/permits?`](../../areas/cwp/grants.rbel.md).
+Both checks must pass. The usual CWR session grants still apply.
+The [executable example](../../areas/cwp/conversation-grants.rbel.md)
+shows how a denial on one branch leaves a sibling’s grants intact.
+
+## Use the tools
+
+- `cwr_permissions` with `conversation_id` 18 lists operations allowed by
+  both scopes and the relationship between the conversations. It omits
+  `invoke` outside descendants or without `send`, and omits `branch` if
+  required inclusion is denied. The host checks the recipient, source,
+  worker availability and current permissions on the actual request.
+  Both conversations must be open and have the same participants. The
+  tool is available during mentions, including delegated turns.
+  Scheduled turns cannot initiate work.
+- `cwr_create_branch` with `conversation_id` 7, `message_id` 23, `text`
+  “Check build” and `request_id` “build” returns the new conversation ID.
+  The message must belong to that conversation and be visible to the
+  audience. Use a public title.
+  With additional responders in the parent, creation requires `include`
+  to bring them into the child. Invite Reviewer to the parent before
+  starting the work. The child starts with no copied history.
+- `cwr_send_message` with `conversation_id` 18, `text` “Build is green”
+  and `request_id` “update” returns the posted message ID. A leading
+  mention such as `@reviewer check the build` also requires `invoke`.
+  The tool waits
+  for the named participant and returns the committed reply ID, author
+  and text. A mention later in the message is a plain post. Its receipt
+  confirms that nobody was asked to work. A failed tool call gives no assurance about delivery.
+  Reuse the same request ID and input to recover a receipt.
+
+The worker derives the sender and parent response from the active job.
+Send receipts are scoped to that response, operation and request ID.
+The post records its parent invocation. A reply links to the post.
+A retry with changed text or destination fails. Creation uses the same
+key scheme in the directory, retaining the original title across renames.
+
+A request for independent work must go strictly down the conversation
+tree. That prevents a waiting descendant from calling back into an
+ancestor. Plain messages do not trigger work. Busy destinations and a
+full four-slot pool reject new invocations before posting. This limits
+simultaneous calls. It does not impose a lifetime spending limit or
+prevent repeated sequential requests. Budget accounting is separate.
+
+## Verify
+
+From the repository root run the executable proposal, then the host tests.
+
+    projects/rbel-log/target/debug/rbel-log :memory: areas/cwp/conversation-grants.rbel.md
+    deno run -A projects/teamworkloop/io.ts test_coordination_input
+    (cd projects/teamworkloop && python3 -B -m unittest test_coordination)
+
+The [round trip](test_coordination.py) uses a real TLS room, CWR store
+and hosted workers with a [scripted provider](fake_coordination.ts).
+One human request starts the five-branch round trip. A second request
+checks what happens when the operator withdraws permission while Reviewer
+is working. Reviewer can finish, but the waiting tool receives no reply.
+A fresh turn in the sub-branch checks that withdrawal still applies.
+The store tests reopen the graph around admission and completion and
+check that a second writer inviting Reviewer to the destination alone
+blocks even the first post from the original writer.
+
+### Live release drill
+
+On December 23, 2026 we ran the hosted stack with main at `8ca7cafe`.
+In a fresh room with Reviewer invited and all four grants on the parent,
+we sent one message to the live Codex provider.
+
+> @assistant Check your permissions and coordinate a fictional release drill in this room only. Start five separate branches from this message for build, docs, design, QA and launch. Ask @assistant in each branch for an independent status based on its fact. Build passed, docs published, design approved, QA has 1 failing test, launch requires zero failing tests. Have the QA assistant open a sub-branch and ask @reviewer there for a go or no-go decision based on that rule. Collect all five replies and report the blocker and reviewer verdict here. Use only this graph, no outside tools or real actions.
+
+Check the parent and source IDs in the graph events. A correct summary alone
+can hide missing delegations. In an earlier run the parent posted its own
+statuses after placing mentions mid-message.
+
+In the final run all five branches originated at message 10 in conversation 6.
+The host recorded these requests and linked replies. IDs are local to the
+disposable room.
+
+| Track | Conversation | Request | Reply |
+| --- | --- | --- | --- |
+| Build | 13 | 35 | 40 |
+| Docs | 16 | 28 | 33 |
+| Design | 19 | 42 | 47 |
+| QA | 22 | 49 | 62 |
+| Launch | 25 | 64 | 69 |
+| Reviewer | 54, from QA message 52 | 57 | 60 |
+| Parent report | 6 | 10 | 76 |
+
+The report identified one failing test and Reviewer's no-go decision.
+Build, docs, design and launch each posted an extra note repeating their
+answer. The parent requested a second review in conversation 54 (71 → 74).
+Both reviews agreed. These were separate posts and requests, so retry
+protection did not combine them.
