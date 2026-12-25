@@ -544,7 +544,9 @@ fn short_request_finishes_during_symbol_to_text() {
 }
 
 fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
-    let input = if op == "string?" {
+    let input = if op == "find" {
+        format!("(find '({}) pair?)", "x ".repeat(n))
+    } else if op == "string?" {
         format!(r#"(string? "{}")"#, "a".repeat(n))
     } else {
         format!("({op} '(head {} tail))", "x ".repeat(n - 2))
@@ -554,6 +556,7 @@ fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
 
 fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
     match op {
+        "find" => assert!(value.items().unwrap().is_empty()),
         "length" => assert_eq!(value.integer_text(), Some(n.to_string())),
         "list?" | "string?" => assert_eq!(value.as_symbol(), Some("t")),
         "reverse" => {
@@ -569,7 +572,7 @@ fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
 
 #[test]
 fn list_walks_charge_one_dispatch_per_256_cells() {
-    for op in ["length", "list?", "reverse", "string?"] {
+    for op in ["length", "list?", "reverse", "string?", "find"] {
         let mut first = None;
         for n in [255usize, 256, 257, 512, 513] {
             let mut job = list_job(op, n);
@@ -599,7 +602,7 @@ fn list_walks_charge_one_dispatch_per_256_cells() {
 #[test]
 fn short_request_finishes_inside_each_list_walk() {
     let mut reader = RbelHost::new().unwrap();
-    for op in ["length", "list?", "reverse", "string?"] {
+    for op in ["length", "list?", "reverse", "string?", "find"] {
         let n = 32768;
         let Turn::Suspended(partial) = list_job(op, n).resume(steps(64)).unwrap() else {
             panic!("{op} did not yield")
@@ -701,15 +704,73 @@ fn string_walk_respects_redefined_character_predicate() {
 }
 
 #[test]
-fn cancel_suspended_string_walk() {
+fn cancel_suspended_list_walk() {
+    for op in ["string?", "find"] {
+        let mut host = RbelHost::new().unwrap();
+        let mut queue = HostScheduler::new(steps(1), steps(64));
+        let id = submit(&mut queue, Request::Expression(list_job(op, 32768)));
+        assert!(matches!(
+            queue.run_one(&mut host),
+            Some((_, Event::Suspended))
+        ));
+        assert!(queue.cancel(id));
+        assert!(matches!(queue.run_one(&mut host), Some((x, Event::Cancelled)) if x == id));
+        assert_eq!(queue.outstanding(), 0);
+    }
+}
+
+#[test]
+fn find_walk_stops_at_the_first_pair_and_keeps_its_identity() {
+    let xs = "a ".repeat(1024);
+    let form = format!("(find '((hit) {xs}. end) pair?)");
+    let Turn::Complete(_, found) = RbelHost::new()
+        .unwrap()
+        .start_evaluation(&form)
+        .unwrap()
+        .resume(steps(32))
+        .unwrap()
+    else {
+        panic!("searched past the first match")
+    };
+    assert_eq!(found.items().unwrap()[0].as_symbol(), Some("hit"));
+
     let mut host = RbelHost::new().unwrap();
-    let mut queue = HostScheduler::new(steps(1), steps(64));
-    let id = submit(&mut queue, Request::Expression(list_job("string?", 32768)));
-    assert!(matches!(
-        queue.run_one(&mut host),
-        Some((_, Event::Suspended))
-    ));
-    assert!(queue.cancel(id));
-    assert!(matches!(queue.run_one(&mut host), Some((x, Event::Cancelled)) if x == id));
-    assert_eq!(queue.outstanding(), 0);
+    host.eval_value(&format!("(set haystack '({xs}(hit) (later)))"))
+        .unwrap();
+    let found = host
+        .eval_value("(set expected (find haystack pair?))")
+        .unwrap();
+    assert_eq!(found.items().unwrap()[0].as_symbol(), Some("hit"));
+    let (_, result) = finish(
+        host.start_evaluation("(identical? expected (find haystack pair?))")
+            .unwrap(),
+    );
+    assert_eq!(result.as_symbol(), Some("t"));
+}
+
+#[test]
+fn find_walk_respects_redefined_pair_predicate() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(def pair? (x) t)").unwrap();
+    let (_, result) = finish(host.start_evaluation("(find '(a (b)) pair?)").unwrap());
+    assert_eq!(result.as_symbol(), Some("a"));
+}
+
+#[test]
+fn find_walk_defers_unmatched_dotted_tails_to_bel() {
+    let form = format!("(find '({}. end) pair?)", "x ".repeat(257));
+    let mut host = RbelHost::new().unwrap();
+    let expected = host.eval_value(&form).err().unwrap();
+    let mut job = host.start_evaluation(&form).unwrap();
+    for _ in 0..100_000 {
+        match job.resume(steps(1)) {
+            Err(error) => {
+                assert_eq!(error, expected);
+                return;
+            }
+            Ok(Turn::Suspended(next)) => job = next,
+            Ok(Turn::Complete(..)) => panic!("ignored improper tail"),
+        }
+    }
+    panic!("no progress")
 }

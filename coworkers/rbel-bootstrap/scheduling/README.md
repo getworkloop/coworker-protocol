@@ -53,6 +53,8 @@ fn main() -> Result<(), String> {
 
 Scheduled calls to the standard `length`, `list?`, `string?` and `reverse` can visit up to 256 list cells per dispatch. The cursor follows the tail without inspecting nested elements. For `string?`, each batch checks the character tags while following the list spine. For `reverse` and `length`, each batch builds the corresponding part of the reversed list or unary count. A 4,096-cell traversal takes 16 batches plus the surrounding evaluation.
 
+For `(find items pair?)`, the cursor checks up to 256 elements per dispatch and returns the first matching pair itself. A miss on a proper list returns nil. An unmatched dotted tail falls back to Bel for error handling. Other predicates keep their existing evaluation paths.
+
 These batches apply when the evaluator can verify the standard library definitions and execution context. Redefinitions, tracing through selected function profiles, nested evaluation and other execution paths may use ordinary evaluation. Parsing, releasing lists and cancelling the owning host remain synchronous.
 
 ## Native symbol conversions
