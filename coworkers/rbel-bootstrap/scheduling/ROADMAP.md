@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — `take`.** Vary the requested count and input length independently. Check the cost of reading the index before changing how the prefix is copied.
+**Next candidate — equality of flat lists.** Compare separately allocated lists with identical contents, an early mismatch and a late mismatch. Check shared tails separately.
 
 ## How to use this backlog
 
@@ -10,10 +10,9 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | `take` | Separate index handling from prefix copying. Check zero, short and oversized requests. |
-| 2 | Equality of flat lists | Check separately allocated lists before nested structures. |
-| 3 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
-| 4 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
+| 1 | Equality of flat lists | Check separately allocated lists before nested structures. |
+| 2 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
+| 3 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
 
 ## What has shipped
 
@@ -34,7 +33,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 - [x] [#661](https://github.com/getworkloop/coworker-protocol/pull/661) reuses unpublished cells on unchanged binary `bel/append` retries. A 2,112-cell prefix still takes 65 attempts. Native copies fell from 133,120 to 2,112.
 - [ ] Investigate deep `bel/append` fallback separately. A 4,096-cell prefix still takes 107,171 dispatches. Check multi-argument calls separately.
 - [x] [#663](https://github.com/getworkloop/coworker-protocol/pull/663) batches standard two-argument `bel/snoc` calls. A 2,048-cell prefix takes 31 dispatches and 2,049 takes 32. The final item stays a single element. Other arities retain their existing paths.
-- [ ] `take`. Count the cost of reading the index separately from copying the prefix.
+- [x] [#665](https://github.com/getworkloop/coworker-protocol/pull/665) batches `take` count validation and prefix copying. With a prebuilt count of 4,096, both empty and full inputs take 45 dispatches on a fresh host. The literal reader limit remains open.
 - [ ] Structural equality on long, separately allocated values. Start with flat lists. Nested trees need a work stack and the current cycle behavior.
 
 ## Other computational work to investigate
