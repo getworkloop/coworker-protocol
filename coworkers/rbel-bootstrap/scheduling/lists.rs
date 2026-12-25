@@ -136,6 +136,80 @@ fn length_unit(e: &mut Evaluator, root: &Rc<Closure>) -> Option<Value> {
     Some(unit)
 }
 
+// Both filtering and appending link fresh output cells in input order.
+fn push_copy(output: &mut Value, last: &mut Value, item: &Value) {
+    let next = Value::pair(item.clone(), Value::Nil);
+    if let Value::Pair(cell) = last {
+        cell.borrow_mut().1 = next.clone();
+    } else {
+        *output = next.clone();
+    }
+    *last = next;
+}
+
+// Compiled append returns directly to the private machine. Retain its
+// arguments so a declined scan can enter the original closure body.
+pub(in crate::eval::base) struct Append {
+    target: Rc<Closure>,
+    prefix: Value,
+    tail: Value,
+    cursor: Value,
+    output: Value,
+    last: Value,
+    fuel: Value,
+}
+
+impl Append {
+    pub(super) fn start(target: &Rc<Closure>, args: &[Value]) -> Option<Step> {
+        let [prefix @ Value::Pair(_), tail] = args else {
+            return None;
+        };
+        let copy = Box::new(Self {
+            target: target.clone(),
+            prefix: prefix.clone(),
+            tail: tail.clone(),
+            cursor: prefix.clone(),
+            output: Value::Nil,
+            last: Value::Nil,
+            // Use the same limit as the synchronous native plan.
+            fuel: APPEND_SCAN_FUEL.with(Clone::clone),
+        });
+        copy.advance().ok()
+    }
+
+    pub(in crate::eval::base) fn advance(mut self: Box<Self>) -> std::result::Result<Step, Step> {
+        for _ in 0..CHUNK {
+            let Value::Pair(cell) = &self.cursor else {
+                break;
+            };
+            let next = {
+                let fields = cell.borrow();
+                push_copy(&mut self.output, &mut self.last, &fields.0);
+                fields.1.clone()
+            };
+            self.cursor = next;
+            self.fuel = cdr(&self.fuel).expect("append fuel is a proper list");
+            if matches!(self.fuel, Value::Nil) {
+                break;
+            }
+        }
+        match self.cursor {
+            Value::Nil => {
+                // Share the final argument, including a dotted tail.
+                if let Value::Pair(last) = self.last {
+                    last.borrow_mut().1 = self.tail;
+                }
+                Ok(Step::Done(self.output))
+            }
+            Value::Pair(_) if !matches!(self.fuel, Value::Nil) => Ok(Step::Append(self)),
+            _ => Err(Step::Call(
+                Value::Closure(self.target),
+                vec![self.prefix, self.tail],
+            )),
+        }
+    }
+}
+
 impl Walk {
     pub(in crate::eval::base) fn advance(mut self: Box<Self>, e: &Evaluator) -> Step {
         for _ in 0..CHUNK {
@@ -166,15 +240,7 @@ impl Walk {
                             }
                         };
                         if keep {
-                            // Only the fresh output spine is private. Link it in
-                            // order so finishing never needs a second traversal.
-                            let next = Value::pair(fields.0.clone(), Value::Nil);
-                            if let Value::Pair(tail) = last {
-                                tail.borrow_mut().1 = next.clone();
-                            } else {
-                                self.output = next.clone();
-                            }
-                            *last = next;
+                            push_copy(&mut self.output, last, &fields.0);
                         }
                     }
                     Operation::AllPairs => {

@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — `bel/append`.** The [dispatch survey](#dispatch-survey) measured nine dispatches through 512 items and exceeded the limit at 4,096. Identify the change in execution path and check that only the prefix is copied. The result should share the original final tail.
+**Next candidate — long `bel/append` prefixes.** The compiled copy now yields every 256 cells. At 2,049 cells the native plan exhausts its fuel and the ordinary body can retry on shorter suffixes. Count repeated work before changing the fallback. Preserve error and depth behavior.
 
 ## How to use this backlog
 
@@ -10,7 +10,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
+| 1 | Long `bel/append` prefixes | Check retries above 2,048 cells, then consider `bel/snoc` and `take`. |
 | 2 | Equality of flat lists | Check separately allocated lists before nested structures. |
 | 3 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
 | 4 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
@@ -30,7 +30,9 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 - [x] [#658](https://github.com/getworkloop/coworker-protocol/pull/658) batches eligible `(filter items pair?)` calls. At 4,096 items, keeping none, half or all takes 45 dispatches. The cursor links the result in order. Other predicates retain their existing paths.
 - [x] [#659](https://github.com/getworkloop/coworker-protocol/pull/659) batches eligible `(remove items 'x)` calls on non-nil symbols. At 4,096 items, removing none, half or all takes 1,049 dispatches including setup. Mixed lists, nil and custom comparisons still use ordinary evaluation.
 - [ ] `map` for a verified pure transform. Test aliasing and partial output across a yield.
-- [ ] `bel/append` and then `bel/snoc`. Copy the prefix in increments and preserve the final tail's identity.
+- [x] [#660](https://github.com/getworkloop/coworker-protocol/pull/660) batches the compiled two-argument `bel/append` copy. A 2,048-cell prefix takes 16 dispatches including evaluation, up from nine. The final tail is shared.
+- [ ] Investigate `bel/append` fallback beyond 2,048 cells. A 4,096-cell prefix still exceeds 50,000 dispatches. Check multi-argument calls separately.
+- [ ] `bel/snoc`. Copy the prefix incrementally and check the resulting tail.
 - [ ] `take`. Count the cost of reading the index separately from copying the prefix.
 - [ ] Structural equality on long, separately allocated values. Start with flat lists. Nested trees need a work stack and the current cycle behavior.
 

@@ -1090,6 +1090,14 @@ impl Plan {
         if _budgeted && std::ptr::fn_addr_eq(self.code, try_dispatch_applylit as Native) {
             return dispatch_applylit(evaluator, args, machine.depth < 1700, true);
         }
+        #[cfg(all(feature = "scheduling", rbel_startup_images))]
+        if _budgeted && std::ptr::fn_addr_eq(self.code, try_append as Native)
+            && evaluator.list_controls_current() && !super::function_observer::active()
+        {
+            if let Some(step) = lists::Append::start(target, args) {
+                return Ok(Some(step));
+            }
+        }
         self.execute(evaluator, target, args, machine)
     }
 

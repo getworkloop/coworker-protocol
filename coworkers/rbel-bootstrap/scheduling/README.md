@@ -63,6 +63,12 @@ If any of these operations reaches an improper tail, it falls back to Bel for er
 
 These batches apply when the evaluator can verify the standard library definitions and execution context. Redefinitions, tracing through selected function profiles, nested evaluation and other execution paths may use ordinary evaluation. Parsing, releasing lists and cancelling the owning host remain synchronous.
 
+## Compiled append
+
+For a scheduled two-argument `(bel/append prefix tail)`, the compiled routine copies up to 256 prefix cells per dispatch. It shares each element and links the last fresh cell directly to the original tail. A 2,048-cell prefix takes eight copying dispatches.
+
+The compiled routine keeps the synchronous evaluator’s 2,048-cell limit. An improper or longer prefix can discard partial work and enter the original closure body. Long inputs may retry the compiled routine on successive suffixes. This bounds each copying batch and leaves the total cost of fallback open. Other arities and synchronous evaluation keep their existing paths.
+
 ## Native symbol conversions
 
 In a scheduled expression, `(symbol-to-text 'alice)` uses `bel/nom`. Its native step builds up to 256 Unicode scalar values per dispatch, prepending batches from the end of the name. A 4,096-character name takes 16 conversion dispatches plus the surrounding evaluation. No final reversal is needed. This applies to ordinary primitive dispatch. Nested calls and optimized operations can still run within a single outer dispatch.
