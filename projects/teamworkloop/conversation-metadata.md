@@ -13,7 +13,7 @@ Check for `conversation-metadata-v1` in the room greeting. On an
 [RBel connection](rbel-protocol.md), send each `request` on one line.
 The host replies privately with the same request ID.
 
-```rbel
+```rbel example=summary-round-trip pending
 (request "a" (read-conversation-metadata (conversation 42)))
 (conversation-metadata (id "a") (conversation 42) (title "Review invitations") (parent 7) (source 21) (summary "") (revision 0) (editor "") (canEdit t))
 (request "b" (set-conversation-summary (conversation 42) (summary "Evaluate invitations. See [results](projects/runtime-coworkers/STATUS.md).") (revision 0)))
@@ -36,7 +36,7 @@ calls `cwr_list_actions` and uses its own address with `cwr_invoke_action`.
 For example, Builder participates in both the branch and conversation 7.
 These are the tool arguments in RBel.
 
-```rbel
+```rbel example=read-summary pending
 (("address" "@builder--set--conversation_summary")
  ("input" (("conversation" 7))))
 ```
@@ -44,7 +44,7 @@ These are the tool arguments in RBel.
 Suppose the read returns an empty Summary at revision 0. Save the new
 Markdown with that revision.
 
-```rbel
+```rbel example=save-summary pending
 (("address" "@builder--set--conversation_summary")
  ("input" (("conversation" 7) ("revision" 0) ("summary" "See [results](review.md)"))))
 ```
@@ -52,14 +52,14 @@ Markdown with that revision.
 Read intent to get its revision and the ordered rows of bullet ID,
 section and Markdown text.
 
-```rbel
+```rbel example=read-intent pending
 (("address" "@builder--read--conversation_intent")
  ("input" (("conversation" 7))))
 ```
 
 For empty intent at revision 0, append a bullet.
 
-```rbel
+```rbel example=add-intent-bullet pending
 (("address" "@builder--add--intent_bullet")
  ("input" (("conversation" 7) ("revision" 0)
            ("section" "Purpose") ("text" "Evaluate invitations."))))
@@ -68,7 +68,7 @@ For empty intent at revision 0, append a bullet.
 Suppose the receipt is `(("revision" 12) ("bullet" 1))`. Edit the wording
 and keep the section.
 
-```rbel
+```rbel example=edit-intent-bullet pending
 (("address" "@builder--edit--intent_bullet")
  ("input" (("conversation" 7) ("revision" 12)
            ("bullet" 1) ("text" "Evaluate branch invitations."))))
