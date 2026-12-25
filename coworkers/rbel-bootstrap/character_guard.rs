@@ -98,6 +98,8 @@ pub(super) struct CharacterGuard {
     materialized: HashSet<char>,
     watched: HashMap<*const Pair, Rc<Pair>>,
     pending: HashMap<*const Pair, Pending>,
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    text_budget: super::planner::TextBudget,
     scan_bindings: RefCell<Option<(u64, HashMap<Rc<str>, Value>)>>,
 }
 
@@ -174,6 +176,8 @@ impl CharacterGuard {
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     bindings_valid_revision: Cell::new(None), table, table_nodes,
                     rows: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new(),
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    text_budget: Default::default(),
                     scan_bindings: RefCell::new(None) })
     }
 
@@ -488,13 +492,20 @@ impl CharacterGuard {
                     if matches!(head, Value::Pair(_) | Value::Closure(_)) {
                         pending.push((head.clone(), false, HashSet::new()));
                     } else {
-                        if remaining == 0 || blocked(head) { return false; }
+                        if remaining == 0 {
+                            self.text_budget.exhausted(characters);
+                            return false;
+                        }
+                        if blocked(head) { return false; }
                         remaining -= 1;
                         if matches!(head, Value::Character(_)) {
                             characters += 1;
-                            if super::planner::probe_text_budget(characters)
+                            if self.text_budget.should_probe(characters)
                                 && exhausts_text_budget(tail, remaining)
-                            { return false; }
+                            {
+                                self.text_budget.exhausted(characters);
+                                return false;
+                            }
                         }
                     }
                     pending.push((tail.clone(), false, bound));
@@ -526,6 +537,7 @@ impl CharacterGuard {
                 _ => {}
             }
         }
+        self.text_budget.exhausted(characters);
         false
     }
 
@@ -931,8 +943,16 @@ mod tests {
         let tail = Value::list((0..(LIMIT / 2 - 4)).map(|_| Value::Character('y')), suffix.clone());
         let shared = Value::pair(suffix, tail);
         let source = crate::Reader::new("(lit clo nil nil nil)").read_one().unwrap();
+        assert!(!guard.text_budget.should_probe(512));
         assert!(guard.region_avoids_lookup(&source, &shared, &globals));
         assert!(!guard.region_avoids_lookup(&list([Value::Nil]), &shared, &globals));
+        // A budget exit arms one probe. A shorter successful walk
+        // spends the hint without granting permission to any future call.
+        assert_eq!(guard.text_budget.should_probe(512), super::super::planner::enabled());
+        assert!(!guard.text_budget.should_probe(512));
+        assert!(!guard.region_avoids_lookup(&list([Value::Nil]), &shared, &globals));
+        assert!(guard.region_avoids_lookup(&source, &shared, &globals));
+        assert!(!guard.text_budget.should_probe(512));
         let Value::Pair(root) = &shared else { unreachable!() };
         assert!(!root.compact_seen.get());
         globals.insert("gets".into(), Value::Character('x'));

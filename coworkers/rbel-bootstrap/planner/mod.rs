@@ -8,10 +8,20 @@ pub(super) fn enabled() -> bool {
     *ENABLED.get_or_init(|| enabled_for(std::env::var_os("RBEL_BUILD_MODE").as_deref()))
 }
 
-// Try at most one lookahead per guard, after a substantial text walk.
-#[cfg(any(rbel_startup_images, rbel_compile_builder))]
-pub(super) fn probe_text_budget(characters: usize) -> bool {
-    characters == 512 && enabled()
+// A lookahead can duplicate an entire successful walk. Try it once
+// on the next substantial text walk after exhausting the visit limit.
+// The observation never supplies a lookup result or retains a value.
+#[derive(Default)]
+pub(super) struct TextBudget(std::cell::Cell<bool>);
+
+impl TextBudget {
+    pub(super) fn exhausted(&self, characters: usize) {
+        if characters >= 512 { self.0.set(true); }
+    }
+
+    pub(super) fn should_probe(&self, characters: usize) -> bool {
+        characters == 512 && enabled() && self.0.replace(false)
+    }
 }
 
 fn enabled_for(mode: Option<&std::ffi::OsStr>) -> bool {
