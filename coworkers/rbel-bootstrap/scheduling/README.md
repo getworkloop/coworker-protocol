@@ -55,7 +55,9 @@ Scheduled calls to the standard `length`, `list?`, `string?` and `reverse` can v
 
 For `(find items pair?)` and `(any? items pair?)`, the cursor checks up to 256 elements per dispatch. At the first match, `find` returns the pair itself. The underlying `bel/some` returns the original list tail starting at that pair, which `any?` converts to `t`. A miss on a proper list returns nil. For `(all? items pair?)`, the cursor uses the same batch size and returns nil at the first non-pair. A complete scan of a proper list of pairs returns `t`, as does empty input.
 
-If any of these searches reaches an improper tail, it falls back to Bel for error handling. Other predicates keep their existing evaluation paths.
+For `(filter items pair?)`, the cursor adds matching elements to a private list in input order. Each dispatch visits up to 256 input cells. The new list shares the original elements and needs no final reversal.
+
+If any of these operations reaches an improper tail, it falls back to Bel for error handling. Other predicates keep their existing evaluation paths.
 
 These batches apply when the evaluator can verify the standard library definitions and execution context. Redefinitions, tracing through selected function profiles, nested evaluation and other execution paths may use ordinary evaluation. Parsing, releasing lists and cancelling the owning host remain synchronous.
 

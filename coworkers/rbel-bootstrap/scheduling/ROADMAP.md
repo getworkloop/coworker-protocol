@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — `filter` with `pair?`.** The [dispatch survey](#dispatch-survey) measured a flat count when no elements matched. Compare keeping none, some and all. Check that building the result preserves order and identity without leaving an unbounded final reversal.
+**Next candidate — `remove` with a symbol.** The [dispatch survey](#dispatch-survey) measured 1,034 dispatches when every element matched. Compare removing none, some and all. Identify which dispatch holds the host before deciding whether to reuse the filter cursor.
 
 ## How to use this backlog
 
@@ -10,7 +10,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | `filter` with a verified predicate | Preserve output order, then consider `remove`. |
+| 1 | `remove` with a symbol | Check comparison semantics, output order and element identity. |
 | 2 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
 | 3 | Equality of flat lists | Check separately allocated lists before nested structures. |
 | 4 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
@@ -28,7 +28,8 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 - [x] [#654](https://github.com/getworkloop/coworker-protocol/pull/654) batches eligible `(find items pair?)` calls. For 4,096 items a miss or last match takes 45 dispatches and a first match takes 30. Other predicates keep their existing paths.
 - [x] [#655](https://github.com/getworkloop/coworker-protocol/pull/655) batches eligible `(any? items pair?)` calls. At 4,096 items a miss or last match takes 45 dispatches and a first match takes 30. `bel/some` returns the original matching suffix.
 - [x] [#657](https://github.com/getworkloop/coworker-protocol/pull/657) batches eligible `(all? items pair?)` calls. At 4,096 items a complete scan or last failure takes 45 dispatches and a first failure takes 30. The survey’s `symbol?` case remains separate.
-- [ ] `filter` and then `remove`. Keep the partially built result, including order and element identity. Test inputs where the predicate keeps everything or nothing.
+- [x] [#658](https://github.com/getworkloop/coworker-protocol/pull/658) batches eligible `(filter items pair?)` calls. At 4,096 items, keeping none, half or all takes 45 dispatches. The cursor links the result in order. Other predicates retain their existing paths.
+- [ ] `remove`. Measure comparison and copying separately. Preserve order and element identity.
 - [ ] `map` for a verified pure transform. Test aliasing and partial output across a yield.
 - [ ] `bel/append` and then `bel/snoc`. Copy the prefix in increments and preserve the final tail's identity.
 - [ ] `take`. Count the cost of reading the index separately from copying the prefix.
