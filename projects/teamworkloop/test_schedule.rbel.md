@@ -221,7 +221,10 @@ the control socket reports the log is frozen.
 (fixture/assert-equal (request "jobs") nil)
 ; Skipped requests must also stay out of a new branch's parent context.
 (set child (first (request "create" "randall" "child" "Follow up" 1 (first (drop pending-chat 4)))))
-(fixture/assert-equal (fourth (request "undelivered" 0 0 "" child)) 'empty-list)
+(let turn (request "undelivered" 0 0 "" child)
+  (fixture/assert-equal (length turn) 7)
+  (fixture/assert-equal (take (rest turn) 3) '(empty-list empty-list empty-list))
+  (fixture/assert-equal (drop turn 5) '(0 empty-list)))
 (fixture/stop room)
 (say "Passed equal deadlines and revoked worker reply permission")
 ```

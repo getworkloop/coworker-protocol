@@ -271,6 +271,11 @@ fields it can send.
   (read-with (function (key) (cwr/read--resource session key)) ref
              (cwr/read--resource session ref)))
 
+(define-function read--message-version (reader ref)
+  (let receipt (cwr/read--resource-version reader ref 'latest (cwr/get--session-grants reader))
+    (read-with (function (key) (cwr/read--resource reader key)) ref
+               (record/get receipt 'data) (record/get receipt 'version_ref))))
+
 ```
 
 ## Deliver a message to Desktop
@@ -334,10 +339,7 @@ in an observation can omit the version because the enclosing reply has it.
 (define-function deliver (ref)
   (map member-sessions
     (function (reader)
-      (with (receipt (cwr/read--resource-version reader ref 'latest (cwr/get--session-grants reader))
-             message (read-with (function (key) (cwr/read--resource reader key)) ref
-                                (record/get receipt 'data) (record/get receipt 'version_ref)))
-        (list (session-name reader) (desktop-message message))))))
+      (list (session-name reader) (desktop-message (read--message-version reader ref))))))
 ```
 
 ## Find the shared channel directory
@@ -1037,20 +1039,7 @@ operation name. Read it as data, without evaluating the form.
 
 ```
 
-### Send the next turn to the worker
-
-The worker receives the requester as the author of a scheduled question.
-Earlier messages and branch sources retain their original authors.
-Work updates and Desktop replay versions stay out of the model's history.
-
-```rbel code=worker-message
-(define-function worker-message (message (optional requester))
-  (let source (record/get message 'reply_to_message_ref)
-    (list (symbol-to-text (or requester (record/get message 'author_ref)))
-          (record/get message 'text) (record/get message 'quote)
-          (wire-ref (record/get message 'message_ref)) (if source (wire-ref source) 'empty-list)
-          (or (room-store/posted-time message) 0) (or (room-store/message-files message) 'empty-list))))
-```
+### Choose what the worker can read
 
 A resumed thread receives missed messages its own coworker can read.
 A replacement thread replays only messages every current participant
@@ -1061,16 +1050,14 @@ on every turn, even when the session has already replayed its history.
 (define-function undelivered (target through source mode coworker)
   (with (actor (text-to-symbol (or coworker "assistant"))
          reader (responder-reader actor)
-         input (function (ref) (worker-message (read--message reader ref)))
+         read-message (function (ref) (read--message reader ref))
          thread (cwr/read--resource reader target)
          ; Scheduler is a delivery identity and never receives provider context.
          participants (filter (record/get thread 'participants)
                         (function (member) (not (identical? member 'scheduler))))
          audience (when (= mode "upgrade") participants)
-         checkpoint (first (cwr/get--graph-state instance))
-         current (when (> source 0)
-                   (cwr/read--record instance actor
-                     (cwr/create--ref instance 'message source) checkpoint))
+         question (when (> source 0)
+                    (read--message-version reader (cwr/create--ref instance 'message source)))
          refs (record/get thread 'message_refs)
          directory (room-directory)
          row (get (third target) directory)
@@ -1084,24 +1071,21 @@ on every turn, even when the session has already replayed its history.
          readable (when (and parent (> origin 0))
                     (let ref (cwr/create--ref instance 'message origin)
                       (when (provider-history? actor ref participants) ref))))
-    (let fresh (filter refs (function (ref)
+    (with (fresh (filter refs (function (ref)
                    (and (> (third ref) through) (or (= source 0) (< (third ref) source))
                         (provider-history? actor ref audience))))
-      (with (settings (cwr/session-settings reader)
-             question (when current (read--message reader (cwr/create--ref instance 'message source)))
-             schedule (when question (record/get question 'schedule_ref))
-             origin-message (when (and (= through 0) readable) (safe (input readable))))
-        (list (record/get settings 'instructions)
-              (or (map fresh input) 'empty-list)
-              (if question (worker-message question (when schedule (first (third schedule)))) 'empty-list)
-              (or origin-message 'empty-list)
-              (or (record/get (record/get settings 'preferences) 'model) 'null)
-              (if current (second current) 0)
-              (if current
-                  (list (second row) (if schedule "schedule" "mention")
-                        (if parent (list parent-id (second parent) (if readable origin 0)) 'empty-list)
-                        (record/get metadata 'summary ""))
-                  'empty-list))))))
+           settings (cwr/session-settings reader))
+      (record/create
+        'instructions (record/get settings 'instructions)
+        'history (replay-rows fresh read-message)
+        'question question
+        'origin (when (and (= through 0) readable) (safe (read-message readable)))
+        'model (record/get (record/get settings 'preferences) 'model)
+        'title (when question (second row))
+        'parent (when (and question parent)
+                  (record/create 'id parent-id 'title (second parent)
+                                 'source (when readable origin)))
+        'summary (when question (record/get metadata 'summary ""))))))
 ```
 
 ## Find and edit coworkers
@@ -1651,7 +1635,42 @@ in place of the entire page.
 
 ## Write the reply
 
-A handler returns ordinary lists. An empty history needs no values,
+### Send the next turn to the worker
+
+The worker receives the requester as the author of a scheduled question.
+Earlier messages and branch sources retain their original authors.
+Work updates and Desktop replay versions stay out of the model's history.
+
+```rbel code=worker-message
+(define-function worker-message (message (optional requester))
+  (let source (record/get message 'reply_to_message_ref)
+    (list (symbol-to-text (or requester (record/get message 'author_ref)))
+          (record/get message 'text) (record/get message 'quote)
+          (wire-ref (record/get message 'message_ref)) (if source (wire-ref source) 'empty-list)
+          (or (room-store/posted-time message) 0) (or (room-store/message-files message) 'empty-list))))
+
+(define-function worker-reply (turn)
+  (with (question (record/get turn 'question)
+         schedule (when question (record/get question 'schedule_ref))
+         parent (record/get turn 'parent)
+         origin (record/get turn 'origin))
+    (list (record/get turn 'instructions)
+          (or (replay-rows (record/get turn 'history) worker-message) 'empty-list)
+          (if question (worker-message question (when schedule (first (third schedule)))) 'empty-list)
+          (or (when origin (safe (worker-message origin))) 'empty-list)
+          (or (record/get turn 'model) 'null)
+          (if question (record/get question 'version_ref) 0)
+          (if question
+              (list (record/get turn 'title) (if schedule "schedule" "mention")
+                    (if parent (list (record/get parent 'id) (record/get parent 'title)
+                                     (or (record/get parent 'source) 0)) 'empty-list)
+                    (record/get turn 'summary))
+              'empty-list))))
+```
+
+### Write empty and optional fields
+
+An empty history needs no values,
 so the writer sends `(messages)`. Within a message, `empty-list` tells
 the writer to send `()` for missing files and `""` means empty text.
 
@@ -1677,7 +1696,8 @@ the same writer the host uses.
         result)))
 
 (define-function reply-values (operation result)
-  (if (= operation "observations") (observation-reply result)
+  (if (= operation "undelivered") (worker-reply result)
+      (= operation "observations") (observation-reply result)
       (and (= operation "reactions") (= (first result) "reactions"))
       (list "reactions" (second result) (or (third result) 'empty-list))
       (= operation "reaction-history") (map result (function (room) (or room 'empty-list)))
