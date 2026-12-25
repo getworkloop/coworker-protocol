@@ -7914,6 +7914,12 @@ fn dispatch_applylit(e: &mut Evaluator, args: &[Value], shallow: bool, _budgeted
                 };
                 return Ok(Some(step));
             }
+            #[cfg(all(feature = "scheduling", rbel_startup_images))]
+            if _budgeted && matches!(e.library.map_compact.dispatch, Some((_, super::map::Inspection::Pending(_)))) {
+                // The caller will suspend this scan. No public map item
+                // has started, so do not prepare its continuation yet.
+                return Ok(None);
+            }
             #[cfg(rbel_startup_images)]
             if shallow {
                 if let LiteralCall::Closure([Value::Nil, params @ Value::Pair(pair), body]) = &call {

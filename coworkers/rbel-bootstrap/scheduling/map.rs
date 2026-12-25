@@ -39,7 +39,15 @@ impl MapCompact {
             // the saved scan before executing the ordinary map body.
             Inspection::Pending(_) => Some(true),
             Inspection::Done(answer) => {
-                Some(answer.decline || answer.writes != crate::MAP_WRITES.get())
+                // Invalidation also declines, but only a witnessed tag
+                // can be reused for later suffixes of the same map.
+                if answer.writes == u64::MAX || answer.writes != crate::MAP_WRITES.get() {
+                    return Some(true);
+                }
+                if answer.decline {
+                    self.tag = Some((Rc::downgrade(root), crate::SYNTAX_WRITES.get()));
+                }
+                Some(answer.decline)
             }
             Inspection::Start => unreachable!(),
         }
@@ -108,6 +116,49 @@ impl Scan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn map_scan_reuses_only_a_live_scheduled_tag() {
+        let tag = list([symbol("foreign")]);
+        let callback = Value::list(
+            std::iter::repeat_n(symbol("x"), 300),
+            Value::pair(symbol("lit"), Value::pair(symbol("num"), tag.clone())),
+        );
+        let args = list([callback, list([symbol("row")])]);
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut plan = MapCompact::default();
+        let start = || Some((args.clone(), Inspection::Start));
+        plan.dispatch = start();
+        assert!(plan.check(&args));
+        let Some((_, Inspection::Pending(mut scan))) = plan.dispatch.take() else {
+            panic!()
+        };
+        plan.dispatch = Some((args.clone(), Inspection::Done(scan.advance().unwrap())));
+        assert!(plan.check(&args));
+        plan.dispatch = start();
+        assert!(plan.check(&args));
+        assert!(matches!(plan.dispatch, Some((_, Inspection::Start))));
+
+        peer.runtime_call("xar", vec![tag.clone(), symbol("ordinary")])
+            .unwrap();
+        assert!(plan.check(&args));
+        let Some((_, Inspection::Pending(mut scan))) = plan.dispatch.take() else {
+            panic!()
+        };
+        let done = scan.advance().unwrap();
+        assert!(!done.decline);
+        peer.runtime_call("xar", vec![tag, symbol("changed")])
+            .unwrap();
+        plan.dispatch = Some((args.clone(), Inspection::Done(done)));
+        assert!(plan.check(&args));
+        plan.dispatch = start();
+        assert!(plan.check(&args));
+        let Some((_, Inspection::Pending(mut scan))) = plan.dispatch.take() else {
+            panic!()
+        };
+        plan.dispatch = Some((args.clone(), Inspection::Done(scan.advance().unwrap())));
+        assert!(!plan.check(&args));
+    }
 
     #[test]
     fn map_scan_rejects_a_peer_edit_to_a_lookahead_cell() {
