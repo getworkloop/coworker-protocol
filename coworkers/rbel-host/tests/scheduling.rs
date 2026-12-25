@@ -550,14 +550,17 @@ fn inside_walk(op: &str) -> NonZeroUsize {
         "remove" => 1060,
         "bel/append" => 9,
         "bel/snoc" => 24,
-        "take" | "map" => 30,
+        "take" | "map" | "length-explicit" => 30,
         "=" => 40,
         _ => 64,
     })
 }
 
 fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
-    let input = if op == "bel/append" {
+    let input = if op == "length-explicit" {
+        // Explicit quote takes the plain reader path on a fresh host.
+        format!("(length (quote ({})))", "x ".repeat(n))
+    } else if op == "bel/append" {
         format!("(bel/append '({}) '(end))", "x ".repeat(n))
     } else if op == "=" {
         let xs = "x ".repeat(n);
@@ -602,7 +605,7 @@ fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
             assert!(items[..n].iter().all(|item| item.as_symbol() == Some("x")));
             assert_eq!(items[n].as_symbol(), Some("end"));
         }
-        "length" => assert_eq!(value.integer_text(), Some(n.to_string())),
+        "length" | "length-explicit" => assert_eq!(value.integer_text(), Some(n.to_string())),
         "list?" | "string?" | "all?" | "=" => assert_eq!(value.as_symbol(), Some("t")),
         "reverse" => {
             let output = value.items().unwrap();
@@ -619,6 +622,7 @@ fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
 fn list_walks_charge_one_dispatch_per_256_cells() {
     for op in [
         "length",
+        "length-explicit",
         "list?",
         "reverse",
         "string?",
@@ -664,6 +668,7 @@ fn short_request_finishes_inside_each_list_walk() {
     let mut reader = RbelHost::new().unwrap();
     for op in [
         "length",
+        "length-explicit",
         "list?",
         "reverse",
         "string?",
@@ -678,7 +683,11 @@ fn short_request_finishes_inside_each_list_walk() {
         "=",
         "map",
     ] {
-        let n = if op == "bel/append" { 2048 } else { 32768 };
+        let n = match op {
+            "bel/append" => 2048,
+            "length-explicit" => 4096, // Stay below the plain reader's byte limit.
+            _ => 32768,
+        };
         let Turn::Suspended(partial) = list_job(op, n).resume(inside_walk(op)).unwrap() else {
             panic!("{op} did not yield")
         };

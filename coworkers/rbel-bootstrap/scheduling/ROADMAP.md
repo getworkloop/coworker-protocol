@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — reader and parser.** Measure how long a short request waits while the host prepares a large expression. Separate host creation, reading, planning and the first turn. Include the decimal count that fails before scheduling.
+**Next candidate — reader and parser.** Try the guarded plain reader for apostrophe shorthand. Compare against explicit quote and verify that list walks still yield on fresh and reused hosts.
 
 ## How to use this backlog
 
@@ -10,7 +10,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | Reader and parser | Measure delay before the first turn. Check whether the queue can serve a waiting read during submission. |
+| 1 | Reader and parser | Check the 16,384-byte boundary, nested arguments, reader rebinding, error locations and fresh pairs. |
 
 ## What has shipped
 
@@ -48,7 +48,9 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 ## Before, during and after evaluation
 
-- [ ] Before scheduling, measure host creation, startup image restoration, symbol input preparation, reading and parsing. A slow submit can prevent the queue from running at all.
+- [x] [#669](https://github.com/getworkloop/coworker-protocol/pull/669) restores a dispatch per 256 cells for `(length (quote (...)))` on a fresh host. The plain reader can leave the fold helpers cold.
+- [x] Measured preparation on a local host. With a 4,096-symbol apostrophe-quoted list, a waiting read took about 71 ms when preparation ran first. Host creation separately took about 17 ms. The first turn including entry selection took 0.14 ms. The queue cannot run on the same thread during `start_evaluation`.
+- [ ] Reduce preparation time for quoted data. Larger inputs, startup image restoration and symbol input preparation remain open. The decimal literal `4096` failed before the first turn after about 491 ms in the same survey.
 - [ ] During planning, inspect macro expansion, form validation, dependency checks, binding lookups and cache rebuilds. Compare cold, warm and invalidated cases.
 - [ ] During execution, inspect argument-list collection, pattern binding, nested machines, generated loops, compiled map/search shortcuts, row indexes and fallback after partial work. Start with a measured hot loop.
 - [ ] At completion, inspect the REPL printer, error formatting, result serialization, trace output and profile refresh or flush. Time evaluation and delivery separately.

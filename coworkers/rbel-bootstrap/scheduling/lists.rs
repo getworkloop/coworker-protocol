@@ -145,9 +145,9 @@ fn operation(
 }
 
 fn length_unit(e: &mut Evaluator, root: &Rc<Closure>) -> Option<Value> {
-    // A cold composition has no cached wrappers yet. Run the sealed private
-    // helper on one cell to install them, then require the same proof as the
-    // ordinary fold. Never replace an existing edited expansion.
+    // With a plain read, the first cell can leave the composition wrappers
+    // only partly expanded. Exercise a second cell in the sealed helper,
+    // then require the ordinary fold proof before walking the caller's list.
     let Value::Pair(site) = &root.body else {
         return None;
     };
@@ -167,8 +167,9 @@ fn length_unit(e: &mut Evaluator, root: &Rc<Closure>) -> Option<Value> {
         {
             return None;
         }
-        let one = e.public_unary_call(root, vec![list([Value::Nil])]).ok()?;
-        if whole_length(&one, 1) != Some(1) || !proof.admits(e, &compose) {
+        let sample = list([Value::Nil, Value::Nil]);
+        let two = e.public_unary_call(root, vec![sample]).ok()?;
+        if whole_length(&two, 2) != Some(2) || !proof.admits(e, &compose) {
             return None;
         }
     }
