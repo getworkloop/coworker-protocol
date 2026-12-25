@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Proposed next change — `string?`.** The [dispatch survey](#dispatch-survey) found that checking 4,096 characters gave the host exactly as many opportunities to switch requests as checking 32. The [Bel definition](../../../areas/rbel/bel.rbel.md#L2176-L2177) checks both the list spine and its characters. Try the [existing list cursor](lists.rs) with a verified character predicate. Test nil, dotted tails, early and late non-characters, and redefined helpers.
+**Next candidate — `find` with `pair?`.** The [dispatch survey](#dispatch-survey) found a flat count for misses. Check whether the existing list cursor can resume a verified predicate, preserve the first matching pair’s identity and stop immediately on a match.
 
 ## How to use this backlog
 
@@ -10,13 +10,12 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | `string?` | Can the existing cursor validate characters in batches? |
-| 2 | `find` with `pair?` | Preserve early exit, then consider `any?` and `all?`. |
-| 3 | `filter` with a verified predicate | Preserve output order, then consider `remove`. |
-| 4 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
-| 5 | Equality of flat lists | Check separately allocated lists before nested structures. |
-| 6 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
-| 7 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
+| 1 | `find` with `pair?` | Preserve early exit, then consider `any?` and `all?`. |
+| 2 | `filter` with a verified predicate | Preserve output order, then consider `remove`. |
+| 3 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
+| 4 | Equality of flat lists | Check separately allocated lists before nested structures. |
+| 5 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
+| 6 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
 
 ## What has shipped
 
@@ -26,7 +25,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 ## List operations
 
-- [ ] `string?` with a valid long string and a late non-character.
+- [x] [#653](https://github.com/getworkloop/coworker-protocol/pull/653) batches eligible `string?` checks. A 4,096-character input now takes 40 dispatches, including the surrounding evaluation. The original survey below measured 25.
 - [ ] `find` with a verified built-in predicate, starting with `pair?`. Check miss, last match and first match.
 - [ ] `any?` and then `all?`. Preserve short-circuiting and the value returned by the underlying Bel operation.
 - [ ] `filter` and then `remove`. Keep the partially built result, including order and element identity. Test inputs where the predicate keeps everything or nothing.
