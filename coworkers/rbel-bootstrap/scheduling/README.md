@@ -77,7 +77,7 @@ For standard `(take items count)`, the scheduled `bel/first` call checks at most
 
 The walker checks the standard typed definition and its live dependencies. It keeps the typed traversal limit of 4,096 digits. Unrecognized calls use ordinary evaluation. A malformed count or an improper tail encountered during copying returns control to Bel with the original arguments.
 
-To isolate count handling, bind `size` to the length of a quoted list before starting the evaluation, then run `(take items size)`. With a prebuilt count of 4,096, empty and full lists each take 45 dispatches on a fresh host. The decimal literal `4096` can still hit the reader depth limit before the first turn.
+To isolate count handling, bind `size` to the length of a quoted list before starting the evaluation, then run `(take items size)`. With a prebuilt count of 4,096, empty and full lists each take 45 dispatches on a fresh host. With the default planner, `(first (take '(x y) 4096))` now reaches the first turn and returns `x`. With the planner disabled, the reader can still hit the depth limit.
 
 ## Adding a final item
 

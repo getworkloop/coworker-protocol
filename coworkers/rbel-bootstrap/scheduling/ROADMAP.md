@@ -50,7 +50,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 - [x] [#669](https://github.com/getworkloop/coworker-protocol/pull/669) restores a dispatch per 256 cells for `(length (quote (...)))` on a fresh host. The plain reader can leave the fold helpers cold.
 - [x] Measured preparation on a local host. With a 4,096-symbol apostrophe-quoted list, a waiting read took about 71 ms when preparation ran first. Host creation separately took about 17 ms. The first turn including entry selection took 0.14 ms. The queue cannot run on the same thread during `start_evaluation`.
-- [ ] Reduce preparation time for quoted data. Larger inputs, startup image restoration and symbol input preparation remain open. The decimal literal `4096` failed before the first turn after about 491 ms in the same survey.
+- [ ] Reduce preparation time for quoted data. Larger inputs, startup image restoration and symbol input preparation remain open. The decimal literal `4096` failed before the first turn in that survey. The default planner now reads it by copying each repeated prefix separately.
 - [ ] During planning, inspect macro expansion, form validation, dependency checks, binding lookups and cache rebuilds. Compare cold, warm and invalidated cases.
 - [ ] During execution, inspect argument-list collection, pattern binding, nested machines, generated loops, compiled map/search shortcuts, row indexes and fallback after partial work. Start with a measured hot loop.
 - [ ] At completion, inspect the REPL printer, error formatting, result serialization, trace output and profile refresh or flush. Time evaluation and delivery separately.
@@ -104,6 +104,6 @@ A flat count on a full scan is a reason to inspect the implementation. A flat co
 
 To repeat a case, use the [host turn API](README.md) with the expression above. Substitute each `XS` with a separate quoted list of N copies of the symbol `x`, `TXT` with a string of N lowercase x characters, and `N` with the decimal literal for the column. Count turns through completion, including the last turn. For example, the four-element version of the search is `(find '(x x x x) pair?)`. It should miss after checking every item.
 
-`input-error` means the reader reported `bootstrap evaluation depth exceeded` before the first turn for the literal `4096`. Retry with `(rbel/integer/from-text "4096")` to investigate index traversal separately. A `limit` entry has no verified result.
+In this survey, `input-error` means the reader reported `bootstrap evaluation depth exceeded` before the first turn for the literal `4096`. Retry with `(rbel/integer/from-text "4096")` to investigate index traversal separately. A `limit` entry has no verified result.
 
 See the [library dispatch paths](../library.rs), [evaluation entry](../execution.rs) and [scheduling regression tests](../../rbel-host/tests/scheduling.rs).

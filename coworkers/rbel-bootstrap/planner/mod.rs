@@ -62,3 +62,11 @@ pub(super) fn plan_conditional(name: &str, args: &mut Vec<super::Value>) {
 pub(super) fn signed_predicate(name: &str) -> bool {
     matches!(name, "int" | "number" | "real") && enabled()
 }
+
+/// Decimal reading appends ten copies of the same digit list. If the
+/// combined scan declined, each copy can still fit the binary append plan.
+#[cfg(rbel_startup_images)]
+pub(super) fn repeated_prefix(prefixes: &[super::Value]) -> bool {
+    let [first @ super::Value::Pair(_), second, rest @ ..] = prefixes else { return false };
+    enabled() && super::identical(first, second) && rest.iter().all(|p| super::identical(first, p))
+}
