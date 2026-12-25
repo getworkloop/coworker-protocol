@@ -1,5 +1,5 @@
 #[cfg(feature = "scheduling")]
-pub use eval::{Evaluation, Turn};
+pub use eval::{Cleanup, Evaluation, SymbolRead, SymbolTurn, Turn};
 mod data_cache;
 mod native;
 pub mod wire;

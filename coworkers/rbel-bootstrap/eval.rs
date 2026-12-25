@@ -1,5 +1,5 @@
 #[cfg(feature = "scheduling")]
-pub use base::{Evaluation, Turn};
+pub use base::{Cleanup, Evaluation, SymbolRead, SymbolTurn, Turn};
 #[cfg(any(rbel_startup_builder, rbel_startup_images))]
 #[path = "startup_image.rs"]
 mod startup_image;

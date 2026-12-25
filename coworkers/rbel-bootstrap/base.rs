@@ -190,6 +190,8 @@ struct Fold {
 }
 
 enum Step {
+    #[cfg(feature = "scheduling")]
+    Symbol(Box<symbols::Scan>),
     Fold(Box<Fold>),
     Done(Value),
     Eval(Value),
@@ -274,6 +276,12 @@ struct Frame {
 mod scheduling;
 #[cfg(feature = "scheduling")]
 pub use scheduling::{Evaluation, Turn};
+
+#[cfg(feature = "scheduling")]
+#[path = "scheduling/symbols.rs"]
+mod symbols;
+#[cfg(feature = "scheduling")]
+pub use symbols::{SymbolRead, SymbolTurn, Cleanup};
 
 enum MachineExit {
     Done(Value),
@@ -2201,6 +2209,11 @@ impl Evaluator {
     fn finish_native_call(
         &mut self, machine: &mut Machine, primitive: Primitive, arguments: Vec<Value>,
     ) -> Result<Step> {
+        #[cfg(feature = "scheduling")]
+        if let Some(scan) = symbols::Scan::recognize(primitive, &arguments) {
+            machine.recycle_operands(arguments);
+            return scan.advance();
+        }
         let value = primitive.call(self, &arguments)?;
         machine.recycle_operands(arguments);
         Ok(Step::Done(value))
@@ -2505,6 +2518,8 @@ impl Evaluator {
                     let target = self.resolve_primitive(&Value::Symbol(name))
                         .ok_or("unsupported Bel primitive")?;
                     return match target {
+                        #[cfg(feature = "scheduling")]
+                        Value::Primitive(Primitive::Sym) => symbols::Scan::new(operand).advance(),
                         Value::Primitive(primitive) => primitive.call(self, &[operand]).map(Step::Done),
                         other => Ok(Step::Call(other, vec![operand])),
                     };
@@ -2997,6 +3012,8 @@ impl Evaluator {
                 budget.remaining -= 1;
             }
             step = match step {
+                #[cfg(feature = "scheduling")]
+                Step::Symbol(scan) => scan.advance()?,
                 Step::AtSource { source, action } => self.start_source_action(&mut machine, source, *action),
                 Step::Done(value) => {
                     let Some(frame) = machine.frames.pop() else { return Ok(MachineExit::Done(value)) };

@@ -100,3 +100,86 @@ fn reader_and_evaluator_errors_are_distinct_from_suspension() {
     }
     panic!("no progress")
 }
+
+use rbel_host::{SymbolRead, SymbolTurn};
+
+#[test]
+fn symbol_scan_counts_characters_and_reuses_host() {
+    let mut host = RbelHost::new().unwrap();
+    for n in [0usize, 1, 255, 256, 257, 4096, 65536] {
+        let text: String = "aé水🧭".chars().cycle().take(n).collect();
+        let mut read = SymbolRead::new(&text);
+        let scans = n.div_ceil(256).max(1);
+        for i in 0..scans {
+            let SymbolTurn::Suspended(next) = host.resume_symbol(read, steps(1)).unwrap() else {
+                panic!("early result")
+            };
+            read = next;
+            if i == 0 && n == 65536 {
+                assert_eq!(host.eval_value("'bob").unwrap().as_symbol(), Some("bob"));
+            }
+        }
+        let SymbolTurn::Complete(value) = host.resume_symbol(read, steps(1)).unwrap() else {
+            panic!()
+        };
+        assert_eq!(value.as_symbol(), Some(text.as_str()));
+    }
+    let SymbolTurn::Complete(value) = host
+        .resume_symbol(SymbolRead::new("nil"), steps(2))
+        .unwrap()
+    else {
+        panic!()
+    };
+    assert!(value.items().unwrap().is_empty());
+}
+
+#[test]
+fn cleanup_can_be_interleaved_before_and_after_the_first_scan() {
+    let mut host = RbelHost::new().unwrap();
+    for scans in [0, 1, 255, 256] {
+        let mut read = SymbolRead::new(&"x".repeat(65536));
+        if scans > 0 {
+            let SymbolTurn::Suspended(next) = host.resume_symbol(read, steps(scans)).unwrap()
+            else {
+                panic!()
+            };
+            read = next;
+        }
+        let mut cleanup = read.cancel();
+        for i in 1..=(256 - scans).max(1) {
+            assert_eq!(cleanup.drain_batch(), i == (256 - scans).max(1));
+            if i == 1 {
+                assert_eq!(host.eval_value("'bob").unwrap().as_symbol(), Some("bob"));
+            }
+        }
+        assert!(cleanup.drain_batch());
+    }
+}
+
+#[test]
+fn primitive_result_keeps_bel_errors_and_values() {
+    let mut host = RbelHost::new().unwrap();
+    let text = "z".repeat(513);
+    for (expr, expected) in [
+        (format!("(bel/sym \"{text}\")"), text.as_str()),
+        (
+            "(try item (bel/sym '(x)) item 'unexpected)".into(),
+            "expected REPL text",
+        ),
+        (
+            "(try item (bel/sym '(x . y)) item 'unexpected)".into(),
+            "expected a proper list",
+        ),
+    ] {
+        let mut read = host.start_evaluation(&expr).unwrap();
+        host = loop {
+            match read.resume(steps(13)).unwrap() {
+                Turn::Suspended(next) => read = next,
+                Turn::Complete(owner, value) => {
+                    assert_eq!(value.as_symbol(), Some(expected));
+                    break *owner;
+                }
+            }
+        };
+    }
+}
