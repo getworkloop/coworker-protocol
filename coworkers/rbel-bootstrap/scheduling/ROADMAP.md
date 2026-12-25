@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — `all?`.** Measure `(all? items pair?)` on lists of pairs and compare first and last failures. The [dispatch survey](#dispatch-survey) used `symbol?`, which already showed a change in dispatch counts. Check the actual path before extending the cursor.
+**Next candidate — `filter` with `pair?`.** The [dispatch survey](#dispatch-survey) measured a flat count when no elements matched. Compare keeping none, some and all. Check that building the result preserves order and identity without leaving an unbounded final reversal.
 
 ## How to use this backlog
 
@@ -10,12 +10,11 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | `all?` with a verified predicate | Check empty input, first failure and complete scans. |
-| 2 | `filter` with a verified predicate | Preserve output order, then consider `remove`. |
-| 3 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
-| 4 | Equality of flat lists | Check separately allocated lists before nested structures. |
-| 5 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
-| 6 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
+| 1 | `filter` with a verified predicate | Preserve output order, then consider `remove`. |
+| 2 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
+| 3 | Equality of flat lists | Check separately allocated lists before nested structures. |
+| 4 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
+| 5 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
 
 ## What has shipped
 
@@ -28,7 +27,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 - [x] [#653](https://github.com/getworkloop/coworker-protocol/pull/653) batches eligible `string?` checks. A 4,096-character input now takes 40 dispatches, including the surrounding evaluation. The original survey below measured 25.
 - [x] [#654](https://github.com/getworkloop/coworker-protocol/pull/654) batches eligible `(find items pair?)` calls. For 4,096 items a miss or last match takes 45 dispatches and a first match takes 30. Other predicates keep their existing paths.
 - [x] [#655](https://github.com/getworkloop/coworker-protocol/pull/655) batches eligible `(any? items pair?)` calls. At 4,096 items a miss or last match takes 45 dispatches and a first match takes 30. `bel/some` returns the original matching suffix.
-- [ ] `all?`. Preserve short-circuiting and the value returned by the underlying Bel operation.
+- [x] [#657](https://github.com/getworkloop/coworker-protocol/pull/657) batches eligible `(all? items pair?)` calls. At 4,096 items a complete scan or last failure takes 45 dispatches and a first failure takes 30. The survey’s `symbol?` case remains separate.
 - [ ] `filter` and then `remove`. Keep the partially built result, including order and element identity. Test inputs where the predicate keeps everything or nothing.
 - [ ] `map` for a verified pure transform. Test aliasing and partial output across a yield.
 - [ ] `bel/append` and then `bel/snoc`. Copy the prefix in increments and preserve the final tail's identity.

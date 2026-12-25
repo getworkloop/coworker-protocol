@@ -8,6 +8,7 @@ const CHUNK: usize = 256;
 enum Operation {
     Proper,
     FindPair { return_suffix: bool },
+    AllPairs,
     String { valid: bool },
     Reverse,
     Length(Value),
@@ -27,8 +28,8 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
         return None;
     };
     let (name, root) = e.list_walk_target(target, stack, globe)?;
-    let (items, operation) = if matches!(name.as_ref(), "find" | "some") {
-        // Both bel/find and bel/some take the predicate first.
+    let (items, operation) = if matches!(name.as_ref(), "find" | "some" | "all") {
+        // These Bel operations take the predicate first.
         let [predicate, items @ Value::Pair(_)] = fixed_fields(operands)? else {
             return None;
         };
@@ -37,12 +38,16 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
             return None;
         }
         closure.aot.for_evaluator(e)?;
-        (
-            items,
-            Operation::FindPair {
-                return_suffix: name.as_ref() == "some",
+        let operation = match name.as_ref() {
+            "all" => Operation::AllPairs,
+            "some" => Operation::FindPair {
+                return_suffix: true,
             },
-        )
+            _ => Operation::FindPair {
+                return_suffix: false,
+            },
+        };
+        (items, operation)
     } else {
         let [items @ Value::Pair(_)] = fixed_fields(operands)? else {
             return None;
@@ -134,6 +139,12 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
+                    Operation::AllPairs => {
+                        if fields.0.type_name() != "pair" {
+                            drop(fields);
+                            return complete(e, self.call, Value::Nil);
+                        }
+                    }
                     Operation::FindPair { return_suffix } => {
                         if fields.0.type_name() == "pair" {
                             // bel/some returns the actual tail starting at the
@@ -175,6 +186,7 @@ impl Walk {
             Operation::Proper => Value::truth(proper),
             Operation::String { valid } => Value::truth(proper && valid),
             _ if !proper => return self.decline(e),
+            Operation::AllPairs => Value::truth(true),
             Operation::FindPair { .. } => Value::Nil,
             Operation::Reverse => self.output,
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
