@@ -179,11 +179,15 @@ def check_upgrade(root, has_observations):
 
     observe = "@assistant--observe--resource"
     react = "@assistant--react--message"
-    submit = action(observe, [["score", 2], ["reason", "Verified"]])
+    # Retry an omitted reason as explicit null. A supplied note must also survive replay.
+    note = "Verified" if has_observations else None
+    fields = [["score", 2]]
+    submit = action(observe, fields + [["reason", note]])
+    first = submit if note else action(observe, fields)
     offers, invalid, scored, retried, history = run(
         action(None, None),
         action(observe, [["score", 1], ["score", 2]]),
-        submit, submit, ["observations", "assistant", "history", [source], 1])
+        first, submit, ["observations", "assistant", "history", [source], 1])
     assert offers[0] == 200
     # The private pipe carries each offer and its nested fields as pairs.
     observation, reaction = (dict(row) for row in offers[1])
@@ -198,7 +202,7 @@ def check_upgrade(root, has_observations):
     assert dict(reaction["output"]) == {"checkpoint_ref": "integer"}
     assert invalid == [400, "invalid-input"]
     latest, earlier = history[5]
-    assert earlier == saved[2] and latest[3:] == [2, "Verified"]
+    assert earlier == saved[2] and latest[3:] == [2, note]
     assert scored == retried and scored[0] == 200
     assert dict(scored[1]) == {"grade_ref": latest[0], "version_ref": latest[2]}
 
@@ -208,7 +212,9 @@ def check_upgrade(root, has_observations):
     add = change("add", "ack")
     remove = change("remove", "undo")
     read = ["reactions", "randall", "check", [source], 1]
-    added, active, undone, replay, after, pending = run(add, read, remove, add, read, ["jobs"])
+    added, active, undone, replay, after, pending, rooms = run(
+        add, read, remove, add, read, ["jobs"], ["reaction-history", "randall"])
+    assert rooms and all(room == [] for room in rooms), rooms
     assert added[0] == undone[0] == 200 and added == replay
     assert isinstance(dict(added[1])["checkpoint_ref"], int)
     assert active[2] == [["assistant", "👀"]] and after[2] == [] and pending == jobs

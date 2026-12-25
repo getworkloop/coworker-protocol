@@ -1152,9 +1152,8 @@ so someone who lost the reply can still recover it.
 
 ```rbel code=observe
 (define-function observation-row (ref data)
-  (list (wire-ref ref) (symbol-to-text (record/get data 'grader_ref))
-        (record/get data 'version_ref) (record/get data 'score)
-        (or (record/get data 'reason) 'null)))
+  (list ref (record/get data 'grader_ref) (record/get data 'version_ref)
+        (record/get data 'score) (record/get data 'reason)))
 
 (define-function observe (name key target payload enabled (optional parent))
   (with ((id . args) payload
@@ -1170,11 +1169,10 @@ so someone who lost the reply can still recover it.
            version (second current))
       (if (not args)
           (list "observations" key version (read--message reader ref)
-            (or (map (third current) symbol-to-text) 'empty-list)
-            (or (map (cwr/list--grades reader ref)
-              (function (g) (observation-row (record/get g 'grade_ref) g))) 'empty-list))
-          (with ((at score reason) args
-                 note (unless (identical? reason 'null) reason)
+            (third current)
+            (map (cwr/list--grades reader ref)
+              (function (g) (observation-row (record/get g 'grade_ref) g))))
+          (with ((at score note) args
                  request (list key target)
                  old (find (second state) (function ((r v readers data))
                    (and (pair? r) (pair? (rest r)) (identical? (second r) 'grade)
@@ -1216,14 +1214,14 @@ each visible post in the room.
          index (get 'reactions_by_message thread)
          visible (when (record/get thread 'reaction_refs)
                    (session-messages writer target)))
-    (or (filter (map visible (function (source)
+    (filter (map visible (function (source)
       (when (or (not index) (get source (second index)))
         (try entries (reaction-entries writer source)
           (unless (contains? '(resource-unavailable unknown-resource permission-denied inaccessible-resource) entries)
             (error entries))
           (when entries
             (list "reaction-state" n (third source) entries))))))
-      (function (item) item)) 'empty-list)))
+      (function (item) item))))
 
 (define-function reaction-history (name)
   (let writer (member-session name member-writers)
@@ -1244,7 +1242,7 @@ runs the action and returns its checkpoint.
                  (= target (record/get (cwr/read--resource writer source) 'conversation_ref)))
       (error 'hidden))
     (if (not args)
-        (list "reactions" key (or (reaction-entries writer source) 'empty-list))
+        (list "reactions" key (reaction-entries writer source))
         (with (input (record/create 'subject_ref source 'conversation_ref target
                        'operation (first args) 'emoji (second args))
                result (run-personal name writer 'react--message key input parent)
@@ -1303,19 +1301,21 @@ during the same turn.
                       (list source op emoji) parent)
           (list 200 (record/create "checkpoint_ref" (third result)))))))
 
+(define-function read--reason (value)
+  (unless (identical? value 'null) value))
+
 (define-function worker-observation (source version fields key target parent)
   (with (score (record/get fields "score")
-         reason (or (record/get fields "reason") 'null))
+         reason (read--reason (record/get fields "reason")))
     (if (not (and (= (length fields) (if (get "reason" fields) 2 1))
                  (contains? '(-3 -2 -1 0 1 2 3) score)
-                 (or (identical? reason 'null)
-                     (and reason (string? reason) (not (> (length reason) 2000))))))
+                 (or (not reason) (and (string? reason) (<= (length reason) 2000)))))
         '(400 "invalid-input")
         (let response (observe "assistant" key target
                         (list source version score reason) t parent)
           (if (= "observed" (first response))
               (let (grade grader reviewed-version . details) (third response)
-                (list 200 (record/create "grade_ref" grade "version_ref" reviewed-version)))
+                (list 200 (record/create "grade_ref" (wire-ref grade) "version_ref" reviewed-version)))
               (list 409 (third response)))))))
 
 (define-function worker-action (target payload)
@@ -1440,12 +1440,14 @@ they can match the error to the action.
         '("denied") (error row))
     (if row '("visible") '("denied"))))
 
-(define-function observation-command (name key target text enabled)
+(define-function observation-command (name key target payload enabled)
   (edit (function ()
-    (try result (observe name key target text enabled)
-      (if (access-denied? result)
-          (list "observation-error" key "denied") (error result))
-      result))))
+    (with ((id . args) payload
+           input (if args (list id (first args) (second args) (read--reason (third args))) payload))
+      (try result (observe name key target input enabled)
+        (if (access-denied? result)
+            (list "observation-error" key "denied") (error result))
+        result)))))
 ```
 
 ### Send to an open conversation
@@ -1609,15 +1611,42 @@ A handler returns ordinary lists. An empty history needs no values,
 so the writer sends `(messages)`. Within a message, `empty-list` tells
 the writer to send `()` for missing files and `""` means empty text.
 
+A grade without a reason carries null. An empty set of readers, grades
+or reactions carries an empty list. Each room keeps its place in a
+reaction history even when it has no visible reactions.
+
 The [chat test](test_chat.rbel.md) checks the empty history frame with
 the same writer the host uses.
 
 ```rbel code=write-reply
-(define-function write--reply (operation values)
-  (let kind (if (= operation "history") "messages"
+(define-function grade-frame ((ref grader version score reason))
+  (list (wire-ref ref) (symbol-to-text grader) version score (or reason 'null)))
+
+(define-function observation-reply (result)
+  (let (event key . fields) result
+    (if (= event "observed") (list event key (grade-frame (first fields)))
+        (= event "observations")
+        (let (version message readers grades) fields
+          (list event key version message
+                (or (map readers symbol-to-text) 'empty-list)
+                (or (map grades grade-frame) 'empty-list)))
+        result)))
+
+(define-function reply-values (operation result)
+  (if (= operation "observations") (observation-reply result)
+      (and (= operation "reactions") (= (first result) "reactions"))
+      (list "reactions" (second result) (or (third result) 'empty-list))
+      (= operation "reaction-history") (map result (function (room) (or room 'empty-list)))
+      (= operation "discover") (list (discovery-reply result))
+      (= operation "next-time") (list (or result 'null))
+      result))
+
+(define-function write--reply (operation result)
+  (with (values (reply-values operation result)
+         kind (if (= operation "history") "messages"
                 (= operation "catalog-read") "conversations"
                 (= operation "read-through") "read-position"
-                operation)
+                operation))
     (rbel/write-text (rbel/capability "write-call" (prepend values kind)) rbel/stdout))
   (rbel/write-text (list \lf) rbel/stdout))
 ```
@@ -1641,10 +1670,6 @@ before it announces that the graph is ready.
     (write--reply "ready" nil)
     (bel/whilet line (rbel/read-line rbel/stdin)
       (let command (read--command line)
-        (let result (handle--request command enabled)
-          (write--reply (first command)
-            (if (= (first command) "discover") (list (discovery-reply result))
-                (= (first command) "next-time") (list (or result 'null))
-                result)))))))
+        (write--reply (first command) (handle--request command enabled))))))
 (export open)
 ```
