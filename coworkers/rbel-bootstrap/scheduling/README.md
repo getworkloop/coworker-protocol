@@ -59,6 +59,8 @@ For `(filter items pair?)`, the cursor adds matching elements to a private list 
 
 For `(remove items 'x)` on a list of non-nil symbols, the same cursor skips matching symbols. It verifies the comparison closure that `bel/rem` passes to `bel/keep`, including the captured equality primitive and the live negation function. Building the closure still takes separate dispatches. A non-symbol or nil element sends the original call back to Bel, which can repeat the scan in one turn.
 
+For `(map items symbol?)`, the walker verifies the live single-list `bel/map` and standard symbol predicate. It reads only the type of each element and builds a fresh list of answers in order, up to 256 elements per dispatch. A nil element produces `t`. Nested lists produce nil without inspecting their contents. Aliases of the same predicate qualify. Other transforms and multi-list calls keep their existing paths.
+
 If any of these operations reaches an improper tail, it falls back to Bel for error handling. Other predicates keep their existing evaluation paths.
 
 These batches apply when the evaluator can verify the standard library definitions and execution context. Redefinitions, tracing through selected function profiles, nested evaluation and other execution paths may use ordinary evaluation. Parsing, releasing lists and cancelling the owning host remain synchronous.

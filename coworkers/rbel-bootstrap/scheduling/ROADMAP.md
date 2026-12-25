@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — a pure `map` transform.** Trace `(map XS symbol?)` and separate callback inspection from the per-item work. Check [#656](https://github.com/getworkloop/coworker-protocol/pull/656) before changing capture inspection.
+**Next candidate — reader and parser.** Measure how long a short request waits while the host prepares a large expression. Separate host creation, reading, planning and the first turn. Include the decimal count that fails before scheduling.
 
 ## How to use this backlog
 
@@ -10,8 +10,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
-| 2 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
+| 1 | Reader and parser | Measure delay before the first turn. Check whether the queue can serve a waiting read during submission. |
 
 ## What has shipped
 
@@ -27,7 +26,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 - [x] [#657](https://github.com/getworkloop/coworker-protocol/pull/657) batches eligible `(all? items pair?)` calls. At 4,096 items a complete scan or last failure takes 45 dispatches and a first failure takes 30. The survey’s `symbol?` case remains separate.
 - [x] [#658](https://github.com/getworkloop/coworker-protocol/pull/658) batches eligible `(filter items pair?)` calls. At 4,096 items, keeping none, half or all takes 45 dispatches. The cursor links the result in order. Other predicates retain their existing paths.
 - [x] [#659](https://github.com/getworkloop/coworker-protocol/pull/659) batches eligible `(remove items 'x)` calls on non-nil symbols. At 4,096 items, removing none, half or all takes 1,049 dispatches including setup. Mixed lists, nil and custom comparisons still use ordinary evaluation.
-- [ ] `map` for a verified pure transform. Test aliasing and partial output across a yield.
+- [x] [#668](https://github.com/getworkloop/coworker-protocol/pull/668) batches `(map items symbol?)` and aliases of the standard predicate. A 4,096-cell input takes 45 dispatches. Other callbacks and multi-list map remain separate.
 - [x] [#660](https://github.com/getworkloop/coworker-protocol/pull/660) batches the compiled two-argument `bel/append` copy. A 2,048-cell prefix takes 16 dispatches including evaluation, up from nine. The final tail is shared.
 - [x] [#661](https://github.com/getworkloop/coworker-protocol/pull/661) reuses unpublished cells on unchanged binary `bel/append` retries. A 2,112-cell prefix still takes 65 attempts. Native copies fell from 133,120 to 2,112.
 - [ ] Investigate deep `bel/append` fallback separately. A 4,096-cell prefix still takes 107,171 dispatches. Check multi-argument calls separately.
