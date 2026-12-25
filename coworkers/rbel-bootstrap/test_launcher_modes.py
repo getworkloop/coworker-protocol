@@ -12,6 +12,37 @@ LAUNCHER = Path(__file__).resolve().parent.parent / "bin" / "rbel"
 
 
 class LauncherModes(unittest.TestCase):
+    def test_native_library_scheduling_default(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            build = root / "build.sh"
+            shutil.copy2(LAUNCHER.parents[1] / "rbel-bootstrap/build.sh", build)
+            (root / "compile_bel.py").write_text("")
+            compiler = root / "rustc"
+            compiler.write_text("""#!/bin/sh
+case " $* " in
+    *" rbel_startup_builder "*) cp /usr/bin/true "$RBEL_STARTUP_IMAGES/builder" ;;
+    *) printf '%s\\n' "$@" ;;
+esac
+""")
+            compiler.chmod(0o755)
+            env = dict(os.environ, PATH=f"{root}:/usr/bin:/bin", RBEL_IMAGE_CACHE="")
+            env.pop("RBEL_SCHEDULING", None)
+
+            def enabled(*args):
+                flags = subprocess.check_output(
+                    [build, root / "output", *args], env=env, text=True).splitlines()
+                self.assertIn("rbel_startup_images", flags)
+                return 'feature="scheduling"' in flags
+
+            self.assertTrue(enabled("--crate-type", "lib"))
+            self.assertTrue(enabled("--crate-type=rlib", "--crate-name=rbel_host"))
+            self.assertFalse(enabled("--no-pgo"))
+            self.assertFalse(enabled("--crate-type=rlib", "--target", "wasm32-wasip1"))
+            self.assertFalse(enabled("--target=wasm32-unknown-unknown", "--crate-type", "lib"))
+            env["RBEL_SCHEDULING"] = "0"
+            self.assertFalse(enabled("--crate-type=rlib"))
+
     def test_host_build_failure_reports_once(self):
         builder = LAUNCHER.parents[2] / "projects/rbel-log/build.sh"
         with tempfile.TemporaryDirectory() as directory:

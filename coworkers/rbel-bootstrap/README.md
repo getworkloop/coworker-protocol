@@ -267,3 +267,5 @@ adapter measures Unicode grapheme clusters, though terminals that use different
 character-width rules can still redraw some characters imperfectly. On resize,
 tmux may move part of the previous input into scrollback before the REPL can
 redraw it; subsequent edits do not add more copies.
+
+[Scheduling for Rust hosts](scheduling/README.md) shows how to pause an evaluation and run an independent request.

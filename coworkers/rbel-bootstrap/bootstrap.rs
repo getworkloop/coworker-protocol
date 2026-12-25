@@ -1,3 +1,5 @@
+#[cfg(feature = "scheduling")]
+pub use eval::{Evaluation, Turn};
 mod data_cache;
 mod native;
 pub mod wire;
