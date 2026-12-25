@@ -54,7 +54,7 @@ struct Interactive { profile: Profile, file: Option<File>, enabled: bool }
 thread_local! {
     static CURRENT: RefCell<Option<Rc<RefCell<ProfileControl>>>> = const { RefCell::new(None) };
     static ACTIVE: Cell<bool> = const { Cell::new(false) };
-    static STATE: RefCell<Option<Profile>> = const { RefCell::new(None) };
+    static STATE: RefCell<Option<Box<Profile>>> = const { RefCell::new(None) };
     static SINK: RefCell<Option<Sink>> = const { RefCell::new(None) };
 }
 pub(crate) fn active() -> bool {
@@ -70,7 +70,7 @@ fn with_active_profile<T>(f: impl FnOnce(&mut Profile) -> T) -> Option<T> {
             return None;
         }
     }
-    STATE.with_borrow_mut(|state| state.as_mut().map(f))
+    STATE.with_borrow_mut(|state| state.as_deref_mut().map(f))
 }
 pub(crate) fn selected(value: &Value) -> bool {
     if !active() { return false; }
@@ -206,7 +206,7 @@ pub(crate) fn start(e: &Evaluator) -> Result<bool> {
     })?;
     let Some(id) = id else { return Ok(false) };
     STATE.with_borrow_mut(|p| {
-        *p = Some(Profile {
+        *p = Some(Box::new(Profile {
             id,
             applyf: address(applyf),
             mev: address(mev),
@@ -217,7 +217,7 @@ pub(crate) fn start(e: &Evaluator) -> Result<bool> {
             truncated: false,
             began: Instant::now(),
             incomplete: 0,
-        })
+        }))
     });
     ACTIVE.set(true);
     Ok(true)
@@ -227,19 +227,24 @@ pub(crate) fn start(e: &Evaluator) -> Result<bool> {
 pub(crate) struct EvaluationScope {
     control: Rc<RefCell<ProfileControl>>,
     previous: Option<Rc<RefCell<ProfileControl>>>,
+    suspended: bool,
 }
 impl EvaluationScope {
     pub(crate) fn enter(control: &Rc<RefCell<ProfileControl>>) -> Self {
         control.borrow_mut().depth += 1;
         let previous = CURRENT.with_borrow_mut(|current| current.replace(control.clone()));
-        Self { control: control.clone(), previous }
+        Self { control: control.clone(), previous, suspended: false }
+    }
+    #[cfg(feature = "scheduling")]
+    pub(super) fn suspend(mut self) {
+        self.suspended = true;
     }
 }
 impl Drop for EvaluationScope {
     fn drop(&mut self) {
         let mut control = self.control.borrow_mut();
         control.depth -= 1;
-        if control.depth == 0 {
+        if control.depth == 0 && !self.suspended {
             if let Some(session) = control.session.as_mut() {
                 session.enabled = false;
                 session.profile.incomplete += session.profile.frames.len() as u64;
@@ -388,6 +393,9 @@ pub(crate) fn finish() -> Result<()> {
     }
     let profile = STATE.with_borrow_mut(|state| state.take());
     let Some(p) = profile else { return Ok(()) };
+    write_profile(*p)
+}
+fn write_profile(p: Profile) -> Result<()> {
     use std::fmt::Write;
     let elapsed = p.began.elapsed().as_nanos();
     let exclusive = p
@@ -412,4 +420,61 @@ pub(crate) fn finish() -> Result<()> {
             .write_all(text.as_bytes())
             .map_err(|error| format!("function profile output: {error}"))
     })
+}
+
+// Only the running host may occupy the thread-local observer slots. Preserve
+// any enclosing evaluation when a host callback runs a turn on another host.
+#[cfg(feature = "scheduling")]
+#[derive(Default)]
+pub(super) struct TurnProfile {
+    saved: Option<Box<Profile>>,
+    paused: Option<Instant>,
+}
+
+#[cfg(feature = "scheduling")]
+impl TurnProfile {
+    pub(super) fn attach<'a>(&'a mut self, control: &Rc<RefCell<ProfileControl>>) -> Attached<'a> {
+        if let Some(paused) = self.paused.take() {
+            let wait = paused.elapsed();
+            let adjust = |p: &mut Profile| {
+                p.began += wait;
+                for frame in &mut p.frames { frame.start += wait; }
+            };
+            if let Some(p) = self.saved.as_mut() { adjust(p); }
+            if let Some(session) = control.borrow_mut().session.as_mut() { adjust(&mut session.profile); }
+        }
+        ACTIVE.set(self.saved.is_some());
+        let outer = STATE.replace(self.saved.take());
+        Attached { profile: self, outer, control: control.clone() }
+    }
+}
+
+#[cfg(feature = "scheduling")]
+pub(super) struct Attached<'a> {
+    profile: &'a mut TurnProfile,
+    outer: Option<Box<Profile>>,
+    control: Rc<RefCell<ProfileControl>>,
+}
+
+#[cfg(feature = "scheduling")]
+impl Drop for Attached<'_> {
+    fn drop(&mut self) {
+        ACTIVE.set(self.outer.is_some());
+        self.profile.saved = STATE.replace(self.outer.take());
+        if self.profile.saved.is_some() || self.control.borrow().session.is_some() {
+            self.profile.paused = Some(Instant::now());
+        }
+    }
+}
+
+#[cfg(feature = "scheduling")]
+impl Drop for TurnProfile {
+    fn drop(&mut self) {
+        // Cancellation cannot report I/O errors to the caller.
+        if let Some(mut p) = self.saved.take() {
+            if let Some(paused) = self.paused { p.began += paused.elapsed(); }
+            p.truncated = true;
+            let _ = write_profile(*p);
+        }
+    }
 }

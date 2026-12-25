@@ -314,3 +314,161 @@ fn one_failure_does_not_discard_another_host() {
     }
     assert_eq!((errors, results, queue.outstanding()), (1, 1, 0));
 }
+
+fn finish(mut evaluation: rbel_host::Evaluation) -> (Box<RbelHost>, rbel_host::RbelValue) {
+    for _ in 0..100_000 {
+        match evaluation.resume(steps(1)).unwrap() {
+            Turn::Suspended(next) => evaluation = next,
+            Turn::Complete(host, value) => return (host, value),
+        }
+    }
+    panic!("no progress")
+}
+
+#[test]
+fn one_trace_covers_the_entire_plan() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(std/trace/start)").unwrap();
+    let (host, value) = finish(host.start_evaluation("(first '(alice bob))").unwrap());
+    assert_eq!(value.as_symbol(), Some("alice"));
+    let (_, trace) = finish(host.start_evaluation("(std/trace/stop)").unwrap());
+    let trace = trace.as_text().unwrap();
+    assert_eq!(trace.matches("\tbegin\t1\t0\tfirst\t").count(), 1);
+    assert_eq!(trace.matches("\tend\t1\t0\tfirst\tok\t").count(), 1);
+    assert!(!trace.contains("std/trace/stop"));
+    assert_eq!(
+        trace.matches("rbel/compiled-entry\tok").count(),
+        1,
+        "{trace}"
+    );
+    assert!(!trace.contains("rbel/reference-entry"));
+}
+
+#[test]
+fn declined_plan_and_reference_share_one_budget() {
+    // Character table lookups need the Bel stack. This plan declines at the
+    // actual call, after dispatches have already been spent.
+    let start = || {
+        let mut host = RbelHost::new().unwrap();
+        host.eval_value("(std/trace/start)").unwrap();
+        host.start_evaluation(r"(bel/pair (get \a bel/chars))")
+            .unwrap()
+    };
+    let mut read = start();
+    for n in 1..100_000 {
+        match read.resume(steps(1)).unwrap() {
+            Turn::Suspended(next) => read = next,
+            Turn::Complete(mut host, value) => {
+                assert_eq!(value.as_symbol(), Some("t"));
+                let trace = host
+                    .eval_value("(std/trace/stop)")
+                    .unwrap()
+                    .as_text()
+                    .unwrap();
+                assert_eq!(
+                    trace.matches("rbel/compiled-entry\tfallback").count(),
+                    1,
+                    "{trace}"
+                );
+                assert_eq!(
+                    trace.matches("rbel/reference-entry\tok").count(),
+                    1,
+                    "{trace}"
+                );
+                // A fresh budget at fallback would finish one turn too early.
+                let Turn::Suspended(last) = start().resume(steps(n - 1)).unwrap() else {
+                    panic!()
+                };
+                let Turn::Complete(_, result) = last.resume(steps(1)).unwrap() else {
+                    panic!()
+                };
+                assert_eq!(result.as_symbol(), Some("t"));
+                return;
+            }
+        }
+    }
+    panic!("no progress")
+}
+
+#[test]
+fn interactive_profile_preserves_frames_across_turns() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(def turn-test/hot () 'done)").unwrap();
+    host.eval_value("(std/profile/start)").unwrap();
+    let (mut host, value) = finish(host.start_evaluation("(turn-test/hot)").unwrap());
+    assert_eq!(value.as_symbol(), Some("done"));
+    let profile = host
+        .eval_value("(std/profile/stop)")
+        .unwrap()
+        .as_text()
+        .unwrap();
+    assert!(profile.contains("pending=0\tcrossings=0"), "{profile}");
+    assert!(
+        profile.contains("function\tturn-test/hot\t1\t1\t"),
+        "{profile}"
+    );
+}
+
+#[test]
+fn environment_profiles_follow_their_host() {
+    // Isolate the process-wide configuration from other tests.
+    if std::env::var_os("RBEL_TURN_PROFILE_CHILD").is_none() {
+        let path = std::env::temp_dir().join(format!("rbel-turn-{}.tsv", std::process::id()));
+        let status = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "environment_profiles_follow_their_host"])
+            .env("RBEL_TURN_PROFILE_CHILD", "1")
+            .env("RBEL_FUNCTION_PROFILE", &path)
+            .env("RBEL_PROFILE_NAMES", "turn-test/hot")
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let profile = std::fs::read_to_string(&path).unwrap();
+        std::fs::remove_file(path).unwrap();
+        for id in 1..=3 {
+            assert_eq!(
+                profile
+                    .matches(&format!("evaluation\t{id}\tbegin\t"))
+                    .count(),
+                1,
+                "{profile}"
+            );
+            assert_eq!(
+                profile.matches(&format!("evaluation\t{id}\tend\t")).count(),
+                1,
+                "{profile}"
+            );
+        }
+        assert!(
+            profile.contains("function\t1\tturn-test/hot\t1\t1\t"),
+            "{profile}"
+        );
+        assert!(
+            profile.contains("function\t2\tturn-test/hot\t2\t2\t"),
+            "{profile}"
+        );
+        assert_eq!(profile.matches("truncated=true").count(), 1, "{profile}");
+        return;
+    }
+    let new_host = || {
+        let mut h = RbelHost::new().unwrap();
+        h.eval_value("(def turn-test/hot () 'done)").unwrap();
+        h
+    };
+    let pause = |h: RbelHost| {
+        let Turn::Suspended(next) = h
+            .start_evaluation("(turn-test/hot)")
+            .unwrap()
+            .resume(steps(1))
+            .unwrap()
+        else {
+            panic!()
+        };
+        next
+    };
+    let first = pause(new_host());
+    new_host()
+        .eval_value("(do (turn-test/hot) (turn-test/hot))")
+        .unwrap();
+    drop(pause(new_host()));
+    finish(first);
+}
