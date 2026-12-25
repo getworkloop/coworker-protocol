@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — `remove` with a symbol.** The [dispatch survey](#dispatch-survey) measured 1,034 dispatches when every element matched. Compare removing none, some and all. Identify which dispatch holds the host before deciding whether to reuse the filter cursor.
+**Next candidate — `bel/append`.** The [dispatch survey](#dispatch-survey) measured nine dispatches through 512 items and exceeded the limit at 4,096. Identify the change in execution path and check that only the prefix is copied. The result should share the original final tail.
 
 ## How to use this backlog
 
@@ -10,11 +10,10 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | `remove` with a symbol | Check comparison semantics, output order and element identity. |
-| 2 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
-| 3 | Equality of flat lists | Check separately allocated lists before nested structures. |
-| 4 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
-| 5 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
+| 1 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
+| 2 | Equality of flat lists | Check separately allocated lists before nested structures. |
+| 3 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
+| 4 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
 
 ## What has shipped
 
@@ -29,7 +28,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 - [x] [#655](https://github.com/getworkloop/coworker-protocol/pull/655) batches eligible `(any? items pair?)` calls. At 4,096 items a miss or last match takes 45 dispatches and a first match takes 30. `bel/some` returns the original matching suffix.
 - [x] [#657](https://github.com/getworkloop/coworker-protocol/pull/657) batches eligible `(all? items pair?)` calls. At 4,096 items a complete scan or last failure takes 45 dispatches and a first failure takes 30. The survey’s `symbol?` case remains separate.
 - [x] [#658](https://github.com/getworkloop/coworker-protocol/pull/658) batches eligible `(filter items pair?)` calls. At 4,096 items, keeping none, half or all takes 45 dispatches. The cursor links the result in order. Other predicates retain their existing paths.
-- [ ] `remove`. Measure comparison and copying separately. Preserve order and element identity.
+- [x] [#659](https://github.com/getworkloop/coworker-protocol/pull/659) batches eligible `(remove items 'x)` calls on non-nil symbols. At 4,096 items, removing none, half or all takes 1,049 dispatches including setup. Mixed lists, nil and custom comparisons still use ordinary evaluation.
 - [ ] `map` for a verified pure transform. Test aliasing and partial output across a yield.
 - [ ] `bel/append` and then `bel/snoc`. Copy the prefix in increments and preserve the final tail's identity.
 - [ ] `take`. Count the cost of reading the index separately from copying the prefix.
