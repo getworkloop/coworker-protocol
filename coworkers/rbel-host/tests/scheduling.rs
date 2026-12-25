@@ -551,6 +551,7 @@ fn inside_walk(op: &str) -> NonZeroUsize {
         "bel/append" => 9,
         "bel/snoc" => 24,
         "take" => 30,
+        "=" => 40,
         _ => 64,
     })
 }
@@ -558,6 +559,9 @@ fn inside_walk(op: &str) -> NonZeroUsize {
 fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
     let input = if op == "bel/append" {
         format!("(bel/append '({}) '(end))", "x ".repeat(n))
+    } else if op == "=" {
+        let xs = "x ".repeat(n);
+        format!("(= '({xs}) '({xs}))")
     } else if op == "take" {
         format!("(take '({}) {})", "x ".repeat(n), n.min(2048))
     } else if op == "bel/snoc" {
@@ -592,7 +596,7 @@ fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
             assert_eq!(items[n].as_symbol(), Some("end"));
         }
         "length" => assert_eq!(value.integer_text(), Some(n.to_string())),
-        "list?" | "string?" | "all?" => assert_eq!(value.as_symbol(), Some("t")),
+        "list?" | "string?" | "all?" | "=" => assert_eq!(value.as_symbol(), Some("t")),
         "reverse" => {
             let output = value.items().unwrap();
             assert_eq!(output.len(), n);
@@ -619,6 +623,7 @@ fn list_walks_charge_one_dispatch_per_256_cells() {
         "bel/append",
         "bel/snoc",
         "take",
+        "=",
     ] {
         let mut first = None;
         for n in [255usize, 256, 257, 512, 513] {
@@ -662,6 +667,7 @@ fn short_request_finishes_inside_each_list_walk() {
         "bel/append",
         "bel/snoc",
         "take",
+        "=",
     ] {
         let n = if op == "bel/append" { 2048 } else { 32768 };
         let Turn::Suspended(partial) = list_job(op, n).resume(inside_walk(op)).unwrap() else {
@@ -775,6 +781,7 @@ fn cancel_suspended_list_walk() {
         "bel/append",
         "bel/snoc",
         "take",
+        "=",
     ] {
         let mut host = RbelHost::new().unwrap();
         let mut queue = HostScheduler::new(steps(1), inside_walk(op));
@@ -1141,4 +1148,56 @@ fn take_stops_before_an_improper_tail_and_observes_rebinding() {
     host.eval_value("(def bel/first (n xs) 'changed)").unwrap();
     let (_, result) = finish(host.start_evaluation("(take xs 1)").unwrap());
     assert_eq!(result.as_symbol(), Some("changed"));
+}
+
+#[test]
+fn equality_stops_at_the_first_mismatch_and_resumes_shared_tails() {
+    let xs = "x ".repeat(512);
+    for (left, right, expected, extra) in [
+        ("early", "xs", false, 0),
+        ("late", "xs", false, 2),
+        ("short", "xs", false, 1),
+        ("left", "right", true, 2),
+        ("xs", "xs", true, 2),
+    ] {
+        let mut host = RbelHost::new().unwrap();
+        host.eval_value(&format!(
+            "(set xs '({xs} x) early '(y {xs}) late '({xs} y) short '({xs})
+                left (bel/join 'a xs) right (bel/join 'a xs))"
+        ))
+        .unwrap();
+        let mut job = host
+            .start_evaluation(&format!("(= {left} {right})"))
+            .unwrap();
+        let mut turns = 1;
+        loop {
+            match job.resume(steps(1)).unwrap() {
+                Turn::Suspended(next) => {
+                    turns += 1;
+                    assert!(turns <= 44);
+                    job = next;
+                }
+                Turn::Complete(_, result) => {
+                    assert_eq!(turns, 42 + extra, "{left} {right}");
+                    if expected {
+                        assert_eq!(result.as_symbol(), Some("t"));
+                    } else {
+                        assert!(result.items().unwrap().is_empty());
+                    }
+                    break;
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn equality_fallback_after_a_batch_does_not_repeat_operand_effects() {
+    let xs = "x ".repeat(256);
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(set calls nil)").unwrap();
+    let form = format!("(= (do (set calls (bel/join 'once calls)) '({xs} (a b))) '({xs} (a b)))");
+    let (mut host, result) = finish(host.start_evaluation(&form).unwrap());
+    assert_eq!(result.as_symbol(), Some("t"));
+    assert_eq!(host.eval_value("calls").unwrap().items().unwrap().len(), 1);
 }
