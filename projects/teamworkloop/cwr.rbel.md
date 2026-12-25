@@ -418,12 +418,6 @@ the conversation reference too, since checkpoint numbers are graph-wide.
         (let change (if replace? request (intent/bullet-request rows (first request) (second request)))
           (if (string? change) change
               (room-store/save--intent draft-graph target (rest change) (session-name session)))))))
-
-(define-function intent-reply (name key target request revision)
-  (let data (conversation-intent (safe (member-session name member-sessions)) target request revision)
-    (if (string? data) (list "conversation-intent-error" key data)
-        (list "conversation-intent" key (third target) (record/get data 'revision)
-              (record/get data 'editor) (or (record/get data 'bullets) 'empty-list)))))
 ```
 
 ## Private read positions
@@ -1296,31 +1290,12 @@ runs the action and returns its checkpoint.
 ## Offer personal actions for the active mention
 
 Check each grant separately. A worker can still make an observation when
-it cannot react. Use the same offers to authorize calls by address.
+it cannot react. Only offer actions the responder can call.
 
 ```rbel code=personal-offers
 (define-function available-contract (action)
   (when (safe (cwr/authorize--operation assistant-reader action (cwr/get--session-grants assistant-reader)))
     (cwr/get--action-contract instance (first (cwr/resolve--session assistant-reader)) action)))
-
-(define-function offer-observation (offered contract source version)
-  (record/create
-    "address" offered
-    "description" (append (record/get contract 'description)
-      " Only when explicitly asked. Supply integer score and optional string reason. The active message and version are bound by the host.")
-    "input" '(("score" (("type" "integer") ("minimum" -3) ("maximum" 3) ("required" t)))
-              ("reason" (("type" "string") ("maxLength" 2000))))
-    "output" '(("grade_ref" "resource") ("version_ref" "integer"))
-    "progress" 'null "message" source "version" version))
-
-(define-function offer-reaction (reaction-address reaction-contract source version)
-  (record/create
-    "address" reaction-address
-    "description" (record/get reaction-contract 'description)
-    "input" '(("operation" (("type" "string") ("enum" ("add" "remove")) ("required" t)))
-              ("emoji" (("type" "string") ("required" t))))
-    "output" '(("checkpoint_ref" "integer"))
-    "progress" 'null "message" source "version" version))
 ```
 
 The host checks that Codex supplied an input object and passes its
@@ -1341,7 +1316,7 @@ during the same turn.
         '(400 "invalid-input")
         (let result (reactions "assistant" (append key "-" call) target
                       (list source op emoji) parent)
-          (list 200 (record/create "checkpoint_ref" (third result)))))))
+          (list 'reacted (third result))))))
 
 (define-function read--reason (value)
   (unless (identical? value 'null) value))
@@ -1357,7 +1332,7 @@ during the same turn.
                         (list source version score reason) t parent)
           (if (= "observed" (first response))
               (let (grade grader reviewed-version . details) (third response)
-                (list 200 (record/create "grade_ref" (wire-ref grade) "version_ref" reviewed-version)))
+                (list 'observed grade reviewed-version))
               (list 409 (third response)))))))
 
 ```
@@ -1382,18 +1357,6 @@ whole list and the stable ID of one bullet.
       () ("revision" "bullet") ())
     ("move--intent_bullet" "Move a bullet before another ID. Use before 0 for the end."
       () ("revision" "bullet" "before") ())))
-
-(define-function offer-details (prefix spec)
-  (with ((action description output required optional) spec
-         fields (prepend (append required optional) "conversation"))
-    (record/create "address" (append prefix action) "description" description
-      "input" (map fields (function (field)
-        (list field (append
-          (record/create "type" (if (contains? '("text" "summary" "section") field) "string" "integer"))
-          (unless (contains? optional field) '(("required" t)))))))
-      "output" (append '(("revision" "integer"))
-                  (when output (list output)))
-      "progress" 'null)))
 ```
 
 Check participation even if the target is the parent of the active
@@ -1417,12 +1380,13 @@ read it. Writes return a revision and, for an addition, the allocated ID.
                     (conversation-intent reader target
                       (if read? '("read") (list action fields)) (if read? 0 revision)))
       (if (string? result) (list 409 result)
-          (let receipt (record/create "revision" (record/get result 'revision))
-            (list 200 (if (= action "add--intent_bullet")
-                          (record/with receipt "bullet" (first (first (reverse (record/get result 'bullets)))))
-                          (not read?) receipt
-                          summary? (record/with receipt "summary" (record/get result 'summary))
-                          (record/with receipt "bullets" (or (record/get result 'bullets) 'empty-list)))))))))
+          (let saved (record/get result 'revision)
+            (if read?
+                (if summary? (list 'summary saved (record/get result 'summary))
+                    (list 'intent saved (record/get result 'bullets)))
+                (= action "add--intent_bullet")
+                (list 'added saved (first (first (reverse (record/get result 'bullets)))))
+                (list 'saved saved)))))))
 ```
 
 ### Bind each call to the active response
@@ -1440,9 +1404,8 @@ responder can discover its own conversation actions.
              (identical? 'pending (record/get turn 'state))
              (= message (record/get turn 'source_message_ref))))))))
 
-(define-function worker-action (name target payload personal)
-  (with ((source version address input . calls) payload
-         actor (text-to-symbol name)
+(define-function worker-action (name target (source version address input call) personal)
+  (with (actor (text-to-symbol name)
          parent (active-turn actor target source)
          personal? (and (identical? personal t) (identical? actor 'assistant))
          prefix (append "@" name "--")
@@ -1457,15 +1420,14 @@ responder can discover its own conversation actions.
                  (contains? (session-messages (responder-reader actor) target)
                             (cwr/create--ref instance 'message source)))
       (error 'permission-denied))
-    (if (identical? address 'null)
-        (list 200 (append
-          (when observation (list (offer-observation offered observation source version)))
-          (when reaction (list (offer-reaction reaction-address reaction source version)))
-          (map participant-actions (function (item) (offer-details prefix item)))))
+    (if (identical? address 'offers)
+        (list 'offers prefix source version
+              (when observation (list offered observation))
+              (when reaction (list reaction-address reaction)))
         spec (participant-action (responder-reader actor) target input (first spec))
         (and reaction (= address reaction-address))
         (if (record? input)
-            (worker-reaction actor source version input (first calls) key target parent)
+            (worker-reaction actor source version input call key target parent)
             '(400 "invalid-input"))
         (and observation (= address offered))
         (if (record? input)
@@ -1670,17 +1632,23 @@ those failures to `denied` and let unexpected errors propagate. Workers
 receive a status code. Members receive the operation and request key so
 they can match the error to the action.
 
+A null address asks for the available tools. Only a text address can
+invoke one. An observation with a null reason has the same meaning as
+one with no reason field.
+
 ```rbel code=action-commands
 (define-function access-denied? (reason)
   (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) reason))
 
-(define-function worker-command (name target text personal)
-  (edit (function ()
-    (try result (worker-action name target text personal)
-      (if (identical? result 'request-id-conflict) '(409 "request-id-conflict")
-          (access-denied? result)
-          '(403 "denied") (error result))
-      result))))
+(define-function worker-command (name target (source version address input . calls) personal)
+  (with (action (if (identical? address 'null) 'offers (string? address) address 'invalid)
+         call (list source version action input (first calls)))
+    (edit (function ()
+      (try result (worker-action name target call personal)
+        (if (identical? result 'request-id-conflict) '(409 "request-id-conflict")
+            (access-denied? result) '(403 "denied")
+            (error result))
+        result)))))
 
 (define-function reaction-command (name key target text)
   (edit (function ()
@@ -1777,7 +1745,9 @@ value selects the conversation and defaults to room 1.
         (= op "conversation-metadata")
         (edit (function () (metadata-reply name key target text (second extra))))
         (= op "conversation-intent")
-        (edit (function () (intent-reply name key target text (second extra))))
+        (list key (third target)
+          (edit (function ()
+            (conversation-intent (safe (member-session name member-sessions)) target text (second extra)))))
         (and enabled (= op "worker-action"))
         (worker-command name target text (second extra))
         (= op "reactions")
@@ -1903,6 +1873,84 @@ Work updates and Desktop replay versions stay out of the model's history.
               'empty-list))))
 ```
 
+### Return intent to a member or a worker
+
+Desktop needs the conversation number and editor. A worker reads only
+the revision and bullets. Both receive an empty list before the first edit.
+
+```rbel code=intent-reply
+(define-function intent-reply ((key room data))
+  (if (string? data) (list "conversation-intent-error" key data)
+      (list "conversation-intent" key room (record/get data 'revision)
+            (record/get data 'editor) (or (record/get data 'bullets) 'empty-list))))
+```
+
+### Describe the actions available to Codex
+
+The active turn determines which tools to offer. The tool descriptions
+use the host's schema names. None of these actions reports progress.
+
+```rbel code=worker-offers
+(define-function offer-observation ((offered contract) source version)
+  (record/create
+    "address" offered
+    "description" (append (record/get contract 'description)
+      " Only when explicitly asked. Supply integer score and optional string reason. The active message and version are bound by the host.")
+    "input" '(("score" (("type" "integer") ("minimum" -3) ("maximum" 3) ("required" t)))
+              ("reason" (("type" "string") ("maxLength" 2000))))
+    "output" '(("grade_ref" "resource") ("version_ref" "integer"))
+    "progress" 'null "message" source "version" version))
+
+(define-function offer-reaction ((reaction-address reaction-contract) source version)
+  (record/create
+    "address" reaction-address
+    "description" (record/get reaction-contract 'description)
+    "input" '(("operation" (("type" "string") ("enum" ("add" "remove")) ("required" t)))
+              ("emoji" (("type" "string") ("required" t))))
+    "output" '(("checkpoint_ref" "integer"))
+    "progress" 'null "message" source "version" version))
+
+(define-function offer-details (prefix spec)
+  (with ((action description output required optional) spec
+         fields (prepend (append required optional) "conversation"))
+    (record/create "address" (append prefix action) "description" description
+      "input" (map fields (function (field)
+        (list field (append
+          (record/create "type" (if (contains? '("text" "summary" "section") field) "string" "integer"))
+          (unless (contains? optional field) '(("required" t)))))))
+      "output" (append '(("revision" "integer"))
+                  (when output (list output)))
+      "progress" 'null)))
+
+```
+
+Action replies include only the fields promised by the tool. A successful
+write returns its revision or checkpoint. Only a read returns stored text.
+
+```rbel code=worker-action-reply
+(define-function worker-action-reply (result)
+  (let (kind data . extra) result
+    (if (identical? kind 'offers)
+        (let (source version observation reaction) extra
+          (list 200 (append
+            (when observation (list (offer-observation observation source version)))
+            (when reaction (list (offer-reaction reaction source version)))
+            (map participant-actions (function (item) (offer-details data item))))))
+        (identical? kind 'intent)
+        (list 200 (record/create "revision" data "bullets" (or (first extra) 'empty-list)))
+        (identical? kind 'summary)
+        (list 200 (record/create "revision" data "summary" (first extra)))
+        (identical? kind 'added)
+        (list 200 (record/create "revision" data "bullet" (first extra)))
+        (identical? kind 'saved)
+        (list 200 (record/create "revision" data))
+        (identical? kind 'reacted)
+        (list 200 (record/create "checkpoint_ref" data))
+        (identical? kind 'observed)
+        (list 200 (record/create "grade_ref" (wire-ref data) "version_ref" (first extra)))
+        result)))
+```
+
 ### Write empty and optional fields
 
 An empty history needs no values,
@@ -1951,6 +1999,8 @@ the same writer the host uses.
 
 (define-function reply-values (operation result)
   (if (= operation "undelivered") (worker-reply result)
+      (= operation "conversation-intent") (intent-reply result)
+      (= operation "worker-action") (worker-action-reply result)
       (= operation "list-coworkers") (map result coworker-frame)
       (= operation "observations") (observation-reply result)
       (and (= operation "reactions") (= (first result) "reactions"))
