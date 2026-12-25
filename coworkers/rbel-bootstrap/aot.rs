@@ -262,6 +262,21 @@ fn integer_from_digits(sign: &str, numerator: Value, unit: Value) -> Value {
     list([symbol("lit"), symbol("num"), real, imaginary])
 }
 
+// Enter only after the public parser's binding and stack checks.
+#[cfg(rbel_startup_images)]
+pub(in crate::eval) fn fraction_word(e: &mut Evaluator, args: &[Value]) -> Option<Value> {
+    let [text, base] = args else { return None };
+    let (negative, n, d) = super::super::planner::fraction_word(text)?;
+    if unary_length(base.clone(), 10) != Some(10) || !e.list_controls_current()
+        || super::function_observer::active() { return None; }
+    trusted_unit(e)?;
+    let digits = |count| list(std::iter::repeat_n(symbol("t"), count));
+    let value = rbel_normalized_real(e, &[digits(n), digits(d)]).ok()?;
+    if !negative { return Some(value); }
+    let [lit, num, real, imaginary] = fixed_fields(&value)?;
+    Some(list([lit, num, Value::pair(symbol("-"), cdr(&real).ok()?), imaginary]))
+}
+
 // Public binary arithmetic checks complete, nonnegative whole operands.
 // Keep the speculative private frame and recursive addition limits intact.
 #[cfg(rbel_startup_images)]
@@ -4607,6 +4622,38 @@ mod tests {
         assert_eq!(draws.len(), 3);
         crate::assert_value(&draws[0], "(a . b)");
         assert!(draws.iter().all(|value| identical(value, &draws[0])));
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn fraction_reader_normalizes_bounded_words_and_declines_other_syntax() {
+        if !crate::eval::planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let base = e.globals["i10"].clone();
+        let call = |e: &mut Evaluator, text: &str| fraction_word(e, &[text_value(text), base.clone()]);
+        for text in ["", "1", "/", "1/", "/2", "1/0", "1/00", "1/-2", "1/+2", "1/2/3",
+                     "1.5/2", "1/2i", "1/2x", "4097/1", "1/4097", "00001/2"] {
+            assert!(call(&mut e, text).is_none(), "{text}");
+        }
+        assert!(fraction_word(&mut e, &[text_value("10/1"), list([symbol("t")])]).is_none());
+        let cycle = text_value("1");
+        if let Value::Pair(cell) = &cycle { cell.borrow_mut().1 = cycle.clone(); }
+        assert!(fraction_word(&mut e, &[cycle.clone(), base]).is_none());
+        if let Value::Pair(cell) = &cycle { cell.borrow_mut().1 = Value::Nil; }
+
+        let read = |e: &mut Evaluator, text: &str| crate::document_repl::read_one(e, text).unwrap();
+        let value = read(&mut e, "4096/2");
+        assert_eq!(crate::eval::integer(&value), Some(2048));
+        let first = read(&mut e, "-0006/0004");
+        let second = read(&mut e, "-0006/0004");
+        crate::assert_value(&first, "(lit num (- (t t t) (t t)) (+ nil (t)))");
+        let [_, _, real, _] = fixed_fields(&first).unwrap();
+        let [_, n, d] = fixed_fields(&real).unwrap();
+        let [_, _, other, _] = fixed_fields(&second).unwrap();
+        let [_, n2, d2] = fixed_fields(&other).unwrap();
+        assert!(!identical(&n, &n2) && !identical(&d, &d2));
+        assert!(identical(&cdr(&cdr(&n).unwrap()).unwrap(), &e.globals["i1"]));
+        assert!(identical(&cdr(&d).unwrap(), &e.globals["i1"]));
     }
 
     #[test]

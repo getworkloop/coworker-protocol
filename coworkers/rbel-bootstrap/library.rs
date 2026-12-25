@@ -1963,6 +1963,12 @@ impl Evaluator {
         }
         let mut args = proper_list(args.clone())?;
         #[cfg(rbel_startup_images)]
+        if name.as_ref() == "parseword" {
+            if let Some(value) = base::aot::fraction_word(self, &args) {
+                return Ok(list([value]));
+            }
+        }
+        #[cfg(rbel_startup_images)]
         if matches!(name.as_ref(), "mod" | "/" | "*") && self.check_whole_order(globe).is_some() {
             if let Some(answer) = base::aot::whole_arithmetic(self, &args, &name) {
                 return Ok(list([answer]));
