@@ -113,7 +113,7 @@ or scheduling uses a timestamp.
   (read-time (record/get message 'posted_ms)))
 (export posted-time)
 
-(define-function stamp (instance ref time (optional files) (optional work) (optional schedule))
+(define-function stamp (instance ref time (optional files) (optional work) (optional schedule) (optional parent))
   (when time
     (with (state (cwr/get--graph-state instance)
             row (cwr/find--record instance ref (first state))
@@ -121,7 +121,8 @@ or scheduling uses a timestamp.
       (commit--checkpoint instance next
         (list (list ref next (third row)
           (let data (record/with (third (rest row)) 'posted_ms (rbel/capability "room/saved-time" time))
-            (if schedule (record/with data 'schedule_ref schedule)
+            (if parent (record/with data 'parent_invocation_ref parent)
+                schedule (record/with data 'schedule_ref schedule)
                 work (record/with data 'work_updates work)
                 files (record/with data 'files files) data)))) (third state)))))
 (export stamp)
