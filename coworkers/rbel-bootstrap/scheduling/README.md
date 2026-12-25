@@ -1,5 +1,7 @@
 # Taking turns in a Rust host
 
+See the [cooperative scheduling roadmap](ROADMAP.md) for measured gaps and proposed next changes.
+
 The Rust host includes scheduling by default. Existing synchronous calls still run to completion. Use the turn API when the host needs control between steps.
 
 Run the public API tests from the repository root.
