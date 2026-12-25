@@ -268,16 +268,13 @@ echo 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out
             if line and not line.startswith("#"):
                 pattern, *owners = line.split()
                 paths[pattern] = " ".join(owners)
-        for path in ("/.github/CODEOWNERS", "/.github/workflows/", "/config/ci.rbel.md",
-                     "/infra/github/", "/coworkers/test-selection/", "INTENT.protected.rbel.md"):
-            self.assertEqual(paths[path], "@getworkloop/production-controls")
-        self.assertNotIn("INTENT.md", paths)
-        vm = "/coworkers/rbel-bootstrap/**/*.rs"
-        self.assertEqual(paths[vm], "@getworkloop/production-controls")
-        for path in ("/coworkers/rbel-bootstrap/planner/**/*.rs",
-                     "/coworkers/rbel-bootstrap/planner_stats.rs"):
-            self.assertEqual(paths[path], "")
-            self.assertGreater(list(paths).index(path), list(paths).index(vm))
+        protected = {
+            "/.github/CODEOWNERS", "/.github/workflows/", "/config/ci.rbel.md",
+            "/config/all.rbel.md", "/config/generate.rbel.md", "/config/check-default-build.sh",
+            "/config/test_ci.py", "/config/time_suite.py", "/coworkers/test-selection/",
+            "/infra/github/", "INTENT.protected.rbel.md",
+        }
+        self.assertEqual(paths, dict.fromkeys(protected, "@getworkloop/production-controls"))
 
     def test_jev_follows_workflow_rename(self):
         document = self.prepare_ci()

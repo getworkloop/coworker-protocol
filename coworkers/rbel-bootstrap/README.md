@@ -6,13 +6,13 @@ The [RBel Hello World project](../../archive/rbel-hello-world/README.md) defines
 
 ## Who reviews changes
 
+VM and planner changes follow the ordinary PR process. A PR that also
+changes a [protected path](../../config/ci.rbel.md#code-owner-review)
+still needs review from `@getworkloop/production-controls` for that path.
+
 Add execution strategies in [planner/](planner/) and diagnostic counters in
-[planner_stats.rs](planner_stats.rs) through the ordinary PR process.
-Keep validity checks, execution and fallback in the VM. Changes to those
-paths need review from `@getworkloop/production-controls`, even when a
-planner rule uses them. For example, choosing a pair order in
-`planner/pair.rs` is planner work. Changing how `tree_map.rs` executes
-that order needs VM review.
+[planner_stats.rs](planner_stats.rs). Keep validity checks, execution and
+fallback in the VM.
 
 ## Build an optimized executable
 
