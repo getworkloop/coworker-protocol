@@ -199,6 +199,8 @@ enum Step {
     SymbolText(Box<symbols::SymbolText>),
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
     ListWalk(Box<aot::lists::Walk>),
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    Append(Box<aot::lists::Append>),
     Fold(Box<Fold>),
     Done(Value),
     Eval(Value),
@@ -3025,7 +3027,21 @@ impl Evaluator {
                 }
                 budget.remaining -= 1;
             }
+            // A declined append already tried its native plan. Restore the
+            // original call and enter the ordinary body in this dispatch,
+            // otherwise the next turn would restart the same scan.
+            #[cfg(all(feature = "scheduling", rbel_startup_images))]
+            let append_declined = if let Step::Append(copy) = step {
+                match copy.advance() {
+                    Ok(next) => { step = next; continue; }
+                    Err(original) => { step = original; true }
+                }
+            } else { false };
+            #[cfg(all(any(rbel_startup_images, rbel_compile_builder), not(all(feature = "scheduling", rbel_startup_images))))]
+            let append_declined = false;
             step = match step {
+                #[cfg(all(feature = "scheduling", rbel_startup_images))]
+                Step::Append(_) => unreachable!(),
                 #[cfg(feature = "scheduling")]
                 Step::Symbol(scan) => scan.advance()?,
                 #[cfg(feature = "scheduling")]
@@ -3200,7 +3216,7 @@ impl Evaluator {
                     }
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     if let Some(plan) = closure.aot.for_evaluator(self) {
-                        if (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
+                        if !append_declined && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
                         {
                             #[cfg(feature = "scheduling")]
                             let budgeted = turn.is_some();
