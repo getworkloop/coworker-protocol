@@ -1,12 +1,80 @@
-"""Verify admission and recovery against a disposable CWR store."""
+"""Exercise the real host, workers, TLS and graph with a scripted provider."""
+import os
+import re
 from pathlib import Path
+import shlex
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from test_coworkers import store_session
+from store_wire import data
+from test_coworkers import APP, running, store_session
+from test_rbel_protocol import graph
 
 
 class Coordination(unittest.TestCase):
+    def test_round_trip(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(
+                os.environ, PATH=tmp + os.pathsep + os.environ["PATH"]):
+            root = Path(tmp)
+            folder = root / "room"
+            fake = root / "codex"
+            fake.write_text("#!/bin/sh\nexec deno run -A " +
+                            shlex.quote(str(APP / "fake_codex.ts")) + ' "$@" --coordination\n')
+            fake.chmod(0o700)
+            with running(folder) as port, graph(folder, port) as (send, receive):
+                def request(key, body):
+                    send(f'(request "{key}" ({body}))')
+                    return receive()
+
+                channel = request("new", 'create-channel (name "#coworkers")')
+                parent = int(re.search(r"\d+", channel)[0])
+                self.assertIn("coworker-created", request(
+                    "copy", "duplicate-coworker (from assistant) (name reviewer)"))
+                self.assertIn("coworker-invited", request(
+                    "invite", f"invite-coworker (name reviewer) (conversation {parent})"))
+
+                def grant(*operations):
+                    rows = data([["allow", "assistant", parent, op] for op in operations])
+                    (folder / "coordination.rbel.md").write_text(
+                        f"# Coordination\n\n```rbel code=grants\n'{rows}\n```\n")
+
+                self.assertTrue((folder / "coordination.rbel.md").is_file())
+                self.assertIn('(author "dan")', request("go",
+                    f'send-message (conversation {parent}) (text "@assistant coordinate")'))
+                events = [receive() for _ in range(20)]
+                self.assertEqual(sum("FYI @assistant" in row for row in events), 1)
+                # Each directory row starts with the conversation ID, title and parent ID.
+                branches = {}
+                for row in events:
+                    if row.startswith("(conversation "):
+                        child, origin = re.findall(r'\(number "(\d+)"\)', row)[:2]
+                        branches[int(child)] = int(origin)
+                direct = {child for child, origin in branches.items() if origin == parent}
+                self.assertEqual(len(direct), 5)
+                nested, = set(branches) - direct
+                self.assertIn(branches[nested], direct)
+                review, = [row for row in events if '(author "reviewer")' in row]
+                self.assertIn(f'(conversation {nested})', review)
+                self.assertIn("Reviewer found a blocker" + " / Reviewed the launch." * 4, events[-1])
+                self.assertIn('(author "assistant")', events[-1])
+                self.assertIn(f'(conversation {parent})', events[-1])
+                # The request is durable before Reviewer can answer. Revoke
+                # invocation while the parent is waiting for that response.
+                self.assertIn('(author "dan")', request("hold",
+                    f'send-message (conversation {parent}) (text "@assistant check {nested}")'))
+                self.assertIn("@reviewer wait", receive())
+                grant("send", "branch", "include")
+                (root / "release").touch()
+                self.assertIn('(author "reviewer")', receive())
+                self.assertIn("Reply withheld", receive())
+
+                # A new turn in the nested branch also sees withdrawal at the root.
+                grant("branch")
+                self.assertIn('(author "dan")', request("again",
+                    f'send-message (conversation {nested}) (text "@assistant revoked")'))
+                self.assertIn("Grant withdrawn", receive())
+
     def test_replay_after_restart(self):
         with tempfile.TemporaryDirectory() as tmp:
             db = Path(tmp) / "test.sqlite"
@@ -43,6 +111,21 @@ class Coordination(unittest.TestCase):
             self.assertEqual(retry, answer)
             self.assertEqual(revoked, denied)
             self.assertEqual(stale, denied)
+
+    def test_default_tree_scope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "test.sqlite"
+            with store_session(db, "coordinate-assistant") as call:
+                call("ask", "dan", "origin", "@assistant coordinate", 1, 1)
+                key = call("jobs", "worker")[1][0]
+                other = call("create-channel", "dan", "other", "#other", 0, 0)[1]
+                child = call("create", "dan", "child", "Child", 1, 0)[1]
+                rules = [["allow", "assistant", "tree", "send"]]
+                def post(target):
+                    fields = ["send", target, str(target), "FYI", 0, "-"]
+                    return call("coordinate", key, fields, rules, 1, 2, 1)[1]
+                self.assertEqual(post(other), "denied")
+                self.assertEqual(post(child), "sent")
 
     def test_concurrent_invite(self):
         with tempfile.TemporaryDirectory() as tmp:

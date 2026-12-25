@@ -1097,6 +1097,8 @@ Tool results, failed turns and interrupted turns cannot supply the answer.
 Discovery and personal actions remain available during chat. An action’s
 result comes from the action itself, independently of the chat reply.
 
+[Coordinate across branches](coordination.rbel.md) by default in new Assistant rooms. Use `--no-coordination` to disable it.
+
 ## Find branches and their origins
 
 Ask “@assistant which conversations did we branch from here?” Call

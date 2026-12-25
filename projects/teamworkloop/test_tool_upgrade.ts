@@ -12,7 +12,7 @@ const folder = root + "/room";
 const last = () => JSON.parse(Deno.readTextFileSync(root + "/last"));
 const saved = (id: number) => checkpoint(folder, id)!;
 try {
-  let pair = await startTestRoom(root);
+  let pair = await startTestRoom(root, false, undefined, true, false);
   let room: number;
   const legacy = pair.a.conversations[1].ref[2];
   try {
@@ -32,6 +32,7 @@ try {
     await pair.close();
   }
 
+  assert.equal(saved(room).tools, toolVersion(true, false));
   // Reopen one discovery-only thread and one older text-only thread.
   const old = { ...saved(room), tools: toolVersion(false) };
   commit(folder, room, old);
@@ -90,8 +91,8 @@ try {
     const upgraded = saved(room);
     assert.equal(upgraded.id, prompt.threadId);
     assert.notEqual(upgraded.id, previous.id);
-    assert.equal(upgraded.tools, toolVersion(true));
-    assert.deepEqual(deliveryPlan(upgraded, upgraded.through + 1, true), [
+    assert.equal(upgraded.tools, toolVersion(true, true));
+    assert.deepEqual(deliveryPlan(upgraded, upgraded.through + 1, true, true), [
       upgraded.through,
       "resume",
     ]);

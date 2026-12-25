@@ -144,6 +144,7 @@ can carry text or an image attachment.
         (list "properties" (wire-object (list "address" (wire-object (list "type" wire-text)))
           (list "input" (wire-object (list "type" wire-text) (list "additionalProperties" wire-bool)))
           (list "text" (wire-object (list "type" wire-text)))
+          (list "request_id" (wire-object (list "type" wire-text)))
           (list "conversation_id" wire-index) (list "message_id" wire-index)
           (list "offset" wire-index) (list "branch_id" wire-index)
           (list "query" (wire-object (list "type" wire-text)
