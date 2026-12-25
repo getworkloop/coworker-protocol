@@ -12,6 +12,7 @@ enum Filter {
 
 enum Operation {
     Proper,
+    Snoc { item: Value, last: Value },
     FindPair { return_suffix: bool },
     AllPairs,
     Keep { test: Filter, last: Value },
@@ -34,7 +35,19 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
         return None;
     };
     let (name, root) = e.list_walk_target(target, stack, globe)?;
-    let (items, operation) = if matches!(name.as_ref(), "find" | "some" | "all" | "keep") {
+    let (items, operation) = if name.as_ref() == "snoc" {
+        let [items @ Value::Pair(_), item] = fixed_fields(operands)? else {
+            return None;
+        };
+        RightInsertion::public_push(e, &root)?;
+        (
+            items,
+            Operation::Snoc {
+                item,
+                last: Value::Nil,
+            },
+        )
+    } else if matches!(name.as_ref(), "find" | "some" | "all" | "keep") {
         // These Bel operations take the predicate first.
         let [predicate, items @ Value::Pair(_)] = fixed_fields(operands)? else {
             return None;
@@ -268,6 +281,7 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
+                    Operation::Snoc { last, .. } => push_copy(&mut self.output, last, &fields.0),
                     Operation::Keep { test, last } => {
                         let keep = match test {
                             Filter::Pair => fields.0.type_name() == "pair",
@@ -330,6 +344,11 @@ impl Walk {
             Operation::Proper => Value::truth(proper),
             Operation::String { valid } => Value::truth(proper && valid),
             _ if !proper => return self.decline(e),
+            Operation::Snoc { item, mut last } => {
+                // snoc appends a fresh rest list, even when the item is a pair.
+                push_copy(&mut self.output, &mut last, &item);
+                self.output
+            }
             Operation::AllPairs => Value::truth(true),
             Operation::FindPair { .. } => Value::Nil,
             Operation::Reverse | Operation::Keep { .. } => self.output,
@@ -352,6 +371,35 @@ fn complete(e: &Evaluator, call: [Value; 6], result: Value) -> Step {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn snoc_returns_the_original_call_to_bel_after_a_late_improper_tail() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let prefix = Value::list(std::iter::repeat_n(symbol("x"), CHUNK + 1), symbol("dot"));
+        let item = symbol("end");
+        let mut call = std::array::from_fn(|_| list([symbol("frame")]));
+        call[1] = list([prefix.clone(), item.clone()]);
+        let walk = Box::new(Walk {
+            operation: Operation::Snoc {
+                item,
+                last: Value::Nil,
+            },
+            cursor: prefix,
+            output: Value::Nil,
+            count: 0,
+            checkpoint: Default::default(),
+            call: call.clone(),
+        });
+        let Step::ListWalk(next) = walk.advance(&e) else {
+            panic!("expected a second batch")
+        };
+        let Step::Call(target, args) = next.advance(&e) else {
+            panic!("expected Bel fallback")
+        };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+        assert_eq!(args.len(), call.len());
+        assert!(args.iter().zip(&call).all(|(a, b)| identical(a, b)));
+    }
 
     #[test]
     fn append_retry_requires_an_unchanged_suffix() {

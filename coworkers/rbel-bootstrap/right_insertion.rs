@@ -131,6 +131,13 @@ impl RightInsertion {
         Some(result)
     }
 
+    // Reuse the sealed push definition and its live append dependency
+    // without requiring the outer reverse branch to have expanded.
+    #[cfg(feature = "scheduling")]
+    pub(super) fn public_push(e: &Evaluator, target: &Rc<Closure>) -> Option<()> {
+        e.library.insertions.iter().find(|p| Rc::ptr_eq(&p.push, target))?.live(e)
+    }
+
     fn live(&self, e: &Evaluator) -> Option<()> {
         if !e.private_controls_current()
             || !e.stable_embedded_printer_spelling() || !e.library_definitions_current()
