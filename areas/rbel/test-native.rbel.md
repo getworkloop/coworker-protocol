@@ -121,6 +121,13 @@ Output fences keep multiline stream order and check the result on reload.
 => t
 ```
 
+Plain reader accepts quote but defers other prefixes.
+
+```rbel example=native-plain-reader-accepts-quote-but-defers-other-prefixes
+(rust/test "document_repl::tests::plain_reader_accepts_quote_but_defers_other_prefixes")
+=> t
+```
+
 Plain reader preserves reference forms errors and fresh pairs.
 
 ```rbel example=native-plain-reader-preserves-reference-forms-errors-and-fresh-pairs
@@ -5965,6 +5972,13 @@ Existing entries round trip byte for byte.
 
 ```rbel example=native-existing-entries-round-trip-byte-for-byte
 (rust/test "log_entry::tests::existing_entries_round_trip_byte_for_byte")
+=> t
+```
+
+Desktop frames keep distinct empty values and exact ids.
+
+```rbel example=native-desktop-frames-keep-distinct-empty-values-and-exact-ids
+(rust/test "wire::tests::desktop_frames_keep_distinct_empty_values_and_exact_ids")
 => t
 ```
 
