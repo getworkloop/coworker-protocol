@@ -7,6 +7,24 @@ use std::collections::{HashMap, HashSet};
 
 const LIMIT: usize = 65_536;
 
+// A fresh character cell costs two visits. A list suffix with a
+// single incoming edge cannot loop back or join an already marked
+// cell. In either case another owner would keep that cell alive.
+// This proof can only decline a region, never authorize a lookup.
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+fn exhausts_text_budget(tail: &Value, remaining: usize) -> bool {
+    let mut cursor = tail.clone();
+    for _ in 0..remaining.div_ceil(2) {
+        let Value::Pair(cell) = cursor else { return false };
+        // Count the incoming edge and our temporary cursor.
+        if Rc::strong_count(&cell) != 2 { return false; }
+        let (head, rest) = &*cell.borrow();
+        if !matches!(head, Value::Character(_)) { return false; }
+        cursor = rest.clone();
+    }
+    true
+}
+
 // Bel pairs can be shared by evaluators on the same thread. A watched globe
 // write invalidates every evaluator's cached view of its bindings.
 thread_local! { static GLOBE_REVISION: Cell<u64> = const { Cell::new(0) }; }
@@ -415,6 +433,7 @@ impl CharacterGuard {
         let mut data_seen = super::base::ScanMarks::default();
         let mut closure_seen = HashSet::new();
         let mut global_seen = HashSet::new();
+        let mut characters = 0;
         let mut remaining = LIMIT;
         let mut unary_budget = super::base::UNARY_LIMIT;
         while remaining > 0 {
@@ -471,6 +490,12 @@ impl CharacterGuard {
                     } else {
                         if remaining == 0 || blocked(head) { return false; }
                         remaining -= 1;
+                        if matches!(head, Value::Character(_)) {
+                            characters += 1;
+                            if super::planner::probe_text_budget(characters)
+                                && exhausts_text_budget(tail, remaining)
+                            { return false; }
+                        }
                     }
                     pending.push((tail.clone(), false, bound));
                 }
@@ -882,6 +907,21 @@ mod tests {
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     #[test]
     fn region_data_walk_charges_leaves_and_rechecks_atomic_aliases() {
+        // A shared or cyclic suffix must go through the ordinary
+        // identity-aware walk, even when it looks like long text.
+        let text = text_value("xy");
+        assert!(exhausts_text_budget(&text, 4));
+        assert!(!exhausts_text_budget(&text, 5));
+        let Value::Pair(first) = &text else { unreachable!() };
+        let alias = first.borrow().1.clone();
+        assert!(!exhausts_text_budget(&text, 4));
+        let Value::Pair(last) = &alias else { unreachable!() };
+        last.borrow_mut().1 = text.clone();
+        assert!(!exhausts_text_budget(&text, 6));
+        last.borrow_mut().1 = Value::Nil;
+        drop(alias);
+        assert!(exhausts_text_budget(&text, 3));
+
         let (guard, _, _, _) = fixture();
         let mut globals = super::super::GlobalBindings::default();
         // The arguments cost 2*n + 3 visits (each list cell and head,
