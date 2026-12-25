@@ -47,7 +47,11 @@ fn main() -> Result<(), String> {
 - Resuming consumes the handle. Completion gives back the host and result. A parse or evaluation error discards the host. Drop a pending handle to cancel it. Destruction is synchronous and previously executed effects remain.
 - The host chooses which request runs next. The Bel scheduler still decides how threads within one evaluation run. The embedder owns snapshot consistency, authorization and ordering of replies.
 
-## Native symbol reads
+## Native symbol conversions
+
+In a scheduled expression, `(symbol-to-text 'alice)` uses `bel/nom`. Its native step builds up to 256 Unicode scalar values per dispatch, prepending batches from the end of the name. A 4,096-character name takes 16 conversion dispatches plus the surrounding evaluation. No final reversal is needed. This applies to ordinary primitive dispatch. Nested calls and optimized operations can still run within a single outer dispatch.
+
+### Standalone text-to-symbol reads
 
 A `SymbolRead` owns a private character list. A host may interleave these reads with other requests because conversion uses no program code, callbacks or global bindings. This narrow interface keeps the evaluator alive across requests. General expressions still require exclusive ownership.
 

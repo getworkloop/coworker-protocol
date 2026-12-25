@@ -472,3 +472,73 @@ fn environment_profiles_follow_their_host() {
     drop(pause(new_host()));
     finish(first);
 }
+
+#[test]
+fn symbol_to_text_counts_scalars_and_preserves_order() {
+    let mut single = None;
+    for n in [1usize, 255, 256, 257, 512, 513, 4096] {
+        let name: String = "aé水🧭z".chars().cycle().take(n).collect();
+        let form = format!("(symbol-to-text '{name})");
+        // Keep the surrounding evaluator's cache state the same for each length.
+        let mut job = RbelHost::new().unwrap().start_evaluation(&form).unwrap();
+        let mut turns = 1;
+        loop {
+            match job.resume(steps(1)).unwrap() {
+                Turn::Suspended(next) => {
+                    job = next;
+                    turns += 1;
+                    assert!(turns < 100_000);
+                }
+                Turn::Complete(_, value) => {
+                    assert_eq!(value.as_text().unwrap(), name);
+                    break;
+                }
+            }
+        }
+        assert_eq!(turns, *single.get_or_insert(turns) + n.div_ceil(256) - 1);
+    }
+}
+
+#[test]
+fn symbol_to_text_keeps_nil_and_type_errors() {
+    let host = RbelHost::new().unwrap();
+    let (host, value) = finish(host.start_evaluation("(bel/nom nil)").unwrap());
+    assert_eq!(value.as_text().unwrap(), "nil");
+    let (_, err) = finish(
+        host.start_evaluation("(try e (bel/nom '(a)) e 'unexpected)")
+            .unwrap(),
+    );
+    assert_eq!(err.as_symbol(), Some("nom expects a symbol"));
+}
+
+#[test]
+fn short_request_finishes_during_symbol_to_text() {
+    let mut reader = RbelHost::new().unwrap();
+    let name = "abcde".repeat(8192);
+    let large = RbelHost::new()
+        .unwrap()
+        .start_evaluation(&format!("(bel/nom '{name})"))
+        .unwrap();
+    // Half the conversion alone needs 80 dispatches.
+    let Turn::Suspended(partial) = large.resume(steps(80)).unwrap() else {
+        panic!()
+    };
+    let mut queue = HostScheduler::new(steps(2), steps(2));
+    let alice = submit(&mut queue, Request::Expression(partial));
+    let bob = submit(&mut queue, Request::Symbol(SymbolRead::new("bob")));
+    assert!(matches!(queue.run_one(&mut reader), Some((id, Event::Suspended)) if id == alice));
+    assert!(
+        matches!(queue.run_one(&mut reader), Some((id, Event::SymbolComplete(v))) if id == bob && v.as_symbol() == Some("bob"))
+    );
+    for _ in 0..100_000 {
+        match queue.run_one(&mut reader) {
+            Some((id, Event::Suspended)) if id == alice => {}
+            Some((id, Event::ExpressionComplete(_, value))) if id == alice => {
+                assert_eq!(value.as_text().unwrap(), name);
+                return;
+            }
+            _ => panic!("unexpected queue event"),
+        }
+    }
+    panic!("no progress")
+}
