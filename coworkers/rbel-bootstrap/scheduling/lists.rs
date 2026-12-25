@@ -7,7 +7,7 @@ const CHUNK: usize = 256;
 
 enum Operation {
     Proper,
-    FindPair,
+    FindPair { return_suffix: bool },
     String { valid: bool },
     Reverse,
     Length(Value),
@@ -27,8 +27,8 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
         return None;
     };
     let (name, root) = e.list_walk_target(target, stack, globe)?;
-    let (items, operation) = if name.as_ref() == "find" {
-        // The public wrapper calls bel/find with the predicate first.
+    let (items, operation) = if matches!(name.as_ref(), "find" | "some") {
+        // Both bel/find and bel/some take the predicate first.
         let [predicate, items @ Value::Pair(_)] = fixed_fields(operands)? else {
             return None;
         };
@@ -37,7 +37,12 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
             return None;
         }
         closure.aot.for_evaluator(e)?;
-        (items, Operation::FindPair)
+        (
+            items,
+            Operation::FindPair {
+                return_suffix: name.as_ref() == "some",
+            },
+        )
     } else {
         let [items @ Value::Pair(_)] = fixed_fields(operands)? else {
             return None;
@@ -129,9 +134,15 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
-                    Operation::FindPair => {
+                    Operation::FindPair { return_suffix } => {
                         if fields.0.type_name() == "pair" {
-                            let found = fields.0.clone();
+                            // bel/some returns the actual tail starting at the
+                            // match. Only the any? wrapper converts it to t.
+                            let found = if *return_suffix {
+                                self.cursor.clone()
+                            } else {
+                                fields.0.clone()
+                            };
                             drop(fields);
                             return complete(e, self.call, found);
                         }
@@ -164,7 +175,7 @@ impl Walk {
             Operation::Proper => Value::truth(proper),
             Operation::String { valid } => Value::truth(proper && valid),
             _ if !proper => return self.decline(e),
-            Operation::FindPair => Value::Nil,
+            Operation::FindPair { .. } => Value::Nil,
             Operation::Reverse => self.output,
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
         };
