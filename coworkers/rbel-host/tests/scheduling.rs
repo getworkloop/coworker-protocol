@@ -544,8 +544,8 @@ fn short_request_finishes_during_symbol_to_text() {
 }
 
 fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
-    let input = if op == "all?" {
-        format!("(all? '({}) pair?)", "(x) ".repeat(n))
+    let input = if matches!(op, "all?" | "filter") {
+        format!("({op} '({}) pair?)", "(x) ".repeat(n))
     } else if matches!(op, "find" | "any?") {
         format!("({op} '({}) pair?)", "x ".repeat(n))
     } else if op == "string?" {
@@ -559,6 +559,7 @@ fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
 fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
     match op {
         "find" | "any?" => assert!(value.items().unwrap().is_empty()),
+        "filter" => assert_eq!(value.items().unwrap().len(), n),
         "length" => assert_eq!(value.integer_text(), Some(n.to_string())),
         "list?" | "string?" | "all?" => assert_eq!(value.as_symbol(), Some("t")),
         "reverse" => {
@@ -575,7 +576,7 @@ fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
 #[test]
 fn list_walks_charge_one_dispatch_per_256_cells() {
     for op in [
-        "length", "list?", "reverse", "string?", "find", "any?", "all?",
+        "length", "list?", "reverse", "string?", "find", "any?", "all?", "filter",
     ] {
         let mut first = None;
         for n in [255usize, 256, 257, 512, 513] {
@@ -607,7 +608,7 @@ fn list_walks_charge_one_dispatch_per_256_cells() {
 fn short_request_finishes_inside_each_list_walk() {
     let mut reader = RbelHost::new().unwrap();
     for op in [
-        "length", "list?", "reverse", "string?", "find", "any?", "all?",
+        "length", "list?", "reverse", "string?", "find", "any?", "all?", "filter",
     ] {
         let n = 32768;
         let Turn::Suspended(partial) = list_job(op, n).resume(steps(64)).unwrap() else {
@@ -711,7 +712,7 @@ fn string_walk_respects_redefined_character_predicate() {
 
 #[test]
 fn cancel_suspended_list_walk() {
-    for op in ["string?", "find", "any?", "all?"] {
+    for op in ["string?", "find", "any?", "all?", "filter"] {
         let mut host = RbelHost::new().unwrap();
         let mut queue = HostScheduler::new(steps(1), steps(64));
         let id = submit(&mut queue, Request::Expression(list_job(op, 32768)));
@@ -764,13 +765,17 @@ fn find_walk_respects_redefined_pair_predicate() {
 
 #[test]
 fn pair_walk_defers_unmatched_dotted_tails_to_bel() {
-    for op in ["find", "any?", "all?"] {
+    for op in ["find", "any?", "all?", "filter"] {
         check_dotted_search(op);
     }
 }
 
 fn check_dotted_search(op: &str) {
-    let item = if op == "all?" { "(x) " } else { "x " };
+    let item = if matches!(op, "all?" | "filter") {
+        "(x) "
+    } else {
+        "x "
+    };
     let form = format!("({op} '({}. end) pair?)", item.repeat(257));
     let mut host = RbelHost::new().unwrap();
     let expected = host.eval_value(&form).err().unwrap();
@@ -852,4 +857,44 @@ fn all_walk_respects_redefined_pair_predicate() {
     host.eval_value("(def pair? (x) nil)").unwrap();
     let (_, result) = finish(host.start_evaluation("(all? '((hit)) pair?)").unwrap());
     assert!(result.items().unwrap().is_empty());
+}
+
+#[test]
+fn filter_walk_preserves_order_and_shares_only_the_elements() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value(&format!(
+        "(set haystack '((first) {}(last)))",
+        "x ".repeat(512)
+    ))
+    .unwrap();
+    let (mut host, _) = finish(
+        host.start_evaluation("(set retained (filter haystack pair?))")
+            .unwrap(),
+    );
+    let output = host.eval_value("retained").unwrap().items().unwrap();
+    assert_eq!(output.len(), 2);
+    for (item, name) in output.iter().zip(["first", "last"]) {
+        assert_eq!(item.items().unwrap()[0].as_symbol(), Some(name));
+    }
+    assert_eq!(
+        host.eval_value("(identical? (first haystack) (first retained))")
+            .unwrap()
+            .as_symbol(),
+        Some("t")
+    );
+    let (_, shared) = finish(
+        host.start_evaluation("(identical? retained (filter retained pair?))")
+            .unwrap(),
+    );
+    assert!(shared.items().unwrap().is_empty());
+}
+
+#[test]
+fn filter_walk_handles_no_matches_and_redefined_pair_predicate() {
+    let form = format!("(filter '({}) pair?)", "x ".repeat(1024));
+    let (mut host, empty) = finish(RbelHost::new().unwrap().start_evaluation(&form).unwrap());
+    assert!(empty.items().unwrap().is_empty());
+    host.eval_value("(def pair? (x) t)").unwrap();
+    let (_, result) = finish(host.start_evaluation("(filter '(x) pair?)").unwrap());
+    assert_eq!(result.items().unwrap()[0].as_symbol(), Some("x"));
 }
