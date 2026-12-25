@@ -1956,14 +1956,14 @@ Keep those empty lists distinct from a rejected request.
         "next" (or (record/get page "next") 'null))))
 
 (define-function coordination-reply (result)
-  (let (status . fields) result
-    (if (not status) '("denied")
-        (identical? status 'permissions)
-        (list "permissions" (or (map (first fields) symbol-to-text) 'empty-list))
-        (identical? status 'answered)
-        (let (source reply author text) fields
-          (list "answered" source reply (symbol-to-text author) text))
-        (prepend fields (symbol-to-text status)))))
+  (if (not result) '("denied")
+      (let (status . fields) result
+        (if (identical? status 'permissions)
+            (list "permissions" (or (map (first fields) symbol-to-text) 'empty-list))
+            (identical? status 'answered)
+            (let (source reply author text) fields
+              (list "answered" source reply (symbol-to-text author) text))
+            (prepend fields (symbol-to-text status))))))
 ```
 
 ### Write empty and optional fields
