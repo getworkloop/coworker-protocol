@@ -45,7 +45,8 @@ reference and a receipt only on the connection that posted the message.
   (let (author text quote ref source . timing) row
     (if desktop
         (apply send-event
-          (append (list peer "message" ref author text (if (pair? source) source 'null) receipt)
+          (append (list peer "message" ref author text (or (list-values source) 'null)
+                        (or receipt 'null))
                   (when (identical? desktop 'v2) (prepend timing n))))
         (pair? source) (send-event peer author text quote)
         (send-event peer author text))))
@@ -54,7 +55,7 @@ reference and a receipt only on the connection that posted the message.
     (function ((peer person desktop))
       (let delivery (get person deliveries)
         (when (and delivery (or (= n 1) (identical? desktop 'v2)))
-          (send-message peer (second delivery) desktop (if (= peer sender) receipt 'null) n)))))
+          (send-message peer (second delivery) desktop (when (= peer sender) receipt) n)))))
   ; Advance live cursors only after sending the corresponding message.
   (when resumable (resume-post deliveries n)))
 ```
@@ -188,7 +189,7 @@ yielding so it also receives changes to the catalog during replay.
           (let history (history-for name 1)
             (if desktop (send-welcome peer "desktop-v1" name people enabled (length history))
                 (send-event peer "joined" name))
-            (map history (function (row) (send-message peer row desktop 'null 1)))
+            (map history (function (row) (send-message peer row desktop nil 1)))
             (io "ready" peer)))
         (set clients (prepend clients (list peer name desktop)))))))
 ```
@@ -270,7 +271,7 @@ operator can use for the switch.
 ```rbel code
 ; The single host loop waits for every store acknowledgement. Once all
 ; workers return, sync the committed log before declaring a frozen position.
-(set admission "running" frozen 'null)
+(set admission "running" frozen nil)
 (define-function settle (counts)
   (let (jobs slots mentions interrupted waiting) counts
     (when (and (= admission "draining") (= jobs 0) (= slots 0) (= waiting 0))
@@ -297,8 +298,7 @@ During a drain, clear the timer so no new scheduled work starts.
   (arm))
 
 (define-function arm ()
-  (io "arm" (if (and enabled (= admission "running"))
-                (first (store/query store "next-time")) 'null)))
+  (arm-timer (when (and enabled (= admission "running")) (store/next-time store))))
 
 (define-function wake ()
   (when (and enabled (= admission "running"))
@@ -318,13 +318,13 @@ stays closed to new work. Reopening clears the saved log position.
 ```rbel code
 (define-function operator (id action)
   (if (and (= action "drain") (= admission "running")) (set admission "draining")
-      (and (= action "resume") (not (= admission "restarting"))) (set admission "running" frozen 'null))
+      (and (= action "resume") (not (= admission "restarting"))) (set admission "running" frozen nil))
   (let counts (worker/counts)
     (when (= action "drain") (settle counts))
     (when (= action "switch")
       (let decision (transition id admission frozen counts)
         (if (= decision "seal") (set admission "restarting")
-            (= decision "open") (set admission "running" frozen 'null))))
+            (= decision "open") (set admission "running" frozen nil))))
     (when (contains? '("resume" "switch" "drain") action) (arm))
     (report-status id admission counts frozen)))
 ```
@@ -346,8 +346,9 @@ until the host resumes.
               addressed (and mention (not (= mention "")))
               key (if desktop (text/join "desktop:" receipt) receipt)
               response (if (= admission "running")
-                          (store/query store (if addressed "ask" "send") name key text n (io "now") files (or mention ""))
-                          (store/query store "lookup-send" name key text n 0 files))
+                          (store/query store (if addressed "ask" "send") name key text n
+                                       (io "now") (store/files files) (or mention ""))
+                          (store/query store "lookup-send" name key text n 0 (store/files files)))
               ask (= (first response) "queued")
               result (if ask (second response) response))
         (if (= (first result) "replay") (send-event peer "replay" receipt (second result))
@@ -392,7 +393,7 @@ payload. Remaining room changes wait until maintenance ends.
 (define-function change--coworker (peer name receipt op request)
   (let payload (record/get request "payload")
     (if (not (= admission "running")) (send-event peer "conflict" receipt "maintenance")
-        (identical? payload 'null) (send-event peer "conflict" receipt "invalid-coworker")
+        (not payload) (send-event peer "conflict" receipt "invalid-coworker")
         (send-line peer (store/frame store op name receipt (record/get request "coworker") payload)))))
 
 (define-function handle--management-request (peer name receipt n op request)
@@ -606,11 +607,10 @@ the worker before sharing a successful reaction with subscribers.
 ```rbel code
 (define-function handle--worker-action (peer line)
   (let reply
-    (if (and (= admission "running") (contains? arguments "--actions")
-             (worker/active-source peer (first line)))
-        (store/frame store "worker-action" "assistant" (first line) line peer)
-        'null)
-    (io "action-result" peer reply)
+    (when (and (= admission "running") (contains? arguments "--actions")
+               (worker/active-source peer (first line)))
+      (store/frame store "worker-action" "assistant" (first line) line peer))
+    (io "action-result" peer (or reply 'null))
     (when (and (pair? reply) (= 200 (first reply)))
       (if (= "@assistant--react--message" (third line)) (share-reactions peer (first line))
           (= "@assistant--observe--resource" (third line)) (share-observations peer (first line))))))

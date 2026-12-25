@@ -108,15 +108,16 @@ The store accepts only RBel calls and replies. A JSON greeting such as
 
 A worker delivery holds the conversation, its history and the current
 request together. The host also expects one list of counts for each
-maintenance decision. Keep the ordering and encoding here so a worker
+maintenance decision. A running room has no frozen position. Only the
+status and transition calls need an explicit null for it. Keep the ordering and encoding here so a worker
 can count jobs without handling the transport format.
 
 ```rbel code
 (define-function deliver-to-codex parts (io "codex" parts))
 (define-function transition (id admission frozen counts)
-  (io "transition" id admission frozen counts))
+  (io "transition" id admission (or frozen 'null) counts))
 (define-function report-status (id admission counts frozen)
-  (io "status" id admission counts frozen))
+  (io "status" id admission counts (or frozen 'null)))
 (define-function work-summary (count notes)
   (or (when count (append (list "work-v1" count) notes)) 'empty-list))
 ```
@@ -139,16 +140,24 @@ conversation 1 without attachments.
       (let request (if (identical? desktop 'v2)
                        (io "request" line admission)
                        (io "desktop-v1-request" line))
-        (when (pair? request) request))
+        (when (pair? request)
+          (if (= (record/get request "operation") "send")
+              (record/with request "files" (list-values (record/get request "files")))
+              request)))
       (record/create "operation" "send" "receipt" (io "random" 16)
-                     "text" (io "terminalText" line) "conversation" 1 "files" 'empty-list)))
+                     "text" (io "terminalText" line) "conversation" 1 "files" nil)))
 ```
 
-The attachment field reaches the store as an empty collection.
+A post without attachments has an empty list in chat. The store needs
+an explicit empty collection so it can distinguish that list from text.
+
+```rbel code
+(define-function store/files (files) (or files 'empty-list))
+```
 
 ```rbel example=empty-attachments
 (let post (client/request "[\"r1\",\"hello\"]" t "running")
-  (rbel/capability "write-call" (list "files" (record/get post "files"))))
+  (rbel/capability "write-call" (list "files" (store/files (record/get post "files")))))
 => "(files ())"
 ```
 
@@ -269,6 +278,17 @@ returns `nil`. A read position is a single value, so the caller takes
   (or (exchange store command "write-call") 'empty-list))
 (define-function store/query-fields (store . command)
   (exchange store command "write-fields"))
+```
+
+The store sends a null deadline when no schedule is waiting. The timer
+also accepts null to cancel a wakeup during a drain.
+
+```rbel code
+(define-function store/next-time (store)
+  (let due (first (store/query store "next-time"))
+    (unless (identical? due 'null) due)))
+(define-function arm-timer (due)
+  (io "arm" (or due 'null)))
 ```
 
 ```rbel example=mark-read

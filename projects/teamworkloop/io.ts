@@ -1044,7 +1044,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           receipt: r[0],
           operation: r[1],
           coworker: r[2],
-          payload: valid && ok ? payload : null,
+          ...(valid && ok ? { payload } : {}),
         };
       }
       if (!Number.isSafeInteger(r[2]) || r[2] < 1) return null;

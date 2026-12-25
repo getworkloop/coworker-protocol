@@ -352,7 +352,8 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(b[1](), expected)
                 route = cli("show-coworker", "reviewer")["integrations"][0]
                 self.assertEqual((route["instructions"], route["model"]), ("Check restart", "recording-model"))
-                self.assertEqual(recovered, history[:1] + [broadcast] + history[1:])
+                # Paged replay sends the entire catalog before the first message.
+                self.assertEqual(recovered, history + [broadcast])
                 self.assertEqual(entries(), saved)
 
 
