@@ -1558,6 +1558,24 @@ impl Evaluator {
         Some(())
     }
 
+    // The resumable path accepts only live, unary, shape-only library calls.
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    pub(super) fn list_walk_target(&mut self, target: &Value, stack: &Value, globe: &Value)
+        -> Option<(Rc<str>, Rc<Closure>)>
+    {
+        let Value::Pair(pair) = target else { return None };
+        let (name, Value::Closure(root)) = self.library.targets.get(&Rc::as_ptr(pair))? else { return None };
+        if !matches!(name.as_ref(), "len" | "rev" | "proper")
+            || !self.library_definitions_current() || !self.private_controls_current()
+            || !self.trusted_printer_image || base::function_observer::active()
+            || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
+            || !ordinary_stack(stack.clone(), &self.globals["smark"])
+            || !identical(globe, &self.globals["globe"]) || !self.library.all.matches(globe)
+            || !matches!(self.globals.get(name), Some(Value::Closure(c)) if Rc::ptr_eq(root, c))
+        { return None; }
+        Some((name.clone(), root.clone()))
+    }
+
     pub(super) fn fast_library(&mut self, arguments: &[Value]) -> Result<Value> {
         if !self.library_definitions_current() { return Ok(Value::Nil); }
         if let [Value::Symbol(op), stack, globe] = arguments {

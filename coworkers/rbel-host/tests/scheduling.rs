@@ -542,3 +542,123 @@ fn short_request_finishes_during_symbol_to_text() {
     }
     panic!("no progress")
 }
+
+fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
+    let input = format!("({op} '(head {} tail))", "x ".repeat(n - 2));
+    RbelHost::new().unwrap().start_evaluation(&input).unwrap()
+}
+
+fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
+    match op {
+        "length" => assert_eq!(value.integer_text(), Some(n.to_string())),
+        "list?" => assert_eq!(value.as_symbol(), Some("t")),
+        "reverse" => {
+            let output = value.items().unwrap();
+            assert_eq!(output.len(), n);
+            assert_eq!(output[0].as_symbol(), Some("tail"));
+            assert_eq!(output[n - 1].as_symbol(), Some("head"));
+            assert!(output[1..n - 1].iter().all(|v| v.as_symbol() == Some("x")));
+        }
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn list_walks_charge_one_dispatch_per_256_cells() {
+    for op in ["length", "list?", "reverse"] {
+        let mut first = None;
+        for n in [255usize, 256, 257, 512, 513] {
+            let mut job = list_job(op, n);
+            let mut turns = 1;
+            loop {
+                match job.resume(steps(1)).unwrap() {
+                    Turn::Suspended(next) => {
+                        turns += 1;
+                        assert!(turns < 100_000);
+                        job = next;
+                    }
+                    Turn::Complete(_, value) => {
+                        check_list_result(op, n, value);
+                        break;
+                    }
+                }
+            }
+            assert_eq!(
+                turns,
+                *first.get_or_insert(turns) + n.div_ceil(256) - 1,
+                "{op} {n}"
+            );
+        }
+    }
+}
+
+#[test]
+fn short_request_finishes_inside_each_list_walk() {
+    let mut reader = RbelHost::new().unwrap();
+    for op in ["length", "list?", "reverse"] {
+        let n = 32768;
+        let Turn::Suspended(partial) = list_job(op, n).resume(steps(64)).unwrap() else {
+            panic!("{op} did not yield")
+        };
+        let mut queue = HostScheduler::new(steps(2), steps(2));
+        let alice = submit(&mut queue, Request::Expression(partial));
+        let bob = submit(&mut queue, Request::Symbol(SymbolRead::new("bob")));
+        assert!(matches!(queue.run_one(&mut reader),Some((id,Event::Suspended)) if id==alice));
+        assert!(
+            matches!(queue.run_one(&mut reader),Some((id,Event::SymbolComplete(v))) if id==bob && v.as_symbol()==Some("bob"))
+        );
+        let mut turns = 0;
+        loop {
+            turns += 1;
+            assert!(turns < 1000);
+            match queue.run_one(&mut reader) {
+                Some((id, Event::Suspended)) if id == alice => {}
+                Some((id, Event::ExpressionComplete(_, value))) if id == alice => {
+                    check_list_result(op, n, value);
+                    break;
+                }
+                _ => panic!("unexpected {op} event"),
+            }
+        }
+    }
+}
+
+#[test]
+fn list_walks_preserve_dotted_tails_aliases_and_redefinitions() {
+    let dotted = format!("'({} . end)", "x ".repeat(257));
+    let (_, value) = finish(
+        RbelHost::new()
+            .unwrap()
+            .start_evaluation(&format!("(list? {dotted})"))
+            .unwrap(),
+    );
+    assert!(value.items().unwrap().is_empty());
+    for op in ["length", "reverse"] {
+        let form = format!("({op} '(a . end))");
+        let expected = RbelHost::new().unwrap().eval_value(&form).err().unwrap();
+        let mut job = RbelHost::new().unwrap().start_evaluation(&form).unwrap();
+        for i in 1.. {
+            assert!(i < 100_000);
+            match job.resume(steps(31)) {
+                Ok(Turn::Suspended(next)) => job = next,
+                Ok(Turn::Complete(..)) => panic!("unexpected success"),
+                Err(err) => {
+                    assert_eq!(err, expected);
+                    break;
+                }
+            }
+        }
+    }
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(set saved-reverse reverse)").unwrap();
+    host.eval_value("(def reverse (xs) 'replacement)").unwrap();
+    let (host, value) = finish(host.start_evaluation("(reverse '(x))").unwrap());
+    assert_eq!(value.as_symbol(), Some("replacement"));
+    let (_, value) = finish(
+        host.start_evaluation(
+            "(let x '(nested) (identical? x (first (saved-reverse (list 'a x)))))",
+        )
+        .unwrap(),
+    );
+    assert_eq!(value.as_symbol(), Some("t"));
+}

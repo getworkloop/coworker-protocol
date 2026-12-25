@@ -1,3 +1,7 @@
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
+#[path = "scheduling/lists.rs"]
+pub(super) mod lists;
+
 use super::{contains_compact_candidate, is_valid_compact, is_valid_compact_decimal, identical, list, pair_field, symbol, Evaluator, Primitive, Rc, Result, Scope, Step, Value};
 
 #[cfg(rbel_startup_images)]
@@ -245,6 +249,10 @@ fn build_integer(sign: &str, total: usize, unit: Value) -> Value {
     } else {
         Value::list(std::iter::repeat_n(symbol("t"), total - 1), unit.clone())
     };
+    integer_from_digits(sign, numerator, unit)
+}
+
+fn integer_from_digits(sign: &str, numerator: Value, unit: Value) -> Value {
     let real = list([symbol(sign), numerator, unit.clone()]);
     let imaginary = list([symbol("+"), Value::Nil, unit]);
     list([symbol("lit"), symbol("num"), real, imaginary])
@@ -763,15 +771,9 @@ pub(super) fn try_application_fold(
 // nonempty step takes the cdr and adds the same whole literal on return.
 // Leave the whole continuation intact unless the entire spine is proved.
 #[cfg(rbel_startup_images)]
-fn repeated_tail_add(
-    e: &Evaluator, operator: &Rc<super::Closure>, functions: &[Value], inputs: &[Value],
-    machine: &mut super::Machine, public_root: Option<&Rc<super::Closure>>,
-    proof: &mut ApplicationFoldProof,
-) -> Option<Step> {
-    // After a failed public walk, do not rescan each suffix privately.
-    if proof.tried_public_count { return None; }
-    let [Value::Pair(first)] = inputs else { return None };
-    if !matches!(first.borrow().1, Value::Pair(_)) || !e.private_controls_current() { return None; }
+fn tail_add_terms(e: &Evaluator, operator: &Rc<super::Closure>, functions: &[Value])
+    -> Option<(usize, usize, Value)>
+{
     let [Value::Closure(step), Value::Closure(recur), Value::Primitive(Primitive::Cdr)] = functions
         else { return None };
     let [Value::Symbol(x)] = fixed_fields(&recur.parameters)? else { return None };
@@ -816,8 +818,24 @@ fn repeated_tail_add(
         || !identical(&entry.callable, e.globals.get("if")?) { return None; }
     projection_expansion(site, "if", &entry.form)?;
     let unit = trusted_unit(e)?;
-    let mut total = whole_length(&initial, MAX_ADD_DIGITS)?;
+    let total = whole_length(&initial, MAX_ADD_DIGITS)?;
     let addend = whole_length(&literal, MAX_ADD_DIGITS)?;
+    Some((total, addend, unit))
+}
+
+#[cfg(rbel_startup_images)]
+fn repeated_tail_add(
+    e: &Evaluator, operator: &Rc<super::Closure>, functions: &[Value], inputs: &[Value],
+    machine: &mut super::Machine, public_root: Option<&Rc<super::Closure>>,
+    proof: &mut ApplicationFoldProof,
+) -> Option<Step> {
+    // After a failed public walk, do not rescan each suffix privately.
+    if proof.tried_public_count { return None; }
+    let [Value::Pair(first)] = inputs else { return None };
+    if !matches!(first.borrow().1, Value::Pair(_)) || !e.private_controls_current() { return None; }
+    let (mut total, addend, unit) = tail_add_terms(e, operator, functions)?;
+    let [_, Value::Closure(recur), _] = functions else { return None };
+    let Value::Closure(add) = e.globals.get("+")? else { return None };
     // On a cold call the expansion can become ready after a few steps.
     // Only the same unary increment may be waiting for the result.
     let public_count = total == 0 && addend == 1
@@ -1063,6 +1081,19 @@ thread_local! {
 
 impl Plan {
     #[inline]
+    pub(super) fn execute_turn(
+        self, evaluator: &mut Evaluator, target: &Rc<super::Closure>, args: &[Value],
+        machine: &mut super::Machine,
+        _budgeted: bool,
+    ) -> Result<Option<Step>> {
+        #[cfg(all(feature = "scheduling", rbel_startup_images))]
+        if _budgeted && std::ptr::fn_addr_eq(self.code, try_dispatch_applylit as Native) {
+            return dispatch_applylit(evaluator, args, machine.depth < 1700, true);
+        }
+        self.execute(evaluator, target, args, machine)
+    }
+
+    #[inline]
     pub(super) fn execute(
         self, evaluator: &mut Evaluator, target: &Rc<super::Closure>, args: &[Value],
         machine: &mut super::Machine,
@@ -1080,7 +1111,7 @@ impl Plan {
         // Deep calls must preserve the VM's individual depth checks.
         #[cfg(rbel_startup_images)]
         if machine.depth >= 1700 && std::ptr::fn_addr_eq(self.code, try_dispatch_applylit as Native) {
-            return dispatch_applylit(evaluator, args, false);
+            return dispatch_applylit(evaluator, args, false, false);
         }
         // A cold private transformer can use a real nested machine.
         // Leave the original activation and depth checks in charge near the limit.
@@ -7162,7 +7193,7 @@ mod map_continuation_tests {
         e.primitive_resolution.0 = e.expansion_revision.wrapping_add(1);
         assert!(resume(&e, &args).is_none());
         e.primitive_resolution = original;
-        let Some(Step::Call(target, _)) = dispatch_applylit(&mut e, &args, false).unwrap()
+        let Some(Step::Call(target, _)) = dispatch_applylit(&mut e, &args, false, false).unwrap()
             else { panic!("deep entry must use the normal closure binder") };
         assert!(identical(&target, &e.globals["applyclo"]));
     }
@@ -7808,10 +7839,10 @@ fn try_dispatch_applyf(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>
 }
 
 fn try_dispatch_applylit(e: &mut Evaluator, args: &[Value]) -> Result<Option<Step>> {
-    dispatch_applylit(e, args, true)
+    dispatch_applylit(e, args, true, false)
 }
 
-fn dispatch_applylit(e: &mut Evaluator, args: &[Value], shallow: bool) -> Result<Option<Step>> {
+fn dispatch_applylit(e: &mut Evaluator, args: &[Value], shallow: bool, _budgeted: bool) -> Result<Option<Step>> {
     #[cfg(not(rbel_startup_images))]
     let _ = shallow;
     if !e.trusted_bundled_dependencies_current() { return Ok(None); }
@@ -7833,6 +7864,12 @@ fn dispatch_applylit(e: &mut Evaluator, args: &[Value], shallow: bool) -> Result
             // before entering the library, since a bridge may have effects.
             #[cfg(rbel_startup_images)]
             if !e.list_controls_current() { return Ok(None); }
+            #[cfg(all(feature = "scheduling", rbel_startup_images))]
+            if _budgeted {
+                if let Some(step) = lists::start(e, args, &globe) {
+                    return Ok(Some(step));
+                }
+            }
             let fast = Primitive::FastLibrary.call(e, &[target.clone(), operands.clone(), stack.clone(), globe])?;
             if !matches!(fast, Value::Nil) {
                 let head = pair_field(&fast, true)?;
