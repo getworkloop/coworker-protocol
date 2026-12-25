@@ -2,7 +2,7 @@
 
 **Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
 
-**Next candidate — `any?` with `pair?`.** The [dispatch survey](#dispatch-survey) found a flat count for misses. Check whether the cursor can return the original matching suffix for `bel/some` while `any?` converts it to a boolean.
+**Next candidate — `all?`.** Measure `(all? items pair?)` on lists of pairs and compare first and last failures. The [dispatch survey](#dispatch-survey) used `symbol?`, which already showed a change in dispatch counts. Check the actual path before extending the cursor.
 
 ## How to use this backlog
 
@@ -10,7 +10,7 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 | Proposed order | First independently useful change | What to check before expanding |
 |---|---|---|
-| 1 | `any?` with `pair?` | Preserve early exit and the shared suffix returned by `bel/some`. |
+| 1 | `all?` with a verified predicate | Check empty input, first failure and complete scans. |
 | 2 | `filter` with a verified predicate | Preserve output order, then consider `remove`. |
 | 3 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
 | 4 | Equality of flat lists | Check separately allocated lists before nested structures. |
@@ -27,7 +27,8 @@ Pick one unchecked item and one caller. A single operation is enough for a PR. L
 
 - [x] [#653](https://github.com/getworkloop/coworker-protocol/pull/653) batches eligible `string?` checks. A 4,096-character input now takes 40 dispatches, including the surrounding evaluation. The original survey below measured 25.
 - [x] [#654](https://github.com/getworkloop/coworker-protocol/pull/654) batches eligible `(find items pair?)` calls. For 4,096 items a miss or last match takes 45 dispatches and a first match takes 30. Other predicates keep their existing paths.
-- [ ] `any?` and then `all?`. Preserve short-circuiting and the value returned by the underlying Bel operation.
+- [x] [#655](https://github.com/getworkloop/coworker-protocol/pull/655) batches eligible `(any? items pair?)` calls. At 4,096 items a miss or last match takes 45 dispatches and a first match takes 30. `bel/some` returns the original matching suffix.
+- [ ] `all?`. Preserve short-circuiting and the value returned by the underlying Bel operation.
 - [ ] `filter` and then `remove`. Keep the partially built result, including order and element identity. Test inputs where the predicate keeps everything or nothing.
 - [ ] `map` for a verified pure transform. Test aliasing and partial output across a yield.
 - [ ] `bel/append` and then `bel/snoc`. Copy the prefix in increments and preserve the final tail's identity.
