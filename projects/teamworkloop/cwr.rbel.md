@@ -739,6 +739,9 @@ succeeds only if the destination, deadline and instruction still match.
 A lookup leaves the timer alone.
 
 ```rbel code=schedule-command
+(define-function schedule-command? (op)
+  (contains? '("schedule" "get-schedule" "cancel-schedule") op))
+
 (define-function handle--schedule (op name key text target due now)
   (with (member (member-session name member-sessions)
          actor (first (cwr/resolve--session member))
@@ -756,12 +759,8 @@ A lookup leaves the timer alone.
                        old))
                  (and create (> due now) (can-schedule? name target))
                  (create--schedule ref name target due text))))))
-    (if data
-        (do (unless (= op "get-schedule") (index--schedule ref))
-            (list "schedule" key (record/get data 'status) (record/get data 'due)
-              (third (record/get data 'target)) (record/get data 'instruction)
-              (or (record/get data 'source) 'null) (or (record/get data 'reason) 'null)))
-        (list "conflict" key))))
+    (when (and data (not (= op "get-schedule"))) (index--schedule ref))
+    (list key data)))
 ```
 
 ### Turn a deadline into a message
@@ -1792,7 +1791,7 @@ value selects the conversation and defaults to room 1.
         (and enabled (= op "schedules")) (schedules name)
         (and enabled (= op "next-time")) (next-time)
         (and enabled (= op "wake")) (wake name)
-        (and enabled (contains? '("schedule" "get-schedule" "cancel-schedule") op))
+        (and enabled (schedule-command? op))
         (handle--schedule op name key text target (second extra) (third extra))
         (= op "invite-coworker")
         (if (and enabled (get n (room-directory)))
@@ -1914,6 +1913,10 @@ A grade without a reason carries null. An empty set of readers, grades
 or reactions carries an empty list. Each room keeps its place in a
 reaction history even when it has no visible reactions.
 
+A schedule receipt carries the request key even on conflict. Desktop
+receives only the public schedule fields. A pending schedule has neither
+a source message nor a reason for skipping it, so both slots carry null.
+
 The roster keeps coworkers with no actions. The writer sends their
 actions as an empty list so Desktop can display Scheduler alongside
 the other coworkers.
@@ -1922,6 +1925,13 @@ The [chat test](test_chat.rbel.md) checks the empty history frame with
 the same writer the host uses.
 
 ```rbel code=write-reply
+(define-function schedule-reply ((key data))
+  (if data
+      (list "schedule" key (record/get data 'status) (record/get data 'due)
+            (third (record/get data 'target)) (record/get data 'instruction)
+            (or (record/get data 'source) 'null) (or (record/get data 'reason) 'null))
+      (list "conflict" key)))
+
 (define-function coworker-frame ((ref actions))
   (record/create "actions" (or (map actions symbol-to-text) 'empty-list)
                  "ref" (symbol-to-text ref)))
@@ -1947,6 +1957,7 @@ the same writer the host uses.
       (list "reactions" (second result) (or (third result) 'empty-list))
       (= operation "reaction-history") (map result (function (room) (or room 'empty-list)))
       (= operation "discover") (list (discovery-reply result))
+      (schedule-command? operation) (schedule-reply result)
       (= operation "next-time") (list (or result 'null))
       result))
 
