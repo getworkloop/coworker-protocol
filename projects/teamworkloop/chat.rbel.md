@@ -601,15 +601,16 @@ member commands. During a restart only a probe can open a new connection.
 
 ## Handle worker actions
 
-Only the active request can act for the assistant. Return the result to
+Only the active responder can act on its turn. Return the result to
 the worker before sharing a successful reaction with subscribers.
 
 ```rbel code
 (define-function handle--worker-action (peer line)
-  (let reply
-    (when (and (= admission "running") (contains? arguments "--actions")
-               (worker/active-source peer (first line)))
-      (store/frame store "worker-action" "assistant" (first line) line peer))
+  (with (actor (worker/active-responder peer (first line))
+         personal? (and (= actor "assistant") (contains? arguments "--actions"))
+         reply (when (and actor (= admission "running"))
+                 (store/frame store "worker-action" actor (first line) line peer
+                   (if personal? t 'false))))
     (io "action-result" peer (or reply 'null))
     (when (and (pair? reply) (= 200 (first reply)))
       (if (= "@assistant--react--message" (third line)) (share-reactions peer (first line))

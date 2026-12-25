@@ -31,3 +31,24 @@ conversations today but could not read the outcome at revision 12.
              (not (resolve '(reviewer late))))
   (error 'citation-failed))
 ```
+
+## Check the limits after an individual edit
+
+Check count with short rows. Then use 128 rows of 128 characters to
+reach the text limit exactly and try to add one character.
+
+```rbel code=limits
+(set rows nil short-rows nil chunk "a")
+(repeat 7 (set chunk (append chunk chunk)))
+(repeat 128
+  (let id (+ 1 (length rows))
+    (set rows (prepend rows (list id "Context" chunk))
+         short-rows (prepend short-rows (list id "Context" "a")))))
+(define-function edit-first (value)
+  (intent/bullet-request rows "edit--intent_bullet" (record/create "bullet" 1 "text" value)))
+(unless (and (= "intent-too-large" (intent/bullet-request short-rows "add--intent_bullet"
+                                      '(("section" "Context") ("text" "c"))))
+             (= "intent-too-large" (edit-first (append chunk "b")))
+             (= "save" (first (edit-first chunk))))
+  (error 'unexpected-intent-limit))
+```

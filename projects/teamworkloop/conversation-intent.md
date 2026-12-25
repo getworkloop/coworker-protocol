@@ -23,7 +23,7 @@ The [client example](test_intent.ts) uses `parent.readIntent()`, appends
 a bullet with `parent.setIntent(bullets, revision)` and calls
 `branch.resolveIntent(citation)` to read the saved wording.
 
-An empty conversation starts at revision zero with no bullets. Save the
+An empty conversation starts at revision zero with no bullets. Desktop saves the
 ordered list with its expected revision. Preserve IDs when editing or moving
 bullets. Omit the ID for additions. Removed IDs cannot be reassigned.
 Use the [intent headings](../../resources/templates/INTENT.md) as sections
@@ -33,7 +33,9 @@ A missing or inaccessible revision never falls back to current text.
 ## Access and history
 
 Authenticated members can read and edit intent in conversations they can
-access. A private read can follow a citation to any accessible conversation.
+access. Hosted coworkers can [read intent and change individual bullets](conversation-metadata.md#edit-from-a-coworker-turn)
+during an active turn in any conversation where they participate.
+A private read can follow a citation to any accessible conversation.
 A coworker preparing a shared reply uses [read--snapshot](intent.rbel.md)
 with the full audience. Everyone needs access to both the conversation
 today and the snapshot when written. New members see current intent.

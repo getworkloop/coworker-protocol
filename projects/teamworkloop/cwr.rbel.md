@@ -367,25 +367,29 @@ records which channels the host can offer when someone joins.
 
 ## Read or edit Summary
 
-Only authenticated room members have management sessions. Read the current
+Desktop supplies an authenticated member session. A coworker action supplies
+the responder session after checking target participation. Read the current
 revision inside the serialized edit. A negative expected revision selects
 a read. Only the requesting connection receives the result.
 
 ```rbel code=metadata
-(define-function conversation-metadata (name key target text expected)
+(define-function conversation-metadata (session target text expected)
   (with (row (get (third target) (room-directory))
-         session (safe (member-session name member-sessions))
          data (and session row (cwr/read--conversation-metadata session nil row))
-         current (record/get data 'revision)
-         write? (>= expected 0))
-    (if (not data) (list "conversation-metadata-error" key "denied")
-        (and write? (not (= current expected))) (list "conversation-metadata-error" key "stale")
-        (with (revision (if write? (+ current 1) current)
-               summary (if write? text (record/get data 'summary))
-               editor (if write? name (record/get data 'editor)))
-          (when write? (room-store/save--summary draft-graph target summary revision editor))
-          (list "conversation-metadata" key (third target) (second row)
-                (record/get data 'parent) (record/get data 'source) summary revision editor t)))))
+         current (record/get data 'revision))
+    (if (not data) "denied"
+        (< expected 0) data
+        (not (= current expected)) "stale"
+        (with (revision (+ current 1) editor (session-name session))
+          (room-store/save--summary draft-graph target text revision editor)
+          (record/with data 'summary text 'revision revision 'editor editor)))))
+
+(define-function metadata-reply (name key target text expected)
+  (let data (conversation-metadata (safe (member-session name member-sessions)) target text expected)
+    (if (string? data) (list "conversation-metadata-error" key data)
+        (list "conversation-metadata" key (third target) (record/get data 'title)
+              (record/get data 'parent) (record/get data 'source)
+              (record/get data 'summary) (record/get data 'revision) (record/get data 'editor) t))))
 ```
 
 ## Read or edit intent
@@ -394,28 +398,30 @@ Check current access before reading a snapshot with its own readers. Check
 the conversation reference too, since checkpoint numbers are graph-wide.
 
 ```rbel code=intent
-(define-function create--intent-reply (key target snapshot)
-  (list "conversation-intent" key (third target) (record/get snapshot 'revision 0)
-        (record/get snapshot 'editor "") (or (record/get snapshot 'bullets) 'empty-list)))
-
-(define-function conversation-intent (name key target request revision)
-  (with (session (and (get (third target) (room-directory))
-                      (safe (member-session name member-sessions)))
-         read? (= (first request) "read")
+(define-function conversation-intent (session target request revision)
+  (with (read? (= (first request) "read")
          pinned? (and read? (> revision 0))
-         data (when session
+         data (when (and session (get (third target) (room-directory)))
                 (if pinned? (intent/read--snapshot session nil target revision)
                     (safe (cwr/read--resource session target))))
-         current (if pinned? data (record/get data 'intent)))
-    (if (not data) (list "conversation-intent-error" key "unavailable")
-        read? (create--intent-reply key target current)
-        (not (= revision (record/get current 'revision 0)))
-        (list "conversation-intent-error" key "stale")
-        (not (all? (rest request) (function (row)
-               (or (= (first row) 0) (get (first row) (record/get current 'bullets))))))
-        (list "conversation-intent-error" key "unknown-bullet")
-        (create--intent-reply key target
-          (room-store/save--intent draft-graph target (rest request) name)))))
+         current (if pinned? data (record/get data 'intent))
+         rows (record/get current 'bullets)
+         replace? (= "save" (first request)))
+    (if (not data) "unavailable"
+        read? (or current (record/create 'revision 0 'editor "" 'bullets nil))
+        (not (= revision (record/get current 'revision 0))) "stale"
+        (and replace? (not (all? (rest request) (function (row)
+                        (or (= (first row) 0) (get (first row) rows))))))
+        "unknown-bullet"
+        (let change (if replace? request (intent/bullet-request rows (first request) (second request)))
+          (if (string? change) change
+              (room-store/save--intent draft-graph target (rest change) (session-name session)))))))
+
+(define-function intent-reply (name key target request revision)
+  (let data (conversation-intent (safe (member-session name member-sessions)) target request revision)
+    (if (string? data) (list "conversation-intent-error" key data)
+        (list "conversation-intent" key (third target) (record/get data 'revision)
+              (record/get data 'editor) (or (record/get data 'bullets) 'empty-list)))))
 ```
 
 ## Private read positions
@@ -1047,14 +1053,17 @@ can read. Check the parent and branch source against all current participants
 on every turn, even when the session has already replayed its history.
 
 ```rbel code=undelivered
+; Scheduler is a delivery identity and never receives provider context.
+(define-function turn-audience (thread)
+  (filter (record/get thread 'participants)
+    (function (member) (not (identical? member 'scheduler)))))
+
 (define-function undelivered (target through source mode coworker)
   (with (actor (text-to-symbol (or coworker "assistant"))
          reader (responder-reader actor)
          read-message (function (ref) (read--message reader ref))
          thread (cwr/read--resource reader target)
-         ; Scheduler is a delivery identity and never receives provider context.
-         participants (filter (record/get thread 'participants)
-                        (function (member) (not (identical? member 'scheduler))))
+         participants (turn-audience thread)
          audience (when (= mode "upgrade") participants)
          question (when (> source 0)
                     (read--message-version reader (cwr/create--ref instance 'message source)))
@@ -1341,29 +1350,109 @@ during the same turn.
                 (list 200 (record/create "grade_ref" (wire-ref grade) "version_ref" reviewed-version)))
               (list 409 (third response)))))))
 
-(define-function worker-action (target payload)
+```
+
+### Edit a conversation as a participant
+
+Use the same action names to offer tools and to match a call against
+the active responder's address. Intent edits use the revision of the
+whole list and the stable ID of one bullet.
+
+```rbel code=participant-actions
+(set participant-actions
+  '(("set--conversation_summary" "Read with conversation alone. Save with revision and summary (up to 4096 characters of Markdown). Empty text clears."
+      ("summary" "string") () ("revision" "summary"))
+    ("read--conversation_intent" "Read revision and ordered [id, section, Markdown] bullets."
+      ("bullets" "array") () ())
+    ("add--intent_bullet" "Append one bullet and return its ID. Use an intent section such as Purpose or Constraints."
+      ("bullet" "integer") ("revision" "section" "text") ())
+    ("edit--intent_bullet" "Change section, Markdown text or both. Omitted fields stay unchanged."
+      () ("revision" "bullet") ("section" "text"))
+    ("remove--intent_bullet" "Remove one bullet by ID. Earlier citations remain readable."
+      () ("revision" "bullet") ())
+    ("move--intent_bullet" "Move a bullet before another ID. Use before 0 for the end."
+      () ("revision" "bullet" "before") ())))
+
+(define-function offer-details (prefix spec)
+  (with ((action description output required optional) spec
+         fields (prepend (append required optional) "conversation"))
+    (record/create "address" (append prefix action) "description" description
+      "input" (map fields (function (field)
+        (list field (append
+          (record/create "type" (if (contains? '("text" "summary" "section") field) "string" "integer"))
+          (unless (contains? optional field) '(("required" t)))))))
+      "output" (append '(("revision" "integer"))
+                  (when output (list output)))
+      "progress" 'null)))
+```
+
+Check participation even if the target is the parent of the active
+conversation. Only return stored text when everyone in this turn can
+read it. Writes return a revision and, for an addition, the allocated ID.
+
+```rbel code=participant-edit
+(define-function participant-action (reader origin fields action)
+  (with (actor (first (cwr/resolve--session reader))
+         target (cwr/create--ref instance 'conversation (record/get fields "conversation"))
+         summary? (= action "set--conversation_summary")
+         read? (or (= action "read--conversation_intent") (and summary? (= 1 (length fields))))
+         revision (record/get fields "revision"))
+    (unless (and (responder? target actor) (safe (cwr/read--resource reader target)))
+      (error 'permission-denied))
+    (when read?
+      (unless (shared-data actor target (turn-audience (cwr/read--resource reader origin)))
+        (error 'permission-denied)))
+    (let result (if summary?
+                    (conversation-metadata reader target (record/get fields "summary") (if read? -1 revision))
+                    (conversation-intent reader target
+                      (if read? '("read") (list action fields)) (if read? 0 revision)))
+      (if (string? result) (list 409 result)
+          (let receipt (record/create "revision" (record/get result 'revision))
+            (list 200 (if (= action "add--intent_bullet")
+                          (record/with receipt "bullet" (first (first (reverse (record/get result 'bullets)))))
+                          (not read?) receipt
+                          summary? (record/with receipt "summary" (record/get result 'summary))
+                          (record/with receipt "bullets" (or (record/get result 'bullets) 'empty-list)))))))))
+```
+
+### Bind each call to the active response
+
+Only Assistant has the optional observation and reaction routes. Every
+responder can discover its own conversation actions.
+
+```rbel code=worker-dispatch
+(define-function active-turn (actor target source)
+  (let message (cwr/create--ref instance 'message source)
+    (find pending-work (function (ref)
+      (let turn (saved-data instance ref)
+        (and (= target (record/get turn 'conversation_ref))
+             (identical? actor (record/get turn 'executor_ref))
+             (identical? 'pending (record/get turn 'state))
+             (= message (record/get turn 'source_message_ref))))))))
+
+(define-function worker-action (name target payload personal)
   (with ((source version address input . calls) payload
-         actor (first (cwr/resolve--session assistant-reader))
-         parent (find pending-work (function (ref)
-           (let turn (saved-data instance ref)
-             (and (identical? actor (record/get turn 'executor_ref))
-                  (identical? (record/get turn 'state) 'pending)
-                  (= (record/get turn 'source_message_ref)
-                     (cwr/create--ref instance 'message source))))))
-         reaction-address (append "@" (symbol-to-text actor) "--react--message")
-         reaction (available-contract 'react--message)
-         offered (append "@" (symbol-to-text actor) "--observe--resource")
-         observation (available-contract 'observe--resource)
+         actor (text-to-symbol name)
+         parent (active-turn actor target source)
+         personal? (and (identical? personal t) (identical? actor 'assistant))
+         prefix (append "@" name "--")
+         spec (find participant-actions (function (item) (= address (append prefix (first item)))))
+         reaction-address (append prefix "react--message")
+         reaction (and personal? (available-contract 'react--message))
+         offered (append prefix "observe--resource")
+         observation (and personal? (available-contract 'observe--resource))
          room (third target)
          key (append "source-" (to-text room) "-" (to-text source)))
-    (unless (and parent
-                 (contains? (session-messages assistant-reader target)
+    (unless (and parent (responder? target actor)
+                 (contains? (session-messages (responder-reader actor) target)
                             (cwr/create--ref instance 'message source)))
       (error 'permission-denied))
     (if (identical? address 'null)
-        (list 200 (or (append
+        (list 200 (append
           (when observation (list (offer-observation offered observation source version)))
-          (when reaction (list (offer-reaction reaction-address reaction source version)))) 'empty-list))
+          (when reaction (list (offer-reaction reaction-address reaction source version)))
+          (map participant-actions (function (item) (offer-details prefix item)))))
+        spec (participant-action (responder-reader actor) target input (first spec))
         (and reaction (= address reaction-address))
         (if (record? input)
             (worker-reaction actor source version input (first calls) key target parent)
@@ -1438,9 +1527,9 @@ they can match the error to the action.
 (define-function access-denied? (reason)
   (contains? '(hidden resource-unavailable unknown-resource permission-denied inaccessible-resource) reason))
 
-(define-function worker-command (target text)
+(define-function worker-command (name target text personal)
   (edit (function ()
-    (try result (worker-action target text)
+    (try result (worker-action name target text personal)
       (if (identical? result 'request-id-conflict) '(409 "request-id-conflict")
           (access-denied? result)
           '(403 "denied") (error result))
@@ -1537,11 +1626,11 @@ value selects the conversation and defaults to room 1.
     (with (n (or (first extra) 1)
            target (cwr/create--ref instance 'conversation n))
     (if (= op "conversation-metadata")
-        (edit (function () (conversation-metadata name key target text (second extra))))
+        (edit (function () (metadata-reply name key target text (second extra))))
         (= op "conversation-intent")
-        (edit (function () (conversation-intent name key target text (second extra))))
+        (edit (function () (intent-reply name key target text (second extra))))
         (and enabled (= op "worker-action"))
-        (worker-command target text)
+        (worker-command name target text (second extra))
         (= op "reactions")
         (reaction-command name key target text)
         (= op "observation-access")

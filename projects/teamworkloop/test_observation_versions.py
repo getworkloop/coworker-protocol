@@ -175,7 +175,7 @@ def check_upgrade(root, has_observations):
 
     def action(address, fields, *calls):
         return ["worker-action", "assistant", source,
-                [source, delivery[5], address, fields, *calls], 1]
+                [source, delivery[5], address, fields, *calls], 1, True]
 
     observe = "@assistant--observe--resource"
     react = "@assistant--react--message"
@@ -190,7 +190,12 @@ def check_upgrade(root, has_observations):
         first, submit, ["observations", "assistant", "history", [source], 1])
     assert offers[0] == 200
     # The private pipe carries each offer and its nested fields as pairs.
-    observation, reaction = (dict(row) for row in offers[1])
+    observation, reaction, summary, *intent = (dict(row) for row in offers[1])
+    assert summary["address"] == "@assistant--set--conversation_summary"
+    assert [offer["address"] for offer in intent] == [
+        "@assistant--read--conversation_intent", "@assistant--add--intent_bullet",
+        "@assistant--edit--intent_bullet", "@assistant--remove--intent_bullet",
+        "@assistant--move--intent_bullet"]
     assert observation["address"] == observe and reaction["address"] == react
     for offer in (observation, reaction):
         assert offer["message"] == source and offer["version"] == delivery[5]
