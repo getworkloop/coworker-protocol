@@ -186,6 +186,8 @@ These are proposed protocol requirements. Enforcement claims belong to the parti
 
 ## Proposed CWP Policy Grant
 
+[Conversation grants](conversation-grants.rbel.md) exercises live inheritance, recipient identity and denial in a branch tree.
+
 Similarly to how an invocation is a single instance of an action, a policy grant is a concrete instance of a policy. It explains who granted the authority, who received the authority, and in which scope can the recipient exercise the capability. The scope can also limit the grant to particular resources, requests, budgets, or other conditions.
 
 ## Redirects and general proposal commits

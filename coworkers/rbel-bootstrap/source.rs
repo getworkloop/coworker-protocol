@@ -6,6 +6,7 @@ use std::rc::Rc;
 const BUNDLED: &[(&str, &str)] = &[
     ("cwp/cwp.rbel.md", include_str!("../../areas/cwp/cwp.rbel.md")),
     ("cwp/declarations.rbel.md", include_str!("../../areas/cwp/declarations.rbel.md")),
+    ("cwp/grants.rbel.md", include_str!("../../areas/cwp/grants.rbel.md")),
     ("cwp/pack-composition.rbel.md", include_str!("../../areas/cwp/pack-composition.rbel.md")),
     ("cwr/runtime.rbel.md", include_str!("../../areas/cwr/runtime.rbel.md")),
     ("cwr/discovery.rbel.md", include_str!("../../areas/cwr/discovery.rbel.md")),
