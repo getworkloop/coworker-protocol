@@ -47,8 +47,11 @@ host starts at 3 pm with no clients. Only the scheduled turn calls Codex.
      turn (first (drop history 6)) answer (first (drop history 7)))
 (fixture/assert-equal (length history) 8)
 ; A replacement provider thread must also omit locally handled requests.
-(let replay (second (store/query room "undelivered" 0 (third (first (drop turn 3))) "upgrade" 1))
-  (fixture/assert-equal (map replay first) '("assistant" "assistant" "assistant")))
+(let context (store/query room "undelivered" 0 (third (fourth turn)) "upgrade" 1)
+  (fixture/assert-equal (map (second context) first) '("assistant" "assistant" "assistant"))
+  (fixture/assert-equal (third context)
+    (list "dan" (second turn) "" (fourth turn) 'empty-list (first (drop turn 5)) 'empty-list))
+  (fixture/assert-equal (first (drop context 5)) (first (drop turn 8))))
 (fixture/assert-equal (take turn 2) '("scheduler" "[Scheduled by dan for @assistant] check the build and report here."))
 (fixture/assert-equal (first (drop turn 9)) "dan")
 (fixture/assert-equal (first answer) "assistant")

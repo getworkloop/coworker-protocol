@@ -257,20 +257,19 @@ The host asks CWR what each reader can see. A reply can include a quote,
 so the reader’s access also matters when looking up the original message.
 
 ```rbel code=delivery
-(define-function wire-ref (ref)
-  (list (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
-
 (define-function read-with (read-data ref message (optional version))
-  (with (source (record/get message 'reply_to_message_ref)
-          row (list (symbol-to-text (record/get message 'author_ref)) (record/get message 'text)))
-    (append row (list (if source (record/get (read-data source) 'text) "")
-                      (wire-ref ref) (if source (wire-ref source) 'empty-list)
-                      (or (room-store/posted-time message) 0) (or (room-store/message-files message) 'empty-list))
-                (with (work (room-store/work-updates message)
-                       schedule (record/get message 'schedule_ref))
-                  (if (and schedule (identical? 'scheduler (record/get message 'author_ref)))
-                      (list (or work 'null) (or version 'null) (symbol-to-text (first (third schedule))))
-                      version (list (or work 'null) version) work (list work))))))
+  (let source (record/get message 'reply_to_message_ref)
+    (record/create
+      'message_ref ref
+      'author_ref (record/get message 'author_ref)
+      'text (record/get message 'text)
+      'reply_to_message_ref source
+      'quote (when source (record/get (read-data source) 'text))
+      'posted_ms (room-store/posted-time message)
+      'files (room-store/message-files message)
+      'work_updates (room-store/work-updates message)
+      'version_ref version
+      'schedule_ref (record/get message 'schedule_ref))))
 
 (define-function read--message (session ref)
   (read-with (function (key) (cwr/read--resource session key)) ref
@@ -300,14 +299,40 @@ so the reader’s access also matters when looking up the original message.
                next (if (drop remaining 32) (+ offset 32) 0))
           (prepend (history-rows page (first access) checkpoint) next))
         (history-rows refs (first access) checkpoint))))
+```
+
+## Deliver a message to Desktop
+
+Desktop shows Scheduler as the author and includes the requester after
+the version. Live deliveries and replay use the same fields. A message
+in an observation can omit the version because the enclosing reply has it.
+
+```rbel code=desktop-message
+(define-function wire-ref (ref)
+  (list (symbol-to-text (first ref)) (symbol-to-text (second ref)) (third ref)))
+
+(define-function desktop-message (message)
+  (with (author (record/get message 'author_ref)
+         source (record/get message 'reply_to_message_ref)
+         work (record/get message 'work_updates)
+         version (record/get message 'version_ref)
+         schedule (record/get message 'schedule_ref))
+    (append
+      (list (symbol-to-text author) (record/get message 'text) (record/get message 'quote)
+            (wire-ref (record/get message 'message_ref)) (if source (wire-ref source) 'empty-list)
+            (or (record/get message 'posted_ms) 0) (or (record/get message 'files) 'empty-list))
+      (if (and schedule (identical? 'scheduler author))
+          (list (or work 'null) (or version 'null) (symbol-to-text (first (third schedule))))
+          version (list (or work 'null) version)
+          work (list work)))))
 
 (define-function deliver (ref)
   (map member-sessions
     (function (reader)
-      (let receipt (cwr/read--resource-version reader ref 'latest (cwr/get--session-grants reader))
-        (list (session-name reader)
-              (read-with (function (key) (cwr/read--resource reader key)) ref
-                                (record/get receipt 'data) (record/get receipt 'version_ref)))))))
+      (with (receipt (cwr/read--resource-version reader ref 'latest (cwr/get--session-grants reader))
+             message (read-with (function (key) (cwr/read--resource reader key)) ref
+                                (record/get receipt 'data) (record/get receipt 'version_ref)))
+        (list (session-name reader) (desktop-message message))))))
 ```
 
 ## Find the shared channel directory
@@ -1016,7 +1041,7 @@ on every turn, even when the session has already replayed its history.
 (define-function undelivered (target through source mode coworker)
   (with (actor (text-to-symbol (or coworker "assistant"))
          reader (responder-reader actor)
-         input (function (ref) (take (read--message reader ref) 7))
+         input (function (ref) (read--message reader ref))
          thread (cwr/read--resource reader target)
          ; Scheduler is a delivery identity and never receives provider context.
          participants (filter (record/get thread 'participants)
@@ -1042,24 +1067,48 @@ on every turn, even when the session has already replayed its history.
     (let fresh (filter refs (function (ref)
                    (and (> (third ref) through) (or (= source 0) (< (third ref) source))
                         (provider-history? actor ref audience))))
-      (let settings (cwr/session-settings reader)
-        (list (record/get settings 'instructions)
-          (or (map fresh input) 'empty-list)
-          ; The scheduled input names its requester. Public history keeps Scheduler as author.
-          (if current
-              (with (question (input (cwr/create--ref instance 'message source))
-                     schedule (record/get (third (rest current)) 'schedule_ref))
-                (if schedule (prepend (rest question) (symbol-to-text (first (third schedule)))) question))
-              'empty-list)
-          (or (when (and (= through 0) readable) (safe (input readable))) 'empty-list)
-          (or (record/get (record/get settings 'preferences) 'model) 'null)
-          (if current (second current) 0)
-          (if current
-              (list (second row)
-                    (if (record/get (third (rest current)) 'schedule_ref) "schedule" "mention")
-                    (if parent (list parent-id (second parent) (if readable origin 0)) 'empty-list)
-                    (record/get metadata 'summary ""))
-              'empty-list))))))
+      (with (settings (cwr/session-settings reader)
+             question (when current (input (cwr/create--ref instance 'message source))))
+        (record/create
+          'instructions (record/get settings 'instructions)
+          'history (map fresh input)
+          'question question
+          'origin (when (and (= through 0) readable) (safe (input readable)))
+          'model (record/get (record/get settings 'preferences) 'model)
+          'version_ref (when current (second current))
+          'title (second row)
+          'parent (when parent (list parent-id (second parent) (if readable origin 0)))
+          'summary (record/get metadata 'summary ""))))))
+```
+
+### Send the next turn to the worker
+
+The worker receives the requester as the author of a scheduled question.
+Earlier messages and branch sources retain their original authors.
+Work updates and Desktop replay versions stay out of the model's history.
+
+```rbel code=worker-message
+(define-function worker-message (message (optional requester))
+  (let source (record/get message 'reply_to_message_ref)
+    (list (symbol-to-text (or requester (record/get message 'author_ref)))
+          (record/get message 'text) (record/get message 'quote)
+          (wire-ref (record/get message 'message_ref)) (if source (wire-ref source) 'empty-list)
+          (or (record/get message 'posted_ms) 0) (or (record/get message 'files) 'empty-list))))
+
+(define-function worker-context (turn)
+  (with (question (record/get turn 'question)
+         schedule (when question (record/get question 'schedule_ref))
+         origin (record/get turn 'origin))
+    (list (record/get turn 'instructions)
+          (or (map (record/get turn 'history) worker-message) 'empty-list)
+          (if question (worker-message question (when schedule (first (third schedule)))) 'empty-list)
+          (if origin (worker-message origin) 'empty-list)
+          (or (record/get turn 'model) 'null)
+          (or (record/get turn 'version_ref) 0)
+          (if question
+              (list (record/get turn 'title) (if schedule "schedule" "mention")
+                    (or (record/get turn 'parent) 'empty-list) (record/get turn 'summary))
+              'empty-list))))
 ```
 
 ## Find and edit coworkers
@@ -1627,13 +1676,16 @@ the same writer the host uses.
     (if (= event "observed") (list event key (grade-frame (first fields)))
         (= event "observations")
         (let (version message readers grades) fields
-          (list event key version message
+          (list event key version (desktop-message message)
                 (or (map readers symbol-to-text) 'empty-list)
                 (or (map grades grade-frame) 'empty-list)))
         result)))
 
 (define-function reply-values (operation result)
-  (if (= operation "observations") (observation-reply result)
+  (if (= operation "history") (map result desktop-message)
+      (= operation "history-page") (prepend (map (rest result) desktop-message) (first result))
+      (= operation "undelivered") (worker-context result)
+      (= operation "observations") (observation-reply result)
       (and (= operation "reactions") (= (first result) "reactions"))
       (list "reactions" (second result) (or (third result) 'empty-list))
       (= operation "reaction-history") (map result (function (room) (or room 'empty-list)))
