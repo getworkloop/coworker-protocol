@@ -306,7 +306,7 @@ fn unmodified_rbel_setup_reuses_the_already_loaded_reference() {
     }
     assert!(affected_field);
     assert_eq!(entry_names, [
-        "rbel/deadline", "rbel/getenv", "rbel/temp-directory",
+        "rbel/deadline", "rbel/getenv", "rbel/now", "rbel/temp-directory",
         "bel/if", "bel/quote", "bel/fn", "bel/where", "bel/dyn", "bel/after", "bel/ccc", "bel/thread",
         "first", "rest", "second", "third", "prepend", "length", "take", "drop", "nth", "find", "sort", "reverse", "contains?", "any?", "all?", "remove", "duplicates", "starts-with?", "filter", "map", "unique", "union",
         "intersection", "difference", "subset?", "string?", "symbol?", "character?", "pair?", "list?",
