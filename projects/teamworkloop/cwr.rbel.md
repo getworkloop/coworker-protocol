@@ -1440,13 +1440,12 @@ responder can discover its own conversation actions.
 
 The host looks up the pending job to identify the request and its
 audience. Pass only the number, title, parent and source from each directory entry.
-Listing conversations can start without any fields. The private pipe
-carries that empty record as `empty-list`.
+Listing conversations can start without any fields. The job must still
+be pending in the conversation where the question arrived.
 
 ```rbel code=discovery
-(define-function discover (key name args target)
-  (with (fields (unless (identical? args 'empty-list) args)
-         work (find pending-work (function (ref) (= key (to-text ref)))))
+(define-function discover (key name fields target)
+  (let work (find pending-work (function (ref) (= key (to-text ref))))
     (when (and work (record? fields))
       (let data (saved-data instance work)
         (when (and (identical? 'pending (record/get data 'state))
@@ -1489,7 +1488,7 @@ additional responders the caller has permission to include.
     (if prior
         (when (and (= text (original-title prior)) (= (third parent) (third prior))
                    (= source (third (rest prior))))
-          (list "branch" (first prior)))
+          (list 'branch (first prior)))
         (let row (coordinate-edit (function ()
           (with (child (cwr/create--conversation assistant-writer
                          (cwr/get--graph-resource-ref draft-graph 'threads))
@@ -1499,7 +1498,7 @@ additional responders the caller has permission to include.
                 (append key "/" (symbol-to-text actor))))
             (room-store/save--directory draft-graph (directory-ref) (append rows (list row)))
             row)))
-          (list "branch" (first row) (desktop-row row))))))
+          (list 'branch (first row) (desktop-row row))))))
 ```
 
 Commit a post and its optional request together. Only the first delivery
@@ -1530,9 +1529,9 @@ worker slot is occupied.
                          (provider-history? 'assistant ref
                            (record/get (cwr/read--resource assistant-reader target) 'participants)))
               (error 'unavailable))
-            (list "answered" (third source) (third ref)
-                  (symbol-to-text (record/get reply 'author_ref)) (record/get reply 'text)))
-          (append (list (if child "pending" "sent") (third source))
+            (list 'answered (third source) (third ref)
+                  (record/get reply 'author_ref) (record/get reply 'text)))
+          (append (list (if child 'pending 'sent) (third source))
                   (unless prior (list (deliver source))))))))
 ```
 
@@ -1582,9 +1581,8 @@ include them.
                  (= "open" (first (drop (get id rows) 4))))
       (error 'unavailable))
     (if (= op "permissions")
-        (list "permissions" (or (append (when send '("send")) (when invoke '("invoke"))
-                                        (when branch '("branch")) (when include '("include")))
-                                'empty-list))
+        (list 'permissions (append (when send '(send)) (when invoke '(invoke))
+                                   (when branch '(branch)) (when include '(include))))
         (and (= op "branch") branch admit)
         (coordinate-branch rows target source text key members responders)
         (and (= op "send") send
@@ -1735,13 +1733,19 @@ The remaining commands share positional slots. For a send, the first
 four values are the operation, sender, request key and text. The next
 value selects the conversation and defaults to room 1.
 
+The private pipe uses `empty-list` for a discovery request with no
+fields or a reply with no work updates. Decode it only in those slots.
+
 ```rbel code=positional
+(define-function read--list-field (value)
+  (unless (identical? value 'empty-list) value))
+
 (define-function handle--positional-command (args enabled)
   (let (op name key text . extra) (append args '(nil nil nil nil))
     (with (n (or (first extra) 1)
            target (cwr/create--ref instance 'conversation n))
     (if (and enabled coordination-enabled (= op "coordinate"))
-        (or (safe (coordinate name n key text (second extra) (= (third extra) 1))) '("denied"))
+        (safe (coordinate name n key text (second extra) (= (third extra) 1)))
         (= op "conversation-metadata")
         (edit (function () (metadata-reply name key target text (second extra))))
         (= op "conversation-intent")
@@ -1784,7 +1788,7 @@ value selects the conversation and defaults to room 1.
         (= op "archive") (desktop-row (update--branch n nil "archived"))
         (= op "restore") (desktop-row (update--branch n nil "open"))
         (and enabled (= op "discover"))
-        (safe (discover name key text target))
+        (safe (discover name key (read--list-field text) target))
         (and enabled (= op "undelivered"))
         (undelivered target name key text (second extra))
         (= op "positions")
@@ -1813,24 +1817,11 @@ value selects the conversation and defaults to room 1.
         (if (can-reply?) (reply name nil text nil nil key)
             (skip (find pending-work (function (ref) (= name (to-text ref))))))
         (and enabled (= op "reply"))
-        (let updates (second extra)
-          (reply name key text (unless (identical? updates 'empty-list) updates) (third extra)))
+        (reply name key text (read--list-field (second extra)) (third extra))
         (error 'invalid-command)))))
 ```
 
-The operation selects the named or positional form. For discovery, the
-host sends the job key, tool name, arguments and conversation number.
-The store sends an empty list for no matches and null for no continuation.
-An empty page can still have a cursor. A rejected request returns null
-in place of the entire page.
-
 ```rbel code=dispatch
-(define-function discovery-reply (page)
-  (if (not page) 'null
-      (record/with page
-        "results" (or (record/get page "results") 'empty-list)
-        "next" (or (record/get page "next") 'null))))
-
 (define-function handle--request (args enabled)
   (if (or (contains? '("read-through" "read-position" "history" "history-page") (first args))
           (and enabled (= (first args) "stop")))
@@ -1951,6 +1942,30 @@ write returns its revision or checkpoint. Only a read returns stored text.
         result)))
 ```
 
+### Return a discovery page or coordination result
+
+A successful search can return no matches and still have a cursor.
+A permissions check can likewise succeed with no allowed operations.
+Keep those empty lists distinct from a rejected request.
+
+```rbel code=tool-replies
+(define-function discovery-reply (page)
+  (if (not page) 'null
+      (record/with page
+        "results" (or (record/get page "results") 'empty-list)
+        "next" (or (record/get page "next") 'null))))
+
+(define-function coordination-reply (result)
+  (if (not result) '("denied")
+      (let (status . fields) result
+        (if (identical? status 'permissions)
+            (list "permissions" (or (map (first fields) symbol-to-text) 'empty-list))
+            (identical? status 'answered)
+            (let (source reply author text) fields
+              (list "answered" source reply (symbol-to-text author) text))
+            (prepend fields (symbol-to-text status))))))
+```
+
 ### Write empty and optional fields
 
 An empty history needs no values,
@@ -2007,6 +2022,7 @@ the same writer the host uses.
       (list "reactions" (second result) (or (third result) 'empty-list))
       (= operation "reaction-history") (map result (function (room) (or room 'empty-list)))
       (= operation "discover") (list (discovery-reply result))
+      (= operation "coordinate") (coordination-reply result)
       (schedule-command? operation) (schedule-reply result)
       (= operation "next-time") (list (or result 'null))
       result))

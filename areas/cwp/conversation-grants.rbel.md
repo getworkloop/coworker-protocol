@@ -16,7 +16,7 @@ rules permit the operation.
 ```rbel code
 (require "areas/cwp/grants.rbel.md")
 (require "projects/teamworkloop/directory.rbel.md")
-(def check (condition) (unless condition (error 'grant-check)))
+(define-function check (condition) (unless condition (error 'grant-check)))
 ```
 
 A single calendar scope can allow reading without granting permission to
@@ -33,8 +33,8 @@ For a conversation, let the host resolve the path on each request.
 ```rbel code
 (set rooms '((8 "parent" 0) (3 "branch" 8) (9 "leaf" 3) (6 "sibling" 8)))
 (set rules '(("allow" "assistant" 8 "send") ("allow" "reviewer" 3 "invoke")))
-(def allowed? (actor id op)
-  (cwp/grants/permits? rules actor (launch-store/ancestry rooms id) op))
+(define-function allowed? (actor id op)
+  (cwp/grants/permits? rules actor (room-store/ancestry rooms id) op))
 (check (allowed? "assistant" 9 "send"))
 (check (not (allowed? "reviewer" 9 "send")))
 (check (allowed? "reviewer" 9 "invoke"))
@@ -44,7 +44,7 @@ For a conversation, let the host resolve the path on each request.
 (check (allowed? "assistant" 6 "send"))
 (set rules (rest (rest rules)))
 (check (not (allowed? "assistant" 6 "send")))
-(check (not (safe (launch-store/ancestry '((1 "a" 2) (2 "b" 1)) 1))))
-(check (not (safe (launch-store/ancestry rooms 99))))
+(check (not (safe (room-store/ancestry '((1 "a" 2) (2 "b" 1)) 1))))
+(check (not (safe (room-store/ancestry rooms 99))))
 (rbel/write-text "conversation grants passed" rbel/stdout)
 ```

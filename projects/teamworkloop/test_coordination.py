@@ -121,11 +121,32 @@ class Coordination(unittest.TestCase):
                 other = call("create-channel", "dan", "other", "#other", 0, 0)[1]
                 child = call("create", "dan", "child", "Child", 1, 0)[1]
                 rules = [["allow", "assistant", "tree", "send"]]
+
+                def permissions(target):
+                    fields = ["permissions", target, "-", "-", 0, "-"]
+                    return call("coordinate", key, fields, rules, 1, 2, 1)
+
+                self.assertEqual(permissions(other), ["coordinate", "permissions", []])
+                self.assertEqual(permissions(child), ["coordinate", "permissions", ["send"]])
+
                 def post(target):
                     fields = ["send", target, str(target), "FYI", 0, "-"]
                     return call("coordinate", key, fields, rules, 1, 2, 1)[1]
                 self.assertEqual(post(other), "denied")
                 self.assertEqual(post(child), "sent")
+
+    def test_discovery_with_no_fields(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with store_session(Path(tmp) / "test.sqlite", "coordinate-assistant") as call:
+                call("ask", "dan", "origin", "@assistant list conversations", 1, 1)
+                key = call("jobs", "worker")[1][0]
+                listing = call("discover", key, "cwr_list_conversations", [], 1)
+                self.assertEqual(dict(dict(listing[1])["results"][0])["conversation_id"], 1)
+                page = call("discover", key, "cwr_search_conversations", [["query", "missing"]], 1)
+                self.assertEqual(dict(page[1]), {"results": [], "next": None})
+                call("reply", key, "Done", 2)
+                self.assertEqual(call("discover", key, "cwr_list_conversations", [], 1),
+                                 ["discover", None])
 
     def test_concurrent_invite(self):
         with tempfile.TemporaryDirectory() as tmp:
