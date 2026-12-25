@@ -13,10 +13,25 @@ import unittest
 import uuid
 from contextlib import contextmanager
 
-from store_wire import data, reply as read_reply
+from store_wire import command, data, read_call, reply as read_reply
 
 APP = Path(__file__).resolve().parent
 CLI = APP.parents[1] / "coworkers/bin/cwr"
+
+
+@contextmanager
+def store_session(db, role="assistant"):
+    """Open one independent writer on a disposable graph."""
+    args = [APP.parent / "rbel-log/target/debug/rbel-log", "--project", APP, db, role]
+    with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
+        def call(*fields):
+            process.stdin.write(command(fields) + "\n")
+            process.stdin.flush()
+            return read_call(process.stdout.readline())
+
+        if read_call(process.stdout.readline()) != ["ready"]:
+            raise RuntimeError("store failed to open")
+        yield call
 
 
 @contextmanager
@@ -121,6 +136,22 @@ def run_file(source, welcome, request):
 
 
 class Discovery(unittest.TestCase):
+    def test_concurrent_branch_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "shared.sqlite"
+            with store_session(db) as first:
+                parent = first("create", "dan", "parent", "Review", 1, 0)[1]
+                with store_session(db) as second:
+                    second("archive", "dan", "close", "", parent)
+                    self.assertEqual(first("create", "dan", "blocked", "Child", parent, 0),
+                                     ["create"])
+                    first("restore", "dan", "open", "", parent)
+                    child = first("create", "dan", "child", "Child", parent, 0)
+                    second("rename", "dan", "title", "Renamed", parent)
+                    self.assertEqual(second("create", "dan", "child", "Child", parent, 0),
+                                     child)
+                    self.assertEqual(child[3], parent)
+
     def test_same_rbel_file(self):
         source = APP.parent / "runtime-coworkers/builder.rbel"
         with tempfile.TemporaryDirectory() as tmp:

@@ -453,51 +453,55 @@ older Desktop announcements still match. Existing seven-field rows
 already carry their original title. Save it separately on the first
 rename. Archive and restore preserve both titles.
 
+Read the directory inside each edit. If another writer changes it while
+we work, the graph log retries the whole decision with the current rows.
+This keeps a stale writer from reopening an archived parent or dropping
+a branch created by someone else.
+
 ```rbel code=branches
 (define-function original-title (row)
   (or (first (drop row 7)) (second row)))
 
-(define-function insert--conversation (name key title parent source)
-  (let rows (room-directory)
-    (edit (function ()
-      (with (ref (cwr/create--conversation (first member-writers)
-                    (cwr/get--graph-resource-ref draft-graph 'threads))
-              row (list (third ref) title parent source "open" name key))
-        (room-store/save--directory draft-graph (directory-ref) (append rows (list row)))
-        row)))))
+(define-function insert--conversation (rows name key title parent source)
+  (with (ref (cwr/create--conversation (first member-writers)
+                (cwr/get--graph-resource-ref draft-graph 'threads))
+         row (list (third ref) title parent source "open" name key))
+    (room-store/save--directory draft-graph (directory-ref) (append rows (list row)))
+    row))
 
 (define-function create--conversation (name key title parent source shared)
-  (with (rows (room-directory)
-          prior (find rows (function (r) (= (take (drop r 5) 2) (list name key))))
-          root (get parent rows))
-    (if prior (when (and (= title (original-title prior)) (= parent (third prior))
-                        (or (= source -1) (= source (third (rest prior))))) prior)
-        ; Channel creation is serialized with branch creation and replay.
-        (= parent 0)
-        (unless (find rows (function (row) (and (= (third row) 0) (= (second row) title))))
-          (insert--conversation name key title 0 0))
-        (and root (= 0 (third root)))
-        (let refs (visible-messages name (cwr/create--ref instance 'conversation parent))
-          (when (or (= source 0) (= source -1)
-                    (contains? refs (cwr/create--ref instance 'message source)))
-            ; The graph writer serializes this lookup and insert. Check source
-            ; visibility first. Never combine independent title-only starts.
-            (or (and shared (> source 0)
-                     (find rows (function (r) (and (= parent (third r)) (= source (third (rest r)))))))
-                (insert--conversation name key title parent
-                  (if (= source -1) (if refs (third (first (reverse refs))) 0) source))))))))
+  (edit (function ()
+    (with (rows (room-directory)
+            prior (find rows (function (r) (= (take (drop r 5) 2) (list name key))))
+            root (get parent rows))
+      (if prior (when (and (= title (original-title prior)) (= parent (third prior))
+                          (or (= source -1) (= source (third (rest prior))))) prior)
+          ; Channel creation is serialized with branch creation and replay.
+          (= parent 0)
+          (unless (find rows (function (row) (and (= (third row) 0) (= (second row) title))))
+            (insert--conversation rows name key title 0 0))
+          (and root (= "open" (first (drop root 4))))
+          (let refs (visible-messages name (cwr/create--ref instance 'conversation parent))
+            (when (or (= source 0) (= source -1)
+                      (contains? refs (cwr/create--ref instance 'message source)))
+              ; Never combine independent title-only starts.
+              (or (and shared (> source 0)
+                       (find rows (function (r) (and (= parent (third r)) (= source (third (rest r)))))))
+                  (insert--conversation rows name key title parent
+                    (if (= source -1) (if refs (third (first (reverse refs))) 0) source))))))))))
+
 (define-function update--branch (n title status)
-  (with (rows (room-directory) old (get n rows))
-    (when (and old (> (third old) 0))
-      (let (id current parent source state creator key . original) old
-        (let row (append (list id (or title current) parent source (or status state) creator key)
-                         (if (and title (not (= title current)) (not original))
-                             (list current) original))
-          (unless (= row old)
-            (edit (function ()
+  (edit (function ()
+    (with (rows (room-directory) old (get n rows))
+      (when (and old (> (third old) 0))
+        (let (id current parent source state creator key . original) old
+          (let row (append (list id (or title current) parent source (or status state) creator key)
+                           (if (and title (not (= title current)) (not original))
+                               (list current) original))
+            (unless (= row old)
               (room-store/save--directory draft-graph (directory-ref)
-                (map rows (function (r) (if (= r old) row r)))))))
-          row)))))
+                (map rows (function (r) (if (= r old) row r)))))
+            row)))))))
 ```
 
 ## Identify the original announcement
@@ -534,7 +538,7 @@ Desktop to keep every post visible. The request key stays on the host.
       (append (history-row row)
         (list (if (= parent 0) (list "CHANNEL" "attach" "start-branch")
                   (= state "archived") (list "BRANCH" "rename")
-                  (list "BRANCH" "attach" "rename")))))
+                  (list "BRANCH" "attach" "rename" "start-branch")))))
     nil))
 
 ; Desktop also receives origin IDs during replay and live branch changes.
@@ -551,11 +555,16 @@ Desktop to keep every post visible. The request key stays on the host.
                         state (if posted announcement 0)) actions))
         row)))
 
+(define-function seed-channel (count key title)
+  (edit (function ()
+    (let rows (room-directory)
+      (when (= count (length rows))
+        (insert--conversation rows "" key title 0 0))))))
+
 (define-function catalog ((optional name))
-  (when (= 1 (length (room-directory)))
-    (insert--conversation "" "success" "#customer-success" 0 0))
-  (when (= 2 (length (room-directory)))
-    (insert--conversation "" "engineering" "#engineering" 0 0))
+  (when (< (length (room-directory)) 3)
+    (seed-channel 1 "success" "#customer-success")
+    (seed-channel 2 "engineering" "#engineering"))
   (replay-rows (room-directory) (function (row) (member-row name (desktop-row row)))))
 ```
 
