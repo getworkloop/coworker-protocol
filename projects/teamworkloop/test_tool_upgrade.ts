@@ -32,17 +32,17 @@ try {
     await pair.close();
   }
 
-  // Simulate the previous discovery tools with explicit replies and a text-only host.
-  const old = { ...saved(room), tools: "discovery-1" };
+  // Reopen one discovery-only thread and one older text-only thread.
+  const old = { ...saved(room), tools: toolVersion(false) };
   commit(folder, room, old);
   const previous = saved(room);
   const text = { id: saved(legacy).id, through: saved(legacy).through };
   commit(folder, legacy, text);
-  assert.deepEqual(deliveryPlan(previous, previous.through, false), [
+  assert.deepEqual(deliveryPlan(previous, previous.through, true), [
     previous.through,
     "resume",
   ]);
-  assert.deepEqual(deliveryPlan(previous, 0, false), [
+  assert.deepEqual(deliveryPlan(previous, 0, true), [
     previous.through,
     "defer",
   ]);
@@ -90,10 +90,10 @@ try {
     const upgraded = saved(room);
     assert.equal(upgraded.id, prompt.threadId);
     assert.notEqual(upgraded.id, previous.id);
-    assert.equal(upgraded.tools, toolVersion(false));
+    assert.equal(upgraded.tools, toolVersion(true));
     assert.deepEqual(deliveryPlan(upgraded, upgraded.through + 1, true), [
-      0,
-      "upgrade",
+      upgraded.through,
+      "resume",
     ]);
     assert.deepEqual(
       JSON.parse(

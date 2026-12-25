@@ -36,6 +36,18 @@ for await (
     .pipeThrough(new TextLineStream())
 ) {
   const { id, method, params, result } = JSON.parse(line);
+  if (discoveryThread && !method && id === 60) {
+    message(discoveryThread, result.contentItems[0].text);
+    send({
+      method: "turn/completed",
+      params: {
+        threadId: discoveryThread,
+        turn: { id: "turn/start", status: "completed" },
+      },
+    });
+    discoveryThread = "";
+    continue;
+  }
   if (discoveryThread && !method && [55, 56].includes(id)) {
     assert.ok(result.success);
     type Row = [string, string | number][];
@@ -181,7 +193,8 @@ for await (
         params.dynamicTools?.map((tool: { name: string }) => tool.name).join(
           ",",
         ) !== [
-          ...(observe ? ["cwr_list_actions", "cwr_invoke_action"] : []),
+          "cwr_list_actions",
+          "cwr_invoke_action",
           "cwr_list_conversations",
           "cwr_navigate_conversation",
           "cwr_search_conversations",
@@ -373,6 +386,19 @@ for await (
       });
     }
     const body = post.text;
+    if (body.endsWith(" test participant action")) {
+      discoveryThread = threadId;
+      const [address, fields] = readValue<[string, [string, unknown][]]>(
+        Deno.readTextFileSync(root + "/action"),
+      );
+      if (address) {
+        tool(60, "cwr_invoke_action", {
+          address,
+          input: Object.fromEntries(fields),
+        });
+      } else tool(60, "cwr_list_actions", {});
+      continue;
+    }
     if (body === "@assistant navigate") {
       discoveryThread = threadId;
       tool(55, "cwr_navigate_conversation", {});

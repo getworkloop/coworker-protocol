@@ -1,4 +1,4 @@
-import { validBullets } from "./intent.ts";
+import { sections, validBullets } from "./intent.ts";
 import { managerRequest, setupOperator, usage } from "./customer_setup.ts";
 import { graphBase } from "./graph_base.ts";
 import { chatTime } from "./chat_time.ts";
@@ -563,8 +563,44 @@ function validObservation(score: unknown, reason: unknown) {
       (typeof reason === "string" && reason.trim().length > 0 &&
         reason.length <= 2000));
 }
+function validSummary(value: unknown) {
+  return typeof value === "string" && Array.from(value).length <= 4096;
+}
+
+// Check exact input shapes before the private pipe collapses empty records and lists.
+function validDetails(action: string, input: Record<string, unknown>) {
+  const { conversation, revision, bullet, before, section, text } = input;
+  const natural = (n: unknown): n is number =>
+    typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
+  if (!natural(conversation) || !conversation) return false;
+  const size = Object.keys(input).length;
+  if (action === "read--conversation_intent") return size === 1;
+  if (action === "set--conversation_summary") {
+    return size === 1 ||
+      (size === 3 && natural(revision) && validSummary(input.summary));
+  }
+  if (!natural(revision)) return false;
+  const validSection = sections.some((name) => name === section);
+  const validText = typeof text === "string" && text.trim().length > 0 &&
+    Array.from(text).length <= 16384;
+  if (action === "add--intent_bullet") {
+    return size === 4 && validSection && validText;
+  }
+  if (!natural(bullet) || !bullet) return false;
+  if (action === "remove--intent_bullet") return size === 3;
+  if (action === "move--intent_bullet") return size === 4 && natural(before);
+  return action === "edit--intent_bullet" && (validSection || validText) &&
+    size === 3 + Number(validSection) + Number(validText);
+}
+
 function actionRequest(room: number, row: unknown[], call: unknown) {
   const [, , address, input] = row;
+  const details = typeof address === "string" &&
+    /--(set--conversation_summary|read--conversation_intent|(?:add|edit|move|remove)--intent_bullet)$/
+      .exec(address);
+  if (details && !validDetails(details[1], input as Record<string, unknown>)) {
+    return Promise.resolve([400, "invalid-input"]);
+  }
   if (address === "@assistant--react--message") {
     const { operation, emoji } = input as Record<string, unknown>;
     if (
@@ -705,9 +741,7 @@ async function respond(delivery: Delivery) {
         emit("progress", thread, text, activity ?? null);
       },
       timing,
-      actor === "assistant" && args.includes("--actions")
-        ? actionRequest
-        : undefined,
+      actionRequest,
     );
     server.busy = false;
     if (timing) {
@@ -754,7 +788,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       return deliveryPlan(
         checkpoint(a, checkpointKey(b, d)),
         c,
-        (d ?? "assistant") === "assistant" && args.includes("--actions"),
+        true,
       );
     case "defer":
       emit("result", a, "");
@@ -952,8 +986,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
           r.length !== 3 || !Number.isSafeInteger(conversation) ||
           conversation < 1 ||
           !(r[2].length === 1 ||
-            (r[2].length === 3 && typeof summary === "string" &&
-              Array.from(summary).length <= 4096 &&
+            (r[2].length === 3 && validSummary(summary) &&
               Number.isSafeInteger(revision) && revision >= 0))
         ) return null;
         return {

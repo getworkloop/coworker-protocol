@@ -59,11 +59,11 @@ Completed
        (length waiting)))
 (export counts)
 
-; Only a still-active mention may submit a judgment on its own source.
-(define-function active-source (thread message)
+; Bind each tool request to the responder assigned to this active message.
+(define-function active-responder (thread message)
   (let job (get thread active)
-    (and job (second job) (= message (third job)))))
-(export active-source)
+    (and job (second job) (= message (third job)) (first (drop job 3)))))
+(export active-responder)
 
 (define-function start-job (thread key message author question actor)
   (when (and timing key) (io "latency-pickup" thread message))
