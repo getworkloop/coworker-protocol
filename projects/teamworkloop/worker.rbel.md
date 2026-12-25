@@ -148,15 +148,15 @@ reply are durable. On completion, read the receipt again with current
 permissions. A full worker pool rejects new requests before posting.
 
 ```rbel code
-(def respond-tool (thread rows)
+(define-function respond-tool (thread rows)
   (io "discovered" thread (if rows (record/create "results" rows "next" 'null) 'null)))
 
-(def coordinate (thread source fields)
+(define-function coordinate (thread source fields)
   (with (job (get thread active)
          target (second fields)
          rules (coordination/policy (path "coordination.rbel.md"))
          ask (not (= "-" (first (drop fields 5))))
-         result (when (and (active-source thread source) (pair? rules))
+         result (when (and (= (active-responder thread source) "assistant") (pair? rules))
            (store/query store "coordinate" (second job) fields rules thread (io "now")
              (if (and (= admission "running") (or (not ask) (available target))) 1 0)))
          status (first result) id (second result) delivery (third result)
@@ -188,12 +188,12 @@ permissions. A full worker pool rejects new requests before posting.
                                  'empty-list))
         (respond-tool thread nil))))
 (define-function request-work (thread source name args)
-  (let fields (when (and (not (contains? arguments "--no-coordination")) (active-source thread source))
+  (let fields (when (and (not (contains? arguments "--no-coordination")) (= (active-responder thread source) "assistant"))
                 (safe (coordination/request name args)))
     (if fields (coordinate thread source fields) (respond-tool thread nil))))
 (export request-work)
 
-(def resume-requests (target)
+(define-function resume-requests (target)
   (let previous requests
     (set requests nil)
     (each row previous

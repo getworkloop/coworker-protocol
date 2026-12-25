@@ -79,6 +79,7 @@ for await (
       script.next(page?.results.map((row) => Object.fromEntries(row)) ?? null),
       id + 1,
     );
+    continue;
   } else if (discoveryThread && !method && id === 60) {
     message(discoveryThread, result.contentItems[0].text);
     send({
@@ -441,6 +442,7 @@ for await (
       discoveryThread = threadId;
       script = coordinate(body, invocation!);
       advance(script.next(), 100);
+      continue;
     } else if (body.endsWith(" test participant action")) {
       discoveryThread = threadId;
       const [address, fields] = readValue<[string, [string, unknown][]]>(
