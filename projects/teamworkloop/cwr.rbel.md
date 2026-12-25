@@ -255,50 +255,22 @@ when the log is empty.
 
 The host asks CWR what each reader can see. A reply can include a quote,
 so the reader’s access also matters when looking up the original message.
+Keep the stored fields together and add the reference, version and quote
+for this read. The record stays in the store. Each caller selects the
+fields it can send.
 
 ```rbel code=delivery
 (define-function read-with (read-data ref message (optional version))
   (let source (record/get message 'reply_to_message_ref)
-    (record/create
-      'message_ref ref
-      'author_ref (record/get message 'author_ref)
-      'text (record/get message 'text)
-      'reply_to_message_ref source
-      'quote (when source (record/get (read-data source) 'text))
-      'posted_ms (room-store/posted-time message)
-      'files (room-store/message-files message)
-      'work_updates (room-store/work-updates message)
-      'version_ref version
-      'schedule_ref (record/get message 'schedule_ref))))
+    (append (list (list 'message_ref ref)
+                  (list 'version_ref version)
+                  (list 'quote (when source (record/get (read-data source) 'text))))
+            message)))
 
 (define-function read--message (session ref)
   (read-with (function (key) (cwr/read--resource session key)) ref
              (cwr/read--resource session ref)))
 
-; Avoid capturing the complete graph in either callback.
-(define-function history-rows (refs actor checkpoint)
-  (with (read-row (function (key) (cwr/read--record instance actor key checkpoint))
-         read-data (function (key) (first (drop (read-row key) 3))))
-    (map refs (function (ref)
-      (let row (read-row ref)
-        (read-with read-data ref (first (drop row 3)) (second row)))))))
-
-; A history request runs synchronously at one checkpoint. Resolve the
-; operation grant once, then check each message and quoted source's readers.
-; Desktop reads append-only conversations in pages. The offset counts
-; visible references only. Recheck access at the start of every page.
-(define-function message-history (name target (optional offset))
-  (with (session (member-session name member-sessions)
-          refs (session-messages session target)
-          access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
-          checkpoint (first (cwr/get--graph-state (second access))))
-    (unless (identical? (second access) instance) (error 'invalid-session))
-    (if offset
-        (with (remaining (drop refs offset)
-               page (take remaining 32)
-               next (if (drop remaining 32) (+ offset 32) 0))
-          (prepend (history-rows page (first access) checkpoint) next))
-        (history-rows refs (first access) checkpoint))))
 ```
 
 ## Deliver a message to Desktop
@@ -314,17 +286,42 @@ in an observation can omit the version because the enclosing reply has it.
 (define-function desktop-message (message)
   (with (author (record/get message 'author_ref)
          source (record/get message 'reply_to_message_ref)
-         work (record/get message 'work_updates)
+         work (room-store/work-updates message)
          version (record/get message 'version_ref)
          schedule (record/get message 'schedule_ref))
     (append
       (list (symbol-to-text author) (record/get message 'text) (record/get message 'quote)
             (wire-ref (record/get message 'message_ref)) (if source (wire-ref source) 'empty-list)
-            (or (record/get message 'posted_ms) 0) (or (record/get message 'files) 'empty-list))
+            (or (room-store/posted-time message) 0) (or (room-store/message-files message) 'empty-list))
       (if (and schedule (identical? 'scheduler author))
           (list (or work 'null) (or version 'null) (symbol-to-text (first (third schedule))))
           version (list (or work 'null) version)
           work (list work)))))
+
+; Avoid capturing the complete graph in either callback.
+(define-function desktop-history (refs actor checkpoint)
+  (with (read-row (function (key) (cwr/read--record instance actor key checkpoint))
+         read-data (function (key) (first (drop (read-row key) 3))))
+    (map refs (function (ref)
+      (let row (read-row ref)
+        (desktop-message (read-with read-data ref (first (drop row 3)) (second row))))))))
+
+; A history request runs synchronously at one checkpoint. Resolve the
+; operation grant once, then check each message and quoted source's readers.
+; Desktop reads append-only conversations in pages. The offset counts
+; visible references only. Recheck access at the start of every page.
+(define-function message-history (name target (optional offset))
+  (with (session (member-session name member-sessions)
+          refs (session-messages session target)
+          access (cwr/authorize--operation session 'read-resource (cwr/get--session-grants session))
+          checkpoint (first (cwr/get--graph-state (second access))))
+    (unless (identical? (second access) instance) (error 'invalid-session))
+    (if offset
+        (with (remaining (drop refs offset)
+               page (take remaining 32)
+               next (if (drop remaining 32) (+ offset 32) 0))
+          (prepend (desktop-history page (first access) checkpoint) next))
+        (desktop-history refs (first access) checkpoint))))
 
 (define-function deliver (ref)
   (map member-sessions
@@ -1032,6 +1029,21 @@ operation name. Read it as data, without evaluating the form.
 
 ```
 
+### Send the next turn to the worker
+
+The worker receives the requester as the author of a scheduled question.
+Earlier messages and branch sources retain their original authors.
+Work updates and Desktop replay versions stay out of the model's history.
+
+```rbel code=worker-message
+(define-function worker-message (message (optional requester))
+  (let source (record/get message 'reply_to_message_ref)
+    (list (symbol-to-text (or requester (record/get message 'author_ref)))
+          (record/get message 'text) (record/get message 'quote)
+          (wire-ref (record/get message 'message_ref)) (if source (wire-ref source) 'empty-list)
+          (or (room-store/posted-time message) 0) (or (room-store/message-files message) 'empty-list))))
+```
+
 A resumed thread receives missed messages its own coworker can read.
 A replacement thread replays only messages every current participant
 can read. Check the parent and branch source against all current participants
@@ -1041,7 +1053,7 @@ on every turn, even when the session has already replayed its history.
 (define-function undelivered (target through source mode coworker)
   (with (actor (text-to-symbol (or coworker "assistant"))
          reader (responder-reader actor)
-         input (function (ref) (read--message reader ref))
+         input (function (ref) (worker-message (read--message reader ref)))
          thread (cwr/read--resource reader target)
          ; Scheduler is a delivery identity and never receives provider context.
          participants (filter (record/get thread 'participants)
@@ -1068,47 +1080,20 @@ on every turn, even when the session has already replayed its history.
                    (and (> (third ref) through) (or (= source 0) (< (third ref) source))
                         (provider-history? actor ref audience))))
       (with (settings (cwr/session-settings reader)
-             question (when current (input (cwr/create--ref instance 'message source))))
-        (record/create
-          'instructions (record/get settings 'instructions)
-          'history (map fresh input)
-          'question question
-          'origin (when (and (= through 0) readable) (safe (input readable)))
-          'model (record/get (record/get settings 'preferences) 'model)
-          'version_ref (when current (second current))
-          'title (second row)
-          'parent (when parent (list parent-id (second parent) (if readable origin 0)))
-          'summary (record/get metadata 'summary ""))))))
-```
-
-### Send the next turn to the worker
-
-The worker receives the requester as the author of a scheduled question.
-Earlier messages and branch sources retain their original authors.
-Work updates and Desktop replay versions stay out of the model's history.
-
-```rbel code=worker-message
-(define-function worker-message (message (optional requester))
-  (let source (record/get message 'reply_to_message_ref)
-    (list (symbol-to-text (or requester (record/get message 'author_ref)))
-          (record/get message 'text) (record/get message 'quote)
-          (wire-ref (record/get message 'message_ref)) (if source (wire-ref source) 'empty-list)
-          (or (record/get message 'posted_ms) 0) (or (record/get message 'files) 'empty-list))))
-
-(define-function worker-context (turn)
-  (with (question (record/get turn 'question)
-         schedule (when question (record/get question 'schedule_ref))
-         origin (record/get turn 'origin))
-    (list (record/get turn 'instructions)
-          (or (map (record/get turn 'history) worker-message) 'empty-list)
-          (if question (worker-message question (when schedule (first (third schedule)))) 'empty-list)
-          (if origin (worker-message origin) 'empty-list)
-          (or (record/get turn 'model) 'null)
-          (or (record/get turn 'version_ref) 0)
-          (if question
-              (list (record/get turn 'title) (if schedule "schedule" "mention")
-                    (or (record/get turn 'parent) 'empty-list) (record/get turn 'summary))
-              'empty-list))))
+             question (when current (read--message reader (cwr/create--ref instance 'message source)))
+             schedule (when question (record/get question 'schedule_ref))
+             origin-message (when (and (= through 0) readable) (safe (input readable))))
+        (list (record/get settings 'instructions)
+              (or (map fresh input) 'empty-list)
+              (if question (worker-message question (when schedule (first (third schedule)))) 'empty-list)
+              (or origin-message 'empty-list)
+              (or (record/get (record/get settings 'preferences) 'model) 'null)
+              (if current (second current) 0)
+              (if current
+                  (list (second row) (if schedule "schedule" "mention")
+                        (if parent (list parent-id (second parent) (if readable origin 0)) 'empty-list)
+                        (record/get metadata 'summary ""))
+                  'empty-list))))))
 ```
 
 ## Find and edit coworkers
@@ -1630,7 +1615,9 @@ value selects the conversation and defaults to room 1.
         (and enabled (= op "chat-schedule"))
         (if (can-reply?) (reply name nil text nil nil key)
             (skip (find pending-work (function (ref) (= name (to-text ref))))))
-        (and enabled (= op "reply")) (reply name key text (second extra) (third extra))
+        (and enabled (= op "reply"))
+        (let updates (second extra)
+          (reply name key text (unless (identical? updates 'empty-list) updates) (third extra)))
         (error 'invalid-command)))))
 ```
 
@@ -1682,10 +1669,7 @@ the same writer the host uses.
         result)))
 
 (define-function reply-values (operation result)
-  (if (= operation "history") (map result desktop-message)
-      (= operation "history-page") (prepend (map (rest result) desktop-message) (first result))
-      (= operation "undelivered") (worker-context result)
-      (= operation "observations") (observation-reply result)
+  (if (= operation "observations") (observation-reply result)
       (and (= operation "reactions") (= (first result) "reactions"))
       (list "reactions" (second result) (or (third result) 'empty-list))
       (= operation "reaction-history") (map result (function (room) (or room 'empty-list)))

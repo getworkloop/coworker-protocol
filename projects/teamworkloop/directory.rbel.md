@@ -140,7 +140,9 @@ without rewriting a saved message.
 
 (define-function work-updates (message)
   (let work (record/get message 'work_updates)
-    (when work (rbel/capability "room/work-updates" work))))
+    ; Older failed replies saved the empty collection from the worker.
+    (when (and work (not (identical? work 'empty-list)))
+      (rbel/capability "room/work-updates" work))))
 (export work-updates)
 ```
 

@@ -70,6 +70,7 @@ the timestamp in a form that older hosts can read.
 
 (let work '("work-v1" 1 "Reading the request.")
   (fixture/assert-equal (room-store/work-updates (record/create 'work_updates work)) work)
+  (fixture/assert-equal (room-store/work-updates (record/create 'work_updates 'empty-list)) nil)
   (fixture/assert-equal (room-store/work-updates nil) nil))
 
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
