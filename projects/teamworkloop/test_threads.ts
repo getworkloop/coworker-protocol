@@ -237,19 +237,14 @@ try {
       ),
       "conflicting id",
     );
-    check(
-      await a.createConversation("Nested", thread.ref[2]).then(
-        () => false,
-        () => true,
-      ),
-      "one level",
-    );
+    const nested = await a.createConversation("Nested", thread.ref[2]);
+    check(nested.parent === thread.ref[2], "nested branch");
     check(
       await channel.rename("Invalid").then(() => false, () => true),
       "channel rename",
     );
     check(
-      peer.capabilities?.join(",") === "BRANCH,attach,rename",
+      peer.capabilities?.join(",") === "BRANCH,attach,rename,start-branch",
       "open branch actions",
     );
     await peer.archive();

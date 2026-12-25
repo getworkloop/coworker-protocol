@@ -35,8 +35,8 @@ list, and the link still opens the full incident history.
 | What people see | What the graph stores |
 | --- | --- |
 | Channel | A named root conversation with no parent |
-| Thread | A named conversation with its own stable reference and a `parent_conversation_ref` pointing to the channel |
-| Starting report | An optional `source_message_ref` pointing to a message in that channel |
+| Thread | A named conversation with its own stable reference and a `parent_conversation_ref` pointing to the immediate parent |
+| Starting report | An optional `source_message_ref` pointing to a message in that parent |
 | Reply | A message linked to the message it answers through `reply_to_message_ref` |
 | Archived thread | The same conversation with `archived` set to true |
 
@@ -44,7 +44,7 @@ A channel member can also start a thread directly by giving it a title.
 The parent identifies where to find it. The optional report explains why
 it started. Neither requires copying the channel timeline.
 
-For the first version, keep one level of threads. Define a small set of
+An open thread can itself have child threads. Define a small set of
 shared channels in the TeamWorkloop pack and create threads as work arises.
 Preserve the existing launch conversation and its history as **#general**.
 Use Slack’s internal channels as candidates, with individual projects and

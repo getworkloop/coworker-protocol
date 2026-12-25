@@ -681,7 +681,7 @@ only. File transfer still requires the `attachments-v1` transport.
 
 Each conversation row appends its kind and actions. An open channel sends
 `["CHANNEL", "attach", "start-branch"]`. An open branch sends
-`["BRANCH", "attach", "rename"]`. Archiving drops `attach` on the next
+`["BRANCH", "attach", "rename", "start-branch"]`. Archiving drops `attach` and `start-branch` on the next
 directory update. Missing actions are unavailable. These are UI hints.
 The host still validates requests and controls access to each message.
 
