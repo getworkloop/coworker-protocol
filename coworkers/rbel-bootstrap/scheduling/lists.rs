@@ -7,6 +7,7 @@ const CHUNK: usize = 256;
 
 enum Operation {
     Proper,
+    FindPair,
     String { valid: bool },
     Reverse,
     Length(Value),
@@ -25,26 +26,40 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
     let [target, operands, _, stack, _, _] = args else {
         return None;
     };
-    let [items @ Value::Pair(_)] = fixed_fields(operands)? else {
-        return None;
-    };
     let (name, root) = e.list_walk_target(target, stack, globe)?;
-    let operation = match name.as_ref() {
-        "proper" => {
-            root.aot.for_evaluator(e)?;
-            Operation::Proper
+    let (items, operation) = if name.as_ref() == "find" {
+        // The public wrapper calls bel/find with the predicate first.
+        let [predicate, items @ Value::Pair(_)] = fixed_fields(operands)? else {
+            return None;
+        };
+        let (test, closure) = e.list_walk_target(&predicate, stack, globe)?;
+        if test.as_ref() != "pair" {
+            return None;
         }
-        "string" => {
-            root.aot.for_evaluator(e)?;
-            Operation::String { valid: true }
-        }
-        "rev" => {
-            // Reuse the insertion plan's live checks and cold expansion.
-            RightInsertion::public(e, &root, &Value::Nil)?;
-            Operation::Reverse
-        }
-        "len" => Operation::Length(length_unit(e, &root)?),
-        _ => return None,
+        closure.aot.for_evaluator(e)?;
+        (items, Operation::FindPair)
+    } else {
+        let [items @ Value::Pair(_)] = fixed_fields(operands)? else {
+            return None;
+        };
+        let operation = match name.as_ref() {
+            "proper" => {
+                root.aot.for_evaluator(e)?;
+                Operation::Proper
+            }
+            "string" => {
+                root.aot.for_evaluator(e)?;
+                Operation::String { valid: true }
+            }
+            "rev" => {
+                // Reuse the insertion plan's live checks and cold expansion.
+                RightInsertion::public(e, &root, &Value::Nil)?;
+                Operation::Reverse
+            }
+            "len" => Operation::Length(length_unit(e, &root)?),
+            _ => return None,
+        };
+        (items, operation)
     };
     let walk = Walk {
         operation,
@@ -114,6 +129,13 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
+                    Operation::FindPair => {
+                        if fields.0.type_name() == "pair" {
+                            let found = fields.0.clone();
+                            drop(fields);
+                            return complete(e, self.call, found);
+                        }
+                    }
                     Operation::String { valid } => {
                         // Bel checks properness first. Keep walking after a bad
                         // character so a cyclic spine still goes back to Bel.
@@ -142,15 +164,20 @@ impl Walk {
             Operation::Proper => Value::truth(proper),
             Operation::String { valid } => Value::truth(proper && valid),
             _ if !proper => return self.decline(e),
+            Operation::FindPair => Value::Nil,
             Operation::Reverse => self.output,
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
         };
-        let [_, _, _, stack, results, machine] = self.call;
-        dispatch_step(e, "mev", vec![stack, Value::pair(result, results), machine])
+        complete(e, self.call, result)
     }
 
     fn decline(&self, e: &Evaluator) -> Step {
         // Let Bel handle improper arguments with the original error stack.
         dispatch_step(e, "rbel/builtin-applylit", self.call.to_vec())
     }
+}
+
+fn complete(e: &Evaluator, call: [Value; 6], result: Value) -> Step {
+    let [_, _, _, stack, results, machine] = call;
+    dispatch_step(e, "mev", vec![stack, Value::pair(result, results), machine])
 }
