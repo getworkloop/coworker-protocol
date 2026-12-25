@@ -1,10 +1,75 @@
-//! A read with no globals, callbacks or writes can borrow a host for just one
-//! turn. The only live data between turns are a list cursor and UTF-8 buffer.
+//! Resumable symbol conversions. Only standalone SymbolRead jobs may
+//! borrow a host for one turn. Expression jobs retain their own host.
 use super::*;
 use crate::{RbelHost, RbelValue};
 use std::num::NonZeroUsize;
 
 const CHUNK: usize = 256;
+
+// Leave malformed argument lists and arity errors to the ordinary primitive.
+pub(super) fn begin(primitive: Primitive, arguments: &[Value]) -> Option<Result<Step>> {
+    match (primitive, arguments) {
+        (Primitive::Sym | Primitive::Nom, [arg]) => convert(primitive, arg, false),
+        (
+            Primitive::PrimitiveResult,
+            [Value::Primitive(op @ (Primitive::Sym | Primitive::Nom)), Value::Pair(args)],
+        ) => {
+            let fields = args.borrow();
+            if !matches!(fields.1, Value::Nil) {
+                return None;
+            }
+            convert(*op, &fields.0, true)
+        }
+        _ => None,
+    }
+}
+
+fn convert(op: Primitive, arg: &Value, tagged: bool) -> Option<Result<Step>> {
+    match (op, arg) {
+        (Primitive::Sym, _) => {
+            let mut scan = Scan::new(arg.clone());
+            scan.tagged = tagged;
+            Some(scan.advance())
+        }
+        // Short names, nil and type errors already take bounded work.
+        (Primitive::Nom, Value::Symbol(name)) if name.len() > CHUNK => {
+            Some(Ok(Box::new(SymbolText {
+                name: name.clone(),
+                end: name.len(),
+                tail: Value::Nil,
+                tagged,
+            })
+            .advance()))
+        }
+        _ => None,
+    }
+}
+
+pub(super) struct SymbolText {
+    name: Rc<str>,
+    end: usize,
+    tail: Value,
+    tagged: bool,
+}
+
+impl SymbolText {
+    // Prepend from the end so no final reversal or full-size buffer is needed.
+    pub(super) fn advance(mut self: Box<Self>) -> Step {
+        let mut chars = self.name[..self.end].chars();
+        for c in chars.by_ref().rev().take(CHUNK) {
+            self.tail = Value::pair(Value::Character(c), self.tail);
+        }
+        self.end = chars.as_str().len();
+        if self.end != 0 {
+            return Step::SymbolText(self);
+        }
+        Step::Done(if self.tagged {
+            entry(symbol("t"), self.tail)
+        } else {
+            self.tail
+        })
+    }
+}
 
 pub(super) struct Scan {
     cursor: Value,
@@ -21,24 +86,6 @@ impl Scan {
             error: None,
             tagged: false,
         })
-    }
-
-    pub(super) fn recognize(primitive: Primitive, arguments: &[Value]) -> Option<Box<Self>> {
-        match (primitive, arguments) {
-            (Primitive::Sym, [text]) => Some(Self::new(text.clone())),
-            // Bel's primitive-result protocol wraps successes and errors.
-            // Preserve normal arity and malformed argument list handling.
-            (Primitive::PrimitiveResult, [Value::Primitive(Primitive::Sym), Value::Pair(args)]) => {
-                let fields = args.borrow();
-                if !matches!(fields.1, Value::Nil) {
-                    return None;
-                }
-                let mut scan = Self::new(fields.0.clone());
-                scan.tagged = true;
-                Some(scan)
-            }
-            _ => None,
-        }
     }
 
     pub(super) fn advance(mut self: Box<Self>) -> Result<Step> {

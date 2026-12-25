@@ -195,6 +195,8 @@ struct Fold {
 enum Step {
     #[cfg(feature = "scheduling")]
     Symbol(Box<symbols::Scan>),
+    #[cfg(feature = "scheduling")]
+    SymbolText(Box<symbols::SymbolText>),
     Fold(Box<Fold>),
     Done(Value),
     Eval(Value),
@@ -2218,14 +2220,17 @@ impl Evaluator {
     fn finish_native_call(
         &mut self, machine: &mut Machine, primitive: Primitive, arguments: Vec<Value>,
     ) -> Result<Step> {
-        #[cfg(feature = "scheduling")]
-        if let Some(scan) = symbols::Scan::recognize(primitive, &arguments) {
-            machine.recycle_operands(arguments);
-            return scan.advance();
-        }
-        let value = primitive.call(self, &arguments)?;
+        let step = self.native_step(primitive, &arguments)?;
         machine.recycle_operands(arguments);
-        Ok(Step::Done(value))
+        Ok(step)
+    }
+
+    fn native_step(&mut self, primitive: Primitive, arguments: &[Value]) -> Result<Step> {
+        #[cfg(feature = "scheduling")]
+        if let Some(result) = symbols::begin(primitive, arguments) {
+            return result;
+        }
+        primitive.call(self, arguments).map(Step::Done)
     }
 
     // These native operations cannot run user code or mutate the evaluator.
@@ -2527,9 +2532,7 @@ impl Evaluator {
                     let target = self.resolve_primitive(&Value::Symbol(name))
                         .ok_or("unsupported Bel primitive")?;
                     return match target {
-                        #[cfg(feature = "scheduling")]
-                        Value::Primitive(Primitive::Sym) => symbols::Scan::new(operand).advance(),
-                        Value::Primitive(primitive) => primitive.call(self, &[operand]).map(Step::Done),
+                        Value::Primitive(primitive) => self.native_step(primitive, &[operand]),
                         other => Ok(Step::Call(other, vec![operand])),
                     };
                 }
@@ -3023,6 +3026,8 @@ impl Evaluator {
             step = match step {
                 #[cfg(feature = "scheduling")]
                 Step::Symbol(scan) => scan.advance()?,
+                #[cfg(feature = "scheduling")]
+                Step::SymbolText(text) => text.advance(),
                 Step::AtSource { source, action } => self.start_source_action(&mut machine, source, *action),
                 Step::Done(value) => {
                     let Some(frame) = machine.frames.pop() else { return Ok(MachineExit::Done(value)) };
