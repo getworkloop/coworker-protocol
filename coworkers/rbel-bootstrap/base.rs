@@ -981,6 +981,23 @@ impl MapCompact {
         let checked = self.scheduled_check(arguments, &callback);
         #[cfg(not(all(feature = "scheduling", rbel_startup_images)))]
         let checked: Option<bool> = None;
+        // A synchronous map can defer numeric validation to the compiled
+        // callback's operand bridges. The library still requires a pure
+        // region before calling it and falls back to public Bel on failure.
+        // Never bypass a budgeted dispatch or the row checks below.
+        #[cfg(all(feature = "scheduling", rbel_startup_images))]
+        let synchronous = self.dispatch.is_none();
+        #[cfg(all(not(feature = "scheduling"), rbel_startup_images))]
+        let synchronous = true;
+        #[cfg(rbel_startup_images)]
+        let checked = checked.or_else(|| {
+            if synchronous && super::planner::enabled()
+                && matches!(fields(&callback), Some([tag, kind, Value::Pair(_), _, _])
+                    if identical(&tag, &symbol("lit")) && identical(&kind, &symbol("clo")))
+            {
+                Some(false)
+            } else { None }
+        });
         if let Some(decline) = checked {
             if decline { return true; }
         } else if scan_compact_candidate_with_seen(&callback, None, &mut values) {
