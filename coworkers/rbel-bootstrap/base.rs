@@ -196,7 +196,13 @@ struct Fold {
 #[path = "scheduling/equality.rs"]
 mod equality;
 
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
+#[path = "scheduling/map.rs"]
+pub(super) mod map;
+
 enum Step {
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    MapScan(Box<map::Scan>, Rc<Closure>, Vec<Value>),
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
     FlatEqual(Box<equality::Scan>),
     #[cfg(feature = "scheduling")]
@@ -934,6 +940,8 @@ pub(super) fn contains_compact_candidate_for_full_traversal(value: &Value) -> bo
 // evaluator on the thread invalidate the observation.
 #[derive(Default)]
 pub(super) struct MapCompact {
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    dispatch: Option<(Value, map::Inspection)>,
     #[cfg(rbel_startup_images)]
     tag: Option<(std::rc::Weak<Pair>, u64)>,
 }
@@ -969,7 +977,13 @@ impl MapCompact {
             { return true; }
         }
         let mut values = ScanMarks::default();
-        if scan_compact_candidate_with_seen(&callback, None, &mut values) {
+        #[cfg(all(feature = "scheduling", rbel_startup_images))]
+        let checked = self.scheduled_check(arguments, &callback);
+        #[cfg(not(all(feature = "scheduling", rbel_startup_images)))]
+        let checked: Option<bool> = None;
+        if let Some(decline) = checked {
+            if decline { return true; }
+        } else if scan_compact_candidate_with_seen(&callback, None, &mut values) {
             #[cfg(rbel_startup_images)]
             if let Value::Pair(root) = callback {
                 self.tag = Some((Rc::downgrade(&root), crate::SYNTAX_WRITES.get()));
@@ -1053,6 +1067,19 @@ pub(super) fn compact_declines_text(input: &Value) -> bool {
 
 pub(super) const UNARY_LIMIT: usize = 4096;
 
+// The two lookahead cells are dependencies even across a batch boundary.
+#[inline]
+fn compact_tag(tail: &Value, watch: impl Fn(&Pair)) -> bool {
+    let Value::Pair(second) = tail else { return false };
+    watch(second);
+    let (kind, rest) = &*second.borrow();
+    if !matches!(kind, Value::Symbol(s) if s.as_ref() == "num") { return false; }
+    let Value::Pair(third) = rest else { return false };
+    watch(third);
+    let tagged = matches!(&third.borrow().0, Value::Symbol(s) if s.as_ref() == "foreign");
+    tagged
+}
+
 fn compact_scan<const TEXT: bool>(
     value: &Value, scan_limit: Option<usize>, seen: &mut ScanMarks,
 ) -> bool {
@@ -1081,16 +1108,7 @@ fn compact_scan<const TEXT: bool>(
         } else {
             ordinary_pairs += 1;
             if scan_limit.is_some_and(|limit| ordinary_pairs > limit) { return true; }
-            if named(head, "lit") {
-                if let Value::Pair(second) = tail {
-                    let (kind, rest) = &*second.borrow();
-                    if named(kind, "num") {
-                        if let Value::Pair(third) = rest {
-                            if named(&third.borrow().0, "foreign") { return true; }
-                        }
-                    }
-                }
-            }
+            if named(head, "lit") && compact_tag(tail, |_| {}) { return true; }
             if let Value::Pair(child) = head { pending.push(child.clone()); }
         }
         if let Value::Pair(child) = tail { next = Some(child.clone()); }
@@ -3041,6 +3059,17 @@ impl Evaluator {
                 }
                 budget.remaining -= 1;
             }
+            #[cfg(all(feature = "scheduling", rbel_startup_images))]
+            // Finish the guard before re-entering the original application.
+            // Its ordinary live checks still run. No callback has run yet.
+            let map_result = if let Step::MapScan(mut scan, target, args) = step {
+                let Some(found) = scan.advance() else {
+                    step = Step::MapScan(scan, target, args);
+                    continue;
+                };
+                step = Step::Call(Value::Closure(target), args);
+                Some(found)
+            } else { None };
             // A declined append already tried its native plan. Restore the
             // original call and enter the ordinary body in this dispatch,
             // otherwise the next turn would restart the same scan.
@@ -3055,7 +3084,7 @@ impl Evaluator {
             let append_declined = false;
             step = match step {
                 #[cfg(all(feature = "scheduling", rbel_startup_images))]
-                Step::Append(_) => unreachable!(),
+                Step::Append(_) | Step::MapScan(..) => unreachable!(),
                 #[cfg(feature = "scheduling")]
                 Step::Symbol(scan) => scan.advance()?,
                 #[cfg(feature = "scheduling")]
@@ -3238,6 +3267,8 @@ impl Evaluator {
                                 self, &closure, &arguments, &mut machine,
                                 #[cfg(all(feature = "scheduling", rbel_startup_images))]
                                 turn.as_deref_mut(),
+                                #[cfg(all(feature = "scheduling", rbel_startup_images))]
+                                map_result,
                             )? {
                                 machine.recycle_operands(arguments);
                                 step = result;

@@ -1090,11 +1090,23 @@ impl Plan {
         machine: &mut super::Machine,
         #[cfg(all(feature = "scheduling", rbel_startup_images))]
         turn: Option<&mut super::scheduling::Budget>,
+        #[cfg(all(feature = "scheduling", rbel_startup_images))]
+        map_result: Option<super::map::Decision>,
     ) -> Result<Option<Step>> {
         #[cfg(all(feature = "scheduling", rbel_startup_images))]
         if let Some(turn) = turn {
             if std::ptr::fn_addr_eq(self.code, try_dispatch_applylit as Native) {
-                return dispatch_applylit(evaluator, args, machine.depth < 1700, true);
+                use super::map::Inspection;
+                let Some(operands) = args.get(1) else { return Ok(None) };
+                let state = map_result.map_or(Inspection::Start, Inspection::Done);
+                let old = evaluator.library.map_compact.dispatch.replace((operands.clone(), state));
+                let result = dispatch_applylit(evaluator, args, machine.depth < 1700, true);
+                let current = std::mem::replace(&mut evaluator.library.map_compact.dispatch, old);
+                if let Some((_, Inspection::Pending(scan))) = current {
+                    result?;
+                    return Ok(Some(Step::MapScan(scan, target.clone(), args.to_vec())));
+                }
+                return result;
             }
             if std::ptr::fn_addr_eq(self.code, try_append as Native)
                 && evaluator.list_controls_current() && !super::function_observer::active()
