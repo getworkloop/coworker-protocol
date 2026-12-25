@@ -1,5 +1,7 @@
 # RBel implementation plan
 
+The [cooperative scheduling roadmap](../../coworkers/rbel-bootstrap/scheduling/ROADMAP.md) tracks where long evaluations can still delay other requests.
+
 ## Current behavior
 
 Loaded files share one program global environment. Loading a file evaluates its active code again; it is not a cached import. Later global assignments replace earlier values. Lexical bindings and the evaluator’s internal environment remain separate from program globals.

@@ -1,0 +1,107 @@
+# RBel cooperative scheduling roadmap
+
+**Goal.** A short request should be able to finish while a larger request is still running. The long request must then resume with the same result and without repeating effects.
+
+**Proposed next change — `string?`.** The [dispatch survey](#dispatch-survey) found that checking 4,096 characters gave the host exactly as many opportunities to switch requests as checking 32. The [Bel definition](../../../areas/rbel/bel.rbel.md#L2176-L2177) checks both the list spine and its characters. Try the [existing list cursor](lists.rs) with a verified character predicate. Test nil, dotted tails, early and late non-characters, and redefined helpers.
+
+## How to use this backlog
+
+Pick one unchecked item and one caller. A single operation is enough for a PR. Link the merged PR beside the checkbox and record any paths still uncovered. Promote an item when a real graph read, authorization check or history scan shows it delaying a short request.
+
+| Proposed order | First independently useful change | What to check before expanding |
+|---|---|---|
+| 1 | `string?` | Can the existing cursor validate characters in batches? |
+| 2 | `find` with `pair?` | Preserve early exit, then consider `any?` and `all?`. |
+| 3 | `filter` with a verified predicate | Preserve output order, then consider `remove`. |
+| 4 | `bel/append` | Preserve the shared tail, then consider `bel/snoc` and `take`. |
+| 5 | Equality of flat lists | Check separately allocated lists before nested structures. |
+| 6 | `map` with a pure transform | General callbacks need a way to suspend the child call without replay. |
+| 7 | Reader and parser | Measure delay before the first turn. Move this up if submission blocks the queue. |
+
+## What has shipped
+
+- [#635](https://github.com/getworkloop/coworker-protocol/pull/635) and [#637](https://github.com/getworkloop/coworker-protocol/pull/637) give the host turns, admission limits and queue rotation. [#640](https://github.com/getworkloop/coworker-protocol/pull/640) shares the entry with synchronous evaluation.
+- [#636](https://github.com/getworkloop/coworker-protocol/pull/636) batches text-to-symbol scans and standalone cleanup. [#646](https://github.com/getworkloop/coworker-protocol/pull/646) batches symbol-to-text construction. [#647](https://github.com/getworkloop/coworker-protocol/pull/647) batches eligible length, list? and reverse calls.
+- These are specific paths. An unlimited synchronous call still runs to completion. The caller must use a finite turn budget and actually serve other requests between turns.
+
+## List operations
+
+- [ ] `string?` with a valid long string and a late non-character.
+- [ ] `find` with a verified built-in predicate, starting with `pair?`. Check miss, last match and first match.
+- [ ] `any?` and then `all?`. Preserve short-circuiting and the value returned by the underlying Bel operation.
+- [ ] `filter` and then `remove`. Keep the partially built result, including order and element identity. Test inputs where the predicate keeps everything or nothing.
+- [ ] `map` for a verified pure transform. Test aliasing and partial output across a yield.
+- [ ] `bel/append` and then `bel/snoc`. Copy the prefix in increments and preserve the final tail's identity.
+- [ ] `take`. Count the cost of reading the index separately from copying the prefix.
+- [ ] Structural equality on long, separately allocated values. Start with flat lists. Nested trees need a work stack and the current cycle behavior.
+
+## Other computational work to investigate
+
+- [ ] Prefix and membership searches including `starts-with?`, `contains?`, `bel/in`, `get` and association lists. Separate scanning from comparison cost.
+- [ ] `drop`, `nth`, split and snap. Preserve shared tails and assignable locations.
+- [ ] `duplicates`, `unique`, union, intersection, difference and subset checks. Split building an index from probing it. Check first-occurrence order.
+- [ ] Sort and merge. Save merge position and comparison progress. Preserve stable ordering and comparator effects.
+- [ ] General callbacks for find, map, filter, reduce and folds. Suspend the child evaluation and parent together. Never replay effects, exceptions or dynamic bindings.
+- [ ] Arithmetic. Start with long unary scans and materialization, then comparison, addition, multiplication, division and exact or decimal conversion. Check shared constants and representation limits.
+- [ ] Unicode and text. Tokenization, character-table searches, escaping, string building and the final contiguous symbol copy. Separate buffer growth from traversal.
+- [ ] Data conversion. JSON parsing, printing and schema validation, nested records, wire encoding and native value conversion. Include large single strings and deeply nested inputs.
+
+## Before, during and after evaluation
+
+- [ ] Before scheduling, measure host creation, startup image restoration, symbol input preparation, reading and parsing. A slow submit can prevent the queue from running at all.
+- [ ] During planning, inspect macro expansion, form validation, dependency checks, binding lookups and cache rebuilds. Compare cold, warm and invalidated cases.
+- [ ] During execution, inspect argument-list collection, pattern binding, nested machines, generated loops, compiled map/search shortcuts, row indexes and fallback after partial work. Start with a measured hot loop.
+- [ ] At completion, inspect the REPL printer, error formatting, result serialization, trace output and profile refresh or flush. Time evaluation and delivery separately.
+- [ ] On cancellation or failure, measure discarded output, long list drops, host teardown, cache cleanup and queue cancellation scans. Standalone symbol cleanup already has a model. General hosts have additional lifetime constraints.
+- [ ] At the caller, check real graph reads, authorization and history scans. Verify that callers use the scheduler and poll for new work. Compare a large request beside a short one with the short request alone.
+
+## External waits
+
+- [ ] Streams, stdin and sockets. Park pending reads or writes and resume on readiness.
+- [ ] File reads, document load, require and writes. Separate I/O from parsing and evaluation. Preserve atomic publication.
+- [ ] Subprocess start, wait and output. Preserve exit status, cancellation and reaping.
+- [ ] Host capabilities, remote services and embedding callbacks. Define how a pending operation completes once, fails or is cancelled. Keep evaluator ownership on its thread.
+
+Smaller cell batches cannot interrupt a blocking OS call. Introduce a pending operation only for a demonstrated wait. Keep ready requests moving.
+
+## Acceptance for each change
+
+1. Reproduce the actual caller. Check whether the [planner](../README.md#who-reviews-changes) can already select a yielding path. Keep new VM mechanisms small and reusable.
+2. Compare short and long inputs with one dispatch per turn. Test 255, 256, 257 and many batches where a 256-cell cursor makes sense. Use bytes, tokens or work units for other operations.
+3. Submit a short request after the long operation starts. Require it to finish first. Resume the long job and verify the full result, errors, aliases, callback counts, and cancellation.
+4. Check both planner and baseline modes, plus the synchronous path. Measure longest turn, short-request delay, total work and cleanup separately before making latency claims.
+5. Record the PR and affected paths here. Leave other operations alone until they have evidence.
+
+## Dispatch survey
+
+Snapshot of [38d4174f9](https://github.com/getworkloop/coworker-protocol/commit/38d4174f95dcaf6358d41bc1fbb84bf01055d852) after #647. Each cell counts calls to `resume` with a one-dispatch budget on a fresh release host. Parsing and checking the result happen outside the count. Of 95 cases, 81 completed with the expected result, 11 reached the 50,000-dispatch probe limit and three failed during input preparation.
+
+A flat count on a full scan is a reason to inspect the implementation. A flat count is expected for `first`. More dispatches alone tell us little about the longest turn. For example, `map` and `bel/append` both change behavior at larger sizes. Measure actual delay before setting priorities based on latency.
+
+| Expression | 32 | 256 | 257 | 512 | 4,096 |
+|---|---:|---:|---:|---:|---:|
+| `(first XS)` | 15 | 15 | 15 | 15 | 15 |
+| `(length XS)` | 30 | 30 | 31 | 31 | 45 |
+| `(string? TXT)` | 25 | 25 | 25 | 25 | 25 |
+| `(starts-with? XS XS)` | 24 | 29514 | 29628 | limit | limit |
+| `(contains? XS 'z)` | 30 | 1034 | 1034 | 8227 | limit |
+| `(find XS pair?)` | 30 | 30 | 30 | 30 | 30 |
+| `(any? XS pair?)` | 30 | 30 | 30 | 30 | 30 |
+| `(all? XS symbol?)` | 30 | 30 | 30 | 260 | limit |
+| `(filter XS pair?)` | 30 | 30 | 30 | 30 | 30 |
+| `(map XS symbol?)` | 30 | 30 | 30 | 30 | limit |
+| `(bel/append XS '(z))` | 9 | 9 | 9 | 9 | limit |
+| `(bel/snoc XS 'z)` | 24 | 24 | 24 | 24 | 35674 |
+| `(= XS XS)` | 40 | 40 | 40 | 40 | 40 |
+| `(unique XS)` | limit | limit | limit | limit | limit |
+| `(remove XS 'x)` | 1034 | 1034 | 1034 | 1034 | 1034 |
+| `(duplicates XS)` | 3736 | 3736 | 3736 | 3745 | 3745 |
+| `(drop XS N)` | 30 | 30 | 30 | 1186 | input-error |
+| `(nth XS N)` | 30 | 30 | 30 | 9821 | input-error |
+| `(take XS N)` | 30 | 30 | 30 | 30 | input-error |
+
+To repeat a case, use the [host turn API](README.md) with the expression above. Substitute each `XS` with a separate quoted list of N copies of the symbol `x`, `TXT` with a string of N lowercase x characters, and `N` with the decimal literal for the column. Count turns through completion, including the last turn. For example, the four-element version of the search is `(find '(x x x x) pair?)`. It should miss after checking every item.
+
+`input-error` means the reader reported `bootstrap evaluation depth exceeded` before the first turn for the literal `4096`. Retry with `(rbel/integer/from-text "4096")` to investigate index traversal separately. A `limit` entry has no verified result.
+
+See the [library dispatch paths](../library.rs), [evaluation entry](../execution.rs) and [scheduling regression tests](../../rbel-host/tests/scheduling.rs).
