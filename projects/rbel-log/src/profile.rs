@@ -22,15 +22,15 @@ fn echo_timings() {
     let mut host = RbelHost::new().unwrap();
     let events = Rc::new(RefCell::new(Vec::new()));
     let times = events.clone();
-    host.bind("mark", move |_| {
+    host.bind_value("mark", move |_| {
         times.borrow_mut().push(Instant::now());
-        Ok("0".into())
+        Ok(Value::small_integer(0).unwrap())
     });
     let scans = Rc::new(RefCell::new(Vec::new()));
     let times = scans.clone();
-    host.bind("scan", move |_| {
+    host.bind_value("scan", move |_| {
         times.borrow_mut().push(Instant::now());
-        Ok("0".into())
+        Ok(Value::small_integer(0).unwrap())
     });
     let times = events.clone();
     host.bind_value("log", move |input| {

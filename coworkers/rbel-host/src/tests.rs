@@ -225,12 +225,7 @@ fn shared_json_contract() {
         if implementation == "slow-json" {
             host.bind_value("json/encode", |_| panic!("fallback called native writer"));
             host.bind_value("json/decode", |_| panic!("fallback called native reader"));
-            host.eval_value(
-                r#"(do (slow-json/install)
-                (set std/json/encode-tagged (function args (error 'native-writer))
-                     std/json/decode-tagged (function args (error 'native-reader))))"#,
-            )
-            .unwrap();
+            host.eval_value("(slow-json/install)").unwrap();
         }
         for (expression, expected) in [
             (

@@ -36,25 +36,8 @@ to ordinary lists, records and integers. Keep empty lists, empty objects
 and absent references distinct from empty text, which RBel reads as `nil`.
 
 ```rbel code
-(define-function unpack (value)
-  (if (not (pair? value)) value
-      (identical? (first value) 'array)
-        (if (rest value) (map (rest value) unpack) 'empty-list)
-      (identical? (first value) 'number) (rbel/integer/from-text (second value))
-      (identical? (first value) 'object)
-        (if (rest value)
-            (map (rest value) (function ((key item)) (list key (unpack item))))
-            'empty-object)
-      value))
-
 (define-function receive (peer)
-  (let line (read-peer peer)
-    (let frame (if (starts-with? line "(")
-                   (rbel/capability "read-rbel" line)
-                   (std/json/decode-tagged line))
-      (unless (and (pair? frame) (identical? (first frame) 'array))
-        (error 'expected-desktop-frame))
-      (unpack frame))))
+  (rbel/capability "read-frame" (read-peer peer)))
 (export receive)
 ```
 

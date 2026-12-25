@@ -11,8 +11,7 @@ send them back with their original meanings?
 
 Use a [schema](schema.rbel.md) to describe each field at the point
 where the program exchanges JSON. The [writing examples](#write-json-values)
-show how a boolean flag and a missing note make the round trip. For
-a protocol that carries explicit type tags, see [tagged interchange](#tagged-interchange).
+show how a boolean flag and a missing note make the round trip.
 
 ## Read JSON values
 
@@ -872,33 +871,33 @@ The result can be passed directly to `std/json/decode` or `std/json/encode`.
 Encoding still requires enough type information to choose a JSON representation.
 
 ```rbel code=json-external-schema
-(def json/schema/external (value)
-  (if (bel/in value t 'false) value
-      (and (bel/id (type value) 'pair) (bel/id (bel/car value) 'object))
-      (map (std/json/last-fields (bel/cdr value))
-           (fn ((key item))
-             (list key
-               (if (and (= key "type") (bel/id (type item) 'pair) (bel/id (bel/car item) 'array))
-                   (bel/cdr item)
-                   (= key "items") (std/json/schema/external item)
-                   (= key "properties")
-                   (do (if (not (and (bel/id (type item) 'pair) (bel/id (bel/car item) 'object)))
-                           (bel/err 'invalid-json-schema-properties))
-                       (map (std/json/last-fields (bel/cdr item))
-                            (fn ((name child))
-                              (list name (std/json/schema/external child)))))
-                   (= key "required")
-                   (do (if (not (and (bel/id (type item) 'pair) (bel/id (bel/car item) 'array)))
-                           (bel/err 'invalid-json-schema-required))
-                       (bel/cdr item))
-                   item))))
-      (bel/err 'invalid-json-schema)))
-(export json/schema/external)
+(define-function schema-strings ((kind items))
+  (unless (= kind "array") (error 'expected-schema-strings))
+  (map items (function ((type text))
+    (unless (= type "string") (error 'expected-schema-string))
+    text)))
 
-(def json/schema/decode (text)
-  (let schema (std/json/schema/external (std/json/decode-tagged text))
-    (std/json/reader/check-schema schema)
-    schema))
+(define-function external-schema ((kind value))
+  (if (= kind "boolean") (or value 'false)
+      (= kind "object")
+        (map value (function ((key item))
+          (let (type raw) item
+            (list key
+              (if (= key "items") (external-schema item)
+                  (= key "properties")
+                    (do (unless (= type "object") (error 'invalid-json-schema-properties))
+                        (map raw (function ((name child)) (list name (external-schema child)))))
+                  (= key "required") (schema-strings item)
+                  (= key "type") (if (= type "string") raw (schema-strings item))
+                  (error 'unsupported-json-schema-keyword))))))
+      (error 'invalid-json-schema)))
+
+(define-function json/schema/decode (text)
+  (let (node remaining) (std/json/reader/node text)
+    (when (std/json/reader/skip-whitespace remaining) (error 'trailing-json-schema-text))
+    (let schema (external-schema node)
+      (std/json/reader/check-schema schema)
+      schema)))
 (export json/schema/decode)
 ```
 
@@ -1307,28 +1306,53 @@ and an empty array under an array schema. A nonempty array needs an `items`
 schema to describe its elements; object properties need schemas as well.
 Unsupported schema features and values are rejected.
 
+### Write text directly
+
+The schema determines how each value is written. Quote strings and keys
+as they are encountered. Collections join the resulting text with commas.
+
+```rbel code=json-write-text
+(define-function writer-join (parts)
+  (if (not (rest parts)) (first parts)
+      (append (first parts) "," (writer-join (rest parts)))))
+
+(set writer-controls
+  '("\\u0000" "\\u0001" "\\u0002" "\\u0003" "\\u0004" "\\u0005" "\\u0006" "\\u0007" "\\b" "\\t" "\\n" "\\u000b" "\\f" "\\r" "\\u000e" "\\u000f" "\\u0010" "\\u0011" "\\u0012" "\\u0013" "\\u0014" "\\u0015" "\\u0016" "\\u0017" "\\u0018" "\\u0019" "\\u001a" "\\u001b" "\\u001c" "\\u001d" "\\u001e" "\\u001f"))
+
+(define-function writer-quote (text)
+  (let reversed (list (first "\""))
+    (each character text
+      (if (bel/in character (first "\"") (first "\\"))
+          (set reversed (bel/cons (first "\\") reversed)))
+      (if (std/json/reader/control-character? character)
+          (each part (nth writer-controls (+ 1 (rbel/char-codepoint character)))
+            (set reversed (bel/cons part reversed)))
+          (set reversed (bel/cons character reversed))))
+    (reverse (bel/cons (first "\"") reversed))))
+```
+
 ### Choose a JSON type
 
 The schema selects how to turn an RBel value into a JSON value.
 
 ```rbel code=json-encode-value
-(def json/writer/value (value schema)
+(define-function json/writer/value (value schema)
   (if (bel/id schema 'false) (bel/err 'json-schema-mismatch))
   (if (bel/id schema t) (set schema nil))
   (let type (record/get schema "type")
     (if (std/json/reader/nullable-string? type)
         (set type (if value "string" "null")))
     (if (= type "string")
-        (if (string? value) value (bel/err 'json-schema-mismatch))
+        (if (string? value) (writer-quote value) (bel/err 'json-schema-mismatch))
         (= type "boolean")
-        (if (bel/id value t) t (not value) 'false (bel/err 'json-schema-mismatch))
+        (if (bel/id value t) "true" (not value) "false" (bel/err 'json-schema-mismatch))
         (= type "integer")
         (if (integer? value) (std/json/writer/integer value)
             (bel/err 'json-schema-mismatch))
         (= type "number")
         (std/json/writer/number value)
         (= type "null")
-        (if (not value) 'null (bel/err 'json-schema-mismatch))
+        (if (not value) "null" (bel/err 'json-schema-mismatch))
         (= type "array")
         (std/json/writer/array value (record/get schema "items"))
         (= type "object")
@@ -1344,22 +1368,19 @@ prime factors other than 2 and 5. Scale it to an integer and place the decimal
 point in its JSON spelling.
 
 ```rbel code=json-encode-number
-(def json/writer/integer (value)
-  (if (or (rbel/integer/compact? value) (rbel/decimal/compact? value)
-          (rbel/exact/native? value))
-      (list 'number (rbel/integer/to-text value))
-      value))
+(define-function json/writer/integer (value)
+  (rbel/integer/to-text value))
 (export json/writer/integer)
 
-(def json/writer/number (value)
+(define-function json/writer/number (value)
   (if (integer? value)
       (std/json/writer/integer value)
       (std/json/writer/ordinary-number value)))
 (export json/writer/number)
 
-(def json/writer/ordinary-number (value)
+(define-function json/writer/ordinary-number (value)
   (if (not (real? value)) (bel/err 'json-schema-mismatch))
-  (if (integer? value) value
+  (if (integer? value) (rbel/integer/to-text value)
       (bel/withs (denominator (bel/litnum (list '+ (bel/srden (bel/numr value)) bel/i1))
               scaled value
               places 0)
@@ -1370,11 +1391,10 @@ point in its JSON spelling.
           (set scaled (* scaled 10) places (+ places 1)))
         (let digits (rbel/integer/to-text (abs scaled))
           (while (<= (bel/len digits) places) (set digits (bel/join \0 digits)))
-          (list 'number
-                (append (if (< value 0) "-" nil)
-                        (take digits (- (bel/len digits) places))
-                        "."
-                        (drop digits (- (bel/len digits) places))))))))
+          (append (if (< value 0) "-" nil)
+                  (take digits (- (bel/len digits) places))
+                  "."
+                  (drop digits (- (bel/len digits) places)))))))
 (export json/writer/ordinary-number)
 ```
 
@@ -1383,10 +1403,10 @@ point in its JSON spelling.
 Encode each item using the array's `items` schema.
 
 ```rbel code=json-encode-array
-(def json/writer/array (value items)
+(define-function json/writer/array (value items)
   (if (not (list? value)) (bel/err 'json-schema-mismatch))
   (if (and value (not items)) (bel/err 'missing-json-item-schema))
-  (bel/cons 'array (map value (fn (item) (std/json/writer/value item items)))))
+  (append "[" (writer-join (map value (function (item) (std/json/writer/value item items)))) "]"))
 (export json/writer/array)
 ```
 
@@ -1395,7 +1415,7 @@ Encode each item using the array's `items` schema.
 Encode each property using its schema, rejecting duplicate or undescribed names.
 
 ```rbel code=json-encode-object
-(def json/writer/object (value schema)
+(define-function json/writer/object (value schema)
   (if (not (list? value)) (bel/err 'json-schema-mismatch))
   (bel/withs (seen nil
           properties (record/get schema "properties")
@@ -1408,9 +1428,10 @@ Encode each property using its schema, rejecting duplicate or undescribed names.
                           (set seen (bel/cons (list key t) seen))
                           (let property (get key properties)
                             (if (not property) (bel/err 'missing-json-property-schema))
-                            (list key (std/json/writer/value (second entry) (second property))))))))
+                            (append (writer-quote key) ":"
+                                    (std/json/writer/value (second entry) (second property))))))))
     (std/json/check-required value schema)
-    (bel/cons 'object fields)))
+    (append "{" (writer-join fields) "}")))
 (export json/writer/object)
 ```
 
@@ -1424,9 +1445,9 @@ false, null, an empty array, or an empty object.
 Check the schema, prepare the value, and write it as JSON.
 
 ```rbel code=json-encode
-(def json/encode (value schema)
+(define-function json/encode (value schema)
   (std/json/reader/check-schema schema)
-  (std/json/encode-tagged (std/json/writer/value value schema)))
+  (std/json/writer/value value schema))
 (export json/encode)
 ```
 
@@ -1562,18 +1583,4 @@ when the current representation has enough resources.
 (list (std/json/decode "0e100000000000000000000")
       (bel/len (rbel/integer/to-text (std/json/decode "1e1000"))))
 => (0 1001)
-```
-
-## Tagged interchange
-
-Use `std/json/encode` and `std/json/decode` with a schema for application data.
-Protocols that already distinguish empty arrays, objects, strings, false and null
-with explicit tags can use `std/json/encode-tagged` and `std/json/decode-tagged`.
-These functions preserve the existing wire format. The tagged writer accepts
-ordinary integers, compact integers and whole results of exact arithmetic,
-including inside collections.
-
-```rbel example=json-tagged-compact-integer
-(std/json/encode-tagged (list 'array (rbel/integer/from-text "9007199254740993")))
-=> "[9007199254740993]"
 ```

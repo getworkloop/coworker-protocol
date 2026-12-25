@@ -100,26 +100,18 @@ The counter survives clearing all bullets.
 ```
 
 A post keeps its timestamp and any attached files with the message.
-Older hosts replay large millisecond values as a symbol and decimal text.
-Keep that spelling in saved records so a room can move back to an older
-host. Readers restore integers before history or scheduling uses a timestamp.
+The [log host](../rbel-log/src/room.rs) preserves the spelling older
+hosts need for large timestamps. Readers restore integers before history
+or scheduling uses a timestamp.
 
 ```rbel code
 (define-function read-time (time)
   (if (or (not time) (integer? time)) time
-      (and (pair? time) (identical? (first time) 'number))
-      (rbel/integer/from-text (second time))
-      (error 'invalid-saved-time)))
+      (rbel/integer/from-text (rbel/capability "room/time-digits" time))))
 
 (define-function posted-time (message)
   (read-time (record/get message 'posted_ms)))
 (export posted-time)
-
-(set last-unary (rbel/integer/from-text "65535"))
-(define-function saved-time (time)
-  (if (and (integer? time) (or (> time last-unary) (< time (- 0 last-unary))))
-      (list 'number (rbel/integer/to-text time))
-      time))
 
 (define-function stamp (instance ref time (optional files) (optional work) (optional schedule))
   (when time
@@ -128,7 +120,7 @@ host. Readers restore integers before history or scheduling uses a timestamp.
             next (+ 1 (first state)))
       (commit--checkpoint instance next
         (list (list ref next (third row)
-          (let data (record/with (third (rest row)) 'posted_ms (saved-time time))
+          (let data (record/with (third (rest row)) 'posted_ms (rbel/capability "room/saved-time" time))
             (if schedule (record/with data 'schedule_ref schedule)
                 work (record/with data 'work_updates work)
                 files (record/with data 'files files) data)))) (third state)))))
@@ -136,26 +128,19 @@ host. Readers restore integers before history or scheduling uses a timestamp.
 
 ```
 
-Current messages store a list of files. Older logs marked both the list
-and each row with `array`. Remove those markers on read so a retry can
-compare the original files without rewriting the saved message.
+Older rooms marked lists of files and work updates before saving them.
+The host reads both formats so a retry can compare the original values
+without rewriting a saved message.
 
 ```rbel code
 (define-function message-files (message)
   (let files (record/get message 'files)
-    (if (and files (identical? (first files) 'array))
-        (map (rest files) rest)
-        files)))
+    (when files (rbel/capability "room/message-files" files))))
 (export message-files)
-```
 
-Older logs marked the work update list with `array`. Remove just that
-marker so clients see the same `work-v1` list for old and new messages.
-
-```rbel code
 (define-function work-updates (message)
   (let work (record/get message 'work_updates)
-    (if (and (pair? work) (identical? (first work) 'array)) (rest work) work)))
+    (when work (rbel/capability "room/work-updates" work))))
 (export work-updates)
 ```
 
@@ -184,8 +169,8 @@ Read both times together so updates and retries use the same units.
 (define-function save--schedule (instance ref data)
   (with (state (cwr/get--graph-state instance) next (+ 1 (first state))
          interval (record/get data 'interval)
-         saved (record/with data 'due (saved-time (record/get data 'due))
-                 'interval (when interval (list 'number (rbel/integer/to-text interval)))))
+         saved (record/with data 'due (rbel/capability "room/saved-time" (record/get data 'due))
+                 'interval (when interval (rbel/capability "room/saved-interval" interval))))
     (commit--checkpoint instance next
       (list (list ref next (list (first (third ref))) saved)) (third state))
     data))

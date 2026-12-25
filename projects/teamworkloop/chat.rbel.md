@@ -705,7 +705,7 @@ Wait for admission before accepting keyboard input.
     (io "write" peer (append "terminal-rbel-v1 " token))
     (let welcome (io "event")
       (unless (= (first welcome) "line") (error 'invitation-declined))
-      (say "Joined as " (third (rbel/capability "read-rbel" (third welcome)))))
+      (say "Joined as " (second (rbel/capability "read-frame" (third welcome)))))
     (io "stdin")
     (let running t
       (while running
@@ -715,7 +715,7 @@ Wait for admission before accepting keyboard input.
                 (if (trim--printable-text line) (io "write" peer (rbel/capability "write-rbel" line))
                     (io "warn" "Use printable text.")))
               (= kind "line")
-              (let (_ author text quote . extra) (append (rbel/capability "read-rbel" line) (list nil))
+              (let (author text quote . extra) (append (rbel/capability "read-frame" line) (list nil))
                 (when quote (say "  ↳ " quote))
                 (say author "> " text))
               (do (when (= kind "closed") (io "warn" "Host disconnected. Rejoin to read saved messages."))

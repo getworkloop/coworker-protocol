@@ -60,16 +60,16 @@ the timestamp in a form that older hosts can read.
 ; Legacy records and new values agree before the adapter writes a reply.
 (require "~@/projects/teamworkloop/directory.rbel.md")
 (let time (rbel/integer/from-text "1797552000123")
-  (fixture/assert-equal (room-store/posted-time '((posted_ms (number "1797552000123")))) time)
   (fixture/assert-equal (room-store/posted-time (record/create 'posted_ms time)) time)
-  (let data (room-store/read--schedule '((due (number "1797552000123")) (interval (number "10"))))
+  (let data (room-store/read--schedule
+              (record/create 'due (rbel/capability "room/saved-time" time)
+                             'interval (rbel/capability "room/saved-interval" 10)))
     (fixture/assert-equal (record/get data 'due) time)
     (fixture/assert-equal (record/get data 'interval) 10))
   (fixture/assert-equal (record/get (room-store/read--schedule '((due 1))) 'interval) nil))
 
 (let work '("work-v1" 1 "Reading the request.")
   (fixture/assert-equal (room-store/work-updates (record/create 'work_updates work)) work)
-  (fixture/assert-equal (room-store/work-updates (record/create 'work_updates (prepend work 'array))) work)
   (fixture/assert-equal (room-store/work-updates nil) nil))
 
 ; Older graph hosts can only re-encode timestamps saved as tagged numbers.
