@@ -1194,20 +1194,26 @@ mod tests {
         let args = list([evaluate(&mut e, "1"), list([symbol("a"), symbol("b")])]);
         let globe = e.globals["globe"].clone();
         let call = [source.clone(), args, Value::Nil, globe.clone()];
+        #[cfg(feature = "scheduling")]
+        assert!(e.scheduled_first(&source, &Value::Nil, &globe).is_some());
         for name in ["bel/whole", "bel/snap", "-", "=", "or", "bel/no", "bel/cons", "bel/car", "bel/cdr", "bel/first"] {
             crate::assert_value(&e.fast_library(&call).unwrap(), "((a))");
             let cell = association(&symbol(name), globe.clone()).unwrap();
             let prior = value_for(&symbol(name), globe.clone()).unwrap();
             e.runtime_call("xdr", vec![cell.clone(), symbol("replacement")]).unwrap();
+            #[cfg(feature = "scheduling")]
+            assert!(e.scheduled_first(&source, &Value::Nil, &globe).is_none(), "{name} rebound");
             assert!(matches!(e.fast_library(&call).unwrap(), Value::Nil), "{name} rebound");
             e.runtime_call("xdr", vec![cell, prior]).unwrap();
         }
-        let mut body_cell = source;
+        let mut body_cell = source.clone();
         for _ in 0..4 {
             let Value::Pair(cell) = body_cell else { unreachable!() };
             body_cell = cell.borrow().1.clone();
         }
         e.runtime_call("xar", vec![body_cell, symbol("xs")]).unwrap();
+        #[cfg(feature = "scheduling")]
+        assert!(e.scheduled_first(&source, &Value::Nil, &globe).is_none());
         crate::assert_value(&evaluate(&mut e, "(bel/first 1 '(a b))"), "(a b)");
     }
 

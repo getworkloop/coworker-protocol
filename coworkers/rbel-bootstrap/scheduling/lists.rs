@@ -12,6 +12,7 @@ enum Filter {
 
 enum Operation {
     Proper,
+    Take { items: Value, last: Value },
     Snoc { item: Value, last: Value },
     FindPair { return_suffix: bool },
     AllPairs,
@@ -34,7 +35,39 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
     let [target, operands, _, stack, _, _] = args else {
         return None;
     };
-    let (name, root) = e.list_walk_target(target, stack, globe)?;
+    let (cursor, operation) = operation(e, target, operands, stack, globe)?;
+    let walk = Walk {
+        operation,
+        cursor,
+        output: Value::Nil,
+        count: 0,
+        checkpoint: Default::default(),
+        call: std::array::from_fn(|i| args[i].clone()),
+    };
+    Some(Box::new(walk).advance(e))
+}
+
+fn operation(
+    e: &mut Evaluator,
+    target: &Value,
+    operands: &Value,
+    stack: &Value,
+    globe: &Value,
+) -> Option<(Value, Operation)> {
+    let Some((name, root)) = e.list_walk_target(target, stack, globe) else {
+        // take calls bel/first with the count first. Drive the walk with
+        // its unary digits so a finite count can also bound a cyclic input.
+        let [count, items] = fixed_fields(operands)?;
+        let digits = signed_whole_digits(&count, "+")?;
+        e.scheduled_first(target, stack, globe)?;
+        return Some((
+            digits,
+            Operation::Take {
+                items,
+                last: Value::Nil,
+            },
+        ));
+    };
     let (items, operation) = if name.as_ref() == "snoc" {
         let [items @ Value::Pair(_), item] = fixed_fields(operands)? else {
             return None;
@@ -99,15 +132,7 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
         };
         (items, operation)
     };
-    let walk = Walk {
-        operation,
-        cursor: items,
-        output: Value::Nil,
-        count: 0,
-        checkpoint: Default::default(),
-        call: std::array::from_fn(|i| args[i].clone()),
-    };
-    Some(Box::new(walk).advance(e))
+    Some((items, operation))
 }
 
 fn length_unit(e: &mut Evaluator, root: &Rc<Closure>) -> Option<Value> {
@@ -281,6 +306,29 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
+                    Operation::Take { items, last } => {
+                        // Keep the typed traversal's 4096-digit admission limit.
+                        // A short list still needs the complete whole check.
+                        if self.count > 4096 || !named(&fields.0, "t") {
+                            drop(fields);
+                            return self.decline(e);
+                        }
+                        match items {
+                            Value::Pair(pair) => {
+                                let next = {
+                                    let input = pair.borrow();
+                                    push_copy(&mut self.output, last, &input.0);
+                                    input.1.clone()
+                                };
+                                *items = next;
+                            }
+                            Value::Nil => {}
+                            _ => {
+                                drop(fields);
+                                return self.decline(e);
+                            }
+                        }
+                    }
                     Operation::Snoc { last, .. } => push_copy(&mut self.output, last, &fields.0),
                     Operation::Keep { test, last } => {
                         let keep = match test {
@@ -351,7 +399,7 @@ impl Walk {
             }
             Operation::AllPairs => Value::truth(true),
             Operation::FindPair { .. } => Value::Nil,
-            Operation::Reverse | Operation::Keep { .. } => self.output,
+            Operation::Reverse | Operation::Keep { .. } | Operation::Take { .. } => self.output,
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
         };
         complete(e, self.call, result)
@@ -371,6 +419,31 @@ fn complete(e: &Evaluator, call: [Value; 6], result: Value) -> Step {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn take_declines_a_late_invalid_digit_even_with_no_items() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("bel/first"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let digits = Value::list(
+            std::iter::repeat_n(symbol("t"), CHUNK),
+            list([symbol("bad")]),
+        );
+        let count = integer_from_digits("+", digits, list([symbol("t")]));
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        call[1] = list([count, Value::Nil]);
+        let Some(Step::ListWalk(next)) = start(&mut e, &call, &globe) else {
+            panic!("expected a second digit batch")
+        };
+        let Step::Call(target, args) = next.advance(&e) else {
+            panic!("expected Bel fallback")
+        };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+        assert!(identical(&args[1], &call[1]));
+    }
 
     #[test]
     fn snoc_returns_the_original_call_to_bel_after_a_late_improper_tail() {

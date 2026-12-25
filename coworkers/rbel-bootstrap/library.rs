@@ -1558,6 +1558,30 @@ impl Evaluator {
         Some(())
     }
 
+    // The public take wrapper calls a typed region rather than a private
+    // library target. Require its exact body and the ordinary region guards.
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    pub(super) fn scheduled_first(&mut self, target: &Value, stack: &Value, globe: &Value) -> Option<()> {
+        thread_local! {
+            static FIRST: Value = crate::Reader::new(
+                "(lit clo nil ((t n bel/whole) xs)
+                   (if (or (= n (lit num (+ nil (t)) (+ nil (t)))) (bel/no xs))
+                       nil (bel/cons (bel/car xs)
+                           (bel/first (- n (lit num (+ (t) (t)) (+ nil (t)))) (bel/cdr xs)))))"
+            ).read_one().expect("bundled first syntax");
+        }
+        if !FIRST.with(|source| base::aot::same_syntax(source, target))
+            || !self.trusted_printer_image || !self.integer_context_current(stack, globe)
+        { return None; }
+        let Value::Pair(cell) = self.public_cell(&symbol("bel/first"), globe)? else { return None };
+        if !identical(&cell.borrow().1, target) { return None; }
+        let shadows = region_stack(stack.clone(), &self.globals["smark"], &self.globals["rbel/source-mark"])?;
+        // The walker validates the whole argument incrementally before
+        // exposing any result. Only the region's dependency proof is used.
+        self.prepare_public_root(target, globe, shadows, Some(list([symbol("n"), symbol("xs")])))?;
+        Some(())
+    }
+
     // bel/rem passes (fn (_) (bel/no (f _ x))) to bel/keep. Check the
     // live callback and captures, including an optional comparator.
     #[cfg(all(feature = "scheduling", rbel_startup_images))]

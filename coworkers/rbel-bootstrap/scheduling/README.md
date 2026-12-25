@@ -63,6 +63,14 @@ If any of these operations reaches an improper tail, it falls back to Bel for er
 
 These batches apply when the evaluator can verify the standard library definitions and execution context. Redefinitions, tracing through selected function profiles, nested evaluation and other execution paths may use ordinary evaluation. Parsing, releasing lists and cancelling the owning host remain synchronous.
 
+## Taking a prefix
+
+For standard `(take items count)`, the scheduled `bel/first` call checks at most 256 unary count digits per dispatch. Each digit copies one input cell if available. The walker stops reading input when the count runs out. It checks remaining digits even after a short list ends, so an invalid count cannot return a partial result.
+
+The walker checks the standard typed definition and its live dependencies. It keeps the typed traversal limit of 4,096 digits. Unrecognized calls use ordinary evaluation. A malformed count or an improper tail encountered during copying returns control to Bel with the original arguments.
+
+To isolate count handling, bind `size` to the length of a quoted list before starting the evaluation, then run `(take items size)`. With a prebuilt count of 4,096, empty and full lists each take 45 dispatches on a fresh host. The decimal literal `4096` can still hit the reader depth limit before the first turn.
+
 ## Adding a final item
 
 The standard two-argument `(bel/snoc prefix item)` normally runs its nested append inside a single library call. For scheduled calls, the list walker checks the same private helper and live dependencies used by the reverse plan. It copies up to 256 prefix cells per dispatch and adds one fresh cell containing the item. A list-valued item stays a single element.
