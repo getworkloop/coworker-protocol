@@ -12,6 +12,10 @@ cargo test --manifest-path coworkers/rbel-host/Cargo.toml --test scheduling --re
 
 To omit scheduling, set `default-features = false` on the `rbel-host` dependency or pass `--no-default-features` when building that crate directly. Native Rust libraries built with `coworkers/rbel-bootstrap/build.sh` also include scheduling by default. Set `RBEL_SCHEDULING=0` for that script to omit it. The CLI and Wasm builds are unchanged.
 
+`start_evaluation` reads the complete expression before the scheduler can accept it. A short request already in the queue will wait if the same thread prepares a large expression first. Serve that request before preparing more work when possible.
+
+With the standard reader, a plain quoted list such as `'(a b)` can use the same reader as `(quote (a b))`. The plain reader accepts at most 16,384 bytes including whitespace. Longer inputs, unsupported forms and changes to reader dependencies can still require the Bel reader.
+
 A host can take one turn and then choose which request to serve next. The caller owns each suspended evaluation.
 
 ```rust
