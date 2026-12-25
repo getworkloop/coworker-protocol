@@ -189,6 +189,7 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(roster("(list-coworkers)"), initial + ")\n")
                 original = cli("list-coworkers")
                 self.assertIn({"ref": "assistant", "actions": ["respond_to--message", "observe--resource", "react--message"]}, original)
+                self.assertIn({"ref": "scheduler", "actions": []}, original)
                 self.assertNotIn("reviewer", [entry["ref"] for entry in original])
                 self.assertEqual(roster(), ["coworkers", original])
                 self.assertEqual(entries(), before)
