@@ -1097,10 +1097,7 @@ Other sessions can register coworkers while the connection stays open.
 (define-function list--coworkers (name)
   (let session (member-session name member-sessions)
     (sync)
-    (map (cwr/list--coworkers session)
-        (function ((ref actions))
-          (record/create "actions" (or (map actions symbol-to-text) 'empty-list)
-                         "ref" (symbol-to-text ref))))))
+    (cwr/list--coworkers session)))
 ```
 
 The host supplies the authenticated member and checks the edit fields.
@@ -1678,10 +1675,18 @@ A grade without a reason carries null. An empty set of readers, grades
 or reactions carries an empty list. Each room keeps its place in a
 reaction history even when it has no visible reactions.
 
+The roster keeps coworkers with no actions. The writer sends their
+actions as an empty list so Desktop can display Scheduler alongside
+the other coworkers.
+
 The [chat test](test_chat.rbel.md) checks the empty history frame with
 the same writer the host uses.
 
 ```rbel code=write-reply
+(define-function coworker-frame ((ref actions))
+  (record/create "actions" (or (map actions symbol-to-text) 'empty-list)
+                 "ref" (symbol-to-text ref)))
+
 (define-function grade-frame ((ref grader version score reason))
   (list (wire-ref ref) (symbol-to-text grader) version score (or reason 'null)))
 
@@ -1697,6 +1702,7 @@ the same writer the host uses.
 
 (define-function reply-values (operation result)
   (if (= operation "undelivered") (worker-reply result)
+      (= operation "list-coworkers") (map result coworker-frame)
       (= operation "observations") (observation-reply result)
       (and (= operation "reactions") (= (first result) "reactions"))
       (list "reactions" (second result) (or (third result) 'empty-list))
