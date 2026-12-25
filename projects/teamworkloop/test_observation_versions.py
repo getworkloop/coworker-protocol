@@ -197,9 +197,12 @@ def check_upgrade(root, has_observations):
         "@assistant--edit--intent_bullet", "@assistant--remove--intent_bullet",
         "@assistant--move--intent_bullet"]
     assert observation["address"] == observe and reaction["address"] == react
+    for offer in (observation, reaction, summary, *intent):
+        assert offer["progress"] is None
     for offer in (observation, reaction):
         assert offer["message"] == source and offer["version"] == delivery[5]
-        assert offer["progress"] is None
+    empty, = run(action("@assistant--read--conversation_intent", [["conversation", 1]]))
+    assert empty == [200, [["revision", 0], ["bullets", []]]], empty
     score = dict(dict(observation["input"])["score"])
     assert score == {"type": "integer", "minimum": -3, "maximum": 3, "required": True}
     assert dict(dict(reaction["input"])["operation"])["enum"] == ["add", "remove"]
