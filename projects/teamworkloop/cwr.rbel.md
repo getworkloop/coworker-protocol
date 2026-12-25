@@ -20,7 +20,7 @@ stays private to this document. Define it first so the handlers share
 the same bindings when the host opens the graph.
 
 ```rbel code=room-state
-(set room-members nil instance nil draft-graph nil sync nil edit nil first-conversation nil
+(set coordination-enabled nil room-members nil instance nil draft-graph nil sync nil edit nil first-conversation nil
      member-sessions nil member-writers nil executors nil scheduler-session nil
      assistant-reader nil assistant-writer nil responder-sessions nil
      pending-work nil stopped-work nil timers nil)
@@ -175,11 +175,12 @@ add only the missing actions to each coworker’s personal route.
 
 The roster determines who can read and post. Each personal route can run
 actions for its owner. Enabling the assistant adds a worker that can
-answer requests. The host alone gets the grant to create conversations.
+answer requests. Only the coordination profile also grants Assistant
+creation, sending and invocation, gated by the scope checks below.
 
 ```rbel code=room-grants
 (define-function create--graph (enabled)
-  (with (declared (teamworkloop/pack room-members enabled)
+  (with (declared (teamworkloop/pack room-members enabled coordination-enabled)
           base (if enabled
                  (record/with declared 'coworkers
                    (map (record/get declared 'coworkers)
@@ -207,6 +208,7 @@ answer requests. The host alone gets the grant to create conversations.
                                         (list 'guest (second room-members) access))
                             (when (contains? room-members 'justin) (list (list 'design 'justin access)))
                             (when (contains? (drop room-members 2) 'jose) (list (list 'jose 'jose access)))
+                            (when coordination-enabled '((coordination assistant (send-message respond_to--message create--conversation))))
                             (when enabled '((delivery scheduler (send-message respond_to--message))
                                             (worker assistant (read-resource reply_to--message
                                                 execute--invocation complete--invocation)))))
@@ -232,7 +234,7 @@ when the log is empty.
                        (contains? room-members 'jose) "launch-v4"
                        (contains? room-members 'justin) "launch-v3"
                        enabled "launch-v2" "launch-v1")
-          shared (graph-log/shared graph draft "log" revision cache))
+          shared (graph-log/shared graph draft "log" (if coordination-enabled (append revision "-coordination-v1") revision) cache))
     (set draft-graph draft instance graph
          sync (first shared) edit (third shared)
          first-conversation (cwr/create--ref graph 'conversation 1)
@@ -513,7 +515,7 @@ Desktop to keep every post visible. The request key stays on the host.
 
 ```rbel code=announcement
 (define-function announcement-id ((n title parent source status name key . original))
-  (if (and (> parent 0) (> source 0))
+  (if (and (> parent 0) (> source 0) (not (= name "assistant")))
     (with (actor (first (cwr/resolve--session (member-session name member-sessions)))
             sends (third (cwr/get--graph-state instance))
             send (get (list actor (append "desktop:" key)) sends))
@@ -1493,6 +1495,140 @@ carries that empty record as `empty-list`.
 
 ```
 
+## Coordinate under a live conversation grant
+
+Only the private worker pipe supplies the active job and operator policy.
+The provider chooses a destination, request ID and text. The response
+reference scopes retries across tool calls and provider restarts.
+
+The graph log can refresh the draft and retry an edit. Reject that attempt
+if the checkpoint changed since authorization. A retry with the same ID
+then checks the new audience and reads the current directory and receipts.
+
+```rbel code=coordination
+(define-function coordinate-edit (change)
+  (let checkpoint (first (cwr/get--graph-state instance))
+    (edit (function ()
+      (unless (= checkpoint (first (cwr/get--graph-state draft-graph)))
+        (error 'stale-authorization))
+      (change)))))
+```
+
+Keep the source and original title in the branch receipt. Carry only the
+additional responders the caller has permission to include.
+
+```rbel code=coordinate-branch
+(define-function coordinate-branch (rows parent source text key participants responders)
+  (with (prior (find rows (function (r) (= (take (drop r 5) 2) (list "assistant" key))))
+         ref (cwr/create--ref instance 'message source)
+         message (cwr/read--resource assistant-reader ref))
+    (unless (and (= parent (record/get message 'conversation_ref))
+                 (provider-history? 'assistant ref participants))
+      (error 'unavailable))
+    (if prior
+        (when (and (= text (original-title prior)) (= (third parent) (third prior))
+                   (= source (third (rest prior))))
+          (list "branch" (first prior)))
+        (let row (coordinate-edit (function ()
+          (with (child (cwr/create--conversation assistant-writer
+                         (cwr/get--graph-resource-ref draft-graph 'threads))
+                 row (list (third child) text (third parent) source "open" "assistant" key))
+            (each actor responders
+              (cwr/invite--coworker assistant-writer child actor
+                (append key "/" (symbol-to-text actor))))
+            (room-store/save--directory draft-graph (directory-ref) (append rows (list row)))
+            row)))
+          (list "branch" (first row) (desktop-row row))))))
+```
+
+Commit a post and its optional request together. Only the first delivery
+enters the queue. A retry can read a completed reply even when every
+worker slot is occupied.
+
+```rbel code=coordinate-post
+(define-function coordinate-post (work target text key recipient time admit)
+  (with (writer assistant-writer grants (cwr/get--session-grants writer)
+         sends (third (cwr/get--graph-state instance))
+         prior (get (list 'assistant key) sends))
+    (unless (or prior admit) (error 'busy))
+    (let (source child) (coordinate-edit (function ()
+      (let source (record/get (cwr/send--message writer target
+                            (record/create 'send_id key 'text text) grants) 'message_ref)
+        (unless prior (room-store/stamp draft-graph source time nil nil nil work))
+        (list source (when recipient
+          (cwr/request--invocation writer recipient 'respond_to--message
+            (record/create 'request_id key 'source_message_ref source) grants))))))
+      (unless prior
+        (when child (set pending-work (append pending-work (list child)))))
+      (if (and child (not (contains? pending-work child)))
+          (with (outcome (cwr/read--resource assistant-reader (cwr/await--outcome assistant-reader child))
+                 ref (record/get (record/get outcome 'result) 'reply_message_ref)
+                 reply (cwr/read--resource assistant-reader ref))
+            (unless (and (= source (record/get reply 'reply_to_message_ref))
+                         (= target (record/get reply 'conversation_ref))
+                         (provider-history? 'assistant ref
+                           (record/get (cwr/read--resource assistant-reader target) 'participants)))
+              (error 'unavailable))
+            (list "answered" (third source) (third ref)
+                  (symbol-to-text (record/get reply 'author_ref)) (record/get reply 'text)))
+          (append (list (if child "pending" "sent") (third source))
+                  (unless prior (list (deliver source))))))))
+```
+
+Use the same operations for discovery and admission. A request needs
+permission to post and a destination below the active conversation.
+Creating a branch with other responders also requires permission to
+include them.
+
+```rbel code=coordinate
+(define-function coordinate (job room fields rules time admit)
+  (sync)
+  (with (work (find pending-work (function (ref) (= job (to-text ref))))
+         turn (cwr/read--resource assistant-reader work)
+         origin (record/get turn 'conversation_ref)
+         input (cwr/read--resource assistant-reader (record/get turn 'source_message_ref))
+         rows (room-directory)
+         (op id request text source mention) fields
+         path (room-store/ancestry rows id)
+         target (cwr/create--ref instance 'conversation id)
+         thread (cwr/read--resource assistant-reader target)
+         members (record/get thread 'participants)
+         audience (record/get (cwr/read--resource assistant-reader origin) 'participants)
+         origin-path (unless (= room id) (room-store/ancestry rows room))
+         allowed (function (cap)
+                   (and (cwp/grants/permits? rules "assistant" path cap)
+                        (or (not origin-path)
+                            (cwp/grants/permits? rules "assistant" origin-path cap))))
+         responders (filter members (function (actor)
+                      (not (or (identical? actor 'assistant) (contains? room-members actor)))))
+         send (allowed "send")
+         invoke (and send (not (= room id)) (contains? path room) (allowed "invoke"))
+         include (allowed "include")
+         branch (and (or (not responders) include) (allowed "branch"))
+         key (append "coordinate/" job "/" op "/" request)
+         recipient (unless (= mention "-") (text-to-symbol mention)))
+    (unless (and coordination-enabled (identical? 'assistant (record/get turn 'executor_ref))
+                 (identical? 'pending (record/get turn 'state))
+                 (= room (third origin)) (not (record/get input 'schedule_ref))
+                 (= (length members) (length audience))
+                 (all? members (function (actor) (contains? audience actor)))
+                 (contains? members 'assistant)
+                 (= "open" (first (drop (get room rows) 4)))
+                 (provider-history? 'assistant (record/get turn 'source_message_ref) members)
+                 (= "open" (first (drop (get id rows) 4))))
+      (error 'unavailable))
+    (if (= op "permissions")
+        (list "permissions" (or (append (when send '("send")) (when invoke '("invoke"))
+                                        (when branch '("branch")) (when include '("include")))
+                                'empty-list))
+        (and (= op "branch") branch admit)
+        (coordinate-branch rows target source text key members responders)
+        (and (= op "send") send
+             (or (not recipient) (and invoke (contains? members recipient)
+                                      (not (contains? room-members recipient)))))
+        (coordinate-post work target text key recipient time admit))))
+```
+
 ## Dispatch the command
 
 The host supplies the authenticated member. Named fields keep a message
@@ -1634,7 +1770,9 @@ value selects the conversation and defaults to room 1.
   (let (op name key text . extra) (append args '(nil nil nil nil))
     (with (n (or (first extra) 1)
            target (cwr/create--ref instance 'conversation n))
-    (if (= op "conversation-metadata")
+    (if (and enabled coordination-enabled (= op "coordinate"))
+        (or (safe (coordinate name n key text (second extra) (= (third extra) 1))) '("denied"))
+        (= op "conversation-metadata")
         (edit (function () (metadata-reply name key target text (second extra))))
         (= op "conversation-intent")
         (edit (function () (intent-reply name key target text (second extra))))
@@ -1827,6 +1965,8 @@ before it announces that the graph is ready.
 
 ```rbel code=startup
 (define-function open ((optional role nil) (optional cache))
+  (set coordination-enabled (and role (starts-with? (symbol-to-text role) "coordinate-")))
+  (when coordination-enabled (set role (text-to-symbol (drop (symbol-to-text role) 11))))
   (set room-members (if (identical? role 'protocol-prod) '(dan jose)
                          (identical? role 'protocol-eng) '(randall jose)
                          (identical? role 'launch) '(randall dan justin jose)

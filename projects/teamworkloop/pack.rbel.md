@@ -22,7 +22,7 @@ runs the durable reply queue.
                  'default_integration 'schedule-delivery)))
 (export scheduler)
 
-(define-function pack (roster enabled)
+(define-function pack (roster enabled (optional coordination))
   (let people (map roster person)
     (let workers (if enabled
                    (append people (list teamworkloop/coworkers/assistant/coworker))
@@ -30,7 +30,7 @@ runs the durable reply queue.
       (cwp/define--pack
         (record/create 'ref 'launch-pack 'coworkers workers 'parameters nil
           'resources (list (list 'threads
-            (record/create 'readers (list (first roster))
+            (record/create 'readers (if coordination (list (first roster) 'assistant) (list (first roster)))
               'data (record/create 'action 'create--conversation
                 'participants (map workers (function (w) (list 'cwp/ref (record/get w 'ref))))))))
           'capabilities (append '(create--conversation send-message read-resource)
