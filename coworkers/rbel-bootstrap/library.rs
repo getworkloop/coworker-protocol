@@ -1565,7 +1565,7 @@ impl Evaluator {
     {
         let Value::Pair(pair) = target else { return None };
         let (name, Value::Closure(root)) = self.library.targets.get(&Rc::as_ptr(pair))? else { return None };
-        if !matches!(name.as_ref(), "len" | "rev" | "proper" | "string" | "find" | "pair")
+        if !matches!(name.as_ref(), "len" | "rev" | "proper" | "string" | "find" | "some" | "pair")
             || !self.library_definitions_current() || !self.private_controls_current()
             || !self.trusted_printer_image || base::function_observer::active()
             || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())
