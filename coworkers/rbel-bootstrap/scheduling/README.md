@@ -47,6 +47,12 @@ fn main() -> Result<(), String> {
 - Resuming consumes the handle. Completion gives back the host and result. A parse or evaluation error discards the host. Drop a pending handle to cancel it. Destruction is synchronous and previously executed effects remain.
 - The host chooses which request runs next. The Bel scheduler still decides how threads within one evaluation run. The embedder owns snapshot consistency, authorization and ordering of replies.
 
+## List traversal
+
+Scheduled calls to the standard `length`, `list?` and `reverse` can visit up to 256 list cells per dispatch. The cursor follows the tail without inspecting nested elements. Each batch also builds the corresponding part of the reversed list or unary count. A 4,096-cell traversal takes 16 batches plus the surrounding evaluation.
+
+These batches apply when the evaluator can verify the standard library definitions and execution context. Redefinitions, tracing through selected function profiles, nested evaluation and other execution paths may use ordinary evaluation. Parsing, releasing lists and cancelling the owning host remain synchronous.
+
 ## Native symbol conversions
 
 In a scheduled expression, `(symbol-to-text 'alice)` uses `bel/nom`. Its native step builds up to 256 Unicode scalar values per dispatch, prepending batches from the end of the name. A 4,096-character name takes 16 conversion dispatches plus the surrounding evaluation. No final reversal is needed. This applies to ordinary primitive dispatch. Nested calls and optimized operations can still run within a single outer dispatch.

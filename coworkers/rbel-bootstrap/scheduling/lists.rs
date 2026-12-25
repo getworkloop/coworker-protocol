@@ -1,0 +1,145 @@
+//! Resumable public library calls. The owning evaluation keeps the input
+//! and the Bel return continuation alive. No pair borrow crosses a turn.
+use super::*;
+use crate::eval::Closure;
+
+const CHUNK: usize = 256;
+
+enum Operation {
+    Proper,
+    Reverse,
+    Length(Value),
+}
+
+pub(in crate::eval::base) struct Walk {
+    operation: Operation,
+    cursor: Value,
+    output: Value,
+    count: usize,
+    checkpoint: std::rc::Weak<crate::Pair>,
+    call: [Value; 6],
+}
+
+pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<Step> {
+    let [target, operands, _, stack, _, _] = args else {
+        return None;
+    };
+    let [items @ Value::Pair(_)] = fixed_fields(operands)? else {
+        return None;
+    };
+    let (name, root) = e.list_walk_target(target, stack, globe)?;
+    let operation = match name.as_ref() {
+        "proper" => {
+            root.aot.for_evaluator(e)?;
+            Operation::Proper
+        }
+        "rev" => {
+            // Reuse the insertion plan's live checks and cold expansion.
+            RightInsertion::public(e, &root, &Value::Nil)?;
+            Operation::Reverse
+        }
+        "len" => Operation::Length(length_unit(e, &root)?),
+        _ => return None,
+    };
+    let walk = Walk {
+        operation,
+        cursor: items,
+        output: Value::Nil,
+        count: 0,
+        checkpoint: Default::default(),
+        call: std::array::from_fn(|i| args[i].clone()),
+    };
+    Some(Box::new(walk).advance(e))
+}
+
+fn length_unit(e: &mut Evaluator, root: &Rc<Closure>) -> Option<Value> {
+    // A cold composition has no cached wrappers yet. Run the sealed private
+    // helper on one cell to install them, then require the same proof as the
+    // ordinary fold. Never replace an existing edited expansion.
+    let Value::Pair(site) = &root.body else {
+        return None;
+    };
+    let Value::Closure(compose) = e.globals.get("compose")?.clone() else {
+        return None;
+    };
+    let mut proof = ApplicationFoldProof::default();
+    let cold = site
+        .host_expansion
+        .borrow()
+        .as_ref()
+        .is_none_or(|x| x.revision != e.expansion_revision);
+    if cold || !proof.admits(e, &compose) {
+        if !canonical_private_if(e)
+            || !protected_closure_source(root)
+            || !e.stable_embedded_printer_spelling()
+        {
+            return None;
+        }
+        let one = e.public_unary_call(root, vec![list([Value::Nil])]).ok()?;
+        if whole_length(&one, 1) != Some(1) || !proof.admits(e, &compose) {
+            return None;
+        }
+    }
+    let functions = [
+        e.globals.get("inc")?.clone(),
+        Value::Closure(root.clone()),
+        Value::Primitive(Primitive::Cdr),
+    ];
+    let (0, 1, unit) = tail_add_terms(e, &compose, &functions)? else {
+        return None;
+    };
+    Some(unit)
+}
+
+impl Walk {
+    pub(in crate::eval::base) fn advance(mut self: Box<Self>, e: &Evaluator) -> Step {
+        for _ in 0..CHUNK {
+            let Value::Pair(cell) = &self.cursor else {
+                break;
+            };
+            // Same power-of-two cycle check as the private reverse plan.
+            if Rc::as_ptr(cell) == self.checkpoint.as_ptr() {
+                return self.decline(e);
+            }
+            self.count += 1;
+            if self.count.is_power_of_two() {
+                self.checkpoint = Rc::downgrade(cell);
+            }
+            let next = {
+                let fields = cell.borrow();
+                match &self.operation {
+                    Operation::Proper => {}
+                    Operation::Reverse => self.output = Value::pair(fields.0.clone(), self.output),
+                    // Build the unary numerator along the way. The last
+                    // digit shares the live i1 cell just like build_integer.
+                    Operation::Length(unit) => {
+                        self.output = if self.count == 1 {
+                            unit.clone()
+                        } else {
+                            Value::pair(Value::truth(true), self.output)
+                        }
+                    }
+                }
+                fields.1.clone()
+            };
+            self.cursor = next;
+        }
+        if matches!(self.cursor, Value::Pair(_)) {
+            return Step::ListWalk(self);
+        }
+        let proper = matches!(self.cursor, Value::Nil);
+        let result = match self.operation {
+            Operation::Proper => Value::truth(proper),
+            _ if !proper => return self.decline(e),
+            Operation::Reverse => self.output,
+            Operation::Length(unit) => integer_from_digits("+", self.output, unit),
+        };
+        let [_, _, _, stack, results, machine] = self.call;
+        dispatch_step(e, "mev", vec![stack, Value::pair(result, results), machine])
+    }
+
+    fn decline(&self, e: &Evaluator) -> Step {
+        // Let Bel handle improper arguments with the original error stack.
+        dispatch_step(e, "rbel/builtin-applylit", self.call.to_vec())
+    }
+}

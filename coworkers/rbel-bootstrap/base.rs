@@ -197,6 +197,8 @@ enum Step {
     Symbol(Box<symbols::Scan>),
     #[cfg(feature = "scheduling")]
     SymbolText(Box<symbols::SymbolText>),
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    ListWalk(Box<aot::lists::Walk>),
     Fold(Box<Fold>),
     Done(Value),
     Eval(Value),
@@ -3028,6 +3030,8 @@ impl Evaluator {
                 Step::Symbol(scan) => scan.advance()?,
                 #[cfg(feature = "scheduling")]
                 Step::SymbolText(text) => text.advance(),
+                #[cfg(all(feature = "scheduling", rbel_startup_images))]
+                Step::ListWalk(walk) => walk.advance(self),
                 Step::AtSource { source, action } => self.start_source_action(&mut machine, source, *action),
                 Step::Done(value) => {
                     let Some(frame) = machine.frames.pop() else { return Ok(MachineExit::Done(value)) };
@@ -3198,7 +3202,11 @@ impl Evaluator {
                     if let Some(plan) = closure.aot.for_evaluator(self) {
                         if (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
                         {
-                            if let Some(result) = plan.execute(self, &closure, &arguments, &mut machine)? {
+                            #[cfg(feature = "scheduling")]
+                            let budgeted = turn.is_some();
+                            #[cfg(not(feature = "scheduling"))]
+                            let budgeted = false;
+                            if let Some(result) = plan.execute_turn(self, &closure, &arguments, &mut machine, budgeted)? {
                                 machine.recycle_operands(arguments);
                                 step = result;
                                 continue;
