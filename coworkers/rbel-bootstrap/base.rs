@@ -3023,6 +3023,8 @@ impl Evaluator {
                         fold: fold_proof,
                         #[cfg(rbel_startup_images)]
                         tail: declined_tail,
+                        #[cfg(rbel_startup_images)]
+                        append: budget.append.take(),
                     })));
                 }
                 budget.remaining -= 1;
@@ -3032,7 +3034,7 @@ impl Evaluator {
             // otherwise the next turn would restart the same scan.
             #[cfg(all(feature = "scheduling", rbel_startup_images))]
             let append_declined = if let Step::Append(copy) = step {
-                match copy.advance() {
+                match copy.advance(&mut turn.as_mut().expect("scheduled append").append) {
                     Ok(next) => { step = next; continue; }
                     Err(original) => { step = original; true }
                 }
@@ -3218,11 +3220,11 @@ impl Evaluator {
                     if let Some(plan) = closure.aot.for_evaluator(self) {
                         if !append_declined && (plan.arity.0..=plan.arity.1).contains(&arguments.len()) && machine.depth < 1900
                         {
-                            #[cfg(feature = "scheduling")]
-                            let budgeted = turn.is_some();
-                            #[cfg(not(feature = "scheduling"))]
-                            let budgeted = false;
-                            if let Some(result) = plan.execute_turn(self, &closure, &arguments, &mut machine, budgeted)? {
+                            if let Some(result) = plan.execute_turn(
+                                self, &closure, &arguments, &mut machine,
+                                #[cfg(all(feature = "scheduling", rbel_startup_images))]
+                                turn.as_deref_mut(),
+                            )? {
                                 machine.recycle_operands(arguments);
                                 step = result;
                                 continue;

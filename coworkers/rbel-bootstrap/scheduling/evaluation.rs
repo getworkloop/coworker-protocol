@@ -11,6 +11,8 @@ pub(super) struct Budget {
     pub(super) fold: aot::ApplicationFoldProof,
     #[cfg(rbel_startup_images)]
     pub(super) tail: Option<(usize, std::rc::Weak<Pair>)>,
+    #[cfg(rbel_startup_images)]
+    pub(super) append: Option<Box<aot::lists::Append>>,
 }
 
 pub(super) struct Pending {
@@ -20,6 +22,8 @@ pub(super) struct Pending {
     pub(super) fold: aot::ApplicationFoldProof,
     #[cfg(rbel_startup_images)]
     pub(super) tail: Option<(usize, std::rc::Weak<Pair>)>,
+    #[cfg(rbel_startup_images)]
+    pub(super) append: Option<Box<aot::lists::Append>>,
 }
 
 /// Single-use continuation. Dropping it discards the entire host synchronously.

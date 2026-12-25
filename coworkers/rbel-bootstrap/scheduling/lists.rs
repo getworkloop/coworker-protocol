@@ -157,14 +157,31 @@ pub(in crate::eval::base) struct Append {
     output: Value,
     last: Value,
     fuel: Value,
+    revision: u64,
 }
 
 impl Append {
-    pub(super) fn start(target: &Rc<Closure>, args: &[Value]) -> Option<Step> {
-        let [prefix @ Value::Pair(_), tail] = args else {
-            return None;
-        };
+    pub(super) fn start(
+        target: &Rc<Closure>,
+        prefix: &Value,
+        tail: &Value,
+        retry: &mut Option<Box<Self>>,
+    ) -> Option<Step> {
+        // Only reuse an unpublished prefix for the exact next suffix.
+        // Any edit to a watched cell invalidates it, even via another host.
+        let revision = crate::UNARY_WRITES.get();
+        if let Some(mut copy) = retry.take() {
+            if revision != u64::MAX
+                && revision == copy.revision
+                && Rc::ptr_eq(&copy.target, target)
+                && identical(&copy.prefix, prefix)
+            {
+                copy.tail = tail.clone();
+                return copy.advance(retry).ok();
+            }
+        }
         let copy = Box::new(Self {
+            revision,
             target: target.clone(),
             prefix: prefix.clone(),
             tail: tail.clone(),
@@ -174,16 +191,21 @@ impl Append {
             // Use the same limit as the synchronous native plan.
             fuel: APPEND_SCAN_FUEL.with(Clone::clone),
         });
-        copy.advance().ok()
+        copy.advance(retry).ok()
     }
 
-    pub(in crate::eval::base) fn advance(mut self: Box<Self>) -> std::result::Result<Step, Step> {
+    pub(in crate::eval::base) fn advance(
+        mut self: Box<Self>,
+        retry: &mut Option<Box<Self>>,
+    ) -> std::result::Result<Step, Step> {
         for _ in 0..CHUNK {
             let Value::Pair(cell) = &self.cursor else {
                 break;
             };
             let next = {
                 let fields = cell.borrow();
+                cell.character_watch
+                    .set(cell.character_watch.get() | crate::UNARY_WATCH);
                 push_copy(&mut self.output, &mut self.last, &fields.0);
                 fields.1.clone()
             };
@@ -202,10 +224,28 @@ impl Append {
                 Ok(Step::Done(self.output))
             }
             Value::Pair(_) if !matches!(self.fuel, Value::Nil) => Ok(Step::Append(self)),
-            _ => Err(Step::Call(
-                Value::Closure(self.target),
-                vec![self.prefix, self.tail],
-            )),
+            _ => {
+                let original = Step::Call(
+                    Value::Closure(self.target.clone()),
+                    vec![
+                        self.prefix.clone(),
+                        std::mem::replace(&mut self.tail, Value::Nil),
+                    ],
+                );
+                // The ordinary body retries on the next suffix. Discard the
+                // first fresh cell and retain the rest privately. One cell of
+                // fuel restores the same limit for that suffix. Never publish
+                // the partial copy or skip the ordinary recursive call.
+                if matches!(self.cursor, Value::Pair(_))
+                    && self.revision == crate::UNARY_WRITES.get()
+                {
+                    self.prefix = cdr(&self.prefix).expect("nonempty append prefix");
+                    self.output = cdr(&self.output).expect("nonempty append copy");
+                    self.fuel = list([Value::Nil]);
+                    *retry = Some(self);
+                }
+                Err(original)
+            }
         }
     }
 }
@@ -307,4 +347,51 @@ impl Walk {
 fn complete(e: &Evaluator, call: [Value; 6], result: Value) -> Step {
     let [_, _, _, stack, results, machine] = call;
     dispatch_step(e, "mev", vec![stack, Value::pair(result, results), machine])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn append_retry_requires_an_unchanged_suffix() {
+        let e = Evaluator::for_stdin_document().unwrap();
+        let Value::Closure(target) = &e.globals["append"] else {
+            unreachable!()
+        };
+        for edit in [false, true] {
+            let prefix = list(std::iter::repeat_n(symbol("x"), 2049));
+            let suffix = cdr(&prefix).unwrap();
+            let mut retry = None;
+            let mut step = Append::start(target, &prefix, &Value::Nil, &mut retry);
+            while let Some(Step::Append(copy)) = step {
+                step = copy.advance(&mut retry).ok();
+            }
+            assert!(step.is_none() && retry.is_some());
+            if edit {
+                let Value::Pair(cell) = &suffix else {
+                    unreachable!()
+                };
+                cell.borrow_mut().0 = symbol("changed");
+            }
+            let tail = list([symbol("tail")]);
+            let mut step = Append::start(target, &suffix, &tail, &mut retry);
+            assert_eq!(matches!(step, Some(Step::Append(_))), edit);
+            while let Some(Step::Append(copy)) = step {
+                step = copy.advance(&mut retry).ok();
+            }
+            let Some(Step::Done(mut result)) = step else {
+                panic!("append did not finish")
+            };
+            assert!(!identical(&result, &suffix));
+            assert!(named(
+                &car(&result).unwrap(),
+                if edit { "changed" } else { "x" }
+            ));
+            for _ in 0..2048 {
+                result = cdr(&result).unwrap();
+            }
+            assert!(identical(&result, &tail));
+        }
+    }
 }

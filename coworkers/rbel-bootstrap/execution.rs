@@ -118,6 +118,7 @@ impl Evaluator {
                     let b = budget.as_mut().expect("resumed with a limit");
                     b.fold = pending.fold;
                     b.tail = pending.tail;
+                    b.append = pending.append;
                 }
                 let observation = run.label.as_deref().map(crate::observe::enter);
                 (*run, pending.step, pending.machine, observation)

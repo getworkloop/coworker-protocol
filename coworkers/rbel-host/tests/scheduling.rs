@@ -1020,3 +1020,28 @@ fn append_walk_preserves_the_native_limit_and_shared_tail() {
     let (_, result) = finish(host.start_evaluation("(bel/append prefix suffix)").unwrap());
     assert_eq!(result.as_symbol(), Some("changed"));
 }
+
+#[test]
+fn append_retries_reuse_the_prefix_across_single_dispatch_turns() {
+    // The native limit remains 2,048. Copying the same window on each
+    // of the 64 retries used to take over 2,800 dispatches.
+    let n = 2112;
+    let prefix = (0..n).map(|i| format!("v{i}")).collect::<Vec<_>>();
+    let form = format!("(bel/append '({}) '(end))", prefix.join(" "));
+    let mut job = RbelHost::new().unwrap().start_evaluation(&form).unwrap();
+    for _ in 0..2600 {
+        match job.resume(steps(1)).unwrap() {
+            Turn::Suspended(next) => job = next,
+            Turn::Complete(_, result) => {
+                let items = result.items().unwrap();
+                assert_eq!(items.len(), n + 1);
+                for (item, expected) in items.iter().zip(&prefix) {
+                    assert_eq!(item.as_symbol(), Some(expected.as_str()));
+                }
+                assert_eq!(items[n].as_symbol(), Some("end"));
+                return;
+            }
+        }
+    }
+    panic!("append kept recopying its prefix")
+}
