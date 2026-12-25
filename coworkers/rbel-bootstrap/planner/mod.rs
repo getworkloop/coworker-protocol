@@ -13,6 +13,12 @@ pub(super) fn visit_head_first(pending: usize) -> bool {
     pending >= 512 && enabled()
 }
 
+// Try at most one lookahead per guard, after a substantial text walk.
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+pub(super) fn probe_text_budget(characters: usize) -> bool {
+    characters == 512 && enabled()
+}
+
 fn enabled_for(mode: Option<&std::ffi::OsStr>) -> bool {
     mode.is_none_or(|value| matches!(value.to_str(), Some("" | "combined" | "planner")))
 }
