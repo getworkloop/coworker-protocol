@@ -544,14 +544,18 @@ fn short_request_finishes_during_symbol_to_text() {
 }
 
 fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
-    let input = format!("({op} '(head {} tail))", "x ".repeat(n - 2));
+    let input = if op == "string?" {
+        format!(r#"(string? "{}")"#, "a".repeat(n))
+    } else {
+        format!("({op} '(head {} tail))", "x ".repeat(n - 2))
+    };
     RbelHost::new().unwrap().start_evaluation(&input).unwrap()
 }
 
 fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
     match op {
         "length" => assert_eq!(value.integer_text(), Some(n.to_string())),
-        "list?" => assert_eq!(value.as_symbol(), Some("t")),
+        "list?" | "string?" => assert_eq!(value.as_symbol(), Some("t")),
         "reverse" => {
             let output = value.items().unwrap();
             assert_eq!(output.len(), n);
@@ -565,7 +569,7 @@ fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
 
 #[test]
 fn list_walks_charge_one_dispatch_per_256_cells() {
-    for op in ["length", "list?", "reverse"] {
+    for op in ["length", "list?", "reverse", "string?"] {
         let mut first = None;
         for n in [255usize, 256, 257, 512, 513] {
             let mut job = list_job(op, n);
@@ -595,7 +599,7 @@ fn list_walks_charge_one_dispatch_per_256_cells() {
 #[test]
 fn short_request_finishes_inside_each_list_walk() {
     let mut reader = RbelHost::new().unwrap();
-    for op in ["length", "list?", "reverse"] {
+    for op in ["length", "list?", "reverse", "string?"] {
         let n = 32768;
         let Turn::Suspended(partial) = list_job(op, n).resume(steps(64)).unwrap() else {
             panic!("{op} did not yield")
@@ -661,4 +665,51 @@ fn list_walks_preserve_dotted_tails_aliases_and_redefinitions() {
         .unwrap(),
     );
     assert_eq!(value.as_symbol(), Some("t"));
+}
+
+#[test]
+fn string_walk_matches_synchronous_validation() {
+    let chars = r"\a ".repeat(257);
+    for (input, valid) in [
+        ("nil".to_string(), true),
+        ("'atom".to_string(), false),
+        (format!(r#""{}""#, "éλ".repeat(257)), true),
+        (format!("'({chars}. end)"), false),
+        (format!("'(bad {chars})"), false),
+        (format!("'({chars}bad)"), false),
+    ] {
+        let form = format!("(string? {input})");
+        let mut host = RbelHost::new().unwrap();
+        let sync = host.eval_value(&form).unwrap();
+        let (_, scheduled) = finish(host.start_evaluation(&form).unwrap());
+        for value in [sync, scheduled] {
+            if valid {
+                assert_eq!(value.as_symbol(), Some("t"));
+            } else {
+                assert!(value.items().unwrap().is_empty());
+            }
+        }
+    }
+}
+
+#[test]
+fn string_walk_respects_redefined_character_predicate() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(def bel/char (x) nil)").unwrap();
+    let (_, value) = finish(host.start_evaluation(r#"(string? "abc")"#).unwrap());
+    assert!(value.items().unwrap().is_empty());
+}
+
+#[test]
+fn cancel_suspended_string_walk() {
+    let mut host = RbelHost::new().unwrap();
+    let mut queue = HostScheduler::new(steps(1), steps(64));
+    let id = submit(&mut queue, Request::Expression(list_job("string?", 32768)));
+    assert!(matches!(
+        queue.run_one(&mut host),
+        Some((_, Event::Suspended))
+    ));
+    assert!(queue.cancel(id));
+    assert!(matches!(queue.run_one(&mut host), Some((x, Event::Cancelled)) if x == id));
+    assert_eq!(queue.outstanding(), 0);
 }
