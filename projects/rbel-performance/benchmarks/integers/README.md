@@ -5,11 +5,14 @@ Run from a clean checkout of Coworker Protocol on macOS or Linux with Python 3.1
 ~~~sh
 suite=projects/rbel-performance/benchmarks/integers
 python3 -B "$suite/test_regression.py"
+mkdir -p tmp
+nix develop -c sh coworkers/rbel-bootstrap/build.sh "$PWD/tmp/rbel" --no-pgo
+python3 -B "$suite/literals.py" tmp/rbel
 nix develop -c sh "$suite/build.sh"
 python3 -B "$suite/regression.py" tmp/integer-results --standard tmp/standard --measured tmp/measured --save tmp/integer-summary.tsv
 ~~~
 
-The build script uses a disposable archive of HEAD in tmp/measure. Start in a fresh worktree so existing measurements are safe. Leave FIXTURE_IMAGES unset to build startup images from source. For a fast check against an existing ordinary rbel-log, use a new output directory and select only the desired series.
+The rbel-log build script uses a disposable archive of HEAD in tmp/measure. Start in a fresh worktree so existing measurements are safe. Leave FIXTURE_IMAGES unset to build startup images from source. For a fast check against an existing ordinary rbel-log, use a new output directory and select only the desired series.
 
 ~~~sh
 python3 -B "$suite/regression.py" tmp/short --standard tmp/standard --sets inputs replay
@@ -20,6 +23,8 @@ With only --measured the runner selects the heap series. With only --standard it
 For a matched comparison, measure the reference revision first and pass its results directory or summary file with --baseline. Use the same host and build profile for both. The included baseline is an exploratory snapshot from 06e870f7 on shared M2 Max machines. Its absolute times are not portable. An invocation with an existing output directory and no binary arguments compares saved data without re-running the workload.
 
 ## What gets checked
+
+The [literal check](literals.py) uses the standalone RBel CLI. It reads a history checkpoint and fractions directly from source. A comparison with a small result runs before the matching large output so a stall in printing is easier to distinguish from a stall in reading. Each invocation must return the expected line within 12 seconds including startup. This check runs separately from the timed rbel-log series.
 
 - Before timing, inputs runs [a private integer check](wire.rbel.md) in a separate process. It reads the same digits twice, edits one numerator and checks both values.
 - inputs compares the private wire reader, saved datum reader and JSON. grid adds conversion, typed JSON, the existing log codec, SQLite append/read and length. The second request in each process supplies the summary. The raw rows retain the first request.
