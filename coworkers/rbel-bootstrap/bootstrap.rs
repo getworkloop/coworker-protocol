@@ -517,7 +517,7 @@ impl<'a> Reader<'a> {
                 Ok(Value::list([function, parameters, body].into_iter(), Value::Nil))
             },
             Some(')') => Err("unexpected closing parenthesis"),
-            Some(prefix @ ('\'' | '`' | ',')) if !plain => {
+            Some(prefix @ ('\'' | '`' | ',')) if !plain || prefix == '\'' => {
                 let expression = self.read_form_with(depth + 1, plain, resolve)?;
                 let name = match prefix {
                     '\'' => "quote",
