@@ -149,7 +149,10 @@ permissions. A full worker pool rejects new requests before posting.
 
 ```rbel code
 (define-function respond-tool (thread rows)
-  (io "discovered" thread (if rows (record/create "results" rows "next" 'null) 'null)))
+  (io "discovered" thread (record/create "results" (or rows 'empty-list) "next" 'null)))
+
+(define-function reject-tool (thread)
+  (io "discovered" thread 'null))
 
 (define-function coordinate (thread source fields)
   (with (job (get thread active)
@@ -163,7 +166,7 @@ permissions. A full worker pool rejects new requests before posting.
          sent (record/create "conversation_id" target "message_id" id))
     (if (and (= status "pending") (not (get target active)) (not (available target)))
         ; A recovered child may still be queued behind four occupied slots.
-        (respond-tool thread nil)
+        (reject-tool thread)
         (= status "pending")
         (do (bel/push (list thread source fields) requests)
             (when delivery
@@ -184,13 +187,12 @@ permissions. A full worker pool rejects new requests before posting.
         (do (when delivery (share-room nil 'null delivery))
             (respond-tool thread (list (record/create "conversation_id" id))))
         (= status "permissions")
-        (respond-tool thread (or (map (list-values id) (function (op) (record/create "operation" op)))
-                                 'empty-list))
-        (respond-tool thread nil))))
+        (respond-tool thread (map (list-values id) (function (op) (record/create "operation" op))))
+        (reject-tool thread))))
 (define-function request-work (thread source name args)
   (let fields (when (and (not (contains? arguments "--no-coordination")) (= (active-responder thread source) "assistant"))
                 (safe (coordination/request name args)))
-    (if fields (coordinate thread source fields) (respond-tool thread nil))))
+    (if fields (coordinate thread source fields) (reject-tool thread))))
 (export request-work)
 
 (define-function resume-requests (target)
