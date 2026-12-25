@@ -1610,6 +1610,19 @@ impl Evaluator {
         Some(key.clone())
     }
 
+    // symbol? aliases bel/symbol. It is a watched dependency, not a
+    // standalone library target, so also verify its body before inlining.
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    pub(super) fn standard_symbol_predicate(&self, predicate: &Value) -> bool {
+        thread_local! {
+            static SYMBOL: Value = crate::Reader::new(
+                "(lit clo nil (x) (= (type x) (quote symbol)))"
+            ).read_one().expect("bundled symbol predicate");
+        }
+        self.library.all.expected.get("symbol").is_some_and(|f| identical(f, predicate))
+            && SYMBOL.with(|source| base::aot::same_syntax(source, predicate))
+    }
+
     // The resumable path accepts only live, verified library calls.
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
     pub(super) fn list_walk_target(&mut self, target: &Value, stack: &Value, globe: &Value)
@@ -1617,7 +1630,7 @@ impl Evaluator {
     {
         let Value::Pair(pair) = target else { return None };
         let (name, Value::Closure(root)) = self.library.targets.get(&Rc::as_ptr(pair))? else { return None };
-        if !matches!(name.as_ref(), "len" | "rev" | "snoc" | "proper" | "string" | "find" | "some" | "all" | "keep" | "pair" | "no")
+        if !matches!(name.as_ref(), "len" | "rev" | "snoc" | "map" | "proper" | "string" | "find" | "some" | "all" | "keep" | "pair" | "no")
             || !self.library_definitions_current() || !self.private_controls_current()
             || !self.trusted_printer_image || base::function_observer::active()
             || self.bundled_compiler.as_ref()?.dependencies != Some(self.compiler_dependencies())

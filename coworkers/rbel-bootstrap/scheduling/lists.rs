@@ -12,6 +12,7 @@ enum Filter {
 
 enum Operation {
     Proper,
+    MapSymbol { last: Value },
     Take { items: Value, last: Value },
     Snoc { item: Value, last: Value },
     FindPair { return_suffix: bool },
@@ -80,6 +81,14 @@ fn operation(
                 last: Value::Nil,
             },
         )
+    } else if name.as_ref() == "map" {
+        let [predicate, items @ Value::Pair(_)] = fixed_fields(operands)? else {
+            return None;
+        };
+        if !e.standard_symbol_predicate(&predicate) {
+            return None;
+        }
+        (items, Operation::MapSymbol { last: Value::Nil })
     } else if matches!(name.as_ref(), "find" | "some" | "all" | "keep") {
         // These Bel operations take the predicate first.
         let [predicate, items @ Value::Pair(_)] = fixed_fields(operands)? else {
@@ -306,6 +315,10 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
+                    Operation::MapSymbol { last } => {
+                        let result = Value::truth(fields.0.type_name() == "symbol");
+                        push_copy(&mut self.output, last, &result);
+                    }
                     Operation::Take { items, last } => {
                         // Keep the typed traversal's 4096-digit admission limit.
                         // A short list still needs the complete whole check.
@@ -399,7 +412,10 @@ impl Walk {
             }
             Operation::AllPairs => Value::truth(true),
             Operation::FindPair { .. } => Value::Nil,
-            Operation::Reverse | Operation::Keep { .. } | Operation::Take { .. } => self.output,
+            Operation::Reverse
+            | Operation::Keep { .. }
+            | Operation::Take { .. }
+            | Operation::MapSymbol { .. } => self.output,
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
         };
         complete(e, self.call, result)
@@ -419,6 +435,42 @@ fn complete(e: &Evaluator, call: [Value; 6], result: Value) -> Step {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn map_symbol_checks_live_helpers_and_returns_improper_input_to_bel() {
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let binding = |e: &mut Evaluator, name: &str| {
+            let Value::Pair(cell) = e.public_cell(&symbol(name), &globe).unwrap() else {
+                unreachable!()
+            };
+            cell
+        };
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = binding(&mut e, "bel/map").borrow().1.clone();
+        let predicate = binding(&mut e, "symbol?").borrow().1.clone();
+        let input = Value::list(std::iter::repeat_n(symbol("x"), CHUNK + 1), symbol("dot"));
+        call[1] = list([predicate, input]);
+        let Some(Step::ListWalk(next)) = start(&mut e, &call, &globe) else {
+            panic!("expected a second batch")
+        };
+        let Step::Call(target, args) = next.advance(&e) else {
+            panic!("expected Bel fallback")
+        };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+        assert!(identical(&args[1], &call[1]));
+
+        for name in ["type", "=", "bel/map"] {
+            let cell = binding(&mut e, name);
+            let saved = cell.borrow().1.clone();
+            e.runtime_call("xdr", vec![Value::Pair(cell.clone()), symbol("changed")])
+                .unwrap();
+            assert!(start(&mut e, &call, &globe).is_none(), "{name}");
+            e.runtime_call("xdr", vec![Value::Pair(cell), saved])
+                .unwrap();
+            assert!(start(&mut e, &call, &globe).is_some(), "{name} restored");
+        }
+    }
 
     #[test]
     fn take_declines_a_late_invalid_digit_even_with_no_items() {

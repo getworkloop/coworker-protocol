@@ -550,7 +550,7 @@ fn inside_walk(op: &str) -> NonZeroUsize {
         "remove" => 1060,
         "bel/append" => 9,
         "bel/snoc" => 24,
-        "take" => 30,
+        "take" | "map" => 30,
         "=" => 40,
         _ => 64,
     })
@@ -562,6 +562,8 @@ fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
     } else if op == "=" {
         let xs = "x ".repeat(n);
         format!("(= '({xs}) '({xs}))")
+    } else if op == "map" {
+        format!("(map '({}) symbol?)", "x ".repeat(n))
     } else if op == "take" {
         format!("(take '({}) {})", "x ".repeat(n), n.min(2048))
     } else if op == "bel/snoc" {
@@ -584,6 +586,11 @@ fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
     match op {
         "find" | "any?" => assert!(value.items().unwrap().is_empty()),
         "filter" | "remove" => assert_eq!(value.items().unwrap().len(), n),
+        "map" => {
+            let items = value.items().unwrap();
+            assert_eq!(items.len(), n);
+            assert!(items.iter().all(|item| item.as_symbol() == Some("t")));
+        }
         "take" => {
             let items = value.items().unwrap();
             assert_eq!(items.len(), n.min(2048));
@@ -624,6 +631,7 @@ fn list_walks_charge_one_dispatch_per_256_cells() {
         "bel/snoc",
         "take",
         "=",
+        "map",
     ] {
         let mut first = None;
         for n in [255usize, 256, 257, 512, 513] {
@@ -668,6 +676,7 @@ fn short_request_finishes_inside_each_list_walk() {
         "bel/snoc",
         "take",
         "=",
+        "map",
     ] {
         let n = if op == "bel/append" { 2048 } else { 32768 };
         let Turn::Suspended(partial) = list_job(op, n).resume(inside_walk(op)).unwrap() else {
@@ -782,6 +791,7 @@ fn cancel_suspended_list_walk() {
         "bel/snoc",
         "take",
         "=",
+        "map",
     ] {
         let mut host = RbelHost::new().unwrap();
         let mut queue = HostScheduler::new(steps(1), inside_walk(op));
@@ -1200,4 +1210,24 @@ fn equality_fallback_after_a_batch_does_not_repeat_operand_effects() {
     let (mut host, result) = finish(host.start_evaluation(&form).unwrap());
     assert_eq!(result.as_symbol(), Some("t"));
     assert_eq!(host.eval_value("calls").unwrap().items().unwrap().len(), 1);
+}
+
+#[test]
+fn map_symbol_preserves_order_nil_and_callback_identity() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(set saved symbol?)").unwrap();
+    let form = format!("(map '({} nil (nested) 1 x) saved)", "x ".repeat(255));
+    let (mut host, result) = finish(host.start_evaluation(&form).unwrap());
+    let items = result.items().unwrap();
+    assert_eq!(items.len(), 259);
+    assert!(items[..256].iter().all(|v| v.as_symbol() == Some("t")));
+    assert!(items[256].items().unwrap().is_empty());
+    assert!(items[257].items().unwrap().is_empty());
+    assert_eq!(items[258].as_symbol(), Some("t"));
+
+    host.eval_value("(def symbol? (x) 'changed)").unwrap();
+    let (_, result) = finish(host.start_evaluation("(map '(a b) symbol?)").unwrap());
+    let items = result.items().unwrap();
+    assert_eq!(items.len(), 2);
+    assert!(items.iter().all(|v| v.as_symbol() == Some("changed")));
 }
