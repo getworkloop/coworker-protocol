@@ -1084,18 +1084,20 @@ impl Plan {
     pub(super) fn execute_turn(
         self, evaluator: &mut Evaluator, target: &Rc<super::Closure>, args: &[Value],
         machine: &mut super::Machine,
-        _budgeted: bool,
+        #[cfg(all(feature = "scheduling", rbel_startup_images))]
+        turn: Option<&mut super::scheduling::Budget>,
     ) -> Result<Option<Step>> {
         #[cfg(all(feature = "scheduling", rbel_startup_images))]
-        if _budgeted && std::ptr::fn_addr_eq(self.code, try_dispatch_applylit as Native) {
-            return dispatch_applylit(evaluator, args, machine.depth < 1700, true);
-        }
-        #[cfg(all(feature = "scheduling", rbel_startup_images))]
-        if _budgeted && std::ptr::fn_addr_eq(self.code, try_append as Native)
-            && evaluator.list_controls_current() && !super::function_observer::active()
-        {
-            if let Some(step) = lists::Append::start(target, args) {
-                return Ok(Some(step));
+        if let Some(turn) = turn {
+            if std::ptr::fn_addr_eq(self.code, try_dispatch_applylit as Native) {
+                return dispatch_applylit(evaluator, args, machine.depth < 1700, true);
+            }
+            if std::ptr::fn_addr_eq(self.code, try_append as Native)
+                && evaluator.list_controls_current() && !super::function_observer::active()
+            {
+                if let [prefix @ Value::Pair(_), tail] = args {
+                    return Ok(lists::Append::start(target, prefix, tail, &mut turn.append));
+                }
             }
         }
         self.execute(evaluator, target, args, machine)

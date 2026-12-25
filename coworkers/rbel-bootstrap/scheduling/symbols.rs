@@ -172,6 +172,8 @@ impl SymbolRead {
             fold: Default::default(),
             #[cfg(rbel_startup_images)]
             tail: None,
+            #[cfg(rbel_startup_images)]
+            append: None,
         }))
     }
 

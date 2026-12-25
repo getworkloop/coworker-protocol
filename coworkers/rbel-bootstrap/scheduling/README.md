@@ -67,7 +67,9 @@ These batches apply when the evaluator can verify the standard library definitio
 
 For a scheduled two-argument `(bel/append prefix tail)`, the compiled routine copies up to 256 prefix cells per dispatch. It shares each element and links the last fresh cell directly to the original tail. A 2,048-cell prefix takes eight copying dispatches.
 
-The compiled routine keeps the synchronous evaluator’s 2,048-cell limit. An improper or longer prefix can discard partial work and enter the original closure body. Long inputs may retry the compiled routine on successive suffixes. This bounds each copying batch and leaves the total cost of fallback open. Other arities and synchronous evaluation keep their existing paths.
+The compiled routine keeps the synchronous evaluator’s 2,048-cell limit. An improper or longer prefix enters the original closure body. When the limit interrupts a copy with more pairs left, the evaluation keeps the last 2,047 unpublished cells. If the same closure retries with the exact next suffix and no watched pair has changed, it copies one more cell to reach the limit again. The retry uses its own tail. A mismatch discards the saved copy.
+
+The ordinary recursive calls still count toward the depth limit. Very long inputs can still take many turns. Other arities and synchronous evaluation keep their existing paths.
 
 ## Native symbol conversions
 
