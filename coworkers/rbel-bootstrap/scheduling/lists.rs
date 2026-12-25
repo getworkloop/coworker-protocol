@@ -7,6 +7,7 @@ const CHUNK: usize = 256;
 
 enum Operation {
     Proper,
+    String { valid: bool },
     Reverse,
     Length(Value),
 }
@@ -32,6 +33,10 @@ pub(super) fn start(e: &mut Evaluator, args: &[Value], globe: &Value) -> Option<
         "proper" => {
             root.aot.for_evaluator(e)?;
             Operation::Proper
+        }
+        "string" => {
+            root.aot.for_evaluator(e)?;
+            Operation::String { valid: true }
         }
         "rev" => {
             // Reuse the insertion plan's live checks and cold expansion.
@@ -107,8 +112,13 @@ impl Walk {
             }
             let next = {
                 let fields = cell.borrow();
-                match &self.operation {
+                match &mut self.operation {
                     Operation::Proper => {}
+                    Operation::String { valid } => {
+                        // Bel checks properness first. Keep walking after a bad
+                        // character so a cyclic spine still goes back to Bel.
+                        *valid &= matches!(fields.0, Value::Character(_) | Value::Surrogate(_));
+                    }
                     Operation::Reverse => self.output = Value::pair(fields.0.clone(), self.output),
                     // Build the unary numerator along the way. The last
                     // digit shares the live i1 cell just like build_integer.
@@ -130,6 +140,7 @@ impl Walk {
         let proper = matches!(self.cursor, Value::Nil);
         let result = match self.operation {
             Operation::Proper => Value::truth(proper),
+            Operation::String { valid } => Value::truth(proper && valid),
             _ if !proper => return self.decline(e),
             Operation::Reverse => self.output,
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
