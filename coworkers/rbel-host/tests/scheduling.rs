@@ -549,6 +549,7 @@ fn inside_walk(op: &str) -> NonZeroUsize {
     steps(match op {
         "remove" => 1060,
         "bel/append" => 9,
+        "bel/snoc" => 24,
         _ => 64,
     })
 }
@@ -556,6 +557,8 @@ fn inside_walk(op: &str) -> NonZeroUsize {
 fn list_job(op: &str, n: usize) -> rbel_host::Evaluation {
     let input = if op == "bel/append" {
         format!("(bel/append '({}) '(end))", "x ".repeat(n))
+    } else if op == "bel/snoc" {
+        format!("(bel/snoc '({}) 'end)", "x ".repeat(n))
     } else if op == "remove" {
         format!("(remove '({}) 'z)", "x ".repeat(n))
     } else if matches!(op, "all?" | "filter") {
@@ -574,7 +577,7 @@ fn check_list_result(op: &str, n: usize, value: rbel_host::RbelValue) {
     match op {
         "find" | "any?" => assert!(value.items().unwrap().is_empty()),
         "filter" | "remove" => assert_eq!(value.items().unwrap().len(), n),
-        "bel/append" => {
+        "bel/append" | "bel/snoc" => {
             let items = value.items().unwrap();
             assert_eq!(items.len(), n + 1);
             assert!(items[..n].iter().all(|item| item.as_symbol() == Some("x")));
@@ -606,6 +609,7 @@ fn list_walks_charge_one_dispatch_per_256_cells() {
         "filter",
         "remove",
         "bel/append",
+        "bel/snoc",
     ] {
         let mut first = None;
         for n in [255usize, 256, 257, 512, 513] {
@@ -647,6 +651,7 @@ fn short_request_finishes_inside_each_list_walk() {
         "filter",
         "remove",
         "bel/append",
+        "bel/snoc",
     ] {
         let n = if op == "bel/append" { 2048 } else { 32768 };
         let Turn::Suspended(partial) = list_job(op, n).resume(inside_walk(op)).unwrap() else {
@@ -758,6 +763,7 @@ fn cancel_suspended_list_walk() {
         "filter",
         "remove",
         "bel/append",
+        "bel/snoc",
     ] {
         let mut host = RbelHost::new().unwrap();
         let mut queue = HostScheduler::new(steps(1), inside_walk(op));
@@ -1044,4 +1050,33 @@ fn append_retries_reuse_the_prefix_across_single_dispatch_turns() {
         }
     }
     panic!("append kept recopying its prefix")
+}
+
+#[test]
+fn snoc_copies_the_prefix_and_keeps_a_pair_as_one_item() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value(&format!(
+        "(set prefix '((head) {}) item '(a b))",
+        "x ".repeat(2048)
+    ))
+    .unwrap();
+    let (mut host, joined) = finish(
+        host.start_evaluation("(set joined (bel/snoc prefix item))")
+            .unwrap(),
+    );
+    assert_eq!(joined.items().unwrap().len(), 2050);
+    for form in [
+        "(not (identical? joined prefix))",
+        "(identical? (first joined) (first prefix))",
+        "(identical? (first (drop joined 2049)) item)",
+    ] {
+        assert_eq!(
+            host.eval_value(form).unwrap().as_symbol(),
+            Some("t"),
+            "{form}"
+        );
+    }
+    host.eval_value("(def bel/snoc (xs x) 'changed)").unwrap();
+    let (_, result) = finish(host.start_evaluation("(bel/snoc prefix item)").unwrap());
+    assert_eq!(result.as_symbol(), Some("changed"));
 }

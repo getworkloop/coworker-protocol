@@ -63,6 +63,12 @@ If any of these operations reaches an improper tail, it falls back to Bel for er
 
 These batches apply when the evaluator can verify the standard library definitions and execution context. Redefinitions, tracing through selected function profiles, nested evaluation and other execution paths may use ordinary evaluation. Parsing, releasing lists and cancelling the owning host remain synchronous.
 
+## Adding a final item
+
+The standard two-argument `(bel/snoc prefix item)` normally runs its nested append inside a single library call. For scheduled calls, the list walker checks the same private helper and live dependencies used by the reverse plan. It copies up to 256 prefix cells per dispatch and adds one fresh cell containing the item. A list-valued item stays a single element.
+
+A 2,048-cell prefix takes 31 dispatches including evaluation. At 2,049 cells the walker continues for one more batch. The private compiled append limit below applies to a separate path. Other arities, empty prefixes and unrecognized helpers keep their ordinary paths. Improper lists return to Bel for error handling.
+
 ## Compiled append
 
 For a scheduled two-argument `(bel/append prefix tail)`, the compiled routine copies up to 256 prefix cells per dispatch. It shares each element and links the last fresh cell directly to the original tail. A 2,048-cell prefix takes eight copying dispatches.
