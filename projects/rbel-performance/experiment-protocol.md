@@ -26,9 +26,7 @@ check which strategy the caller actually used in a separate diagnostic run.
 Time the same caller with diagnostics off and PGO held fixed. Report a
 control win separately from any change in application latency.
 
-Planner rules can follow the ordinary PR process. Request
-[VM owner review](../../coworkers/rbel-bootstrap/README.md#who-reviews-changes)
-for any accompanying changes to the evaluator, including guards and fallback.
+Planner and VM changes follow the [ordinary PR process](../../coworkers/rbel-bootstrap/README.md#who-reviews-changes).
 
 ### Schedule the machines
 
