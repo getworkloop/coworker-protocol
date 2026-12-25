@@ -505,16 +505,18 @@ The reader matches literal text and leaves any following input for its caller.
 ```
 
 The first character tells us what kind of JSON value follows. We keep that
-kind long enough to distinguish `false` from `null`.
+kind as a symbol so we can distinguish `false` from `null` even when both
+produce `nil`. JSON Schema uses text for type names. The reader and writer
+convert each checked type to a symbol when they use it.
 
 ```rbel code=json-value-kind
-(def json/reader/kind (character)
-  (if (bel/id character (bel/car "\"")) "string"
-      (bel/id character \[) "array"
-      (bel/id character \{) "object"
-      (or (bel/id character \-) (std/json/reader/digit? character)) "number"
-      (bel/in character \t \f) "boolean"
-      (bel/id character \n) "null"
+(define-function json/reader/kind (character)
+  (if (bel/id character (bel/car "\"")) 'string
+      (bel/id character \[) 'array
+      (bel/id character \{) 'object
+      (or (bel/id character \-) (std/json/reader/digit? character)) 'number
+      (bel/in character \t \f) 'boolean
+      (bel/id character \n) 'null
       (bel/err "Expected a JSON value")))
 (export json/reader/kind)
 
@@ -524,20 +526,20 @@ kind long enough to distinguish `false` from `null`.
 
 ```rbel example=json-value-kind-boolean
 (std/json/reader/kind \f)
-=> "boolean"
+=> boolean
 ```
 
 ```rbel example=json-value-kind-null
 (std/json/reader/kind \n)
-=> "null"
+=> null
 ```
 
 Scalar kinds delegate to the reader that knows how to consume them.
 
 ```rbel code=json-read-kind
-(def json/reader/read-scalar (kind text)
-  (if (= kind "string") (std/json/reader/string text)
-      (= kind "number") (std/json/reader/number text)
+(define-function json/reader/read-scalar (kind text)
+  (if (= kind 'string) (std/json/reader/string text)
+      (= kind 'number) (std/json/reader/number text)
       (bel/id (bel/car text) \t) (std/json/reader/literal-value text "true" t)
       (bel/id (bel/car text) \f) (std/json/reader/literal-value text "false" nil)
       (std/json/reader/literal-value text "null" nil)))
@@ -625,28 +627,28 @@ caller can read the next delimiter. Then `node-value` checks the
 expected type, converts the children and applies any `on-read` function.
 
 ```rbel code=json-read-nodes
-(def json/reader/node (text)
+(define-function json/reader/node (text)
   (let text (std/json/reader/skip-whitespace text)
     (if (not text) (bel/err "Expected a JSON value"))
     (if (not (bel/id std/json/reader/kind std/json/reader/default-kind))
         (let kind (std/json/reader/kind (bel/car text))
           (let (value remaining)
-               (if (= kind "array") (std/json/reader/node-array text)
-                   (= kind "object") (std/json/reader/node-object text)
+               (if (= kind 'array) (std/json/reader/node-array text)
+                   (= kind 'object) (std/json/reader/node-object text)
                    (std/json/reader/read-scalar kind text))
             (list (list kind value) remaining)))
         (and (bel/id std/json/reader/node-object std/json/reader/default-node-object)
              (bel/id (bel/car text) \{) (bel/cdr text) (bel/id (second text) \}))
-        (list (list "object" nil) (drop text 2))
+        (list (list 'object nil) (drop text 2))
         (and (bel/id std/json/reader/node-array std/json/reader/default-node-array)
              (bel/id (bel/car text) \[) (bel/cdr text) (bel/id (second text) \]))
-        (list (list "array" nil) (drop text 2))
+        (list (list 'array nil) (drop text 2))
         (bel/id (bel/car text) \{)
         (let (value remaining) (std/json/reader/node-object text)
-          (list (list "object" value) remaining))
+          (list (list 'object value) remaining))
         (bel/id (bel/car text) \[)
         (let (value remaining) (std/json/reader/node-array text)
-          (list (list "array" value) remaining))
+          (list (list 'array value) remaining))
         (let kind (std/json/reader/kind (bel/car text))
           (let (value remaining) (std/json/reader/read-scalar kind text)
             (list (list kind value) remaining))))))
@@ -702,30 +704,36 @@ expected type, converts the children and applies any `on-read` function.
   (or (= kind '("string" "null")) (= kind '("null" "string"))))
 (export json/reader/nullable-string?)
 
-(def json/reader/node-value (node (o schema) (o conversion))
+(define-function schema-kind (schema)
+  (let name (record/get schema "type")
+    (if (not name) nil
+        (std/json/reader/nullable-string? name) 'nullable-string
+        (text-to-symbol name))))
+
+(define-function json/reader/node-value (node (o schema) (o conversion))
   (if (bel/id schema 'false) (bel/err 'json-schema-mismatch))
   (if (bel/id schema t) (set schema nil))
   (bel/withs ((kind raw) node
-          expected (record/get schema "type"))
+          expected (schema-kind schema))
     (if (and expected (not (= expected kind))
-             (not (and (std/json/reader/nullable-string? expected) (bel/in kind "null" "string")))
-             (not (and (= expected "integer") (= kind "number")
+             (not (and (= expected 'nullable-string) (bel/in kind 'null 'string)))
+             (not (and (= expected 'integer) (= kind 'number)
                       (or (rbel/integer/compact? raw) (integer? raw)))))
         (bel/err 'json-schema-mismatch))
     (let value
-         (if (= kind "array")
+         (if (= kind 'array)
              (map raw
                   (fn (item)
                     (std/json/reader/node-value item (record/get schema "items")
                                                 (record/get conversion 'items))))
-             (= kind "object")
+             (= kind 'object)
              (map raw
                   (fn ((key item))
                     (list key (std/json/reader/node-value
                                 item (record/get (record/get schema "properties") key)
                                 (record/get (record/get conversion 'properties) key)))))
              raw)
-      (if (= kind "object") (std/json/check-required value schema))
+      (if (= kind 'object) (std/json/check-required value schema))
       (let revive (record/get conversion 'on-read)
         (if revive (revive value) value)))))
 (export json/reader/node-value)
@@ -872,23 +880,23 @@ Encoding still requires enough type information to choose a JSON representation.
 
 ```rbel code=json-external-schema
 (define-function schema-strings ((kind items))
-  (unless (= kind "array") (error 'expected-schema-strings))
+  (unless (= kind 'array) (error 'expected-schema-strings))
   (map items (function ((type text))
-    (unless (= type "string") (error 'expected-schema-string))
+    (unless (= type 'string) (error 'expected-schema-string))
     text)))
 
 (define-function external-schema ((kind value))
-  (if (= kind "boolean") (or value 'false)
-      (= kind "object")
+  (if (= kind 'boolean) (or value 'false)
+      (= kind 'object)
         (map value (function ((key item))
           (let (type raw) item
             (list key
               (if (= key "items") (external-schema item)
                   (= key "properties")
-                    (do (unless (= type "object") (error 'invalid-json-schema-properties))
+                    (do (unless (= type 'object) (error 'invalid-json-schema-properties))
                         (map raw (function ((name child)) (list name (external-schema child)))))
                   (= key "required") (schema-strings item)
-                  (= key "type") (if (= type "string") raw (schema-strings item))
+                  (= key "type") (if (= type 'string) raw (schema-strings item))
                   (error 'unsupported-json-schema-keyword))))))
       (error 'invalid-json-schema)))
 
@@ -899,6 +907,17 @@ Encoding still requires enough type information to choose a JSON representation.
       (std/json/reader/check-schema schema)
       schema)))
 (export json/schema/decode)
+```
+
+A schema keeps its external spelling even when the reader uses the same
+type to distinguish a false value from a null value.
+
+```rbel example=json-kind-and-schema
+(let schema (std/json/schema/decode "{\"type\":\"boolean\"}")
+  (list (first (first (std/json/reader/node "false")))
+        (record/get schema "type")
+        (std/json/encode (std/json/decode "false" schema) schema)))
+=> (boolean "boolean" "false")
 ```
 
 ### Decode a complete value
@@ -1339,23 +1358,23 @@ The schema selects how to turn an RBel value into a JSON value.
 (define-function json/writer/value (value schema)
   (if (bel/id schema 'false) (bel/err 'json-schema-mismatch))
   (if (bel/id schema t) (set schema nil))
-  (let type (record/get schema "type")
-    (if (std/json/reader/nullable-string? type)
-        (set type (if value "string" "null")))
-    (if (= type "string")
+  (let type (schema-kind schema)
+    (if (= type 'nullable-string)
+        (set type (if value 'string 'null)))
+    (if (= type 'string)
         (if (string? value) (writer-quote value) (bel/err 'json-schema-mismatch))
-        (= type "boolean")
+        (= type 'boolean)
         (if (bel/id value t) "true" (not value) "false" (bel/err 'json-schema-mismatch))
-        (= type "integer")
+        (= type 'integer)
         (if (integer? value) (std/json/writer/integer value)
             (bel/err 'json-schema-mismatch))
-        (= type "number")
+        (= type 'number)
         (std/json/writer/number value)
-        (= type "null")
+        (= type 'null)
         (if (not value) "null" (bel/err 'json-schema-mismatch))
-        (= type "array")
+        (= type 'array)
         (std/json/writer/array value (record/get schema "items"))
-        (= type "object")
+        (= type 'object)
         (std/json/writer/object value schema)
         (bel/err 'unsupported-json-encoding-schema))))
 (export json/writer/value)

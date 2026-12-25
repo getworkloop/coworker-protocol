@@ -428,7 +428,7 @@ mod tests {
               (list kept rest (bel/id (bel/car kept) (bel/caddr rows)) (bel/id (bel/cadr kept) (bel/cadr rows))
                     (bel/id (bel/car (bel/car kept)) (bel/car (bel/car rows))))))"#);
         crate::assert_value(&result,
-            r#"((("active" ("boolean" t)) ("owner" ("string" "Ada"))) "!" t t nil)"#);
+            r#"((("active" (boolean t)) ("owner" (string "Ada"))) "!" t t nil)"#);
         // The two opposite traversals each see all three input rows.
         if std::env::var_os("RBEL_AOT_DISABLE").is_none() { assert_eq!(MAPPED.get(), 6); }
     }
