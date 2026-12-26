@@ -16,11 +16,18 @@ The game master asks Codex for a player reply and the complete updated notes.
 Both fields are strings, so notes can carry Markdown and RBel examples as text.
 
 ```rbel code=gm-output-schema pending
+(set text-adventuring/gm-response-schema
+  (list (json/schema/types/object)
+        (json/schema/properties
+          (json/schema/property "reply" (json/schema/types/string))
+          (json/schema/property "notes" (json/schema/types/string)))
+        (json/schema/required "reply" "notes")))
+
+; Ask Codex for exactly these fields. The host decoder checks the
+; required fields and their types without the additionalProperties keyword.
 (set text-adventuring/gm-output-schema
-  '(object ("type" "object") ("additionalProperties" false)
-     ("properties" (object ("reply" (object ("type" "string")))
-                           ("notes" (object ("type" "string")))))
-     ("required" (array "reply" "notes"))))
+  (append text-adventuring/gm-response-schema
+          (list (json/schema/reject-additional-properties))))
 
 ```
 
@@ -39,27 +46,23 @@ The game master looks up notes by conversation and tool declarations. After
 checking the reply and notes, it saves the notes and returns the reply to CWR.
 
 ```rbel code=gm-live-turn pending
-(def text-adventuring/codex-live-text (conversation-key prompt (o tools) (o callback) (o instructions))
-  (withs (key (list conversation-key tools)
-          notes (record/get text-adventuring/private-gm-notes key "")
-          result (json/decode
-                   (codex/turn conversation-key
-                     (fn (thread fresh)
-                       (append (if (string? prompt) prompt (prompt thread fresh))
-                         (list \lf) "Private GM notes from earlier turns:" (list \lf)
-                         notes))
-                     tools callback text-adventuring/gm-output-schema codex/progress
-                     (append instructions (list \lf) text-adventuring/gm-notes-instructions))
-                   (list (json/schema/types/object)
-                         (json/schema/properties
-                           (json/schema/property "reply" (json/schema/types/string))
-                           (json/schema/property "notes" (json/schema/types/string)))
-                         (json/schema/required "reply" "notes")))
-          reply (record/get result "reply")
-          updated (record/get result "notes"))
-    (if (not (codex/text-p reply))
-        (err 'invalid-game-master-output))
+(define-function text-adventuring/codex-live-text
+    (conversation-key prompt (optional tools) (optional callback) (optional instructions))
+  (with (key (list conversation-key tools)
+         notes (record/get text-adventuring/private-gm-notes key "")
+         result (json/decode
+                  (codex/turn conversation-key
+                    (function (thread fresh)
+                      (append (if (string? prompt) prompt (prompt thread fresh))
+                        (list \lf) "Private GM notes from earlier turns:" (list \lf)
+                        notes))
+                    tools callback text-adventuring/gm-output-schema codex/progress
+                    (append instructions (list \lf) text-adventuring/gm-notes-instructions))
+                  text-adventuring/gm-response-schema)
+         reply (record/get result "reply")
+         updated (record/get result "notes"))
+    (unless (codex/text-p reply) (error 'invalid-game-master-output))
     (set text-adventuring/private-gm-notes
-      (put key (list updated) text-adventuring/private-gm-notes))
+      (record/with text-adventuring/private-gm-notes key updated))
     reply))
 ```
