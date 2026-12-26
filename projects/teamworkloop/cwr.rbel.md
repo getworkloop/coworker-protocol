@@ -1372,35 +1372,46 @@ scheduled deliveries nor coworker posts can delegate a member's authority.
 
 ```rbel code=scheduler-actions
 (set schedule-actions
-  '(("@scheduler--create--schedule" "Schedule Assistant here only on explicit request. Supply future Unix milliseconds and optionally a whole-minute interval in milliseconds. One schedule per message. Confirm the returned ID and time."
-       (("due_ms" (("type" "integer") ("required" t)))
-        ("instruction" (("type" "string") ("required" t)))
-        ("interval_ms" (("type" "integer")))))
-    ("@scheduler--list--schedules" "List this requester's cancellable schedules here as [conversation,id,instruction,due_ms,interval_ms,status]." ())
-    ("@scheduler--get--schedule" "Inspect this requester's schedule here by ID."
-       (("id" (("type" "string") ("required" t)))))
-    ("@scheduler--cancel--schedule" "Cancel this requester's future runs here by ID. A queued or running turn may still finish."
-       (("id" (("type" "string") ("required" t)))))))
-(define-function schedule-offer ((address description fields))
-  (record/create "address" address "description" description "input" (or fields 'empty-list)
-    "output" (if (= address "@scheduler--list--schedules") '(("schedules" "array"))
-                 '(("id" "string") ("status" "string") ("due_ms" "integer")
-                   ("interval_ms" "integer") ("instruction" "string")))
-    "progress" 'null))
+  '((create--schedule "Schedule Assistant here only on explicit request. Supply future Unix milliseconds and optionally a whole-minute interval in milliseconds. One schedule per message. Confirm the returned ID and time."
+       ((due_ms integer required) (instruction string required) (interval_ms integer ())))
+    (list--schedules "List this requester's cancellable schedules here as [conversation,id,instruction,due_ms,interval_ms,status]."
+       ())
+    (get--schedule "Inspect this requester's schedule here by ID."
+       ((id string required)))
+    (cancel--schedule "Cancel this requester's future runs here by ID. A queued or running turn may still finish."
+       ((id string required)))))
 
-(define-function schedule-action (caller target source address fields now)
+(define-function schedule-address (action)
+  (append "@scheduler--" (symbol-to-text action)))
+```
+
+The private pipe uses `empty-list` for discovery and scheduler requests
+with no fields and for replies with no work updates. Decode it only in
+those slots.
+
+```rbel code=list-field
+(define-function read--list-field (value)
+  (unless (identical? value 'empty-list) value))
+```
+
+Use the fields in each offer to recognize its inputs. The active turn
+supplies the owner and conversation, so callers cannot specify either.
+
+```rbel code=schedule-action
+(define-function schedule-action (caller target source (action description inputs) input now)
   (with (name (symbol-to-text caller)
-         create (= address "@scheduler--create--schedule")
-         cancel (= address "@scheduler--cancel--schedule"))
-    (if (= address "@scheduler--list--schedules")
+         fields (action-fields (map inputs first) (if inputs input (read--list-field input)))
+         create (identical? action 'create--schedule)
+         cancel (identical? action 'cancel--schedule))
+    (if (identical? action 'list--schedules)
         (list 200 (record/create "schedules"
           (or (filter (schedules name) (function (row) (= (third target) (first row)))) 'empty-list)))
-        (with (key (if create (append "chat:" (rbel/integer/to-text source)) (record/get fields "id"))
+        (with (key (if create (append "chat:" (rbel/integer/to-text source)) (record/get fields 'id))
                ref (cwr/create--ref instance 'schedule (list caller key))
                old (saved-data draft-graph ref)
-               due (record/get fields "due_ms")
-               step (record/get fields "interval_ms")
-               instruction (record/get fields "instruction"))
+               due (record/get fields 'due_ms)
+               step (record/get fields 'interval_ms)
+               instruction (record/get fields 'instruction))
           (if (and old (not (= target (record/get old 'target)))) '(404 "not-found")
               (and create old (not (and (= due (record/get old 'due))
                                         (= instruction (record/get old 'instruction))
@@ -1455,15 +1466,16 @@ responder can discover its own conversation actions.
                             (cwr/create--ref instance 'message source)))
       (error 'permission-denied))
     (with (caller (record/get (saved-data instance parent) 'caller_ref)
+           schedule (find schedule-actions (function (item) (= address (schedule-address (first item)))))
            scheduler? (and (identical? actor 'assistant) (contains? room-members caller)
-                           (or (identical? address 'offers) (get address schedule-actions))
+                           (or (identical? address 'offers) schedule)
                            (can-schedule? (symbol-to-text caller) target)))
       (if (identical? address 'offers)
           (list 'offers prefix source version
                 (when observation (list offered observation))
                 (when reaction (list reaction-address reaction)) scheduler?)
           scheduler?
-          (schedule-action caller target source address input now)
+          (schedule-action caller target source schedule input now)
           spec (participant-action (responder-reader actor) target
                  (action-fields (participant-keys spec) input) (first spec))
           (and reaction (= address reaction-address))
@@ -1790,13 +1802,7 @@ The remaining commands share positional slots. For a send, the first
 four values are the operation, sender, request key and text. The next
 value selects the conversation and defaults to room 1.
 
-The private pipe uses `empty-list` for a discovery request with no
-fields or a reply with no work updates. Decode it only in those slots.
-
 ```rbel code=positional
-(define-function read--list-field (value)
-  (unless (identical? value 'empty-list) value))
-
 (define-function handle--positional-command (args enabled)
   (let (op name key text . extra) (append args '(nil nil nil nil))
     (with (n (or (first extra) 1)
@@ -1954,6 +1960,18 @@ use the host's schema names. None of these actions reports progress.
               ("emoji" (("type" "string") ("required" t))))
     "output" '(("checkpoint_ref" "integer"))
     "progress" 'null "message" source "version" version))
+
+(define-function schedule-offer ((action description inputs))
+  (record/create "address" (schedule-address action) "description" description
+    "input" (or (map inputs (function ((key type required))
+                  (list (symbol-to-text key)
+                    (append (record/create "type" (symbol-to-text type))
+                            (when required '(("required" t)))))))
+                'empty-list)
+    "output" (if (identical? action 'list--schedules) '(("schedules" "array"))
+                 '(("id" "string") ("status" "string") ("due_ms" "integer")
+                   ("interval_ms" "integer") ("instruction" "string")))
+    "progress" 'null))
 
 (define-function offer-details (prefix spec)
   (with ((action description output required optional) spec
