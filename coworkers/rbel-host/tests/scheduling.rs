@@ -1139,6 +1139,27 @@ fn snoc_copies_the_prefix_and_keeps_a_pair_as_one_item() {
 }
 
 #[test]
+fn writing_the_same_unit_through_a_length_keeps_reads_bounded() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value("(set size (length \"xx\"))").unwrap();
+    host.eval_value("(set xs (second (bel/numr size)))").unwrap();
+    host.eval_value("(bel/xar (drop xs 1) 't)").unwrap();
+    let Turn::Complete(mut host, first) = host
+        .start_evaluation("(first xs)")
+        .unwrap()
+        .resume(steps(32))
+        .unwrap()
+    else {
+        panic!("reading the fresh digit fell back after an unchanged unit write")
+    };
+    assert_eq!(first.as_symbol(), Some("t"));
+    let problem = host
+        .eval_value("(bel/eif msg (bel/car 'bad) msg nil)")
+        .unwrap();
+    assert_eq!(problem.as_symbol(), Some("expected a pair"));
+}
+
+#[test]
 fn take_checks_the_count_even_when_the_input_ends_early() {
     // Use a fresh host for each case. Build the count before starting
     // the job so the reader and length traversal are outside the budget.
