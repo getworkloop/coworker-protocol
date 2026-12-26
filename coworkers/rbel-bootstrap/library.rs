@@ -1556,7 +1556,9 @@ impl Evaluator {
         // matches() above has verified the binding but the table can
         // still be edited in place. Walk the bounded snapshot in lockstep.
         let expected = self.library.comparison_registry.as_ref()?;
-        let mut live = self.library.all.expected.get("comfns").cloned()
+        let mut live = self.library.all.expected.get("comfns")
+            .or_else(|| self.library.all.public_bindings().get("bel/comfns"))
+            .cloned()
             .or_else(|| value_for(&symbol("bel/comfns"), globe.clone()))?;
         for (link, entry, predicate, compare) in expected {
             if !identical(&live, link) { return None; }
@@ -2911,6 +2913,33 @@ mod tests {
 
         evaluate(&mut evaluator, "(set bel/numi (fn (value) bel/srone))");
         assert!(matches!(evaluator.fast_library(&call).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn whole_order_observes_public_registry_rebinding() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let key = symbol("bel/comfns");
+        let binding = association(&key, globe.clone()).unwrap();
+        let table = value_for(&key, globe.clone()).unwrap();
+        assert!(e.library.all.expected.get("comfns").is_none());
+        assert!(identical(&table, &e.library.all.public_bindings()["bel/comfns"]));
+        assert!(e.check_whole_order(&globe).is_some());
+        peer.runtime_call("xdr", vec![binding.clone(), Value::Nil]).unwrap();
+        assert!(e.check_whole_order(&globe).is_none());
+        peer.runtime_call("xdr", vec![binding.clone(), table]).unwrap();
+        assert!(e.check_whole_order(&globe).is_some());
+
+        // Without a proof for the qualified name, consult the live cell.
+        e.library.all.public.as_mut().unwrap().remove("bel/comfns");
+        e.library.all.checked = None;
+        assert!(e.check_whole_order(&globe).is_some());
+        peer.runtime_call("xdr", vec![binding, Value::Nil]).unwrap();
+        assert!(e.library.matches(&globe));
+        assert!(e.check_whole_order(&globe).is_none());
     }
 
     #[test]
