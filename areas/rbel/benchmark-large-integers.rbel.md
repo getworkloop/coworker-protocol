@@ -57,6 +57,28 @@ result to text. The second converts a count prepared in advance.
 => "65536"
 ```
 
+## Use a count
+
+Compare the first case with `integer-count-and-print` to see how adding one
+affects the cost of reporting a count. The second checks the length against
+a limit prepared before timing and returns a boolean, so it skips decimal
+output.
+
+```rbel code
+(set bench/count-step (rbel/integer/from-text "1"))
+(set bench/count-limit (rbel/integer/from-text "65537"))
+```
+
+```rbel id=integer-count-next example
+(rbel/integer/to-text (+ bench/count-step (length bench/count-input)))
+=> "65537"
+```
+
+```rbel id=integer-count-limit example
+(<= (length bench/count-input) bench/count-limit)
+=> t
+```
+
 ## Sample results
 
 On macOS 27.2.1 arm64, five samples of the optimized build at `42c2c58`
