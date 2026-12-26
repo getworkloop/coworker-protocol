@@ -756,9 +756,16 @@ mod tests {
             assert!(start(&mut e, &call, &globe).is_none());
         }
         let limit = compact(&(DIGIT_BATCH + 1).to_string());
-        call[1] = list([a.clone(), number(1, Value::Nil)]);
+        let short = number(crate::eval::planner::TREE_INTEGER_LIMIT, Value::Nil);
+        call[1] = list([short.clone(), number(1, Value::Nil)]);
         assert!(start(&mut e, &call, &globe).is_none());
         for (left, right, expected) in [
+            (b.clone(), short.clone(), Some(false)),
+            (short.clone(), b.clone(), Some(true)),
+            (number(0, Value::Nil), b.clone(), Some(true)),
+            (b.clone(), number(0, Value::Nil), Some(false)),
+            (number(DIGIT_BATCH, list([symbol("bad")])), short.clone(), None),
+            (short, number(DIGIT_BATCH, symbol("dot")), None),
             (b.clone(), limit.clone(), Some(true)),
             (limit.clone(), b.clone(), Some(true)),
             (b.clone(), compact("0"), Some(false)),
