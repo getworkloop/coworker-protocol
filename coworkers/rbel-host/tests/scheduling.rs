@@ -1158,6 +1158,26 @@ fn count_text_yields_during_conversion_and_reads_edited_digits() {
 }
 
 #[test]
+fn count_text_late_fallback_does_not_repeat_argument_effects() {
+    let mut host = RbelHost::new().unwrap();
+    // The first batch ends immediately before the shared cell. Editing
+    // that digit forces the resumed walk to return to the Bel formatter.
+    host.eval_value("(set tail-cell (list 't) visits nil)").unwrap();
+    host.eval_value(&format!(
+        "(set size (list 'lit 'num (list '+ (bel/append '({}) tail-cell) '(t)) '(+ nil (t))))",
+        "t ".repeat(1024)
+    ))
+    .unwrap();
+    host.eval_value("(bel/xar tail-cell 'other)").unwrap();
+    let form = "(rbel/integer/to-text (do (set visits (bel/cons 'seen visits)) size))";
+    let (mut host, result) = finish(host.start_evaluation(form).unwrap());
+    assert_eq!(result.as_text().unwrap(), "1025");
+    let visits = host.eval_value("visits").unwrap().items().unwrap();
+    assert_eq!(visits.len(), 1);
+    assert_eq!(visits[0].as_symbol(), Some("seen"));
+}
+
+#[test]
 fn take_checks_the_count_even_when_the_input_ends_early() {
     // Use a fresh host for each case. Build the count before starting
     // the job so the reader and length traversal are outside the budget.
