@@ -43,6 +43,19 @@ Editing an integer through its real component changes its printed digits.
 => t
 ```
 
+Each conversion of a list length returns fresh text. Editing the numerator
+changes the next conversion and leaves both earlier strings intact.
+
+```rbel example=list-length-text-reflects-live-digits
+(let n (length (second (bel/numr (rbel/integer/from-text "1025"))))
+  (let first-text (rbel/integer/to-text n)
+    (bel/xar first-text \9)
+    (let next-text (rbel/integer/to-text n)
+      (bel/xdr (second (bel/numr n)) nil)
+      (list first-text next-text (rbel/integer/to-text n)))))
+=> ("9025" "1025" "1")
+```
+
 Editing the imaginary component changes the number and prevents decimal rendering.
 
 ```rbel example=compact-imaginary-part-is-live
