@@ -21,7 +21,8 @@ enum Operation {
     String { valid: bool },
     Reverse,
     Length(Value),
-    CountText,
+    CountText(Value),
+    ReleaseCount,
 }
 
 pub(in crate::eval::base) struct Walk {
@@ -65,7 +66,7 @@ fn operation(
             if unary_length(digits.clone(), crate::eval::planner::TREE_INTEGER_LIMIT).is_some() {
                 return None;
             }
-            return Some((digits, Operation::CountText));
+            return Some((digits.clone(), Operation::CountText(digits)));
         }
         // take calls bel/first with the count first. Drive the walk with
         // its unary digits so a finite count can also bound a cyclic input.
@@ -311,9 +312,12 @@ impl Append {
 
 impl Walk {
     pub(in crate::eval::base) fn advance(mut self: Box<Self>, e: &Evaluator) -> Step {
+        if matches!(self.operation, Operation::ReleaseCount) {
+            return self.release_count(e);
+        }
         // Checking a unary digit only reads its tag. Amortize suspension
         // across more cells than the walks that allocate list output.
-        let batch = if matches!(self.operation, Operation::CountText) { 4 * CHUNK } else { CHUNK };
+        let batch = if matches!(self.operation, Operation::CountText(_)) { 4 * CHUNK } else { CHUNK };
         for _ in 0..batch {
             let Value::Pair(cell) = &self.cursor else {
                 break;
@@ -330,7 +334,8 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
-                    Operation::CountText => {
+                    Operation::ReleaseCount => unreachable!(),
+                    Operation::CountText(_) => {
                         if !named(&fields.0, "t") {
                             drop(fields);
                             return self.decline(e);
@@ -437,15 +442,36 @@ impl Walk {
             | Operation::Keep { .. }
             | Operation::Take { .. }
             | Operation::MapSymbol { .. } => self.output,
-            Operation::CountText => {
+            Operation::ReleaseCount => unreachable!(),
+            Operation::CountText(ref digits) => {
                 if self.count <= crate::eval::planner::TREE_INTEGER_LIMIT {
                     return self.decline(e);
                 }
-                crate::eval::text_value(&self.count.to_string())
+                // Only now is fallback impossible. Keep the numerator alive
+                // while dropping the original operands and their wrappers.
+                self.cursor = digits.clone();
+                self.operation = Operation::ReleaseCount;
+                self.call[1] = Value::Nil;
+                return self.release_count(e);
             }
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
         };
         complete(e, self.call, result)
+    }
+
+    fn release_count(mut self: Box<Self>, e: &Evaluator) -> Step {
+        for _ in 0..4 * CHUNK {
+            let Value::Pair(cell) = &self.cursor else { break };
+            // A shared suffix belongs to its other owner. Retain the next
+            // cell before dropping this one so Pair::drop stops after one.
+            if Rc::strong_count(cell) != 1 { break; }
+            let next = cell.borrow().1.clone();
+            self.cursor = next;
+        }
+        if matches!(&self.cursor, Value::Pair(cell) if Rc::strong_count(cell) == 1) {
+            return Step::ListWalk(self);
+        }
+        complete(e, self.call, crate::eval::text_value(&self.count.to_string()))
     }
 
     fn decline(&self, e: &Evaluator) -> Step {
@@ -497,6 +523,45 @@ mod tests {
                 .unwrap();
             assert!(start(&mut e, &call, &globe).is_some(), "{name} restored");
         }
+    }
+
+    #[test]
+    fn count_text_releases_only_the_owned_prefix_in_batches() {
+        if !crate::eval::planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+            return;
+        }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("rbel/integer/to-text"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let batch = 4 * CHUNK;
+        let prepend = |tail| Value::list(std::iter::repeat_n(symbol("t"), batch), tail);
+        let weak = |value: &Value| {
+            let Value::Pair(cell) = value else { unreachable!() };
+            Rc::downgrade(cell)
+        };
+        let shared = prepend(Value::Nil);
+        let second = prepend(shared.clone());
+        let middle = weak(&second);
+        let digits = prepend(second);
+        let first = weak(&digits);
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        call[1] = list([integer_from_digits("+", digits, list([symbol("t")]))]);
+        let Some(Step::ListWalk(scan)) = start(&mut e, &call, &globe) else {
+            panic!("expected a second scan batch")
+        };
+        drop(call);
+        let Step::ListWalk(scan) = scan.advance(&e) else { panic!("expected the final scan batch") };
+        assert!(first.upgrade().is_some(), "fallback still needs the original operand");
+        let Step::ListWalk(cleanup) = scan.advance(&e) else { panic!("expected cleanup to yield") };
+        assert!(first.upgrade().is_none());
+        assert!(middle.upgrade().is_some());
+        let Step::Call(target, _) = cleanup.advance(&e) else { panic!("walked a shared suffix") };
+        assert!(identical(&target, &e.globals["mev"]));
+        assert!(middle.upgrade().is_none());
+        assert_eq!(unary_length(shared, batch), Some(batch));
     }
 
     #[test]
