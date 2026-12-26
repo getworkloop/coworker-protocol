@@ -1093,10 +1093,9 @@ Translate the Desktop field names into the settings CWR uses.
         (if (contains? '(duplicate-coworker reserved-coworker unknown-coworker unknown-integration
                          request-id-conflict permission-denied invalid-edit unregistered-action-code
                          invalid-coworker invalid-graph-configuration) result)
-            (list "conflict" key (symbol-to-text result))
+            (list 'conflict key result)
             (error result))
-        (list (if duplicate "coworker-created" "coworker-edited")
-              key (record/create "ref" (symbol-to-text result))))))))
+        (list (if duplicate 'coworker-created 'coworker-edited) key result))))))
 ```
 
 ## Invite a coworker
@@ -2027,9 +2026,10 @@ A schedule receipt carries the request key even on conflict. Desktop
 receives only the public schedule fields. A pending schedule has neither
 a source message nor a reason for skipping it, so both slots carry null.
 
-The roster keeps coworkers with no actions. The writer sends their
-actions as an empty list so Desktop can display Scheduler alongside
-the other coworkers.
+Each roster row pairs a reference with its action names. Scheduler
+has no actions, so its row is `("scheduler" ())`. A coworker change
+returns the event, receipt and either a reference or a conflict reason.
+Chat adds field names when it writes the client reply.
 
 The [chat test](test_chat.rbel.md) checks the empty history frame with
 the same writer the host uses.
@@ -2043,8 +2043,10 @@ the same writer the host uses.
       (list "conflict" key)))
 
 (define-function coworker-frame ((ref actions))
-  (record/create "actions" (or (map actions symbol-to-text) 'empty-list)
-                 "ref" (symbol-to-text ref)))
+  (list (symbol-to-text ref) (or (map actions symbol-to-text) 'empty-list)))
+
+(define-function coworker-change-frame ((event key result))
+  (list (symbol-to-text event) key (symbol-to-text result)))
 
 (define-function grade-frame ((ref grader version score reason))
   (list (wire-ref ref) (symbol-to-text grader) version score (or reason 'null)))
@@ -2064,6 +2066,8 @@ the same writer the host uses.
       (= operation "conversation-intent") (intent-reply result)
       (= operation "worker-action") (worker-action-reply result)
       (= operation "list-coworkers") (map result coworker-frame)
+      (contains? '("duplicate-coworker" "edit-coworker") operation)
+      (coworker-change-frame result)
       (= operation "observations") (observation-reply result)
       (and (= operation "reactions") (= (first result) "reactions"))
       (list "reactions" (second result) (or (third result) 'empty-list))

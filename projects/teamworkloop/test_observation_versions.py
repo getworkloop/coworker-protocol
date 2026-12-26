@@ -129,10 +129,10 @@ def check_upgrade(root, has_observations):
         edit, ["list-coworkers", "randall"],
         ["edit-coworker", "randall", "invalid", "assistant",
          [["model", "one"], ["model", "two"]]])
-    assert edited == ["coworker-edited", "custom", [["ref", "assistant"]]]
-    assert all(isinstance(row, list) for row in roster)
-    assistant = next(dict(row) for row in roster if dict(row)["ref"] == "assistant")
-    assert "respond_to--message" in assistant["actions"]
+    assert edited == ["coworker-edited", "custom", "assistant"]
+    actions = dict(roster)
+    assert "respond_to--message" in actions["assistant"]
+    assert actions["scheduler"] == []
     assert rejected == ["conflict", "invalid", "invalid-edit"]
     with sqlite3.connect(db) as log:
         pos, raw = log.execute(
@@ -164,7 +164,7 @@ def check_upgrade(root, has_observations):
     rejected, created, rejected_copy, _, jobs = run(
         bad, copy, bad_copy, ["ask", "randall", "post", "@assistant Hello", 1, 1], ["jobs"])
     assert rejected == ["conflict", "flip", "invalid-edit"], rejected
-    assert created == ["coworker-created", "copy", [["ref", "reviewer"]]], created
+    assert created == ["coworker-created", "copy", "reviewer"], created
     assert rejected_copy == ["conflict", "switch", "invalid-edit"], rejected_copy
     assert len(jobs) == 1
     source = jobs[0][-1]

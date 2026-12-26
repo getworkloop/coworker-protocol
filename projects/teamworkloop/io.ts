@@ -1593,9 +1593,14 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         // Pending conversations still include new posts in their next
         // store reads. Completed and newly created rooms use live delivery.
         if (b[0] === "message" && connection.history?.rooms.has(b[6])) return;
-        if (b[0] === "coworkers") b[1] = b[1].map(Object.fromEntries);
+        if (b[0] === "coworkers") {
+          b[1] = b[1].map(([ref, actions]: [string, string[]]) => ({
+            actions,
+            ref,
+          }));
+        }
         if (b[0] === "coworker-created" || b[0] === "coworker-edited") {
-          b[2] = Object.fromEntries(b[2]);
+          b[2] = { ref: b[2] };
         }
       }
       // Only extend the authenticated JSON greeting. The named RBel v1
