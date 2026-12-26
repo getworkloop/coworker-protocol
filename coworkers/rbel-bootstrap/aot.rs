@@ -1104,6 +1104,9 @@ impl Plan {
                 let current = std::mem::replace(&mut evaluator.library.map_compact.dispatch, old);
                 if let Some((_, Inspection::Pending(scan))) = current {
                     result?;
+                    // A skipped walk would otherwise move the callback into
+                    // the turn that was reserved for inspection.
+                    if scan.reused_tail { turn.remaining = 0; }
                     return Ok(Some(Step::MapScan(scan, target.clone(), args.to_vec())));
                 }
                 return result;

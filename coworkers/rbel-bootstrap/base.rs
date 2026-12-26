@@ -941,6 +941,8 @@ pub(super) fn contains_compact_candidate_for_full_traversal(value: &Value) -> bo
 #[derive(Default)]
 pub(super) struct MapCompact {
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    clean_tail: Option<(std::rc::Weak<Pair>, u64)>,
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
     dispatch: Option<(Value, map::Inspection)>,
     #[cfg(rbel_startup_images)]
     tag: Option<(std::rc::Weak<Pair>, u64)>,
@@ -3080,7 +3082,11 @@ impl Evaluator {
             // Finish the guard before re-entering the original application.
             // Its ordinary live checks still run. No callback has run yet.
             let map_result = if let Step::MapScan(mut scan, target, args) = step {
+                let was_reused = scan.reused_tail;
                 let Some(found) = scan.advance() else {
+                    if !was_reused && scan.reused_tail {
+                        turn.as_mut().expect("scheduled map").remaining = 0;
+                    }
                     step = Step::MapScan(scan, target, args);
                     continue;
                 };
