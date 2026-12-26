@@ -296,7 +296,32 @@ export async function inspect(folder: string, action: Action = "status") {
       );
     } catch { /* Optional metadata must not block status or maintenance. */ }
   }
+  if (action === "status" && typeof snapshot.release === "string") {
+    const build = releaseDetails(snapshot.release);
+    if (build) snapshot.build = build;
+  }
   return snapshot;
+}
+
+// Older releases have no manifest. Never make maintenance depend on it.
+export function releaseDetails(release: string) {
+  try {
+    const path = join(release, "graph-release.json");
+    const stat = Deno.lstatSync(path);
+    if (!stat.isFile || stat.size > 4096) return;
+    const { commit, built, binarySha256, cwrSha256, patches } = JSON.parse(
+      Deno.readTextFileSync(path),
+    );
+    const hash = (s: unknown) =>
+      typeof s === "string" && /^[a-f0-9]{64}$/.test(s);
+    if (
+      typeof commit === "string" && /^[a-f0-9]{40}$/.test(commit) &&
+      typeof built === "string" && Number.isFinite(Date.parse(built)) &&
+      hash(binarySha256) && hash(cwrSha256) && patches &&
+      typeof patches === "object" && !Array.isArray(patches) &&
+      Object.values(patches).every(hash)
+    ) return { commit, built, binarySha256, cwrSha256, patches };
+  } catch { /* Optional metadata. */ }
 }
 
 if (import.meta.main) {

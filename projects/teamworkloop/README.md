@@ -167,6 +167,44 @@ hold before the old host exits. The replacement starts with admission closed.
 
 Run `deno run -A projects/teamworkloop/test_drain.ts` for the two-host test.
 
+## Qualify a graph release
+
+Workloop infra compares each running release with main. Use the commit
+reported by the managed host's status build field. For legacy hosts,
+verify the release directory against the deployment record. Keep a record
+of the graph, release, binary digest, worker digest and patches per host.
+Resolve mixed deployments before starting another rollout.
+
+From the repository root on Studio, use the fleet Deno, Rust and Python 3.
+The first command after fetch only lists affected inputs. The second runs
+trusted main code with local permissions, including a disposable launchd
+switch rehearsal. Use a fresh private directory outside the checkout.
+
+```sh
+git fetch origin main
+python3 -B projects/teamworkloop/qualify.py "$DEPLOYED_COMMIT"
+python3 -B projects/teamworkloop/qualify.py "$DEPLOYED_COMMIT" \
+  --baseline-binary "$DEPLOYED_RELEASE/projects/rbel-log/target/debug/rbel-log" \
+  --prepare "$HOME/.teamworkloop-launch-host/qualification-$(git rev-parse origin/main)"
+```
+
+The [qualifier](qualify.py) pins both revisions and builds the candidate once.
+Omit the binary argument to rebuild the baseline. The Graph 9 variant shares
+the executable and carries [the worker key fix](graph9.patch). A patch
+conflict stops qualification. Remove that exception only after an upstream
+fix passes the large-ID key and scheduled worker checks.
+
+Review both readers' replay times against baseline in `report.json`.
+Missing results, a failed check or a material slowdown hold the release.
+The disposable switch test exercises rollback within each candidate.
+Before approving a live switch, rehearse the actual version transition on
+a protected copy with actions disabled and verify rollback. Keep the
+previous release available. Stage the tested files and `graph-release.json`
+together with the usual launcher dependencies. Use only the patched
+variant for Graph 9. After approval, start with a sandbox, then engineering
+and production. Verify the new status and Desktop over Mesh after each
+switch. Keep the coordinating host available until its turn.
+
 ## Switch a managed release
 
 Rehearse on a disposable copy first. On macOS with Python 3, Deno and a
