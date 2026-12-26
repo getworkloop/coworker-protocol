@@ -66,3 +66,64 @@ An interrupted first start can leave a private sibling directory named `room.set
 The default bind and links are loopback only. A trusted Mesh installation can specify a private interface IPv4 address and its reachable DNS name after the first port. Both the host and viewer must be reachable from the client. Do not expose the viewer to the public network. Treat the manager directory as private. Distribute only the individual invitation from the graph's room directory through an authorized private channel. No invitation is sent by setup.
 
 This prototype does not supervise crash recovery, manage upgrades, renew certificates or isolate processes by customer. Controlled manager shutdown stops the managed hosts and viewers. Restart with the same arguments to restore the saved graphs. Do not stop it during active work. The delivery host runs separately.
+
+## Rehearse one existing graph on Linux
+
+Use disposable data only. From the repository root, after building the host,
+run `deno run -A projects/teamworkloop/test_existing_graph.ts`. To build the
+ARM64 Linux rehearsal from a committed revision and run offline, use
+
+```sh
+git archive HEAD | docker build --platform linux/arm64 -t graph-adoption -f projects/teamworkloop/adoption.Dockerfile -
+docker run --rm --network none --platform linux/arm64 graph-adoption
+```
+
+The test starts an ordinary room with a saved identity, interrupts a synthetic
+assistant turn, then starts the existing room from a private registration.
+It uses the original invitation after restart and again from a stopped copy
+in another directory. The copy shares the test worker home. This does not
+establish recovery of real worker credentials, remote access or tool effects.
+
+A registration for a populated test room looks like this.
+
+```json
+{
+  "room": "/srv/trial/room",
+  "files": "/srv/trial/files",
+  "base": "cwp://com.teamworkloop.graphs/graphs/adoption",
+  "database": "launch.sqlite",
+  "port": 18400
+}
+```
+
+With the original host stopped and an isolated test worker configured,
+set `TEAMWORKLOOP_CODEX_HOME` to the absolute path of that worker home and run
+
+```sh
+deno run -A projects/teamworkloop/graph_manager.ts existing /srv/trial/host.json
+```
+
+Keep each registration (mode `0600`) and the existing worker home outside
+all writable workspaces. Use mode `0700` for the private room.
+Pass additional registration paths for graphs sharing the same trust boundary
+and worker home. The manager rejects duplicate IDs, ports and overlapping
+directories before launch. It prints `Ready` with IDs and loopback ports
+when every host is listening. Verify a reply before declaring recovery.
+If a host fails, the manager stops the group and exits with an error.
+Use the same command under a supervisor that stops the entire process group.
+A host can start work before its peers finish startup.
+
+For a stopped backup, drain work and stop all writers. Copy the entire room,
+workspace and private registration together. Keep worker state separately
+under the same access controls. Restore to private storage, adjust the two
+paths and keep the source stopped. Test both original invitations and check
+history, files and a new reply. Reconcile actions since the backup before
+allowing external effects.
+
+Each loopback host enables its assistant. Pending work can
+execute immediately. Keep external actions disabled. Use separate canonical
+paths. The saved graph-base must match and the selected store must already
+contain log entries. Rooms without a saved identity need an explicit identity
+decision. This command runs independently of customer setup and starts no
+file viewer. The room lock only excludes competing owners of the same local
+directory. Keep other copies offline.
