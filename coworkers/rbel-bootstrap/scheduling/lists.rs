@@ -24,7 +24,7 @@ enum Operation {
     Length(Value),
     CountText(Value),
     ReleaseCount,
-    Increment { digits: Value, unit: Value },
+    Increment { digits: Value, unit: Value, addend: usize },
     BuildIncrement(Value),
 }
 
@@ -72,9 +72,9 @@ fn operation(
             return Some((digits.clone(), Operation::CountText(digits)));
         }
         let [count, items] = fixed_fields(operands)?;
-        if let Some(input) = e.scheduled_increment(target, &count, &items, stack, globe) {
+        if let Some((input, addend)) = e.scheduled_increment(target, &count, &items, stack, globe) {
             let digits = signed_whole_digits(input, "+")?;
-            return Some((digits.clone(), Operation::Increment { digits, unit: whole_add_unit(e)? }));
+            return Some((digits.clone(), Operation::Increment { digits, unit: whole_add_unit(e)?, addend }));
         }
         // take calls bel/first with the count first. Drive the walk with
         // its unary digits so a finite count can also bound a cyclic input.
@@ -452,12 +452,15 @@ impl Walk {
             | Operation::Take { .. }
             | Operation::MapSymbol { .. } => self.output,
             Operation::ReleaseCount | Operation::BuildIncrement(_) => unreachable!(),
-            Operation::Increment { digits, unit } => {
+            Operation::Increment { ref digits, ref unit, addend } => {
+                // The shared final unit contributes one digit to the sum.
+                let Some(fresh) = self.count.checked_add(addend) else { return self.decline(e) };
+                self.count = fresh - 1;
                 // Only allocate after validation. A late decline must retain
                 // the operands and must not drop a partial sum synchronously.
-                self.cursor = digits;
+                self.cursor = digits.clone();
                 self.output = unit.clone();
-                self.operation = Operation::BuildIncrement(unit);
+                self.operation = Operation::BuildIncrement(unit.clone());
                 self.call[1] = Value::Nil;
                 return self.release_count(e);
             }
@@ -487,8 +490,7 @@ impl Walk {
             self.cursor = next;
         }
         if let Operation::BuildIncrement(unit) = &self.operation {
-            // The shared unit already accounts for the added one. Each
-            // digit of the input gets a fresh cell, even for shared inputs.
+            // All cells before the final unit must be fresh, even for shared inputs.
             let batch = self.count.min(DIGIT_BATCH);
             self.output = Value::list(std::iter::repeat_n(symbol("t"), batch), self.output);
             self.count -= batch;
@@ -572,10 +574,13 @@ mod tests {
         call[1] = list([input.clone(), input.clone()]);
         assert!(start(&mut e, &call, &globe).is_none());
 
-        for operands in [[one.clone(), input.clone()], [input.clone(), one.clone()]] {
-            call[1] = list(operands);
+        let limit = crate::eval::planner::TREE_INTEGER_LIMIT;
+        for (n, reverse) in [(0, false), (1, false), (1, true), (2, false), (2, true),
+                             (limit, false), (limit, true), (limit + 1, true)] {
+            let short = number(list(std::iter::repeat_n(symbol("t"), n)));
+            call[1] = if reverse { list([input.clone(), short]) } else { list([short, input.clone()]) };
             let step = start(&mut e, &call, &globe);
-            if !crate::eval::planner::enabled() {
+            if !crate::eval::planner::enabled() || n == 0 || n > limit {
                 assert!(step.is_none());
                 continue;
             }
@@ -585,8 +590,11 @@ mod tests {
             assert!(identical(&target, &e.globals["mev"]));
             let sum = pair_field(&args[1], true).unwrap();
             let mut tail = signed_whole_digits(&sum, "+").unwrap();
-            assert_eq!(unary_length(tail.clone(), DIGIT_BATCH + 2), Some(DIGIT_BATCH + 2));
-            tail = pair_field(&tail, false).unwrap();
+            let expected = DIGIT_BATCH + 1 + n;
+            assert_eq!(unary_length(tail.clone(), expected), Some(expected));
+            for _ in 0..n {
+                tail = pair_field(&tail, false).unwrap();
+            }
             assert!(!identical(&tail, &digits));
             for _ in 0..DIGIT_BATCH {
                 tail = pair_field(&tail, false).unwrap();

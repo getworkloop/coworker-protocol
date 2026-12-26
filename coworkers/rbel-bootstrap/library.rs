@@ -1561,11 +1561,11 @@ impl Evaluator {
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
     pub(super) fn scheduled_increment<'a>(
         &mut self, target: &Value, left: &'a Value, right: &'a Value, stack: &Value, globe: &Value,
-    ) -> Option<&'a Value> {
+    ) -> Option<(&'a Value, usize)> {
         let Value::Pair(pair) = target else { return None };
         let (name, _) = self.library.targets.get(&Rc::as_ptr(pair))?;
         if name.as_ref() != "+" { return None; }
-        // Only inspect the live arithmetic dependencies for long unit sums.
+        // Only inspect the live arithmetic dependencies for a selected sum.
         let input = crate::eval::planner::increment_input(left, right)?;
         if !self.integer_context_current(stack, globe) { return None; }
         identical(target, self.library.all.public_bindings().get("+")?).then_some(input)
