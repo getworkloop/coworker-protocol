@@ -3418,6 +3418,13 @@ Real runtime guard captures and can materialize.
 => t
 ```
 
+Region checks both sides of wide record lists.
+
+```rbel example=native-region-checks-both-sides-of-wide-record-lists
+(rust/test "eval::character_guard::tests::region_checks_both_sides_of_wide_record_lists")
+=> t
+```
+
 Region data walk charges leaves and rechecks atomic aliases.
 
 ```rbel example=native-region-data-walk-charges-leaves-and-rechecks-atomic-aliases
@@ -5965,6 +5972,13 @@ Existing entries round trip byte for byte.
 
 ```rbel example=native-existing-entries-round-trip-byte-for-byte
 (rust/test "log_entry::tests::existing_entries_round_trip_byte_for_byte")
+=> t
+```
+
+Desktop frames keep distinct empty values and exact ids.
+
+```rbel example=native-desktop-frames-keep-distinct-empty-values-and-exact-ids
+(rust/test "wire::tests::desktop_frames_keep_distinct_empty_values_and_exact_ids")
 => t
 ```
 
