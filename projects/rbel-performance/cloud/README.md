@@ -9,6 +9,7 @@ Use Bash, Python 3 and an authenticated gcloud CLI. Choose a private subnet in u
 From the repository root, compare main to itself first.
 
 ```sh
+mkdir -p tmp
 sha=$(git rev-parse origin/main)
 bash projects/rbel-performance/cloud/run.sh "$PROJECT" "$SUBNET" "$sha" "$sha" tmp/cloud-control-1
 ```
