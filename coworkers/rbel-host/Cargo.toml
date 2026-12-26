@@ -18,3 +18,7 @@ scheduling = []
 [[test]]
 name = "scheduling"
 required-features = ["scheduling"]
+
+[[example]]
+name = "count-turns"
+required-features = ["scheduling"]
