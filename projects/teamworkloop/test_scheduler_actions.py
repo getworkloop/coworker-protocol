@@ -20,10 +20,18 @@ class SchedulerActions(unittest.TestCase):
                              [source, 1, address, fields], room, False, 10)[1:]
 
             job = ask("dan", "first")
-            offers = [dict(row)["address"] for row in action(job, None)[1]]
-            self.assertIn("@scheduler--create--schedule", offers)
+            offers = {dict(row)["address"]: dict(row)["input"] for row in action(job, None)[1]}
+            fields = dict(offers["@scheduler--create--schedule"])
+            self.assertEqual(dict(fields["due_ms"]), {"type": "integer", "required": True})
+            self.assertEqual(dict(fields["instruction"]), {"type": "string", "required": True})
+            self.assertEqual(dict(fields["interval_ms"]), {"type": "integer"})
+            self.assertEqual(offers["@scheduler--list--schedules"], [])
             self.assertEqual(action(job, "create--schedule", due_ms=10, instruction="past")[0], 400)
             create = dict(due_ms=20, instruction="check")
+            for extra in (dict(owner="randall"), dict(conversation=2)):
+                self.assertEqual(action(job, "create--schedule", **create, **extra),
+                                 [400, "invalid-input"])
+            self.assertEqual(dict(action(job, "list--schedules")[1])["schedules"], [])
             status, receipt = action(job, "create--schedule", **create)
             self.assertEqual(status, 200)
             key = dict(receipt)["id"]
