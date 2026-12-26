@@ -5982,6 +5982,13 @@ Existing entries round trip byte for byte.
 => t
 ```
 
+Desktop frames keep distinct empty values and exact ids.
+
+```rbel example=native-desktop-frames-keep-distinct-empty-values-and-exact-ids
+(rust/test "wire::tests::desktop_frames_keep_distinct_empty_values_and_exact_ids")
+=> t
+```
+
 Named fields are data.
 
 ```rbel example=native-named-fields-are-data

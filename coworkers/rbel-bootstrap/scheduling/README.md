@@ -71,6 +71,12 @@ When a binary `=` call reaches the tagged equality primitive, the walker compare
 
 In builds with scheduling and startup images, synchronous evaluation also uses this primitive path and runs through all batches. Nested elements, possible numeric descriptors beginning with `lit`, repeated cells and invalidated dependencies defer to the full comparator. That fallback may repeat the scan in one dispatch. It reuses the evaluated operands, so their effects run only once. Other arities and calls that bypass this primitive retain their existing paths.
 
+## Inspecting a map callback
+
+Before specializing a single-list `map`, the VM may need to check the callback and its captured environment for compact numbers. In a scheduled, compiled library call it can pause this check after 256 pair visits. The suspended evaluation retains its position and private cycle detection state. A write to a watched cell on the same thread invalidates the check and sends the call to ordinary evaluation. This can include cells watched by earlier calls.
+
+The check happens before the first callback. Resuming it does not replay any callback effects. The input element checks, callback bodies and multi-list calls can still do work within one dispatch. Synchronous callers keep their existing scan.
+
 ## Taking a prefix
 
 For standard `(take items count)`, the scheduled `bel/first` call checks at most 256 unary count digits per dispatch. Each digit copies one input cell if available. The walker stops reading input when the count runs out. It checks remaining digits even after a short list ends, so an invalid count cannot return a partial result.

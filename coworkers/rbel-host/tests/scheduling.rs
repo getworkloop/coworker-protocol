@@ -1240,3 +1240,96 @@ fn equality_fallback_after_a_batch_does_not_repeat_operand_effects() {
     assert_eq!(result.as_symbol(), Some("t"));
     assert_eq!(host.eval_value("calls").unwrap().items().unwrap().len(), 1);
 }
+
+fn captured_map(size: usize) -> rbel_host::Evaluation {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_text_value("(fn (x) (set saved x))", &"x".repeat(size))
+        .unwrap();
+    host.start_evaluation("(let state saved (map '(a b c d) (fn (x) x)))")
+        .unwrap()
+}
+
+#[test]
+fn map_inspection_keeps_its_place_while_a_peer_runs() {
+    let mut reader = RbelHost::new().unwrap();
+    let mut queue = HostScheduler::new(steps(2), steps(1));
+    let long = submit(&mut queue, Request::Expression(captured_map(65_536)));
+    // The small equivalent finishes in about 55 dispatches. Enter well
+    // inside the scan, then let another evaluator write its own bindings.
+    for _ in 0..100 {
+        assert!(matches!(queue.run_one(&mut reader), Some((id, Event::Suspended)) if id == long));
+    }
+    reader.eval_value("(set other 'ok)").unwrap();
+    let peer = RbelHost::new().unwrap().start_evaluation("'ok").unwrap();
+    let short = submit(&mut queue, Request::Expression(peer));
+    let mut answered = false;
+    for _ in 0..500 {
+        match queue.run_one(&mut reader).unwrap() {
+            (_, Event::Suspended) => (),
+            (id, Event::ExpressionComplete(_, v)) if id == short => {
+                assert_eq!(v.as_symbol(), Some("ok"));
+                answered = true;
+            }
+            (id, Event::ExpressionComplete(_, v)) if id == long => {
+                assert!(answered);
+                let rows = v.items().unwrap();
+                assert_eq!(rows.len(), 4);
+                for (row, key) in rows.iter().zip(["a", "b", "c", "d"]) {
+                    assert_eq!(row.as_symbol(), Some(key));
+                }
+                return;
+            }
+            _ => panic!("unexpected queue event"),
+        }
+    }
+    panic!("map inspection did not finish");
+}
+
+#[test]
+fn cancel_map_inspection_before_any_callback() {
+    let mut host = RbelHost::new().unwrap();
+    let mut reader = RbelHost::new().unwrap();
+    host.eval_text_value("(fn (x) (set saved x))", &"x".repeat(65_536))
+        .unwrap();
+    host.bind("touch", |_| panic!("callback ran before cancellation"));
+    let job = host
+        .start_evaluation(
+            r#"(let state saved (map '(a) (fn (x) (rbel/capability "touch" 'null))))"#,
+        )
+        .unwrap();
+    let mut queue = HostScheduler::new(steps(1), steps(1));
+    let id = submit(&mut queue, Request::Expression(job));
+    for _ in 0..100 {
+        assert!(matches!(
+            queue.run_one(&mut reader),
+            Some((_, Event::Suspended))
+        ));
+    }
+    assert!(queue.cancel(id));
+    assert!(matches!(
+        queue.run_one(&mut reader),
+        Some((_, Event::Cancelled))
+    ));
+    assert_eq!(queue.outstanding(), 0);
+}
+
+#[test]
+fn resumed_map_stops_effects_at_the_first_error() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_text_value("(fn (x) (set saved x))", &"x".repeat(8192))
+        .unwrap();
+    host.eval_value("(set visited nil)").unwrap();
+    let job = host
+        .start_evaluation(
+            "(let state saved
+           (bel/eif msg
+             (map '(a b c d) (fn (x)
+               (do (set visited (bel/cons x visited))
+                   (if (identical? x 'b) (error 'stop) x))))
+             msg nil))",
+        )
+        .unwrap();
+    let (mut host, value) = finish(job);
+    assert_eq!(value.as_symbol(), Some("stop"));
+    assert_eq!(host.eval_printed("visited").unwrap(), "(b a)");
+}
