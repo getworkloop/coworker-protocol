@@ -116,8 +116,15 @@ send a separate message beginning with a mention.
                 "a reply. For a new task in the current conversation, create a "
                 "branch first and send the request there. Reuse request_id for "
                 "retries only (1-64 letters, digits, _ or -). Send only authorized "
-                "context.")
-        (list room body key) '("conversation_id" "text" "request_id"))
+                "context. Set return_on to post to get the source message_id "
+                "immediately and keep working. Otherwise wait for the reply.")
+        (list room body key '("return_on" (("type" "string") ("enum" ("post"))))) '("conversation_id" "text" "request_id"))
+      (create--conversation-tool "cwr_stop_invocation"
+        (append "Withdraw your pending request in a descendant branch. Use the "
+                "conversation_id and source message_id from cwr_send_message. "
+                "Reuse request_id for retries only (1-64 letters, digits, _ or -). "
+                "Stopping suppresses the reply. Earlier effects remain.")
+        (list room message key) '("conversation_id" "message_id" "request_id"))
       (create--conversation-tool "cwr_create_branch"
         (append "Create an empty branch from a visible message. Use a short public "
                 "title for text (one line, at most 80 characters). This sends no "
@@ -189,7 +196,7 @@ a failed tool call to Codex.
 
 ```rbel code
 (define-function call--conversation-tool (call name args)
-  (if (contains? '("cwr_permissions" "cwr_send_message" "cwr_create_branch") name)
+  (if (contains? '("cwr_permissions" "cwr_send_message" "cwr_stop_invocation" "cwr_create_branch") name)
       (emit "coordinate" name call)
       (and (contains? '("cwr_list_conversations" "cwr_search_conversations"
                         "cwr_browse_conversation" "cwr_navigate_conversation") name)

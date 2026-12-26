@@ -14,7 +14,12 @@ function expectedTools(coordinator: boolean) {
     "cwr_list_actions",
     "cwr_invoke_action",
     ...(coordinator
-      ? ["cwr_permissions", "cwr_send_message", "cwr_create_branch"]
+      ? [
+        "cwr_permissions",
+        "cwr_send_message",
+        "cwr_stop_invocation",
+        "cwr_create_branch",
+      ]
       : []),
     "cwr_list_conversations",
     "cwr_navigate_conversation",
@@ -444,10 +449,17 @@ for await (
       });
     }
     const body = post.text;
+    if (body === "@reviewer hold") {
+      Deno.writeTextFileSync(root + "/holding", String(id));
+      continue;
+    }
     if (
       Deno.args.includes("--coordination") &&
       (["@assistant coordinate", "@assistant investigate", "@assistant revoked"]
-        .includes(body) || body.startsWith("@assistant check "))
+        .includes(body) ||
+        body.startsWith("@assistant check ") ||
+        body.startsWith("@assistant delegate ") ||
+        body.startsWith("@assistant withdraw "))
     ) {
       discoveryThread = threadId;
       script = coordinate(body, invocation!);

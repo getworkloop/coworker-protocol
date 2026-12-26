@@ -47,16 +47,18 @@ field needs an escape sequence.
 (export policy)
 ```
 
-## Translate the three hosted tools
+## Translate the hosted tools
 
 Each tool declares its required fields. Match the host’s text keys to
-these symbols in any order. Only a branch takes a source message.
+these symbols in any order. Branches and stops take a source message.
+Send also accepts an optional return_on field.
 Reject extra fields, including a sender or grants.
 
 ```rbel code
 (set tools
   '(("cwr_permissions" permissions conversation_id)
     ("cwr_send_message" send conversation_id request_id text)
+    ("cwr_stop_invocation" stop conversation_id request_id message_id)
     ("cwr_create_branch" branch conversation_id request_id text message_id)))
 ```
 
@@ -77,20 +79,25 @@ operation name.
          source (record/get fields 'message_id))
     (when (valid-id? id)
       (if (identical? operation 'permissions) (list "permissions" id "-" "-" 0 "-")
+          (identical? operation 'stop)
+          (when (and (valid-key? key) (valid-id? source))
+            (list "stop" id key "-" source "-"))
           (and (valid-key? key) (trim--printable-text text))
           (if (identical? operation 'branch)
               (when (and (valid-id? source) (identical? t (io "limit" text 80 "utf16"))
                          (not (any? text (function (c) (contains? '(\cr \lf \tab) c)))))
                 (list "branch" id key text source "-"))
               (and (identical? operation 'send) (identical? t (io "limit" text max-text "utf16")))
-              (list "send" id key text 0 (or (io "mention" text) "-")))))))
+              (list (if (get 'return_on fields) "start" "send") id key text 0 (or (io "mention" text) "-")))))))
 
 (define-function request (name input)
   (let tool (get name tools)
     (when (and tool (record? input))
       (let (_ operation . keys) tool
-        (when (= (length keys) (length input))
-          (store-request operation (map keys (function (key)
-            (list key (record/get input (symbol-to-text key)))))))))))
+        (let keys (if (and (identical? operation 'send) (= "post" (record/get input "return_on")))
+                      (prepend keys 'return_on) keys)
+          (when (= (length keys) (length input))
+            (store-request operation (map keys (function (key)
+              (list key (record/get input (symbol-to-text key))))))))))))
 (export request)
 ```

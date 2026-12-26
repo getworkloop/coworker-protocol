@@ -91,11 +91,32 @@ shows how a denial on one branch leaves a sibling’s grants intact.
 - `cwr_send_message` with `conversation_id` 18, `text` “Build is green”
   and `request_id` “update” returns the posted message ID. A leading
   mention such as `@reviewer check the build` also requires `invoke`.
-  The tool waits
-  for the named participant and returns the committed reply ID, author
+  By default the tool waits for the named participant and returns the committed reply ID, author
   and text. A mention later in the message is a plain post. Its receipt
   confirms that nobody was asked to work. A failed tool call gives no assurance about delivery.
   Reuse the same request ID and input to recover a receipt.
+
+## Withdraw a delegated request
+
+To keep working while Reviewer checks the build, call `cwr_send_message`
+with this input.
+
+    {"conversation_id":18,"request_id":"check","text":"@reviewer check the build","return_on":"post"}
+
+If the result says `pending` with `message_id` 27, a later Assistant turn
+in the parent can withdraw the request with `cwr_stop_invocation`.
+
+    {"conversation_id":18,"message_id":27,"request_id":"withdraw"}
+
+The store checks current `send` and `invoke` grants, audience and ownership.
+Only Assistant's own pending requests in descendants qualify. The source
+message ID identifies one request even when the branch has several.
+A `stopped` receipt means the graph will accept no reply for that request.
+Queued work stays cancelled across restarts. A running worker may take
+time to exit and earlier effects remain. A committed reply wins over a
+later stop. Retry a lost receipt within the same turn with the same inputs.
+
+## Request identity and limits
 
 The worker derives the sender and parent response from the active job.
 Send receipts are scoped to that response, operation and request ID.
@@ -120,9 +141,10 @@ From the repository root run the executable proposal, then the host tests.
 
 The [round trip](test_coordination.py) uses a real TLS room, CWR store
 and hosted workers with a [scripted provider](fake_coordination.ts).
-One human request starts the five-branch round trip. A second request
-checks what happens when the operator withdraws permission while Reviewer
-is working. Reviewer can finish, but the waiting tool receives no reply.
+One human request starts the five-branch round trip. Assistant then
+delegates a review, returns its source ID and interrupts that review on
+a later turn. A separate request checks what happens when the operator
+withdraws permission while Reviewer is working. Reviewer can finish, but the waiting tool receives no reply.
 A fresh turn in the sub-branch checks that withdrawal still applies.
 The store tests reopen the graph around admission and completion and
 check that a second writer inviting Reviewer to the destination alone

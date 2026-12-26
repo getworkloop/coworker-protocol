@@ -46,6 +46,15 @@ The model supplies content, never the sender, policy or a schedule.
   (coordination/request "cwr_send_message"
     (append (record/create "conversation_id" 3 "request_id" "ask" "text" text) extra)))
 (fixture/assert-equal (ask "@reviewer check") '("send" 3 "ask" "@reviewer check" 0 "reviewer"))
+(fixture/assert-equal (ask "@reviewer check" '("return_on" "post"))
+  '("start" 3 "ask" "@reviewer check" 0 "reviewer"))
+(fixture/assert-equal (ask "check" '("return_on" "other")) nil)
+(define-function withdraw (source . extra)
+  (coordination/request "cwr_stop_invocation"
+    (append (record/create "conversation_id" 3 "request_id" "cancel" "message_id" source) extra)))
+(fixture/assert-equal (withdraw 9) '("stop" 3 "cancel" "-" 9 "-"))
+(fixture/assert-equal (withdraw 0) nil)
+(fixture/assert-equal (withdraw 9 '("sender" "dan")) nil)
 (fixture/assert-equal (ask "FYI @reviewer") '("send" 3 "ask" "FYI @reviewer" 0 "-"))
 (fixture/assert-equal (coordination/request "cwr_permissions" '(("conversation_id" 3)))
   '("permissions" 3 "-" "-" 0 "-"))

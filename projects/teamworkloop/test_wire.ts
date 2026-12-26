@@ -218,6 +218,12 @@ Deno.test("Coordination preserves the Codex page fields and empty grants", () =>
     printValue(coordinationPage(["sent", 8, 10])),
     '(("results" ((("conversation_id" 8) ("message_id" 10) ("status" "Posted without requesting work. Only a leading @coworker followed by a space starts work.")))) ("next" null))',
   );
+  for (const status of ["pending", "stopped"] as const) {
+    assert.equal(
+      printValue(coordinationPage([status, 8, 10])),
+      `(("results" ((("conversation_id" 8) ("message_id" 10) ("status" "${status}")))) ("next" null))`,
+    );
+  }
   assert.equal(
     printValue(coordinationPage(["answered", 8, 10, 14, "reviewer", "Done"])),
     '(("results" ((("conversation_id" 8) ("message_id" 10) ("reply_message_id" 14) ("author" "reviewer") ("text" "Done")))) ("next" null))',

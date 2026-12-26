@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 import shlex
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -59,6 +60,23 @@ class Coordination(unittest.TestCase):
                 self.assertIn("Reviewer found a blocker" + " / Reviewed the launch." * 4, events[-1])
                 self.assertIn('(author "assistant")', events[-1])
                 self.assertIn(f'(conversation {parent})', events[-1])
+                def wait_for_marker(name):
+                    for _ in range(600):
+                        if (root / name).exists():
+                            return (root / name).read_text()
+                        time.sleep(0.05)
+                    self.fail(f"Missing {name}")
+
+                request("delegate",
+                    f'send-message (conversation {parent}) (text "@assistant delegate {nested}")')
+                self.assertIn("@reviewer hold", receive())
+                source = int(re.search(r"Delegated (\d+)", receive())[1])
+                turn = wait_for_marker("holding")
+                request("withdraw",
+                    f'send-message (conversation {parent}) (text "@assistant withdraw {nested} {source}")')
+                self.assertIn("Stopped", receive())
+                self.assertEqual(wait_for_marker("interrupt"), turn)
+
                 # The request is durable before Reviewer can answer. Revoke
                 # invocation while the parent is waiting for that response.
                 self.assertIn('(author "dan")', request("hold",
@@ -111,6 +129,38 @@ class Coordination(unittest.TestCase):
             self.assertEqual(retry, answer)
             self.assertEqual(revoked, denied)
             self.assertEqual(stale, denied)
+
+    def test_stop_queued(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "test.sqlite"
+            grants = [["allow", "assistant", 1, op] for op in ("send", "invoke")]
+            with store_session(db, "coordinate-assistant") as call:
+                call("ask", "dan", "origin", "@assistant coordinate", 1, 1)
+                key = call("jobs", "worker")[1][0]
+                target = call("create", "dan", "branch", "Review", 1, 0)[1]
+                def start(receipt):
+                    fields = ["start", target, receipt, "@assistant check", 0, "assistant"]
+                    return call("coordinate", key, fields, grants, 1, 2, 1)[2]
+
+                source = start("first")
+                sibling = start("second")
+                call("ask", "dan", "own", "@assistant hello", target, 3)
+                other = call("jobs", "worker")[-1][4]
+
+                def stop(call, message, rules=grants, receipt="cancel"):
+                    fields = ["stop", target, receipt, "-", message, "-"]
+                    return call("coordinate", key, fields, rules, 1, 4, 1)[1]
+
+                self.assertEqual(stop(call, other), "denied")
+                self.assertEqual(stop(call, source, grants[:1]), "denied")
+                self.assertEqual(stop(call, source), "stopped")
+                self.assertEqual(stop(call, sibling), "denied")
+            with store_session(db, "coordinate-assistant") as call:
+                self.assertEqual(stop(call, source), "replay")
+                self.assertEqual([job[4] for job in call("jobs", "worker")[2:]],
+                                 [sibling, other])
+                call("reply", call("jobs", "worker")[2][0], "Done", 5)
+                self.assertEqual(stop(call, sibling, receipt="late"), "denied")
 
     def test_default_tree_scope(self):
         with tempfile.TemporaryDirectory() as tmp:
