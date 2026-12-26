@@ -44,6 +44,13 @@ Rbel lists and bel calls share one program.
 => t
 ```
 
+Shared vocabulary does not freeze library bindings.
+
+```rbel example=native-shared-vocabulary-does-not-freeze-library-bindings
+(rust/test "document::tests::shared_vocabulary_does_not_freeze_library_bindings")
+=> t
+```
+
 Backspace removes whole graphemes.
 
 ```rbel example=native-backspace-removes-whole-graphemes
@@ -2242,6 +2249,13 @@ Public plan keeps quoted identity and observes syntax mutation.
 => t
 ```
 
+Public plan library observes peer and direct syntax writes.
+
+```rbel example=native-public-plan-library-observes-peer-and-direct-syntax-writes
+(rust/test "eval::base::aot::tests::public_plan_library_observes_peer_and_direct_syntax_writes")
+=> t
+```
+
 Public plan preserves fresh results and reads rebound functions.
 
 ```rbel example=native-public-plan-preserves-fresh-results-and-reads-rebound-functions
@@ -4055,6 +4069,13 @@ Len queued thread mutation precedes parameter binding.
 => t
 ```
 
+Forms proof requires the current root and qualified binding.
+
+```rbel example=native-forms-proof-requires-the-current-root-and-qualified-binding
+(rust/test "eval::library::library_binding_revision_tests::forms_proof_requires_the_current_root_and_qualified_binding")
+=> t
+```
+
 Library dependency proofs follow spines renames and expected values.
 
 ```rbel example=native-library-dependency-proofs-follow-spines-renames-and-expected-values
@@ -4895,6 +4916,13 @@ Tuple lookup rechecks live keys and declines supplied predicates.
 => t
 ```
 
+Whole order observes public registry rebinding.
+
+```rbel example=native-whole-order-observes-public-registry-rebinding
+(rust/test "eval::library::tests::whole_order_observes_public_registry_rebinding")
+=> t
+```
+
 Whole comparison checks every operand and live dependencies.
 
 ```rbel example=native-whole-comparison-checks-every-operand-and-live-dependencies
@@ -5055,6 +5083,13 @@ Inclusive sum uses checked addition.
 
 ```rbel example=native-inclusive-sum-uses-checked-addition
 (rust/test "eval::planner::arithmetic::inclusive_sum_uses_checked_addition")
+=> t
+```
+
+Repeated decline only skips bounded unchanged calls.
+
+```rbel example=native-repeated-decline-only-skips-bounded-unchanged-calls
+(rust/test "eval::planner::repeated_decline_only_skips_bounded_unchanged_calls")
 => t
 ```
 
@@ -5905,6 +5940,13 @@ Large count predicates recheck the live numerator.
 => t
 ```
 
+Initial forms respects shadowing and validates the whole globe.
+
+```rbel example=native-initial-forms-respects-shadowing-and-validates-the-whole-globe
+(rust/test "eval::library::tests::initial_forms_respects_shadowing_and_validates_the_whole_globe")
+=> t
+```
+
 Mixed version scan returns first visible row.
 
 ```rbel example=native-mixed-version-scan-returns-first-visible-row
@@ -5937,6 +5979,13 @@ Whole products bound growth and preserve shared units.
 
 ```rbel example=native-whole-products-bound-growth-and-preserve-shared-units
 (rust/test "eval::library::tests::whole_products_bound_growth_and_preserve_shared_units")
+=> t
+```
+
+Long count text reads live digits and respects rebinding.
+
+```rbel example=native-long-count-text-reads-live-digits-and-respects-rebinding
+(rust/test "eval::library::tree_map::tests::long_count_text_reads_live_digits_and_respects_rebinding")
 => t
 ```
 

@@ -1,13 +1,20 @@
 //! Resumable public library calls. The owning evaluation keeps the input
 //! and the Bel return continuation alive. No pair borrow crosses a turn.
 use super::*;
+use crate::eval::planner::{Addend, CountOrder};
 use crate::eval::Closure;
 
 const CHUNK: usize = 256;
+const DIGIT_BATCH: usize = 4 * CHUNK;
 
 enum Filter {
     Pair,
     ExceptSymbol(Value),
+}
+
+enum BinaryAction {
+    Add(Value),
+    Compare(CountOrder),
 }
 
 enum Operation {
@@ -21,6 +28,12 @@ enum Operation {
     String { valid: bool },
     Reverse,
     Length(Value),
+    CountText(Value),
+    ReleaseCount { previous: Option<Value> },
+    Compare { previous: Option<Value>, digits: Value, limit: usize, limit_first: bool, order: CountOrder },
+    FirstNumber { first: Value, second: Value, action: BinaryAction },
+    LastAddend { digits: Value, unit: Value, addend: Addend, previous: Option<Value> },
+    BuildSum { unit: Value, previous: Option<Value> },
 }
 
 pub(in crate::eval::base) struct Walk {
@@ -56,9 +69,38 @@ fn operation(
     globe: &Value,
 ) -> Option<(Value, Operation)> {
     let Some((name, root)) = e.list_walk_target(target, stack, globe) else {
+        if let Some([input]) = fixed_fields(operands) {
+            e.scheduled_count_text(target, stack, globe)?;
+            let digits = signed_whole_digits(&input, "+")?;
+            return Some((digits.clone(), Operation::CountText(digits)));
+        }
+        let [count, items] = fixed_fields(operands)?;
+        if let Some(plan) = e.scheduled_binary(target, &count, &items, stack, globe) {
+            use crate::eval::planner::BinaryWalk;
+            return Some(match plan {
+                BinaryWalk::AddOffset(input, addend) => {
+                    let unit = whole_add_unit(e)?;
+                    let digits = signed_whole_digits(input, "+")?;
+                    (digits.clone(), Operation::LastAddend { digits, unit, addend, previous: None })
+                }
+                BinaryWalk::CompareLimit { input, limit, limit_first, order } => {
+                    let digits = signed_whole_digits(input, "+")?;
+                    (digits.clone(), Operation::Compare { previous: None, digits, limit, limit_first, order })
+                }
+                BinaryWalk::Compare(left, right, _) | BinaryWalk::AddBoth(left, right) => {
+                    let first = signed_whole_digits(left, "+")?;
+                    let second = signed_whole_digits(right, "+")?;
+                    let action = if let BinaryWalk::Compare(_, _, order) = plan {
+                        BinaryAction::Compare(order)
+                    } else {
+                        BinaryAction::Add(whole_add_unit(e)?)
+                    };
+                    (first.clone(), Operation::FirstNumber { first, second, action })
+                }
+            });
+        }
         // take calls bel/first with the count first. Drive the walk with
         // its unary digits so a finite count can also bound a cyclic input.
-        let [count, items] = fixed_fields(operands)?;
         let digits = signed_whole_digits(&count, "+")?;
         e.scheduled_first(target, stack, globe)?;
         return Some((
@@ -300,7 +342,18 @@ impl Append {
 
 impl Walk {
     pub(in crate::eval::base) fn advance(mut self: Box<Self>, e: &Evaluator) -> Step {
-        for _ in 0..CHUNK {
+        if matches!(self.operation, Operation::ReleaseCount { .. } | Operation::BuildSum { .. }) {
+            return self.release_count(e);
+        }
+        // Checking a unary digit only reads its tag. Amortize suspension
+        // across more cells than the walks that allocate list output.
+        let batch = if matches!(self.operation,
+            Operation::CountText(_) | Operation::Compare { .. }
+            | Operation::FirstNumber { .. } | Operation::LastAddend { .. })
+        {
+            DIGIT_BATCH
+        } else { CHUNK };
+        for _ in 0..batch {
             let Value::Pair(cell) = &self.cursor else {
                 break;
             };
@@ -316,6 +369,14 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
+                    Operation::ReleaseCount { .. } | Operation::BuildSum { .. } => unreachable!(),
+                    Operation::CountText(_) | Operation::Compare { .. }
+                    | Operation::FirstNumber { .. } | Operation::LastAddend { .. } => {
+                        if !named(&fields.0, "t") {
+                            drop(fields);
+                            return self.decline(e);
+                        }
+                    }
                     Operation::MapSymbol { last } => {
                         let result = Value::truth(fields.0.type_name() == "symbol");
                         push_copy(&mut self.output, last, &result);
@@ -417,9 +478,98 @@ impl Walk {
             | Operation::Keep { .. }
             | Operation::Take { .. }
             | Operation::MapSymbol { .. } => self.output,
+            Operation::ReleaseCount { .. } | Operation::BuildSum { .. } => unreachable!(),
+            Operation::FirstNumber { first, second, action } => {
+                // The next operand may alias any part of the first spine.
+                self.checkpoint = Default::default();
+                self.cursor = second.clone();
+                self.operation = match action {
+                    BinaryAction::Add(unit) => Operation::LastAddend {
+                        digits: second, unit, addend: Addend::Known(self.count), previous: Some(first),
+                    },
+                    BinaryAction::Compare(order) => Operation::Compare {
+                        previous: Some(first), digits: second, limit: self.count, limit_first: true, order,
+                    },
+                };
+                self.count = 0;
+                return Step::ListWalk(self);
+            }
+            Operation::LastAddend { ref digits, ref unit, addend, ref previous } => {
+                let addend = match addend {
+                    Addend::Known(n) => n,
+                    Addend::Same => self.count,
+                };
+                // The shared final unit contributes one digit to the sum.
+                let Some(fresh) = self.count.checked_add(addend) else { return self.decline(e) };
+                self.count = fresh - 1;
+                // Only allocate after validation. A late decline must retain
+                // the operands and must not drop a partial sum synchronously.
+                self.cursor = digits.clone();
+                self.output = unit.clone();
+                self.operation = Operation::BuildSum { unit: unit.clone(), previous: previous.clone() };
+                self.call[1] = Value::Nil;
+                return self.release_count(e);
+            }
+            Operation::Compare { previous, digits, limit, limit_first, order } => {
+                // Keep the scanned spines alive when releasing the argument list.
+                let (a, b) = if limit_first { (limit, self.count) } else { (self.count, limit) };
+                self.output = Value::truth(match order {
+                    CountOrder::Less => a < b,
+                    CountOrder::LessEqual => a <= b,
+                });
+                self.cursor = digits;
+                self.operation = Operation::ReleaseCount { previous };
+                self.call[1] = Value::Nil;
+                return self.release_count(e);
+            }
+            Operation::CountText(ref digits) => {
+                // Only now is fallback impossible. Keep the numerator alive
+                // while dropping the original operands and their wrappers.
+                self.cursor = digits.clone();
+                self.output = crate::eval::text_value(&self.count.to_string());
+                self.operation = Operation::ReleaseCount { previous: None };
+                self.call[1] = Value::Nil;
+                return self.release_count(e);
+            }
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
         };
         complete(e, self.call, result)
+    }
+
+    fn release_count(mut self: Box<Self>, e: &Evaluator) -> Step {
+        for _ in 0..DIGIT_BATCH {
+            // Retain the next cell before dropping this one. At a shared
+            // suffix, release our reference before inspecting the other
+            // operand, which may itself own that suffix.
+            if let Value::Pair(cell) = &self.cursor {
+                if Rc::strong_count(cell) == 1 {
+                    let next = cell.borrow().1.clone();
+                    self.cursor = next;
+                    continue;
+                }
+            }
+            let previous = match &mut self.operation {
+                Operation::BuildSum { previous, .. } | Operation::ReleaseCount { previous } => previous,
+                _ => unreachable!(),
+            };
+            let Some(first) = previous.take() else { break };
+            self.cursor = first;
+        }
+        if let Operation::BuildSum { unit, .. } = &self.operation {
+            // All cells before the final unit must be fresh, even for shared inputs.
+            let batch = self.count.min(DIGIT_BATCH);
+            let digits = std::iter::repeat_n(Rc::<str>::from("t"), batch).map(Value::Symbol);
+            self.output = Value::list(digits, self.output);
+            self.count -= batch;
+            if self.count != 0 { return Step::ListWalk(self); }
+            return complete(e, self.call, integer_from_digits("+", self.output, unit.clone()));
+        }
+        if matches!(self.operation, Operation::ReleaseCount { previous: Some(_) })
+            || matches!(&self.cursor, Value::Pair(cell) if Rc::strong_count(cell) == 1)
+        {
+            return Step::ListWalk(self);
+        }
+        complete(e, self.call, self.output)
     }
 
     fn decline(&self, e: &Evaluator) -> Step {
@@ -471,6 +621,288 @@ mod tests {
                 .unwrap();
             assert!(start(&mut e, &call, &globe).is_some(), "{name} restored");
         }
+    }
+
+    #[test]
+    fn scheduled_increment_builds_fresh_digits_and_preserves_fallback() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("+"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        let number = |digits| integer_from_digits("+", digits, list([symbol("t")]));
+        let one = number(list([symbol("t")]));
+        let prefix = |tail| Value::list(std::iter::repeat_n(symbol("t"), DIGIT_BATCH), tail);
+        let digits = prefix(list([symbol("t")]));
+        let input = number(digits.clone());
+        call[1] = list([one.clone(), one.clone()]);
+        assert!(start(&mut e, &call, &globe).is_none());
+
+        let limit = crate::eval::planner::TREE_INTEGER_LIMIT;
+        for (n, reverse) in [(0, false), (1, false), (1, true), (2, false), (2, true),
+                             (limit, false), (limit, true), (limit + 1, true)] {
+            let short = number(list(std::iter::repeat_n(symbol("t"), n)));
+            call[1] = if reverse { list([input.clone(), short]) } else { list([short, input.clone()]) };
+            let step = start(&mut e, &call, &globe);
+            if !crate::eval::planner::enabled() || n == 0 {
+                assert!(step.is_none());
+                continue;
+            }
+            let Some(Step::ListWalk(scan)) = step else { panic!("expected a second scan batch") };
+            let scan = if n > limit {
+                let Step::ListWalk(second) = scan.advance(&e) else { panic!("expected second operand") };
+                second
+            } else { scan };
+            let Step::ListWalk(build) = scan.advance(&e) else { panic!("expected a second build batch") };
+            let Step::Call(target, args) = build.advance(&e) else { panic!("expected result") };
+            assert!(identical(&target, &e.globals["mev"]));
+            let sum = pair_field(&args[1], true).unwrap();
+            let mut tail = signed_whole_digits(&sum, "+").unwrap();
+            let expected = DIGIT_BATCH + 1 + n;
+            assert_eq!(unary_length(tail.clone(), expected), Some(expected));
+            for _ in 0..n {
+                tail = pair_field(&tail, false).unwrap();
+            }
+            assert!(!identical(&tail, &digits));
+            for _ in 0..DIGIT_BATCH {
+                tail = pair_field(&tail, false).unwrap();
+            }
+            assert!(identical(&tail, &e.globals["i1"]));
+            assert_eq!(unary_length(digits.clone(), DIGIT_BATCH + 1), Some(DIGIT_BATCH + 1));
+        }
+
+        if !crate::eval::planner::enabled() { return; }
+        call[1] = list([number(prefix(list([symbol("bad")]))), one]);
+        let Some(Step::ListWalk(scan)) = start(&mut e, &call, &globe) else {
+            panic!("expected a second scan batch")
+        };
+        let Step::Call(target, args) = scan.advance(&e) else { panic!("expected fallback") };
+        assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+        assert!(identical(&args[1], &call[1]));
+    }
+
+    #[test]
+    fn scheduled_sum_scans_aliases_once_and_keeps_both_operands_for_decline() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("+"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        let number = |last| {
+            let digits = Value::list(std::iter::repeat_n(symbol("t"), DIGIT_BATCH), list([last]));
+            integer_from_digits("+", digits, list([symbol("t")]))
+        };
+        let input = number(symbol("t"));
+        let bad = number(symbol("bad"));
+        // One validation yield per operand, a yield between distinct
+        // operands, and two build yields only after successful validation.
+        for (left, right, valid, expected_yields) in [
+            (input.clone(), input.clone(), true, 3),
+            (input.clone(), number(symbol("t")), true, 5),
+            (input.clone(), bad.clone(), false, 3),
+            (bad.clone(), bad, false, 1),
+        ] {
+            call[1] = list([left, right]);
+            let step = start(&mut e, &call, &globe);
+            if !crate::eval::planner::enabled() {
+                assert!(step.is_none());
+                continue;
+            }
+            let mut step = step.unwrap();
+            let mut yields = 0;
+            while let Step::ListWalk(walk) = step {
+                yields += 1;
+                assert!(yields <= 5);
+                step = walk.advance(&e);
+            }
+            let Step::Call(target, args) = step else { panic!("expected continuation") };
+            assert_eq!(yields, expected_yields);
+            if valid {
+                assert!(identical(&target, &e.globals["mev"]));
+                let sum = pair_field(&args[1], true).unwrap();
+                assert_eq!(whole_length(&sum, usize::MAX), Some(2 * (DIGIT_BATCH + 1)));
+                assert_eq!(whole_length(&input, usize::MAX), Some(DIGIT_BATCH + 1));
+            } else {
+                assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+                assert!(identical(&args[1], &call[1]));
+            }
+        }
+    }
+
+    #[test]
+    fn scheduled_order_validates_both_counts_before_releasing_either() {
+        for op in ["<=", ">=", "<", ">"] {
+            check_scheduled_order(op);
+        }
+    }
+
+    fn check_scheduled_order(op: &str) {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol(op), &globe).unwrap() else {
+            unreachable!()
+        };
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        let number = |n, tail| {
+            let digits = Value::list(std::iter::repeat_n(symbol("t"), n), tail);
+            integer_from_digits("+", digits, list([symbol("t")]))
+        };
+        let compact = |text: &str| list([
+            symbol("lit"), symbol("num"), symbol("foreign"), symbol("integer"),
+            list([symbol("foreign-integer"), crate::eval::text_value(text)]),
+        ]);
+        let a = number(DIGIT_BATCH, Value::Nil);
+        let b = number(DIGIT_BATCH + 1, Value::Nil);
+        for text in ["-1", "01", "1x", "18446744073709551616"] {
+            call[1] = list([b.clone(), compact(text)]);
+            assert!(start(&mut e, &call, &globe).is_none());
+        }
+        let limit = compact(&(DIGIT_BATCH + 1).to_string());
+        let short = number(crate::eval::planner::TREE_INTEGER_LIMIT, Value::Nil);
+        call[1] = list([short.clone(), number(1, Value::Nil)]);
+        assert!(start(&mut e, &call, &globe).is_none());
+        let malformed = number(DIGIT_BATCH, list([symbol("bad")]));
+        // The last digit of the first batch is the cycle checkpoint.
+        let tail = list([symbol("t")]);
+        let Value::Pair(last) = &tail else { unreachable!() };
+        last.borrow_mut().1 = tail.clone();
+        let cyclic = number(DIGIT_BATCH - 1, tail.clone());
+        for (left, right, expected) in [
+            (b.clone(), b.clone(), Some(true)),
+            (malformed.clone(), malformed, None),
+            (cyclic.clone(), cyclic, None),
+            (b.clone(), short.clone(), Some(false)),
+            (short.clone(), b.clone(), Some(true)),
+            (number(0, Value::Nil), b.clone(), Some(true)),
+            (b.clone(), number(0, Value::Nil), Some(false)),
+            (number(DIGIT_BATCH, list([symbol("bad")])), short.clone(), None),
+            (short, number(DIGIT_BATCH, symbol("dot")), None),
+            (b.clone(), limit.clone(), Some(true)),
+            (limit.clone(), b.clone(), Some(true)),
+            (b.clone(), compact("0"), Some(false)),
+            (compact("0"), b.clone(), Some(true)),
+            (number(DIGIT_BATCH, list([symbol("bad")])), limit.clone(), None),
+            (limit, number(DIGIT_BATCH, symbol("dot")), None),
+            (a.clone(), a.clone(), Some(true)),
+            (a.clone(), b.clone(), Some(true)),
+            (b.clone(), a.clone(), Some(false)),
+            (a.clone(), number(DIGIT_BATCH, list([symbol("bad")])), None),
+            (number(DIGIT_BATCH, symbol("dot")), b.clone(), None),
+        ] {
+            let shared = identical(&left, &right);
+            let second_batch = identical(&left, &b);
+            // Reuse the ascending <= cases. For strict comparisons, swap
+            // the operands and invert the expected answer (a > b iff !(a <= b)).
+            let expected = expected.map(|answer| if matches!(op, "<" | ">") { !answer } else { answer });
+            call[1] = if matches!(op, ">=" | "<") { list([right, left]) } else { list([left, right]) };
+            let step = start(&mut e, &call, &globe);
+            if !crate::eval::planner::enabled() {
+                assert!(step.is_none());
+                continue;
+            }
+            let mut step = step.unwrap();
+            let mut yields = 0;
+            while let Step::ListWalk(walk) = step {
+                yields += 1;
+                assert!(yields <= 2);
+                step = walk.advance(&e);
+            }
+            let Step::Call(target, args) = step else { panic!("expected continuation") };
+            if let Some(answer) = expected {
+                if shared {
+                    assert_eq!(yields, usize::from(second_batch), "scan shared digits only once");
+                } else {
+                    assert!(yields > 0);
+                }
+                assert!(identical(&target, &e.globals["mev"]));
+                assert!(identical(&pair_field(&args[1], true).unwrap(), &Value::truth(answer)));
+            } else {
+                assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+                assert!(identical(&args[0], &call[0]));
+                assert!(identical(&args[1], &call[1]));
+            }
+        }
+        last.borrow_mut().1 = Value::Nil;
+        assert_eq!(whole_length(&b, usize::MAX), Some(DIGIT_BATCH + 1));
+    }
+
+    #[test]
+    fn scheduled_count_text_checks_short_digits_on_every_call() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("rbel/integer/to-text"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        for n in [0, 1, 512, 513] {
+            let digits = list(std::iter::repeat_n(symbol("t"), n));
+            call[1] = list([integer_from_digits("+", digits.clone(), list([symbol("t")]))]);
+            let step = start(&mut e, &call, &globe);
+            if !crate::eval::planner::enabled() {
+                assert!(step.is_none());
+                continue;
+            }
+            let Some(Step::Call(target, args)) = step else { panic!("expected immediate result") };
+            assert!(identical(&target, &e.globals["mev"]));
+            crate::assert_value(&pair_field(&args[1], true).unwrap(), &format!(r#""{n}""#));
+            if let Value::Pair(first) = digits {
+                first.borrow_mut().0 = symbol("bad");
+                let Some(Step::Call(target, args)) = start(&mut e, &call, &globe) else {
+                    panic!("expected fallback after editing a digit")
+                };
+                assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+                assert!(identical(&args[1], &call[1]));
+            }
+        }
+    }
+
+    #[test]
+    fn count_text_releases_only_the_owned_prefix_in_batches() {
+        if !crate::eval::planner::enabled() || std::env::var_os("RBEL_AOT_DISABLE").is_some() {
+            return;
+        }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("rbel/integer/to-text"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let batch = DIGIT_BATCH;
+        let prepend = |tail| Value::list(std::iter::repeat_n(symbol("t"), batch), tail);
+        let weak = |value: &Value| {
+            let Value::Pair(cell) = value else { unreachable!() };
+            Rc::downgrade(cell)
+        };
+        let shared = prepend(Value::Nil);
+        let second = prepend(shared.clone());
+        let middle = weak(&second);
+        let digits = prepend(second);
+        let first = weak(&digits);
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        call[1] = list([integer_from_digits("+", digits, list([symbol("t")]))]);
+        let Some(Step::ListWalk(scan)) = start(&mut e, &call, &globe) else {
+            panic!("expected a second scan batch")
+        };
+        drop(call);
+        let Step::ListWalk(scan) = scan.advance(&e) else { panic!("expected the final scan batch") };
+        assert!(first.upgrade().is_some(), "fallback still needs the original operand");
+        let Step::ListWalk(cleanup) = scan.advance(&e) else { panic!("expected cleanup to yield") };
+        assert!(first.upgrade().is_none());
+        assert!(middle.upgrade().is_some());
+        let Step::Call(target, _) = cleanup.advance(&e) else { panic!("walked a shared suffix") };
+        assert!(identical(&target, &e.globals["mev"]));
+        assert!(middle.upgrade().is_none());
+        assert_eq!(unary_length(shared, batch), Some(batch));
     }
 
     #[test]

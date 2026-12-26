@@ -17,6 +17,61 @@ fn enabled_for(mode: Option<&std::ffi::OsStr>) -> bool {
     mode.is_none_or(|value| matches!(value.to_str(), Some("" | "combined" | "planner")))
 }
 
+// A fresh read of a small call that just declined can go directly to
+// ordinary evaluation. Bound both cyclic syntax and long symbol names.
+#[cfg(any(rbel_startup_images, rbel_compile_builder))]
+pub(super) fn repeated_decline(previous: &super::Value, current: &super::Value) -> bool {
+    use super::Value;
+    fn same(a: &Value, b: &Value, left: &mut usize) -> bool {
+        match (a, b) {
+            (Value::Nil, Value::Nil) => true,
+            (Value::Symbol(a), Value::Symbol(b)) => a.len() <= 64 && a == b,
+            (Value::Pair(a), Value::Pair(b)) if *left > 0 => {
+                *left -= 1;
+                let a = a.borrow();
+                let b = b.borrow();
+                same(&a.0, &b.0, left) && same(&a.1, &b.1, left)
+            }
+            _ => false,
+        }
+    }
+    enabled() && same(previous, current, &mut 16)
+}
+
+#[cfg(all(test, rbel_startup_images))]
+#[test]
+fn repeated_decline_only_skips_bounded_unchanged_calls() {
+    use super::{identical, list, symbol, Evaluator, Value};
+    if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+    let call = || list([symbol("unknown-function"), list([symbol("other")])]);
+    let mut e = Evaluator::for_stdin_document().unwrap();
+    let first = call();
+    let next = call();
+    assert!(e.public_plan(&first).is_none());
+    assert!(e.public_plan(&next).is_none());
+    let source = &e.public_plan.as_ref().unwrap().0;
+    assert_eq!(identical(source, &first), enabled());
+    assert!(!repeated_decline(&next, &list([symbol("changed")])));
+    let long = list(std::iter::repeat_n(symbol("x"), 17));
+    assert!(!repeated_decline(&long, &long));
+    let cycle = list([symbol("loop")]);
+    let Value::Pair(pair) = &cycle else { unreachable!() };
+    pair.borrow_mut().1 = cycle.clone();
+    assert!(!repeated_decline(&cycle, &cycle));
+    pair.borrow_mut().1 = Value::Nil;
+
+    e.runtime_call("xar", vec![first.clone(), symbol("unknown-function")]).unwrap();
+    let fresh = call();
+    assert!(e.public_plan(&fresh).is_none());
+    assert!(identical(&e.public_plan.as_ref().unwrap().0, &fresh));
+    for _ in 0..2 {
+        let payload = list([symbol("data")]);
+        let quote = list([symbol("quote"), payload.clone()]);
+        let result = e.evaluate_bel(quote).unwrap();
+        assert!(identical(&result, &payload));
+    }
+}
+
 #[test]
 fn direct_host_planner_default_and_opt_out() {
     assert!(enabled_for(None));
@@ -101,4 +156,104 @@ pub(super) fn fraction_word(text: &super::Value) -> Option<(bool, usize, usize)>
     };
     let (n, d) = (count(n)?, count(d)?);
     (d != 0).then_some((word.starts_with('-') && n != 0, n, d))
+}
+
+#[cfg(rbel_startup_images)]
+pub(super) const TREE_INTEGER_LIMIT: usize = 512;
+
+/// Render a standalone list-backed count directly when it would exceed
+/// the bounded scan used by the recursive integer text operation.
+#[cfg(rbel_startup_images)]
+pub(super) fn long_count_text(input: &super::Value) -> Option<usize> {
+    if !enabled() { return None; }
+    super::base::aot::whole_length(input, usize::MAX).filter(|&length| length > TREE_INTEGER_LIMIT)
+}
+
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
+#[derive(Clone, Copy)]
+pub(super) enum Addend {
+    Known(usize),
+    Same,
+}
+
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
+#[derive(Clone, Copy)]
+pub(super) enum CountOrder {
+    Less,
+    LessEqual,
+}
+
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
+pub(super) enum BinaryWalk<'a> {
+    AddOffset(&'a super::Value, Addend),
+    AddBoth(&'a super::Value, &'a super::Value),
+    CompareLimit { input: &'a super::Value, limit: usize, limit_first: bool, order: CountOrder },
+    Compare(&'a super::Value, &'a super::Value, CountOrder),
+}
+
+/// A failed short scan can also mean malformed digits. The VM must
+/// validate every unmeasured operand before committing the result.
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
+pub(super) fn binary_walk<'a>(
+    op: &str, left: &'a super::Value, right: &'a super::Value,
+) -> Option<BinaryWalk<'a>> {
+    use super::base::aot::whole_length;
+    if !enabled() { return None; }
+    // Normalize only the plan. The VM checks the original binding and
+    // retains the evaluated operands in source order for fallback.
+    let (left, right, order) = match op {
+        "<" => (left, right, Some(CountOrder::Less)),
+        ">" => (right, left, Some(CountOrder::Less)),
+        "<=" => (left, right, Some(CountOrder::LessEqual)),
+        ">=" => (right, left, Some(CountOrder::LessEqual)),
+        "+" => (left, right, None),
+        _ => return None,
+    };
+    let first = whole_length(left, TREE_INTEGER_LIMIT);
+    // Both arguments have been evaluated. Only share validation within
+    // this call and only for the very same object.
+    if matches!(left, super::Value::Pair(_)) && super::identical(left, right) {
+        if first.is_some() { return None; }
+        return Some(match order {
+            // For nonnegative wholes, x < x is false like x < 0, and
+            // x <= x is true like 0 <= x. Still validate every digit.
+            Some(order) => BinaryWalk::CompareLimit {
+                input: left, limit: 0, limit_first: matches!(order, CountOrder::LessEqual), order,
+            },
+            None => BinaryWalk::AddOffset(left, Addend::Same),
+        });
+    }
+    if let Some(order) = order {
+        // A validated short count can serve as the limit for the other
+        // operand. Leave two short counts on the ordinary path.
+        match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
+            (Some(_), Some(_)) => return None,
+            (Some(limit), None) => return Some(BinaryWalk::CompareLimit {
+                input: right, limit, limit_first: true, order,
+            }),
+            (None, Some(limit)) => return Some(BinaryWalk::CompareLimit {
+                input: left, limit, limit_first: false, order,
+            }),
+            (None, None) => {}
+        }
+        // A compact threshold fits in at most one machine word. Leave
+        // oversized or noncanonical descriptors to the ordinary path.
+        let threshold = |value| {
+            super::base::bounded_compact_integer_text(value, usize::MAX.ilog10() as usize + 1)?
+                .parse::<usize>().ok()
+        };
+        if let Some(limit) = threshold(right) {
+            return Some(BinaryWalk::CompareLimit { input: left, limit, limit_first: false, order });
+        }
+        if let Some(limit) = threshold(left) {
+            return Some(BinaryWalk::CompareLimit { input: right, limit, limit_first: true, order });
+        }
+        return Some(BinaryWalk::Compare(left, right, order));
+    }
+    match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
+        (Some(n @ 1..), None) => Some(BinaryWalk::AddOffset(right, Addend::Known(n))),
+        (None, Some(n @ 1..)) => Some(BinaryWalk::AddOffset(left, Addend::Known(n))),
+        (None, None) => Some(BinaryWalk::AddBoth(left, right)),
+        _ => None,
+    }
 }
