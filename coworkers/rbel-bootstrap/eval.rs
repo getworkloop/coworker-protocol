@@ -968,8 +968,9 @@ impl Evaluator {
             return None;
         }
         if let Some((source, plan, revision)) = &self.public_plan {
-            if *revision == self.expansion_revision && identical(source, form) {
-                return plan.clone();
+            if *revision == self.expansion_revision {
+                if identical(source, form) { return plan.clone(); }
+                if plan.is_none() && planner::repeated_decline(source, form) { return None; }
             }
         }
         // A cache hit already checked forms at the same mutation revision.

@@ -4881,6 +4881,13 @@ Tuple lookup rechecks live keys and declines supplied predicates.
 => t
 ```
 
+Whole order observes public registry rebinding.
+
+```rbel example=native-whole-order-observes-public-registry-rebinding
+(rust/test "eval::library::tests::whole_order_observes_public_registry_rebinding")
+=> t
+```
+
 Whole comparison checks every operand and live dependencies.
 
 ```rbel example=native-whole-comparison-checks-every-operand-and-live-dependencies
@@ -5041,6 +5048,13 @@ Inclusive sum uses checked addition.
 
 ```rbel example=native-inclusive-sum-uses-checked-addition
 (rust/test "eval::planner::arithmetic::inclusive_sum_uses_checked_addition")
+=> t
+```
+
+Repeated decline only skips bounded unchanged calls.
+
+```rbel example=native-repeated-decline-only-skips-bounded-unchanged-calls
+(rust/test "eval::planner::repeated_decline_only_skips_bounded_unchanged_calls")
 => t
 ```
 
