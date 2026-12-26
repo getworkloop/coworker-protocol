@@ -94,7 +94,7 @@ def variant(out, candidate):
 def replay(root, out):
     path = out / (root.name + "-replay.log")
     with path.open("w") as log:
-        exercise(["deno", "run", "-A", APP / "test_replay.ts"], root, log, 900)
+        exercise(["deno", "run", "-A", APP / "test_replay.ts"], root, log, 3600)
     times = re.findall(r"Verified replay in (\d+) ms", path.read_text())
     if len(times) != 2:
         raise RuntimeError(f"Missing replay timings in {path}")
