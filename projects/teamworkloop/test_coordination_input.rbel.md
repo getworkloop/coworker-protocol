@@ -47,6 +47,15 @@ The model supplies content, never the sender, policy or a schedule.
     (append (record/create "conversation_id" 3 "request_id" "ask" "text" text) extra)))
 (fixture/assert-equal (ask "@reviewer check") '("send" 3 "ask" "@reviewer check" 0 "reviewer"))
 (fixture/assert-equal (ask "FYI @reviewer") '("send" 3 "ask" "FYI @reviewer" 0 "-"))
+(fixture/assert-equal (coordination/request "cwr_permissions" '(("conversation_id" 3)))
+  '("permissions" 3 "-" "-" 0 "-"))
+(fixture/assert-equal (coordination/request "cwr_create_branch"
+  '(("text" "QA") ("message_id" 9) ("request_id" "qa-1") ("conversation_id" 3)))
+  '("branch" 3 "qa-1" "QA" 9 "-"))
+(fixture/assert-equal (coordination/request "cwr_send_message"
+  '(("conversation_id" 3) ("request_id" "ask") ("sender" "randall"))) nil)
+(fixture/assert-equal (coordination/request "cwr_send_message"
+  '(("conversation_id" 3) ("request_id" "ask") ("request_id" "again"))) nil)
 (fixture/assert-equal (ask "check" '("sender" "randall")) nil)
 (fixture/assert-equal (ask "check" '("grants" ())) nil)
 (fixture/assert-equal (ask "  ") nil)
