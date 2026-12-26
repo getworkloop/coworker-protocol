@@ -140,6 +140,18 @@ pub(super) fn binary_walk<'a>(
         _ => return None,
     };
     let first = whole_length(left, TREE_INTEGER_LIMIT);
+    // Both arguments have been evaluated. Only share validation within
+    // this call and only for the very same object.
+    if matches!(left, super::Value::Pair(_)) && super::identical(left, right) {
+        if first.is_some() { return None; }
+        return Some(if op == "+" {
+            BinaryWalk::AddOffset(left, Addend::Same)
+        } else {
+            // For a nonnegative whole x, x <= x is equivalent to 0 <= x.
+            // The limit walk still validates every digit before answering.
+            BinaryWalk::CompareLimit { input: left, limit: 0, limit_first: true }
+        });
+    }
     if op != "+" {
         // A validated short count can serve as the limit for the other
         // operand. Leave two short counts on the ordinary path.
@@ -166,11 +178,6 @@ pub(super) fn binary_walk<'a>(
             return Some(BinaryWalk::CompareLimit { input: right, limit, limit_first: true });
         }
         return Some(BinaryWalk::LessEqual(left, right));
-    }
-    // Both arguments are already evaluated. Only reuse validation for
-    // the very same object, and only within this scheduled addition.
-    if matches!(left, super::Value::Pair(_)) && super::identical(left, right) {
-        return first.is_none().then_some(BinaryWalk::AddOffset(left, Addend::Same));
     }
     match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
         (Some(n @ 1..), None) => Some(BinaryWalk::AddOffset(right, Addend::Known(n))),

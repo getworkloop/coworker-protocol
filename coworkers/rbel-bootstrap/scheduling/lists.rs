@@ -765,7 +765,16 @@ mod tests {
         let short = number(crate::eval::planner::TREE_INTEGER_LIMIT, Value::Nil);
         call[1] = list([short.clone(), number(1, Value::Nil)]);
         assert!(start(&mut e, &call, &globe).is_none());
+        let malformed = number(DIGIT_BATCH, list([symbol("bad")]));
+        // The last digit of the first batch is the cycle checkpoint.
+        let tail = list([symbol("t")]);
+        let Value::Pair(last) = &tail else { unreachable!() };
+        last.borrow_mut().1 = tail.clone();
+        let cyclic = number(DIGIT_BATCH - 1, tail.clone());
         for (left, right, expected) in [
+            (b.clone(), b.clone(), Some(true)),
+            (malformed.clone(), malformed, None),
+            (cyclic.clone(), cyclic, None),
             (b.clone(), short.clone(), Some(false)),
             (short.clone(), b.clone(), Some(true)),
             (number(0, Value::Nil), b.clone(), Some(true)),
@@ -784,6 +793,8 @@ mod tests {
             (a.clone(), number(DIGIT_BATCH, list([symbol("bad")])), None),
             (number(DIGIT_BATCH, symbol("dot")), b.clone(), None),
         ] {
+            let shared = identical(&left, &right);
+            let second_batch = identical(&left, &b);
             call[1] = if op == ">=" { list([right, left]) } else { list([left, right]) };
             let step = start(&mut e, &call, &globe);
             if !crate::eval::planner::enabled() {
@@ -799,7 +810,11 @@ mod tests {
             }
             let Step::Call(target, args) = step else { panic!("expected continuation") };
             if let Some(answer) = expected {
-                assert!(yields > 0);
+                if shared {
+                    assert_eq!(yields, usize::from(second_batch), "scan shared digits only once");
+                } else {
+                    assert!(yields > 0);
+                }
                 assert!(identical(&target, &e.globals["mev"]));
                 assert!(identical(&pair_field(&args[1], true).unwrap(), &Value::truth(answer)));
             } else {
@@ -808,6 +823,7 @@ mod tests {
                 assert!(identical(&args[1], &call[1]));
             }
         }
+        last.borrow_mut().1 = Value::Nil;
         assert_eq!(whole_length(&b, usize::MAX), Some(DIGIT_BATCH + 1));
     }
 
