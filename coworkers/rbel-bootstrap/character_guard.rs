@@ -80,6 +80,8 @@ pub(super) struct CharacterGuard {
     materialized: HashSet<char>,
     watched: HashMap<*const Pair, Rc<Pair>>,
     pending: HashMap<*const Pair, Pending>,
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    lookup_retry: super::planner::LookupRetry,
     scan_bindings: RefCell<Option<(u64, HashMap<Rc<str>, Value>)>>,
 }
 
@@ -156,6 +158,8 @@ impl CharacterGuard {
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     bindings_valid_revision: Cell::new(None), table, table_nodes,
                     rows: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new(),
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    lookup_retry: Default::default(),
                     scan_bindings: RefCell::new(None) })
     }
 
@@ -415,7 +419,7 @@ impl CharacterGuard {
         let mut data_seen = super::base::ScanMarks::default();
         let mut closure_seen = HashSet::new();
         let mut global_seen = HashSet::new();
-        let mut remaining = LIMIT;
+        let mut remaining = self.lookup_retry.budget(LIMIT);
         let mut unary_budget = super::base::UNARY_LIMIT;
         while remaining > 0 {
             remaining -= 1;
@@ -474,7 +478,11 @@ impl CharacterGuard {
                         }
                         pending.push((head.clone(), false, HashSet::new()));
                     } else {
-                        if remaining == 0 || blocked(head) { return false; }
+                        if remaining == 0 {
+                            self.lookup_retry.exhausted();
+                            return false;
+                        }
+                        if blocked(head) { return false; }
                         remaining -= 1;
                     }
                     pending.push((tail.clone(), false, bound));
@@ -506,6 +514,7 @@ impl CharacterGuard {
                 _ => {}
             }
         }
+        self.lookup_retry.exhausted();
         false
     }
 
@@ -882,6 +891,27 @@ mod tests {
         cell.borrow_mut().1 = Value::pair(guard.table.clone(), tail.clone());
         assert!(!guard.region_avoids_lookup(&source, &tail, &globals));
         cell.borrow_mut().1 = Value::Nil;
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
+    fn region_retries_after_large_walks_and_keeps_live_alias_checks() {
+        let (guard, _, _, _) = fixture();
+        let mut globals = super::super::GlobalBindings::default();
+        let huge = text_value(&"z".repeat(LIMIT / 2));
+        let medium = text_value(&"x".repeat(3000));
+        assert!(guard.region_avoids_lookup(&Value::Nil, &medium, &globals));
+        assert!(!guard.region_avoids_lookup(&Value::Nil, &huge, &globals));
+        for _ in 0..7 {
+            assert!(guard.region_avoids_lookup(&Value::Nil, &Value::Nil, &globals));
+            assert_eq!(guard.region_avoids_lookup(&Value::Nil, &medium, &globals),
+                !super::super::planner::enabled());
+        }
+        assert!(guard.region_avoids_lookup(&Value::Nil, &medium, &globals));
+        globals.insert("gets".into(), Value::Character('x'));
+        assert!(!guard.region_avoids_lookup(&Value::Nil, &medium, &globals));
+        assert!(!guard.region_avoids_lookup(&Value::Nil, &huge, &globals));
+        assert!(!guard.region_avoids_lookup(&Value::Nil, &medium, &globals));
     }
 
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]

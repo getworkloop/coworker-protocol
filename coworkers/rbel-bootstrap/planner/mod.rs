@@ -13,6 +13,25 @@ pub(super) fn visit_head_first(pending: usize) -> bool {
     pending >= 512 && enabled()
 }
 
+// After an expensive failed inspection, spend less on the next few
+// speculative calls. Short walks never consume a retry.
+#[derive(Default)]
+pub(super) struct LookupRetry(std::cell::Cell<u8>);
+
+impl LookupRetry {
+    pub(super) fn budget(&self, full: usize) -> usize {
+        if self.0.get() > 0 { full / 16 } else { full }
+    }
+
+    pub(super) fn exhausted(&self) {
+        match self.0.get() {
+            0 if enabled() => self.0.set(7),
+            0 => (),
+            n => self.0.set(n - 1),
+        }
+    }
+}
+
 fn enabled_for(mode: Option<&std::ffi::OsStr>) -> bool {
     mode.is_none_or(|value| matches!(value.to_str(), Some("" | "combined" | "planner")))
 }
