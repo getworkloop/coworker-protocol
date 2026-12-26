@@ -117,11 +117,18 @@ pub(super) enum Addend {
 }
 
 #[cfg(all(feature = "scheduling", rbel_startup_images))]
+#[derive(Clone, Copy)]
+pub(super) enum CountOrder {
+    Less,
+    LessEqual,
+}
+
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
 pub(super) enum BinaryWalk<'a> {
     AddOffset(&'a super::Value, Addend),
     AddBoth(&'a super::Value, &'a super::Value),
-    CompareLimit { input: &'a super::Value, limit: usize, limit_first: bool },
-    LessEqual(&'a super::Value, &'a super::Value),
+    CompareLimit { input: &'a super::Value, limit: usize, limit_first: bool, order: CountOrder },
+    Compare(&'a super::Value, &'a super::Value, CountOrder),
 }
 
 /// A failed short scan can also mean malformed digits. The VM must
@@ -134,9 +141,12 @@ pub(super) fn binary_walk<'a>(
     if !enabled() { return None; }
     // Normalize only the plan. The VM checks the original binding and
     // retains the evaluated operands in source order for fallback.
-    let (left, right) = match op {
-        ">=" => (right, left),
-        "<=" | "+" => (left, right),
+    let (left, right, order) = match op {
+        "<" => (left, right, Some(CountOrder::Less)),
+        ">" => (right, left, Some(CountOrder::Less)),
+        "<=" => (left, right, Some(CountOrder::LessEqual)),
+        ">=" => (right, left, Some(CountOrder::LessEqual)),
+        "+" => (left, right, None),
         _ => return None,
     };
     let first = whole_length(left, TREE_INTEGER_LIMIT);
@@ -144,24 +154,25 @@ pub(super) fn binary_walk<'a>(
     // this call and only for the very same object.
     if matches!(left, super::Value::Pair(_)) && super::identical(left, right) {
         if first.is_some() { return None; }
-        return Some(if op == "+" {
-            BinaryWalk::AddOffset(left, Addend::Same)
-        } else {
-            // For a nonnegative whole x, x <= x is equivalent to 0 <= x.
-            // The limit walk still validates every digit before answering.
-            BinaryWalk::CompareLimit { input: left, limit: 0, limit_first: true }
+        return Some(match order {
+            // For nonnegative wholes, x < x is false like x < 0, and
+            // x <= x is true like 0 <= x. Still validate every digit.
+            Some(order) => BinaryWalk::CompareLimit {
+                input: left, limit: 0, limit_first: matches!(order, CountOrder::LessEqual), order,
+            },
+            None => BinaryWalk::AddOffset(left, Addend::Same),
         });
     }
-    if op != "+" {
+    if let Some(order) = order {
         // A validated short count can serve as the limit for the other
         // operand. Leave two short counts on the ordinary path.
         match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
             (Some(_), Some(_)) => return None,
             (Some(limit), None) => return Some(BinaryWalk::CompareLimit {
-                input: right, limit, limit_first: true,
+                input: right, limit, limit_first: true, order,
             }),
             (None, Some(limit)) => return Some(BinaryWalk::CompareLimit {
-                input: left, limit, limit_first: false,
+                input: left, limit, limit_first: false, order,
             }),
             (None, None) => {}
         }
@@ -172,12 +183,12 @@ pub(super) fn binary_walk<'a>(
                 .parse::<usize>().ok()
         };
         if let Some(limit) = threshold(right) {
-            return Some(BinaryWalk::CompareLimit { input: left, limit, limit_first: false });
+            return Some(BinaryWalk::CompareLimit { input: left, limit, limit_first: false, order });
         }
         if let Some(limit) = threshold(left) {
-            return Some(BinaryWalk::CompareLimit { input: right, limit, limit_first: true });
+            return Some(BinaryWalk::CompareLimit { input: right, limit, limit_first: true, order });
         }
-        return Some(BinaryWalk::LessEqual(left, right));
+        return Some(BinaryWalk::Compare(left, right, order));
     }
     match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
         (Some(n @ 1..), None) => Some(BinaryWalk::AddOffset(right, Addend::Known(n))),

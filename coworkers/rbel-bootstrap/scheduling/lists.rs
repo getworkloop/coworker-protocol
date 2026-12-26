@@ -1,7 +1,7 @@
 //! Resumable public library calls. The owning evaluation keeps the input
 //! and the Bel return continuation alive. No pair borrow crosses a turn.
 use super::*;
-use crate::eval::planner::Addend;
+use crate::eval::planner::{Addend, CountOrder};
 use crate::eval::Closure;
 
 const CHUNK: usize = 256;
@@ -14,7 +14,7 @@ enum Filter {
 
 enum BinaryAction {
     Add(Value),
-    LessEqual,
+    Compare(CountOrder),
 }
 
 enum Operation {
@@ -30,7 +30,7 @@ enum Operation {
     Length(Value),
     CountText(Value),
     ReleaseCount { previous: Option<Value> },
-    LessEqual { previous: Option<Value>, digits: Value, limit: usize, limit_first: bool },
+    Compare { previous: Option<Value>, digits: Value, limit: usize, limit_first: bool, order: CountOrder },
     FirstNumber { first: Value, second: Value, action: BinaryAction },
     LastAddend { digits: Value, unit: Value, addend: Addend, previous: Option<Value> },
     BuildSum { unit: Value, previous: Option<Value> },
@@ -83,15 +83,15 @@ fn operation(
                     let digits = signed_whole_digits(input, "+")?;
                     (digits.clone(), Operation::LastAddend { digits, unit, addend, previous: None })
                 }
-                BinaryWalk::CompareLimit { input, limit, limit_first } => {
+                BinaryWalk::CompareLimit { input, limit, limit_first, order } => {
                     let digits = signed_whole_digits(input, "+")?;
-                    (digits.clone(), Operation::LessEqual { previous: None, digits, limit, limit_first })
+                    (digits.clone(), Operation::Compare { previous: None, digits, limit, limit_first, order })
                 }
-                BinaryWalk::LessEqual(left, right) | BinaryWalk::AddBoth(left, right) => {
+                BinaryWalk::Compare(left, right, _) | BinaryWalk::AddBoth(left, right) => {
                     let first = signed_whole_digits(left, "+")?;
                     let second = signed_whole_digits(right, "+")?;
-                    let action = if matches!(plan, BinaryWalk::LessEqual(..)) {
-                        BinaryAction::LessEqual
+                    let action = if let BinaryWalk::Compare(_, _, order) = plan {
+                        BinaryAction::Compare(order)
                     } else {
                         BinaryAction::Add(whole_add_unit(e)?)
                     };
@@ -348,7 +348,7 @@ impl Walk {
         // Checking a unary digit only reads its tag. Amortize suspension
         // across more cells than the walks that allocate list output.
         let batch = if matches!(self.operation,
-            Operation::CountText(_) | Operation::LessEqual { .. }
+            Operation::CountText(_) | Operation::Compare { .. }
             | Operation::FirstNumber { .. } | Operation::LastAddend { .. })
         {
             DIGIT_BATCH
@@ -370,7 +370,7 @@ impl Walk {
                 match &mut self.operation {
                     Operation::Proper => {}
                     Operation::ReleaseCount { .. } | Operation::BuildSum { .. } => unreachable!(),
-                    Operation::CountText(_) | Operation::LessEqual { .. }
+                    Operation::CountText(_) | Operation::Compare { .. }
                     | Operation::FirstNumber { .. } | Operation::LastAddend { .. } => {
                         if !named(&fields.0, "t") {
                             drop(fields);
@@ -487,8 +487,8 @@ impl Walk {
                     BinaryAction::Add(unit) => Operation::LastAddend {
                         digits: second, unit, addend: Addend::Known(self.count), previous: Some(first),
                     },
-                    BinaryAction::LessEqual => Operation::LessEqual {
-                        previous: Some(first), digits: second, limit: self.count, limit_first: true,
+                    BinaryAction::Compare(order) => Operation::Compare {
+                        previous: Some(first), digits: second, limit: self.count, limit_first: true, order,
                     },
                 };
                 self.count = 0;
@@ -510,9 +510,13 @@ impl Walk {
                 self.call[1] = Value::Nil;
                 return self.release_count(e);
             }
-            Operation::LessEqual { previous, digits, limit, limit_first } => {
+            Operation::Compare { previous, digits, limit, limit_first, order } => {
                 // Keep the scanned spines alive when releasing the argument list.
-                self.output = Value::truth(if limit_first { limit <= self.count } else { self.count <= limit });
+                let (a, b) = if limit_first { (limit, self.count) } else { (self.count, limit) };
+                self.output = Value::truth(match order {
+                    CountOrder::Less => a < b,
+                    CountOrder::LessEqual => a <= b,
+                });
                 self.cursor = digits;
                 self.operation = Operation::ReleaseCount { previous };
                 self.call[1] = Value::Nil;
@@ -733,7 +737,7 @@ mod tests {
 
     #[test]
     fn scheduled_order_validates_both_counts_before_releasing_either() {
-        for op in ["<=", ">="] {
+        for op in ["<=", ">=", "<", ">"] {
             check_scheduled_order(op);
         }
     }
@@ -795,7 +799,10 @@ mod tests {
         ] {
             let shared = identical(&left, &right);
             let second_batch = identical(&left, &b);
-            call[1] = if op == ">=" { list([right, left]) } else { list([left, right]) };
+            // Reuse the ascending <= cases. For strict comparisons, swap
+            // the operands and invert the expected answer (a > b iff !(a <= b)).
+            let expected = expected.map(|answer| if matches!(op, "<" | ">") { !answer } else { answer });
+            call[1] = if matches!(op, ">=" | "<") { list([right, left]) } else { list([left, right]) };
             let step = start(&mut e, &call, &globe);
             if !crate::eval::planner::enabled() {
                 assert!(step.is_none());
