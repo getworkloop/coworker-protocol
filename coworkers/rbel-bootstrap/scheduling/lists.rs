@@ -537,11 +537,27 @@ impl Walk {
     }
 
     fn release_count(mut self: Box<Self>, e: &Evaluator) -> Step {
+        let mut batch = if matches!(self.operation, Operation::BuildSum { .. }) {
+            self.count.min(DIGIT_BATCH)
+        } else { 0 };
         for _ in 0..DIGIT_BATCH {
             // Retain the next cell before dropping this one. At a shared
             // suffix, release our reference before inspecting the other
             // operand, which may itself own that suffix.
-            if let Value::Pair(cell) = &self.cursor {
+            if let Value::Pair(cell) = &mut self.cursor {
+                // Only after validation, reuse the allocation of a dead digit.
+                // Even a weak observer prevents reuse. Reset all pair metadata.
+                if batch != 0 {
+                    if let Some(pair) = Rc::get_mut(cell) {
+                        let tail = std::mem::replace(&mut self.output, Value::Nil);
+                        let next = std::mem::replace(&mut pair.parts.get_mut().1, Value::Nil);
+                        *pair = crate::Pair::new(Value::truth(true), tail, None);
+                        self.output = std::mem::replace(&mut self.cursor, next);
+                        self.count -= 1;
+                        batch -= 1;
+                        continue;
+                    }
+                }
                 if Rc::strong_count(cell) == 1 {
                     let next = cell.borrow().1.clone();
                     self.cursor = next;
@@ -556,10 +572,10 @@ impl Walk {
             self.cursor = first;
         }
         if let Operation::BuildSum { unit, .. } = &self.operation {
-            // All cells before the final unit must be fresh, even for shared inputs.
-            let batch = self.count.min(DIGIT_BATCH);
-            let digits = std::iter::repeat_n(Rc::<str>::from("t"), batch).map(Value::Symbol);
-            self.output = Value::list(digits, self.output);
+            if batch != 0 {
+                let digits = std::iter::repeat_n(Rc::<str>::from("t"), batch).map(Value::Symbol);
+                self.output = Value::list(digits, self.output);
+            }
             self.count -= batch;
             if self.count != 0 { return Step::ListWalk(self); }
             return complete(e, self.call, integer_from_digits("+", self.output, unit.clone()));
@@ -675,6 +691,35 @@ mod tests {
         }
 
         if !crate::eval::planner::enabled() { return; }
+        // Only the first of these two cells can be recycled. A weak
+        // observer must expire and the live suffix must remain unchanged.
+        let suffix = list(std::iter::repeat_n(symbol("t"), DIGIT_BATCH - 1));
+        let watched = Value::pair(symbol("t"), suffix.clone());
+        let Value::Pair(cell) = &watched else { unreachable!() };
+        let weak = Rc::downgrade(cell);
+        let temporary = Value::pair(symbol("t"), watched);
+        let Value::Pair(head) = &temporary else { unreachable!() };
+        let address = Rc::as_ptr(head);
+        head.character_revision.set(42);
+        call[1] = list([one.clone(), number(temporary)]);
+        let Some(Step::ListWalk(scan)) = start(&mut e, &call, &globe) else { panic!("expected scan") };
+        call[1] = Value::Nil;
+        let Step::ListWalk(build) = scan.advance(&e) else { panic!("expected final batch") };
+        assert!(weak.upgrade().is_none());
+        let Step::Call(_, args) = build.advance(&e) else { panic!("expected sum") };
+        let sum = pair_field(&args[1], true).unwrap();
+        let mut tail = signed_whole_digits(&sum, "+").unwrap();
+        assert_eq!(unary_length(tail.clone(), DIGIT_BATCH + 2), Some(DIGIT_BATCH + 2));
+        for _ in 0..DIGIT_BATCH {
+            assert!(!identical(&tail, &suffix));
+            tail = pair_field(&tail, false).unwrap();
+        }
+        let Value::Pair(reused) = tail else { unreachable!() };
+        assert_eq!(Rc::as_ptr(&reused), address);
+        assert_eq!(reused.character_revision.get(), 0);
+        assert!(identical(&reused.borrow().1, &e.globals["i1"]));
+        assert_eq!(unary_length(suffix, DIGIT_BATCH), Some(DIGIT_BATCH - 1));
+
         call[1] = list([number(prefix(list([symbol("bad")]))), one]);
         let Some(Step::ListWalk(scan)) = start(&mut e, &call, &globe) else {
             panic!("expected a second scan batch")
