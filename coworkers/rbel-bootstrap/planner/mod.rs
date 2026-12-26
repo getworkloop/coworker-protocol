@@ -119,9 +119,9 @@ pub(super) enum Addend {
 #[cfg(all(feature = "scheduling", rbel_startup_images))]
 pub(super) enum BinaryWalk<'a> {
     AddOffset(&'a super::Value, Addend),
-    AddBoth,
+    AddBoth(&'a super::Value, &'a super::Value),
     CompareLimit { input: &'a super::Value, limit: usize, limit_first: bool },
-    LessEqual,
+    LessEqual(&'a super::Value, &'a super::Value),
 }
 
 /// A failed short scan can also mean malformed digits. The VM must
@@ -131,9 +131,16 @@ pub(super) fn binary_walk<'a>(
     op: &str, left: &'a super::Value, right: &'a super::Value,
 ) -> Option<BinaryWalk<'a>> {
     use super::base::aot::whole_length;
-    if !enabled() || !matches!(op, "+" | "<=") { return None; }
+    if !enabled() { return None; }
+    // Normalize only the plan. The VM checks the original binding and
+    // retains the evaluated operands in source order for fallback.
+    let (left, right) = match op {
+        ">=" => (right, left),
+        "<=" | "+" => (left, right),
+        _ => return None,
+    };
     let first = whole_length(left, TREE_INTEGER_LIMIT);
-    if op == "<=" {
+    if op != "+" {
         // A validated short count can serve as the limit for the other
         // operand. Leave two short counts on the ordinary path.
         match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
@@ -158,7 +165,7 @@ pub(super) fn binary_walk<'a>(
         if let Some(limit) = threshold(left) {
             return Some(BinaryWalk::CompareLimit { input: right, limit, limit_first: true });
         }
-        return Some(BinaryWalk::LessEqual);
+        return Some(BinaryWalk::LessEqual(left, right));
     }
     // Both arguments are already evaluated. Only reuse validation for
     // the very same object, and only within this scheduled addition.
@@ -168,7 +175,7 @@ pub(super) fn binary_walk<'a>(
     match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
         (Some(n @ 1..), None) => Some(BinaryWalk::AddOffset(right, Addend::Known(n))),
         (None, Some(n @ 1..)) => Some(BinaryWalk::AddOffset(left, Addend::Known(n))),
-        (None, None) => Some(BinaryWalk::AddBoth),
+        (None, None) => Some(BinaryWalk::AddBoth(left, right)),
         _ => None,
     }
 }

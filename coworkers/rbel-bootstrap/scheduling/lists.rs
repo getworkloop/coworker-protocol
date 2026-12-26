@@ -87,10 +87,10 @@ fn operation(
                     let digits = signed_whole_digits(input, "+")?;
                     (digits.clone(), Operation::LessEqual { previous: None, digits, limit, limit_first })
                 }
-                BinaryWalk::LessEqual | BinaryWalk::AddBoth => {
-                    let first = signed_whole_digits(&count, "+")?;
-                    let second = signed_whole_digits(&items, "+")?;
-                    let action = if matches!(plan, BinaryWalk::LessEqual) {
+                BinaryWalk::LessEqual(left, right) | BinaryWalk::AddBoth(left, right) => {
+                    let first = signed_whole_digits(left, "+")?;
+                    let second = signed_whole_digits(right, "+")?;
+                    let action = if matches!(plan, BinaryWalk::LessEqual(..)) {
                         BinaryAction::LessEqual
                     } else {
                         BinaryAction::Add(whole_add_unit(e)?)
@@ -733,10 +733,16 @@ mod tests {
 
     #[test]
     fn scheduled_order_validates_both_counts_before_releasing_either() {
+        for op in ["<=", ">="] {
+            check_scheduled_order(op);
+        }
+    }
+
+    fn check_scheduled_order(op: &str) {
         if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let globe = e.globals["globe"].clone();
-        let Value::Pair(cell) = e.public_cell(&symbol("<="), &globe).unwrap() else {
+        let Value::Pair(cell) = e.public_cell(&symbol(op), &globe).unwrap() else {
             unreachable!()
         };
         let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
@@ -778,7 +784,7 @@ mod tests {
             (a.clone(), number(DIGIT_BATCH, list([symbol("bad")])), None),
             (number(DIGIT_BATCH, symbol("dot")), b.clone(), None),
         ] {
-            call[1] = list([left, right]);
+            call[1] = if op == ">=" { list([right, left]) } else { list([left, right]) };
             let step = start(&mut e, &call, &globe);
             if !crate::eval::planner::enabled() {
                 assert!(step.is_none());
@@ -798,6 +804,7 @@ mod tests {
                 assert!(identical(&pair_field(&args[1], true).unwrap(), &Value::truth(answer)));
             } else {
                 assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+                assert!(identical(&args[0], &call[0]));
                 assert!(identical(&args[1], &call[1]));
             }
         }
