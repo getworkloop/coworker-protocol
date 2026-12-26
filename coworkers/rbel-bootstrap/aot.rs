@@ -289,14 +289,19 @@ pub(in crate::eval) fn fraction_word(e: &mut Evaluator, args: &[Value]) -> Optio
     Some(list([lit, num, Value::pair(symbol("-"), cdr(&real).ok()?), imaginary]))
 }
 
+#[cfg(rbel_startup_images)]
+fn whole_add_unit(e: &Evaluator) -> Option<Value> {
+    let Value::Closure(add) = e.globals.get("+")? else { return None };
+    if !std::ptr::fn_addr_eq(add.aot.for_evaluator(e)?.code, try_whole_add as Native) { return None; }
+    trusted_unit(e)
+}
+
 // Public binary arithmetic checks complete, nonnegative whole operands.
 // Keep the speculative private frame and recursive addition limits intact.
 #[cfg(rbel_startup_images)]
 pub(in crate::eval) fn whole_arithmetic(e: &Evaluator, args: &[Value], op: &str) -> Option<Value> {
     let [a, b] = args else { return None };
-    let Value::Closure(add) = e.globals.get("+")? else { return None };
-    if !std::ptr::fn_addr_eq(add.aot.for_evaluator(e)?.code, try_whole_add as Native) { return None; }
-    let unit = trusted_unit(e)?;
+    let unit = whole_add_unit(e)?;
     let left = whole_length(a, usize::MAX)?;
     let right = whole_length(b, usize::MAX)?;
     let count = match op {
