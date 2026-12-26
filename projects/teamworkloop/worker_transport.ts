@@ -9,6 +9,40 @@ export type DiscoveryPage = (
   | ["next", Fields | null]
 )[];
 
+type CoordinationReply =
+  | ["permissions", string[]]
+  | ["branch", number]
+  | ["sent", number, number]
+  | ["answered", number, number, number, string, string];
+
+// Codex reads coordination results in the same page format as discovery.
+export function coordinationPage(reply: CoordinationReply): DiscoveryPage {
+  const rows: Fields[] = [];
+  if (reply[0] === "permissions") {
+    for (const operation of reply[1]) rows.push([["operation", operation]]);
+  } else if (reply[0] === "branch") {
+    rows.push([["conversation_id", reply[1]]]);
+  } else {
+    const [status, conversation, message, linked, author, text] = reply;
+    const row: Fields = [
+      ["conversation_id", conversation],
+      ["message_id", message],
+    ];
+    if (status === "answered") {
+      row.push(["reply_message_id", linked]);
+      row.push(["author", author]);
+      row.push(["text", text]);
+    } else {
+      row.push([
+        "status",
+        "Posted without requesting work. Only a leading @coworker followed by a space starts work.",
+      ]);
+    }
+    rows.push(row);
+  }
+  return [["results", rows], ["next", null]];
+}
+
 type Row = [string, string, string, unknown, unknown, number, Manifest];
 export type Delivery = [
   string,

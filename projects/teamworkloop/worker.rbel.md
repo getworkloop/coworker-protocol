@@ -138,10 +138,12 @@ Keep only the waiting tool call in memory. The post, child job, and
 reply are durable. On completion, read the receipt again with current
 permissions. A full worker pool rejects new requests before posting.
 
-```rbel code
-(define-function respond-tool (thread rows)
-  (io "discovered" thread (record/create "results" (or rows 'empty-list) "next" 'null)))
+Only the host needs the delivery to notify subscribers. Send the
+[transport](worker_transport.ts) the IDs and reply fields it needs for
+Codex. A permission check can succeed with no operations. A rejected
+request returns `null`.
 
+```rbel code
 (define-function reject-tool (thread)
   (io "discovered" thread 'null))
 
@@ -153,8 +155,7 @@ permissions. A full worker pool rejects new requests before posting.
          result (when (and (= (active-responder thread source) "assistant") (pair? rules))
            (store/query store "coordinate" (second job) fields rules thread (io "now")
              (if (and (= admission "running") (or (not ask) (available target))) 1 0)))
-         status (first result) id (second result) delivery (third result)
-         sent (record/create "conversation_id" target "message_id" id))
+         status (first result) id (second result) delivery (third result))
     (if (and (= status "pending") (not (get target active)) (not (available target)))
         ; A recovered child may still be queued behind four occupied slots.
         (reject-tool thread)
@@ -168,17 +169,14 @@ permissions. A full worker pool rejects new requests before posting.
         ; A plain note must not occupy the destination's worker slot.
         ; The next request reads the committed history when it starts.
         (do (when delivery (broadcast delivery nil nil target))
-            (respond-tool thread (list (append sent
-              (record/create "status" "Posted without requesting work. Only a leading @coworker followed by a space starts work.")))))
+            (io "coordinated" thread (list status target id)))
         (= status "answered")
         (let (reply author text) (drop result 2)
-          (respond-tool thread (list (append sent
-            (record/create "reply_message_id" reply "author" author "text" text)))))
+          (io "coordinated" thread (list status target id reply author text)))
         (= status "branch")
         (do (when delivery (share-room nil 'null delivery))
-            (respond-tool thread (list (record/create "conversation_id" id))))
-        (= status "permissions")
-        (respond-tool thread (map (list-values id) (function (op) (record/create "operation" op))))
+            (io "coordinated" thread (list status id)))
+        (= status "permissions") (io "coordinated" thread result)
         (reject-tool thread))))
 (define-function request-work (thread source name args)
   (let fields (when (and (not (contains? arguments "--no-coordination")) (= (active-responder thread source) "assistant"))
