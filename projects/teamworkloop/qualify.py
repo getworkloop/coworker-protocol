@@ -19,7 +19,8 @@ APP = Path("projects/teamworkloop")
 HOST = Path("projects/rbel-log/target/debug/rbel-log")
 PATCH = Path(__file__).with_name("graph9.patch")
 INPUTS = ("coworkers/rbel-bootstrap", "coworkers/rbel-host", "areas/rbel",
-          "areas/cwp", "areas/cwr", "projects/rbel-log", str(APP))
+          "areas/cwp", "areas/cwr", "projects/rbel-log", str(APP),
+          ":(exclude)coworkers/rbel-host/examples/**")
 CONFIG = "profile.dev.package.rbel-host.opt-level=3"
 
 
