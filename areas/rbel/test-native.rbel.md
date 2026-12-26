@@ -2235,6 +2235,13 @@ Public plan keeps quoted identity and observes syntax mutation.
 => t
 ```
 
+Public plan library observes peer and direct syntax writes.
+
+```rbel example=native-public-plan-library-observes-peer-and-direct-syntax-writes
+(rust/test "eval::base::aot::tests::public_plan_library_observes_peer_and_direct_syntax_writes")
+=> t
+```
+
 Public plan preserves fresh results and reads rebound functions.
 
 ```rbel example=native-public-plan-preserves-fresh-results-and-reads-rebound-functions
