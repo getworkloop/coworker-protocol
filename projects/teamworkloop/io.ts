@@ -1,5 +1,6 @@
 import { sections, validBullets } from "./intent.ts";
 import { managerRequest, setupOperator } from "./customer_setup.ts";
+import { existingGraph } from "./existing_graph.ts";
 import { graphBase } from "./graph_base.ts";
 import { dialRoom } from "./room_host.ts";
 import {
@@ -47,6 +48,29 @@ const args = Deno.args;
 const prog = args.shift();
 if (!prog || !/^[a-z_]+$/.test(prog)) {
   throw Error("Expected an RBel document name");
+}
+const existing = prog === "chat" && args[0] === "existing"
+  ? existingGraph(Deno.env.get("TEAMWORKLOOP_EXISTING") ?? "")
+  : undefined;
+if (existing) {
+  if (args.length !== 1) {
+    throw Error("Expected one existing graph registration");
+  }
+  Deno.env.delete("TEAMWORKLOOP_EXISTING");
+  args.splice(
+    0,
+    args.length,
+    "host",
+    existing.room,
+    "--assistant",
+    "--bind",
+    "127.0.0.1",
+    "--port",
+    String(existing.port),
+    "--existing",
+  );
+  Deno.env.set("TEAMWORKLOOP_CODEX_WORKSPACE", existing.files);
+  Deno.env.set("TEAMWORKLOOP_GRAPH_BASE", existing.base);
 }
 const hosting = prog === "chat" && args[0] === "host";
 let coordination = false;
@@ -1232,6 +1256,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
         if (resolve(a) !== resolve(lockedRoom, "host.lock")) {
           throw Error("Wrong room lock");
         }
+        existing?.checkIdentity();
         publicBase = graphBase(
           lockedRoom,
           Deno.env.get("TEAMWORKLOOP_GRAPH_BASE"),
@@ -1453,6 +1478,7 @@ async function call(op: string, ...[a, b, c, d, e, f]: any[]) {
       ) {
         throw Error("Expected one recovery check under the room lock");
       }
+      existing?.checkStore(b);
       managed = recovery(a, b, managedStart);
       checkedStore = b;
       return managed?.position ?? 0;

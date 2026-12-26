@@ -216,7 +216,17 @@ for await (
   }
   if (method === "initialize") send({ id, result: { ready: true } });
   if (method === "thread/start" || method === "thread/resume") {
-    if (params.approvalPolicy !== "never" || params.sandbox !== "read-only") {
+    const workspace = await Deno.readTextFile(root + "/expected-workspace")
+      .catch((e) => {
+        if (!(e instanceof Deno.errors.NotFound)) throw e;
+        return null;
+      });
+    if (workspace) {
+      assert.equal(params.cwd, workspace);
+      assert.equal(Deno.cwd(), workspace);
+    }
+    const mode = workspace ? "workspace-write" : "read-only";
+    if (params.approvalPolicy !== "never" || params.sandbox !== mode) {
       throw Error("unsafe policy");
     }
     Deno.writeTextFileSync(root + "/request", params.developerInstructions);

@@ -679,6 +679,7 @@ can slip between them.
 ```rbel code
 (define-function serve (bind port)
   (unless (path/exists? folder)
+    (when (contains? arguments "--existing") (error 'missing-existing-room))
     (let destination folder
       (set folder (append destination ".setup-" (io "random" 8)))
       (initialize)

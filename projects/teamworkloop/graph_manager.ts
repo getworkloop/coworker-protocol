@@ -1,3 +1,4 @@
+import { inventory } from "./existing_graph.ts";
 // One local manager per private directory. Only the delivery host gets the socket.
 import { printValue, readCall } from "./wire.ts";
 import { join } from "node:path";
@@ -50,7 +51,7 @@ function seed(path: string, text: string) {
     atomic(path, text);
   }
 }
-async function launch(
+function launch(
   { parent, files, base, url, port }: {
     parent: string;
     files: string;
@@ -60,29 +61,37 @@ async function launch(
   },
   bind: string,
 ) {
+  return startHost(bind, port, [
+    "host",
+    join(parent, "room"),
+    "--assistant",
+    "--bind",
+    bind,
+    "--port",
+    String(port),
+  ], {
+    TEAMWORKLOOP_GRAPH_BASE: base,
+    TEAMWORKLOOP_INVITE_HOST: new URL(url).hostname,
+    TEAMWORKLOOP_CODEX_WORKSPACE: files,
+    TEAMWORKLOOP_SHARED_FILES_URL: url,
+  });
+}
+
+async function startHost(
+  bind: string,
+  port: number,
+  args: string[],
+  env: Record<string, string>,
+  recovery?: Promise<void>,
+) {
   const app = import.meta.dirname!;
   const child = new Deno.Command(Deno.execPath(), {
     cwd: join(app, "../.."),
-    args: [
-      "run",
-      "-A",
-      join(app, "io.ts"),
-      "chat",
-      "host",
-      join(parent, "room"),
-      "--assistant",
-      "--bind",
-      bind,
-      "--port",
-      String(port),
-    ],
+    args: ["run", "-A", join(app, "io.ts"), "chat", ...args],
     env: {
       TEAMWORKLOOP_SETUP_SOCKET: "",
       TEAMWORKLOOP_SETUP_OPERATORS: "",
-      TEAMWORKLOOP_GRAPH_BASE: base,
-      TEAMWORKLOOP_INVITE_HOST: new URL(url).hostname,
-      TEAMWORKLOOP_CODEX_WORKSPACE: files,
-      TEAMWORKLOOP_SHARED_FILES_URL: url,
+      ...env,
     },
     stdout: "piped",
     stderr: "inherit",
@@ -96,7 +105,9 @@ async function launch(
     } catch { /*exited*/ }
     await child.status;
   };
-  const deadline = setTimeout(() => void stop(), 45000);
+  // A restored log may need the full replay window used by switch.py.
+  void recovery?.then(stop);
+  const deadline = setTimeout(() => void stop(), recovery ? 1_200_000 : 45_000);
   try {
     const first = await lines.read();
     if (first.value !== "Listening on " + bind + " " + port) {
@@ -304,8 +315,57 @@ async function handle(conn: Deno.UnixConn, manager: Manager) {
     } catch { /* client disconnected */ }
   }
 }
+// Adopt existing rooms separately from customer provisioning. If any host
+// exits, let the service supervisor restart the group from its registrations.
+async function adopt(paths: string[]) {
+  const graphs = inventory(paths, Deno.env.get("TEAMWORKLOOP_CODEX_HOME"));
+  const hosts: Awaited<ReturnType<typeof startHost>>[] = [];
+  const shutdown = Promise.withResolvers<void>();
+  let stopping = false, failed = false;
+  const stop = () => {
+    stopping = true;
+    shutdown.resolve();
+  };
+  Deno.addSignalListener("SIGTERM", stop);
+  Deno.addSignalListener("SIGINT", stop);
+  try {
+    for (const graph of graphs) {
+      if (stopping) break;
+      const host = await startHost("127.0.0.1", graph.port, ["existing"], {
+        TEAMWORKLOOP_EXISTING: JSON.stringify(graph),
+        TEAMWORKLOOP_SHARED_FILES_URL: "",
+      }, shutdown.promise);
+      hosts.push(host);
+      void host.exited.then(() => {
+        if (!stopping) {
+          failed = true;
+          stop();
+        }
+      });
+    }
+    if (!stopping) {
+      console.log(
+        "Ready " +
+          JSON.stringify(graphs.map(({ base, port }) => ({ id: base, port }))),
+      );
+    }
+    await shutdown.promise;
+    if (failed) throw Error("Existing graph stopped");
+  } catch (error) {
+    // A requested stop closes the startup pipe before its listening banner.
+    if (!stopping || failed) throw error;
+  } finally {
+    stop();
+    await Promise.all(hosts.map((h) => h.exited));
+  }
+}
+
 if (import.meta.main) {
   Deno.umask(0o077);
+  if (Deno.args[0] === "existing") {
+    await adopt(Deno.args.slice(1));
+    Deno.exit(0);
+  }
   const [dir, viewerPath, first, bind = "127.0.0.1", hostname = bind] =
     Deno.args;
   const firstPort = Number(first);
