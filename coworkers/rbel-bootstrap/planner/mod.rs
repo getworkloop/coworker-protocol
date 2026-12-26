@@ -97,3 +97,11 @@ pub(super) fn fraction_word(text: &super::Value) -> Option<(bool, usize, usize)>
     let (n, d) = (count(n)?, count(d)?);
     (d != 0).then_some((word.starts_with('-') && n != 0, n, d))
 }
+
+/// Render a standalone list-backed count directly when it would exceed
+/// the bounded scan used by the recursive integer text operation.
+#[cfg(rbel_startup_images)]
+pub(super) fn long_count_text(input: &super::Value) -> Option<usize> {
+    if !enabled() { return None; }
+    super::base::aot::whole_length(input, usize::MAX).filter(|&length| length > 512)
+}

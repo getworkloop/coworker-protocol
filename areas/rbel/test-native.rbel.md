@@ -5919,6 +5919,13 @@ Whole products bound growth and preserve shared units.
 => t
 ```
 
+Long count text reads live digits and respects rebinding.
+
+```rbel example=native-long-count-text-reads-live-digits-and-respects-rebinding
+(rust/test "eval::library::tree_map::tests::long_count_text_reads_live_digits_and_respects_rebinding")
+=> t
+```
+
 Recursive identity uses the live operator.
 
 ```rbel example=native-recursive-identity-uses-the-live-operator
