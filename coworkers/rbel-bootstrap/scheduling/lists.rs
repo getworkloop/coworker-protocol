@@ -12,6 +12,11 @@ enum Filter {
     ExceptSymbol(Value),
 }
 
+enum BinaryAction {
+    Add(Value),
+    LessEqual,
+}
+
 enum Operation {
     Proper,
     MapSymbol { last: Value },
@@ -24,8 +29,9 @@ enum Operation {
     Reverse,
     Length(Value),
     CountText(Value),
-    ReleaseCount,
-    FirstAddend { first: Value, second: Value, unit: Value },
+    ReleaseCount { previous: Option<Value> },
+    LessEqual { left: Value, right: Value, left_count: usize },
+    FirstNumber { first: Value, second: Value, action: BinaryAction },
     LastAddend { digits: Value, unit: Value, addend: Addend, previous: Option<Value> },
     BuildSum { unit: Value, previous: Option<Value> },
 }
@@ -74,18 +80,23 @@ fn operation(
             return Some((digits.clone(), Operation::CountText(digits)));
         }
         let [count, items] = fixed_fields(operands)?;
-        if let Some(plan) = e.scheduled_sum(target, &count, &items, stack, globe) {
-            use crate::eval::planner::SumPlan;
-            let unit = whole_add_unit(e)?;
+        if let Some(plan) = e.scheduled_binary(target, &count, &items, stack, globe) {
+            use crate::eval::planner::BinaryWalk;
             return Some(match plan {
-                SumPlan::One(input, addend) => {
+                BinaryWalk::AddOffset(input, addend) => {
+                    let unit = whole_add_unit(e)?;
                     let digits = signed_whole_digits(input, "+")?;
                     (digits.clone(), Operation::LastAddend { digits, unit, addend, previous: None })
                 }
-                SumPlan::Both => {
+                BinaryWalk::LessEqual | BinaryWalk::AddBoth => {
                     let first = signed_whole_digits(&count, "+")?;
                     let second = signed_whole_digits(&items, "+")?;
-                    (first.clone(), Operation::FirstAddend { first, second, unit })
+                    let action = if matches!(plan, BinaryWalk::LessEqual) {
+                        BinaryAction::LessEqual
+                    } else {
+                        BinaryAction::Add(whole_add_unit(e)?)
+                    };
+                    (first.clone(), Operation::FirstNumber { first, second, action })
                 }
             });
         }
@@ -332,12 +343,15 @@ impl Append {
 
 impl Walk {
     pub(in crate::eval::base) fn advance(mut self: Box<Self>, e: &Evaluator) -> Step {
-        if matches!(self.operation, Operation::ReleaseCount | Operation::BuildSum { .. }) {
+        if matches!(self.operation, Operation::ReleaseCount { .. } | Operation::BuildSum { .. }) {
             return self.release_count(e);
         }
         // Checking a unary digit only reads its tag. Amortize suspension
         // across more cells than the walks that allocate list output.
-        let batch = if matches!(self.operation, Operation::CountText(_) | Operation::FirstAddend { .. } | Operation::LastAddend { .. }) {
+        let batch = if matches!(self.operation,
+            Operation::CountText(_) | Operation::LessEqual { .. }
+            | Operation::FirstNumber { .. } | Operation::LastAddend { .. })
+        {
             DIGIT_BATCH
         } else { CHUNK };
         for _ in 0..batch {
@@ -356,8 +370,9 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
-                    Operation::ReleaseCount | Operation::BuildSum { .. } => unreachable!(),
-                    Operation::CountText(_) | Operation::FirstAddend { .. } | Operation::LastAddend { .. } => {
+                    Operation::ReleaseCount { .. } | Operation::BuildSum { .. } => unreachable!(),
+                    Operation::CountText(_) | Operation::LessEqual { .. }
+                    | Operation::FirstNumber { .. } | Operation::LastAddend { .. } => {
                         if !named(&fields.0, "t") {
                             drop(fields);
                             return self.decline(e);
@@ -464,13 +479,18 @@ impl Walk {
             | Operation::Keep { .. }
             | Operation::Take { .. }
             | Operation::MapSymbol { .. } => self.output,
-            Operation::ReleaseCount | Operation::BuildSum { .. } => unreachable!(),
-            Operation::FirstAddend { first, second, unit } => {
+            Operation::ReleaseCount { .. } | Operation::BuildSum { .. } => unreachable!(),
+            Operation::FirstNumber { first, second, action } => {
                 // The next operand may alias any part of the first spine.
                 self.checkpoint = Default::default();
                 self.cursor = second.clone();
-                self.operation = Operation::LastAddend {
-                    digits: second, unit, addend: Addend::Known(self.count), previous: Some(first),
+                self.operation = match action {
+                    BinaryAction::Add(unit) => Operation::LastAddend {
+                        digits: second, unit, addend: Addend::Known(self.count), previous: Some(first),
+                    },
+                    BinaryAction::LessEqual => Operation::LessEqual {
+                        left: first, right: second, left_count: self.count,
+                    },
                 };
                 self.count = 0;
                 return Step::ListWalk(self);
@@ -491,6 +511,14 @@ impl Walk {
                 self.call[1] = Value::Nil;
                 return self.release_count(e);
             }
+            Operation::LessEqual { left, right, left_count } => {
+                // Keep both spines alive when releasing the argument list.
+                self.output = Value::truth(left_count <= self.count);
+                self.cursor = right;
+                self.operation = Operation::ReleaseCount { previous: Some(left) };
+                self.call[1] = Value::Nil;
+                return self.release_count(e);
+            }
             Operation::CountText(ref digits) => {
                 if self.count <= crate::eval::planner::TREE_INTEGER_LIMIT {
                     return self.decline(e);
@@ -498,7 +526,8 @@ impl Walk {
                 // Only now is fallback impossible. Keep the numerator alive
                 // while dropping the original operands and their wrappers.
                 self.cursor = digits.clone();
-                self.operation = Operation::ReleaseCount;
+                self.output = crate::eval::text_value(&self.count.to_string());
+                self.operation = Operation::ReleaseCount { previous: None };
                 self.call[1] = Value::Nil;
                 return self.release_count(e);
             }
@@ -519,7 +548,10 @@ impl Walk {
                     continue;
                 }
             }
-            let Operation::BuildSum { previous, .. } = &mut self.operation else { break };
+            let previous = match &mut self.operation {
+                Operation::BuildSum { previous, .. } | Operation::ReleaseCount { previous } => previous,
+                _ => unreachable!(),
+            };
             let Some(first) = previous.take() else { break };
             self.cursor = first;
         }
@@ -532,10 +564,12 @@ impl Walk {
             if self.count != 0 { return Step::ListWalk(self); }
             return complete(e, self.call, integer_from_digits("+", self.output, unit.clone()));
         }
-        if matches!(&self.cursor, Value::Pair(cell) if Rc::strong_count(cell) == 1) {
+        if matches!(self.operation, Operation::ReleaseCount { previous: Some(_) })
+            || matches!(&self.cursor, Value::Pair(cell) if Rc::strong_count(cell) == 1)
+        {
             return Step::ListWalk(self);
         }
-        complete(e, self.call, crate::eval::text_value(&self.count.to_string()))
+        complete(e, self.call, self.output)
     }
 
     fn decline(&self, e: &Evaluator) -> Step {
@@ -699,6 +733,57 @@ mod tests {
                 assert!(identical(&args[1], &call[1]));
             }
         }
+    }
+
+    #[test]
+    fn scheduled_order_validates_both_counts_before_releasing_either() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("<="), &globe).unwrap() else {
+            unreachable!()
+        };
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        let number = |n, tail| {
+            let digits = Value::list(std::iter::repeat_n(symbol("t"), n), tail);
+            integer_from_digits("+", digits, list([symbol("t")]))
+        };
+        let a = number(DIGIT_BATCH, Value::Nil);
+        let b = number(DIGIT_BATCH + 1, Value::Nil);
+        call[1] = list([a.clone(), number(1, Value::Nil)]);
+        assert!(start(&mut e, &call, &globe).is_none());
+        for (left, right, expected) in [
+            (a.clone(), a.clone(), Some(true)),
+            (a.clone(), b.clone(), Some(true)),
+            (b.clone(), a.clone(), Some(false)),
+            (a.clone(), number(DIGIT_BATCH, list([symbol("bad")])), None),
+            (number(DIGIT_BATCH, symbol("dot")), b.clone(), None),
+        ] {
+            call[1] = list([left, right]);
+            let step = start(&mut e, &call, &globe);
+            if !crate::eval::planner::enabled() {
+                assert!(step.is_none());
+                continue;
+            }
+            let mut step = step.unwrap();
+            let mut yields = 0;
+            while let Step::ListWalk(walk) = step {
+                yields += 1;
+                assert!(yields <= 2);
+                step = walk.advance(&e);
+            }
+            let Step::Call(target, args) = step else { panic!("expected continuation") };
+            if let Some(answer) = expected {
+                assert!(yields > 0);
+                assert!(identical(&target, &e.globals["mev"]));
+                assert!(identical(&pair_field(&args[1], true).unwrap(), &Value::truth(answer)));
+            } else {
+                assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+                assert!(identical(&args[1], &call[1]));
+            }
+        }
+        assert_eq!(whole_length(&b, usize::MAX), Some(DIGIT_BATCH + 1));
     }
 
     #[test]

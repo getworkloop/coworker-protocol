@@ -1559,16 +1559,15 @@ impl Evaluator {
     }
 
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
-    pub(super) fn scheduled_sum<'a>(
+    pub(super) fn scheduled_binary<'a>(
         &mut self, target: &Value, left: &'a Value, right: &'a Value, stack: &Value, globe: &Value,
-    ) -> Option<crate::eval::planner::SumPlan<'a>> {
+    ) -> Option<crate::eval::planner::BinaryWalk<'a>> {
         let Value::Pair(pair) = target else { return None };
         let (name, _) = self.library.targets.get(&Rc::as_ptr(pair))?;
-        if name.as_ref() != "+" { return None; }
-        // Only inspect the live arithmetic dependencies for a selected sum.
-        let input = crate::eval::planner::sum_plan(left, right)?;
+        let plan = crate::eval::planner::binary_walk(name, left, right)?;
+        let op = name.clone();
         if !self.integer_context_current(stack, globe) { return None; }
-        identical(target, self.library.all.public_bindings().get("+")?).then_some(input)
+        identical(target, self.library.all.public_bindings().get(op.as_ref())?).then_some(plan)
     }
 
     // The public take wrapper calls a typed region rather than a private
