@@ -507,9 +507,8 @@ reply, keep references and action names as text and give each field a name.
 ```rbel code
 (define-function rbel-roster (roster)
   (prepend
-    (map roster (function (member)
-      (record/create 'ref (record/get member "ref")
-                     'actions (list-values (record/get member "actions")))))
+    (map roster (function ((ref actions))
+      (record/create 'ref ref 'actions (list-values actions))))
     'coworkers))
 ```
 
@@ -552,7 +551,7 @@ Echo the ID with either the new reference or the reason for a conflict.
         (let (_ key form) request
           (let (event id result) (duplicate--coworker form name key)
             (if (= event "coworker-created")
-                (list 'coworker-created (list 'id id) (list 'ref (record/get result "ref")))
+                (list 'coworker-created (list 'id id) (list 'ref result))
                 (list 'conflict (list 'id id) (list 'reason result)))))
         '(conflict (reason "invalid-request")))))
 ```
