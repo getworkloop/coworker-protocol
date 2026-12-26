@@ -270,8 +270,7 @@ impl Evaluator {
         if self.library.tree_dependencies.expected.get("rbel/integer/to-text")
             .is_some_and(|original| identical(source, original))
         {
-            let count = base::aot::whole_length(&input, usize::MAX)?;
-            if !planner::long_count_text(count) { return None; }
+            let count = planner::long_count_text(&input)?;
             self.check_tree_controls(stack, globe)?;
             return Some(crate::eval::text_value(&count.to_string()));
         }
@@ -370,7 +369,7 @@ mod tests {
 
     #[test]
     fn long_count_text_reads_live_digits_and_respects_rebinding() {
-        if std::env::var_os("RBEL_AOT_DISABLE").is_some() || !planner::enabled() { return; }
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
         let mut e = Evaluator::for_stdin_document().unwrap();
         let op = eval(&mut e, "rbel/integer/to-text");
         let globe = e.globals["globe"].clone();
@@ -378,10 +377,16 @@ mod tests {
             e.fast_library(&[op.clone(), list([arg.clone()]), Value::Nil, globe.clone()]).unwrap()
         };
         let input = crate::eval::integer_value(65536);
-        let [result] = fields(&invoke(&mut e, &input)).expect("long count should use the text plan");
-        crate::assert_value(&result, r#""65536""#);
         let [_, _, real, _] = fields(&input).unwrap();
         let [_, Value::Pair(first), _] = fields(&real).unwrap() else { unreachable!() };
+        if !planner::enabled() {
+            // A disabled plan must decline without reading the numerator.
+            let _guard = first.borrow_mut();
+            assert!(e.tree_map(&op, &list([input.clone()]), &Value::Nil, &globe).is_none());
+            return;
+        }
+        let [result] = fields(&invoke(&mut e, &input)).expect("long count should use the text plan");
+        crate::assert_value(&result, r#""65536""#);
         first.borrow_mut().0 = symbol("other");
         assert!(matches!(invoke(&mut e, &input), Value::Nil));
         first.borrow_mut().0 = symbol("t");
