@@ -134,8 +134,17 @@ pub(super) fn binary_walk<'a>(
     if !enabled() || !matches!(op, "+" | "<=") { return None; }
     let first = whole_length(left, TREE_INTEGER_LIMIT);
     if op == "<=" {
-        if first.is_some() || whole_length(right, TREE_INTEGER_LIMIT).is_some() {
-            return None;
+        // A validated short count can serve as the limit for the other
+        // operand. Leave two short counts on the ordinary path.
+        match (first, whole_length(right, TREE_INTEGER_LIMIT)) {
+            (Some(_), Some(_)) => return None,
+            (Some(limit), None) => return Some(BinaryWalk::CompareLimit {
+                input: right, limit, limit_first: true,
+            }),
+            (None, Some(limit)) => return Some(BinaryWalk::CompareLimit {
+                input: left, limit, limit_first: false,
+            }),
+            (None, None) => {}
         }
         // A compact threshold fits in at most one machine word. Leave
         // oversized or noncanonical descriptors to the ordinary path.
