@@ -45,16 +45,16 @@ the same store operation Desktop uses.
 
 ```rbel code=change
 (define-function change--bullet (rows action fields)
-  (with (id (record/get fields "bullet")
+  (with (id (record/get fields 'bullet)
          row (when id (get id rows))
-         section (record/get fields "section")
-         text (record/get fields "text"))
-    (if (= action "add--intent_bullet") (append rows (list (list 0 section text)))
+         section (record/get fields 'section)
+         text (record/get fields 'text))
+    (if (identical? action 'add--intent_bullet) (append rows (list (list 0 section text)))
         (not row) "unknown-bullet"
-        (= action "remove--intent_bullet")
+        (identical? action 'remove--intent_bullet)
         (filter rows (function (item) (not (= id (first item)))))
-        (= action "move--intent_bullet") (move--bullet rows row (record/get fields "before"))
-        (= action "edit--intent_bullet")
+        (identical? action 'move--intent_bullet) (move--bullet rows row (record/get fields 'before))
+        (identical? action 'edit--intent_bullet)
         (map rows (function (item)
           (if (= id (first item))
               (list id (or section (second item)) (or text (third item)))

@@ -203,7 +203,11 @@ def check_upgrade(root, has_observations):
         assert offer["progress"] is None
     for offer in (observation, reaction):
         assert offer["message"] == source and offer["version"] == delivery[5]
-    empty, = run(action("@assistant--read--conversation_intent", [["conversation", 1]]))
+    # An unknown field must not turn a malformed summary edit into a read.
+    rejected, empty = run(
+        action(summary["address"], [["conversation", 1], ["typo", "draft"]]),
+        action("@assistant--read--conversation_intent", [["conversation", 1]]))
+    assert rejected == [400, "invalid-input"], rejected
     assert empty == [200, [["revision", 0], ["bullets", []]]], empty
     score = dict(dict(observation["input"])["score"])
     assert score == {"type": "integer", "minimum": -3, "maximum": 3, "required": True}

@@ -1297,22 +1297,35 @@ during the same turn.
 
 Use the same action names to offer tools and to match a call against
 the active responder's address. Intent edits use the revision of the
-whole list and the stable ID of one bullet.
+whole list and the stable ID of one bullet. Match incoming names to
+the symbols in the offer so an omitted summary stays distinct from
+an empty summary that clears the previous text.
 
 ```rbel code=participant-actions
 (set participant-actions
-  '(("set--conversation_summary" "Read with conversation alone. Save with revision and summary (up to 4096 characters of Markdown). Empty text clears."
-      ("summary" "string") () ("revision" "summary"))
-    ("read--conversation_intent" "Read revision and ordered [id, section, Markdown] bullets."
-      ("bullets" "array") () ())
-    ("add--intent_bullet" "Append one bullet and return its ID. Use an intent section such as Purpose or Constraints."
-      ("bullet" "integer") ("revision" "section" "text") ())
-    ("edit--intent_bullet" "Change section, Markdown text or both. Omitted fields stay unchanged."
-      () ("revision" "bullet") ("section" "text"))
-    ("remove--intent_bullet" "Remove one bullet by ID. Earlier citations remain readable."
-      () ("revision" "bullet") ())
-    ("move--intent_bullet" "Move a bullet before another ID. Use before 0 for the end."
-      () ("revision" "bullet" "before") ())))
+  '((set--conversation_summary "Read with conversation alone. Save with revision and summary (up to 4096 characters of Markdown). Empty text clears."
+      (summary string) () (revision summary))
+    (read--conversation_intent "Read revision and ordered [id, section, Markdown] bullets."
+      (bullets array) () ())
+    (add--intent_bullet "Append one bullet and return its ID. Use an intent section such as Purpose or Constraints."
+      (bullet integer) (revision section text) ())
+    (edit--intent_bullet "Change section, Markdown text or both. Omitted fields stay unchanged."
+      () (revision bullet) (section text))
+    (remove--intent_bullet "Remove one bullet by ID. Earlier citations remain readable."
+      () (revision bullet) ())
+    (move--intent_bullet "Move a bullet before another ID. Use before 0 for the end."
+      () (revision bullet before) ())))
+
+(define-function participant-keys ((action description output required optional))
+  (prepend (append required optional) 'conversation))
+
+(define-function participant-fields (spec input)
+  (unless (record? input) (error 'invalid-input))
+  (let keys (participant-keys spec)
+    (map input (function ((name value))
+      (let key (find keys (function (field) (= name (symbol-to-text field))))
+        (unless key (error 'invalid-input))
+        (list key value))))))
 ```
 
 Check participation even if the target is the parent of the active
@@ -1322,17 +1335,17 @@ read it. Writes return a revision and, for an addition, the allocated ID.
 ```rbel code=participant-edit
 (define-function participant-action (reader origin fields action)
   (with (actor (first (cwr/resolve--session reader))
-         target (cwr/create--ref instance 'conversation (record/get fields "conversation"))
-         summary? (= action "set--conversation_summary")
-         read? (or (= action "read--conversation_intent") (and summary? (= 1 (length fields))))
-         revision (record/get fields "revision"))
+         target (cwr/create--ref instance 'conversation (record/get fields 'conversation))
+         summary? (identical? action 'set--conversation_summary)
+         read? (or (identical? action 'read--conversation_intent) (and summary? (= 1 (length fields))))
+         revision (record/get fields 'revision))
     (unless (and (responder? target actor) (safe (cwr/read--resource reader target)))
       (error 'permission-denied))
     (when read?
       (unless (shared-data actor target (turn-audience (cwr/read--resource reader origin)))
         (error 'permission-denied)))
     (let result (if summary?
-                    (conversation-metadata reader target (record/get fields "summary") (if read? -1 revision))
+                    (conversation-metadata reader target (record/get fields 'summary) (if read? -1 revision))
                     (conversation-intent reader target
                       (if read? '("read") (list action fields)) (if read? 0 revision)))
       (if (string? result) (list 409 result)
@@ -1340,7 +1353,7 @@ read it. Writes return a revision and, for an addition, the allocated ID.
             (if read?
                 (if summary? (list 'summary saved (record/get result 'summary))
                     (list 'intent saved (record/get result 'bullets)))
-                (= action "add--intent_bullet")
+                (identical? action 'add--intent_bullet)
                 (list 'added saved (first (first (reverse (record/get result 'bullets)))))
                 (list 'saved saved)))))))
 ```
@@ -1424,7 +1437,7 @@ responder can discover its own conversation actions.
          parent (active-turn actor target source)
          personal? (and (identical? personal t) (identical? actor 'assistant))
          prefix (append "@" name "--")
-         spec (find participant-actions (function (item) (= address (append prefix (first item)))))
+         spec (find participant-actions (function (item) (= address (append prefix (symbol-to-text (first item))))))
          reaction-address (append prefix "react--message")
          reaction (and personal? (available-contract 'react--message))
          offered (append prefix "observe--resource")
@@ -1445,7 +1458,7 @@ responder can discover its own conversation actions.
                 (when reaction (list reaction-address reaction)) scheduler?)
           scheduler?
           (schedule-action caller target source address input now)
-          spec (participant-action (responder-reader actor) target input (first spec))
+          spec (participant-action (responder-reader actor) target (participant-fields spec input) (first spec))
           (and reaction (= address reaction-address))
           (if (record? input)
               (worker-reaction actor source version input call key target parent)
@@ -1681,6 +1694,7 @@ one with no reason field.
     (let response (edit (function ()
       (try result (worker-action name target call personal now)
         (if (identical? result 'request-id-conflict) '(409 "request-id-conflict")
+            (identical? result 'invalid-input) '(400 "invalid-input")
             (access-denied? result) '(403 "denied")
             (error result))
         result)))
@@ -1940,14 +1954,14 @@ use the host's schema names. None of these actions reports progress.
 
 (define-function offer-details (prefix spec)
   (with ((action description output required optional) spec
-         fields (prepend (append required optional) "conversation"))
-    (record/create "address" (append prefix action) "description" description
+         fields (participant-keys spec))
+    (record/create "address" (append prefix (symbol-to-text action)) "description" description
       "input" (map fields (function (field)
-        (list field (append
-          (record/create "type" (if (contains? '("text" "summary" "section") field) "string" "integer"))
+        (list (symbol-to-text field) (append
+          (record/create "type" (if (contains? '(text summary section) field) "string" "integer"))
           (unless (contains? optional field) '(("required" t)))))))
       "output" (append '(("revision" "integer"))
-                  (when output (list output)))
+                  (when output (list (map output symbol-to-text))))
       "progress" 'null)))
 
 ```

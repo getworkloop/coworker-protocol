@@ -45,9 +45,9 @@ reach the text limit exactly and try to add one character.
     (set rows (prepend rows (list id "Context" chunk))
          short-rows (prepend short-rows (list id "Context" "a")))))
 (define-function edit-first (value)
-  (intent/bullet-request rows "edit--intent_bullet" (record/create "bullet" 1 "text" value)))
-(unless (and (= "intent-too-large" (intent/bullet-request short-rows "add--intent_bullet"
-                                      '(("section" "Context") ("text" "c"))))
+  (intent/bullet-request rows 'edit--intent_bullet (record/create 'bullet 1 'text value)))
+(unless (and (= "intent-too-large" (intent/bullet-request short-rows 'add--intent_bullet
+                                      '((section "Context") (text "c"))))
              (= "intent-too-large" (edit-first (append chunk "b")))
              (= "save" (first (edit-first chunk))))
   (error 'unexpected-intent-limit))
