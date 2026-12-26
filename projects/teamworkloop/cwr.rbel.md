@@ -1255,15 +1255,15 @@ it cannot react. Only offer actions the responder can call.
 ```
 
 The host sends field names as text. Match each name to a symbol the
-action accepts. Reject unknown names so a misspelled optional field
-cannot disappear from a request.
+command or action accepts. Reject unknown names so a misspelled
+optional field cannot disappear from a request.
 
-```rbel code=action-fields
-(define-function action-fields (keys input)
-  (unless (record? input) (error 'invalid-input))
+```rbel code=call-fields
+(define-function call-fields (keys input (optional failure 'invalid-input))
+  (unless (record? input) (error failure))
   (map input (function ((name value))
     (let key (find keys (function (field) (= name (symbol-to-text field))))
-      (unless key (error 'invalid-input))
+      (unless key (error failure))
       (list key value)))))
 ```
 
@@ -1278,7 +1278,7 @@ the message version before interpreting the requested change.
                     (cwr/create--ref instance 'message source)
                     (first (cwr/get--graph-state instance))))))
       '(409 "stale")
-      (with (fields (action-fields '(operation emoji) input)
+      (with (fields (call-fields '(operation emoji) input)
              op (record/get fields 'operation)
              emoji (record/get fields 'emoji))
         (unless (and call (string? call) (contains? '("add" "remove") op)
@@ -1292,7 +1292,7 @@ the message version before interpreting the requested change.
   (unless (identical? value 'null) value))
 
 (define-function worker-observation (source version input key target parent)
-  (with (fields (action-fields '(score reason) input)
+  (with (fields (call-fields '(score reason) input)
          score (record/get fields 'score)
          reason (read--reason (record/get fields 'reason)))
     (if (not (and (contains? '(-3 -2 -1 0 1 2 3) score)
@@ -1400,7 +1400,7 @@ supplies the owner and conversation, so callers cannot specify either.
 ```rbel code=schedule-action
 (define-function schedule-action (caller target source (action description inputs) input now)
   (with (name (symbol-to-text caller)
-         fields (action-fields (map inputs first) (if inputs input (read--list-field input)))
+         fields (call-fields (map inputs first) (if inputs input (read--list-field input)))
          create (identical? action 'create--schedule)
          cancel (identical? action 'cancel--schedule))
     (if (identical? action 'list--schedules)
@@ -1474,7 +1474,7 @@ responder can discover its own conversation actions.
           scheduler?
           (schedule-action caller target source schedule input now)
           spec (participant-action (responder-reader actor) target
-                 (action-fields (participant-keys spec) input) (first spec))
+                 (call-fields (participant-keys spec) input) (first spec))
           (and reaction (= address reaction-address))
           (worker-reaction actor source version input call key target parent)
           (and observation (= address offered))
@@ -1660,29 +1660,33 @@ ID distinct from a conversation ID even when their order changes.
 Reject missing or extra fields before looking up a session or writing.
 
 ```rbel code=reading
-(define-function named-command (op args)
-  (let (fields . extra) args
-    (unless (and (not extra) (record? fields)) (error 'invalid-command))
-    (with (member (record/get fields "member")
-           conversation (record/get fields "conversation")
-           message (record/get fields "message")
-           page (= op "history-page")
-           offset (record/get fields "offset")
-           needs-message (contains? '("read-through" "stop") op))
-      (unless (and (= (length fields) (if (= op "stop") 4 (or needs-message page) 3 2))
-                   (or (not page) (and (integer? offset) (or (= offset 0) (> offset 0))))
-                   (string? member) member
-                   (integer? conversation) (> conversation 0)
-                   (or (not needs-message) (and (integer? message) (> message 0))))
+(set named-commands
+  '((history member conversation)
+    (history-page member conversation offset)
+    (read-position member conversation)
+    (read-through member conversation message)
+    (stop member conversation message receipt)))
+
+(define-function valid-command-field? ((key value))
+  (if (contains? '(member receipt) key) (and (string? value) value)
+      (contains? '(conversation message) key) (and (integer? value) (> value 0))
+      (identical? key 'offset) (nonnegative-integer? value)))
+
+(define-function named-command ((op . keys) args)
+  (let (input . extra) args
+    (when extra (error 'invalid-command))
+    (let fields (call-fields keys input 'invalid-command)
+      (unless (and (= (length fields) (length keys)) (all? fields valid-command-field?))
         (error 'invalid-command))
-      (if (or page (= op "history"))
-          (message-history member (cwr/create--ref instance 'conversation conversation)
-                           (when page offset))
-          (= op "stop")
-          (let receipt (record/get fields "receipt")
-            (unless (and (string? receipt) receipt) (error 'invalid-command))
-            (stop member (cwr/create--ref instance 'conversation conversation) message receipt))
-          (list (read-position member conversation message))))))
+      (with (member (record/get fields 'member)
+             conversation (record/get fields 'conversation)
+             message (record/get fields 'message))
+        (if (contains? '(history history-page) op)
+            (message-history member (cwr/create--ref instance 'conversation conversation)
+                             (record/get fields 'offset))
+            (identical? op 'stop)
+            (stop member (cwr/create--ref instance 'conversation conversation) message (record/get fields 'receipt))
+            (list (read-position member conversation message)))))))
 ```
 
 ### Report action failures to the caller
@@ -1881,10 +1885,10 @@ value selects the conversation and defaults to room 1.
 
 ```rbel code=dispatch
 (define-function handle--request (args enabled)
-  (if (or (contains? '("read-through" "read-position" "history" "history-page") (first args))
-          (and enabled (= (first args) "stop")))
-      (named-command (first args) (rest args))
-      (handle--positional-command args enabled)))
+  (let spec (find named-commands (function (item) (= (first args) (symbol-to-text (first item)))))
+    (if (and spec (or enabled (not (identical? (first spec) 'stop))))
+        (named-command spec (rest args))
+        (handle--positional-command args enabled))))
 ```
 
 ## Write the reply
