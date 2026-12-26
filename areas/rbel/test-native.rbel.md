@@ -44,6 +44,13 @@ Rbel lists and bel calls share one program.
 => t
 ```
 
+Shared vocabulary does not freeze library bindings.
+
+```rbel example=native-shared-vocabulary-does-not-freeze-library-bindings
+(rust/test "document::tests::shared_vocabulary_does_not_freeze_library_bindings")
+=> t
+```
+
 Backspace removes whole graphemes.
 
 ```rbel example=native-backspace-removes-whole-graphemes
