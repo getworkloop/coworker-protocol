@@ -494,22 +494,7 @@ impl Walk {
                 self.count = 0;
                 return Step::ListWalk(self);
             }
-            Operation::LastAddend { ref digits, ref unit, addend, ref previous } => {
-                let addend = match addend {
-                    Addend::Known(n) => n,
-                    Addend::Same => self.count,
-                };
-                // The shared final unit contributes one digit to the sum.
-                let Some(fresh) = self.count.checked_add(addend) else { return self.decline(e) };
-                self.count = fresh - 1;
-                // Only allocate after validation. A late decline must retain
-                // the operands and must not drop a partial sum synchronously.
-                self.cursor = digits.clone();
-                self.output = unit.clone();
-                self.operation = Operation::BuildSum { unit: unit.clone(), previous: previous.clone() };
-                self.call[1] = Value::Nil;
-                return self.release_count(e);
-            }
+            Operation::LastAddend { .. } => return self.finish_addition(e),
             Operation::Compare { previous, digits, limit, limit_first, order } => {
                 // Keep the scanned spines alive when releasing the argument list.
                 let (a, b) = if limit_first { (limit, self.count) } else { (self.count, limit) };
@@ -534,6 +519,35 @@ impl Walk {
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
         };
         complete(e, self.call, result)
+    }
+
+    // Keep the one-time addition work out of the shared scan loop.
+    #[inline(never)]
+    fn finish_addition(mut self: Box<Self>, e: &Evaluator) -> Step {
+        let Operation::LastAddend { ref digits, ref unit, addend, ref previous } = self.operation
+            else { unreachable!() };
+        let addend = match addend {
+            Addend::Known(n) => n,
+            Addend::Same => self.count,
+        };
+        // The shared final unit contributes one digit to the sum.
+        let Some(fresh) = self.count.checked_add(addend) else { return self.decline(e) };
+        let defer = crate::eval::planner::defer_sum_build(self.count, fresh - 1, DIGIT_BATCH);
+        self.count = fresh - 1;
+        // Only allocate after validation. A late decline must retain
+        // the operands and must not drop a partial sum synchronously.
+        self.cursor = digits.clone();
+        self.output = unit.clone();
+        self.operation = Operation::BuildSum { unit: unit.clone(), previous: previous.clone() };
+        self.call[1] = Value::Nil;
+        // Keep the final scan separate from a full batch of both
+        // releasing a temporary input and allocating its replacement.
+        if defer
+            && matches!(&self.cursor, Value::Pair(cell) if Rc::strong_count(cell) == 1)
+        {
+            return Step::ListWalk(self);
+        }
+        self.release_count(e)
     }
 
     fn release_count(mut self: Box<Self>, e: &Evaluator) -> Step {
@@ -675,6 +689,29 @@ mod tests {
         }
 
         if !crate::eval::planner::enabled() { return; }
+        // Unlike the shared digits above, the walk owns this temporary
+        // after the caller drops its arguments. Yield before releasing it.
+        for tail in [1, DIGIT_BATCH / 2 - 1, DIGIT_BATCH / 2, DIGIT_BATCH] {
+            let temporary = prefix(list(std::iter::repeat_n(symbol("t"), tail)));
+            let Value::Pair(head) = &temporary else { unreachable!() };
+            let weak = Rc::downgrade(head);
+            call[1] = list([one.clone(), number(temporary)]);
+            let Some(Step::ListWalk(scan)) = start(&mut e, &call, &globe) else { panic!("expected scan") };
+            call[1] = Value::Nil;
+            let Step::ListWalk(mut build) = scan.advance(&e) else { panic!("expected validated sum") };
+            if tail >= DIGIT_BATCH / 2 {
+                assert!(weak.upgrade().is_some());
+                assert!(identical(&build.output, &e.globals["i1"]));
+                let Step::ListWalk(next) = build.advance(&e) else { panic!("expected final batch") };
+                build = next;
+            }
+            assert!(weak.upgrade().is_none());
+            let Step::Call(target, args) = build.advance(&e) else { panic!("expected sum") };
+            assert!(identical(&target, &e.globals["mev"]));
+            let sum = pair_field(&args[1], true).unwrap();
+            assert_eq!(whole_length(&sum, usize::MAX), Some(DIGIT_BATCH + tail + 1));
+        }
+
         call[1] = list([number(prefix(list([symbol("bad")]))), one]);
         let Some(Step::ListWalk(scan)) = start(&mut e, &call, &globe) else {
             panic!("expected a second scan batch")

@@ -131,6 +131,13 @@ pub(super) enum BinaryWalk<'a> {
     Compare(&'a super::Value, &'a super::Value, CountOrder),
 }
 
+/// After a substantial final scan, leave a full batch of deallocation
+/// and allocation to the next turn. A short tail can finish in this turn.
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
+pub(super) fn defer_sum_build(scanned: usize, fresh: usize, batch: usize) -> bool {
+    fresh >= batch && scanned != 0 && (scanned - 1) % batch + 1 >= batch / 2
+}
+
 /// A failed short scan can also mean malformed digits. The VM must
 /// validate every unmeasured operand before committing the result.
 #[cfg(all(feature = "scheduling", rbel_startup_images))]
