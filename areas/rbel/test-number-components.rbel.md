@@ -43,6 +43,19 @@ Editing an integer through its real component changes its printed digits.
 => t
 ```
 
+A two-item length has a fresh first digit and shares its last digit with
+`bel/i1`. Check identity without editing the shared cell. An edit there
+would also change the unit used by other numbers.
+
+```rbel example=list-length-shares-the-unit-tail
+(let digits (second (bel/numr (length '(a b))))
+  (let other (second (bel/numr (length '(x y))))
+    (list (identical? digits other)
+          (identical? (drop digits 1) bel/i1)
+          (identical? (drop other 1) bel/i1))))
+=> (nil t t)
+```
+
 Each conversion of a list length returns fresh text. Editing the numerator
 changes the next conversion and leaves both earlier strings intact.
 
