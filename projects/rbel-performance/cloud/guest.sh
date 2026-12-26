@@ -9,7 +9,7 @@ phase=setup
 trap 'echo "failed-$phase" | report' ERR
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq git nix-bin
+apt-get install -y -qq curl git nix-bin python3
 export NIX_CONFIG="experimental-features = nix-command flakes"
 export HOME=/root
 cd "$(mktemp -d)"

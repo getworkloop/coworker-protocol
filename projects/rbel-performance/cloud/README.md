@@ -4,7 +4,7 @@ Compare two trusted public commits on one fresh VM. The [graph workload](../../.
 
 ## First run
 
-Use Bash, Python 3 and an authenticated gcloud CLI. Choose a private subnet in us-central1 with outbound access to Ubuntu, GitHub and Nix downloads. The operator needs permission to create, inspect and delete the instance and its boot disk, use that subnet, set metadata and read guest attributes. Run only reviewed revisions since the VM executes both builds. The guest has no service account or public IP. It reports through guest attributes. The operator requests deletion on exit and Compute Engine has a 60 minute deletion deadline.
+Use Bash, Python 3.10 or later and an authenticated gcloud CLI. Choose a private subnet in us-central1 with outbound access to Ubuntu, GitHub and Nix downloads. The operator needs permission to create, inspect and delete the instance and its boot disk, use that subnet, set metadata and read guest attributes. Run only reviewed revisions since the VM executes both builds. The guest has no service account or public IP. It reports through guest attributes. The operator retries missing guest attributes until timeout and tolerates two consecutive transient errors. Permission errors stop collection. The operator requests deletion on exit and Compute Engine has a 60 minute deletion deadline.
 
 From the repository root, compare main to itself first.
 
@@ -22,7 +22,7 @@ The pilot fixes a c3-standard-4 in us-central1-a, a dated Ubuntu 24.04 x86 image
 
 Both cases are primary. The [paired runner](../pipeline/pairs.py) takes five alternating identical-binary pairs, then five screening pairs. Each pair uses one fresh process per arm. Each case must beat its noise-adjusted floor (at least 2%) and win four pairs. Confirmation swaps binary locations and requires eight wins in ten fresh pairs plus the same floor.
 
-A successful command means the measurements were collected. Check `summary.json` for the performance outcome. Preserve the whole directory including raw pairs, thresholds, input hashes, revisions, compiler, VM details and startup script. Keep failed runs separate. Check the named VM and disk after an interrupted run.
+A successful command means the measurements were collected. Check `summary.json` for the performance outcome. Preserve the whole directory including raw pairs, thresholds, input hashes, revisions, compiler, VM details and startup script. Keep the raw directory private. VM details can identify the project. Share only reviewed summaries and sanitized evidence. Keep failed runs separate. Check the named VM and disk after an interrupted run.
 
 This profile still needs cloud controls and a live cleanup check before it can replace the [reference procedure](../experiment-protocol.md). The two graph cases alone cannot certify a release.
 
