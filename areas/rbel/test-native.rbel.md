@@ -121,6 +121,13 @@ Output fences keep multiline stream order and check the result on reload.
 => t
 ```
 
+Plain reader accepts quote but defers other prefixes.
+
+```rbel example=native-plain-reader-accepts-quote-but-defers-other-prefixes
+(rust/test "document_repl::tests::plain_reader_accepts_quote_but_defers_other_prefixes")
+=> t
+```
+
 Plain reader preserves reference forms errors and fresh pairs.
 
 ```rbel example=native-plain-reader-preserves-reference-forms-errors-and-fresh-pairs

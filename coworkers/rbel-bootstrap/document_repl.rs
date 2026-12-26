@@ -625,6 +625,15 @@ mod tests {
     }
     use crate::document;
 
+    #[test]
+    fn plain_reader_accepts_quote_but_defers_other_prefixes() {
+        let read = |source: &str| crate::Reader::new(source).read_plain(|_| Err("complex word"));
+        crate::assert_value(&read("'(one 'two)").unwrap(), "(quote (one (quote two)))");
+        for source in ["`one", ",one", "',one", "'(one . two)", "'[one]", "'"] {
+            assert!(read(source).is_err(), "{source}");
+        }
+    }
+
     #[cfg(rbel_startup_images)]
     #[test]
     fn plain_reader_preserves_reference_forms_errors_and_fresh_pairs() {
@@ -646,6 +655,14 @@ mod tests {
             r#"(a (nil 17 -2 3/4) "café \"quoted\"")"#,
             "(cwp://demo.local/document ~/some/path foo:bar foo!bar)",
             " (one ; discarded\n (two)) ; end",
+            "'x",
+            "'(a b nil)",
+            "(map '(x (y) 1) symbol?)",
+            "' ; comment\n '(a b)",
+            "'(one . two)",
+            "'",
+            "'(one two",
+            "'a 'b",
             "['quoted _]",
             "(one . two)",
             "one two",
@@ -670,6 +687,8 @@ mod tests {
         assert!(!evaluator.canonical_plain_reader());
         let value = read_one(&mut evaluator, "(one 1/2)").unwrap();
         crate::assert_value(&value, "(one rebound)");
+        let quoted = read_one(&mut evaluator, "'(one 1/2)").unwrap();
+        crate::assert_value(&quoted, "(quote (one rebound))");
     }
 
     #[test]
