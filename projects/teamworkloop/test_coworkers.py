@@ -97,8 +97,10 @@ def local_client(root, db):
         f.write("""
 ```rbel code
 (define-function graph-session ()
-  (set room-members '(randall dan))
-  (cwr/open--session (graph-log/open (create--graph t) "log" "launch-v2") 'randall))
+  ; Match the graph created by chat host --assistant in running().
+  (set room-members '(randall dan) coordination-enabled t)
+  (cwr/open--session
+    (graph-log/open (create--graph t) "log" "launch-v2-coordination-v1") 'randall))
 (export graph-session)
 ```
 """)
