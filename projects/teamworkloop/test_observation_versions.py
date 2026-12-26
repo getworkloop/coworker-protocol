@@ -184,9 +184,12 @@ def check_upgrade(root, has_observations):
     fields = [["score", 2]]
     submit = action(observe, fields + [["reason", note]])
     first = submit if note else action(observe, fields)
-    offers, invalid, scored, retried, history = run(
+    # A misspelled reason or an extra reaction field must reject the whole call.
+    offers, invalid, typo, extra, scored, retried, history = run(
         action(None, None),
         action(observe, [["score", 1], ["score", 2]]),
+        action(observe, fields + [["reson", "Verified"]]),
+        action(react, [["operation", "add"], ["emoji", "👀"], ["actor", "dan"]], "extra"),
         first, submit, ["observations", "assistant", "history", [source], 1])
     assert offers[0] == 200
     # The private pipe carries each offer and its nested fields as pairs.
@@ -214,7 +217,7 @@ def check_upgrade(root, has_observations):
     assert dict(dict(reaction["input"])["operation"])["enum"] == ["add", "remove"]
     assert dict(observation["output"]) == {"grade_ref": "resource", "version_ref": "integer"}
     assert dict(reaction["output"]) == {"checkpoint_ref": "integer"}
-    assert invalid == [400, "invalid-input"]
+    assert invalid == typo == extra == [400, "invalid-input"]
     latest, earlier = history[5]
     assert earlier == saved[2] and latest[3:] == [2, note]
     assert scored == retried and scored[0] == 200
