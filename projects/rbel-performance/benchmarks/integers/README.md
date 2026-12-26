@@ -58,3 +58,26 @@ output. These correspond to the [large integer benchmarks](../../../../areas/rbe
 but use repeated text as the input. A fixed dispatch count can hide a growing
 scan or allocation inside one turn. Measure the longest turn separately before
 drawing conclusions about latency.
+
+### Measure scheduler pauses
+
+Append `-- --timings` to include the longest pause and total time spent in
+`resume` for each evaluation. Run under the [experiment protocol](../../experiment-protocol.md)
+when comparing builds.
+
+~~~sh
+RBEL_BUILD_MODE=planner cargo run --release --locked --manifest-path coworkers/rbel-host/Cargo.toml --example count-turns -- --timings
+~~~
+
+The tab-separated rows keep the first three columns and add `pass`, `peak_ns`
+and `total_ns`. Treat passes 0 and 1 as warmups. Compare the median of passes
+2 through 6 for each length and operation. Every pass checks the result.
+The timer covers one dispatch per call, excluding setup, parsing, result checks
+and printing. Reading the clock adds overhead, especially for small operations.
+
+Timing mode also compares two independently computed equal counts (`distinct`)
+with two names for one count (`shared`). Both use `>=`. The `strict-equal` case
+checks that `<` returns false for equal lengths. Compare `strict-limit` and
+`reverse-limit` with `count-limit` to see how the operator and operand order
+affect pauses. The `strict-reverse` case checks that one is never greater than
+the saved length at these sizes.
