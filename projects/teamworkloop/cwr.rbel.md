@@ -1058,6 +1058,21 @@ on every turn, even when the session has already replayed its history.
         'summary (when question (record/get metadata 'summary ""))))))
 ```
 
+## Match incoming field names
+
+The host sends field names as text. Match each name to a symbol the
+command or action accepts. Reject unknown names so a misspelled
+optional field cannot disappear from a request.
+
+```rbel code=call-fields
+(define-function call-fields (keys input (optional failure 'invalid-input))
+  (unless (record? input) (error failure))
+  (map input (function ((name value))
+    (let key (find keys (function (field) (= name (symbol-to-text field))))
+      (unless key (error failure))
+      (list key value)))))
+```
+
 ## Find and edit coworkers
 
 Refresh the roster before listing public references and action names.
@@ -1070,17 +1085,20 @@ Other sessions can register coworkers while the connection stays open.
     (cwr/list--coworkers session)))
 ```
 
-The host supplies the authenticated member and checks the edit fields.
-A retry uses that member’s original receipt even after a restart.
-Translate the Desktop field names into the settings CWR uses.
+Desktop calls the default integration `default`. CWR compares the
+ordered changes with the original receipt on a retry. Keep the same
+order even when Desktop sends the fields in a different order.
 
 ```rbel code=coworker-changes
-(define-function changes (fields)
-  (unless (record? fields) (error 'invalid-edit))
-  (append (when (get "default" fields)
-            (record/create 'default_integration (text-to-symbol (record/get fields "default"))))
-          (when (get "model" fields) (record/create 'model (record/get fields "model")))
-          (when (get "instructions" fields) (record/create 'instructions (record/get fields "instructions")))))
+(define-function changes (input)
+  (with (fields (call-fields '(default model instructions) input 'invalid-edit)
+         route (get 'default fields))
+    (when (and route (not (string? (second route)))) (error 'invalid-edit))
+    (remove (list (when route
+                    (list 'default_integration (text-to-symbol (second route))))
+                  (get 'model fields)
+                  (get 'instructions fields))
+            nil)))
 
 (define-function change--coworker (op name key ref payload)
   (with (writer (member-session name member-writers)
@@ -1252,19 +1270,6 @@ it cannot react. Only offer actions the responder can call.
 (define-function available-contract (action)
   (when (safe (cwr/authorize--operation assistant-reader action (cwr/get--session-grants assistant-reader)))
     (cwr/get--action-contract instance (first (cwr/resolve--session assistant-reader)) action)))
-```
-
-The host sends field names as text. Match each name to a symbol the
-command or action accepts. Reject unknown names so a misspelled
-optional field cannot disappear from a request.
-
-```rbel code=call-fields
-(define-function call-fields (keys input (optional failure 'invalid-input))
-  (unless (record? input) (error failure))
-  (map input (function ((name value))
-    (let key (find keys (function (field) (= name (symbol-to-text field))))
-      (unless key (error failure))
-      (list key value)))))
 ```
 
 Each call belongs to a pending mention. A reaction also has a call ID
