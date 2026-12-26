@@ -12,6 +12,7 @@ pub(super) enum Inspection {
 pub(super) struct Decision {
     decline: bool,
     writes: u64,
+    tail: Option<std::rc::Weak<Pair>>,
 }
 
 fn watch(pair: &Pair) {
@@ -33,6 +34,19 @@ impl MapCompact {
         if matches!(state, Inspection::Start) {
             watch(cell);
             *state = Scan::start(root);
+            // A prior complete walk proved this suffix free of compact tags.
+            // Deferred heads from the new prefix still require inspection.
+            if let Inspection::Pending(scan) = state {
+                if super::super::planner::enabled() {
+                    scan.tail = scan.next.as_ref().map(Rc::downgrade);
+                    if let (Some(tail), Some((known, writes))) = (&scan.tail, &self.clean_tail) {
+                        if *writes == scan.writes && known.ptr_eq(tail) {
+                            scan.next = None;
+                            scan.reused_tail = true;
+                        }
+                    }
+                }
+            }
         }
         match state {
             // Decline the speculative library call. The dispatcher takes
@@ -46,6 +60,8 @@ impl MapCompact {
                 }
                 if answer.decline {
                     self.tag = Some((Rc::downgrade(root), crate::SYNTAX_WRITES.get()));
+                } else if let Some(tail) = answer.tail.take() {
+                    self.clean_tail = Some((tail, answer.writes));
                 }
                 Some(answer.decline)
             }
@@ -55,19 +71,23 @@ impl MapCompact {
 }
 
 pub(super) struct Scan {
+    pub(super) reused_tail: bool,
     next: Option<Rc<Pair>>,
     pending: Vec<Rc<Pair>>,
     seen: HashSet<*const Pair>,
     writes: u64,
+    tail: Option<std::rc::Weak<Pair>>,
 }
 
 impl Scan {
     fn start(root: &Rc<Pair>) -> Inspection {
         let mut scan = Box::new(Self {
+            reused_tail: false,
             next: Some(root.clone()),
             pending: Vec::new(),
             seen: HashSet::new(),
             writes: crate::MAP_WRITES.get(),
+            tail: None,
         });
         match scan.advance() {
             Some(found) => Inspection::Done(found),
@@ -79,6 +99,7 @@ impl Scan {
         self.batch().map(|decline| Decision {
             decline,
             writes: self.writes,
+            tail: self.tail.take(),
         })
     }
 
@@ -116,6 +137,74 @@ impl Scan {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn map_scan_rechecks_the_prefix_and_invalidates_shared_tails() {
+        fn inspect(plan: &mut MapCompact, callback: Value) -> (bool, usize) {
+            let args = list([callback, list([symbol("row")])]);
+            plan.dispatch = Some((args.clone(), Inspection::Start));
+            assert!(plan.check(&args));
+            let Some((_, Inspection::Pending(mut scan))) = plan.dispatch.take() else {
+                panic!("expected a suspended inspection");
+            };
+            let mut batches = 0;
+            loop {
+                batches += 1;
+                if let Some(answer) = scan.advance() {
+                    plan.dispatch = Some((args.clone(), Inspection::Done(answer)));
+                    let decline = plan.check(&args);
+                    plan.dispatch = None;
+                    return (decline, batches);
+                }
+            }
+        }
+
+        let end = list([symbol("old")]);
+        let tail = Value::list(std::iter::repeat_n(symbol("x"), 768), end.clone());
+        let prefix = |head| {
+            Value::pair(
+                head,
+                Value::list(std::iter::repeat_n(symbol("y"), 255), tail.clone()),
+            )
+        };
+        let tag = list([symbol("lit"), symbol("num"), symbol("foreign")]);
+        let mut plan = MapCompact::default();
+        assert_eq!(inspect(&mut plan, prefix(Value::Nil)), (false, 4));
+        let warm = if super::super::super::planner::enabled() {
+            1
+        } else {
+            4
+        };
+        assert_eq!(inspect(&mut plan, prefix(Value::Nil)), (false, warm));
+        assert!(inspect(&mut plan, prefix(tag.clone())).0);
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        // A peer can edit the skipped suffix after the hit and before
+        // the next turn. Do not let that suspended check publish a result.
+        {
+            let args = list([prefix(Value::Nil), list([symbol("row")])]);
+            plan.dispatch = Some((args.clone(), Inspection::Start));
+            assert!(plan.check(&args));
+            let Some((_, Inspection::Pending(mut scan))) = plan.dispatch.take() else {
+                panic!("expected a suspended inspection");
+            };
+            assert_eq!(scan.reused_tail, super::super::super::planner::enabled());
+            assert_eq!(scan.next.is_none(), scan.reused_tail);
+            peer.runtime_call("xar", vec![end.clone(), tag]).unwrap();
+            let invalidated = scan.advance().unwrap();
+            assert!(invalidated.decline);
+            plan.dispatch = Some((args.clone(), Inspection::Done(invalidated)));
+            assert!(plan.check(&args));
+            plan.dispatch = None;
+        }
+        assert!(inspect(&mut plan, prefix(Value::Nil)).0);
+        peer.runtime_call("xar", vec![end, symbol("clean")])
+            .unwrap();
+        assert_eq!(inspect(&mut plan, prefix(Value::Nil)), (false, 4));
+        drop(tail);
+        if let Some((weak, _)) = &plan.clean_tail {
+            assert!(weak.upgrade().is_none());
+        }
+    }
 
     #[test]
     fn map_scan_reuses_only_a_live_scheduled_tag() {

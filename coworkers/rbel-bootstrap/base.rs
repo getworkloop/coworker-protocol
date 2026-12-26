@@ -941,6 +941,8 @@ pub(super) fn contains_compact_candidate_for_full_traversal(value: &Value) -> bo
 #[derive(Default)]
 pub(super) struct MapCompact {
     #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    clean_tail: Option<(std::rc::Weak<Pair>, u64)>,
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
     dispatch: Option<(Value, map::Inspection)>,
     #[cfg(rbel_startup_images)]
     tag: Option<(std::rc::Weak<Pair>, u64)>,

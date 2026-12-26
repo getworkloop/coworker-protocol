@@ -1247,6 +1247,44 @@ fn map_inspection_keeps_its_place_while_a_peer_runs() {
 }
 
 #[test]
+fn warm_map_yields_before_the_callback_on_tail_reuse() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_text_value("(fn (x) (set saved x))", &"x".repeat(8192))
+        .unwrap();
+    let calls = std::rc::Rc::new(std::cell::Cell::new(0));
+    let observed = calls.clone();
+    host.bind("touch", move |_| {
+        observed.set(observed.get() + 1);
+        Ok("null".into())
+    });
+    let expr = r#"(let state saved (map '(a) (fn (x) (do (rbel/capability "touch" 'null) x))))"#;
+    let budget = steps(100_000);
+    let cold = host.start_evaluation(expr).unwrap();
+    let Turn::Complete(host, _) = cold.resume(budget).unwrap() else {
+        panic!("cold walk should fit in the budget");
+    };
+    assert_eq!(calls.get(), 1);
+    let warm = host.start_evaluation(expr).unwrap();
+    let turn = warm.resume(budget).unwrap();
+    let reuse = std::env::var_os("RBEL_BUILD_MODE")
+        .is_none_or(|m| matches!(m.to_str(), Some("" | "combined" | "planner")));
+    let done = if reuse {
+        let Turn::Suspended(next) = turn else {
+            panic!("expected a yield on the warm tail");
+        };
+        assert_eq!(calls.get(), 1);
+        next.resume(budget).unwrap()
+    } else {
+        turn
+    };
+    let Turn::Complete(_, rows) = done else {
+        panic!("expected only one yield");
+    };
+    assert_eq!(rows.items().unwrap()[0].as_symbol(), Some("a"));
+    assert_eq!(calls.get(), 2);
+}
+
+#[test]
 fn cancel_map_inspection_before_any_callback() {
     let mut host = RbelHost::new().unwrap();
     let mut reader = RbelHost::new().unwrap();
