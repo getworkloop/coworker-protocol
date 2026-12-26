@@ -38,27 +38,27 @@ The search returns a matching excerpt. Pass the two IDs from that result
 to browse and check the author’s full wording.
 
 ```rbel code
-(set result (discover reader "cwr_search_conversations" '(("query" "decision"))))
+(set result (discover reader 'search '((query "decision"))))
 (check (= result
-          '(("results" ((("conversation_id" 3) ("title" "project")
-                         ("message_id" 6) ("author" "a") ("text" "decision"))))
-            ("next" nil))))
+          '((results (((conversation_id 3) (title "project")
+                         (message_id 6) (author a) (text "decision"))))
+            (next nil))))
 (define-function first-result (page)
-  (first (record/get page "results")))
+  (first (record/get page 'results)))
 (set hit (first-result result))
-(set discussion (discover reader "cwr_browse_conversation"
-  (list (list "conversation_id" (record/get hit "conversation_id"))
-        (list "message_id" (record/get hit "message_id")))))
-(check (= (record/get (first-result discussion) "text") "the decision"))
+(set discussion (discover reader 'browse
+  (list (list 'conversation_id (record/get hit 'conversation_id))
+        (list 'message_id (record/get hit 'message_id)))))
+(check (= (record/get (first-result discussion) 'text) "the decision"))
 ```
 
 A search for “project” matches only the title. The result names the
 conversation without attributing the match to a post.
 
 ```rbel code
-(check (= (discover reader "cwr_search_conversations" '(("query" "project")))
-          '(("results" ((("conversation_id" 3) ("title" "project"))))
-            ("next" nil))))
+(check (= (discover reader 'search '((query "project")))
+          '((results (((conversation_id 3) (title "project"))))
+            (next nil))))
 ```
 
 ## Check origins before showing Summary
@@ -83,15 +83,15 @@ the request. None of those matches qualifies. A direct request for a
 hidden ID fails just like a request for an unknown ID such as 99.
 
 ```rbel code
-(check (= (discover reader "cwr_search_conversations" '(("query" "secret")))
-          '(("results" nil) ("next" nil))))
-(check (not (safe (discover (cwr/open--session graph 'b) "cwr_list_conversations" nil))))
+(check (= (discover reader 'search '((query "secret")))
+          '((results nil) (next nil))))
+(check (not (safe (discover (cwr/open--session graph 'b) 'list nil))))
 (each id '(2 99)
-  (check (not (safe (discover reader "cwr_browse_conversation" (list (list "conversation_id" id)))))))
+  (check (not (safe (discover reader 'browse (list (list 'conversation_id id)))))))
 (each id '(5 10 99)
-  (check (not (safe (discover reader "cwr_browse_conversation"
-                     (list (list "conversation_id" 3) (list "message_id" id)))))))
-(check (not (safe (discover reader "cwr_search_conversations" nil))))
+  (check (not (safe (discover reader 'browse
+                     (list (list 'conversation_id 3) (list 'message_id id)))))))
+(check (not (safe (discover reader 'search nil))))
 ; The host matches a pending job by its printed reference.
 (check (= (to-text '(launch response 6)) "(launch response 6)"))
 ```
@@ -106,16 +106,16 @@ source that belongs elsewhere. Only the shared decision yields a post ID.
 (define-function origin-for (parent post)
   (record/get (cwr/discover--conversations reader '(demo conversation 1) '(demo message 9)
     (list (list 1 "branch" parent post) '(2 "secret" 0 0) '(3 "project" 0 0))
-    "cwr_navigate_conversation" nil) "conversation"))
-(set branch-info '(("conversation_id" 1) ("title" "branch")))
-(set with-parent (append branch-info '(("parent_conversation_id" 3) ("parent_title" "project"))))
+    'navigate nil) 'conversation))
+(set branch-info '((conversation_id 1) (title "branch")))
+(set with-parent (append branch-info '((parent_conversation_id 3) (parent_title "project"))))
 (check (= (origin-for 2 4) branch-info))
 (each post '(0 4 5 9 10 99)
   (check (= (origin-for 3 post) with-parent)))
-(check (= (origin-for 3 6) (append with-parent '(("source_message_id" 6)))))
+(check (= (origin-for 3 6) (append with-parent '((source_message_id 6)))))
 (each id '(2 99)
-  (check (not (safe (discover reader "cwr_navigate_conversation"
-                       (list (list "conversation_id" id)))))))
+  (check (not (safe (discover reader 'navigate
+                       (list (list 'conversation_id id)))))))
 ```
 
 ## Skip a private conversation between pages
@@ -138,14 +138,14 @@ the last entry, the first page already contains every visible title.
 (set directory-reader (cwr/open--session directory-graph 'assistant))
 (define-function list-titles (directory position)
   (cwr/discover--conversations directory-reader '(demo conversation 1) '(demo message 11)
-    directory "cwr_list_conversations" position))
+    directory 'list position))
 (set first-titles (list-titles titles nil))
-(check (= (length (record/get first-titles "results")) 8))
-(set resume (record/get first-titles "next"))
-(check (= resume '(("conversation_id" 3))))
+(check (= (length (record/get first-titles 'results)) 8))
+(set resume (record/get first-titles 'next))
+(check (= resume '((conversation_id 3))))
 (check (= (list-titles titles resume)
-          '(("results" ((("conversation_id" 3) ("title" "project")))) ("next" nil))))
-(check (identical? (record/get (list-titles (take titles 9) nil) "next") nil))
+          '((results (((conversation_id 3) (title "project")))) (next nil))))
+(check (identical? (record/get (list-titles (take titles 9) nil) 'next) nil))
 ```
 
 ## Continue through direct branches only
@@ -158,16 +158,16 @@ issue its ID as a cursor or accept it as a starting point.
   (cwr/discover--conversations directory-reader '(demo conversation 1) '(demo message 11)
     (prepend (map titles (function ((id title)) (list id title (if (= id 1) 0 1) 0)))
              '(12 "twelve" 1 0))
-    "cwr_navigate_conversation" args))
+    'navigate args))
 (set branches (navigate nil))
-(check (= (length (record/get branches "results")) 8))
-(set continuation (record/get branches "next"))
-(check (= continuation '(("conversation_id" 1) ("branch_id" 3))))
+(check (= (length (record/get branches 'results)) 8))
+(set continuation (record/get branches 'next))
+(check (= continuation '((conversation_id 1) (branch_id 3))))
 (check (= (navigate continuation)
-          '(("conversation" (("conversation_id" 1) ("title" "group")))
-            ("results" ((("conversation_id" 3) ("title" "project")))) ("next" nil))))
+          '((conversation ((conversation_id 1) (title "group")))
+            (results (((conversation_id 3) (title "project")))) (next nil))))
 (each id '(1 2 99)
-  (check (not (safe (navigate (list (list "branch_id" id)))))))
+  (check (not (safe (navigate (list (list 'branch_id id)))))))
 ```
 
 ## Resume at the next visible message
@@ -189,15 +189,15 @@ starts at 10. Browsing from that position returns post 10 exactly once.
 (set post-reader (cwr/open--session post-graph 'assistant))
 (define-function browse-posts (position)
   (cwr/discover--conversations post-reader '(demo conversation 1) '(demo message 11)
-    '((1 "group")) "cwr_browse_conversation" position))
-(set first-posts (browse-posts '(("conversation_id" 1))))
-(check (= (length (record/get first-posts "results")) 8))
-(set next-post (record/get first-posts "next"))
-(check (= next-post '(("conversation_id" 1) ("message_id" 10))))
+    '((1 "group")) 'browse position))
+(set first-posts (browse-posts '((conversation_id 1))))
+(check (= (length (record/get first-posts 'results)) 8))
+(set next-post (record/get first-posts 'next))
+(check (= next-post '((conversation_id 1) (message_id 10))))
 (check (= (browse-posts next-post)
-          '(("results" ((("conversation_id" 1) ("title" "group")
-                         ("message_id" 10) ("author" "a") ("text" "post"))))
-            ("next" nil))))
+          '((results (((conversation_id 1) (title "group")
+                         (message_id 10) (author a) (text "post"))))
+            (next nil))))
 ```
 
 ## Continue inside a long message
@@ -222,11 +222,11 @@ on the first page, but needs another page to reach “boundary”.
 (set long-reader (cwr/open--session long-graph 'assistant))
 (define-function browse (args)
   (cwr/discover--conversations long-reader '(demo conversation 1) '(demo message 9)
-    '((3 "report")) "cwr_browse_conversation" args))
-(set first-page (browse '(("conversation_id" 3))))
-(set cursor (record/get first-page "next"))
-(check (= (record/get cursor "offset") 384))
-(check (= (record/get (first-result (browse cursor)) "text") "sion after boundary"))
+    '((3 "report")) 'browse args))
+(set first-page (browse '((conversation_id 3))))
+(set cursor (record/get first-page 'next))
+(check (= (record/get cursor 'offset) 384))
+(check (= (record/get (first-result (browse cursor)) 'text) "sion after boundary"))
 ```
 
 The first search page for “boundary” has no results. Its position tells
@@ -235,11 +235,11 @@ the caller to repeat the same query farther into the message.
 ```rbel code
 (define-function search (query position)
   (cwr/discover--conversations long-reader '(demo conversation 1) '(demo message 9)
-    '((3 "report")) "cwr_search_conversations" (prepend position (list "query" query))))
+    '((3 "report")) 'search (prepend position (list 'query query))))
 (check (first-result (search "decision" nil)))
 (set empty-page (search "boundary" nil))
-(check (not (record/get empty-page "results")))
-(check (= cursor (record/get empty-page "next")))
-(check (= (record/get (first-result (search "boundary" cursor)) "text") "boundary"))
+(check (not (record/get empty-page 'results)))
+(check (= cursor (record/get empty-page 'next)))
+(check (= (record/get (first-result (search "boundary" cursor)) 'text) "boundary"))
 (rbel/write-text "discovery checks passed" rbel/stdout)
 ```

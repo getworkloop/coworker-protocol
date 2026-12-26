@@ -29,4 +29,5 @@ fn main() {
     println!("cargo:rerun-if-changed={}", bootstrap.display());
     println!("cargo:rerun-if-changed={}", manifest.join("../../areas/rbel").display());
     println!("cargo:rerun-if-changed={}", manifest.join("../../areas/cwp").display());
+    println!("cargo:rerun-if-changed={}", manifest.join("../../areas/cwr/discovery.rbel.md").display());
 }

@@ -62,6 +62,7 @@ class ImageCacheTest(unittest.TestCase):
         (self.bootstrap / "compile_bel.py").write_text(
             'import os, sys\nfrom pathlib import Path\nPath(sys.argv[1]).write_text(os.getenv("CODE", "ok"))\n')
         for path in ("coworkers/rbel-bootstrap/bootstrap.rs", "areas/rbel/std/bel.rbel.md",
+                     "areas/cwr/discovery.rbel.md",
                      "projects/cwp-launch/examples/document-edit/trace.rbel.md", "flake.lock"):
             (self.root / path).parent.mkdir(parents=True, exist_ok=True)
             (self.root / path).write_text("fixture")
@@ -105,6 +106,7 @@ class ImageCacheTest(unittest.TestCase):
         shutil.copytree(self.root, other)
         self.assertIn("hit", self.success("copy", checkout=other))
         for path in ("coworkers/rbel-bootstrap/bootstrap.rs", "areas/rbel/std/bel.rbel.md",
+                     "areas/cwr/discovery.rbel.md",
                      "projects/cwp-launch/examples/document-edit/trace.rbel.md", "flake.lock"):
             (self.root / path).write_text("changed")
             self.assertIn("miss", self.success("result"))

@@ -9,7 +9,9 @@ Call `cwr/discover--conversations` to list conversations, search for a
 phrase or read from a message. The [host](../../projects/teamworkloop/cwr.rbel.md)
 supplies the session, the conversation where the question arrived, the
 request message and a directory of conversation numbers, titles, parent IDs and source message IDs.
-The assistant chooses the operation, search phrase and starting position.
+The host translates each tool name to `'list`, `'search`, `'browse` or
+`'navigate`. Requests, rows and cursors use symbol keys. An author is a
+coworker reference. Titles, queries and excerpts remain text.
 
 ## Who can read the evidence?
 
@@ -20,7 +22,7 @@ to last week’s decision. Both records must include everyone in the audience.
 
 ```rbel code
 (namespace cwr)
-(def read--shared-record (graph actor audience ref checkpoint)
+(define-function read--shared-record (graph actor audience ref checkpoint)
   (let row (safe (cwr/read--record graph actor ref checkpoint))
     (when (and row (all? audience (function (reader) (contains? (third row) reader))))
       (third (rest row)))))
@@ -60,7 +62,7 @@ purpose without exposing the message that started the branch.
 Search matches the exact spelling and case.
 
 ```rbel code
-(def find--phrase (text query)
+(define-function find--phrase (text query)
   (while (and text (not (starts-with? text query)))
     (set text (rest text)))
   text)
@@ -72,7 +74,7 @@ ends on the next page. The second result gives the next offset, or
 `nil` when the caller can stop reading this message.
 
 ```rbel code
-(def read--excerpt (body offset query)
+(define-function read--excerpt (body offset query)
   (when (and (> offset 0) (>= offset (length body))) (error 'unavailable))
   (with (text (drop body offset)
          window (take text (if query (+ 384 (length query)) 384))
@@ -88,11 +90,11 @@ author and excerpt so the assistant can cite the original post.
 
 ```rbel code
 (define-function create--discovery-row (number title message data text)
-  (append (record/create "conversation_id" number "title" (take title 160))
+  (append (record/create 'conversation_id number 'title (take title 160))
     (when message
-      (record/create "message_id" message
-                     "author" (symbol-to-text (record/get data 'author_ref))
-                     "text" (take text 384)))))
+      (record/create 'message_id message
+                     'author (record/get data 'author_ref)
+                     'text (take text 384)))))
 ```
 
 A page returns up to eight rows. CWR counts up to 32 shared conversations
@@ -102,13 +104,13 @@ message or character. Both the directory and message readers pass on
 the same page. A shared record costs one read even if it adds no row.
 
 ```rbel code
-(def page-full? (page)
+(define-function page-full? (page)
   (or (= (record/get page 'remaining) 0) (>= (length (record/get page 'rows)) 8)))
 
-(def count--read (page)
+(define-function count--read (page)
   (record/with page 'remaining (- (record/get page 'remaining) 1)))
 
-(def add--row (page row)
+(define-function add--row (page row)
   (record/with page 'rows (prepend (record/get page 'rows) row)))
 ```
 
@@ -117,9 +119,9 @@ within that message. Each supplied position must be a positive integer.
 
 ```rbel code
 (define-function create--position (conversation message offset)
-  (append (record/create "conversation_id" conversation)
-          (when message (list (list "message_id" message)))
-          (when offset (list (list "offset" offset)))))
+  (append (record/create 'conversation_id conversation)
+          (when message (list (list 'message_id message)))
+          (when offset (list (list 'offset offset)))))
 
 (define-function read--position (args field)
   (when (get field args)
@@ -136,7 +138,7 @@ Browse includes the requested message. For example, starting at message
 6 in a conversation with posts 5, 6 and 10 leaves 6 and 10 to check.
 
 ```rbel code
-(def start--messages (messages anchor)
+(define-function start--messages (messages anchor)
   (if anchor
       (or (bel/some (function (key) (= anchor (third key))) messages)
           (error 'unavailable))
@@ -151,7 +153,7 @@ a scan. When the caller asks for one explicitly, give the same error as
 for a missing post.
 
 ```rbel code
-(def read--visible-message (key ref source read-shared anchor)
+(define-function read--visible-message (key ref source read-shared anchor)
   (let data (and (< (third key) (third source)) (read-shared key))
     (if (and data (= ref (record/get data 'conversation_ref))) data
         anchor (error 'unavailable))))
@@ -164,7 +166,7 @@ and checks the title only after exhausting the posts. When a page fills,
 the next visible post supplies the position for the following page.
 
 ```rbel code
-(def collect--messages (messages ref title read-message query position page)
+(define-function collect--messages (messages ref title read-message query position page)
   (with ((anchor offset) position
          unread (start--messages messages anchor)
          number (third ref) found nil)
@@ -211,13 +213,13 @@ fills, the first readable conversation marks where to resume.
                                          read-message query position (count--read page)))
             (set page (add--row (count--read page) (create--discovery-row number title nil nil nil))))
         (set room nil position '(nil 0) directory (unless browse (rest directory)))))
-    (record/create "results" (reverse (record/get page 'rows))
-                   "next" (record/get page 'next))))
+    (record/create 'results (reverse (record/get page 'rows))
+                   'next (record/get page 'next))))
 ```
 
 ## Navigate from a conversation
 
-With no arguments, `cwr_navigate_conversation` starts where the request
+With no arguments, `'navigate` starts where the request
 arrived. Supply `conversation_id` to inspect another readable conversation.
 The `conversation` record survives an empty page. Its parent and source
 are optional. A source must also be a browsable post in that parent.
@@ -227,19 +229,19 @@ Filter by the stored parent before paging. Only readable direct children
 appear in `results`. Pass all of `next` back to continue the same listing.
 
 ```rbel code
-(def visible--origin (entry directory graph read-shared source)
+(define-function visible--origin (entry directory graph read-shared source)
   (with (parent (third entry) post (third (rest entry))
          row (and parent (> parent 0) (get parent directory))
          ref (and row (cwr/create--ref graph 'conversation parent))
          thread (and ref (read-shared ref)))
     (when thread
       (let key (and post (> post 0) (cwr/create--ref graph 'message post))
-        (append (record/create "parent_conversation_id" parent "parent_title" (take (second row) 160))
+        (append (record/create 'parent_conversation_id parent 'parent_title (take (second row) 160))
           (when (and key (contains? (record/get thread 'message_refs) key)
                      (read--visible-message key ref source read-shared nil))
-            (record/create "source_message_id" post)))))))
+            (record/create 'source_message_id post)))))))
 
-(def navigate--conversation (directory graph read-shared source number cursor)
+(define-function navigate--conversation (directory graph read-shared source number cursor)
   (with (entry (get number directory)
          thread (and entry (read-shared (cwr/create--ref graph 'conversation number)))
          summary (record/get thread 'summary ""))
@@ -247,14 +249,14 @@ appear in `results`. Pass all of `next` back to continue the same listing.
       (error 'unavailable))
     (with (children (filter directory (function (row) (= number (third row))))
            page (collect--conversations children graph read-shared source nil nil cursor '(nil 0))
-           next (record/get page "next"))
-      (record/create "conversation"
+           next (record/get page 'next))
+      (record/create 'conversation
         (append (create--discovery-row number (second entry) nil nil nil)
-                (unless (= summary "") (record/create "summary" summary))
+                (unless (= summary "") (record/create 'summary summary))
                 (visible--origin entry directory graph read-shared source))
-        "results" (record/get page "results")
-        "next" (when next (record/create "conversation_id" number
-                                         "branch_id" (record/get next "conversation_id")))))))
+        'results (record/get page 'results)
+        'next (when next (record/create 'conversation_id number
+                                         'branch_id (record/get next 'conversation_id)))))))
 ```
 
 ## Ask about an earlier decision
@@ -272,16 +274,16 @@ only makes sense within a specific message.
          audience (third (cwr/read--record graph actor origin checkpoint))
          request (third (rest (cwr/read--record graph actor source checkpoint)))
          read-shared (function (ref) (read--shared-record graph actor audience ref checkpoint))
-         navigate (= mode "cwr_navigate_conversation")
-         cursor (read--position args "branch_id")
-         search (= mode "cwr_search_conversations")
-         browse (= mode "cwr_browse_conversation")
-         query (record/get args "query")
-         room (read--position args "conversation_id")
-         anchor (read--position args "message_id")
-         offset (or (read--position args "offset") 0))
+         navigate (identical? mode 'navigate)
+         cursor (read--position args 'branch_id)
+         search (identical? mode 'search)
+         browse (identical? mode 'browse)
+         query (record/get args 'query)
+         room (read--position args 'conversation_id)
+         anchor (read--position args 'message_id)
+         offset (or (read--position args 'offset) 0))
     (unless (and (= origin (record/get request 'conversation_ref))
-                 (or navigate search browse (= mode "cwr_list_conversations"))
+                 (or navigate search browse (identical? mode 'list))
                  (or navigate (not cursor))
                  (or (not anchor) search browse)
                  (or (= offset 0) anchor)

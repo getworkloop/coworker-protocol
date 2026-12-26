@@ -23,7 +23,7 @@ sources=(
   "$bootstrap"/**/*.rs
   "$repo"/areas/rbel/**/*.(bel|rbel.md)
   "$repo"/areas/cwp/{cwp,declarations,grants,pack-composition}.rbel.md(N)
-  "$repo"/areas/cwr/{builtin,runtime,adapters/software}.rbel.md(N)
+  "$repo"/areas/cwr/{builtin,discovery,runtime,adapters/software}.rbel.md(N)
   "$repo"/projects/cwp-launch/examples/document-edit/trace.rbel.md
 )
 # Standalone example suites are read at test time.

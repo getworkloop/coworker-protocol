@@ -1444,14 +1444,30 @@ Listing conversations can start without any fields. The job must still
 be pending in the conversation where the question arrived.
 
 ```rbel code=discovery
+(define-function discovery-mode (name)
+  (record/get '(("cwr_list_conversations" list)
+                ("cwr_search_conversations" search)
+                ("cwr_browse_conversation" browse)
+                ("cwr_navigate_conversation" navigate)) name))
+
+(define-function discovery-fields (fields)
+  (let args nil
+    (each key '(conversation_id message_id branch_id offset query)
+      (let entry (get (symbol-to-text key) fields)
+        (when entry (set args (prepend args (list key (second entry)))))))
+    args))
+
 (define-function discover (key name fields target)
   (let work (find pending-work (function (ref) (= key (to-text ref))))
     (when (and work (record? fields))
       (let data (saved-data instance work)
         (when (and (identical? 'pending (record/get data 'state))
                    (= target (record/get data 'conversation_ref)))
-          (cwr/discover--conversations (responder-reader (record/get data 'executor_ref)) target (record/get data 'source_message_ref)
-            (map (room-directory) (function (row) (take row 4))) name fields))))))
+          (cwr/discover--conversations
+            (responder-reader (record/get data 'executor_ref))
+            target (record/get data 'source_message_ref)
+            (map (room-directory) (function (row) (take row 4)))
+            (discovery-mode name) (discovery-fields fields)))))))
 
 ```
 
@@ -1949,11 +1965,19 @@ A permissions check can likewise succeed with no allowed operations.
 Keep those empty lists distinct from a rejected request.
 
 ```rbel code=tool-replies
+(define-function discovery-row (row)
+  (map row (function ((key value))
+    (list (symbol-to-text key)
+          (if (identical? key 'author) (symbol-to-text value) value)))))
+
 (define-function discovery-reply (page)
   (if (not page) 'null
-      (record/with page
-        "results" (or (record/get page "results") 'empty-list)
-        "next" (or (record/get page "next") 'null))))
+      (with (conversation (record/get page 'conversation)
+             next (record/get page 'next))
+        (append (when conversation (record/create "conversation" (discovery-row conversation)))
+                (record/create
+                  "results" (or (map (record/get page 'results) discovery-row) 'empty-list)
+                  "next" (if next (discovery-row next) 'null))))))
 
 (define-function coordination-reply (result)
   (if (not result) '("denied")
