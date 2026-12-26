@@ -492,49 +492,55 @@ done
 
 ## Schedule one assistant turn
 
-In an assistant room, send a message like this before 3 pm Eastern.
+Ask Assistant in the conversation where you want the result.
 
-> @assistant at 3 pm Eastern, check the build and report here.
+> @assistant check the build at 3 pm Eastern tomorrow and report here.
 
-Wait for the confirmation in that conversation. For example, on December 21
-in the general channel you might see this reply.
+Assistant interprets the request and can ask for clarification. A question
+like “Every hour, the build fails. Why?” reaches the same model. Only an
+explicit action call can create a schedule from chat.
 
-> Scheduled @assistant for 2026-12-21 at 3:00 PM Eastern (America/New_York) in #general (conversation 1). Schedule chat:12.
+For a member's direct mention, `cwr_list_actions` offers four Scheduler
+actions. For example, to check the build at 20:00 UTC on January 1, 2030,
+Assistant can pass the following to `cwr_invoke_action`.
 
-You can now disconnect. The host runs the instruction once it is due and
-posts the answer in that same conversation. The confirmation and schedule
-commit together. The identifier works with the inspection and cancellation
-frames below.
+```json
+{"address":"@scheduler--create--schedule","input":{"due_ms":1893528000000,"instruction":"Check the build and report here."}}
+```
 
-This first chat form accepts a text-only request beginning with
-`@assistant at`, a 12-hour time with am or pm, Eastern or UTC, an optional
-`today` or `tomorrow`, then a comma and the instruction. The date defaults
-to the day the message was posted in the specified zone. CWR compares the
-deadline to the original post time. If the thread is busy until after a
-valid deadline, the request runs once when the worker catches up.
-If the time was already past when you sent the message, the zone was missing,
-or the clock skipped or repeated that hour, send a new request with an
-unambiguous future time.
+Use Unix milliseconds for the future deadline. The receipt includes
+`id`, `status`, `due_ms`, `instruction` and `interval_ms` (zero for one run).
+Confirm the ID and time after the action succeeds. The schedule persists
+even if the chat reply is interrupted. Retrying the same creation on the
+same message returns the saved schedule. A different creation on that
+message conflicts.
 
-Reproduce the [chat test](test_chat_schedule.rbel.md) after building the host.
+Use `@scheduler--list--schedules` with `{}` to find the requesting member's
+cancellable schedules here. Pass `{"id":"chat:12"}` to
+`@scheduler--get--schedule` or `@scheduler--cancel--schedule`. Earlier
+schedule IDs still work. The active turn supplies the owner and conversation.
+Scheduled turns and requests from coworkers cannot schedule work on a
+member's behalf.
+
+Run the [chat test](test_chat_schedule.rbel.md) and the access checks after
+building the host.
 
 ```sh
-deno test projects/teamworkloop/test_chat_time.ts
 deno run -A projects/teamworkloop/io.ts test_chat_schedule
+deno run -A projects/teamworkloop/io.ts test_interval
+(cd projects/teamworkloop && python3 -m unittest test_scheduler_actions test_participant.Participant.test_scheduling)
 ```
 
 ### Repeat at a fixed interval
 
-> @assistant every hour, check the build and report here.
+> @assistant check the build every hour and report here.
 
-Use a whole number of minutes or hours, such as `every 30 minutes` or
-`every 2 hours`. The first run is one interval after the original post.
-The confirmation includes the first deadline in UTC and a schedule ID.
-To cancel future runs, use that ID in the same conversation.
+Set the first deadline and include `interval_ms` in whole minutes
+(3600000 for one hour). Use the schedule ID to cancel future runs.
 
 > @assistant cancel schedule chat:12
 
-For a request posted at 2:17, the hourly series starts at 3:17. A host that
+Suppose an hourly series starts at 3:17. A host that
 returns at 5:40 runs one catch-up. If that finishes before 6:17, the next
 run stays at 6:17. An unfinished run holds its slot across restarts.
 Completion or provider failure advances to the first later slot. An access

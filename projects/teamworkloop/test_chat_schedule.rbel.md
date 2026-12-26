@@ -1,7 +1,15 @@
 # Schedule in chat and disconnect before the due time
 
-The test clock starts at 2 pm Eastern on December 21, 2026. The second
-host starts at 3 pm with no clients. Only the scheduled turn calls Codex.
+The fake provider answers an ordinary question and explicitly invokes
+the Scheduler for the next turn. Restart at the deadline with no clients.
+
+```rbel string bind=once
+("@scheduler--create--schedule" (("due_ms" 1797883200000) ("instruction" "check the build and report here.")))
+```
+
+```rbel string bind=series
+("@scheduler--create--schedule" (("due_ms" 1797886860000) ("interval_ms" 3600000) ("instruction" "check the build")))
+```
 
 ```rbel code
 (require "~@/projects/teamworkloop/fixtures.rbel.md")
@@ -18,25 +26,22 @@ host starts at 3 pm with no clients. Only the scheduled turn calls Codex.
 (let (peer token) (dial "127.0.0.1" (second first-host) (fixture/ticket "dan") 'false)
   (io "write" peer (append "desktop-v2 " token))
   (while (not (= (first (fixture/receive peer)) "ready")) nil)
-  (send-line peer '("missing" "@assistant at 3 pm, check the build" 1))
+  (send-line peer '("ordinary" "@assistant every hour, the build fails. Why?" 1))
   (fixture/receive peer)
-  (unless (starts-with? (first (drop (fixture/receive peer) 3)) "Nothing scheduled.") (error 'missing-zone))
-  (send-line peer '("past" "@assistant at 1 pm Eastern, check the build" 1))
-  (fixture/receive peer)
-  (unless (starts-with? (first (drop (fixture/receive peer) 3)) "Nothing scheduled. That time has passed.")
-    (error 'past-time))
-  (set ask '("release" "@assistant at 3 pm Eastern, check the build and report here." 1))
+  (fixture/assert-equal (first (drop (fixture/receive peer) 3)) "Reviewed the launch.")
+  (io "create" (append fixture/root "/action") once)
+  (set ask '("release" "@assistant test participant action" 1))
   (send-line peer ask)
   (set source (second (fixture/receive peer)) confirmation (fixture/receive peer)
        id (text/join "chat:" (to-text (third source))))
   (fixture/assert-equal (second (drop confirmation 3)) source)
-  (fixture/assert-equal (first (drop confirmation 3))
-    (text/join "Scheduled @assistant for 2026-12-21 at 3:00 PM Eastern (America/New_York) in #general (conversation 1). Schedule " id "."))
+  (let body (first (drop confirmation 3))
+    (when (= body (io "replace" body id "")) (error (list 'missing-id body))))
   (send-line peer ask)
   (fixture/assert-equal (fixture/receive peer) (list "replay" "release" source))
   (fixture/stop peer))
 (fixture/stop (first first-host))
-(when (path/exists? (fixture/room-file "../calls")) (error 'ran-early))
+(fixture/assert-equal (io "file" (append fixture/root "/calls")) (text/join "done" nl "done" nl))
 (set second-host (host-at "1797883200000")
      started (io "read" (first second-host)))
 (unless (starts-with? started "Started ") (error 'missing-start))
@@ -44,14 +49,8 @@ host starts at 3 pm with no clients. Only the scheduled turn calls Codex.
 (fixture/stop (first second-host))
 (set room (store/open (fixture/room-file "launch.sqlite") "assistant")
      history (store/query-fields room "history" "member" "dan" "conversation" 1)
-     turn (first (drop history 6)) answer (first (drop history 7)))
-(fixture/assert-equal (length history) 8)
-; A replacement provider thread must also omit locally handled requests.
-(let context (store/query room "undelivered" 0 (third (fourth turn)) "upgrade" 1)
-  (fixture/assert-equal (map (second context) first) '("assistant" "assistant" "assistant"))
-  (fixture/assert-equal (third context)
-    (list "dan" (second turn) "" (fourth turn) 'empty-list (first (drop turn 5)) 'empty-list))
-  (fixture/assert-equal (first (drop context 5)) (first (drop turn 8))))
+     turn (first (drop history 4)) answer (first (drop history 5)))
+(fixture/assert-equal (length history) 6)
 (fixture/assert-equal (take turn 2) '("scheduler" "[Scheduled by dan for @assistant] check the build and report here."))
 (fixture/assert-equal (first (drop turn 9)) "dan")
 (fixture/assert-equal (first answer) "assistant")
@@ -59,7 +58,7 @@ host starts at 3 pm with no clients. Only the scheduled turn calls Codex.
 (fixture/assert-equal (third (store/query room "get-schedule" "dan" id)) "completed")
 (fixture/assert-equal (store/query room "next-time") '(null))
 (fixture/assert-equal (store/query room "jobs") nil)
-(fixture/assert-equal (io "file" (append fixture/root "/calls")) (append "done" nl))
+(fixture/assert-equal (io "file" (append fixture/root "/calls")) (text/join "done" nl "done" nl "done" nl))
 (define-function last-turn ()
   (json/decode (io "file" (append fixture/root "/last"))
     (list (json/schema/types/object)
@@ -68,7 +67,6 @@ host starts at 3 pm with no clients. Only the scheduled turn calls Codex.
           (json/schema/required "seen"))))
 (set captured (last-turn)
      input (record/get captured "input") context (record/get input "invocation"))
-(fixture/assert-equal (record/get captured "seen") "")
 (fixture/assert-equal (record/get input "requester") "dan")
 (fixture/assert-equal (get "author" input) nil)
 (fixture/assert-equal (record/get context "trigger") "schedule")
@@ -76,36 +74,7 @@ host starts at 3 pm with no clients. Only the scheduled turn calls Codex.
 (fixture/assert-equal (record/get context "conversation_id") 1)
 (fixture/assert-equal (record/get context "message_id") (third (first (drop turn 3))))
 (fixture/stop room)
-(say "Passed chat confirmation, missing zone, past time, replay and one offline reply")
-```
-
-## Processing after the deadline still honors a timely request
-
-At 2:59 a held turn occupies the thread. The worker recovers the pending
-chat request at 3:01 after the held turn is stopped. Admission should
-catch up immediately without a second host restart.
-
-```rbel code
-(set room (store/open (fixture/room-file "launch.sqlite") "assistant")
-     before (rbel/integer/from-text "1797883140000"))
-(store/query room "ask" "dan" "busy" "@assistant hold" 1 before)
-(store/query room "ask" "dan" "delayed" "@assistant at 3 pm Eastern, report the build" 1 before)
-(let (held delayed) (store/query room "jobs")
-  (set late-id (text/join "chat:" (to-text (first (drop delayed 4)))))
-  (fixture/assert-equal (store/query-fields room "stop" "member" "dan" "conversation" 1 "message" (first (drop held 4)) "receipt" "release") '("stopped")))
-(fixture/stop room)
-(set recovered (host-at "1797883260000")
-     started (io "read" (first recovered)))
-(unless (starts-with? started "Started ") (error 'missing-catch-up))
-(fixture/assert-equal (io "read" (first recovered)) (io "replace" started "Started" "Completed"))
-(fixture/stop (first recovered))
-(set room (store/open (fixture/room-file "launch.sqlite") "assistant"))
-(fixture/assert-equal (third (store/query room "get-schedule" "dan" late-id)) "completed")
-(fixture/assert-equal (store/query room "jobs") nil)
-(fixture/assert-equal (io "file" (append fixture/root "/calls")) (text/join "done" nl "done" nl))
-(fixture/assert-equal (record/get (last-turn) "seen") "")
-(fixture/stop room)
-(say "Passed delayed chat admission and clean provider history")
+(say "Passed ordinary chat, explicit scheduling, replay and one offline reply")
 ```
 
 ## A subscriber can cancel a series after the first offline catch-up
@@ -125,11 +94,12 @@ catch up immediately without a second host restart.
                   (list (list 1 key "check the build" (rbel/integer/from-text due) (rbel/integer/from-text "3600000") "pending")))))
 (set initial (host-at "1797883260000") socket (watch-clock initial))
 (fixture/assert-equal (fixture/receive socket) '("schedules" empty-list))
-(send-line socket '("repeat" "@assistant every hour, check the build" 1))
+(io "rename" (append fixture/root "/action") (append fixture/root "/once"))
+(io "create" (append fixture/root "/action") series)
+(send-line socket '("repeat" "@assistant test participant action" 1))
 (set key (text/join "chat:" (to-text (third (second (fixture/receive socket))))))
-(unless (starts-with? (first (drop (fixture/receive socket) 3)) "Scheduled @assistant every hour")
-  (error 'missing-confirmation))
 (expect-schedule socket key "1797886860000")
+(fixture/assert-equal (first (fixture/receive socket)) "message")
 (fixture/stop socket)
 (fixture/stop (first initial))
 (set catch-up (host-at "1797894000000") started (io "read" (first catch-up)))

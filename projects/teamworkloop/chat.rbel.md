@@ -621,10 +621,12 @@ the worker before sharing a successful reaction with subscribers.
          personal? (and (= actor "assistant") (contains? arguments "--actions"))
          reply (when (and actor (= admission "running"))
                  (store/frame store "worker-action" actor (first line) line peer
-                   (if personal? t 'false))))
+                   (if personal? t 'false) (io "now"))))
     (io "action-result" peer (or reply 'null))
     (when (and (pair? reply) (= 200 (first reply)))
-      (if (= "@assistant--react--message" (third line)) (share-reactions peer (first line))
+      (if (contains? '("@scheduler--create--schedule" "@scheduler--cancel--schedule") (third line))
+          (schedules-changed)
+          (= "@assistant--react--message" (third line)) (share-reactions peer (first line))
           (= "@assistant--observe--resource" (third line)) (share-observations peer (first line))))))
 ```
 
