@@ -1,8 +1,8 @@
 # Large integer interchange benchmarks
 
 These cases measure signed decimal interchange at the compact representation
-boundary and for values beyond 64 bits. Inputs are literals, and each case
-checks the exact output before timing. Run this document with an optimized RBel
+boundary, for values beyond 64 bits and for list lengths. Each case checks
+the exact output before timing. Run this document with an optimized RBel
 binary using `rbel --benchmark areas/rbel/benchmark-large-integers.rbel.md`.
 
 ## Boundary values
@@ -33,6 +33,28 @@ of a 64-bit integer.
 ```rbel id=integer-roundtrip-negative example
 (rbel/integer/to-text (rbel/integer/from-text "-18446744073709551616000000000000000000"))
 => "-18446744073709551616000000000000000000"
+```
+
+## Print a count
+
+A length can have the same value as a compact integer but store one list
+cell per unit. Use the numerator of 65,536 as a list of that many items.
+Prepare it before timing. The first case counts the items and converts the
+result to text. The second converts a count prepared in advance.
+
+```rbel code
+(set bench/count-input (second (bel/numr (rbel/integer/from-text "65536"))))
+(set bench/count-value (length bench/count-input))
+```
+
+```rbel id=integer-count-and-print example
+(rbel/integer/to-text (length bench/count-input))
+=> "65536"
+```
+
+```rbel id=integer-print-count example
+(rbel/integer/to-text bench/count-value)
+=> "65536"
 ```
 
 ## Sample results
