@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import tempfile
 import argparse
 import contextlib
@@ -54,6 +56,58 @@ class RegressionTest(unittest.TestCase):
         )
         self.assertTrue(compare(base, {}))
         self.assertFalse(compare({case: dict(timeouts=3)}, base))
+
+    def test_timeout_requires_a_valid_batch_prefix(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+
+            def run(rows, series="grid"):
+                path = folder / (series + ".tsv")
+                path.write_text(
+                    "pass\top\tx\tbatch\tms\tstatus\n"
+                    + "".join(
+                        f"{i}\tcount\t4097\t{batch}\t-\t{status}\n"
+                        for i in (1, 2, 3)
+                        for batch, status in rows
+                    )
+                )
+                return summaries(folder, [series])[(series, "count/4097")]
+
+            for rows in (
+                [(1, "wrong"), (2, "timeout")],
+                [(1, "timeout"), (2, "timeout")],
+                [(2, "timeout")],
+                [(1, "ok"), (1, "timeout")],
+                [(1, "ok"), (2, "ok"), (3, "timeout")],
+            ):
+                with self.subTest(rows=rows), self.assertRaises(ValueError):
+                    run(rows)
+            for rows in ([(1, "timeout")], [(1, "ok"), (2, "timeout")]):
+                self.assertEqual(run(rows), {"timeouts": 3})
+            retention = [(i, "ok") for i in range(1, 18)] + [(18, "timeout")]
+            self.assertEqual(run(retention, "heap-retention"), {"timeouts": 3})
+
+    def test_blank_reply_is_a_mismatch_even_when_stderr_stays_open(self):
+        with tempfile.TemporaryDirectory() as d:
+            directory = Path(d)
+            (directory / "tmp").mkdir()
+            host = directory / "host"
+            host.write_text(
+                "#!/usr/bin/env python3\n"
+                "print('ready', flush=True)\n"
+                "input()\n"
+                "print(flush=True)\n"
+                "input()\n"
+            )
+            host.chmod(0o700)
+            result = subprocess.run(
+                [sys.executable, "-B", Path(__file__).resolve().with_name("suite.py"), host, "smoke"],
+                cwd=directory, capture_output=True, text=True, timeout=20,
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("RuntimeError", result.stderr)
+            self.assertIn("noop", result.stderr)
+            self.assertNotIn("timeout", result.stdout)
 
     def test_missing_and_wrong(self):
         with tempfile.TemporaryDirectory() as d:

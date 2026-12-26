@@ -208,9 +208,9 @@ def run(i, case):
                     got = p.stdout.readline().strip()
                     ms = round((time.monotonic() - t) * 1000, 3)
                     if got != str(expected):
-                        raise RuntimeError(
-                            (case, batch, got, p.stderr.readline() if not got else "")
-                        )
+                        # A live host may be waiting for another request with
+                        # stderr open. Reading it here can mask a bad reply.
+                        raise RuntimeError((case, batch, "expected", expected, "got", got))
                     calls = requested = live = "-"
                     if meter:
                         report = p.stderr.readline()
