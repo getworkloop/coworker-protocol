@@ -40,9 +40,13 @@ impl MapCompact {
                 if super::super::planner::enabled() {
                     scan.tail = scan.next.as_ref().map(Rc::downgrade);
                     if let (Some(tail), Some((known, writes))) = (&scan.tail, &self.clean_tail) {
-                        if *writes == scan.writes && known.ptr_eq(tail) {
-                            scan.next = None;
-                            scan.reused_tail = true;
+                        if *writes == scan.writes {
+                            if known.ptr_eq(tail) {
+                                scan.next = None;
+                                scan.reused_tail = true;
+                            } else {
+                                scan.previous = Some(known.clone());
+                            }
                         }
                     }
                 }
@@ -72,6 +76,7 @@ impl MapCompact {
 
 pub(super) struct Scan {
     pub(super) reused_tail: bool,
+    previous: Option<std::rc::Weak<Pair>>,
     next: Option<Rc<Pair>>,
     pending: Vec<Rc<Pair>>,
     seen: HashSet<*const Pair>,
@@ -83,6 +88,7 @@ impl Scan {
     fn start(root: &Rc<Pair>) -> Inspection {
         let mut scan = Box::new(Self {
             reused_tail: false,
+            previous: None,
             next: Some(root.clone()),
             pending: Vec::new(),
             seen: HashSet::new(),
@@ -96,20 +102,35 @@ impl Scan {
     }
 
     pub(super) fn advance(&mut self) -> Option<Decision> {
-        self.batch().map(|decline| Decision {
+        // One prepend moves the verified suffix one link past the boundary.
+        // Charge that link to this dispatch, including its deferred head.
+        let result = if let Some(previous) = self.previous.take() {
+            self.batch(1).or_else(|| {
+                if self.next.as_ref().is_some_and(|p| Rc::as_ptr(p) == previous.as_ptr()) {
+                    self.next = None;
+                    self.reused_tail = true;
+                    None
+                } else {
+                    self.batch(255)
+                }
+            })
+        } else {
+            self.batch(256)
+        };
+        result.map(|decline| Decision {
             decline,
             writes: self.writes,
             tail: self.tail.take(),
         })
     }
 
-    fn batch(&mut self) -> Option<bool> {
+    fn batch(&mut self, limit: usize) -> Option<bool> {
         // A write through any alias invalidates both the frontier and
         // visited identities. Decline once rather than restart forever.
         if self.writes == u64::MAX || self.writes != crate::MAP_WRITES.get() {
             return Some(true);
         }
-        for _ in 0..256 {
+        for _ in 0..limit {
             let Some(pair) = self.next.take().or_else(|| self.pending.pop()) else {
                 return Some(false);
             };
@@ -138,27 +159,48 @@ impl Scan {
 mod tests {
     use super::*;
 
-    #[test]
-    fn map_scan_rechecks_the_prefix_and_invalidates_shared_tails() {
-        fn inspect(plan: &mut MapCompact, callback: Value) -> (bool, usize) {
-            let args = list([callback, list([symbol("row")])]);
-            plan.dispatch = Some((args.clone(), Inspection::Start));
-            assert!(plan.check(&args));
-            let Some((_, Inspection::Pending(mut scan))) = plan.dispatch.take() else {
-                panic!("expected a suspended inspection");
-            };
-            let mut batches = 0;
-            loop {
-                batches += 1;
-                if let Some(answer) = scan.advance() {
-                    plan.dispatch = Some((args.clone(), Inspection::Done(answer)));
-                    let decline = plan.check(&args);
-                    plan.dispatch = None;
-                    return (decline, batches);
-                }
+    fn inspect(plan: &mut MapCompact, callback: Value) -> (bool, usize) {
+        let args = list([callback, list([symbol("row")])]);
+        plan.dispatch = Some((args.clone(), Inspection::Start));
+        assert!(plan.check(&args));
+        let Some((_, Inspection::Pending(mut scan))) = plan.dispatch.take() else {
+            panic!("expected a suspended inspection");
+        };
+        let mut batches = 0;
+        loop {
+            batches += 1;
+            if let Some(answer) = scan.advance() {
+                plan.dispatch = Some((args.clone(), Inspection::Done(answer)));
+                let decline = plan.check(&args);
+                plan.dispatch = None;
+                return (decline, batches);
             }
         }
+    }
 
+    #[test]
+    fn map_scan_inspects_each_new_head_before_reusing_a_shifted_tail() {
+        let mut plan = MapCompact::default();
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let end = list([symbol("old")]);
+        let mut tail = Value::list(std::iter::repeat_n(symbol("x"), 768), end.clone());
+        let prefix = |rest| Value::list(std::iter::repeat_n(symbol("y"), 256), rest);
+        let accelerated = super::super::super::planner::enabled();
+        assert_eq!(inspect(&mut plan, prefix(tail.clone())), (false, 4));
+        for _ in 0..3 {
+            tail = Value::pair(list([symbol("head")]), tail);
+            let (decline, batches) = inspect(&mut plan, prefix(tail.clone()));
+            assert!(!decline);
+            assert_eq!(batches, if accelerated { 2 } else { 4 });
+        }
+        let tag = list([symbol("lit"), symbol("num"), symbol("foreign")]);
+        assert!(inspect(&mut plan, prefix(Value::pair(tag.clone(), tail.clone()))).0);
+        peer.runtime_call("xar", vec![end, tag]).unwrap();
+        assert!(inspect(&mut plan, prefix(Value::pair(Value::Nil, tail))).0);
+    }
+
+    #[test]
+    fn map_scan_rechecks_the_prefix_and_invalidates_shared_tails() {
         let end = list([symbol("old")]);
         let tail = Value::list(std::iter::repeat_n(symbol("x"), 768), end.clone());
         let prefix = |head| {

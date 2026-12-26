@@ -1264,24 +1264,31 @@ fn warm_map_yields_before_the_callback_on_tail_reuse() {
         panic!("cold walk should fit in the budget");
     };
     assert_eq!(calls.get(), 1);
-    let warm = host.start_evaluation(expr).unwrap();
-    let turn = warm.resume(budget).unwrap();
     let reuse = std::env::var_os("RBEL_BUILD_MODE")
         .is_none_or(|m| matches!(m.to_str(), Some("" | "combined" | "planner")));
-    let done = if reuse {
-        let Turn::Suspended(next) = turn else {
-            panic!("expected a yield on the warm tail");
+    let mut host = host;
+    for completed in [1, 2] {
+        if completed == 2 {
+            host.eval_value("(set saved (bel/join (bel/car saved) saved))")
+                .unwrap();
+        }
+        let turn = host.start_evaluation(expr).unwrap().resume(budget).unwrap();
+        let done = if reuse {
+            let Turn::Suspended(next) = turn else {
+                panic!("expected a yield after {completed} completed calls");
+            };
+            assert_eq!(calls.get(), completed);
+            next.resume(budget).unwrap()
+        } else {
+            turn
         };
-        assert_eq!(calls.get(), 1);
-        next.resume(budget).unwrap()
-    } else {
-        turn
-    };
-    let Turn::Complete(_, rows) = done else {
-        panic!("expected only one yield");
-    };
-    assert_eq!(rows.items().unwrap()[0].as_symbol(), Some("a"));
-    assert_eq!(calls.get(), 2);
+        let Turn::Complete(next, rows) = done else {
+            panic!("expected only one yield");
+        };
+        assert_eq!(rows.items().unwrap()[0].as_symbol(), Some("a"));
+        assert_eq!(calls.get(), completed + 1);
+        host = next;
+    }
 }
 
 #[test]
