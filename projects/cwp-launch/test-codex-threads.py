@@ -65,7 +65,11 @@ for line in sys.stdin:
             if other != thread:
                 assert f'PRIVATE {other} notes' not in prompt, prompt
         assert 'Private GM notes from earlier turns:' in prompt and 'RBel data structures' not in prompt, prompt
-        assert params['outputSchema']['required'] == ['reply', 'notes']
+        assert params['outputSchema'] == {
+            'type': 'object', 'additionalProperties': False,
+            'properties': {'reply': {'type': 'string'}, 'notes': {'type': 'string'}},
+            'required': ['reply', 'notes'],
+        }
         threads[thread] += 1
         turn = f'{thread}-turn-{threads[thread]}'
         result = {'turn': {'id': turn}}
@@ -147,8 +151,8 @@ def pending_thread_check():
             '(text-adventuring/codex-live-text "dungeon" "second move")',
             '(set test-calls nil)',
             """(text-adventuring/codex-live-text "roller" "check tool turn"
-                 '(array (object ("type" "namespace") ("name" "cwp")
-                   ("tools" (array (object ("type" "function") ("name" "roller--roll--die"))))))
+                 '((("type" "namespace") ("name" "cwp")
+                    ("tools" ((("type" "function") ("name" "roller--roll--die"))))))
                  (fn (name call-id arguments)
                    (if (or (safe (list (codex/turn "nested" "Unexpected nested turn.")))
                            (safe (list (codex/shutdown))))
