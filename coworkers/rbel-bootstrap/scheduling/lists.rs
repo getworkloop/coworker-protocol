@@ -30,7 +30,7 @@ enum Operation {
     Length(Value),
     CountText(Value),
     ReleaseCount { previous: Option<Value> },
-    LessEqual { left: Value, right: Value, left_count: usize },
+    LessEqual { previous: Option<Value>, digits: Value, limit: usize, limit_first: bool },
     FirstNumber { first: Value, second: Value, action: BinaryAction },
     LastAddend { digits: Value, unit: Value, addend: Addend, previous: Option<Value> },
     BuildSum { unit: Value, previous: Option<Value> },
@@ -82,6 +82,10 @@ fn operation(
                     let unit = whole_add_unit(e)?;
                     let digits = signed_whole_digits(input, "+")?;
                     (digits.clone(), Operation::LastAddend { digits, unit, addend, previous: None })
+                }
+                BinaryWalk::CompareLimit { input, limit, limit_first } => {
+                    let digits = signed_whole_digits(input, "+")?;
+                    (digits.clone(), Operation::LessEqual { previous: None, digits, limit, limit_first })
                 }
                 BinaryWalk::LessEqual | BinaryWalk::AddBoth => {
                     let first = signed_whole_digits(&count, "+")?;
@@ -484,7 +488,7 @@ impl Walk {
                         digits: second, unit, addend: Addend::Known(self.count), previous: Some(first),
                     },
                     BinaryAction::LessEqual => Operation::LessEqual {
-                        left: first, right: second, left_count: self.count,
+                        previous: Some(first), digits: second, limit: self.count, limit_first: true,
                     },
                 };
                 self.count = 0;
@@ -506,11 +510,11 @@ impl Walk {
                 self.call[1] = Value::Nil;
                 return self.release_count(e);
             }
-            Operation::LessEqual { left, right, left_count } => {
-                // Keep both spines alive when releasing the argument list.
-                self.output = Value::truth(left_count <= self.count);
-                self.cursor = right;
-                self.operation = Operation::ReleaseCount { previous: Some(left) };
+            Operation::LessEqual { previous, digits, limit, limit_first } => {
+                // Keep the scanned spines alive when releasing the argument list.
+                self.output = Value::truth(if limit_first { limit <= self.count } else { self.count <= limit });
+                self.cursor = digits;
+                self.operation = Operation::ReleaseCount { previous };
                 self.call[1] = Value::Nil;
                 return self.release_count(e);
             }
@@ -741,11 +745,26 @@ mod tests {
             let digits = Value::list(std::iter::repeat_n(symbol("t"), n), tail);
             integer_from_digits("+", digits, list([symbol("t")]))
         };
+        let compact = |text: &str| list([
+            symbol("lit"), symbol("num"), symbol("foreign"), symbol("integer"),
+            list([symbol("foreign-integer"), crate::eval::text_value(text)]),
+        ]);
         let a = number(DIGIT_BATCH, Value::Nil);
         let b = number(DIGIT_BATCH + 1, Value::Nil);
+        for text in ["-1", "01", "1x", "18446744073709551616"] {
+            call[1] = list([b.clone(), compact(text)]);
+            assert!(start(&mut e, &call, &globe).is_none());
+        }
+        let limit = compact(&(DIGIT_BATCH + 1).to_string());
         call[1] = list([a.clone(), number(1, Value::Nil)]);
         assert!(start(&mut e, &call, &globe).is_none());
         for (left, right, expected) in [
+            (b.clone(), limit.clone(), Some(true)),
+            (limit.clone(), b.clone(), Some(true)),
+            (b.clone(), compact("0"), Some(false)),
+            (compact("0"), b.clone(), Some(true)),
+            (number(DIGIT_BATCH, list([symbol("bad")])), limit.clone(), None),
+            (limit, number(DIGIT_BATCH, symbol("dot")), None),
             (a.clone(), a.clone(), Some(true)),
             (a.clone(), b.clone(), Some(true)),
             (b.clone(), a.clone(), Some(false)),
