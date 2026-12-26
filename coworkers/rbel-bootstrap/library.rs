@@ -115,6 +115,8 @@ pub(super) struct Library {
     public_mem: Option<Value>,
     local_edit: Option<LocalEdit>,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
+    #[cfg(rbel_startup_images)]
+    pub(super) public_plan_library: std::cell::OnceCell<(u64, Value)>,
     pub(super) reference_names: HashSet<Rc<str>>,
     all: LibraryGuard,
     characters: LibraryGuard,
@@ -575,10 +577,26 @@ impl Library {
         pending.extend(library.tree_dependencies.expected.into_values());
     }
 
+    // A successful guard checked the full spine and the first binding of
+    // every watched name. A plain forms binding cannot rule out bel/forms.
+    fn verified_forms(&self, globe: &Value) -> bool {
+        self.all.checked_match(globe) == Some(true)
+            && self.all.expected.get("forms").is_some_and(|expected|
+                self.all.public_bindings().get("bel/forms").is_some_and(|live| identical(live, expected)))
+    }
+
     pub(super) fn initial_forms(&self, globe: &Value) -> bool {
-        self.all.expected.get("forms").is_none_or(|expected|
-            symbol_bindings(globe.clone()).is_some_and(|bindings|
-                bindings.get("bel/forms").or_else(|| bindings.get("forms")).is_some_and(|actual| identical(actual, expected))))
+        if self.verified_forms(globe) { return true; }
+        let Some(expected) = self.all.expected.get("forms") else { return true };
+        let mut qualified = None;
+        let mut fallback = None;
+        // The first qualified binding wins even when the plain name appears
+        // earlier. Validate the entire globe, including rows after a match.
+        visit_symbol_bindings(globe.clone(), None, |name, value| match name.as_ref() {
+            "bel/forms" if qualified.is_none() => qualified = Some(identical(value, expected)),
+            "forms" if fallback.is_none() => fallback = Some(identical(value, expected)),
+            _ => {}
+        }).is_some() && qualified.or(fallback) == Some(true)
     }
 
     pub(super) fn matches(&mut self, globe: &Value) -> bool {
@@ -647,13 +665,14 @@ impl LibraryGuard {
         self.public.as_ref().unwrap_or(&self.expected)
     }
 
+    fn checked_match(&self, globe: &Value) -> Option<bool> {
+        let (revision, root, valid) = self.checked.as_ref()?;
+        (*revision == BINDING_REVISION.get() && identical(root, globe)).then_some(*valid)
+    }
+
     fn matches(&mut self, globe: &Value) -> bool {
+        if let Some(valid) = self.checked_match(globe) { return valid; }
         let revision = BINDING_REVISION.get();
-        if let Some((checked, root, valid)) = &self.checked {
-            if *checked == revision && identical(root, globe) {
-                return *valid;
-            }
-        }
         let dependencies = self.public_bindings();
         let valid = !dependencies.is_empty()
             && collect_symbol_bindings(globe.clone(), Some(dependencies)).is_some_and(|bindings|
@@ -696,10 +715,20 @@ fn symbol_bindings(entries: Value) -> Option<HashMap<Rc<str>, Value>> {
 }
 
 fn collect_symbol_bindings(
-    mut entries: Value, guard: Option<&HashMap<Rc<str>, Value>>,
+    entries: Value, guard: Option<&HashMap<Rc<str>, Value>>,
 ) -> Option<HashMap<Rc<str>, Value>> {
-    let mut seen = closure_regions::Spine::default();
     let mut bindings = HashMap::new();
+    visit_symbol_bindings(entries, guard, |name, value| {
+        bindings.entry(name.clone()).or_insert_with(|| value.clone());
+    })?;
+    Some(bindings)
+}
+
+fn visit_symbol_bindings(
+    mut entries: Value, guard: Option<&HashMap<Rc<str>, Value>>,
+    mut visit: impl FnMut(&Rc<str>, &Value),
+) -> Option<()> {
+    let mut seen = closure_regions::Spine::default();
     while let Value::Pair(link) = entries {
         seen.advance(&link)?;
         let (cell, tail) = link.borrow().clone();
@@ -712,11 +741,11 @@ fn collect_symbol_bindings(
             watch_binding_fields(&pair, fields);
         }
         if let Value::Symbol(name) = &cell.0 {
-            bindings.entry(name.clone()).or_insert_with(|| cell.1.clone());
+            visit(name, &cell.1);
         }
         entries = tail;
     }
-    matches!(entries, Value::Nil).then_some(bindings)
+    matches!(entries, Value::Nil).then_some(())
 }
 
 fn ordinary_stack(stack: Value, marker: &Value) -> bool {
@@ -1556,7 +1585,9 @@ impl Evaluator {
         // matches() above has verified the binding but the table can
         // still be edited in place. Walk the bounded snapshot in lockstep.
         let expected = self.library.comparison_registry.as_ref()?;
-        let mut live = self.library.all.expected.get("comfns").cloned()
+        let mut live = self.library.all.expected.get("comfns")
+            .or_else(|| self.library.all.public_bindings().get("bel/comfns"))
+            .cloned()
             .or_else(|| value_for(&symbol("bel/comfns"), globe.clone()))?;
         for (link, entry, predicate, compare) in expected {
             if !identical(&live, link) { return None; }
@@ -1570,6 +1601,18 @@ impl Evaluator {
         }
         if !matches!(live, Value::Nil) { return None; }
         Some(())
+    }
+
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    pub(super) fn scheduled_binary<'a>(
+        &mut self, target: &Value, left: &'a Value, right: &'a Value, stack: &Value, globe: &Value,
+    ) -> Option<crate::eval::planner::BinaryWalk<'a>> {
+        let Value::Pair(pair) = target else { return None };
+        let (name, _) = self.library.targets.get(&Rc::as_ptr(pair))?;
+        let plan = crate::eval::planner::binary_walk(name, left, right)?;
+        let op = name.clone();
+        if !self.integer_context_current(stack, globe) { return None; }
+        identical(target, self.library.all.public_bindings().get(op.as_ref())?).then_some(plan)
     }
 
     // The public take wrapper calls a typed region rather than a private
@@ -2057,6 +2100,35 @@ impl Evaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn initial_forms_respects_shadowing_and_validates_the_whole_globe() {
+        let mut library = Library::default();
+        let original = list([symbol("original")]);
+        let binding = |name: &str, value: Value| Value::pair(symbol(name), value);
+        let plain = binding("forms", original.clone());
+        let qualified = binding("bel/forms", original.clone());
+        let wrong = binding("bel/forms", list([symbol("original")]));
+        assert!(library.initial_forms(&Value::Nil));
+        library.all.expected.insert(Rc::from("forms"), original.clone());
+        assert!(!library.initial_forms(&Value::Nil));
+        assert!(library.initial_forms(&list([plain.clone(), binding("forms", Value::Nil)])));
+        assert!(!library.initial_forms(&list([plain, wrong.clone(), qualified.clone()])));
+        assert!(library.initial_forms(&list([qualified.clone(), wrong, binding("forms", Value::Nil)])));
+        assert!(!library.initial_forms(&list([qualified.clone(), symbol("bad-row")])));
+        let globe = list([qualified.clone()]);
+        let Value::Pair(row) = qualified else { unreachable!() };
+        row.borrow_mut().1 = Value::Nil;
+        assert!(!library.initial_forms(&globe));
+        row.borrow_mut().1 = original;
+        assert!(library.initial_forms(&globe));
+        let Value::Pair(link) = &globe else { unreachable!() };
+        link.borrow_mut().1 = symbol("bad-tail");
+        assert!(!library.initial_forms(&globe));
+        link.borrow_mut().1 = globe.clone();
+        assert!(!library.initial_forms(&globe));
+        link.borrow_mut().1 = Value::Nil;
+    }
 
     #[cfg(rbel_startup_images)]
     #[test]
@@ -2911,6 +2983,33 @@ mod tests {
 
         evaluate(&mut evaluator, "(set bel/numi (fn (value) bel/srone))");
         assert!(matches!(evaluator.fast_library(&call).unwrap(), Value::Nil));
+    }
+
+    #[test]
+    #[cfg(rbel_startup_images)]
+    fn whole_order_observes_public_registry_rebinding() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let key = symbol("bel/comfns");
+        let binding = association(&key, globe.clone()).unwrap();
+        let table = value_for(&key, globe.clone()).unwrap();
+        assert!(e.library.all.expected.get("comfns").is_none());
+        assert!(identical(&table, &e.library.all.public_bindings()["bel/comfns"]));
+        assert!(e.check_whole_order(&globe).is_some());
+        peer.runtime_call("xdr", vec![binding.clone(), Value::Nil]).unwrap();
+        assert!(e.check_whole_order(&globe).is_none());
+        peer.runtime_call("xdr", vec![binding.clone(), table]).unwrap();
+        assert!(e.check_whole_order(&globe).is_some());
+
+        // Without a proof for the qualified name, consult the live cell.
+        e.library.all.public.as_mut().unwrap().remove("bel/comfns");
+        e.library.all.checked = None;
+        assert!(e.check_whole_order(&globe).is_some());
+        peer.runtime_call("xdr", vec![binding, Value::Nil]).unwrap();
+        assert!(e.library.matches(&globe));
+        assert!(e.check_whole_order(&globe).is_none());
     }
 
     #[test]
@@ -3836,6 +3935,35 @@ mod withs_expansion_tests {
 #[cfg(test)]
 mod library_binding_revision_tests {
     use super::*;
+
+    #[test]
+    fn forms_proof_requires_the_current_root_and_qualified_binding() {
+        let mut peer = Evaluator::for_stdin_document().unwrap();
+        let mut library = Library::default();
+        let expected = list([symbol("original")]);
+        let binding = Value::pair(symbol("bel/forms"), expected.clone());
+        let globe = list([binding.clone()]);
+        library.all.expected.insert(Rc::from("forms"), expected.clone());
+        library.all.public = Some(HashMap::from([(Rc::from("bel/forms"), expected.clone())]));
+        assert!(!library.verified_forms(&globe));
+        assert!(library.matches(&globe));
+        assert!(library.verified_forms(&globe));
+        let shadow = Value::pair(Value::pair(symbol("bel/forms"), Value::Nil), globe.clone());
+        assert!(!library.initial_forms(&shadow));
+
+        peer.runtime_call("xdr", vec![binding.clone(), Value::Nil]).unwrap();
+        assert!(!library.initial_forms(&globe));
+        peer.runtime_call("xdr", vec![binding, expected.clone()]).unwrap();
+        assert!(library.matches(&globe));
+        peer.runtime_call("xdr", vec![globe.clone(), symbol("improper")]).unwrap();
+        assert!(!library.initial_forms(&globe));
+
+        let plain = list([Value::pair(symbol("forms"), expected),
+                          Value::pair(symbol("bel/forms"), Value::Nil)]);
+        library.all.public = None;
+        assert!(library.matches(&plain));
+        assert!(!library.initial_forms(&plain));
+    }
 
     #[test]
     fn library_dependency_proofs_follow_spines_renames_and_expected_values() {

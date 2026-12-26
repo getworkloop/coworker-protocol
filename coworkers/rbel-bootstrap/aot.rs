@@ -289,14 +289,19 @@ pub(in crate::eval) fn fraction_word(e: &mut Evaluator, args: &[Value]) -> Optio
     Some(list([lit, num, Value::pair(symbol("-"), cdr(&real).ok()?), imaginary]))
 }
 
+#[cfg(rbel_startup_images)]
+fn whole_add_unit(e: &Evaluator) -> Option<Value> {
+    let Value::Closure(add) = e.globals.get("+")? else { return None };
+    if !std::ptr::fn_addr_eq(add.aot.for_evaluator(e)?.code, try_whole_add as Native) { return None; }
+    trusted_unit(e)
+}
+
 // Public binary arithmetic checks complete, nonnegative whole operands.
 // Keep the speculative private frame and recursive addition limits intact.
 #[cfg(rbel_startup_images)]
 pub(in crate::eval) fn whole_arithmetic(e: &Evaluator, args: &[Value], op: &str) -> Option<Value> {
     let [a, b] = args else { return None };
-    let Value::Closure(add) = e.globals.get("+")? else { return None };
-    if !std::ptr::fn_addr_eq(add.aot.for_evaluator(e)?.code, try_whole_add as Native) { return None; }
-    let unit = trusted_unit(e)?;
+    let unit = whole_add_unit(e)?;
     let left = whole_length(a, usize::MAX)?;
     let right = whole_length(b, usize::MAX)?;
     let count = match op {
@@ -1548,13 +1553,8 @@ thread_local! {
     static PUBLIC_LOOKUP_FUEL: Value = list(std::iter::repeat_n(Value::Nil, PUBLIC_LOOKUP_LIMIT));
 }
 
-pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value) -> Option<Value> {
-    if evaluator.bundled_compiler.as_ref()?.dependencies != Some(evaluator.compiler_dependencies()) {
-        return None;
-    }
-    let globe = evaluator.globals.get("globe")?.clone();
-    let forms = evaluator.globals.get("forms")?.clone();
-    let library = list(PUBLIC_LIBRARY.iter().filter_map(|name| {
+fn public_plan_library(evaluator: &Evaluator) -> Value {
+    let build = || list(PUBLIC_LIBRARY.iter().filter_map(|name| {
         let Value::Closure(closure) = evaluator.globals.get(*name)? else { return None };
         let syntax = list([
             super::symbol("lit"), super::symbol("clo"), Value::Nil,
@@ -1562,6 +1562,40 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
         ]);
         Some(list([super::symbol(name), syntax, Value::Closure(closure.clone())]))
     }));
+    // Only the trusted host closure syntax is reusable. The lowerer still
+    // compares it with live globe entries on every plan. A peer evaluator
+    // can edit shared syntax without changing our local compiler revision.
+    #[cfg(rbel_startup_images)]
+    if evaluator.trusted_bundled_dependencies_current() && evaluator.private_controls_current()
+        && evaluator.library_definitions_current()
+    {
+        let writes = crate::PROGRAM_WRITES.get();
+        let cache = &evaluator.library.public_plan_library;
+        if let Some((at, rows)) = cache.get() {
+            if *at != u64::MAX && *at == writes { return rows.clone(); }
+        } else {
+            let rows = build();
+            // A source aliased by the public globe can be outside the
+            // compiler's write tracking. Never retain such a snapshot.
+            if PUBLIC_LIBRARY.iter().all(|name| match evaluator.globals.get(*name) {
+                Some(Value::Closure(closure)) => protected_closure_source(closure),
+                _ => true,
+            }) {
+                let _ = cache.set((writes, rows.clone()));
+            }
+            return rows;
+        }
+    }
+    build()
+}
+
+pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value) -> Option<Value> {
+    if evaluator.bundled_compiler.as_ref()?.dependencies != Some(evaluator.compiler_dependencies()) {
+        return None;
+    }
+    let globe = evaluator.globals.get("globe")?.clone();
+    let forms = evaluator.globals.get("forms")?.clone();
+    let library = public_plan_library(evaluator);
     let fuel = list(std::iter::repeat_n(Value::Nil, 128));
     let lookup_fuel = PUBLIC_LOOKUP_FUEL.with(Clone::clone);
     // Public get expands the installed let and fn macros. Reuse the
@@ -4203,6 +4237,32 @@ mod tests {
         crate::assert_value(&evaluator.evaluate_bel(symbol("map-seen")).unwrap(), "last");
     }
 
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn public_plan_library_observes_peer_and_direct_syntax_writes() {
+        if PUBLIC_PLAN.is_none() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for peer_write in [false, true] {
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let e = Evaluator::for_stdin_document().unwrap();
+            let rows = public_plan_library(&e);
+            assert!(identical(&rows, &public_plan_library(&e)));
+            let Value::Closure(append) = &e.globals["append"] else { unreachable!() };
+            let Value::Pair(body) = &append.body else { unreachable!() };
+            if peer_write {
+                peer.runtime_call("xar", vec![append.body.clone(), symbol("edited")]).unwrap();
+            } else {
+                body.borrow_mut().0 = symbol("edited");
+            }
+            let updated = public_plan_library(&e);
+            assert!(!identical(&rows, &updated));
+            let entry = proper_list(updated).unwrap().into_iter()
+                .find(|row| identical(&car(row).unwrap(), &symbol("append"))).unwrap();
+            let syntax = proper_list(entry).unwrap()[1].clone();
+            let rewritten = proper_list(syntax).unwrap()[4].clone();
+            assert!(identical(&car(&rewritten).unwrap(), &symbol("edited")));
+        }
+    }
+
     #[test]
     fn public_plan_preserves_fresh_results_and_reads_rebound_functions() {
         let mut evaluator = Evaluator::for_stdin_document().unwrap();
@@ -6566,6 +6626,10 @@ fn literal_call(value: &Value) -> Option<LiteralCall> {
 }
 
 pub(in crate::eval) fn no_location(stack: &Value, smark: &Value) -> Option<bool> {
+    no_location_for_dispatch(stack, smark, false)
+}
+
+fn no_location_for_dispatch(stack: &Value, smark: &Value, scheduled: bool) -> Option<bool> {
     // The bundled marker is (nil). Match the same first two items as
     // inwhere, including an independently allocated equal marker.
     let is_marker = |v: &Value| {
@@ -6577,6 +6641,9 @@ pub(in crate::eval) fn no_location(stack: &Value, smark: &Value) -> Option<bool>
     let Value::Pair(frame) = &link.0 else { return matches!(link.0, Value::Nil).then_some(true); };
     let frame = frame.borrow();
     match &frame.0 {
+        // Bel's inwhere uses begins, which rejects atoms. A pending
+        // variable reference cannot start with the (smark loc) prefix.
+        Value::Symbol(_) if scheduled && crate::eval::planner::enabled() => Some(true),
         Value::Nil => Some(true),
         Value::Pair(pair) => {
             let fields = pair.borrow();
@@ -8000,12 +8067,18 @@ fn dispatch_applylit(e: &mut Evaluator, args: &[Value], shallow: bool, _budgeted
     if !e.trusted_bundled_dependencies_current() { return Ok(None); }
     let [target, operands, lexical, stack, results, machine] = args else { return Ok(None); };
     let Some(call) = literal_call(target) else { return Ok(None); };
-    if no_location(stack, &e.globals["smark"]) != Some(true) { return Ok(None); }
+    let walk_only = no_location(stack, &e.globals["smark"]) != Some(true);
+    if walk_only && !(_budgeted && matches!(call, LiteralCall::Closure(_))
+        && no_location_for_dispatch(stack, &e.globals["smark"], true) == Some(true))
+    {
+        return Ok(None);
+    }
     let Ok(globe) = pair_field(machine, false).and_then(|tail| pair_field(&tail, true)) else {
         return Ok(None);
     };
     if matches!(call, LiteralCall::Closure(_)) {
         let Ok(pending) = pair_field(machine, true) else { return Ok(None); };
+        if walk_only && !matches!(pending, Value::Nil) { return Ok(None); }
         if !matches!(pending, Value::Nil) && e.character_guard.as_ref().is_some_and(|guard|
             guard.pending_eligible(&[target.clone(), operands.clone(), stack.clone(), globe.clone()])) {
             // Let the Bel applylit install its stepped completion frame.
@@ -8022,6 +8095,9 @@ fn dispatch_applylit(e: &mut Evaluator, args: &[Value], shallow: bool, _budgeted
                     return Ok(Some(step));
                 }
             }
+            // A pending symbol only opens the scheduled list path. Leave
+            // other calls, including declined walks, with the Bel dispatcher.
+            if walk_only { return Ok(None); }
             let fast = Primitive::FastLibrary.call(e, &[target.clone(), operands.clone(), stack.clone(), globe])?;
             if !matches!(fast, Value::Nil) {
                 let head = pair_field(&fast, true)?;
@@ -8174,6 +8250,43 @@ mod literal_dispatch_probe_tests {
         for name in ["typed-arity", "typed-predicate"] {
             crate::document::check_named_example(&mut e, source, name).unwrap();
         }
+    }
+
+    #[cfg(all(feature = "scheduling", rbel_startup_images))]
+    #[test]
+    fn scheduled_symbol_operand_keeps_length_resumable() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("bel/len"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let items = list(std::iter::repeat_n(symbol("x"), 513));
+        let stack = list([list([symbol("size"), Value::Nil])]);
+        let machine = list([Value::Nil, globe.clone()]);
+        let mut args = [cell.borrow().1.clone(), list([items]), Value::Nil,
+            stack.clone(), Value::Nil, machine.clone()];
+        assert!(dispatch_applylit(&mut e, &args, true, false).unwrap().is_none());
+        let step = dispatch_applylit(&mut e, &args, true, true).unwrap();
+        if crate::eval::planner::enabled() {
+            let Some(Step::ListWalk(walk)) = step else { panic!("expected scheduled length") };
+            let Step::ListWalk(walk) = walk.advance(&e) else { panic!("expected final batch") };
+            let Step::Call(target, result) = walk.advance(&e) else { panic!("expected continuation") };
+            assert!(identical(&target, &e.globals["mev"]));
+            assert!(identical(&result[0], &stack));
+            assert_eq!(whole_length(&pair_field(&result[1], true).unwrap(), 513), Some(513));
+            assert!(identical(&result[2], &machine));
+        } else {
+            assert!(step.is_none());
+        }
+        args[5] = list([list([symbol("pending")]), globe]);
+        assert!(dispatch_applylit(&mut e, &args, true, true).unwrap().is_none());
+        args[5] = machine;
+        args[3] = list([list([list([list([Value::Nil]), symbol("loc"), symbol("x")]), Value::Nil])]);
+        assert!(dispatch_applylit(&mut e, &args, true, true).unwrap().is_none());
+        args[3] = stack;
+        args[0] = list([symbol("lit"), symbol("prim"), symbol("car")]);
+        assert!(dispatch_applylit(&mut e, &args, true, true).unwrap().is_none());
     }
 
     #[test]

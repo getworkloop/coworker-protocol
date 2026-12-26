@@ -163,7 +163,7 @@ fn integer(x: &Value, fuel: usize) -> Option<bool> {
     // A compact timestamp has decimal digits instead of a unary numerator.
     // Keep unrecognized numeric representations on the interpreter path.
     if base::bounded_compact_integer_text(x, fuel.min(1024)).is_none() {
-        base::aot::whole_length(x, 512)?;
+        base::aot::whole_length(x, planner::TREE_INTEGER_LIMIT)?;
     }
     Some(true)
 }
@@ -218,7 +218,7 @@ impl Op {
                     *fuel -= digits.len();
                     return Some(crate::eval::text_value(&digits));
                 }
-                base::aot::whole_length(x, 512)?;
+                base::aot::whole_length(x, planner::TREE_INTEGER_LIMIT)?;
                 let [text] = fields(&e.runtime_call("rbel/prs-tree-certified", vec![x.clone()]).ok()?)?;
                 text
             }
@@ -267,6 +267,13 @@ impl Evaluator {
         if !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe) {
             return None;
         }
+        if self.library.tree_dependencies.expected.get("rbel/integer/to-text")
+            .is_some_and(|original| identical(source, original))
+        {
+            let count = planner::long_count_text(&input)?;
+            self.check_tree_controls(stack, globe)?;
+            return Some(crate::eval::text_value(&count.to_string()));
+        }
         // A namespace can capture a private recursive function in its own
         // binding cell. Recheck the live cell on every call. Only the map
         // operand may read it, never an operator, special name or parameter.
@@ -302,6 +309,25 @@ impl Evaluator {
         if !c.recursive {
             return None;
         }
+        self.check_tree_controls(stack, globe)?;
+        self.isolated_expansions(|e| op.run(e, &op, &input, &mut 65536, 128))
+    }
+
+    // Scheduled calls enter before fast_library, so check its dependency
+    // and observer guards before admitting the same formatter.
+    #[cfg(feature = "scheduling")]
+    pub(in crate::eval) fn scheduled_count_text(&mut self, target: &Value, stack: &Value, globe: &Value) -> Option<()> {
+        if !planner::enabled()
+            || !identical(target, self.library.tree_dependencies.expected.get("rbel/integer/to-text")?)
+            || base::function_observer::active() || !self.library_definitions_current()
+            || !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe)
+        {
+            return None;
+        }
+        self.check_tree_controls(stack, globe)
+    }
+
+    fn check_tree_controls(&mut self, stack: &Value, globe: &Value) -> Option<()> {
         if !self.stable_embedded_printer_spelling()
             || !self.private_controls_current()
             || !self.region_sources_current()
@@ -342,7 +368,7 @@ impl Evaluator {
                 return None;
             }
         }
-        self.isolated_expansions(|e| op.run(e, &op, &input, &mut 65536, 128))
+        Some(())
     }
 }
 
@@ -353,6 +379,37 @@ mod tests {
     fn eval(e: &mut Evaluator, expression: &str) -> Value {
         e.evaluate_bel(crate::Reader::new(expression).read_one().unwrap())
             .unwrap()
+    }
+
+    #[test]
+    fn long_count_text_reads_live_digits_and_respects_rebinding() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let op = eval(&mut e, "rbel/integer/to-text");
+        let globe = e.globals["globe"].clone();
+        let invoke = |e: &mut Evaluator, arg: &Value| {
+            e.fast_library(&[op.clone(), list([arg.clone()]), Value::Nil, globe.clone()]).unwrap()
+        };
+        let input = crate::eval::integer_value(65536);
+        let [_, _, real, _] = fields(&input).unwrap();
+        let [_, Value::Pair(first), _] = fields(&real).unwrap() else { unreachable!() };
+        if !planner::enabled() {
+            // A disabled plan must decline without reading the numerator.
+            let _guard = first.borrow_mut();
+            assert!(e.tree_map(&op, &list([input.clone()]), &Value::Nil, &globe).is_none());
+            return;
+        }
+        let [result] = fields(&invoke(&mut e, &input)).expect("long count should use the text plan");
+        crate::assert_value(&result, r#""65536""#);
+        first.borrow_mut().0 = symbol("other");
+        assert!(matches!(invoke(&mut e, &input), Value::Nil));
+        first.borrow_mut().0 = symbol("t");
+        first.borrow_mut().1 = list(std::iter::repeat_n(symbol("t"), 512));
+        let [shorter] = fields(&invoke(&mut e, &input)).unwrap();
+        crate::assert_value(&shorter, r#""513""#);
+        assert!(matches!(invoke(&mut e, &crate::eval::integer_value(512)), Value::Nil));
+        eval(&mut e, "(set bel/int (fn (x) nil))");
+        assert!(matches!(invoke(&mut e, &input), Value::Nil));
     }
 
     #[test]
