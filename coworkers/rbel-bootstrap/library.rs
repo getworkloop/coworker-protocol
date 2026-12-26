@@ -115,6 +115,8 @@ pub(super) struct Library {
     public_mem: Option<Value>,
     local_edit: Option<LocalEdit>,
     targets: HashMap<*const super::super::Pair, (Rc<str>, Value)>,
+    #[cfg(rbel_startup_images)]
+    pub(super) public_plan_library: std::cell::OnceCell<(u64, Value)>,
     pub(super) reference_names: HashSet<Rc<str>>,
     all: LibraryGuard,
     characters: LibraryGuard,

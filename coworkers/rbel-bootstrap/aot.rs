@@ -1536,13 +1536,8 @@ thread_local! {
     static PUBLIC_LOOKUP_FUEL: Value = list(std::iter::repeat_n(Value::Nil, PUBLIC_LOOKUP_LIMIT));
 }
 
-pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value) -> Option<Value> {
-    if evaluator.bundled_compiler.as_ref()?.dependencies != Some(evaluator.compiler_dependencies()) {
-        return None;
-    }
-    let globe = evaluator.globals.get("globe")?.clone();
-    let forms = evaluator.globals.get("forms")?.clone();
-    let library = list(PUBLIC_LIBRARY.iter().filter_map(|name| {
+fn public_plan_library(evaluator: &Evaluator) -> Value {
+    let build = || list(PUBLIC_LIBRARY.iter().filter_map(|name| {
         let Value::Closure(closure) = evaluator.globals.get(*name)? else { return None };
         let syntax = list([
             super::symbol("lit"), super::symbol("clo"), Value::Nil,
@@ -1550,6 +1545,40 @@ pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value)
         ]);
         Some(list([super::symbol(name), syntax, Value::Closure(closure.clone())]))
     }));
+    // Only the trusted host closure syntax is reusable. The lowerer still
+    // compares it with live globe entries on every plan. A peer evaluator
+    // can edit shared syntax without changing our local compiler revision.
+    #[cfg(rbel_startup_images)]
+    if evaluator.trusted_bundled_dependencies_current() && evaluator.private_controls_current()
+        && evaluator.library_definitions_current()
+    {
+        let writes = crate::PROGRAM_WRITES.get();
+        let cache = &evaluator.library.public_plan_library;
+        if let Some((at, rows)) = cache.get() {
+            if *at != u64::MAX && *at == writes { return rows.clone(); }
+        } else {
+            let rows = build();
+            // A source aliased by the public globe can be outside the
+            // compiler's write tracking. Never retain such a snapshot.
+            if PUBLIC_LIBRARY.iter().all(|name| match evaluator.globals.get(*name) {
+                Some(Value::Closure(closure)) => protected_closure_source(closure),
+                _ => true,
+            }) {
+                let _ = cache.set((writes, rows.clone()));
+            }
+            return rows;
+        }
+    }
+    build()
+}
+
+pub(in super::super) fn make_public_plan(evaluator: &mut Evaluator, form: Value) -> Option<Value> {
+    if evaluator.bundled_compiler.as_ref()?.dependencies != Some(evaluator.compiler_dependencies()) {
+        return None;
+    }
+    let globe = evaluator.globals.get("globe")?.clone();
+    let forms = evaluator.globals.get("forms")?.clone();
+    let library = public_plan_library(evaluator);
     let fuel = list(std::iter::repeat_n(Value::Nil, 128));
     let lookup_fuel = PUBLIC_LOOKUP_FUEL.with(Clone::clone);
     // Public get expands the installed let and fn macros. Reuse the
@@ -4189,6 +4218,32 @@ mod tests {
         assert!(make_public_plan(&mut evaluator, effect.clone()).is_none());
         crate::assert_value(&evaluator.evaluate_bel(effect).unwrap(), "(first last)");
         crate::assert_value(&evaluator.evaluate_bel(symbol("map-seen")).unwrap(), "last");
+    }
+
+    #[cfg(rbel_startup_images)]
+    #[test]
+    fn public_plan_library_observes_peer_and_direct_syntax_writes() {
+        if PUBLIC_PLAN.is_none() || std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        for peer_write in [false, true] {
+            let mut peer = Evaluator::for_stdin_document().unwrap();
+            let e = Evaluator::for_stdin_document().unwrap();
+            let rows = public_plan_library(&e);
+            assert!(identical(&rows, &public_plan_library(&e)));
+            let Value::Closure(append) = &e.globals["append"] else { unreachable!() };
+            let Value::Pair(body) = &append.body else { unreachable!() };
+            if peer_write {
+                peer.runtime_call("xar", vec![append.body.clone(), symbol("edited")]).unwrap();
+            } else {
+                body.borrow_mut().0 = symbol("edited");
+            }
+            let updated = public_plan_library(&e);
+            assert!(!identical(&rows, &updated));
+            let entry = proper_list(updated).unwrap().into_iter()
+                .find(|row| identical(&car(row).unwrap(), &symbol("append"))).unwrap();
+            let syntax = proper_list(entry).unwrap()[1].clone();
+            let rewritten = proper_list(syntax).unwrap()[4].clone();
+            assert!(identical(&car(&rewritten).unwrap(), &symbol("edited")));
+        }
     }
 
     #[test]
