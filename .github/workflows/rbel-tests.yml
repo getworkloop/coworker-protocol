@@ -2,9 +2,15 @@
 "name": "RBel tests"
 "on":
   "pull_request": null
+  "merge_group":
+    "types":
+      - "checks_requested"
   "push":
     "branches":
       - "main"
+"concurrency":
+  "group": "${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}"
+  "cancel-in-progress": "${{ github.event_name == 'pull_request' }}"
 "permissions":
   "contents": "read"
   "actions": "read"
@@ -144,7 +150,7 @@
       -
         "name": "Smoke-test the default launcher when build inputs change"
         "env":
-          "BASE_SHA": "${{ github.event.pull_request.base.sha || github.event.before }}"
+          "BASE_SHA": "${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}"
         "run": "sh config/check-default-build.sh \"$BASE_SHA\""
   "native-tests":
     "name": "Native tests and compiler fingerprint"
