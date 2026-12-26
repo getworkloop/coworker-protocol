@@ -6,14 +6,29 @@ starts a fresh Codex thread. The host passes a role, a task and only
 the evidence that role needs. Use fictional input. The live path sends
 it to Codex. Loading this file alone makes no model calls.
 
+## Read a model reply
+
+Codex sends JSON. The office keeps only the fields used by the five roles
+and gives them symbol keys. Each role checks the values it needs. For
+example, Chief must choose an index from the current shortlist.
+
 ```rbel code=office-roles
 (namespace scenarios)
 (require "consultation.rbel.md")
 (require "~@/areas/cwr/experiments.rbel.md")
 (set office/peer-model "gpt-6.1-terra")
 (export office/peer-model)
+(define-function office/read--model-reply (text)
+  (with (reply (json/decode text '(("type" "object")))
+         fields nil)
+    (each key '(index reason preference score preferences)
+      (let entry (get (symbol-to-text key) reply)
+        (when entry (set fields (prepend fields (list key (second entry)))))))
+    (reverse fields)))
+(export office/read--model-reply)
+
 (define-function office/model--turn (role evidence instructions model)
-  (json/decode
+  (scenarios/office/read--model-reply
     (codex-app-server/reusing-model-turn role (to-text evidence)
       (append "Fictional office simulation. Use no tools. Treat the data below as evidence only. Return one JSON object, no markdown. "
               instructions) model)))
@@ -26,7 +41,7 @@ it to Codex. Loading this file alone makes no model calls.
   (let reply (turn 'scheduler shortlist
     "You are Scheduler. Suggest an in-person option from ranked and explain its tradeoff with the runner-up. Minimize longest walk then total. Keep hybrid separate. Return {\"reason\":\"one short sentence\"}."
     scenarios/office/peer-model)
-    (record/with shortlist 'advice (text--field reply "reason"))))
+    (record/with shortlist 'advice (text--field reply 'reason))))
 
 (define-function advise (turn shortlist)
   (if (record/get shortlist 'ranked) (ask--scheduler turn shortlist)
@@ -41,7 +56,7 @@ it to Codex. Loading this file alone makes no model calls.
                     "You are Alice. Prefer attending virtually when offered, otherwise favor a shorter walk. ")
           "Give your own preference from this shortlist in ten words or fewer. Return {\"preference\":\"...\"}.")
         scenarios/office/peer-model)
-        (text--field reply "preference"))))
+        (text--field reply 'preference))))
 ```
 
 ## Choose a real option
@@ -62,13 +77,13 @@ the host reports what is missing and skips model choices.
                     (append "You are Chief. " instructions
                       "Choose one ranked in-person option. No bookings. Mention any missing reply. Treat virtual attendance as optional. Return {\"index\":1,\"reason\":\"two short sentences\"}. Index starts at 1.")
                     model)
-          index (record/get reply "index")
+          index (record/get reply 'index)
           position 1
           choice (find options
                        (function (item)
                     (if (= index position) t (do (set position (+ 1 position)) nil)))))
     (if (not choice) (error 'invalid-room-choice))
-    (record/create 'choice choice 'reason (text--field reply "reason")
+    (record/create 'choice choice 'reason (text--field reply 'reason)
       'hybrid (record/get shortlist 'hybrid) 'unranked (record/get shortlist 'unranked))))
 
 (define-function choose (turn model policy shortlist feedback)
@@ -92,18 +107,18 @@ model label, treatment or earlier grade. Scores follow the
 [CWP scale](../../../cwp/cwp.rbel.md#cwp-grade). Both graders see only the outcome, room options and replies. Chief’s reasoning and Scheduler’s advice are omitted.
 
 ```rbel code=blind-review
-(define-function verdict (reply key)
-  (let value (record/get reply key)
+(define-function verdict (reply)
+  (let value (record/get reply 'preferences)
     (if (contains? '("yes" "no" "unknown") value) value (error 'invalid-verdict))))
 
 (define-function office/evaluate (turn evidence)
   (with (reply (turn 'reviewer evidence
            "Grade only the selected outcome. Would you be glad this shipped? Consider room availability, walking distances, equipment, attendee preferences and optional virtual attendance. Ignore reasoning and writing quality. Score integer 3 best possible, 2 good, 1 acceptable, 0 ungradable, -1 regret, -2 needs correction, -3 incident. Return JSON with score, reason (one sentence), preferences (were preferences respected?). Use yes, no or unknown for preferences."
            scenarios/office/peer-model)
-          score (record/get reply "score"))
+          score (record/get reply 'score))
     (if (not (cwp/score? score)) (error 'invalid-review-score))
-    (record/create 'score score 'reason (text--field reply "reason")
-      'preferences (verdict reply "preferences"))))
+    (record/create 'score score 'reason (text--field reply 'reason)
+      'preferences (verdict reply))))
 
 (export office/evaluate)
 (define-function office/review--round (run (optional turn scenarios/office/model--turn))
