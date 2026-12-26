@@ -109,18 +109,24 @@ pub(super) fn long_count_text(input: &super::Value) -> Option<usize> {
     super::base::aot::whole_length(input, usize::MAX).filter(|&length| length > TREE_INTEGER_LIMIT)
 }
 
-/// Schedule a single unbounded walk when the other addend is small
-/// and positive. A failed short scan can also mean malformed digits.
-/// The VM must validate the entire operand before committing the sum.
 #[cfg(all(feature = "scheduling", rbel_startup_images))]
-pub(super) fn increment_input<'a>(
+pub(super) enum SumPlan<'a> {
+    Offset(&'a super::Value, usize),
+    Both,
+}
+
+/// A failed short scan can also mean malformed digits. The VM must
+/// validate every unmeasured operand before committing the sum.
+#[cfg(all(feature = "scheduling", rbel_startup_images))]
+pub(super) fn sum_plan<'a>(
     left: &'a super::Value, right: &'a super::Value,
-) -> Option<(&'a super::Value, usize)> {
+) -> Option<SumPlan<'a>> {
     use super::base::aot::whole_length;
     if !enabled() { return None; }
     match (whole_length(left, TREE_INTEGER_LIMIT), whole_length(right, TREE_INTEGER_LIMIT)) {
-        (Some(n @ 1..), None) => Some((right, n)),
-        (None, Some(n @ 1..)) => Some((left, n)),
+        (Some(n @ 1..), None) => Some(SumPlan::Offset(right, n)),
+        (None, Some(n @ 1..)) => Some(SumPlan::Offset(left, n)),
+        (None, None) => Some(SumPlan::Both),
         _ => None,
     }
 }

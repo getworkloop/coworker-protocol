@@ -24,8 +24,9 @@ enum Operation {
     Length(Value),
     CountText(Value),
     ReleaseCount,
-    Increment { digits: Value, unit: Value, addend: usize },
-    BuildIncrement(Value),
+    FirstAddend { first: Value, second: Value, unit: Value },
+    LastAddend { digits: Value, unit: Value, addend: usize, previous: Option<Value> },
+    BuildSum { unit: Value, previous: Option<Value> },
 }
 
 pub(in crate::eval::base) struct Walk {
@@ -72,9 +73,20 @@ fn operation(
             return Some((digits.clone(), Operation::CountText(digits)));
         }
         let [count, items] = fixed_fields(operands)?;
-        if let Some((input, addend)) = e.scheduled_increment(target, &count, &items, stack, globe) {
-            let digits = signed_whole_digits(input, "+")?;
-            return Some((digits.clone(), Operation::Increment { digits, unit: whole_add_unit(e)?, addend }));
+        if let Some(plan) = e.scheduled_sum(target, &count, &items, stack, globe) {
+            use crate::eval::planner::SumPlan;
+            let unit = whole_add_unit(e)?;
+            return Some(match plan {
+                SumPlan::Offset(input, addend) => {
+                    let digits = signed_whole_digits(input, "+")?;
+                    (digits.clone(), Operation::LastAddend { digits, unit, addend, previous: None })
+                }
+                SumPlan::Both => {
+                    let first = signed_whole_digits(&count, "+")?;
+                    let second = signed_whole_digits(&items, "+")?;
+                    (first.clone(), Operation::FirstAddend { first, second, unit })
+                }
+            });
         }
         // take calls bel/first with the count first. Drive the walk with
         // its unary digits so a finite count can also bound a cyclic input.
@@ -319,12 +331,12 @@ impl Append {
 
 impl Walk {
     pub(in crate::eval::base) fn advance(mut self: Box<Self>, e: &Evaluator) -> Step {
-        if matches!(self.operation, Operation::ReleaseCount | Operation::BuildIncrement(_)) {
+        if matches!(self.operation, Operation::ReleaseCount | Operation::BuildSum { .. }) {
             return self.release_count(e);
         }
         // Checking a unary digit only reads its tag. Amortize suspension
         // across more cells than the walks that allocate list output.
-        let batch = if matches!(self.operation, Operation::CountText(_) | Operation::Increment { .. }) {
+        let batch = if matches!(self.operation, Operation::CountText(_) | Operation::FirstAddend { .. } | Operation::LastAddend { .. }) {
             DIGIT_BATCH
         } else { CHUNK };
         for _ in 0..batch {
@@ -343,8 +355,8 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
-                    Operation::ReleaseCount | Operation::BuildIncrement(_) => unreachable!(),
-                    Operation::CountText(_) | Operation::Increment { .. } => {
+                    Operation::ReleaseCount | Operation::BuildSum { .. } => unreachable!(),
+                    Operation::CountText(_) | Operation::FirstAddend { .. } | Operation::LastAddend { .. } => {
                         if !named(&fields.0, "t") {
                             drop(fields);
                             return self.decline(e);
@@ -451,8 +463,18 @@ impl Walk {
             | Operation::Keep { .. }
             | Operation::Take { .. }
             | Operation::MapSymbol { .. } => self.output,
-            Operation::ReleaseCount | Operation::BuildIncrement(_) => unreachable!(),
-            Operation::Increment { ref digits, ref unit, addend } => {
+            Operation::ReleaseCount | Operation::BuildSum { .. } => unreachable!(),
+            Operation::FirstAddend { first, second, unit } => {
+                // The next operand may alias any part of the first spine.
+                self.checkpoint = Default::default();
+                self.cursor = second.clone();
+                self.operation = Operation::LastAddend {
+                    digits: second, unit, addend: self.count, previous: Some(first),
+                };
+                self.count = 0;
+                return Step::ListWalk(self);
+            }
+            Operation::LastAddend { ref digits, ref unit, addend, ref previous } => {
                 // The shared final unit contributes one digit to the sum.
                 let Some(fresh) = self.count.checked_add(addend) else { return self.decline(e) };
                 self.count = fresh - 1;
@@ -460,7 +482,7 @@ impl Walk {
                 // the operands and must not drop a partial sum synchronously.
                 self.cursor = digits.clone();
                 self.output = unit.clone();
-                self.operation = Operation::BuildIncrement(unit.clone());
+                self.operation = Operation::BuildSum { unit: unit.clone(), previous: previous.clone() };
                 self.call[1] = Value::Nil;
                 return self.release_count(e);
             }
@@ -482,14 +504,21 @@ impl Walk {
 
     fn release_count(mut self: Box<Self>, e: &Evaluator) -> Step {
         for _ in 0..DIGIT_BATCH {
-            let Value::Pair(cell) = &self.cursor else { break };
-            // A shared suffix belongs to its other owner. Retain the next
-            // cell before dropping this one so Pair::drop stops after one.
-            if Rc::strong_count(cell) != 1 { break; }
-            let next = cell.borrow().1.clone();
-            self.cursor = next;
+            // Retain the next cell before dropping this one. At a shared
+            // suffix, release our reference before inspecting the other
+            // operand, which may itself own that suffix.
+            if let Value::Pair(cell) = &self.cursor {
+                if Rc::strong_count(cell) == 1 {
+                    let next = cell.borrow().1.clone();
+                    self.cursor = next;
+                    continue;
+                }
+            }
+            let Operation::BuildSum { previous, .. } = &mut self.operation else { break };
+            let Some(first) = previous.take() else { break };
+            self.cursor = first;
         }
-        if let Operation::BuildIncrement(unit) = &self.operation {
+        if let Operation::BuildSum { unit, .. } = &self.operation {
             // All cells before the final unit must be fresh, even for shared inputs.
             let batch = self.count.min(DIGIT_BATCH);
             self.output = Value::list(std::iter::repeat_n(symbol("t"), batch), self.output);
@@ -571,8 +600,6 @@ mod tests {
         let input = number(digits.clone());
         call[1] = list([one.clone(), one.clone()]);
         assert!(start(&mut e, &call, &globe).is_none());
-        call[1] = list([input.clone(), input.clone()]);
-        assert!(start(&mut e, &call, &globe).is_none());
 
         let limit = crate::eval::planner::TREE_INTEGER_LIMIT;
         for (n, reverse) in [(0, false), (1, false), (1, true), (2, false), (2, true),
@@ -580,11 +607,15 @@ mod tests {
             let short = number(list(std::iter::repeat_n(symbol("t"), n)));
             call[1] = if reverse { list([input.clone(), short]) } else { list([short, input.clone()]) };
             let step = start(&mut e, &call, &globe);
-            if !crate::eval::planner::enabled() || n == 0 || n > limit {
+            if !crate::eval::planner::enabled() || n == 0 {
                 assert!(step.is_none());
                 continue;
             }
             let Some(Step::ListWalk(scan)) = step else { panic!("expected a second scan batch") };
+            let scan = if n > limit {
+                let Step::ListWalk(second) = scan.advance(&e) else { panic!("expected second operand") };
+                second
+            } else { scan };
             let Step::ListWalk(build) = scan.advance(&e) else { panic!("expected a second build batch") };
             let Step::Call(target, args) = build.advance(&e) else { panic!("expected result") };
             assert!(identical(&target, &e.globals["mev"]));
@@ -611,6 +642,51 @@ mod tests {
         let Step::Call(target, args) = scan.advance(&e) else { panic!("expected fallback") };
         assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
         assert!(identical(&args[1], &call[1]));
+    }
+
+    #[test]
+    fn scheduled_sum_resets_cycle_tracking_and_keeps_both_operands_for_decline() {
+        if std::env::var_os("RBEL_AOT_DISABLE").is_some() { return; }
+        let mut e = Evaluator::for_stdin_document().unwrap();
+        let globe = e.globals["globe"].clone();
+        let Value::Pair(cell) = e.public_cell(&symbol("+"), &globe).unwrap() else {
+            unreachable!()
+        };
+        let mut call = std::array::from_fn::<_, 6, _>(|_| Value::Nil);
+        call[0] = cell.borrow().1.clone();
+        let number = |last| {
+            let digits = Value::list(std::iter::repeat_n(symbol("t"), DIGIT_BATCH), list([last]));
+            integer_from_digits("+", digits, list([symbol("t")]))
+        };
+        let input = number(symbol("t"));
+        for valid in [true, false] {
+            let right = if valid { input.clone() } else { number(symbol("bad")) };
+            call[1] = list([input.clone(), right]);
+            let step = start(&mut e, &call, &globe);
+            if !crate::eval::planner::enabled() {
+                assert!(step.is_none());
+                continue;
+            }
+            let mut step = step.unwrap();
+            let mut yields = 0;
+            while let Step::ListWalk(walk) = step {
+                yields += 1;
+                assert!(yields <= 5);
+                step = walk.advance(&e);
+            }
+            let Step::Call(target, args) = step else { panic!("expected continuation") };
+            if valid {
+                assert_eq!(yields, 5);
+                assert!(identical(&target, &e.globals["mev"]));
+                let sum = pair_field(&args[1], true).unwrap();
+                assert_eq!(whole_length(&sum, usize::MAX), Some(2 * (DIGIT_BATCH + 1)));
+                assert_eq!(whole_length(&input, usize::MAX), Some(DIGIT_BATCH + 1));
+            } else {
+                assert_eq!(yields, 3);
+                assert!(identical(&target, &e.globals["rbel/builtin-applylit"]));
+                assert!(identical(&args[1], &call[1]));
+            }
+        }
     }
 
     #[test]
