@@ -100,6 +100,8 @@ pub(super) struct CharacterGuard {
     pending: HashMap<*const Pair, Pending>,
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     text_budget: super::planner::TextBudget,
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    lookup_retry: super::planner::LookupRetry,
     scan_bindings: RefCell<Option<(u64, HashMap<Rc<str>, Value>)>>,
 }
 
@@ -178,6 +180,8 @@ impl CharacterGuard {
                     rows: Vec::new(), materialized: HashSet::new(), watched, pending: HashMap::new(),
                     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
                     text_budget: Default::default(),
+                    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+                    lookup_retry: Default::default(),
                     scan_bindings: RefCell::new(None) })
     }
 
@@ -438,7 +442,7 @@ impl CharacterGuard {
         let mut closure_seen = HashSet::new();
         let mut global_seen = HashSet::new();
         let mut characters = 0;
-        let mut remaining = LIMIT;
+        let mut remaining = self.lookup_retry.budget(LIMIT);
         let mut unary_budget = super::base::UNARY_LIMIT;
         while remaining > 0 {
             remaining -= 1;
@@ -499,6 +503,7 @@ impl CharacterGuard {
                     } else {
                         if remaining == 0 {
                             self.text_budget.exhausted(characters);
+                            self.lookup_retry.exhausted();
                             return false;
                         }
                         if blocked(head) { return false; }
@@ -509,6 +514,7 @@ impl CharacterGuard {
                                 && exhausts_text_budget(tail, remaining)
                             {
                                 self.text_budget.exhausted(characters);
+                                self.lookup_retry.exhausted();
                                 return false;
                             }
                         }
@@ -543,6 +549,7 @@ impl CharacterGuard {
             }
         }
         self.text_budget.exhausted(characters);
+        self.lookup_retry.exhausted();
         false
     }
 
@@ -923,6 +930,27 @@ mod tests {
 
     #[cfg(any(rbel_startup_images, rbel_compile_builder))]
     #[test]
+    fn region_retries_after_large_walks_and_keeps_live_alias_checks() {
+        let (guard, _, _, _) = fixture();
+        let mut globals = super::super::GlobalBindings::default();
+        let huge = text_value(&"z".repeat(LIMIT / 2));
+        let medium = text_value(&"x".repeat(3000));
+        assert!(guard.region_avoids_lookup(&Value::Nil, &medium, &globals));
+        assert!(!guard.region_avoids_lookup(&Value::Nil, &huge, &globals));
+        for _ in 0..7 {
+            assert!(guard.region_avoids_lookup(&Value::Nil, &Value::Nil, &globals));
+            assert_eq!(guard.region_avoids_lookup(&Value::Nil, &medium, &globals),
+                !super::super::planner::enabled());
+        }
+        assert!(guard.region_avoids_lookup(&Value::Nil, &medium, &globals));
+        globals.insert("gets".into(), Value::Character('x'));
+        assert!(!guard.region_avoids_lookup(&Value::Nil, &medium, &globals));
+        assert!(!guard.region_avoids_lookup(&Value::Nil, &huge, &globals));
+        assert!(!guard.region_avoids_lookup(&Value::Nil, &medium, &globals));
+    }
+
+    #[cfg(any(rbel_startup_images, rbel_compile_builder))]
+    #[test]
     fn region_checks_both_sides_of_wide_record_lists() {
         let (guard, _, _, _) = fixture();
         let globals = super::super::GlobalBindings::default();
@@ -972,11 +1000,13 @@ mod tests {
         assert!(!guard.text_budget.should_probe(512));
         assert!(guard.region_avoids_lookup(&source, &shared, &globals));
         assert!(!guard.region_avoids_lookup(&list([Value::Nil]), &shared, &globals));
-        // A budget exit arms one probe. A shorter successful walk
-        // spends the hint without granting permission to any future call.
-        assert_eq!(guard.text_budget.should_probe(512), super::super::planner::enabled());
-        assert!(!guard.text_budget.should_probe(512));
-        assert!(!guard.region_avoids_lookup(&list([Value::Nil]), &shared, &globals));
+        // Seven capped retries must expire even when the text probe
+        // declines early. The next full inspection can accept the alias.
+        if super::super::planner::enabled() {
+            for _ in 0..7 {
+                assert!(!guard.region_avoids_lookup(&source, &shared, &globals));
+            }
+        }
         assert!(guard.region_avoids_lookup(&source, &shared, &globals));
         assert!(!guard.text_budget.should_probe(512));
         let Value::Pair(root) = &shared else { unreachable!() };
