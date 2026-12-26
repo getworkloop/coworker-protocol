@@ -9,6 +9,32 @@ export function* coordinate(
   context: Record<string, unknown>,
 ): Generator<Call, string, Row[] | null> {
   const { conversation_id, message_id } = context;
+  if (body.startsWith("@assistant delegate ")) {
+    const pending = yield ["cwr_send_message", {
+      conversation_id: Number(body.split(" ").at(-1)),
+      text: "@reviewer hold",
+      request_id: "delegate",
+      return_on: "post",
+    }];
+    assert.equal(pending?.[0].status, "pending");
+    return "Delegated " + pending![0].message_id;
+  }
+  if (body.startsWith("@assistant withdraw ")) {
+    const [target, source] = body.split(" ").slice(-2).map(Number);
+    const stop: Call = ["cwr_stop_invocation", {
+      conversation_id: target,
+      message_id: source,
+      request_id: "withdraw",
+    }];
+    const stopped = yield stop;
+    assert.deepEqual(stopped, [{
+      conversation_id: target,
+      message_id: source,
+      status: "stopped",
+    }]);
+    assert.deepEqual(yield stop, stopped);
+    return "Stopped";
+  }
   if (body.startsWith("@assistant check ")) {
     const answer = yield ["cwr_send_message", {
       conversation_id: Number(body.split(" ").at(-1)),

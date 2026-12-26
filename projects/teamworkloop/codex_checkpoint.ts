@@ -9,7 +9,7 @@ type Thread = {
 // Use the date of the last change to create--hosted-tools.
 export function toolVersion(actions: boolean, coordination = false) {
   const version = "discovery-2026-12-23" +
-    (coordination ? "+coordination-2026-12-23" : "");
+    (coordination ? "+coordination-2026-12-25" : "");
   return actions ? version + "+actions" : version;
 }
 

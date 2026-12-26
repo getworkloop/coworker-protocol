@@ -914,7 +914,7 @@ A caller can stop a pending response to their own message. Keep the
 receipt so the caller can retry the stop even after the host restarts.
 
 ```rbel code=stops
-(define-function stop (name target source receipt)
+(define-function stop (name target source receipt (optional authorized-edit))
   (with (thread (third target)
          work (find pending-work (function (ref)
            (let data (saved-data instance ref)
@@ -926,8 +926,8 @@ receipt so the caller can retry the stop even after the host restarts.
                   (and (= who name) (= key receipt)))))
     (if prior (if (= prior row) '("replay") '("denied"))
         work
-        (do (edit (function ()
-              (with (member (member-session name member-writers)
+        (do ((or authorized-edit edit) (function ()
+              (with (member (if authorized-edit assistant-writer (member-session name member-writers))
                      caller (record/get (saved-data draft-graph work) 'caller_ref))
                 (cwr/authorize--operation member 'respond_to--message (cwr/get--session-grants member))
                 (cwr/stop--response (if (identical? caller 'scheduler) scheduler-session member) work receipt))
@@ -1635,7 +1635,7 @@ include them.
          invoke (and send (not (= room id)) (contains? path room) (allowed "invoke"))
          include (allowed "include")
          branch (and (or (not responders) include) (allowed "branch"))
-         key (append "coordinate/" job "/" op "/" request)
+         key (append "coordinate/" job "/" (if (= op "start") "send" op) "/" request)
          recipient (unless (= mention "-") (text-to-symbol mention)))
     (unless (and coordination-enabled (identical? 'assistant (record/get turn 'executor_ref))
                  (identical? 'pending (record/get turn 'state))
@@ -1652,7 +1652,11 @@ include them.
                                    (when branch '(branch)) (when include '(include))))
         (and (= op "branch") branch admit)
         (coordinate-branch rows target source text key members responders)
-        (and (= op "send") send
+        (and (= op "stop") invoke)
+        (let result (first (stop "assistant" target source key coordinate-edit))
+          (when (contains? '("stopped" "replay") result)
+            (list (text-to-symbol result) source)))
+        (and (contains? '("send" "start") op) send
              (or (not recipient) (and invoke (contains? members recipient)
                                       (not (contains? room-members recipient)))))
         (coordinate-post work target text key recipient time admit))))

@@ -12,7 +12,7 @@ export type DiscoveryPage = (
 type CoordinationReply =
   | ["permissions", string[]]
   | ["branch", number]
-  | ["sent", number, number]
+  | ["sent" | "pending" | "stopped", number, number]
   | ["answered", number, number, number, string, string];
 
 // Codex reads coordination results in the same page format as discovery.
@@ -32,6 +32,8 @@ export function coordinationPage(reply: CoordinationReply): DiscoveryPage {
       row.push(["reply_message_id", linked]);
       row.push(["author", author]);
       row.push(["text", text]);
+    } else if (status !== "sent") {
+      row.push(["status", status]);
     } else {
       row.push([
         "status",

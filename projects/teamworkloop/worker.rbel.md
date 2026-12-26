@@ -160,11 +160,19 @@ request returns `null`.
         ; A recovered child may still be queued behind four occupied slots.
         (reject-tool thread)
         (= status "pending")
-        (do (bel/push (list thread source fields) requests)
+        (do (unless (= "start" (first fields))
+              (bel/push (list thread source fields) requests))
             (when delivery
               (map stop-peers (function (peer) (send-event peer "pending" target id)))
               (broadcast delivery nil nil target))
-            (check-work))
+            (check-work)
+            (when (= "start" (first fields))
+              (io "coordinated" thread (list "pending" target id))))
+        (contains? '("stopped" "replay") status)
+        (do (when (= status "stopped")
+              (interrupt target id)
+              (notify-skipped target id))
+            (io "coordinated" thread (list "stopped" target id)))
         (= status "sent")
         ; A plain note must not occupy the destination's worker slot.
         ; The next request reads the committed history when it starts.
