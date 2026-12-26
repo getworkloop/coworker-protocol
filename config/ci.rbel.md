@@ -325,7 +325,7 @@ options. A missing timeout leaves the GitHub default in place.
     (list "reference-behavior" 20 ci/reference
       '("needs" ("configuration")))
     (list "release" 5 ci/release
-      '("if" "github.event_name == 'push' && github.ref == 'refs/heads/main'")
+      '("if" "github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RBEL_AUTO_RELEASE == 'true'")
       '("needs" ("native-tests" "terraform" "reference-behavior"))
       '("concurrency" "rbel-stable-release")
       '("permissions" (("contents" "write"))))))
@@ -760,9 +760,10 @@ Terraform reads the job label from [ci.json](../infra/github/ci.json).
 Only GitHub Actions (integration `15368`) can report this check. The
 check targets `main` but enforcement is paused. Every branch must keep a linear history.
 
-RBel tests and Jev are disabled in GitHub Actions. This also pauses automatic
-RBel releases. Before restoring the gate, enable RBel tests and verify the
-check reports on a fresh PR. Jev can stay off independently.
+Enable RBel tests independently of Jev and publishing. Leave the repository
+variable `RBEL_AUTO_RELEASE` unset to run verification alone. Set it to
+`true` to publish after successful pushes to main. Before restoring the
+gate, verify the check reports on a fresh PR.
 
 ```rbel code=existing-rules
 (set ci/native-check
