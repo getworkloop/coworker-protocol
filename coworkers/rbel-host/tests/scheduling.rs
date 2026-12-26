@@ -1139,6 +1139,25 @@ fn snoc_copies_the_prefix_and_keeps_a_pair_as_one_item() {
 }
 
 #[test]
+fn count_text_yields_during_conversion_and_reads_edited_digits() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value(&format!("(set size (length \"{}\"))", "x".repeat(4096)))
+        .unwrap();
+    let form = "(rbel/integer/to-text size)";
+    // Prepare the length outside the turn budget. The uninterrupted
+    // planner shortcut finished in 24 dispatches, before this pause.
+    let Turn::Suspended(rest) = host.start_evaluation(form).unwrap().resume(steps(25)).unwrap()
+    else {
+        panic!("count conversion finished without yielding during the walk")
+    };
+    let (mut host, result) = finish(rest);
+    assert_eq!(result.as_text().unwrap(), "4096");
+    host.eval_value("(bel/xdr (second (bel/numr size)) nil)").unwrap();
+    let (_, edited) = finish(host.start_evaluation(form).unwrap());
+    assert_eq!(edited.as_text().unwrap(), "1");
+}
+
+#[test]
 fn take_checks_the_count_even_when_the_input_ends_early() {
     // Use a fresh host for each case. Build the count before starting
     // the job so the reader and length traversal are outside the budget.

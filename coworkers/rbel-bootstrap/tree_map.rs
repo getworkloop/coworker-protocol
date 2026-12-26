@@ -163,7 +163,7 @@ fn integer(x: &Value, fuel: usize) -> Option<bool> {
     // A compact timestamp has decimal digits instead of a unary numerator.
     // Keep unrecognized numeric representations on the interpreter path.
     if base::bounded_compact_integer_text(x, fuel.min(1024)).is_none() {
-        base::aot::whole_length(x, 512)?;
+        base::aot::whole_length(x, planner::TREE_INTEGER_LIMIT)?;
     }
     Some(true)
 }
@@ -218,7 +218,7 @@ impl Op {
                     *fuel -= digits.len();
                     return Some(crate::eval::text_value(&digits));
                 }
-                base::aot::whole_length(x, 512)?;
+                base::aot::whole_length(x, planner::TREE_INTEGER_LIMIT)?;
                 let [text] = fields(&e.runtime_call("rbel/prs-tree-certified", vec![x.clone()]).ok()?)?;
                 text
             }
@@ -311,6 +311,20 @@ impl Evaluator {
         }
         self.check_tree_controls(stack, globe)?;
         self.isolated_expansions(|e| op.run(e, &op, &input, &mut 65536, 128))
+    }
+
+    // Scheduled calls enter before fast_library, so check its dependency
+    // and observer guards before admitting the same formatter.
+    #[cfg(feature = "scheduling")]
+    pub(in crate::eval) fn scheduled_count_text(&mut self, target: &Value, stack: &Value, globe: &Value) -> Option<()> {
+        if !planner::enabled()
+            || !identical(target, self.library.tree_dependencies.expected.get("rbel/integer/to-text")?)
+            || base::function_observer::active() || !self.library_definitions_current()
+            || !identical(globe, self.globals.get("globe")?) || !self.library.matches(globe)
+        {
+            return None;
+        }
+        self.check_tree_controls(stack, globe)
     }
 
     fn check_tree_controls(&mut self, stack: &Value, globe: &Value) -> Option<()> {

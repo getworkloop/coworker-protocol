@@ -21,6 +21,7 @@ enum Operation {
     String { valid: bool },
     Reverse,
     Length(Value),
+    CountText,
 }
 
 pub(in crate::eval::base) struct Walk {
@@ -56,6 +57,16 @@ fn operation(
     globe: &Value,
 ) -> Option<(Value, Operation)> {
     let Some((name, root)) = e.list_walk_target(target, stack, globe) else {
+        if let Some([input]) = fixed_fields(operands) {
+            e.scheduled_count_text(target, stack, globe)?;
+            let digits = signed_whole_digits(&input, "+")?;
+            // Declining after suspension goes through builtin-applylit. Let
+            // short counts keep their original compiled dispatch instead.
+            if unary_length(digits.clone(), crate::eval::planner::TREE_INTEGER_LIMIT).is_some() {
+                return None;
+            }
+            return Some((digits, Operation::CountText));
+        }
         // take calls bel/first with the count first. Drive the walk with
         // its unary digits so a finite count can also bound a cyclic input.
         let [count, items] = fixed_fields(operands)?;
@@ -300,7 +311,10 @@ impl Append {
 
 impl Walk {
     pub(in crate::eval::base) fn advance(mut self: Box<Self>, e: &Evaluator) -> Step {
-        for _ in 0..CHUNK {
+        // Checking a unary digit only reads its tag. Amortize suspension
+        // across more cells than the walks that allocate list output.
+        let batch = if matches!(self.operation, Operation::CountText) { 4 * CHUNK } else { CHUNK };
+        for _ in 0..batch {
             let Value::Pair(cell) = &self.cursor else {
                 break;
             };
@@ -316,6 +330,12 @@ impl Walk {
                 let fields = cell.borrow();
                 match &mut self.operation {
                     Operation::Proper => {}
+                    Operation::CountText => {
+                        if !named(&fields.0, "t") {
+                            drop(fields);
+                            return self.decline(e);
+                        }
+                    }
                     Operation::MapSymbol { last } => {
                         let result = Value::truth(fields.0.type_name() == "symbol");
                         push_copy(&mut self.output, last, &result);
@@ -417,6 +437,12 @@ impl Walk {
             | Operation::Keep { .. }
             | Operation::Take { .. }
             | Operation::MapSymbol { .. } => self.output,
+            Operation::CountText => {
+                if self.count <= crate::eval::planner::TREE_INTEGER_LIMIT {
+                    return self.decline(e);
+                }
+                crate::eval::text_value(&self.count.to_string())
+            }
             Operation::Length(unit) => integer_from_digits("+", self.output, unit),
         };
         complete(e, self.call, result)
