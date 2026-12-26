@@ -576,9 +576,16 @@ impl Library {
     }
 
     pub(super) fn initial_forms(&self, globe: &Value) -> bool {
-        self.all.expected.get("forms").is_none_or(|expected|
-            symbol_bindings(globe.clone()).is_some_and(|bindings|
-                bindings.get("bel/forms").or_else(|| bindings.get("forms")).is_some_and(|actual| identical(actual, expected))))
+        let Some(expected) = self.all.expected.get("forms") else { return true };
+        let mut qualified = None;
+        let mut fallback = None;
+        // The first qualified binding wins even when the plain name appears
+        // earlier. Validate the entire globe, including rows after a match.
+        visit_symbol_bindings(globe.clone(), None, |name, value| match name.as_ref() {
+            "bel/forms" if qualified.is_none() => qualified = Some(identical(value, expected)),
+            "forms" if fallback.is_none() => fallback = Some(identical(value, expected)),
+            _ => {}
+        }).is_some() && qualified.or(fallback) == Some(true)
     }
 
     pub(super) fn matches(&mut self, globe: &Value) -> bool {
@@ -696,10 +703,20 @@ fn symbol_bindings(entries: Value) -> Option<HashMap<Rc<str>, Value>> {
 }
 
 fn collect_symbol_bindings(
-    mut entries: Value, guard: Option<&HashMap<Rc<str>, Value>>,
+    entries: Value, guard: Option<&HashMap<Rc<str>, Value>>,
 ) -> Option<HashMap<Rc<str>, Value>> {
-    let mut seen = closure_regions::Spine::default();
     let mut bindings = HashMap::new();
+    visit_symbol_bindings(entries, guard, |name, value| {
+        bindings.entry(name.clone()).or_insert_with(|| value.clone());
+    })?;
+    Some(bindings)
+}
+
+fn visit_symbol_bindings(
+    mut entries: Value, guard: Option<&HashMap<Rc<str>, Value>>,
+    mut visit: impl FnMut(&Rc<str>, &Value),
+) -> Option<()> {
+    let mut seen = closure_regions::Spine::default();
     while let Value::Pair(link) = entries {
         seen.advance(&link)?;
         let (cell, tail) = link.borrow().clone();
@@ -712,11 +729,11 @@ fn collect_symbol_bindings(
             watch_binding_fields(&pair, fields);
         }
         if let Value::Symbol(name) = &cell.0 {
-            bindings.entry(name.clone()).or_insert_with(|| cell.1.clone());
+            visit(name, &cell.1);
         }
         entries = tail;
     }
-    matches!(entries, Value::Nil).then_some(bindings)
+    matches!(entries, Value::Nil).then_some(())
 }
 
 fn ordinary_stack(stack: Value, marker: &Value) -> bool {
@@ -2057,6 +2074,35 @@ impl Evaluator {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn initial_forms_respects_shadowing_and_validates_the_whole_globe() {
+        let mut library = Library::default();
+        let original = list([symbol("original")]);
+        let binding = |name: &str, value: Value| Value::pair(symbol(name), value);
+        let plain = binding("forms", original.clone());
+        let qualified = binding("bel/forms", original.clone());
+        let wrong = binding("bel/forms", list([symbol("original")]));
+        assert!(library.initial_forms(&Value::Nil));
+        library.all.expected.insert(Rc::from("forms"), original.clone());
+        assert!(!library.initial_forms(&Value::Nil));
+        assert!(library.initial_forms(&list([plain.clone(), binding("forms", Value::Nil)])));
+        assert!(!library.initial_forms(&list([plain, wrong.clone(), qualified.clone()])));
+        assert!(library.initial_forms(&list([qualified.clone(), wrong, binding("forms", Value::Nil)])));
+        assert!(!library.initial_forms(&list([qualified.clone(), symbol("bad-row")])));
+        let globe = list([qualified.clone()]);
+        let Value::Pair(row) = qualified else { unreachable!() };
+        row.borrow_mut().1 = Value::Nil;
+        assert!(!library.initial_forms(&globe));
+        row.borrow_mut().1 = original;
+        assert!(library.initial_forms(&globe));
+        let Value::Pair(link) = &globe else { unreachable!() };
+        link.borrow_mut().1 = symbol("bad-tail");
+        assert!(!library.initial_forms(&globe));
+        link.borrow_mut().1 = globe.clone();
+        assert!(!library.initial_forms(&globe));
+        link.borrow_mut().1 = Value::Nil;
+    }
 
     #[cfg(rbel_startup_images)]
     #[test]

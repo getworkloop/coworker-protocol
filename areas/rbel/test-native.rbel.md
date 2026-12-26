@@ -5891,6 +5891,13 @@ Large count predicates recheck the live numerator.
 => t
 ```
 
+Initial forms respects shadowing and validates the whole globe.
+
+```rbel example=native-initial-forms-respects-shadowing-and-validates-the-whole-globe
+(rust/test "eval::library::tests::initial_forms_respects_shadowing_and_validates_the_whole_globe")
+=> t
+```
+
 Mixed version scan returns first visible row.
 
 ```rbel example=native-mixed-version-scan-returns-first-visible-row
