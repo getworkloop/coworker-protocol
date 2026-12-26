@@ -15,9 +15,9 @@ too. Use literal blocks for scripts with line feeds. The explicit two-space
 indent preserves leading spaces on the first line. Keep all trailing line
 feeds with `+` or strip the one added by the writer with `-`. Fall back to
 quotes for control characters such as carriage returns. Reject DEL, C1
-controls and Unicode line and paragraph separators because JSON can emit
-them literally and YAML readers may reject or normalize them. Decode the ranges
-once per document so library setup has no character table to build.
+controls, Unicode line and paragraph separators, U+FFFE and U+FFFF.
+JSON quoting can leave them literal, and YAML readers may reject or
+normalize them. Build the exclusion list once per document.
 Quote even a literal block first to reject unpaired surrogates before
 returning text that a file writer cannot encode.
 
@@ -27,13 +27,14 @@ nonempty lines. Leave the final line feed to the enclosing node.
 
 ```rbel code=yaml-text
 (namespace std)
-(def yaml/excluded-characters ()
-  (json/decode (append "\"\\u007f"
-              "\\u0080\\u0081\\u0082\\u0083\\u0084\\u0085\\u0086\\u0087"
-              "\\u0088\\u0089\\u008a\\u008b\\u008c\\u008d\\u008e\\u008f"
-              "\\u0090\\u0091\\u0092\\u0093\\u0094\\u0095\\u0096\\u0097"
-              "\\u0098\\u0099\\u009a\\u009b\\u009c\\u009d\\u009e\\u009f"
-              "\\u2028\\u2029\\ufffe\\uffff\"")))
+(define-function yaml/excluded-characters ()
+  (with (code 159
+         excluded (map '("8232" "8233" "65534" "65535")
+                       (function (n) (rbel/char-from-codepoint (rbel/integer/from-text n)))))
+    (while (>= code 127)
+      (set excluded (prepend excluded (rbel/char-from-codepoint code))
+           code (- code 1)))
+    excluded))
 (export yaml/excluded-characters)
 
 (def check-text (text excluded)

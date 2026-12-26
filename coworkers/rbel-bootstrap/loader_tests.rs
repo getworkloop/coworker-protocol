@@ -843,6 +843,11 @@ fn bundled_yaml_preserves_order_types_and_script_indentation() {
               '("steps" (empty-record empty-list null ""))))"#).unwrap();
     assert_eq!(super::document_repl::bel_text(result).unwrap(),
         "\"on\": \"true\"\n\"enabled\": false\n\"run\": |2-\n    first\n  second\n\"steps\":\n  - {}\n  - []\n  - null\n  - \"\"\n");
+    let excluded = value(&mut evaluator, "(std/yaml/excluded-characters)").unwrap();
+    let expected: String = ('\u{7f}'..='\u{9f}')
+        .chain(['\u{2028}', '\u{2029}', '\u{fffe}', '\u{ffff}'])
+        .collect();
+    assert_eq!(super::document_repl::bel_text(excluded).unwrap(), expected);
     for invalid in [r#"'(("a" "") ("a" 2))"#, r#"'(("valid" t) (1 2))"#, "'(unsupported)"] {
         let expression = format!("(bel/onerr 'rejected (std/yaml/encode {invalid}))");
         super::assert_value(&value(&mut evaluator, &expression).unwrap(), "rejected");
