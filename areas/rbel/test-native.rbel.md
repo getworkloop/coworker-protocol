@@ -3432,6 +3432,13 @@ Real runtime guard captures and can materialize.
 => t
 ```
 
+Region checks both sides of wide record lists.
+
+```rbel example=native-region-checks-both-sides-of-wide-record-lists
+(rust/test "eval::character_guard::tests::region_checks_both_sides_of_wide_record_lists")
+=> t
+```
+
 Region data walk charges leaves and rechecks atomic aliases.
 
 ```rbel example=native-region-data-walk-charges-leaves-and-rechecks-atomic-aliases
