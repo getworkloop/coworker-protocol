@@ -130,7 +130,7 @@ def qualify(out, base, candidate, commit, previous):
     patched = variant(out, candidate)
     check_key(patched)
     report = {"baseline": manifest(base, previous), "standard": manifest(candidate, commit),
-              "graph9": manifest(patched, commit)}
+              "graph9": manifest(patched, commit, PATCH)}
     run(candidate, out, "cargo", "test", "--locked", "--manifest-path",
         "coworkers/rbel-host/Cargo.toml", "--lib", "--config", CONFIG, "plain_reader")
     run(candidate, out, sys.executable, "-B", "projects/rbel-log/test.py")
