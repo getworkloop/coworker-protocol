@@ -1190,6 +1190,45 @@ fn take_stops_before_an_improper_tail_and_observes_rebinding() {
 }
 
 #[test]
+fn count_text_yields_during_conversion_and_reads_edited_digits() {
+    let mut host = RbelHost::new().unwrap();
+    host.eval_value(&format!("(set size (length \"{}\"))", "x".repeat(4096)))
+        .unwrap();
+    let form = "(rbel/integer/to-text size)";
+    // Prepare the length outside the turn budget. The uninterrupted
+    // planner shortcut finished in 24 dispatches, before this pause.
+    let Turn::Suspended(rest) = host.start_evaluation(form).unwrap().resume(steps(25)).unwrap()
+    else {
+        panic!("count conversion finished without yielding during the walk")
+    };
+    let (mut host, result) = finish(rest);
+    assert_eq!(result.as_text().unwrap(), "4096");
+    host.eval_value("(bel/xdr (second (bel/numr size)) nil)").unwrap();
+    let (_, edited) = finish(host.start_evaluation(form).unwrap());
+    assert_eq!(edited.as_text().unwrap(), "1");
+}
+
+#[test]
+fn count_text_late_fallback_does_not_repeat_argument_effects() {
+    let mut host = RbelHost::new().unwrap();
+    // The first batch ends immediately before the shared cell. Editing
+    // that digit forces the resumed walk to return to the Bel formatter.
+    host.eval_value("(set tail-cell (list 't) visits nil)").unwrap();
+    host.eval_value(&format!(
+        "(set size (list 'lit 'num (list '+ (bel/append '({}) tail-cell) '(t)) '(+ nil (t))))",
+        "t ".repeat(1024)
+    ))
+    .unwrap();
+    host.eval_value("(bel/xar tail-cell 'other)").unwrap();
+    let form = "(rbel/integer/to-text (do (set visits (bel/cons 'seen visits)) size))";
+    let (mut host, result) = finish(host.start_evaluation(form).unwrap());
+    assert_eq!(result.as_text().unwrap(), "1025");
+    let visits = host.eval_value("visits").unwrap().items().unwrap();
+    assert_eq!(visits.len(), 1);
+    assert_eq!(visits[0].as_symbol(), Some("seen"));
+}
+
+#[test]
 fn equality_stops_at_the_first_mismatch_and_resumes_shared_tails() {
     let xs = "x ".repeat(512);
     for (left, right, expected, extra) in [
